@@ -222,4 +222,14 @@ mod tests {
         assert_eq!(native_family("Onest Variable"), "Onest");
         assert_eq!(native_family("Roboto"), "Roboto");
     }
+
+    #[test]
+    fn fonts_and_icons_ship_with_their_licences() {
+        let third = format!("{}/../../THIRD_PARTY_LICENSES", env!("CARGO_MANIFEST_DIR"));
+        let read = |f: &str| std::fs::read_to_string(format!("{third}/{f}")).unwrap();
+        assert!(read("inter-OFL.txt")
+            .to_uppercase()
+            .contains("SIL OPEN FONT LICENSE"));
+        assert!(read("lucide.txt").contains("ISC License"));
+    }
 }

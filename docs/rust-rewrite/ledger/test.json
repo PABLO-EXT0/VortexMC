@@ -55,10 +55,10 @@
   "kind": "test",
   "source": "tests/test_alive.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "1 case fails (test_alive_layer_is_wired_and_styled: a CSS source check) identically on the Python backend and with VX_BACKEND=rust: a UI-side failure that predates this work, not a backend gap; the rest pass",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "docs/rust-rewrite/cases/test_alive.json",
+  "notes": "every Python case is mapped to a Rust test, or n/a with a reason, in docs/rust-rewrite/cases/test_alive.json (tools/rust_ledger/check_cases.py)",
   "shape": {
    "functions": [
     "test_alive_files_exist_and_stay_small",
@@ -445,10 +445,10 @@
   "kind": "test",
   "source": "tests/test_design.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "1 case fails (test_no_raw_timings_or_easings[splash.css]: a CSS source check) identically on Python and Rust; UI-side, predates this work",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/theme.rs",
+  "test": "docs/rust-rewrite/cases/test_design.json",
+  "notes": "every Python case is mapped to a Rust test, or n/a with a reason, in docs/rust-rewrite/cases/test_design.json (tools/rust_ledger/check_cases.py)",
   "shape": {
    "functions": [
     "test_no_raw_colors",
@@ -681,10 +681,10 @@
   "kind": "test",
   "source": "tests/test_glass.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "1 case fails (test_glass_css_rules_hold: a CSS source check) identically on Python and Rust; UI-side, predates this work",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/colorcore.rs",
+  "test": "docs/rust-rewrite/cases/test_glass.json",
+  "notes": "every Python case is mapped to a Rust test, or n/a with a reason, in docs/rust-rewrite/cases/test_glass.json (tools/rust_ledger/check_cases.py)",
   "shape": {
    "functions": [
     "test_glass_settings_validated",
@@ -838,10 +838,10 @@
   "kind": "test",
   "source": "tests/test_hero_browser.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "1 case fails (test_splash_off_by_default_and_respects_min_and_cap: window.__vxMarks is empty) identically on the Python backend and with VX_BACKEND=rust; UI-side, predates this work; the rest pass on Rust",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin_viewer.rs",
+  "test": "docs/rust-rewrite/cases/test_hero_browser.json",
+  "notes": "every Python case is mapped to a Rust test, or n/a with a reason, in docs/rust-rewrite/cases/test_hero_browser.json (tools/rust_ledger/check_cases.py)",
   "shape": {
    "functions": [
     "test_hero_renders_without_overflow_and_focus_lands_on_launch",
@@ -1305,10 +1305,10 @@
   "kind": "test",
   "source": "tests/test_horizon_ui_browser.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "1 case fails (test_use_as_background_makes_a_screenshot_the_app_backdrop: the page bakes the backdrop into a blob: URL, the test expects data:) identically on Python and Rust; UI-side",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "docs/rust-rewrite/cases/test_horizon_ui_browser.json",
+  "notes": "every Python case is mapped to a Rust test, or n/a with a reason, in docs/rust-rewrite/cases/test_horizon_ui_browser.json (tools/rust_ledger/check_cases.py)",
   "shape": {
    "functions": [
     "test_screenshots_tab_groups_filters_and_views",
@@ -1846,10 +1846,10 @@
   "kind": "test",
   "source": "tests/test_menu_in_dialog_browser.py",
   "phase": "11",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": "1 case fails (test_select_list_is_above_and_clickable_inside_a_modal_dialog[1400]) identically on Python and Rust; UI-side",
+  "notes": "its one case is about the HTML top layer of the removed web interface (showModal), which the native app does not have; see docs/rust-rewrite/cases/test_menu_in_dialog_browser.json",
   "shape": {
    "functions": [
     "test_select_list_is_above_and_clickable_inside_a_modal_dialog"
@@ -2047,10 +2047,10 @@
   "kind": "test",
   "source": "tests/test_motion.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "1 case fails (test_every_infinite_animation_is_stopped_by_reduced_motion: a CSS source check) identically on Python and Rust; UI-side, predates this work",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "docs/rust-rewrite/cases/test_motion.json",
+  "notes": "every Python case is mapped to a Rust test, or n/a with a reason, in docs/rust-rewrite/cases/test_motion.json (tools/rust_ledger/check_cases.py)",
   "shape": {
    "functions": [
     "test_motion_module_files_exist_and_stay_small",
@@ -2234,10 +2234,10 @@
   "kind": "test",
   "source": "tests/test_packaging.py",
   "phase": "12",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-home/src",
+  "test": "docs/rust-rewrite/cases/test_packaging.json",
+  "notes": "every Python case is mapped to a Rust test, or n/a with a reason, in docs/rust-rewrite/cases/test_packaging.json (tools/rust_ledger/check_cases.py)",
   "shape": {
    "functions": [
     "test_keygen_is_owner_only_and_never_overwrites",

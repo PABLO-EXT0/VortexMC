@@ -695,3 +695,22 @@ fn preboot_reads_every_boot_value() {
         );
     }
 }
+
+/// test_glass.py::test_glass_values_roundtrip_through_theme_export
+#[test]
+fn glass_values_roundtrip_and_the_accessibility_choice_is_never_imported() {
+    let t = t();
+    t.ui(json!({"theme": "glass-light", "glass_intensity": 25, "reduced_transparency": true}));
+    let made = t.call("export_theme", vec![json!("Glassy")])["data"].clone();
+    let text = std::fs::read_to_string(made["path"].as_str().unwrap()).unwrap();
+    let doc: serde_json::Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(doc["glass_intensity"], 25);
+    assert!(!text.contains("reduced_transparency"));
+    t.call("reset_appearance", vec![]);
+    let ui = &t.call("import_theme", vec![json!(text)])["data"]["ui"];
+    assert_eq!(
+        (&ui["theme"], &ui["glass_intensity"]),
+        (&json!("glass-light"), &json!(25))
+    );
+    assert_eq!(ui["reduced_transparency"], false);
+}

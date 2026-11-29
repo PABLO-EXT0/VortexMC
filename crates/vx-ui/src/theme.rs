@@ -970,4 +970,38 @@ mod tests {
         }
         assert_eq!(t.color("--accent-soft").unwrap().to_hex(), "#f7a83029");
     }
+
+    #[test]
+    fn the_type_space_shadow_and_accent_scales_are_the_specified_ones() {
+        let css = include_str!("../../../vortexmc/ui/css/tokens.css");
+        let values = |prefix: &str, names: &[&str]| -> Vec<u32> {
+            names
+                .iter()
+                .map(|n| {
+                    let key = format!("--{prefix}-{n}:");
+                    let after = css.split(&key).nth(1).unwrap_or_else(|| panic!("{key}"));
+                    after.trim().split("px").next().unwrap().parse().unwrap()
+                })
+                .collect()
+        };
+        assert_eq!(
+            values("space", &["1", "2", "3", "4", "5", "6", "7"]),
+            [4, 8, 12, 16, 24, 32, 48]
+        );
+        assert_eq!(
+            values("fs", &["xs", "sm", "md", "lg", "xl", "2xl", "3xl"]),
+            [12, 13, 14, 16, 20, 28, 40]
+        );
+        for n in [
+            "--shadow-1:",
+            "--shadow-2:",
+            "--shadow-3:",
+            "--shadow-4:",
+            "--radius-pill:",
+            "--accent-50:",
+            "--accent-900:",
+        ] {
+            assert!(css.contains(n), "{n}");
+        }
+    }
 }

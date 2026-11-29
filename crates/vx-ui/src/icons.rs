@@ -345,4 +345,50 @@ mod tests {
         assert!(glyph_cells("x").len() >= 5);
         assert!(glyph_svg("one", "#888").contains("viewBox=\"-1 -1 7 7\""));
     }
+
+    #[test]
+    fn the_sprite_is_the_icon_list_and_holds_every_icon_the_ui_names() {
+        let root = format!("{}/../..", env!("CARGO_MANIFEST_DIR"));
+        let list = std::fs::read_to_string(format!("{root}/tools/icons.txt")).unwrap();
+        let mut want: Vec<&str> = list
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            .collect();
+        want.sort_unstable();
+        let mut have = names();
+        have.sort_unstable();
+        assert_eq!(have, want);
+        // every `icon: "name"` written in the native interface
+        let mut dirs = vec![
+            std::path::PathBuf::from(format!("{root}/crates/vx-ui/src")),
+            std::path::PathBuf::from(format!("{root}/crates/vx-ui/ui")),
+        ];
+        let (mut used, mut missing) = (0, vec![]);
+        while let Some(d) = dirs.pop() {
+            for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    dirs.push(p);
+                } else if p.extension().is_some_and(|x| x == "rs" || x == "slint") {
+                    let text = std::fs::read_to_string(&p).unwrap();
+                    for part in text.split("icon: \"").skip(1) {
+                        let name = part.split('"').next().unwrap_or("");
+                        let plain = !name.is_empty()
+                            && name
+                                .chars()
+                                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+                        if plain {
+                            used += 1;
+                            if !has(name) {
+                                missing.push(format!("{name} in {}", p.display()));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(used > 0, "the scan is broken");
+        assert!(missing.is_empty(), "{missing:#?}");
+    }
 }

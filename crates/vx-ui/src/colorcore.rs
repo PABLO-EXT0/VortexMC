@@ -723,4 +723,150 @@ mod tests {
             assert_eq!(accent_fill(h, "dark"), r[2].as_str().unwrap());
         }
     }
+
+    /// test_glass.py: the clearest glass each glass theme allows is still readable over a black or a white picture.
+    #[test]
+    fn glass_text_is_readable_over_any_backdrop_and_so_is_the_solid_fallback() {
+        for theme in ["glass-dark", "glass-light"] {
+            let ui = json!({"theme": theme, "glass_intensity": 100, "colors": {}});
+            let pal = palette(&ui);
+            let look = glass_look(&ui, Some(&[])); // an unmeasured picture: the worst case is assumed
+            for picture in ["#000000", "#ffffff"] {
+                let backdrop = over(pal.get("bg"), picture, look.scrim);
+                let surface = over(pal.get("surface-1"), &backdrop, look.a1);
+                for key in ["text-1", "text-2"] {
+                    assert!(
+                        ratio(pal.get(key), &surface) >= 4.5,
+                        "{theme} {key} {backdrop}"
+                    );
+                }
+                for key in ["status-danger", "status-success", "status-warning"] {
+                    assert!(
+                        ratio(pal.get(key), &surface) >= 3.0,
+                        "{theme} {key} {backdrop}"
+                    );
+                }
+            }
+            for layer in ["surface-1", "surface-2", "surface-3"] {
+                assert!(
+                    ratio(pal.get("text-1"), pal.get(layer)) >= 7.0,
+                    "{theme} {layer}"
+                );
+                assert!(
+                    ratio(pal.get("text-2"), pal.get(layer)) >= 4.5,
+                    "{theme} {layer}"
+                );
+            }
+            for key in ["status-danger", "status-success", "status-warning"] {
+                assert!(
+                    ratio(pal.get(key), pal.get("surface-1")) >= 4.5,
+                    "{theme} {key}"
+                );
+            }
+        }
+    }
+
+    // test_design.py: every built-in theme, preset and accent swatch stays readable.
+    fn check_palette(label: &str, pal: &Pal, on_danger: &str) {
+        let layers = ["bg", "surface-1", "surface-2", "surface-3"].map(|k| pal.get(k).to_string());
+        for layer in &layers {
+            for key in ["text-1", "text-2", "text-3"] {
+                assert!(
+                    ratio(pal.get(key), layer) >= 4.5,
+                    "{label} {key} on {layer}"
+                );
+            }
+        }
+        for key in STATUS {
+            for layer in &layers[1..] {
+                assert!(
+                    ratio(pal.get(key), layer) >= 4.5,
+                    "{label} {key} on {layer}"
+                );
+                let tint = mix(pal.get(key), layer, 0.10);
+                assert!(
+                    ratio(pal.get(key), &tint) >= 4.5,
+                    "{label} {key} on its soft tint"
+                );
+            }
+        }
+        assert!(
+            ratio(on_danger, pal.get("status-danger")) >= 4.5,
+            "{label} on-danger"
+        );
+        for layer in &layers {
+            let edge = mix(pal.get("text-2"), pal.get("surface-1"), 0.90);
+            assert!(
+                ratio(&edge, layer) >= 3.0,
+                "{label} control edge on {layer}"
+            );
+        }
+    }
+
+    fn looks() -> Vec<(String, Value)> {
+        let mut out: Vec<(String, Value)> = THEMES
+            .iter()
+            .map(|t| (t.to_string(), json!({"theme": t, "colors": {}})))
+            .collect();
+        out.extend(
+            crate::presets::builtins()
+                .into_iter()
+                .map(|b| (b.id.to_string(), b.values)),
+        );
+        out
+    }
+
+    /// "--on-danger" as the theme's own stylesheet declares it (dark's value otherwise).
+    fn declared(theme: &str, name: &str, otherwise: &str) -> String {
+        let css = std::fs::read_to_string(format!(
+            "{}/../../vortexmc/ui/css/themes/{theme}.css",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .unwrap_or_default();
+        css.lines()
+            .find_map(|l| l.trim().strip_prefix(&format!("{name}:")))
+            .map(|v| v.split(';').next().unwrap_or("").trim().to_string())
+            .unwrap_or_else(|| otherwise.to_string())
+    }
+
+    #[test]
+    fn every_theme_and_preset_passes_contrast() {
+        for (label, ui) in looks() {
+            let theme = ui["theme"].as_str().unwrap();
+            check_palette(
+                &label,
+                &palette(&ui),
+                &declared(theme, "--on-danger", "#081116"),
+            );
+        }
+    }
+
+    #[test]
+    fn accent_text_and_ring_are_readable_for_every_swatch() {
+        for (label, ui) in looks() {
+            let theme = ui["theme"].as_str().unwrap();
+            let share: f64 = declared(theme, "--accent-text-mix", "60%")
+                .trim_end_matches('%')
+                .parse()
+                .unwrap();
+            let pal = palette(&ui);
+            let accents: Vec<&str> = match ui["accent"].as_str() {
+                Some(a) => vec![a],
+                None => crate::presets::ACCENTS.to_vec(),
+            };
+            // dark ink means a light theme, which paints a darkened accent
+            let light = pal.get("text-1") < "#808080";
+            for a in accents {
+                let fill = if light {
+                    accent_fill(a, "light")
+                } else {
+                    a.to_string()
+                };
+                let ink = mix(&fill, pal.get("text-1"), share / 100.0);
+                for layer in ["surface-1", "surface-2"] {
+                    assert!(ratio(&ink, pal.get(layer)) >= 4.5, "{label} {a} on {layer}");
+                }
+            }
+        }
+    }
 }

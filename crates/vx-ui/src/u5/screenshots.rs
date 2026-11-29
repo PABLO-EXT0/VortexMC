@@ -620,4 +620,17 @@ mod tests {
         );
         assert!(day_key(0.0, 0) == "1970-01-01" && day_key(0.0, 3600 * 24) == "1970-01-02");
     }
+
+    #[test]
+    fn a_new_picture_reloads_and_the_empty_page_says_how() {
+        let mut s = State::default();
+        s.loaded(vec![], "one");
+        assert!(!s.changed("one"), "nothing moved");
+        assert!(
+            s.changed("two"),
+            "a new picture moves the folder's signature"
+        );
+        crate::i18n::set_locale("en");
+        assert!(t("shots.empty_body").contains("F2"));
+    }
 }

@@ -1046,3 +1046,55 @@ fn total_memory_and_desktop_env() {
         std::env::remove_var(v);
     }
 }
+
+// --- test_alive.py: the settings half -----------------------------------------------------------------------------
+fn loaded(dir: &std::path::Path, data: serde_json::Value) -> serde_json::Value {
+    let path = dir.join("config.json");
+    let _ = std::fs::remove_file(dir.join("config.json.bak"));
+    std::fs::write(&path, data.to_string()).unwrap();
+    let c = ConfigStore::new(path);
+    c.load();
+    c.get()
+}
+
+#[test]
+fn retired_effect_settings_are_gone_and_effect_settings_are_validated() {
+    use serde_json::json;
+    let ui = &DEFAULTS["ui"];
+    for gone in [
+        "ambient",
+        "ambient_particles",
+        "ambient_spotlight",
+        "auto_degrade",
+        "degrade",
+    ] {
+        assert!(ui.get(gone).is_none(), "{gone}");
+    }
+    assert_eq!(
+        (&ui["pointer_effects"], &ui["follow_system_motion"]),
+        (&json!(true), &json!(true))
+    );
+    let d = tempfile::tempdir().unwrap();
+    let out = loaded(
+        d.path(),
+        json!({"version": 2, "ui": {"hero_particles": false}}),
+    );
+    assert_eq!(out["version"], 7);
+    assert!(
+        out["ui"].get("ambient_particles").is_none() && out["ui"].get("hero_particles").is_none()
+    );
+    for (key, bad) in [
+        ("sound_volume", json!(999)),
+        ("sound", json!("yes")),
+        ("lite", json!(2)),
+        ("pointer_effects", json!("no")),
+    ] {
+        let out = loaded(d.path(), json!({"version": 7, "ui": {key: bad}}));
+        assert_eq!(out["ui"][key], DEFAULTS["ui"][key], "{key}");
+    }
+    let out = loaded(
+        d.path(),
+        json!({"version": 7, "ui": {"pointer_effects": false}}),
+    );
+    assert_eq!(out["ui"]["pointer_effects"], false);
+}

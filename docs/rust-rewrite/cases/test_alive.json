@@ -1,0 +1,42 @@
+{
+ "test_alive_files_exist_and_stay_small": {
+  "na": "a rule about the removed web interface's scripts or DOM; no JavaScript runs in the native app"
+ },
+ "test_the_css_spring_is_the_spring_in_code": {
+  "rust": "crates/vx-ui/src/motion.rs::the_spring_is_the_one_in_motion_css"
+ },
+ "test_emphasized_tokens_exist_so_the_named_transitions_run": {
+  "na": "a lint of the removed web interface's stylesheets; the native interface draws with Slint and reads only token values from the CSS, never its rules"
+ },
+ "test_pointer_effects_move_only_transforms": {
+  "na": "a rule about the removed web interface's scripts or DOM; no JavaScript runs in the native app"
+ },
+ "test_alive_layer_is_wired_and_styled": {
+  "na": "a rule about the removed web interface's scripts or DOM; no JavaScript runs in the native app"
+ },
+ "test_ambient_and_auto_degrade_settings_are_retired": {
+  "rust": "crates/vx-core/tests/ported_core.rs::retired_effect_settings_are_gone_and_effect_settings_are_validated"
+ },
+ "test_upgrading_through_v3_ends_without_the_retired_keys": {
+  "rust": "crates/vx-core/tests/ported_core.rs::retired_effect_settings_are_gone_and_effect_settings_are_validated"
+ },
+ "test_bad_values_fall_back": {
+  "rust": "crates/vx-core/tests/ported_core.rs::retired_effect_settings_are_gone_and_effect_settings_are_validated"
+ },
+ "test_spring_math": {
+  "rust": [
+   "crates/vx-ui/src/motion.rs::the_spring_is_the_one_in_motion_css",
+   "crates/vx-ui/src/motion.rs::stepping_the_spring_converges_without_exploding",
+   "crates/vx-ui/src/motion.rs::linear_parses_like_css"
+  ]
+ },
+ "test_flags_resolve_lite_reduced_and_touch": {
+  "rust": "crates/vx-ui/src/motion.rs::alive_flags_let_lite_and_reduced_win"
+ },
+ "test_pointer_effects_are_on_by_default_and_validated": {
+  "rust": "crates/vx-core/tests/ported_core.rs::retired_effect_settings_are_gone_and_effect_settings_are_validated"
+ },
+ "test_sound_prefs": {
+  "rust": "crates/vx-ui/src/motion.rs::sound_follows_the_settings"
+ }
+}
