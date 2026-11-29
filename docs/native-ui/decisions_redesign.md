@@ -152,3 +152,7 @@ One entry per decision: what, why, how to undo.
 ## CI: Windows runner page file
 
 The Windows compile of vx-ui ran out of memory (`rustc-LLVM ERROR: out of memory`). Both Windows jobs now set a 16-24 GB page file on C: with `al-cheb/configure-pagefile-action`, pinned to the v1.5 commit. Chosen over lowering the optimisation level, which would make the test build slower than the shipped one.
+
+## CI: one compile job at a time in the Linux check
+
+The Linux check runner stopped responding during clippy (54 minutes). It now compiles one crate at a time (`CARGO_BUILD_JOBS=1`), trading speed for memory. Not yet proven on a runner.
