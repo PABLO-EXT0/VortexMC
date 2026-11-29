@@ -7,6 +7,7 @@ use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::LazyLock;
+use vx_core::longpath::native;
 use vx_core::release_info::{APP_NAME, VERSION};
 use vx_core::{VxError, VxResult};
 
@@ -70,10 +71,6 @@ pub fn legacy_jvm(os: &OsInfo) -> Vec<String> {
     out
 }
 
-fn ps(p: &std::path::Path) -> String {
-    p.to_string_lossy().into_owned()
-}
-
 fn st(v: &Value) -> String {
     vx_core::config::rules::py_str(v)
 }
@@ -88,8 +85,8 @@ pub fn build_command(plan: &LaunchPlan, os: &OsInfo) -> VxResult<Vec<String>> {
     };
     let assets_virtual = plan.assets_root.join("virtual").join(&index_id);
     let online = vx_core::bridge::truthy(&a["online"]);
-    let mut cp: Vec<String> = plan.classpath.iter().map(|p| ps(p)).collect();
-    cp.push(ps(&plan.client_jar));
+    let mut cp: Vec<String> = plan.classpath.iter().map(|p| native(p)).collect();
+    cp.push(native(&plan.client_jar));
     let mut values: HashMap<String, String> = [
         ("auth_player_name", st(&a["name"])),
         ("auth_uuid", st(&a["uuid"])),
@@ -111,17 +108,20 @@ pub fn build_command(plan: &LaunchPlan, os: &OsInfo) -> VxResult<Vec<String>> {
             "version_type",
             meta.get("type").map(st).unwrap_or("release".into()),
         ),
-        ("game_directory", ps(&plan.game_dir)),
-        ("assets_root", ps(&plan.assets_root)),
-        ("game_assets", ps(&assets_virtual)),
+        ("game_directory", native(&plan.game_dir)),
+        ("assets_root", native(&plan.assets_root)),
+        ("game_assets", native(&assets_virtual)),
         ("assets_index_name", index_id.clone()),
-        ("natives_directory", ps(&plan.natives_dir)),
+        ("natives_directory", native(&plan.natives_dir)),
         ("launcher_name", APP_NAME.into()),
         ("launcher_version", VERSION.into()),
         ("classpath", cp.join(PATHSEP)),
         (
             "library_directory",
-            plan.libraries_dir.as_deref().map(ps).unwrap_or_default(),
+            plan.libraries_dir
+                .as_deref()
+                .map(native)
+                .unwrap_or_default(),
         ),
         ("classpath_separator", PATHSEP.into()),
         ("resolution_width", plan.width.to_string()),
@@ -187,7 +187,7 @@ pub fn build_command(plan: &LaunchPlan, os: &OsInfo) -> VxResult<Vec<String>> {
         }
     };
     if let (false, Some(cfg)) = (plan.log_arg.is_empty(), &plan.log_config) {
-        let path: HashMap<String, String> = [("path".to_string(), ps(cfg))].into();
+        let path: HashMap<String, String> = [("path".to_string(), native(cfg))].into();
         jvm.insert(0, fill(&plan.log_arg, &path));
     }
     let user = custom.unwrap_or(defaults);

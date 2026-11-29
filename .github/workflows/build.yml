@@ -80,12 +80,16 @@ jobs:
       - run: cargo fmt --all -- --check
       # --keep-going / --no-fail-fast: one run reports every failure, not only the first target's
       - run: cargo clippy --workspace --all-targets --locked --keep-going -- -D warnings
+      # !cancelled(): the tests and gates run even after a failed step; the job still fails
       - run: cargo test ${{ matrix.test }} --locked --no-fail-fast
+        if: ${{ !cancelled() }}
         env:
           VX_REQUIRE_ORACLE: "1"
           PYTHONUTF8: "1"   # the Python oracle and fakes read and write UTF-8 on Windows too
       - run: cargo xtask ledger check --upto 8
+        if: ${{ !cancelled() }}
       - run: python tools/rust_ledger/check_cases.py
+        if: ${{ !cancelled() }}
 
   plan:
     needs: check

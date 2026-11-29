@@ -2,7 +2,7 @@
 # VortexMC installer for Linux. Installs the system libraries the AppImage uses, downloads the latest release and adds
 # it to the app menu. Everything goes in your home folder; sudo is used only for the distribution packages.
 #
-#   curl -fsSL https://raw.githubusercontent.com/PABLO-EXT0/VortexMC/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/PABLO-EXT0/VortexMC-releases/main/install.sh | bash
 #   ... | bash -s -- --uninstall        remove VortexMC (your instances and worlds in ~/.local/share/vortexmc stay)
 #
 # VORTEXMC_APPIMAGE=/path/to/file.AppImage installs a local file instead of downloading (for testing a build).
@@ -23,28 +23,28 @@ if [ "${1:-}" = "--uninstall" ]; then
     exit 0
 fi
 
+[ "$(uname -s)" = "Linux" ] || fail "This script is for Linux. On Windows, run in PowerShell: irm https://raw.githubusercontent.com/PABLO-EXT0/VortexMC-releases/main/install.ps1 | iex"
 [ "$(uname -m)" = "x86_64" ] || fail "VortexMC is built for x86_64 only (this machine is $(uname -m))."
 command -v curl >/dev/null || fail "curl is required."
 SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
 
-# GTK 3 + WebKitGTK 4.1 (the window; the app links them directly, no GObject introspection), FUSE 2 (to run an AppImage), libsecret
-# (to keep sign-in tokens in the system keyring).
+# The libraries the window needs (it draws itself: no GTK or WebKit) and FUSE 2 (to run an AppImage).
 . /etc/os-release 2>/dev/null || true
 ids=" ${ID:-} ${ID_LIKE:-} "
-say "Installing system libraries (WebKitGTK, GTK, FUSE)..."
+say "Installing system libraries (FUSE, fonts, keyboard, D-Bus)..."
 if command -v pacman >/dev/null && [[ $ids == *" arch "* || $ids == *" archlinux "* || -f /etc/arch-release ]]; then
-    $SUDO pacman -S --needed --noconfirm webkit2gtk-4.1 gtk3 fuse2 libsecret
+    $SUDO pacman -S --needed --noconfirm fuse2 dbus fontconfig libxkbcommon libxkbcommon-x11
 elif command -v apt-get >/dev/null; then
     $SUDO apt-get update -q
     fuse=libfuse2t64; apt-cache show libfuse2t64 >/dev/null 2>&1 || fuse=libfuse2
-    $SUDO apt-get install -y -q libwebkit2gtk-4.1-0 libgtk-3-0 "$fuse" libsecret-1-0
+    $SUDO apt-get install -y -q "$fuse" libdbus-1-3 libfontconfig1 libxkbcommon0 libxkbcommon-x11-0
 elif command -v dnf >/dev/null; then
-    $SUDO dnf install -y webkit2gtk4.1 gtk3 fuse-libs libsecret
+    $SUDO dnf install -y fuse-libs dbus-libs fontconfig libxkbcommon libxkbcommon-x11
 elif command -v zypper >/dev/null; then
-    $SUDO zypper --non-interactive install libwebkit2gtk-4_1-0 libgtk-3-0 libfuse2 libsecret-1-0
+    $SUDO zypper --non-interactive install libfuse2 libdbus-1-3 fontconfig libxkbcommon0 libxkbcommon-x11-0
 else
-    say "Unknown package manager. Install these yourself: WebKitGTK 4.1 and GTK 3 with their GObject introspection"
-    say "typelibs, FUSE 2, and libsecret. Continuing."
+    say "Unknown package manager. Install these yourself: FUSE 2, libdbus, fontconfig"
+    say "and libxkbcommon (with its X11 part). Continuing."
 fi
 
 mkdir -p "$BIN_DIR" "$(dirname "$DESKTOP")" "$(dirname "$ICON")"

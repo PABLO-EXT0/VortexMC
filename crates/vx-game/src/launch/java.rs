@@ -127,10 +127,9 @@ pub fn system_candidates() -> Vec<PathBuf> {
     let mut found: Vec<PathBuf> = vec![];
     for p in paths {
         if p.is_file() {
-            if let Ok(r) = p.canonicalize() {
-                if !found.contains(&r) {
-                    found.push(r);
-                }
+            let r = vx_core::security::resolve(&p);
+            if !found.contains(&r) {
+                found.push(r);
             }
         }
     }
@@ -234,7 +233,7 @@ impl JavaManager {
         let managed = self.managed();
         let known: Vec<PathBuf> = managed
             .iter()
-            .filter_map(|j| Path::new(j["path"].as_str()?).canonicalize().ok())
+            .filter_map(|j| Some(vx_core::security::resolve(Path::new(j["path"].as_str()?))))
             .collect();
         let mut all = managed;
         for p in system_candidates()

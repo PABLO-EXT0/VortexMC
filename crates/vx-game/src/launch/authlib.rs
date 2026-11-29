@@ -63,6 +63,9 @@ impl AuthlibInjector {
         if jar.to_string_lossy().contains('=') {
             return Err(VxError::validation("VortexMC's data folder has an '=' in its path, which Ely.by sign-in cannot use. Move the data folder in Settings."));
         }
-        Ok(format!("-javaagent:{}={root}", jar.display()))
+        Ok(format!(
+            "-javaagent:{}={root}",
+            vx_core::longpath::native(jar)
+        ))
     }
 }

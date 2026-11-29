@@ -469,7 +469,7 @@ fn safe_join_refuses_escapes() {
     }
     assert_eq!(
         vx_core::security::safe_join(d.path(), "a/b.txt").unwrap(),
-        vx_core::security::resolve(d.path()).join("a").join("b.txt")
+        d.path().join("a").join("b.txt")
     );
 }
 

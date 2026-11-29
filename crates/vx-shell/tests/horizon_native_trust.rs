@@ -90,14 +90,19 @@ fn fingerprint_equals_pythons() {
         return;
     };
     let script = format!(
-        "import json,sys; sys.path.insert(0,'{root}'); from vortexmc.services.horizon_trust import fingerprint; print(fingerprint([{row}], '{A}', '{MIX}', '1.99.1', 'performance||0'))",
-        root = vx_core::testing::repo_root().to_string_lossy(),
+        "import sys; sys.path.insert(0,sys.argv[1]); from vortexmc.services.horizon_trust import fingerprint; print(fingerprint([{row}], '{A}', '{MIX}', '1.99.1', 'performance||0'))",
         row = row
     );
     let out = std::process::Command::new(std::env::var("VX_PYTHON").unwrap_or("python3".into()))
         .args(["-c", &script])
+        .arg(vx_core::testing::repo_root())
         .output()
         .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let py = String::from_utf8_lossy(&out.stdout).trim().to_string();
     assert_eq!(py, fingerprint(&[row], A, MIX, "1.99.1", "performance||0"));
 }

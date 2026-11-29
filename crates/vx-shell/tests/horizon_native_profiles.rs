@@ -31,6 +31,7 @@ fn run(h: &hz::Hz, iid: &str, options: Value) -> (Arc<vx_core::tasks::Task>, Val
     (wait(&h.app, &started), data)
 }
 
+#[cfg(unix)]
 fn error(t: &vx_core::tasks::Task) -> String {
     t.to_value()["error"].as_str().unwrap_or("").to_string()
 }

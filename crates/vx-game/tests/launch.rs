@@ -925,6 +925,11 @@ fn both(p: &LaunchPlan, os: &OsInfo) -> Vec<String> {
     rs
 }
 
+/// The path as the command line spells it on this system (`\\` on Windows).
+fn native(path: &str) -> String {
+    vx_core::longpath::native(std::path::Path::new(path))
+}
+
 fn after(cmd: &[String], flag: &str) -> String {
     cmd[cmd.iter().position(|c| c == flag).unwrap() + 1].clone()
 }
@@ -935,7 +940,7 @@ fn modern_command() {
     p.memory_mb = 2048;
     let cmd = both(&p, &linux_py());
     assert_eq!(cmd[..3], ["java", "-XX:MaxRAMPercentage=25", "-Xmx2048M"]);
-    assert!(cmd.contains(&"-Djava.library.path=/n/java".to_string()));
+    assert!(cmd.contains(&format!("-Djava.library.path={}/java", native("/n"))));
     assert!(!cmd.contains(&"-XstartOnFirstThread".to_string()));
     assert!(!cmd.contains(&"--demo".to_string()) && !cmd.contains(&"--width".to_string()));
     assert!(after(&cmd, "-cp").ends_with("c.jar") && after(&cmd, "--username") == "Steve");
@@ -972,7 +977,8 @@ fn log_config_argument_comes_before_main_class() {
     p.log_config = Some("/c.xml".into());
     let cmd = both(&p, &linux_py());
     let at = |s: &str| cmd.iter().position(|c| c == s).unwrap();
-    assert!(at("-Dlog4j.configurationFile=/c.xml") < at("net.minecraft.client.main.Main"));
+    let config = format!("-Dlog4j.configurationFile={}", native("/c.xml"));
+    assert!(at(&config) < at("net.minecraft.client.main.Main"));
 }
 
 #[test]
@@ -980,12 +986,11 @@ fn legacy_command() {
     let mut p = py_plan(py_legacy());
     (p.width, p.height) = (800, 600);
     let cmd = both(&p, &linux_py());
-    assert!(
-        cmd.contains(&"-Djava.library.path=/n".to_string()) && cmd.contains(&"-cp".to_string())
-    );
+    let natives = format!("-Djava.library.path={}", native("/n"));
+    assert!(cmd.contains(&natives) && cmd.contains(&"-cp".to_string()));
     assert_eq!(after(&cmd, "--session"), "0");
     assert_eq!(after(&cmd, "--userProperties"), "{}");
-    assert_eq!(after(&cmd, "--assetsDir"), "/a/virtual/1.8");
+    assert_eq!(after(&cmd, "--assetsDir"), native("/a/virtual/1.8"));
     assert_eq!(cmd[cmd.len() - 2..], ["--height", "600"]);
     assert!(!cmd.iter().any(|c| c.contains("${")));
 }

@@ -7,7 +7,7 @@ use base64::Engine;
 use serde_json::json;
 use sha1::{Digest, Sha1};
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -45,6 +45,14 @@ fn send(s: &mut TcpStream, code: u16, body: &[u8], kind: &str) {
 }
 
 fn handle(mut s: TcpStream, st: &Mutex<State>) {
+    respond(&mut s, st);
+    // Closing with unread bytes (a POST body) resets the connection and the game loses the answer: say we are done,
+    // then take what the client still sends. Python's server shuts the sending side down the same way.
+    let _ = s.shutdown(std::net::Shutdown::Write);
+    let _ = std::io::copy(&mut (&s).take(1 << 20), &mut std::io::sink());
+}
+
+fn respond(s: &mut TcpStream, st: &Mutex<State>) {
     let _ = s.set_read_timeout(Some(std::time::Duration::from_secs(5)));
     let mut r = BufReader::new(s.try_clone().unwrap());
     let mut first = String::new();
@@ -64,7 +72,7 @@ fn handle(mut s: TcpStream, st: &Mutex<State>) {
     let mut parts = first.split_whitespace();
     let (method, target) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""));
     if method != "GET" {
-        return send(&mut s, 501, b"", "text/plain");
+        return send(s, 501, b"", "text/plain");
     }
     let path = target.split('?').next().unwrap_or("").trim_end_matches('/');
     let base = format!(
@@ -73,7 +81,7 @@ fn handle(mut s: TcpStream, st: &Mutex<State>) {
     );
     if path.is_empty() {
         let meta = json!({"meta": {"serverName": "VortexMC", "implementationName": "vortexmc-offline-skin"}, "skinDomains": ["127.0.0.1", "localhost"]});
-        return send(&mut s, 200, py(&meta).as_bytes(), "application/json");
+        return send(s, 200, py(&meta).as_bytes(), "application/json");
     }
     if let Some(rest) = path.strip_prefix("/sessionserver/session/minecraft/profile/") {
         let uuid = rest
@@ -84,7 +92,7 @@ fn handle(mut s: TcpStream, st: &Mutex<State>) {
             .to_lowercase();
         let found = st.lock().unwrap().profiles.get(&uuid).cloned();
         let Some((skin, model, name, cape)) = found else {
-            return send(&mut s, 204, b"", "application/json");
+            return send(s, 204, b"", "application/json");
         };
         let mut textures = serde_json::Map::new();
         if !skin.is_empty() {
@@ -103,7 +111,7 @@ fn handle(mut s: TcpStream, st: &Mutex<State>) {
         let value =
             json!({"timestamp": 0, "profileId": uuid, "profileName": name, "textures": textures});
         let body = json!({"id": uuid, "name": name, "properties": [{"name": "textures", "value": base64::engine::general_purpose::STANDARD.encode(py(&value))}]});
-        return send(&mut s, 200, py(&body).as_bytes(), "application/json");
+        return send(s, 200, py(&body).as_bytes(), "application/json");
     }
     if let Some(tok) = path
         .strip_prefix("/tex/")
@@ -111,11 +119,11 @@ fn handle(mut s: TcpStream, st: &Mutex<State>) {
     {
         let file = st.lock().unwrap().files.get(tok).cloned();
         return match file.and_then(|f| std::fs::read(f).ok()) {
-            Some(b) => send(&mut s, 200, &b, "image/png"),
-            None => send(&mut s, 404, b"", "text/plain"),
+            Some(b) => send(s, 200, &b, "image/png"),
+            None => send(s, 404, b"", "text/plain"),
         };
     }
-    send(&mut s, 404, b"", "text/plain")
+    send(s, 404, b"", "text/plain")
 }
 
 impl OfflineSkinServer {

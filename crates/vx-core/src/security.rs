@@ -200,6 +200,11 @@ pub fn resolve(path: &Path) -> PathBuf {
                     _ => {}
                 }
             }
+            if cfg!(windows) {
+                if let Some(text) = out.to_str() {
+                    return crate::longpath::simplified(text).into();
+                }
+            }
             return out;
         }
     }
@@ -571,7 +576,8 @@ pub fn safe_extract_limited(
             .to_string_lossy()
             .into_owned();
         let kind = entry.header().entry_type();
-        let target = resolve(&root.join(&mname));
+        // long_path again: `root` carries the Windows prefix and `resolve` drops it
+        let target = long_path(&resolve(&root.join(&mname)));
         let ok_kind = kind.is_file()
             || kind.is_dir()
             || kind.is_symlink()
@@ -598,7 +604,7 @@ pub fn safe_extract_limited(
                     .map(Path::to_path_buf)
                     .unwrap_or(root.clone())
             };
-            if link.starts_with('/') || !resolve(&base.join(&link)).starts_with(&root) {
+            if link.starts_with('/') || !long_path(&resolve(&base.join(&link))).starts_with(&root) {
                 return Err(VxError::validation(format!(
                     "The archive holds a link that leaves its folder: {}",
                     head(&mname, 80)

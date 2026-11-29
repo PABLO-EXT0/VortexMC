@@ -8,7 +8,11 @@ use vx_core::config::rules::{FONTS, LAYOUTS, PRESET_EXTRA, THEMES, THEME_RULES};
 
 fn node(body: &str) -> Option<Value> {
     let js = vx_core::testing::repo_root().join("vortexmc/ui/js");
-    let uri = |f: &str| format!("file://{}", js.join(f).display());
+    // a file: URL has forward slashes on every system, and three of them before `C:` or the first folder
+    let uri = |f: &str| {
+        let path = js.join(f).to_string_lossy().replace('\\', "/");
+        format!("file:///{}", path.trim_start_matches('/'))
+    };
     let script = format!(
         "await import('{c}'); const reg = await import('{r}'); const p = await import('{p}');\n{body}",
         c = uri("color_core.js"),
