@@ -29,12 +29,13 @@ Thumbs.db
 packaging/windows/MicrosoftEdgeWebview2Setup.exe
 
 # Claude Code / tooling
-.claude/worktrees/
-graphify-out/cache/
+.claude/
+graphify-out/
 
 # UI QA output and caches
 screenshots/
 ui_qa_out/
+docs/native-ui/shots/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
@@ -43,3 +44,8 @@ htmlcov/
 
 # Bundler (if esbuild gets added)
 node_modules/
+/target/
+spikes/**/target/
+tools/preview/.cache/
+.dev.vars
+.wrangler/

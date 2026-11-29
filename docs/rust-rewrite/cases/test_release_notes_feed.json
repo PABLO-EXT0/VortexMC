@@ -1,0 +1,38 @@
+{
+ "test_parse_reads_sections_dates_and_plain_text": {
+  "rust": "crates/vx-home/tests/release_notes.rs::parse_reads_sections_dates_and_plain_text"
+ },
+ "test_html_is_cut_down_to_text": {
+  "rust": "crates/vx-home/tests/release_notes.rs::html_is_cut_down_to_text"
+ },
+ "test_limits_and_paragraph_fallback": {
+  "rust": "crates/vx-home/tests/release_notes.rs::limits_and_paragraph_fallback"
+ },
+ "test_a_hostile_or_broken_feed_is_refused": {
+  "rust": "crates/vx-home/tests/release_notes.rs::a_hostile_or_broken_feed_is_refused"
+ },
+ "test_releases_without_a_version_tag_or_notes_are_skipped": {
+  "rust": "crates/vx-home/tests/release_notes.rs::releases_without_a_version_tag_or_notes_are_skipped"
+ },
+ "test_gets_the_notes_for_exactly_that_version": {
+  "rust": "crates/vx-home/tests/release_notes.rs::gets_the_notes_for_exactly_that_version"
+ },
+ "test_a_good_answer_is_reused_then_refreshed": {
+  "rust": "crates/vx-home/tests/release_notes.rs::a_good_answer_is_reused_then_refreshed"
+ },
+ "test_failure_keeps_the_last_notes_and_retries_later": {
+  "rust": "crates/vx-home/tests/release_notes.rs::failure_keeps_the_last_notes_and_retries_later"
+ },
+ "test_offline_or_no_release_yet_is_none_not_an_error": {
+  "rust": "crates/vx-home/tests/release_notes.rs::offline_or_no_release_yet_is_none_not_an_error"
+ },
+ "test_switched_off_or_unconfigured_makes_no_request": {
+  "rust": "crates/vx-home/tests/release_notes.rs::switched_off_or_unconfigured_makes_no_request"
+ },
+ "test_only_allowed_hosts_are_followed": {
+  "rust": "crates/vx-home/tests/release_notes.rs::only_allowed_hosts_are_followed"
+ },
+ "test_a_saved_copy_for_another_repo_or_a_damaged_file_is_not_trusted": {
+  "rust": "crates/vx-home/tests/release_notes.rs::a_saved_copy_for_another_repo_or_a_damaged_file_is_not_trusted"
+ }
+}

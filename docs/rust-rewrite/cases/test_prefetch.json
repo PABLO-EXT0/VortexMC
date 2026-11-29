@@ -1,0 +1,35 @@
+{
+ "test_prefetch_warms_the_cache_the_real_page_then_uses": {
+  "rust": "crates/vx-content/tests/prefetch.rs::a_hover_warms_the_cache_the_real_page_then_uses"
+ },
+ "test_repeat_requests_for_the_same_thing_are_not_doubled": {
+  "rust": "crates/vx-net/tests/caches.rs::repeat_requests_for_the_same_thing_are_not_doubled_and_cancel_works"
+ },
+ "test_leaving_cancels_jobs_that_have_not_started": {
+  "rust": "crates/vx-net/tests/caches.rs::repeat_requests_for_the_same_thing_are_not_doubled_and_cancel_works"
+ },
+ "test_at_most_two_run_at_once": {
+  "rust": "crates/vx-net/tests/caches.rs::at_most_two_run_at_once"
+ },
+ "test_per_minute_budget": {
+  "rust": "crates/vx-net/tests/caches.rs::per_minute_budget"
+ },
+ "test_disabled_by_setting_or_lite_mode_and_while_rate_limited": {
+  "rust": "crates/vx-net/tests/caches.rs::disabled_by_setting_or_lite_mode_and_while_rate_limited"
+ },
+ "test_bad_requests_are_refused": {
+  "rust": "crates/vx-net/tests/caches.rs::bad_requests_are_refused"
+ },
+ "test_unlisted_hosts_are_never_called": {
+  "rust": "crates/vx-content/tests/prefetch.rs::unlisted_hosts_are_never_called"
+ },
+ "test_instance_prefetch_warms_the_update_lookup": {
+  "rust": "crates/vx-content/tests/prefetch.rs::an_instance_hover_warms_the_update_lookup"
+ },
+ "test_etag_revalidation_sends_if_none_match_and_keeps_the_cached_body": {
+  "rust": "crates/vx-net/tests/caches.rs::etag_revalidation_sends_if_none_match_and_keeps_the_cached_body"
+ },
+ "test_old_api_cache_databases_get_the_etag_column": {
+  "rust": "crates/vx-net/tests/caches.rs::old_api_cache_databases_get_the_etag_column"
+ }
+}

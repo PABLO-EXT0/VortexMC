@@ -1,0 +1,622 @@
+[
+ {
+  "id": "layout/vortex",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/registry.js:36",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden --test live",
+  "notes": "registry entry (data/layout_registry.json, generated from the JS and compared by a test), validate(), pick() and the chrome of the layout (rail, bars, status line) drawn by ui/layouts.slint; golden screenshots of the chrome per layout x theme within tolerance; live switching tested on one window"
+ },
+ {
+  "id": "layout/critlayout",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/entry.js:1",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden --test live",
+  "notes": "registry entry (data/layout_registry.json, generated from the JS and compared by a test), validate(), pick() and the chrome of the layout (rail, bars, status line) drawn by ui/layouts.slint; golden screenshots of the chrome per layout x theme within tolerance; live switching tested on one window"
+ },
+ {
+  "id": "layout/critlayout/accounts",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/accounts.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Accounts opens in Crit's framed modal."
+ },
+ {
+  "id": "layout/critlayout/addons",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/addons.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
+ },
+ {
+  "id": "layout/critlayout/addons_modal",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/addons_modal.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::crit_names_and_modals",
+  "notes": "An instance's Mods and its other tabs open in Crit's wide framed modal (1240 px, the instance name as the title) over the page behind; the add-ons browsing is Discover (Add-ons item of the rail)."
+ },
+ {
+  "id": "layout/critlayout/create",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/create.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
+ },
+ {
+  "id": "layout/critlayout/current",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/current.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::current_instance_is_the_pick_then_last_played_then_first",
+  "notes": "current_of: Home's pick, else last played, else the first; the rail and Home share the pick (ui_u4::pick_instance)."
+ },
+ {
+  "id": "layout/critlayout/entry",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/entry.js",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests::registry_matches_the_js_source",
+  "notes": "the entry record is in data/layout_registry.json"
+ },
+ {
+  "id": "layout/critlayout/header",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/header.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::history_tracks_back_and_forward",
+  "notes": "the page title, back and forward arrows with their own enabled state (History) and the account chip (kind over name, click opens Accounts) are drawn in the bar; the chip follows the store. The header tools (palette, preset chip, notifications, task pill) are the topbar.js component rows. Also: crates/vx-ui/src/shell_layout.rs, crates/vx-ui/ui/layouts.slint."
+ },
+ {
+  "id": "layout/critlayout/home",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/home.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
+ },
+ {
+  "id": "layout/critlayout/import",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/import.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
+ },
+ {
+  "id": "layout/critlayout/index",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/index.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::crit_names_and_modals ; cargo test -p vx-ui layouts::tests",
+  "notes": "the layout's shell (rail, bar, instances, history, chip) and its page names (Discover is Addons, Skin is Skins: page_label_key, used for the bar title); Servers opens Horizon's dedicated-server card (href_for). Also: crates/vx-ui/src/layouts.rs, crates/vx-ui/src/shell.rs."
+ },
+ {
+  "id": "layout/critlayout/instances",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/instances.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
+ },
+ {
+  "id": "layout/critlayout/kit",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/kit.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::segmented_wraps_both_ways ; cargo test -p vx-ui layout_pages::tests::side_tip_goes_right_then_left_never_below",
+  "notes": "segmented control keys (seg_step, the kit's Segmented control) and the side-tooltip placement maths (side_tip); button and icon-button are the kit's."
+ },
+ {
+  "id": "layout/critlayout/modalroutes",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/modalroutes.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/shell_layout.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::crit_names_and_modals",
+  "notes": "Settings and Accounts open in Crit's frame (880x640 / 700 wide, 22 px radius, title, Close, dimmed scrim) and Close returns to the page behind (layout_pages::Behind, shell_layout::behind). The page behind is dimmed, not drawn: a second page body would stay alive for it (RAM)."
+ },
+ {
+  "id": "layout/critlayout/modals",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/modals.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::crit_names_and_modals",
+  "notes": "Crit and Leather draw the instance route as a wide framed modal (Skin.modal-wide): Console, Screenshots, Health, Settings, Worlds, Mods and Appearance are its tabs, Close returns to the page behind. The page behind is dimmed, not drawn (RAM)."
+ },
+ {
+  "id": "layout/critlayout/rail",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/rail.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::rail_lists_eight_and_rings_the_current ; cargo test -p vx-ui layout_pages::tests::skins_opens_for_the_active_profile",
+  "notes": "rail items (layouts::crit_items), the instances under them (at most 8, the current one selected, a click picks it for Home: layout_pages::rail_instances, ui_u4::pick_instance) and Skins opening for the active profile (skins_href) are drawn by LayoutChrome. Also: crates/vx-ui/src/shell_layout.rs, crates/vx-ui/ui/layouts.slint."
+ },
+ {
+  "id": "layout/critlayout/servers",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/servers.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
+ },
+ {
+  "id": "layout/critlayout/settings_groups",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/settings_groups.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::settings_pages_hold_every_old_section_once",
+  "notes": "Under Crit and Leather the Settings nav lists General, Personalization, Themes, Credits and the sections that stay; a page shows its member sections' rows together (render_u7, u7_nav)."
+ },
+ {
+  "id": "layout/critlayout/skins",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/skins.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
+ },
+ {
+  "id": "layout/critlayout/status",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/status.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::leather_dock_and_horizon_rows",
+  "notes": "the dot-and-word line follows instance_status (kit); redraw only when the label changed (status_changed)."
+ },
+ {
+  "id": "layout/critlayout/css",
+  "kind": "layout",
+  "source": "vortexmc/ui/css/layouts/critlayout.css",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Not drawn: Crit's faint glyph pattern behind the pages and the card glare."
+ },
+ {
+  "id": "layout/leatherlayout",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/leatherlayout/entry.js:1",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden --test live",
+  "notes": "registry entry (data/layout_registry.json, generated from the JS and compared by a test), validate(), pick() and the chrome of the layout (rail, bars, status line) drawn by ui/layouts.slint; golden screenshots of the chrome per layout x theme within tolerance; live switching tested on one window"
+ },
+ {
+  "id": "layout/leatherlayout/bar",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/leatherlayout/bar.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::history_tracks_back_and_forward ; cargo test -p vx-ui --test golden",
+  "notes": "the 48 px bar: brand and wordmark (golden-tested) and the account chip on the right. Also: crates/vx-ui/src/shell_layout.rs, crates/vx-ui/ui/layouts.slint."
+ },
+ {
+  "id": "layout/leatherlayout/entry",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/leatherlayout/entry.js",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests::registry_matches_the_js_source",
+  "notes": "the entry record is in data/layout_registry.json"
+ },
+ {
+  "id": "layout/leatherlayout/home",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/leatherlayout/home.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/pages_u4.slint",
+  "test": "cargo test -p vx-ui layout_pages::tests::leather_dock_and_horizon_rows",
+  "notes": "Leather's Home is the dock at the bottom right (LeatherDock): instance name, version line, Launch/Stop with progress, the instance picker; no hero card is built. Not drawn: the artwork."
+ },
+ {
+  "id": "layout/leatherlayout/horizon",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/leatherlayout/horizon.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u6host/u8host.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::leather_dock_and_horizon_rows",
+  "notes": "Leather's Horizon page ends with a row per Horizon instance with Mods and native build and Browse mods (u8host::leather_mods)."
+ },
+ {
+  "id": "layout/leatherlayout/index",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/leatherlayout/index.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::crit_names_and_modals ; cargo test -p vx-ui layouts::tests",
+  "notes": "bar and rail of the layout, page names shared with Crit (page_label_key). Also: crates/vx-ui/src/layouts.rs."
+ },
+ {
+  "id": "layout/leatherlayout/rail",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/leatherlayout/rail.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden",
+  "notes": "208 px labelled rail, Settings at the bottom, no instance tiles by design; Skins opens for the active profile. Also: crates/vx-ui/src/shell_layout.rs, crates/vx-ui/ui/layouts.slint, crates/vx-ui/src/layouts.rs."
+ },
+ {
+  "id": "layout/leatherlayout/css",
+  "kind": "layout",
+  "source": "vortexmc/ui/css/layouts/leatherlayout.css",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Not drawn: Home's artwork and dock styling (see layout/leatherlayout/home)."
+ },
+ {
+  "id": "layout/prismlayout",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/entry.js:1",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden --test live",
+  "notes": "registry entry (data/layout_registry.json, generated from the JS and compared by a test), validate(), pick() and the chrome of the layout (rail, bars, status line) drawn by ui/layouts.slint; golden screenshots of the chrome per layout x theme within tolerance; live switching tested on one window"
+ },
+ {
+  "id": "layout/prismlayout/addinstance",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::list_keys",
+  "notes": "Under Prism the New Instance version is a virtualized table (SelList, only the rows in view exist) with Up/Down/Home/End/PageUp/PageDown and Enter (keys::list_key)."
+ },
+ {
+  "id": "layout/prismlayout/browse",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/browse.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "cargo test -p vx-ui layout_pages::tests::tab_list_and_pick_list_stop_at_the_ends",
+  "notes": "Under Prism the Discover results take Up/Down (none past the ends) with a ringed cursor card and Enter runs its first action."
+ },
+ {
+  "id": "layout/prismlayout/chrome",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/chrome.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::crit_names_and_modals",
+  "notes": "Prism's pages open as windows (modal_spec 'host': title strip, Close, the page filling the area, square) and its dialogs are square frames (DialogFrame follows Skin.card-r). Not drawn: remembered window size and dragging."
+ },
+ {
+  "id": "layout/prismlayout/entry",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/entry.js",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests::registry_matches_the_js_source",
+  "notes": "the entry record is in data/layout_registry.json"
+ },
+ {
+  "id": "layout/prismlayout/gpages",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::crit_names_and_modals",
+  "notes": "Prism's global pages (accounts, settings, java, ...) are host windows with a title strip and Close (Skin.modal-full); Enter in a dialog's field presses its primary button."
+ },
+ {
+  "id": "layout/prismlayout/index",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/index.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/prism_bars.rs",
+  "test": "cargo test -p vx-ui prism_bars::tests",
+  "notes": "Prism's toolbar (Add Instance, Folders, Settings, Help, Update, VortexMC), its menu bar alternative (File, Edit, View, Folders, Accounts, Help, VortexMC; state `menubar`) and the news bar with the News dialog (release notes) are drawn from data; menus open as lists."
+ },
+ {
+  "id": "layout/prismlayout/instance",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/instance.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Side list of pages (SideTabs) instead of the tab strip; Up/Down/Home/End move, none wraps (keys::tab_list)."
+ },
+ {
+  "id": "layout/prismlayout/isettings",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/isettings.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's instance window: its pages are the Instance page's tabs, listed in the vertical side list (bodies.slint SideTabs, keys::tab_list) in Prism's square skin; the tables are the shared rows."
+ },
+ {
+  "id": "layout/prismlayout/kit",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/kit.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/instances.slint",
+  "test": "cargo test -p vx-ui layout_pages::tests::list_keys",
+  "notes": "Prism's list widget on the Mods list (RowList): cursor row, Up/Down/Home/End/PageUp/PageDown, Shift extends the ticked range, Ctrl+A, Enter runs the first action, ContextMenu / Shift+F10 lists the row's actions; the dialog's table uses SelList."
+ },
+ {
+  "id": "layout/prismlayout/logpage",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/logpage.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's instance window: its pages are the Instance page's tabs, listed in the vertical side list (bodies.slint SideTabs, keys::tab_list) in Prism's square skin; the tables are the shared rows."
+ },
+ {
+  "id": "layout/prismlayout/main",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's grouped tile view (PrismTiles): groups with a collapse chevron, tiles of 100 px, selection, double click opens, right click menu, saved groups and collapsed state (layout_pages::prism), Change Group dialog. Nothing is built unless the layout is Prism. Not drawn: drag a tile to a group, the instance toolbar under the view."
+ },
+ {
+  "id": "layout/prismlayout/misc",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/misc.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's instance window: its pages are the Instance page's tabs, listed in the vertical side list (bodies.slint SideTabs, keys::tab_list) in Prism's square skin; the tables are the shared rows."
+ },
+ {
+  "id": "layout/prismlayout/resources",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's instance window: its pages are the Instance page's tabs, listed in the vertical side list (bodies.slint SideTabs, keys::tab_list) in Prism's square skin; the tables are the shared rows."
+ },
+ {
+  "id": "layout/prismlayout/saves",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's instance window: its pages are the Instance page's tabs, listed in the vertical side list (bodies.slint SideTabs, keys::tab_list) in Prism's square skin; the tables are the shared rows."
+ },
+ {
+  "id": "layout/prismlayout/settings",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/settings.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
+ },
+ {
+  "id": "layout/prismlayout/state",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/state.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui layout_pages::prism::tests::moving_between_groups_drops_empty_ones",
+  "notes": "Change Group dialog (group_dialog): Enter in the field saves, a bad name is not saved, an emptied group goes away."
+ },
+ {
+  "id": "layout/prismlayout/css",
+  "kind": "layout",
+  "source": "vortexmc/ui/css/layouts/prismlayout.css",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Not drawn: Prism's 1 px dotted focus outline (the kit's focus ring is used)."
+ },
+ {
+  "id": "layout/xmcllayout",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/entry.js:1",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden --test live",
+  "notes": "registry entry (data/layout_registry.json, generated from the JS and compared by a test), validate(), pick() and the chrome of the layout (rail, bars, status line) drawn by ui/layouts.slint; golden screenshots of the chrome per layout x theme within tolerance; live switching tested on one window"
+ },
+ {
+  "id": "layout/xmcllayout/create",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/create.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::xmcl_more_tabs_and_create_game",
+  "notes": "Under XMCL the New Instance dialog is Create Game: its title, Import from other launcher at the top and Import Modpack in the footer; the instance types are the segmented tabs."
+ },
+ {
+  "id": "layout/xmcllayout/entry",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/entry.js",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests::registry_matches_the_js_source",
+  "notes": "the entry record is in data/layout_registry.json"
+ },
+ {
+  "id": "layout/xmcllayout/home",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/home.js",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "XMCL Home body (ui/layout_xmcl.slint XmclHome): account card + figure card with name pill on the left; update banner, News (changelog) and Current Instance (launch pill, quick row) on the right; the other Home pieces as tabs (Instances, servers, Right now, stats, Horizon, community). Real-window shot xmcllayout 1100x760/900x600/1600x900 vs webview."
+ },
+ {
+  "id": "layout/xmcllayout/index",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/index.js",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden --test live",
+  "notes": "XMCL rail (back, account face, Discover, Horizon, six last-played instances as initials with the open one ringed, all instances, new, Settings) and system bar (Quick Action, Task Manager, Help menu, bell, account) in ui/layout_xmcl.slint. Not drawn: rail hover card, preset chip, live running-task count."
+ },
+ {
+  "id": "layout/xmcllayout/instance",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "XMCL instance body (ui/layout_xmcl_instance.slint XmclInstance): 40 px title, Version/Loader/Time/Last played strip, header buttons, content card, Launch pill with gear, settings menu card on the other tabs, 22 px sheet titles. Banner screenshot carousel not drawn (RAM: no image decode for the card), Versions loader tiles and Server list card not drawn. Real-window shots at 3 sizes."
+ },
+ {
+  "id": "layout/xmcllayout/tasks",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/tasks.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
+ },
+ {
+  "id": "layout/xmcllayout/css",
+  "kind": "layout",
+  "source": "vortexmc/ui/css/layouts/xmcllayout.css",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Not drawn: XMCL's Halo ring behind the page and the hover lift of cards."
+ },
+ {
+  "id": "layout/css/critlayout/pages",
+  "kind": "layout",
+  "source": "vortexmc/ui/css/layouts/critlayout/pages.css",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Not drawn: Crit's faint glyph pattern behind the pages and the card glare."
+ },
+ {
+  "id": "layout/css/critlayout",
+  "kind": "layout",
+  "source": "vortexmc/ui/css/layouts/critlayout.css",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Not drawn: Crit's faint glyph pattern behind the pages and the card glare."
+ },
+ {
+  "id": "layout/css/prismlayout/pages",
+  "kind": "layout",
+  "source": "vortexmc/ui/css/layouts/prismlayout/pages.css",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Not drawn: Prism's 1 px dotted focus outline (the kit's focus ring is used)."
+ },
+ {
+  "id": "layout/css/prismlayout",
+  "kind": "layout",
+  "source": "vortexmc/ui/css/layouts/prismlayout.css",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Not drawn: Prism's 1 px dotted focus outline (the kit's focus ring is used)."
+ },
+ {
+  "id": "layout/css/xmcllayout/pages",
+  "kind": "layout",
+  "source": "vortexmc/ui/css/layouts/xmcllayout/pages.css",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Not drawn: XMCL's Halo ring behind the page and the hover lift of cards."
+ },
+ {
+  "id": "layout/css/xmcllayout",
+  "kind": "layout",
+  "source": "vortexmc/ui/css/layouts/xmcllayout.css",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Not drawn: XMCL's Halo ring behind the page and the hover lift of cards."
+ }
+]

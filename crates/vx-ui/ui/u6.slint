@@ -1,0 +1,1065 @@
+// U6 views: Discover, Packs, Trash and the dialogs of the install, import, removal and transfer flows. Everything is
+// data-driven by `U6Data` (filled from the headless controllers in src/pages, drawn by src/u6view.rs); every click
+// leaves through the one `act(area, id, arg)` callback, so the Rust side owns every decision. Lists are windowed in Rust:
+// only the rows near the view exist as elements (`rows`/`cards` carry their own y), `*-total` sizes the scrollbar.
+
+import { Motion, Appear } from "motion.slint";
+import { Theme, Skin } from "theme.slint";
+import { Bodies } from "bodies.slint";
+import { TextEdit } from "std-widgets.slint";
+import { Elev, WrapText, AnchoredPopup, ToggleBtn, Btn, Badge, Chip, Banner, ProgressBar, Check, Switch, Field, TabsRow, TabInfo, EmptyCard, Icon, Skeleton, DialogFrame, ToastView } from "kit.slint";
+
+export struct U6Tag { kind: string, text: string }
+// kind: primary | secondary | ghost | danger | danger-quiet; icon-only when label is empty
+export struct U6Act { id: string, label: string, icon: string, kind: string, enabled: bool, busy: bool, progress: float, a11y: string }
+export struct U6ActRow { items: [U6Act] }
+export struct U6Notice { kind: string, title: string, body: string, act-id: string, act-label: string }
+export struct U6Card { key: string, title: string, meta: string, summary: string, tags: [U6Tag], age: string, icon: image, has-icon: bool, glyph: string, acts: [U6Act], incompatible: bool, prefetch: string, x: length, y: length, w: length, h: length }
+// kind: row | header | note. `toggle`: "" | "on" | "off". Headers and notes use title only.
+export struct U6Row { id: string, kind: string, title: string, sub: string, desc: string, mono: string, badges: [U6Tag], acts: [U6Act], toggle: string, toggle-label: string, selectable: bool, selected: bool, tile: bool, segments: bool,
+    thumb: image, has-thumb: bool, letter: string, glyph: string, tint: color, rank: string, tabs: [TabInfo], progress: float, card: int, below: bool, act-rows: [U6ActRow], x: length, w: length, y: length, h: length }
+// A dialog body block: kind text | dim | warn | banner-info | banner-warning | banner-danger | banner-success | check | select | type | item | kv
+export struct U6Block { kind: string, title: string, text: string, checked: bool, enabled: bool, id: string, initial: string, value: float, note: string, btn: string }
+// a Discover filter in the panel: select (heading, current value) or toggle (heading, on)
+export struct U6Filt { id: string, kind: string, heading: string, value: string, on: bool, enabled: bool }
+
+export global U6Data {
+    in property <string> page; // "" | discover | packs | trash
+    // drawn inside the instance page: no page margins of its own
+    in property <bool> embedded;
+    in property <string> heading;
+    in property <string> subheading;
+    in property <[U6Act]> toolbar;
+    in property <[TabInfo]> tabs;
+    in property <string> tab;
+    in property <string> tabs-label: "Sections";
+    in property <string> back-label;
+    in property <string> back-sub;
+    // the text field of the page: search (Discover, Trash) or filter / preset name (Packs)
+    in property <bool> field-show;
+    in property <string> field-label;
+    in property <string> field-placeholder;
+    in-out property <string> field-text;
+    in property <string> field-action;
+    // Discover: where installs land, and the filter buttons (label: value)
+    in property <bool> target-show;
+    in property <string> target-eyebrow;
+    in property <string> target-name;
+    in property <string> target-sub;
+    in property <[U6Act]> filters;
+    // the same, split into rows that fit the page width (Rust: `u6view::wrap`), so nothing runs off the edge
+    in property <[U6ActRow]> filter-rows;
+    in property <[U6Filt]> filt-panel;
+    in property <string> loader-title;
+    in property <[TabInfo]> loaders; // Discover's loader pills (empty: the tab has none)
+    in property <string> filt-title;
+    in property <[U6ActRow]> kind-rows;
+    // Discover context row: Sort beside the Filters toggle; the toggle's count badge; the open state of the narrow panel
+    in property <string> sort-label;
+    in property <string> filters-label;
+    in property <int> filter-count;
+    in-out property <bool> filters-open;
+    in property <bool> dimmed;
+    in property <[U6Tag]> chips; // removable: text; kind is the filter key
+    in property <[U6Notice]> notices;
+    in property <string> note;
+    in property <string> count-text;
+    in property <float> meter: -1;
+    in property <string> meter-text;
+    in property <[U6Act]> kind-chips;
+    in property <string> kind-pressed;
+    // the body: loading | ready | empty | error
+    in property <string> state: "loading";
+    in property <string> state-icon;
+    in property <string> state-title;
+    in property <string> state-body;
+    in property <string> state-retry;
+    in property <[U6Card]> cards;
+    in property <length> cards-total;
+    in property <[U6Row]> rows;
+    in property <length> rows-total;
+    in property <string> more-label;
+    in property <string> selected-text;
+    in property <[U6Act]> selection-acts;
+    in property <string> drop-hint;
+    // XMCL's ModpackMarket (ui/layout_xmcl_discover.slint): filter state, the categories and the Trending / Latest rows
+    in property <bool> xd-on;
+    in property <string> xd-source;
+    in property <bool> xd-cf;
+    in property <string> xd-cf-note;
+    in property <string> xd-loader;
+    in property <bool> xd-loaders-on;
+    in property <string> xd-sort-label;
+    in property <string> xd-mc-label;
+    in property <string> xd-category;
+    in property <string> xd-latest-mc;
+    in property <[U6Act]> xd-cats;
+    in property <[U6Card]> xd-trend;
+    in property <[U6Card]> xd-latest;
+    // dialog
+    in property <bool> dlg-open;
+    in property <string> dlg-title;
+    in property <string> dlg-shape: "modal";
+    in property <[U6Block]> dlg-blocks;
+    // the dialog body's height, estimated in Rust: wrapped text reports too small a height to a Flickable, which then cuts the list short
+    in property <length> dlg-content-h;
+    in property <[U6Act]> dlg-buttons;
+    in property <[string]> dlg-options;
+    in-out property <int> dlg-selected;
+    in-out property <string> dlg-text;
+    in property <string> dlg-word;
+    in property <string> dlg-close-label: "Close";
+    // option picker (the select menus: target, Minecraft, loader, category, sort)
+    in property <bool> pick-open;
+    // the trigger's window rectangle, written by the click that opens the picker (AnchoredPopup)
+    in-out property <length> pick-ax;
+    in-out property <length> pick-ay;
+    in-out property <length> pick-aw;
+    in-out property <length> pick-ah;
+    in property <string> pick-title;
+    in property <[U6Act]> pick-options;
+    // a menu that opens under its trigger and lines up with the trigger's right edge (the per-card "..." menu)
+    in property <bool> pick-end;
+    in property <length> pick-row-h: 40px;
+    // the latest toast
+    in property <bool> toast-open;
+    in property <string> toast-kind: "info";
+    in property <string> toast-message;
+    in property <string> toast-action;
+    callback act(string, string, string);
+    callback scrolled(length, length, length);
+}
+
+component ActBtn inherits Btn {
+    in property <U6Act> a;
+    label: root.a.label;
+    icon: root.a.icon;
+    variant: root.a.kind == "" ? "secondary" : root.a.kind;
+    size: "sm";
+    disabled: !root.a.enabled;
+    busy: root.a.busy;
+    progress: root.a.progress;
+    icon-only: root.a.label == "";
+    a11y: root.a.a11y != "" ? root.a.a11y : root.a.label;
+}
+
+component Tags inherits HorizontalLayout {
+    in property <[U6Tag]> tags;
+    spacing: 6px;
+    alignment: start;
+    for t in root.tags: Badge { text: t.text; kind: t.kind; }
+}
+
+// contentcard.js
+export component U6CardView inherits Rectangle {
+    in property <U6Card> c;
+    in property <bool> cursor: false;
+    callback act(string, string);
+    background: hover.pressed ? Theme.surface-3 : hover.has-hover ? Theme.surface-2 : Theme.surface-1;
+    animate background { duration: hover.pressed ? 0ms : Theme.dur-2; }
+    border-radius: Theme.radius;
+    border-width: root.cursor ? 2px : 1px;
+    border-color: root.cursor ? Theme.accent : Theme.border;
+    opacity: root.c.incompatible ? 0.8 : 1;
+    accessible-role: AccessibleRole.list-item;
+    accessible-label: root.c.title + ". " + root.c.meta + ". " + root.c.summary;
+    HorizontalLayout {
+        padding: Theme.space-3;
+        spacing: Theme.space-3;
+        Rectangle {
+            width: 48px;
+            height: 48px;
+            y: 0;
+            border-radius: Theme.radius-sm;
+            background: Theme.surface-2;
+            clip: true;
+            if root.c.has-icon: Image { source: root.c.icon; width: parent.width; height: parent.height; image-fit: cover; }
+            if !root.c.has-icon: Text { text: root.c.glyph; color: Theme.text-3; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+        }
+        VerticalLayout {
+            spacing: Theme.space-2;
+            horizontal-stretch: 1;
+            // content-top: name and meta on the left, the actions at the top right
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    Text { text: root.c.title; color: Theme.text-1; font-weight: 600; overflow: elide; }
+                    Text { text: root.c.meta; color: Theme.text-2; font-size: Theme.fs-xs; overflow: elide; }
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-1;
+                    alignment: end;
+                    for a in root.c.acts: ActBtn {
+                        a: a;
+                        y: 0;
+                        min-width: a.id == "install" ? 84px : 0px;
+                        clicked => {
+                            U6Data.pick-ax = self.absolute-position.x;
+                            U6Data.pick-ay = self.absolute-position.y;
+                            U6Data.pick-aw = self.width;
+                            U6Data.pick-ah = self.height;
+                            root.act(a.id, root.c.key);
+                        }
+                    }
+                }
+            }
+            Text { text: root.c.summary; color: Theme.text-2; font-size: Theme.fs-sm; wrap: word-wrap; overflow: elide; height: Theme.fs-sm * 2.8; }
+            HorizontalLayout {
+                spacing: Theme.space-1;
+                Tags { tags: root.c.tags; }
+                Rectangle { horizontal-stretch: 1; }
+                if root.c.age != "": Text { text: root.c.age; color: Theme.text-3; font-size: Theme.fs-xs; vertical-alignment: center; }
+            }
+        }
+    }
+    hover := TouchArea {
+        x: 60px;
+        height: 40px;
+        width: parent.width - 60px - 120px;
+        mouse-cursor: pointer;
+        clicked => { root.act("open", root.c.key); }
+        changed has-hover => { root.act("hover", root.c.key + (self.has-hover ? "|1" : "|0")); }
+    }
+}
+
+// one list row (packs, trash, worlds): grip/rank/toggle/thumb, title, lines, badges, actions
+// A row's picture: the real one, else a tile in the row's own colour with its icon glyph (shader packs) or first letter
+component RowIcon inherits Rectangle {
+    in property <U6Row> r;
+    in property <length> size: 32px;
+    width: root.size;
+    height: root.size;
+    if root.r.has-thumb: Image { source: root.r.thumb; width: root.size; height: root.size; image-fit: contain; }
+    if !root.r.has-thumb: Rectangle {
+        border-radius: Theme.radius-sm;
+        background: root.r.tint;
+        if root.r.glyph != "": Icon { name: root.r.glyph; size: root.size * 0.58; tint: #101418; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+        if root.r.glyph == "": Text { text: root.r.letter; color: #101418; font-size: root.size * 0.5; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+    }
+}
+
+component U6RowView inherits Rectangle {
+    in property <U6Row> r;
+    // the VortexMC layout names a row's tick box for screen readers only: the row's title says what it is
+    out property <bool> cinema: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
+    // inside the instance page's packs card: flat rows under hairlines, like the Mods list
+    property <bool> flat: root.cinema && U6Data.embedded && U6Data.page == "packs";
+    callback act(string, string);
+    background: root.r.kind == "row" && !root.flat ? Theme.surface-1 : transparent;
+    if root.flat && root.r.kind == "row": Rectangle { y: parent.height - 1px; height: 1px; background: Skin.rule; }
+    border-radius: Skin.prism ? 0px : Theme.radius-sm;
+    border-width: Skin.prism && root.r.kind == "row" ? 1px : 0px;
+    border-color: Theme.border;
+    accessible-role: AccessibleRole.list-item;
+    accessible-label: root.r.title + (root.r.sub != "" ? ". " + root.r.sub : "");
+    // a note under a card lines up with the card's own text (card padding), not 8 px left of it
+    property <length> ind: Skin.prism ? Theme.space-2 : 16px;
+    if root.r.kind == "header": Text { x: Theme.space-2; text: root.r.title; color: Theme.text-1; font-weight: 600; vertical-alignment: center; }
+    if root.r.kind == "tabs": TabsRow { y: 6px; tabs: root.r.tabs; current: root.r.rank; label: "Sections"; chose(id) => { root.act("tab", id); } }
+    if root.r.kind == "note": Text { x: root.ind; text: root.r.title; color: Theme.text-3; wrap: word-wrap; vertical-alignment: center; width: parent.width - 2 * root.ind; }
+    if root.r.kind == "row" && root.r.rank != "": FocusScope { focus-on-click: false;
+        // Alt+Up / Alt+Down move the pack in the order, same as the arrow buttons
+        key-pressed(e) => {
+            if e.modifiers.alt && e.text == Key.UpArrow { root.act("up", root.r.id); return accept; }
+            if e.modifiers.alt && e.text == Key.DownArrow { root.act("down", root.r.id); return accept; }
+            reject
+        }
+    }
+    if root.r.kind == "row" && Skin.prism: HorizontalLayout {
+        // Prism's table row: one 25 px line, title then the detail in the muted ink, the buttons at the end
+        padding-left: 6px;
+        padding-right: 4px;
+        spacing: 6px;
+        if root.r.selectable: Check { checked: root.r.selected; label: root.r.toggle-label; toggled(on) => { root.act("select", root.r.id + (on ? "|1" : "|0")); } }
+        if root.r.rank != "": Text { text: root.r.rank; color: Theme.text-3; font-size: Theme.fs-sm; vertical-alignment: center; min-width: 16px; }
+        if root.r.toggle != "": Check { checked: root.r.toggle == "on"; label: root.r.toggle-label; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } }
+        if root.r.has-thumb || root.r.letter != "" || root.r.glyph != "": RowIcon { r: root.r; size: 18px; y: (parent.height - self.height) / 2; }
+        Text { text: root.r.title; color: Theme.text-1; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; }
+        Tags { tags: root.r.badges; }
+        Text { text: root.r.mono != "" ? root.r.mono : root.r.desc != "" ? root.r.desc : root.r.sub; color: Theme.text-3; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        HorizontalLayout { spacing: 4px; alignment: end; for a in root.r.acts: ActBtn { a: a; y: (parent.height - self.height) / 2; clicked => { root.act(a.id, root.r.id); } } }
+    }
+    if root.r.kind == "row" && !Skin.prism: HorizontalLayout {
+        padding: Theme.space-3;
+        spacing: Theme.space-3;
+        if root.r.selectable: VerticalLayout { alignment: root.cinema ? center : start; Check { bare: root.cinema; checked: root.r.selected; label: root.r.toggle-label; toggled(on) => { root.act("select", root.r.id + (on ? "|1" : "|0")); } } }
+        if root.r.rank != "": Text { text: root.r.rank; color: Theme.text-3; vertical-alignment: center; min-width: 20px; }
+        if root.r.toggle != "" && root.cinema: VerticalLayout { alignment: center; Switch { checked: root.r.toggle == "on"; label: root.r.toggle-label; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } } }
+        if root.r.toggle != "" && !root.cinema: VerticalLayout { alignment: start; Check { checked: root.r.toggle == "on"; label: root.r.toggle-label; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } } }
+        if root.r.has-thumb || root.r.letter != "" || root.r.glyph != "": VerticalLayout { alignment: center; RowIcon { r: root.r; size: root.flat ? 24px : 44px; } }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            HorizontalLayout { spacing: 8px; alignment: start; Text { text: root.r.title; color: Theme.text-1; font-weight: root.flat ? 500 : 600; overflow: elide; vertical-alignment: center; } Tags { tags: root.r.badges; } }
+            if root.r.mono != "": Text { text: root.r.mono; color: Theme.text-3; font-family: "monospace"; font-size: Theme.fs-xs; overflow: elide; }
+            if root.r.desc != "": Text { text: root.r.desc; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
+            if root.r.sub != "": Text { text: root.r.sub; color: root.flat ? Theme.text-2 : Theme.text-3; font-size: root.flat ? Theme.fs-xs : Theme.fs-sm; overflow: elide; }
+        }
+        HorizontalLayout { spacing: Theme.space-2; alignment: end; for a in root.r.acts: ActBtn { a: a; variant: root.flat && a.kind == "ghost" ? "secondary" : a.kind == "" ? "secondary" : a.kind; y: (parent.height - self.height) / 2; clicked => { root.act(a.id, root.r.id); } } }
+    }
+}
+
+// A row of a Horizon card (`.card` of horizon.js / horizon_native.css): the card's border and fill are drawn per row so the card
+// can be cut anywhere by the window; `card` 1 first, 2 middle, 3 last, 4 only.
+component U6CardRowView inherits Rectangle {
+    in property <U6Row> r;
+    callback act(string, string);
+    property <bool> first: root.r.card == 1 || root.r.card == 4;
+    property <bool> last: root.r.card == 3 || root.r.card == 4;
+    property <length> rad: Skin.prism ? 0px : Theme.radius;
+    property <length> pad: Skin.prism ? 8px : 16px;
+    property <length> pgap: Skin.prism ? 6px : 12px;
+    property <length> fs: Skin.prism ? Theme.fs-sm : Theme.fs-md;
+    property <bool> small: root.r.w < 400px; // the side column
+    property <bool> plate: root.r.id == "plate";
+    property <bool> tick: root.r.toggle != "" && root.r.title == ""; // buttons, then a tick box with its hint
+    property <bool> cinema: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
+    // a mod in the VortexMC layout looks like a Java mod row: switch, small picture, quiet detail, square buttons
+    property <bool> mod: root.cinema && root.r.kind == "row" && root.r.toggle != "" && !root.tick;
+    Rectangle {
+        background: Theme.border;
+        border-top-left-radius: root.first ? root.rad : 0px;
+        border-top-right-radius: root.first ? root.rad : 0px;
+        border-bottom-left-radius: root.last ? root.rad : 0px;
+        border-bottom-right-radius: root.last ? root.rad : 0px;
+    }
+    Rectangle {
+        x: 1px;
+        y: root.first ? 1px : 0px;
+        width: parent.width - 2px;
+        height: parent.height - (root.first ? 1px : 0px) - (root.last ? 1px : 0px);
+        background: Theme.surface-1;
+        border-top-left-radius: root.first ? root.rad - 1px : 0px;
+        border-top-right-radius: root.first ? root.rad - 1px : 0px;
+        border-bottom-left-radius: root.last ? root.rad - 1px : 0px;
+        border-bottom-right-radius: root.last ? root.rad - 1px : 0px;
+    }
+    if root.mod && !root.first: Rectangle { x: root.pad; y: 0px; width: parent.width - 2 * root.pad; height: 1px; background: Skin.rule; }
+    // a Horizon instance on the VortexMC Overview: its own tile, inset in the card (snap.rs adds the same 2 x 10 px)
+    if root.r.tile: Rectangle {
+        x: root.pad - 8px;
+        y: root.first ? root.pad : root.pgap;
+        width: parent.width - 2 * self.x;
+        height: parent.height - self.y - (root.last ? root.pad : 0px);
+        background: Theme.surface-2;
+        border-radius: Theme.radius;
+    }
+    // the build log: one selectable (Ctrl+C), scrolling box, pinned to the newest line
+    if root.r.kind == "log": Rectangle {
+        x: root.pad;
+        y: root.pgap;
+        width: parent.width - 2 * root.pad;
+        height: parent.height - root.pgap - (root.last ? root.pad : 0px);
+        background: Theme.surface-2;
+        border-radius: Skin.prism ? 0px : Theme.radius-sm;
+        border-width: 1px;
+        border-color: Theme.border;
+        clip: true;
+        accessible-role: AccessibleRole.text;
+        accessible-label: root.r.mono;
+        logflick := Flickable {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            content-height: max(logtext.preferred-height + 16px, self.height);
+            content-width: self.width;
+            property <length> end: self.height - self.content-height;
+            init => { self.content-y = self.end; }
+            changed content-height => { self.content-y = self.end; }
+            logtext := TextInput {
+                x: 8px;
+                y: 8px;
+                width: parent.content-width - 16px;
+                text: root.r.mono;
+                read-only: true;
+                color: Theme.text-2;
+                font-family: "monospace";
+                font-size: Theme.fs-xs;
+                wrap: word-wrap;
+                selection-background-color: Theme.accent-soft-strong;
+                selection-foreground-color: Theme.text-1;
+            }
+        }
+    }
+    if root.r.kind != "log": VerticalLayout {
+        padding-left: root.pad + (root.r.tile ? 4px : 0px);
+        padding-right: root.pad + (root.r.tile ? 4px : 0px);
+        padding-top: (root.first ? root.pad : root.pgap) + (root.r.tile ? 10px : 0px);
+        padding-bottom: (root.last ? root.pad : 0px) + (root.r.tile ? 10px : 0px);
+        spacing: 0px;
+        if root.r.kind == "header": HorizontalLayout {
+            spacing: Theme.space-2;
+            Text { text: root.r.title; color: Theme.text-1; font-size: root.fs; font-weight: 600; vertical-alignment: center; }
+            Rectangle { horizontal-stretch: 1; }
+            for a in root.r.acts: ActBtn { a: a; y: root.cinema ? 0px : -4px; clicked => { root.act(a.id, root.r.id); } }
+        }
+        if root.r.kind == "note": WrapText { text: root.r.title; ink: Theme.text-2; font-size: root.small ? Theme.fs-sm : root.fs; }
+        if root.r.kind == "track": HorizontalLayout {
+            padding-top: 4px;
+            height: 28px;
+            for b[i] in root.r.badges: HorizontalLayout {
+                horizontal-stretch: 1;
+                spacing: Theme.space-2;
+                Rectangle {
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 12px;
+                    border-width: 2px;
+                    border-color: b.kind == "done" ? Theme.accent : b.kind == "now" ? Theme.accent-text : Theme.text-3;
+                    background: b.kind == "done" ? Theme.accent : transparent;
+                    if b.kind == "done": Icon { name: "check"; size: 14px; tint: Theme.on-accent; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                }
+                Text { text: b.text; color: b.kind == "todo" ? Theme.text-3 : Theme.text-1; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; }
+                if i < root.r.badges.length - 1: Rectangle { horizontal-stretch: 1; min-width: 12px; VerticalLayout { alignment: center; Rectangle { height: 2px; background: b.kind == "done" ? Theme.accent : Theme.border; } } }
+            }
+        }
+        if root.r.kind == "row": VerticalLayout {
+            spacing: 0px;
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                if root.r.selectable: Check { checked: root.r.selected; label: root.r.toggle-label; toggled(on) => { root.act("select", root.r.id + (on ? "|1" : "|0")); } }
+                // a tick box beside text and buttons: all three share one centre line (the buttons are the tallest)
+                if root.mod: VerticalLayout { alignment: center; Switch { checked: root.r.toggle == "on"; label: root.r.toggle-label; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } } }
+                if root.r.toggle != "" && !root.tick && !root.cinema: VerticalLayout { alignment: center; Check { bare: true; checked: root.r.toggle == "on"; label: root.r.toggle-label; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } } }
+                if root.r.has-thumb || root.r.letter != "" || root.r.glyph != "": RowIcon { r: root.r; size: root.mod ? 24px : 32px; y: root.tick ? 0px : (parent.height - self.height) / 2; }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: root.r.toggle != "" && !root.tick ? center : start;
+                    spacing: 3px; // title, then its lines (snap.rs height_at adds the same)
+                    if !root.tick && !(root.r.below && root.r.title == "" && root.r.mono == "" && root.r.desc == "" && root.r.sub == "" && root.r.badges.length == 0): HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        Text { text: root.r.title; color: Theme.text-1; font-family: root.plate && !Skin.prism ? Theme.font-display : Theme.font-sans; font-size: root.plate ? (Skin.prism ? Theme.fs-lg : Theme.fs-xl) : root.first && !Skin.prism ? Theme.fs-lg : root.fs; font-weight: root.plate ? 700 : root.mod ? 500 : 600; vertical-alignment: center; overflow: elide; }
+                        Tags { tags: root.r.badges; }
+                    }
+                    if root.r.mono != "": WrapText { text: root.r.mono; ink: Theme.text-3; font-family: "monospace"; font-size: Theme.fs-xs; }
+                    if root.r.desc != "": WrapText { text: root.r.desc; ink: Theme.text-2; font-size: Theme.fs-sm; }
+                    if root.r.sub != "" && !root.tick: WrapText { text: root.r.sub; ink: Theme.text-2; font-size: root.mod ? Theme.fs-xs : root.small ? Theme.fs-sm : root.fs; }
+                }
+                // one choice of several (the build profile): joined, the chosen one filled; pressing it only picks
+                if root.r.segments: VerticalLayout { alignment: start; HorizontalLayout { alignment: end; Rectangle {
+                    height: 28px;
+                    width: seg.preferred-width;
+                    border-radius: Theme.radius-sm;
+                    background: Theme.surface-2;
+                    accessible-role: groupbox;
+                    accessible-label: root.r.title;
+                    seg := HorizontalLayout {
+                        padding: 2px;
+                        spacing: 2px;
+                        for a in root.r.acts: Rectangle {
+                            property <bool> on: a.kind == "primary";
+                            property <bool> live: a.enabled;
+                            min-width: st.preferred-width + 2 * Theme.space-3;
+                            border-radius: Theme.radius-sm - 2px;
+                            background: self.on ? Theme.accent.with-alpha(0.18) : sta.has-hover && self.live ? Theme.surface-3 : transparent;
+                            border-width: self.on || sfs.has-focus ? 1px : 0px;
+                            border-color: Theme.accent;
+                            opacity: self.live ? 1 : 0.5;
+                            accessible-role: radio-button;
+                            accessible-label: a.label;
+                            accessible-enabled: self.live;
+                            accessible-checkable: true;
+                            accessible-checked: self.on;
+                            accessible-action-default => { if self.live { root.act(a.id, root.r.id); } }
+                            st := Text { text: a.label; color: parent.on ? Theme.accent-text : Theme.text-2; font-size: Theme.fs-sm; font-weight: parent.on ? 600 : 500; horizontal-alignment: center; vertical-alignment: center; width: parent.width; height: parent.height; }
+                            sta := TouchArea { enabled: parent.live; mouse-cursor: pointer; clicked => { root.act(a.id, root.r.id); } }
+                            sfs := FocusScope {
+                                focus-on-click: false;
+                                enabled: parent.live;
+                                key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.act(a.id, root.r.id); return accept; } reject }
+                            }
+                        }
+                    }
+                } } }
+                if !root.r.below && !root.r.segments: HorizontalLayout { spacing: Theme.space-2; alignment: end; for a in root.r.acts: ActBtn {
+                    a: a;
+                    // square icon buttons, as on a Java mod; Delete keeps its name for screen readers only
+                    label: root.mod && a.id == "remove" ? "" : a.label;
+                    icon-only: root.mod ? a.id == "remove" || a.label == "" : a.label == "";
+                    variant: root.mod && a.kind == "ghost" ? "secondary" : a.kind == "" ? "secondary" : a.kind;
+                    y: root.mod ? (parent.height - self.height) / 2 : 0px;
+                    clicked => { root.act(a.id, root.r.id); }
+                } }
+            }
+            if root.r.below: VerticalLayout {
+                padding-top: 8px;
+                spacing: 8px;
+                for row in root.r.act-rows: HorizontalLayout { spacing: Theme.space-2; alignment: start; for a in row.items: ActBtn { a: a; clicked => { root.act(a.id, root.r.id); } } }
+            }
+            if root.tick: VerticalLayout { padding-top: 8px; Check { checked: root.r.toggle == "on"; label: root.r.toggle-label; hint: root.r.sub; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } } }
+            if root.r.progress >= 0: VerticalLayout { padding-top: 6px; ProgressBar { value: root.r.progress; } }
+        }
+    }
+}
+
+export component U6DialogView inherits Rectangle {
+    scrim := Appear { time: Theme.dur-2; }
+    background: Theme.overlay.transparentize(1 - scrim.t);
+    accessible-role: groupbox;
+    accessible-label: U6Data.dlg-title;
+    TouchArea { }
+    DialogFrame {
+        title: U6Data.dlg-title;
+        shape: U6Data.dlg-shape;
+        close-label: U6Data.dlg-close-label;
+        x: (parent.width - self.width) / 2;
+        height: min(self.preferred-height, parent.height - Theme.space-4 * 2);
+        y: (parent.height - self.height) / 2 + (1 - self.shown) * 12px;
+        closed => { U6Data.act("dialog", "close", ""); }
+        // the VortexMC dialog is as tall as its text: no estimate, so no empty band above the buttons
+        dlgflick := Flickable {
+            property <bool> cinema: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
+            property <length> tall: self.cinema ? body.preferred-height + 4px : max(body.preferred-height, U6Data.dlg-content-h) + 24px;
+            content-width: self.width;
+            // wrapped text can be taller than the layout's guess: a little slack so the last line is reachable
+            content-height: self.tall;
+            preferred-height: min(self.tall, root.height - 260px);
+            min-height: self.cinema ? min(self.tall, 80px) : 80px;
+            vertical-stretch: 1;
+            body := VerticalLayout {
+                width: dlgflick.width;
+                alignment: start; // an over-estimate of the height leaves room at the end, it does not spread the rows
+                spacing: Theme.space-3;
+                for b in U6Data.dlg-blocks: VerticalLayout {
+                    if b.kind == "text": WrapText { text: b.text; ink: Theme.text-1; }
+                    if b.kind == "dim": WrapText { text: b.text; ink: Theme.text-2; }
+                    if b.kind == "warn": WrapText { text: b.text; ink: Theme.warn; }
+                    if b.kind == "mono": Text { text: b.text; color: Theme.text-2; font-family: "monospace"; wrap: word-wrap; }
+                    if b.kind == "heading": Text { text: b.text; color: Theme.text-1; font-weight: 600; }
+                    if b.kind == "kv": HorizontalLayout { spacing: Theme.space-3; Text { text: b.title; color: Theme.text-3; width: 120px; } Text { text: b.text; color: Theme.text-1; wrap: word-wrap; horizontal-stretch: 1; } }
+                    if b.kind == "banner-info": Banner { kind: "info"; title: b.title; body: b.text; }
+                    if b.kind == "banner-success": Banner { kind: "success"; title: b.title; body: b.text; }
+                    if b.kind == "banner-warning": Banner { kind: "warning"; title: b.title; body: b.text; }
+                    if b.kind == "banner-danger": Banner { kind: "danger"; title: b.title; body: b.text; }
+                    if b.kind == "item": HorizontalLayout { spacing: Theme.space-3; Rectangle { width: 36px; height: 36px; background: Theme.surface-2; border-radius: Theme.radius-sm; } VerticalLayout { Text { text: b.title; color: Theme.text-1; overflow: elide; } Text { text: b.text; color: Theme.text-3; font-size: Theme.fs-sm; overflow: elide; } } }
+                    if b.kind == "check" && b.id != "accept": Check { checked: b.checked; disabled: !b.enabled; label: b.title; hint: b.text; toggled(on) => { U6Data.act("dialog.check", b.id, on ? "1" : "0"); } }
+                    if b.kind == "area": VerticalLayout {
+                        spacing: Theme.space-2;
+                        Text { text: b.title; color: Theme.text-2; font-family: "monospace"; font-size: Theme.fs-xs; }
+                        TextEdit { height: 320px; font-size: Theme.fs-sm; text: b.initial; accessible-label: b.title; edited(t) => { U6Data.act("dialog.text", b.id, t); } }
+                    }
+                    if b.kind == "input": Field { label: b.title; placeholder: b.text; text: b.initial; edited(t) => { U6Data.act("dialog.text", b.id, t); } committed(t) => { U6Data.act("dialog.text", b.id, t); U6Data.act("dialog", "confirm", ""); } }
+                    if b.kind == "link": Rectangle {
+                        // the VortexMC layout: rows hug their text, and an asleep row's reason stays readable
+                        property <bool> cinema: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
+                        height: l.preferred-height + (cinema ? 0px : Theme.space-3 * 2);
+                        border-radius: Theme.radius-sm;
+                        background: lta.has-hover && b.enabled ? Theme.surface-3 : Theme.surface-2;
+                        animate background { duration: Theme.dur-1; }
+                        opacity: b.enabled || cinema ? 1 : 0.5;
+                        accessible-role: button;
+                        accessible-label: b.title + (cinema ? ". " + b.text : "");
+                        accessible-enabled: b.enabled;
+                        accessible-action-default => { if b.enabled { U6Data.act("dialog.link", b.id, ""); } }
+                        l := VerticalLayout { padding: Theme.space-3; spacing: 2px; Text { text: b.title; color: b.enabled || !cinema ? Theme.text-1 : Theme.text-3; font-weight: 600; overflow: elide; } WrapText { text: b.text; ink: Theme.text-3; font-size: Theme.fs-sm; } }
+                        lta := TouchArea { enabled: b.enabled; mouse-cursor: pointer; clicked => { U6Data.act("dialog.link", b.id, ""); } }
+                        lfs := FocusScope {
+                            focus-on-click: false;
+                            enabled: b.enabled;
+                            key-pressed(e) => { if e.text == Key.Return || e.text == " " { U6Data.act("dialog.link", b.id, ""); return accept; } reject }
+                        }
+                        if lfs.has-focus: Rectangle { border-width: 2px; border-color: Theme.accent; border-radius: parent.border-radius; }
+                    }
+                    if b.kind == "version": Rectangle {
+                        height: max(vr.preferred-height, 64px);
+                        border-radius: Theme.radius;
+                        background: Theme.surface-2;
+                        border-width: 1px;
+                        border-color: b.enabled ? Theme.accent.with-alpha(0.5) : Theme.border;
+                        accessible-role: AccessibleRole.list-item;
+                        accessible-label: b.title + ". " + b.text + ". " + b.note;
+                        vr := HorizontalLayout {
+                            padding: Theme.space-3;
+                            spacing: Theme.space-3;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: 4px;
+                                HorizontalLayout {
+                                    spacing: Theme.space-2;
+                                    Text { text: b.title; color: Theme.text-1; font-weight: 600; overflow: elide; horizontal-stretch: 1; vertical-alignment: center; }
+                                    Badge { text: b.initial != "" ? b.initial : "Release"; kind: b.value == 1 ? "warn" : b.value == 2 ? "bad" : "ok"; }
+                                }
+                                WrapText { text: b.text; ink: Theme.text-2; font-size: Theme.fs-sm; }
+                                if b.note != "": HorizontalLayout {
+                                    spacing: 6px;
+                                    Icon { name: b.enabled ? "circle-check" : "triangle-alert"; size: 14px; tint: b.enabled ? Theme.ok : Theme.warn; y: 1px; }
+                                    WrapText { text: b.note; ink: b.enabled ? Theme.text-3 : Theme.warn; font-size: Theme.fs-xs; horizontal-stretch: 1; }
+                                }
+                            }
+                            Btn {
+                                y: (parent.height - self.height) / 2;
+                                label: b.btn;
+                                icon: "download";
+                                size: "sm";
+                                variant: b.enabled ? "primary" : "secondary";
+                                disabled: !b.enabled;
+                                a11y: b.btn + " " + b.title;
+                                clicked => { U6Data.act("dialog.link", b.id, ""); }
+                            }
+                        }
+                    }
+                    if b.kind == "progress": VerticalLayout { spacing: 6px; ProgressBar { value: b.value; } Text { text: b.text; color: Theme.text-2; font-size: Theme.fs-sm; } }
+                    if b.kind == "type": VerticalLayout {
+                        spacing: Theme.space-2;
+                        Text { text: b.title; color: Theme.text-2; }
+                        Field { placeholder: b.text; text <=> U6Data.dlg-text; edited(t) => { U6Data.act("dialog.text", "type", t); } committed(t) => { U6Data.act("dialog.text", "type", t); U6Data.act("dialog", "confirm", ""); } }
+                    }
+                    if b.kind == "select": VerticalLayout {
+                        spacing: Theme.space-2;
+                        Text { text: b.title; color: Theme.text-2; }
+                        for o[i] in U6Data.dlg-options: Check { radio: true; checked: U6Data.dlg-selected == i; label: o; toggled(on) => { U6Data.act("dialog.select", "" + i, ""); } }
+                    }
+                }
+            }
+        }
+        // the consent tick is pinned above the buttons so it is never scrolled out of reach
+        // one child: a layout spaces its children, and an empty one per block would stack up gaps
+        foot := VerticalLayout {
+            // an empty tick list is still a child: with no tick the VortexMC buttons would sit two gaps down
+            property <bool> cinema: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
+            spacing: self.cinema ? 0px : Theme.space-4;
+            VerticalLayout {
+                spacing: 0px;
+                for b in U6Data.dlg-blocks: VerticalLayout {
+                    if b.kind == "check" && b.id == "accept": VerticalLayout { padding-bottom: foot.cinema ? Theme.space-4 : 0px; Check { checked: b.checked; disabled: !b.enabled; label: b.title; hint: b.text; toggled(on) => { U6Data.act("dialog.check", b.id, on ? "1" : "0"); } } }
+                }
+            }
+            HorizontalLayout {
+                alignment: end;
+                spacing: Theme.space-2;
+                for a in U6Data.dlg-buttons: Btn {
+                    label: a.label;
+                    icon: a.icon;
+                    variant: a.kind == "" ? "secondary" : a.kind;
+                    disabled: !a.enabled;
+                    clicked => { U6Data.act("dialog", a.id, ""); }
+                }
+            }
+        }
+    }
+}
+
+export component U6PickView inherits AnchoredPopup {
+    ax: U6Data.pick-ax;
+    ay: U6Data.pick-ay;
+    aw: U6Data.pick-aw;
+    ah: U6Data.pick-ah;
+    align-end: U6Data.pick-end;
+    pw: U6Data.pick-end ? 240px : clamp(U6Data.pick-aw, 300px, 480px);
+    ph: min(self.height - 24px, Theme.space-2 * 2 + 32px + U6Data.pick-options.length * U6Data.pick-row-h);
+    dismissed => { U6Data.act("pick", "close", ""); }
+    Rectangle {
+        background: Theme.surface-1;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.border;
+        accessible-role: groupbox;
+        accessible-label: U6Data.pick-title;
+        Elev { width: parent.width; height: parent.height; r: Theme.radius; k: 1.4; edge-w: 1px; }
+        TouchArea { }
+        VerticalLayout {
+            padding: Theme.space-2;
+            spacing: 0px;
+            Text { height: 32px; text: U6Data.pick-title; color: Theme.text-3; font-size: Theme.fs-xs; font-weight: 600; vertical-alignment: center; overflow: elide; x: Theme.space-2; }
+            Flickable {
+                content-height: U6Data.pick-options.length * U6Data.pick-row-h;
+                for o[i] in U6Data.pick-options: Rectangle {
+                    y: i * U6Data.pick-row-h;
+                    height: U6Data.pick-row-h;
+                    border-radius: Theme.radius-sm;
+                    background: ta.has-hover ? Theme.surface-3 : o.kind == "on" ? Theme.accent-soft : transparent;
+                    animate background { duration: Theme.dur-1; }
+                    accessible-role: AccessibleRole.list-item;
+                    accessible-label: o.label + (o.a11y != "" ? ". " + o.a11y : "");
+                    HorizontalLayout {
+                        padding-left: Theme.space-3;
+                        padding-right: Theme.space-3;
+                        spacing: Theme.space-3;
+                        if o.icon != "": Icon { name: o.icon; size: 16px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            Text { text: o.label; color: o.kind == "on" ? Theme.accent-text : Theme.text-1; font-weight: o.kind == "on" ? 600 : 400; overflow: elide; }
+                            if o.a11y != "": Text { text: o.a11y; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; }
+                        }
+                        if o.kind == "on": Icon { name: "check"; size: 16px; tint: Theme.accent-text; y: (parent.height - self.height) / 2; }
+                    }
+                    ta := TouchArea { mouse-cursor: pointer; clicked => { U6Data.act("pick", o.id, ""); } }
+                }
+            }
+        }
+    }
+}
+
+component SortBtn inherits Rectangle {
+    height: 40px;
+    background: sta.has-hover ? Theme.surface-3 : Theme.surface-2;
+    border-radius: Skin.btn-r;
+    border-width: 1px;
+    border-color: Theme.border;
+    accessible-role: button;
+    accessible-label: U6Data.sort-label;
+    accessible-action-default => { sta.open(); }
+    HorizontalLayout { padding-left: Theme.space-3; padding-right: Theme.space-3; spacing: Theme.space-2; Text { text: U6Data.sort-label; color: Theme.text-1; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } Icon { name: "chevron-down"; y: (parent.height - self.height) / 2; } }
+    sta := TouchArea {
+        function open() { U6Data.pick-ax = self.absolute-position.x; U6Data.pick-ay = self.absolute-position.y; U6Data.pick-aw = self.width; U6Data.pick-ah = self.height; U6Data.act("filter", "sort", ""); }
+        mouse-cursor: pointer;
+        clicked => { self.open(); }
+    }
+}
+
+// A row of pills, one pressed (the Cinema arrangement's segmented control). Left and Right move the choice.
+export component Pills inherits Rectangle {
+    in property <[TabInfo]> items;
+    in property <string> current;
+    in property <string> label;
+    callback chose(string);
+    private property <int> at: -1;
+    height: 40px;
+    width: row.preferred-width;
+    border-radius: self.height / 2;
+    background: Theme.surface-2;
+    accessible-role: tab-list;
+    accessible-label: root.label;
+    row := HorizontalLayout {
+        padding: 4px;
+        spacing: 2px;
+        for it[i] in root.items: pill := Rectangle {
+            property <bool> on: it.id == root.current;
+            width: pt.preferred-width + 28px;
+            border-radius: self.height / 2;
+            background: self.on ? Theme.text-1 : ta.has-hover || fs.has-focus ? Theme.surface-3 : transparent;
+            animate background { duration: Theme.dur-1; }
+            accessible-role: tab;
+            accessible-label: it.text;
+            accessible-item-selectable: true;
+            accessible-item-selected: self.on;
+            accessible-action-default => { root.chose(it.id); }
+            pt := Text { text: it.text; color: pill.on ? Theme.bg : Theme.text-2; font-weight: 600; font-size: Theme.fs-sm; horizontal-alignment: center; vertical-alignment: center; }
+            ta := TouchArea { mouse-cursor: pointer; clicked => { root.chose(it.id); } }
+            fs := FocusScope {
+                focus-on-click: false;
+                key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.chose(it.id); return accept; } reject }
+            }
+            if fs.has-focus: Rectangle { border-width: 2px; border-color: Theme.accent; border-radius: parent.border-radius; }
+        }
+    }
+}
+
+// Discover's filters: a small heading over a select box, or a switch, side by side
+component FilterPanel inherits HorizontalLayout {
+    spacing: Theme.space-3;
+    for f in U6Data.filt-panel: VerticalLayout {
+        spacing: 6px;
+        alignment: end;
+        // the switch has the longest words
+        horizontal-stretch: f.kind == "toggle" ? 2 : 1;
+        min-width: f.kind == "toggle" ? 232px : 120px;
+        preferred-width: self.min-width;
+        if f.kind == "select": Text { text: f.heading; color: Theme.text-3; font-size: Theme.fs-xs; font-weight: 600; letter-spacing: 0.4px; overflow: elide; }
+        if f.kind == "select": Rectangle {
+            height: Theme.control-h;
+            background: sa.has-hover && f.enabled ? Theme.surface-3 : Theme.surface-2;
+            animate background { duration: Theme.dur-1; }
+            border-radius: Skin.btn-r;
+            border-width: 1px;
+            border-color: Theme.border;
+            opacity: f.enabled ? 1 : 0.5;
+            accessible-role: button;
+            accessible-label: f.heading + ": " + f.value;
+            accessible-enabled: f.enabled;
+            HorizontalLayout {
+                padding-left: Theme.space-3;
+                padding-right: Theme.space-3;
+                spacing: Theme.space-2;
+                Text { text: f.value; color: Theme.text-1; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                Icon { name: "chevron-down"; size: 16px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+            }
+            sa := TouchArea { enabled: f.enabled; mouse-cursor: pointer; clicked => { U6Data.pick-ax = self.absolute-position.x; U6Data.pick-ay = self.absolute-position.y; U6Data.pick-aw = self.width; U6Data.pick-ah = self.height; U6Data.act("filter", f.id, ""); } }
+        }
+        if f.kind == "toggle": Rectangle {
+            height: Theme.control-h;
+            background: ta2.has-hover ? Theme.surface-3 : Theme.surface-2;
+            animate background { duration: Theme.dur-1; }
+            border-radius: Skin.btn-r;
+            border-width: 1px;
+            border-color: f.on ? Theme.accent : Theme.border;
+            accessible-role: AccessibleRole.checkbox;
+            accessible-label: f.heading;
+            accessible-checkable: true;
+            accessible-checked: f.on;
+            HorizontalLayout {
+                padding-left: Theme.space-3;
+                padding-right: Theme.space-3;
+                spacing: Theme.space-3;
+                Text { text: f.heading; color: Theme.text-1; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                Rectangle {
+                    width: 36px;
+                    height: 20px;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: 10px;
+                    background: f.on ? Theme.accent : Theme.surface-3;
+                    border-width: 1px;
+                    border-color: f.on ? Theme.accent : Theme.border;
+                    Rectangle { x: f.on ? parent.width - self.width - 2px : 2px; y: 2px; width: 16px; height: 16px; border-radius: 8px; background: f.on ? Theme.on-accent : Theme.text-2; animate x { duration: 120ms; easing: ease-out; } }
+                }
+            }
+            ta2 := TouchArea { mouse-cursor: pointer; clicked => { U6Data.act("filter", f.id, ""); } }
+        }
+    }
+}
+
+export component U6Host inherits Rectangle {
+    enter := Appear { time: Theme.dur-2; }
+    opacity: enter.t;
+    background: transparent;
+    // the search and Sort stand beside the content tabs when there is room, else on their own line
+    property <bool> roomy: root.width >= 1180px;
+    // a short window keeps its height for the results: the filter card waits behind a button
+    property <bool> tall: root.height >= 620px;
+    property <bool> card: U6Data.embedded && U6Data.page == "packs" && !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
+    // the VortexMC Horizon page runs the window's width on the top bar's 24 px line, like Discover and the instance page
+    property <bool> hz: !U6Data.embedded && U6Data.page == "horizon" && !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
+    // a toolbar inside the instance page: buttons the size of the other Content tabs' card buttons
+    property <bool> bar: U6Data.embedded && !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
+    if root.card: Rectangle { background: Theme.surface-1; border-radius: Theme.radius; border-width: 1px; border-color: Theme.border; }
+    if !(Skin.xmcl && U6Data.page == "discover" && U6Data.xd-on): VerticalLayout {
+        padding: root.card ? Theme.space-4 : U6Data.embedded ? 0px : Skin.prism ? 8px : Theme.space-5;
+        // the default look scrolls to the window's bottom edge
+        padding-bottom: root.card ? Theme.space-4 : !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? 0px : Skin.prism ? 8px : Theme.space-5;
+        // the Horizon pages are a 1100 px column, centred (the web page width cap)
+        // Discover shares Home's 24 px line with the top bar
+        padding-left: root.card ? Theme.space-4 : root.hz ? 24px : U6Data.embedded ? 0px : Skin.prism ? 8px : U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : U6Data.page == "discover" || !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? 24px : Theme.space-5;
+        padding-right: root.card ? Theme.space-4 : root.hz ? 24px : U6Data.embedded ? 0px : Skin.prism ? 8px : U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : U6Data.page == "discover" || !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? 24px : Theme.space-5;
+        spacing: Skin.prism ? 6px : Theme.space-3;
+        if U6Data.back-label != "": Rectangle {
+            height: Skin.prism ? 30px : 44px;
+            background: Theme.surface-1;
+            border-radius: Skin.prism ? 0px : Theme.radius;
+            border-width: Skin.prism ? 1px : 0px;
+            border-color: Theme.border;
+            accessible-role: button;
+            accessible-label: U6Data.back-label;
+            HorizontalLayout { padding: Theme.space-3; spacing: Theme.space-3; Icon { name: "arrow-left"; y: (parent.height - self.height) / 2; } VerticalLayout { alignment: center; Text { text: U6Data.heading; color: Theme.text-1; font-weight: 600; } Text { text: U6Data.back-sub; color: Theme.text-3; font-size: Theme.fs-sm; } } }
+            TouchArea { mouse-cursor: pointer; clicked => { U6Data.act("nav", "back", ""); } }
+        }
+        if U6Data.page != "discover" && U6Data.back-label == "" && (U6Data.heading != "" || U6Data.toolbar.length > 0): HorizontalLayout {
+            // a short heading never takes a spare-height share (it used to open a gap under it)
+            max-height: root.bar ? 40px : root.hz ? 60px : U6Data.subheading.character-count > 90 ? 1000px : (Skin.prism ? 22px : 32px) + (U6Data.subheading != "" ? (Skin.prism ? 18px : 22px) : 0px);
+            spacing: Theme.space-3;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: root.card ? center : stretch;
+                Text { text: U6Data.heading; color: Theme.text-1; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; font-size: Skin.prism ? 15px : root.card ? Theme.fs-md : root.hz ? 28px : Theme.fs-xl; font-weight: root.card ? 600 : 700; accessible-role: AccessibleRole.text; }
+                if U6Data.subheading != "": WrapText { text: U6Data.subheading; ink: Theme.text-2; font-size: root.card ? Theme.fs-sm : Theme.fs-md; }
+            }
+            HorizontalLayout { spacing: Theme.space-2; alignment: end; for a in U6Data.toolbar: ActBtn { a: a; size: root.bar ? "md" : "sm"; y: root.bar ? (parent.height - self.height) / 2 : 0; clicked => {
+                // a menu button (Add mods) opens its menu under itself
+                U6Data.pick-ax = self.absolute-position.x;
+                U6Data.pick-ay = self.absolute-position.y;
+                U6Data.pick-aw = self.width;
+                U6Data.pick-ah = self.height;
+                U6Data.act("toolbar", a.id, "");
+            } } }
+        }
+        if U6Data.note != "": Banner { kind: "info"; body: U6Data.note; }
+        // Discover (the Cinema arrangement): title and count, with "install to" as the page's main control
+        if U6Data.page == "discover": HorizontalLayout {
+            height: 48px;
+            spacing: Theme.space-3;
+            Text { text: U6Data.heading; color: Theme.text-1; font-family: Theme.font-display; font-size: 28px; font-weight: 700; vertical-alignment: center; accessible-role: AccessibleRole.text; }
+            // set down onto the title's baseline
+            VerticalLayout { padding-top: 12px; alignment: center; horizontal-stretch: 1; Text { text: U6Data.count-text; color: Theme.text-3; font-size: Theme.fs-sm; overflow: elide; accessible-role: AccessibleRole.text; } }
+            // a modpack makes its own instance: said instead of a target
+            if U6Data.target-show && U6Data.tab == "modpack": VerticalLayout {
+                alignment: center;
+                Text { text: U6Data.target-eyebrow; color: Theme.text-2; font-weight: 600; horizontal-alignment: right; accessible-role: AccessibleRole.text; }
+            }
+            if U6Data.target-show && U6Data.tab != "modpack": Rectangle {
+                width: min(440px, root.width / 2);
+                background: tgt.has-hover ? Theme.surface-2 : Theme.surface-1;
+                animate background { duration: Theme.dur-1; }
+                border-radius: Theme.radius;
+                border-width: 1px;
+                border-color: Theme.border;
+                accessible-role: button;
+                accessible-label: U6Data.target-eyebrow + ": " + U6Data.target-name;
+                accessible-action-default => { tgt.open(); }
+                HorizontalLayout {
+                    padding-left: 6px;
+                    padding-right: Theme.space-3;
+                    spacing: Theme.space-3;
+                    Rectangle { width: 36px; height: 36px; y: (parent.height - self.height) / 2; border-radius: Theme.radius-sm; background: Theme.accent-soft; Icon { name: "box"; size: 20px; tint: Theme.accent-text; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; } }
+                    VerticalLayout { alignment: center; horizontal-stretch: 1; Text { text: U6Data.target-eyebrow; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; } Text { text: U6Data.target-name + (U6Data.target-sub != "" ? "  ·  " + U6Data.target-sub : ""); color: Theme.text-1; font-weight: 600; overflow: elide; } }
+                    VerticalLayout { alignment: center; Icon { name: "chevron-down"; size: 16px; tint: Theme.text-2; } }
+                }
+                tgt := TouchArea {
+                    function open() { U6Data.pick-ax = self.absolute-position.x; U6Data.pick-ay = self.absolute-position.y; U6Data.pick-aw = self.width; U6Data.pick-ah = self.height; U6Data.act("target", "open", ""); }
+                    mouse-cursor: pointer;
+                    clicked => { self.open(); }
+                }
+            }
+        }
+        if U6Data.page == "discover": HorizontalLayout {
+            height: 40px;
+            spacing: Theme.space-3;
+            Pills { items: U6Data.tabs; current: U6Data.tab; label: U6Data.tabs-label; chose(id) => { U6Data.act("tab", id, ""); } }
+            Rectangle { horizontal-stretch: 1; }
+            if root.roomy && U6Data.field-show: Field { width: 280px; height: 40px; label: U6Data.field-label; placeholder: U6Data.field-placeholder; icon: "search"; clearable: true; text <=> U6Data.field-text; edited(t) => { U6Data.act("field", "edit", t); } committed(t) => { U6Data.act("field", "commit", t); } }
+            if root.roomy && !root.tall: ToggleBtn { y: (parent.height - self.height) / 2; icon: "sliders-horizontal"; label: U6Data.filters-label; pressed <=> U6Data.filters-open; }
+            if root.roomy && U6Data.sort-label != "": SortBtn { width: 190px; }
+        }
+        if U6Data.page == "discover" && !root.roomy: HorizontalLayout {
+            height: 40px;
+            spacing: Theme.space-3;
+            if U6Data.field-show: Field { height: 40px; horizontal-stretch: 1; label: U6Data.field-label; placeholder: U6Data.field-placeholder; icon: "search"; clearable: true; text <=> U6Data.field-text; edited(t) => { U6Data.act("field", "edit", t); } committed(t) => { U6Data.act("field", "commit", t); } }
+            if !root.tall: ToggleBtn { y: (parent.height - self.height) / 2; icon: "sliders-horizontal"; label: U6Data.filters-label; pressed <=> U6Data.filters-open; }
+            if U6Data.sort-label != "": SortBtn { width: 190px; }
+        }
+        // every filter in one card: the loader pills, then the others
+        if U6Data.page == "discover" && (root.tall || U6Data.filters-open) && (U6Data.loaders.length > 0 || U6Data.filt-panel.length > 0): Rectangle {
+            height: fl.preferred-height;
+            background: Theme.surface-1;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.border;
+            fl := VerticalLayout {
+                padding: Theme.space-3;
+                spacing: Theme.space-3;
+                if U6Data.loaders.length > 0: HorizontalLayout {
+                    spacing: Theme.space-3;
+                    alignment: start;
+                    Text { text: U6Data.loader-title; color: Theme.text-3; font-size: Theme.fs-xs; font-weight: 600; vertical-alignment: center; accessible-role: AccessibleRole.text; }
+                    Pills { items: U6Data.loaders; current: U6Data.kind-pressed; label: U6Data.loader-title; chose(id) => { U6Data.act("kind", id, ""); } }
+                }
+                if U6Data.filt-panel.length > 0: FilterPanel { }
+            }
+        }
+        if U6Data.page != "discover" && U6Data.tabs.length > 0: TabsRow { tabs: U6Data.tabs; current: U6Data.tab; label: U6Data.tabs-label; chose(id) => { U6Data.act("tab", id, ""); } }
+        if U6Data.page != "discover" && U6Data.target-show: Rectangle {
+            height: 56px;
+            background: Theme.surface-1;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.border;
+            accessible-role: button;
+            accessible-label: U6Data.target-eyebrow + ": " + U6Data.target-name;
+            HorizontalLayout {
+                padding: Theme.space-3;
+                spacing: Theme.space-3;
+                Icon { name: "box"; size: 24px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+                VerticalLayout { alignment: center; Text { text: U6Data.target-eyebrow; color: Theme.text-3; font-size: Theme.fs-xs; } Text { text: U6Data.target-name; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: U6Data.target-sub; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; } }
+                Icon { name: "chevron-down"; y: (parent.height - self.height) / 2; }
+            }
+            TouchArea { mouse-cursor: pointer; clicked => { U6Data.pick-ax = self.absolute-position.x; U6Data.pick-ay = self.absolute-position.y; U6Data.pick-aw = self.width; U6Data.pick-ah = self.height; U6Data.act("target", "open", ""); } }
+        }
+        if U6Data.page != "discover" && U6Data.field-show: HorizontalLayout {
+            spacing: Theme.space-2;
+            Field { label: U6Data.field-label; placeholder: U6Data.field-placeholder; icon: "search"; clearable: true; text <=> U6Data.field-text; edited(t) => { U6Data.act("field", "edit", t); } committed(t) => { U6Data.act("field", "commit", t); } }
+            if U6Data.field-action != "": Btn { label: U6Data.field-action; variant: "primary"; clicked => { U6Data.act("field", "commit", U6Data.field-text); } }
+        }
+        if U6Data.page != "discover" && (U6Data.filters.length > 0 || U6Data.kind-chips.length > 0): VerticalLayout {
+            spacing: Theme.space-2;
+            for r in U6Data.filter-rows: HorizontalLayout { spacing: Theme.space-2; alignment: start; for a in r.items: ActBtn { a: a; clicked => { U6Data.pick-ax = self.absolute-position.x; U6Data.pick-ay = self.absolute-position.y; U6Data.pick-aw = self.width; U6Data.pick-ah = self.height; U6Data.act("filter", a.id, ""); } } }
+            for r in U6Data.kind-rows: HorizontalLayout { spacing: Theme.space-2; alignment: start; for k in r.items: Chip { label: k.label; pressed: k.id == U6Data.kind-pressed; clicked => { U6Data.act("kind", k.id, ""); } } }
+        }
+        HorizontalLayout {
+            // the body takes the spare height, not the heading above it
+            vertical-stretch: 1;
+            spacing: Theme.space-5;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: Theme.space-3;
+            if U6Data.chips.length > 0: HorizontalLayout { spacing: Theme.space-2; alignment: start; for c in U6Data.chips: Chip { label: c.text; removable: true; removed => { U6Data.act("chip", c.kind, ""); } } }
+            for n in U6Data.notices: VerticalLayout {
+                spacing: Theme.space-2;
+                Banner {
+                    kind: n.kind;
+                    title: n.title;
+                    body: n.body;
+                }
+                if n.act-id != "": HorizontalLayout { alignment: start; Btn { label: n.act-label; variant: "primary"; clicked => { U6Data.act("notice", n.act-id, ""); } } }
+            }
+            if U6Data.meter >= 0: VerticalLayout { spacing: 6px; WrapText { text: U6Data.meter-text; ink: Theme.text-2; font-size: Theme.fs-sm; } ProgressBar { value: U6Data.meter; } }
+            if U6Data.selected-text != "": HorizontalLayout { spacing: Theme.space-2; Text { text: U6Data.selected-text; color: Theme.text-1; vertical-alignment: center; accessible-role: AccessibleRole.text; } for a in U6Data.selection-acts: ActBtn { a: a; clicked => { U6Data.act("selection", a.id, ""); } } }
+            if U6Data.page != "discover" && U6Data.count-text != "": Text { text: U6Data.count-text; color: Theme.text-3; font-size: Theme.fs-sm; accessible-role: AccessibleRole.text; }
+            body := Rectangle {
+                vertical-stretch: 1;
+                min-height: 120px;
+                clip: true;
+                if U6Data.state == "loading" && U6Data.page == "discover": Rectangle {
+                    for i in 8: Rectangle {
+                        property <int> cols: max(1, floor((body.width + 12px) / 348px));
+                        width: (body.width - 12px * (cols - 1)) / cols;
+                        height: 132px;
+                        x: mod(i, cols) * (self.width + 12px);
+                        y: floor(i / cols) * 144px;
+                        background: Theme.surface-1;
+                        border-radius: Theme.radius;
+                        VerticalLayout { padding: Theme.space-3; spacing: 8px; Skeleton { } Skeleton { short: true; } }
+                    }
+                }
+                if U6Data.state == "loading" && U6Data.page != "discover": VerticalLayout { spacing: Theme.space-3; for i in 5: Rectangle { height: 72px; background: Theme.surface-1; border-radius: Theme.radius; VerticalLayout { padding: Theme.space-3; spacing: 8px; Skeleton { } Skeleton { short: true; } } } }
+                if U6Data.state == "empty" || U6Data.state == "error": EmptyCard {
+                    icon: U6Data.state-icon;
+                    title: U6Data.state-title;
+                    body: U6Data.state-body;
+                    danger: U6Data.state == "error";
+                    if U6Data.state == "error" && U6Data.state-retry != "": HorizontalLayout {
+                        alignment: Skin.prism || Skin.xmcl || Skin.crit || Skin.leather ? stretch : center;
+                        Btn { label: U6Data.state-retry; variant: "primary"; clicked => { U6Data.act("retry", "", ""); } }
+                    }
+                }
+                // Prism's resource browser keys (browse.js): Up/Down walk the results (none past the ends), Enter runs the first action
+                if U6Data.state == "ready": browse-fs := FocusScope {
+                  property <int> cur: -1;
+                  key-pressed(e) => {
+                    if !Skin.prism { return reject; }
+                    if e.text == Key.DownArrow { self.cur = Math.min(self.cur + 1, U6Data.cards.length - 1); return accept; }
+                    if e.text == Key.UpArrow { self.cur = Math.max(self.cur - 1, 0); return accept; }
+                    if e.text == Key.Return && self.cur >= 0 && self.cur < U6Data.cards.length {
+                        if U6Data.cards[self.cur].acts.length > 0 && U6Data.cards[self.cur].acts[0].enabled { U6Data.act("card." + U6Data.cards[self.cur].acts[0].id, U6Data.cards[self.cur].key, ""); }
+                        else if U6Data.cards[self.cur].acts.length > 1 && U6Data.cards[self.cur].acts[1].enabled { U6Data.act("card." + U6Data.cards[self.cur].acts[1].id, U6Data.cards[self.cur].key, ""); }
+                        return accept;
+                    }
+                    reject
+                  }
+                Flickable {
+                    opacity: U6Data.dimmed ? 0.55 : 1;
+                    content-height: max(U6Data.cards-total, U6Data.rows-total) + (U6Data.more-label != "" ? 56px : 0px) + (!(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? Theme.space-5 : 0px);
+                    init => { U6Data.scrolled(-self.content-y, self.height, self.width); } // a width that never changes is never reported by `changed`
+                    changed content-y => { U6Data.scrolled(-self.content-y, self.height, self.width); }
+                    changed height => { U6Data.scrolled(-self.content-y, self.height, self.width); }
+                    changed width => { U6Data.scrolled(-self.content-y, self.height, self.width); }
+                    for c[i] in U6Data.cards: U6CardView { c: c; cursor: Skin.prism && i == browse-fs.cur; x: c.x; y: c.y; width: c.w; height: c.h; act(id, key) => { U6Data.act("card." + id, key, ""); } }
+                    for r in U6Data.rows: Rectangle {
+                        x: r.x;
+                        y: r.y;
+                        width: r.w;
+                        height: r.h;
+                        if r.card == 0: U6RowView { r: r; width: parent.width; height: parent.height - (self.cinema && r.kind == "row" ? Theme.space-2 : 0px); y: 0px; act(id, key) => { U6Data.act("row." + id, key, ""); } }
+                        if r.card > 0: U6CardRowView { r: r; width: parent.width; height: parent.height; act(id, key) => { U6Data.act("row." + id, key, ""); } }
+                    }
+                    if U6Data.more-label != "": Btn { x: (parent.width - self.width) / 2; y: max(U6Data.cards-total, U6Data.rows-total) + 8px; label: U6Data.more-label; clicked => { U6Data.act("more", "", ""); } }
+                }
+                }
+            }
+            if U6Data.drop-hint != "": WrapText { text: U6Data.drop-hint; ink: Theme.text-3; font-size: Theme.fs-sm; }
+            }
+        }
+    }
+    if U6Data.toast-open: ToastView {
+        x: parent.width - self.width - Theme.space-5;
+        y: parent.height - self.height - Theme.space-5 + (1 - self.shown) * 16px;
+        kind: U6Data.toast-kind;
+        message: U6Data.toast-message;
+        undo-label: U6Data.toast-action;
+        left: 1;
+        dismissed => { U6Data.act("toast", "dismiss", ""); }
+        undone => { U6Data.act("toast", "action", ""); }
+    }
+}

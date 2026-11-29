@@ -1,0 +1,74 @@
+{
+ "test_safe_mode_restores_after_the_run_and_after_a_crash": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::safe_mode_restores_after_the_run_and_after_a_crash"
+ },
+ "test_safe_mode_record_is_not_trusted": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::safe_mode_record_is_not_trusted"
+ },
+ "test_pack_review_then_install": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::pack_review_then_install"
+ },
+ "test_pack_with_a_forbidden_override_is_refused": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::pack_with_a_forbidden_override_is_refused"
+ },
+ "test_export_lists_only_registry_files_and_reads_back": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::export_lists_only_registry_files_and_reads_back"
+ },
+ "test_stale_build_is_red_and_its_fix_cannot_build": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::stale_build_is_red_and_its_fix_cannot_build"
+ },
+ "test_launch_is_gated_for_horizon": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::launch_is_gated_for_horizon"
+ },
+ "test_unsigned_native_and_its_fix_with_undo": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::unsigned_native_and_its_fix_with_undo"
+ },
+ "test_commit_mismatch_offers_turning_the_smaller_group_off": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::commit_mismatch_offers_turning_the_smaller_group_off"
+ },
+ "test_duplicate_ids_are_found_and_the_spare_goes_to_the_trash": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::duplicate_ids_are_found_and_the_spare_goes_to_the_trash"
+ },
+ "test_missing_pack_member_is_found": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::missing_pack_member_is_found"
+ },
+ "test_wrong_game_and_mod_api": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::wrong_game_and_mod_api"
+ },
+ "test_taken_down_mod_is_red": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::taken_down_mod_is_red"
+ },
+ "test_no_bridge_path_builds_without_the_token": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::no_bridge_path_builds_without_the_token"
+ },
+ "test_set_switch_voids_a_token": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::set_switch_voids_a_token"
+ },
+ "test_the_new_bridge_module_never_touches_the_builder": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::the_new_bridge_module_never_touches_the_builder"
+ },
+ "test_config_edit_backup_undo": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::config_edit_backup_undo"
+ },
+ "test_config_paths_are_refused": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::config_paths_are_refused"
+ },
+ "test_config_caps": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::config_caps"
+ },
+ "test_config_refused_while_running": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::config_refused_while_running"
+ },
+ "test_a_dropped_jar_explains_itself": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::a_dropped_jar_explains_itself"
+ },
+ "test_rows_carry_what_the_tab_shows": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::rows_carry_what_the_tab_shows"
+ },
+ "test_removal_is_audited_and_undoable": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::removal_is_audited_and_undoable"
+ },
+ "test_safe_mode_starts_even_with_a_stale_build": {
+  "rust": "crates/vx-shell/tests/horizon_mods_safety.rs::safe_mode_starts_even_with_a_stale_build"
+ }
+}

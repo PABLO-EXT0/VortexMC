@@ -1,0 +1,33 @@
+{
+ "test_motion_module_files_exist_and_stay_small": {
+  "na": "a rule about the removed web interface's scripts or DOM; no JavaScript runs in the native app"
+ },
+ "test_scripted_animation_lives_in_the_motion_module_and_moves_only_transform": {
+  "na": "a rule about the removed web interface's scripts or DOM; no JavaScript runs in the native app"
+ },
+ "test_scripted_timings_come_from_tokens": {
+  "na": "a rule about the removed web interface's scripts or DOM; no JavaScript runs in the native app"
+ },
+ "test_every_motion_class_used_by_script_is_styled": {
+  "na": "a lint of the removed web interface's stylesheets; the native interface draws with Slint and reads only token values from the CSS, never its rules"
+ },
+ "test_stagger_token_and_reduced_motion_coverage": {
+  "rust": "crates/vx-ui/src/motion.rs::reduced_motion_zeroes_every_duration_and_lite_halves_them"
+ },
+ "test_every_infinite_animation_is_stopped_by_reduced_motion": {
+  "na": "a lint of the removed web interface's stylesheets; the native interface draws with Slint and reads only token values from the CSS, never its rules"
+ },
+ "test_dialog_close_goes_through_the_exit_animation": {
+  "na": "a rule about the removed web interface's scripts or DOM; no JavaScript runs in the native app"
+ },
+ "test_math_helpers": {
+  "rust": [
+   "crates/vx-ui/src/motion.rs::bezier_endpoints_and_monotonic",
+   "crates/vx-ui/src/motion.rs::linear_parses_like_css",
+   "crates/vx-ui/src/motion.rs::time_tween_and_flip"
+  ]
+ },
+ "test_loading_gate_never_flashes": {
+  "rust": "crates/vx-ui/src/motion.rs::a_fast_load_shows_nothing_and_a_slow_one_shows_for_long_enough"
+ }
+}

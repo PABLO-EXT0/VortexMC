@@ -1,0 +1,20 @@
+{
+ "test_glass_settings_validated": {
+  "rust": "crates/vx-shell/tests/appearance_api.rs::glass_values_roundtrip_and_the_accessibility_choice_is_never_imported"
+ },
+ "test_glass_values_roundtrip_through_theme_export": {
+  "rust": "crates/vx-shell/tests/appearance_api.rs::glass_values_roundtrip_and_the_accessibility_choice_is_never_imported"
+ },
+ "test_boot_query_and_window_bg_cover_glass": {
+  "rust": "crates/vx-shell/tests/shell.rs::boot_query_and_window_bg_match_python"
+ },
+ "test_glass_text_readable_over_any_backdrop": {
+  "rust": "crates/vx-ui/src/colorcore.rs::glass_text_is_readable_over_any_backdrop_and_so_is_the_solid_fallback"
+ },
+ "test_glass_solid_fallback_readable": {
+  "rust": "crates/vx-ui/src/colorcore.rs::glass_text_is_readable_over_any_backdrop_and_so_is_the_solid_fallback"
+ },
+ "test_glass_css_rules_hold": {
+  "na": "a lint of the removed web interface's stylesheets; the native interface draws with Slint and reads only token values from the CSS, never its rules"
+ }
+}

@@ -1,0 +1,54 @@
+{
+ "test_hero_renders_without_overflow_and_focus_lands_on_launch": {
+  "rust": "crates/vx-ui/tests/layout.rs::pages_have_nothing_overlapping_cut_off_or_outside_the_window"
+ },
+ "test_lite_and_hero_off_show_the_plain_home": {
+  "rust": [
+   "crates/vx-ui/src/pages/home.rs::plain_hero_states",
+   "crates/vx-ui/src/pages/home.rs::hero_prefs_apply_lite_and_reduced_in_one_place"
+  ]
+ },
+ "test_no_webgl_still_gives_a_moving_model": {
+  "rust": "crates/vx-ui/src/skin_viewer.rs::figure_runs_only_when_active_and_gives_memory_back"
+ },
+ "test_reduced_motion_gives_flat_skin_and_no_particles": {
+  "rust": "crates/vx-ui/src/pages/home.rs::hero_prefs_apply_lite_and_reduced_in_one_place"
+ },
+ "test_splash_off_by_default_and_respects_min_and_cap": {
+  "rust": [
+   "crates/vx-ui/src/splash.rs::plan_matches_timing_js",
+   "crates/vx-ui/src/splash.rs::gate_waits_for_ready_but_never_past_the_cap",
+   "crates/vx-ui/src/startup.rs::marks_with_and_without_splash"
+  ]
+ },
+ "test_launch_shows_real_steps_then_running_or_a_readable_failure": {
+  "rust": [
+   "crates/vx-ui/src/pages/home.rs::status_panel_walks_a_launch",
+   "crates/vx-ui/src/splash.rs::tracker_shows_the_first_unfinished_step"
+  ]
+ },
+ "test_settings_toggles_persist_and_lite_disables_the_rest": {
+  "rust": "crates/vx-ui/src/u7/settings.rs::lite_mode_locks_the_dependent_switches"
+ },
+ "test_model_is_sharp_and_follows_the_cursor_anywhere_in_the_window": {
+  "rust": [
+   "crates/vx-ui/src/skin_viewer.rs::the_picture_follows_the_window_scale",
+   "crates/vx-ui/src/skin_viewer.rs::look_follows_the_cursor_with_a_soft_edge"
+  ]
+ },
+ "test_model_comes_back_after_switching_pages": {
+  "rust": "crates/vx-ui/src/skin_viewer.rs::figure_runs_only_when_active_and_gives_memory_back"
+ },
+ "test_custom_skin_for_an_offline_profile_shows_on_home": {
+  "rust": "crates/vx-ui/tests/u4.rs::pages_sign_in_skin_home_and_setup_against_the_scripted_backend"
+ },
+ "test_flat_figure_is_visible_until_the_model_has_painted": {
+  "na": "the web page layered a flat picture under a WebGL canvas while it loaded; the native figure is one software-drawn picture with nothing to cover"
+ },
+ "test_one_model_is_shared_across_pages_and_the_figure_keeps_its_colours": {
+  "na": "about moving one WebGL canvas between web pages and WebKit copying it; the native app has no canvas to move"
+ },
+ "test_webkit_shows_the_figure_after_page_switches_and_still_drags": {
+  "na": "a WebKitGTK rendering workaround; the native app uses no web engine (dragging the figure is tested in skin_viewer.rs)"
+ }
+}

@@ -1,0 +1,4482 @@
+[
+ {
+  "id": "bridge_call/app:report_ui_error",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/app.js:34",
+  "phase": "U1",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/core.rs",
+  "test": "cargo test -p vx-ui core::tests::ui_errors_are_reported_truncated_off_thread",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/app:app_info",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/app.js:39",
+  "phase": "U1",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/core.rs",
+  "test": "cargo test -p vx-ui core::tests::boot_fills_the_store_and_themes_the_window",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/app:get_config",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/app.js:39",
+  "phase": "U1",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/core.rs",
+  "test": "cargo test -p vx-ui core::tests::boot_fills_the_store_and_themes_the_window",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/app:list_tasks",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/app.js:39",
+  "phase": "U1",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/core.rs",
+  "test": "cargo test -p vx-ui core::tests::boot_fills_the_store_and_themes_the_window",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/app:list_accounts",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/app.js:39",
+  "phase": "U1",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/core.rs",
+  "test": "cargo test -p vx-ui core::tests::boot_fills_the_store_and_themes_the_window",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/app:get_onboarding",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/app.js:99",
+  "phase": "U1",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/core.rs",
+  "test": "cargo test -p vx-ui core::tests::onboarding_only_when_it_says_show",
+  "notes": "the wizard that consumes the answer is U4"
+ },
+ {
+  "id": "bridge_call/auto_tint:get_account_skin",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/auto_tint.js:33",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/core.rs",
+  "test": "cargo test -p vx-ui core::tests::the_skin_tints_the_look_and_going_off_puts_it_back",
+  "notes": "Core::refresh_auto_tint asks get_account_skin for the active account, takes the accent of the skin and sets the auto-tint layer; the shell repaints. The backdrop source (decoding ui.bg_image) is not wired: it needs the wallpaper's pixels from shell_layout"
+ },
+ {
+  "id": "bridge_call/auto_tint:get_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/auto_tint.js:39",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/core.rs",
+  "test": "cargo test -p vx-ui core::tests::the_instance_on_screen_tints_the_look",
+  "notes": "Core::route_changed feeds the instance or packs page's id; get_instance gives the loader hue"
+ },
+ {
+  "id": "bridge_call/components/accountmenu:set_active_account",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/accountmenu.js:12",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/components/datafolder:restart_app",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/datafolder.js:25",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/datafolder.rs",
+  "test": "cargo test -p vx-ui u7::datafolder::tests::calls_match_the_js",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/datafolder:choose_data_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/datafolder.js:38",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/datafolder.rs",
+  "test": "cargo test -p vx-ui u7::datafolder::tests::calls_match_the_js",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/datafolder:open_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/datafolder.js:39",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/datafolder.rs",
+  "test": "cargo test -p vx-ui u7::datafolder::tests::calls_match_the_js",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/datafolder:reset_data_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/datafolder.js:40",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/datafolder.rs",
+  "test": "cargo test -p vx-ui u7::datafolder::tests::calls_match_the_js",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/datafolder:get_data_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/datafolder.js:48",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/datafolder.rs",
+  "test": "cargo test -p vx-ui u7::datafolder::tests::calls_match_the_js",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/downloads:resume_downloads",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/downloads.js:21",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/downloads:dismiss_downloads",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/downloads.js:27",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/downloads:list_downloads",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/downloads.js:59",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/elyby_login:sign_in_elyby",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/elyby_login.js:49",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/components/external:open_content_page",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/external.js:10",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/health:list_instances",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/health.js:36",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/health:check_health",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/health.js:39",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/health:health_summaries",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/health.js:58",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/health:set_mod_enabled",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/health.js:107",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/health:undo_mod_change",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/health.js:108",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/health:horizon_native_toggle",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/health.js:109",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/health:restore_trash",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/health.js:110",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/health:update_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/health.js:111",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/health:list_mods",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/health.js:113",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/health:fix_health_issue",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/health.js:124",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/instance_icon:update_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/instance_icon.js:36",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/instance_icon:set_instance_icon",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/instance_icon.js:48",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/instance_icon:upload_instance_icon",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/instance_icon.js:55",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/loaderpicker:list_loader_versions",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/loaderpicker.js:21",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/login:start_microsoft_login",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/login.js:59",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/components/login:open_microsoft_login",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/login.js:72",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/components/login:cancel_task",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/login.js:95",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/components/notify:mark_all_notifications_read",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/notify.js:22",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/notify:clear_notifications",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/notify.js:23",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/notify:mark_notification_read",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/notify.js:30",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/notify:list_notifications",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/notify.js:33",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/notify:dismiss_notification",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/notify.js:55",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/palette:list_instances",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/palette.js:120",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/palette_items:stop_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/palette_items.js:26",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/palette_items:check_for_updates",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/palette_items.js:50",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/palette_items:open_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/palette_items.js:54",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/palette_items:quit_app",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/palette_items.js:59",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/play:launch_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/play.js:34",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/play:get_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/play.js:39",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/play:stop_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/play.js:83",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/removal:instance_delete_info",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/removal.js:44",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/removal.rs",
+  "test": "pages::removal::tests::a_world_goes_to_the_world_trash_with_undo",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/removal:delete_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/removal.js:45",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/removal.rs",
+  "test": "pages::removal::tests::a_world_goes_to_the_world_trash_with_undo",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/removal:restore_trash",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/removal.js:48",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/removal.rs",
+  "test": "pages::removal::tests::a_world_goes_to_the_world_trash_with_undo",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/removal:purge_world_trash",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/removal.js:73",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/removal.rs",
+  "test": "pages::removal::tests::a_world_goes_to_the_world_trash_with_undo",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/removal:restore_world_trash",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/removal.js:78",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/removal.rs",
+  "test": "pages::removal::tests::a_world_goes_to_the_world_trash_with_undo",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/removal:world_delete_info",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/removal.js:84",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/removal.rs",
+  "test": "pages::removal::tests::a_world_goes_to_the_world_trash_with_undo",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/removal:delete_world",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/removal.js:87",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/removal.rs",
+  "test": "pages::removal::tests::a_world_goes_to_the_world_trash_with_undo",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/safemode:launch_safe_mode",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/safemode.js:13",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/skinhead:get_account_skin",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/skinhead.js:16",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/components/skinlib:skin_texture",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/skinlib.js:17",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/components/skinlib:list_saved_skins",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/skinlib.js:64",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/components/skinlib:skin_catalog",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/skinlib.js:66",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/components/skinlib:delete_saved_skin",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/skinlib.js:89",
+  "phase": "U4",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/skin.rs",
+  "test": "cargo test -p vx-ui pages::skin::tests; cargo test -p vx-ui --test u4",
+  "notes": "call name and arguments tested as a Call (library_mine_filters_locally...); not driven through the window [window: ui/pages_u4.slint, src/ui_u4.rs]"
+ },
+ {
+  "id": "bridge_call/components/skinlib:save_skin",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/skinlib.js:91",
+  "phase": "U4",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/skin.rs",
+  "test": "cargo test -p vx-ui pages::skin::tests; cargo test -p vx-ui --test u4",
+  "notes": "call name and arguments tested as a Call (Save and New skin); not driven through the window [window: ui/pages_u4.slint, src/ui_u4.rs]"
+ },
+ {
+  "id": "bridge_call/components/skinlib:skin_capes",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/skinlib.js:126",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/components/task_row:pause_download",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/task_row.js:30",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/task_row:cancel_task",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/task_row.js:31",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
+ },
+ {
+  "id": "bridge_call/components/titlebar:window_resize",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/titlebar.js:20",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: OBSOLETE in the native window: the OS resizes it (winit drag_resize_window, shell.rs on_begin_resize), so the grips never send window_resize. layout_calls::window_resize builds the call (minimum 900x600) and is tested, for a platform that cannot resize"
+ },
+ {
+  "id": "bridge_call/components/titlebar:window_action",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/titlebar.js:51",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "fired by the title bar buttons in shell.rs (on_window_action); the test pins the call"
+ },
+ {
+  "id": "bridge_call/components/transfer_sheet:undo_world_transfer",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/transfer_sheet.js:20",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/transfer.rs",
+  "test": "pages::transfer::tests::running_a_transfer_sends_the_exact_options_and_offers_undo",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/transfer_sheet:list_instances",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/transfer_sheet.js:30",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/transfer.rs",
+  "test": "pages::transfer::tests::running_a_transfer_sends_the_exact_options_and_offers_undo",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/transfer_sheet:plan_world_transfer",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/transfer_sheet.js:78",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/transfer.rs",
+  "test": "pages::transfer::tests::running_a_transfer_sends_the_exact_options_and_offers_undo",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/transfer_sheet:start_world_transfer",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/transfer_sheet.js:88",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/transfer.rs",
+  "test": "pages::transfer::tests::running_a_transfer_sends_the_exact_options_and_offers_undo",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/transfer_sheet:cancel_task",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/transfer_sheet.js:93",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/transfer.rs",
+  "test": "pages::transfer::tests::running_a_transfer_sends_the_exact_options_and_offers_undo",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/components/wizard/done:get_data_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/wizard/done.js:18",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/components/wizard/folder:set_onboarding_step",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/wizard/folder.js:10",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/components/wizard/importstep:list_import_sources",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/wizard/importstep.js:22",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/components/wizard/index:set_onboarding_step",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/wizard/index.js:72",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/components/wizard/index:finish_onboarding",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/wizard/index.js:84",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/components/wizard/instance:list_versions",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/wizard/instance.js:17",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/components/wizard/instance:list_loader_games",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/wizard/instance.js:20",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/components/wizard/instance:list_instances",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/wizard/instance.js:33",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/components/wizard/instance:create_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/wizard/instance.js:62",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/components/wizard/instance:create_fast_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/wizard/instance.js:65",
+  "phase": "U4",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/wizard.rs",
+  "test": "cargo test -p vx-ui pages::wizard::tests; cargo test -p vx-ui --test u4",
+  "notes": "call name and arguments tested (create_call); the e2e test creates a Modded instance, not a Fast one [window: ui/pages_u4.slint, src/ui_u4.rs]"
+ },
+ {
+  "id": "bridge_call/components/wizard/profile:add_offline_account",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/components/wizard/profile.js:35",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/console_store:get_console",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/console_store.js:8",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/console.rs",
+  "test": "cargo test -p vx-ui u5::console",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/hero/outside_cursor:get_cursor_position",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/hero/outside_cursor.js:22",
+  "phase": "U4",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/hero_extra.rs",
+  "test": "cargo test -p vx-ui hero_extra::tests::cursor_maths",
+  "notes": "Built after the owner's rule (Decisions.md 20): polled by ui_u4::cursor_tick at up to 30 Hz only while ui.track_outside is on and the cursor is outside the window (250 ms watch inside); screen pixels turn into window coordinates by hero_extra::to_client."
+ },
+ {
+  "id": "bridge_call/hero/outside_cursor:get_cursor_support",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/hero/outside_cursor.js:31",
+  "phase": "U4",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/hero_extra.rs",
+  "test": "cargo test -p vx-ui hero_extra::tests::outside_cursor_needs_the_setting_and_the_backend",
+  "notes": "Built after the owner's rule (Decisions.md 20): asked once when the Home figure starts with the setting on; no support or setting off means no timer at all."
+ },
+ {
+  "id": "bridge_call/hero/stage:get_skin_profile",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/hero/stage.js:35",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/hero/stage:report_ui_error",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/hero/stage.js:174",
+  "phase": "U4",
+  "status": "n/a",
+  "rust_path": null,
+  "test": null,
+  "notes": "the CPU figure has no GPU failure path to report; a skin that cannot be decoded falls back to the painted default"
+ },
+ {
+  "id": "bridge_call/layouts/critlayout/accounts:add_offline_account",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/critlayout/accounts.js:52",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/critlayout/accounts:set_active_account",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/critlayout/accounts.js:71",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/critlayout/addons_modal:list_mods",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/critlayout/addons_modal.js:23",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/critlayout/addons_modal:packs_view",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/critlayout/addons_modal.js:24",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/critlayout/addons_modal:switch_mod_version",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/critlayout/addons_modal.js:63",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/critlayout/addons_modal:switch_pack_version",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/critlayout/addons_modal.js:63",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/critlayout/addons_modal:list_content_versions",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/critlayout/addons_modal.js:71",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/critlayout/home:list_instances",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/critlayout/home.js:43",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/critlayout/import:list_import_sources",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/critlayout/import.js:31",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/critlayout/import:pick_import_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/critlayout/import.js:36",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/critlayout/instances:open_instance_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/critlayout/instances.js:34",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/critlayout/instances:list_instances",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/critlayout/instances.js:86",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/critlayout/rail:list_instances",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/critlayout/rail.js:57",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/critlayout/servers:horizon_status",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/critlayout/servers.js:9",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/critlayout/servers:horizon_server_status",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/critlayout/servers.js:10",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/critlayout/skins:get_skin_profile",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/critlayout/skins.js:18",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/critlayout/skins:set_offline_cape",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/critlayout/skins.js:33",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/critlayout/skins:set_cape",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/critlayout/skins.js:33",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/critlayout/skins:upload_skin",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/critlayout/skins.js:34",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/leatherlayout/home:list_instances",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/leatherlayout/home.js:22",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/leatherlayout/horizon:list_instances",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/leatherlayout/horizon.js:11",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/addinstance:list_loader_versions",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:67",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_browse_and_new_instance_calls",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/addinstance:list_versions",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:78",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_browse_and_new_instance_calls",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/addinstance:list_loader_games",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:87",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_browse_and_new_instance_calls",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/addinstance:create_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:182",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_browse_and_new_instance_calls",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/browse:list_content_versions",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/browse.js:61",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_browse_and_new_instance_calls",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/browse:search_content",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/browse.js:79",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_browse_and_new_instance_calls",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/gpages:set_config",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:19",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/gpages:get_paths",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:34",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/gpages:open_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:90",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/gpages:list_java",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:124",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/gpages:install_java",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:129",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/gpages:remove_java",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:133",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/gpages:set_active_account",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:163",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/gpages:add_offline_account",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:196",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/index:open_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/index.js:42",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/index:get_release_notes",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/index.js:76",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/index:set_active_account",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/index.js:122",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/instance:get_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:76",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/instance:stop_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:134",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/isettings:update_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/isettings.js:21",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/logpage:export_console",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/logpage.js:67",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/main:list_instances",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:37",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/main:stop_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:53",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/main:update_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:58",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/main:set_active_account",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:76",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/main:open_instance_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:107",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/misc:set_instance_loader",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:41",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/misc:get_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:41",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/misc:open_instance_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:55",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/misc:list_screenshots",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:90",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/misc:restore_trash",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:97",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/misc:delete_screenshot",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:100",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/misc:delete_screenshots",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:100",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/misc:set_background",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:116",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/misc:save_screenshot_as",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:120",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/misc:open_screenshots_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:122",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/misc:export_screenshots",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:134",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:pack_thumbnail",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:32",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:list_mods",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:78",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:packs_view",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:78",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:set_active_shader",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:93",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:set_mod_enabled",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:94",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:set_pack_enabled",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:94",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:remove_mod",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:98",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:remove_pack",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:98",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:check_mod_updates",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:104",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:check_pack_updates",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:104",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:update_mods",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:114",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:update_packs",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:114",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:switch_mod_version",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:121",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:switch_pack_version",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:121",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:reorder_packs",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:136",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:apply_shader_preset",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:139",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:save_shader_preset",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:141",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:restore_shader_preset",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:142",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:delete_shader_preset",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:143",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:add_pack_file",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:151",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:open_instance_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:162",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:install_shader_engine",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:171",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/resources:add_pack_dropped",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:190",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/saves:list_worlds",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:36",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/saves:open_world_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:52",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/saves:backup_world",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:59",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/saves:backup_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:61",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/saves:open_backups_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:63",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/saves:list_backups",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:87",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/saves:restore_backup",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:90",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/saves:delete_backup",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:95",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/saves:list_servers",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:135",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/saves:ping_servers",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:141",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/saves:update_server",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:149",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/saves:add_server",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:156",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/prismlayout/saves:remove_server",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:160",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/xmcllayout/index:list_instances",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/index.js:96",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/xmcllayout/instance:list_mods",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js:40",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/xmcllayout/instance:packs_view",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js:41",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/xmcllayout/instance:list_worlds",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js:42",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/xmcllayout/instance:list_screenshots",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js:43",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/xmcllayout/instance:get_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js:129",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/layouts/xmcllayout/instance:open_instance_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js:154",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+ },
+ {
+  "id": "bridge_call/pages/accounts/dev:app_info",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/accounts/dev.js:12",
+  "phase": "U4",
+  "status": "n/a",
+  "rust_path": null,
+  "test": null,
+  "notes": "dev.js is mock-mode only"
+ },
+ {
+  "id": "bridge_call/pages/accounts/rows:remove_account",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/accounts/rows.js:27",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/accounts/rows:sign_out_account",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/accounts/rows.js:32",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/accounts/rows:set_active_account",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/accounts/rows.js:46",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/accounts:add_offline_account",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/accounts.js:47",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/discover/filters:list_content_categories",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/discover/filters.js:22",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/discover.rs",
+  "test": "pages::discover::tests::categories_fall_back_to_empty",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/discover/horizon:horizon_registry_install",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/discover/horizon.js:29",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/discover.rs",
+  "test": "cargo test -p vx-ui pages::hz::discover",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/discover/horizon:horizon_native_view",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/discover/horizon.js:44",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/discover.rs",
+  "test": "cargo test -p vx-ui pages::hz::discover",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/discover/horizon:horizon_registry_search",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/discover/horizon.js:90",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/discover.rs",
+  "test": "cargo test -p vx-ui pages::hz::discover",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/discover/install:list_instance_worlds",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/discover/install.js:37",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/install.rs",
+  "test": "pages::install::tests::datapacks_ask_for_a_world_first",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/discover/install:plan_content_install",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/discover/install.js:57",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/install.rs",
+  "test": "pages::install::tests::datapacks_ask_for_a_world_first",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/discover/install:install_content",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/discover/install.js:71",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/install.rs",
+  "test": "pages::install::tests::datapacks_ask_for_a_world_first",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/discover/versions:list_content_versions",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/discover/versions.js:65",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/install.rs",
+  "test": "pages::install::tests::versions_load_with_exact_arguments",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/discover:list_instances",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/discover.js:32",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/discover.rs",
+  "test": "pages::discover::tests::first_visit_targets_first_instance_and_follows_it",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/discover:list_versions",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/discover.js:32",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/discover.rs",
+  "test": "pages::discover::tests::first_visit_targets_first_instance_and_follows_it",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/discover:list_installed_content",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/discover.js:68",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/discover.rs",
+  "test": "pages::discover::tests::first_visit_targets_first_instance_and_follows_it",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/discover:search_content",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/discover.js:149",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/discover.rs",
+  "test": "pages::discover::tests::first_visit_targets_first_instance_and_follows_it",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/home/actions:open_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/home/actions.js:15",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/home/horizon:horizon_check_update",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/home/horizon.js:17",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/home/horizon:horizon_status",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/home/horizon.js:41",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/home/info:get_release_notes",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/home/info.js:56",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/home/info:get_home_stats",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/home/info.js:70",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/home/launch:list_worlds",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/home/launch.js:32",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/home/launch:list_servers",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/home/launch.js:32",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/home/launch:launch_safe_mode",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/home/launch.js:37",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/home/servers:add_home_server",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/home/servers.js:30",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/home/servers:ping_home_servers",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/home/servers.js:47",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/home/servers:remove_home_server",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/home/servers.js:53",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/home/servers:list_home_servers",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/home/servers.js:78",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/home/side:set_active_account",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/home/side.js:34",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/home/side:repair_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/home/side.js:60",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/home/status:stop_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/home/status.js:20",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/home/status_panel:repair_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/home/status_panel.js:48",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/home/update:get_integrations",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/home/update.js:9",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/home:list_instances",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/home.js:23",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/horizon/server:horizon_server_setup",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/horizon/server.js:23",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/server.rs",
+  "test": "cargo test -p vx-ui pages::hz::server",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/horizon/server:horizon_server_logs",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/horizon/server.js:40",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/server.rs",
+  "test": "cargo test -p vx-ui pages::hz::server",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/horizon/server:horizon_server_status",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/horizon/server.js:47",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/server.rs",
+  "test": "cargo test -p vx-ui pages::hz::server",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/horizon/server:horizon_server_command",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/horizon/server.js:54",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/server.rs",
+  "test": "cargo test -p vx-ui pages::hz::server",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/horizon/server:horizon_server_stop",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/horizon/server.js:60",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/server.rs",
+  "test": "cargo test -p vx-ui pages::hz::server",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/horizon/server:horizon_server_start",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/horizon/server.js:60",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/server.rs",
+  "test": "cargo test -p vx-ui pages::hz::server",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/horizon:horizon_check_update",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/horizon.js:32",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/runtime.rs",
+  "test": "cargo test -p vx-ui pages::hz::runtime",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/horizon:horizon_install",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/horizon.js:34",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/runtime.rs",
+  "test": "cargo test -p vx-ui pages::hz::runtime",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/horizon:horizon_prepare",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/horizon.js:47",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/runtime.rs",
+  "test": "cargo test -p vx-ui pages::hz::runtime",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/horizon:horizon_remove_build",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/horizon.js:59",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/runtime.rs",
+  "test": "cargo test -p vx-ui pages::hz::runtime",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/horizon:horizon_status",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/horizon.js:84",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/runtime.rs",
+  "test": "cargo test -p vx-ui pages::hz::runtime",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/horizon_project:list_instances",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/horizon_project.js:25",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/project.rs",
+  "test": "cargo test -p vx-ui pages::hz::project",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/horizon_project:horizon_registry_project",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/horizon_project.js:35",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/project.rs",
+  "test": "cargo test -p vx-ui pages::hz::project",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/appearance:export_preset",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/appearance.js:67",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/appearance.rs",
+  "test": "cargo test -p vx-ui u5::appearance",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/appearance:import_preset",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/appearance.js:75",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/appearance.rs",
+  "test": "cargo test -p vx-ui u5::appearance::tests::look_files_are_checked_before_they_reach_the_backend",
+  "notes": "Built after the owner's rule (Decisions.md 20): Import look: a path box in the Appearance tab (no file-dialog crate: it would load GTK or a portal for one button); the file is size-checked, sent to import_preset and bound to the instance."
+ },
+ {
+  "id": "bridge_call/pages/instance/appearance:set_look_background",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/appearance.js:92",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/appearance.rs",
+  "test": "cargo test -p vx-ui u5::appearance::tests::look_files_are_checked_before_they_reach_the_backend",
+  "notes": "Built after the owner's rule (Decisions.md 20): Wallpaper: a path box under the wallpaper row; size (10 MB) and picture signature are checked, then set_look_background(rid, base64)."
+ },
+ {
+  "id": "bridge_call/pages/instance/appearance:clear_look_background",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/appearance.js:95",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/appearance.rs",
+  "test": "cargo test -p vx-ui u5::appearance",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/backups:restore_backup",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/backups.js:13",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/backups.rs",
+  "test": "cargo test -p vx-ui u5::backups",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/backups:delete_backup",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/backups.js:20",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/backups.rs",
+  "test": "cargo test -p vx-ui u5::backups",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/console:export_console",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/console.js:47",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/console.rs",
+  "test": "cargo test -p vx-ui u5::console",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/export:preview_modpack_export",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/export.js:25",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/export.rs",
+  "test": "cargo test -p vx-ui u5::export",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/export:export_modpack",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/export.js:48",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/export.rs",
+  "test": "cargo test -p vx-ui u5::export",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/export:open_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/export.js:52",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/export.rs",
+  "test": "cargo test -p vx-ui u5::export",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/fastmods:fast_mode_catalog",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/fastmods.js:26",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/fastmods.rs",
+  "test": "cargo test -p vx-ui u5::fastmods",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/fastmods:install_fast_mods",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/fastmods.js:40",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/fastmods.rs",
+  "test": "cargo test -p vx-ui u5::fastmods",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/header:open_instance_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/header.js:20",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/header.rs",
+  "test": "cargo test -p vx-ui u5::header",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon:update_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon.js:26",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/channel.rs",
+  "test": "cargo test -p vx-ui pages::hz::channel",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon:horizon_update_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon.js:32",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/channel.rs",
+  "test": "cargo test -p vx-ui pages::hz::channel",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon:horizon_instance_builds",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon.js:48",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/channel.rs",
+  "test": "cargo test -p vx-ui pages::hz::channel",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon:horizon_mods",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon.js:48",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/channel.rs",
+  "test": "cargo test -p vx-ui pages::hz::channel",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon:horizon_channel_status",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon.js:51",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/channel.rs",
+  "test": "cargo test -p vx-ui pages::hz::channel",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon:open_horizon_mods",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon.js:61",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/channel.rs",
+  "test": "cargo test -p vx-ui pages::hz::channel",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_config:horizon_config_read",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_config.js:13",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/config.rs",
+  "test": "cargo test -p vx-ui pages::hz::config",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_config:horizon_config_write",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_config.js:18",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/config.rs",
+  "test": "cargo test -p vx-ui pages::hz::config",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_config:horizon_config_undo",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_config.js:20",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/config.rs",
+  "test": "cargo test -p vx-ui pages::hz::config",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_config:horizon_configs",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_config.js:34",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/config.rs",
+  "test": "cargo test -p vx-ui pages::hz::config",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_convert:horizon_convert_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_convert.js:16",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/channel.rs",
+  "test": "cargo test -p vx-ui pages::hz::channel",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_mods:horizon_native_remove",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_mods.js:53",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+  "test": "cargo test -p vx-ui pages::hz::mods",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_mods:restore_trash",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_mods.js:54",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+  "test": "cargo test -p vx-ui pages::hz::mods",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_mods:horizon_native_toggle",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_mods.js:59",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+  "test": "cargo test -p vx-ui pages::hz::mods",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_mods:horizon_reveal_mod",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_mods.js:62",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+  "test": "cargo test -p vx-ui pages::hz::mods",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_mods:horizon_native_view",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_mods.js:72",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+  "test": "cargo test -p vx-ui pages::hz::mods",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_mods:horizon_native_add_dropped",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_mods.js:90",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+  "test": "cargo test -p vx-ui pages::hz::mods",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_mods:horizon_native_add_file",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_mods.js:98",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+  "test": "cargo test -p vx-ui pages::hz::mods",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_mods:horizon_native_add_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_mods.js:99",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+  "test": "cargo test -p vx-ui pages::hz::mods",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_pack:horizon_pack_discard",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_pack.js:14",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/pack.rs",
+  "test": "cargo test -p vx-ui pages::hz::pack",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_pack:horizon_pack_install",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_pack.js:16",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/pack.rs",
+  "test": "cargo test -p vx-ui pages::hz::pack",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_pack:horizon_pack_review",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_pack.js:26",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/pack.rs",
+  "test": "cargo test -p vx-ui pages::hz::pack",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_pack:horizon_pack_export_plan",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_pack.js:35",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/pack.rs",
+  "test": "cargo test -p vx-ui pages::hz::pack",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_pack:horizon_pack_export",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_pack.js:40",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/pack.rs",
+  "test": "cargo test -p vx-ui pages::hz::pack",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_prepare:horizon_native_log",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js:47",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_prepare:cancel_task",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js:52",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_prepare:horizon_native_review",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js:63",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_prepare:horizon_native_build",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js:66",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_prepare:horizon_native_toggle",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js:84",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_prepare:horizon_native_base_status",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js:89",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_prepare:horizon_native_move_base",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js:92",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_prepare:horizon_native_set_profile",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js:100",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_sets:horizon_sets",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:25",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/sets.rs",
+  "test": "cargo test -p vx-ui pages::hz::sets",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_sets:horizon_set_undo",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:28",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/sets.rs",
+  "test": "cargo test -p vx-ui pages::hz::sets",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_sets:horizon_set_switch",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:31",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/sets.rs",
+  "test": "cargo test -p vx-ui pages::hz::sets",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_sets:horizon_set_remove",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:42",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/sets.rs",
+  "test": "cargo test -p vx-ui pages::hz::sets",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_sets:horizon_set_save",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:44",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/sets.rs",
+  "test": "cargo test -p vx-ui pages::hz::sets",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_trust:horizon_native_confirm",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_trust.js:55",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/trust.rs",
+  "test": "cargo test -p vx-ui pages::hz::trust",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_updates:horizon_update_mods",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_updates.js:14",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/updates.rs",
+  "test": "cargo test -p vx-ui pages::hz::updates",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_updates:horizon_rollback_mods",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_updates.js:18",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/updates.rs",
+  "test": "cargo test -p vx-ui pages::hz::updates",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/horizon_updates:horizon_check_updates",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/horizon_updates.js:27",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/updates.rs",
+  "test": "cargo test -p vx-ui pages::hz::updates",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
+ },
+ {
+  "id": "bridge_call/pages/instance/issues:check_health",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/issues.js:39",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/issues.rs",
+  "test": "cargo test -p vx-ui u5::issues",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/issues:ignore_health_issue",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/issues.js:46",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/issues.rs",
+  "test": "cargo test -p vx-ui u5::issues",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/issues:unignore_health_issue",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/issues.js:49",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/issues.rs",
+  "test": "cargo test -p vx-ui u5::issues",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/loader:set_instance_loader",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/loader.js:47",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/loader.rs",
+  "test": "cargo test -p vx-ui u5::loader",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/loader:get_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/loader.js:50",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/loader.rs",
+  "test": "cargo test -p vx-ui u5::loader",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/modpack:check_modpack_update",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/modpack.js:25",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/modpack.rs",
+  "test": "cargo test -p vx-ui u5::modpack",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/modpack:get_modpack_info",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/modpack.js:30",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/modpack.rs",
+  "test": "cargo test -p vx-ui u5::modpack",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/modpack:update_modpack",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/modpack.js:37",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/modpack.rs",
+  "test": "cargo test -p vx-ui u5::modpack",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/modpack:list_mods",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/modpack.js:43",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/modpack.rs",
+  "test": "cargo test -p vx-ui u5::modpack",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/modpack:undo_mod_change",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/modpack.js:45",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/modpack.rs",
+  "test": "cargo test -p vx-ui u5::modpack",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/mods:list_mods",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/mods.js:41",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/mods.rs",
+  "test": "cargo test -p vx-ui u5::mods",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/mods:undo_mod_change",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/mods.js:60",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/mods.rs",
+  "test": "cargo test -p vx-ui u5::mods",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/mods:set_mod_enabled",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/mods.js:64",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/mods.rs",
+  "test": "cargo test -p vx-ui u5::mods",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/mods:remove_mod",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/mods.js:65",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/mods.rs",
+  "test": "cargo test -p vx-ui u5::mods",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/mods:update_mods",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/mods.js:68",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/mods.rs",
+  "test": "cargo test -p vx-ui u5::mods",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/mods:check_mod_updates",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/mods.js:83",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/mods.rs",
+  "test": "cargo test -p vx-ui u5::mods",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/mods:switch_mod_version",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/mods.js:94",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/mods.rs",
+  "test": "cargo test -p vx-ui u5::mods",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: the call is built and tested; its dialog is not drawn (see component/pages/instance/mods.js). Was: DISPUTED: Change version opens discover/versions.js (U6), which does not exist yet; every other action of the mod manager is done and tested. The call is built and tested."
+ },
+ {
+  "id": "bridge_call/pages/instance/overview:list_screenshots",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/overview.js:64",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/overview.rs",
+  "test": "cargo test -p vx-ui u5::overview",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/overview:list_mods",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/overview.js:68",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/overview.rs",
+  "test": "cargo test -p vx-ui u5::overview",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/overview:list_worlds",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/overview.js:69",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/overview.rs",
+  "test": "cargo test -p vx-ui u5::overview",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/performance:update_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/performance.js:31",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/performance.rs",
+  "test": "cargo test -p vx-ui u5::performance",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/performance:get_performance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/performance.js:31",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/performance.rs",
+  "test": "cargo test -p vx-ui u5::performance",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/performance:apply_jvm_preset",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/performance.js:50",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/performance.rs",
+  "test": "cargo test -p vx-ui u5::performance",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/repair:get_verify_report",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/repair.js:31",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/repair.rs",
+  "test": "cargo test -p vx-ui u5::repair",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/repair:verify_instance_files",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/repair.js:35",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/repair.rs",
+  "test": "cargo test -p vx-ui u5::repair",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/repair:reset_instance_config",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/repair.js:72",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/repair.rs",
+  "test": "cargo test -p vx-ui u5::repair",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/repair:restore_instance_config",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/repair.js:74",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/repair.rs",
+  "test": "cargo test -p vx-ui u5::repair",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/repair:repair_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/repair.js:85",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/repair.rs",
+  "test": "cargo test -p vx-ui u5::repair",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/repair:reinstall_loader",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/repair.js:87",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/repair.rs",
+  "test": "cargo test -p vx-ui u5::repair",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/screenshots:restore_trash",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/screenshots.js:32",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/screenshots:delete_screenshot",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/screenshots.js:36",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/screenshots:delete_screenshots",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/screenshots.js:46",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/screenshots:export_screenshots",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/screenshots.js:55",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/screenshots:open_screenshots_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/screenshots.js:61",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/screenshots:save_screenshot_as",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/screenshots.js:62",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/screenshots:set_background",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/screenshots.js:68",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots::tests::a_screenshot_becomes_a_small_jpeg_wallpaper",
+  "notes": "Built after the owner's rule (Decisions.md 20): 'Set as wallpaper' in the viewer: the picture is re-encoded (no metadata, 2560 px, JPEG 0.88) on a worker and sent to set_background."
+ },
+ {
+  "id": "bridge_call/pages/instance/screenshots:list_screenshots",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/screenshots.js:109",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/screenshots:screenshots_signature",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/screenshots.js:109",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/servers:update_server",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/servers.js:30",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/servers.rs",
+  "test": "cargo test -p vx-ui u5::servers",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/servers:add_server",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/servers.js:30",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/servers.rs",
+  "test": "cargo test -p vx-ui u5::servers",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/servers:ping_servers",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/servers.js:55",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/servers.rs",
+  "test": "cargo test -p vx-ui u5::servers",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/servers:remove_server",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/servers.js:61",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/servers.rs",
+  "test": "cargo test -p vx-ui u5::servers",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/servers:list_servers",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/servers.js:91",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/servers.rs",
+  "test": "cargo test -p vx-ui u5::servers",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/settings:update_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/settings.js:33",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/settings.rs",
+  "test": "cargo test -p vx-ui u5::settings",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/shots_thumbs:put_screenshot_thumb",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/shots_thumbs.js:21",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/worlds:backup_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/worlds.js:42",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/worlds.rs",
+  "test": "cargo test -p vx-ui u5::worlds",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/worlds:open_backups_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/worlds.js:43",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/worlds.rs",
+  "test": "cargo test -p vx-ui u5::worlds",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/worlds:backup_world",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/worlds.js:85",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/worlds.rs",
+  "test": "cargo test -p vx-ui u5::worlds",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/worlds:open_world_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/worlds.js:86",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/worlds.rs",
+  "test": "cargo test -p vx-ui u5::worlds",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/worlds:list_worlds",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/worlds.js:115",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/worlds.rs",
+  "test": "cargo test -p vx-ui u5::worlds",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/worlds:list_backups",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/worlds.js:120",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/worlds.rs",
+  "test": "cargo test -p vx-ui u5::worlds",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance/worlds_tools:list_instances",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance/worlds_tools.js:42",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/worlds.rs",
+  "test": "cargo test -p vx-ui u5::worlds",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instance:get_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instance.js:22",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/loader.rs",
+  "test": "cargo test -p vx-ui u5::loader",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instances/card:open_instance_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instances/card.js:46",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/card.rs",
+  "test": "cargo test -p vx-ui u5::card",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instances/fast:fast_mode_catalog",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instances/fast.js:35",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/new_instance.rs",
+  "test": "cargo test -p vx-ui u5::new_instance",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instances/importwizard:discard_source_import",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instances/importwizard.js:100",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/import.rs",
+  "test": "pages::import::tests::full_import_flow_sends_the_exact_options",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instances/importwizard:pick_import_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instances/importwizard.js:112",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/import.rs",
+  "test": "pages::import::tests::full_import_flow_sends_the_exact_options",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instances/importwizard:list_import_sources",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instances/importwizard.js:135",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/import.rs",
+  "test": "pages::import::tests::full_import_flow_sends_the_exact_options",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instances/importwizard:review_source_import",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instances/importwizard.js:146",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/import.rs",
+  "test": "pages::import::tests::full_import_flow_sends_the_exact_options",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instances/importwizard:install_source_import",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instances/importwizard.js:173",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/import.rs",
+  "test": "pages::import::tests::full_import_flow_sends_the_exact_options",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instances/importwizard:cancel_task",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instances/importwizard.js:183",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/import.rs",
+  "test": "pages::import::tests::full_import_flow_sends_the_exact_options",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instances/new:list_versions",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instances/new.js:63",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/new_instance.rs",
+  "test": "cargo test -p vx-ui u5::new_instance",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instances/new:list_loader_games",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instances/new.js:81",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/new_instance.rs",
+  "test": "cargo test -p vx-ui u5::new_instance",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instances/new:create_fast_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instances/new.js:151",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/new_instance.rs",
+  "test": "cargo test -p vx-ui u5::new_instance",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instances/new:create_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instances/new.js:158",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/new_instance.rs",
+  "test": "cargo test -p vx-ui u5::new_instance",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/instances:list_instances",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/instances.js:39",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/instances.rs",
+  "test": "cargo test -p vx-ui u5::instances",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/modpacks/flow:discard_modpack",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/modpacks/flow.js:8",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+  "test": "pages::modpacks::tests::site_install_picks_the_newest_downloadable_release",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/modpacks/flow:review_instance_import",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/modpacks/flow.js:15",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+  "test": "pages::modpacks::tests::site_install_picks_the_newest_downloadable_release",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/modpacks/flow:review_modpack",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/modpacks/flow.js:15",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+  "test": "pages::modpacks::tests::site_install_picks_the_newest_downloadable_release",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/modpacks/flow:install_instance_import",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/modpacks/flow.js:24",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+  "test": "pages::modpacks::tests::site_install_picks_the_newest_downloadable_release",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/modpacks/flow:install_modpack",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/modpacks/flow.js:24",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+  "test": "pages::modpacks::tests::site_install_picks_the_newest_downloadable_release",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/modpacks/flow:pick_instance_zip",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/modpacks/flow.js:44",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+  "test": "pages::modpacks::tests::site_install_picks_the_newest_downloadable_release",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/modpacks/flow:pick_modpack_file",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/modpacks/flow.js:51",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+  "test": "pages::modpacks::tests::site_install_picks_the_newest_downloadable_release",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/modpacks/flow:list_content_versions",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/modpacks/flow.js:61",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+  "test": "pages::modpacks::tests::site_install_picks_the_newest_downloadable_release",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/modpacks/flow:fetch_modpack",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/modpacks/flow.js:66",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+  "test": "pages::modpacks::tests::site_install_picks_the_newest_downloadable_release",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/packs/row:pack_thumbnail",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/packs/row.js:20",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/packs/shader:shader_engine_offer",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/packs/shader.js:83",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/packs:get_instance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/packs.js:26",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/packs:packs_view",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/packs.js:41",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/packs:check_pack_updates",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/packs.js:52",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/packs:undo_pack_change",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/packs.js:60",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/packs:set_pack_enabled",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/packs.js:74",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/packs:remove_pack",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/packs.js:75",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/packs:update_packs",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/packs.js:76",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/packs:switch_pack_version",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/packs.js:83",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/packs:reorder_packs",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/packs.js:91",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/packs:set_active_shader",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/packs.js:93",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/packs:install_shader_engine",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/packs.js:94",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/packs:save_shader_preset",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/packs.js:95",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/packs:apply_shader_preset",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/packs.js:96",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/packs:restore_shader_preset",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/packs.js:97",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/packs:delete_shader_preset",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/packs.js:98",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/packs:add_pack_file",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/packs.js:106",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/packs:add_pack_dropped",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/packs.js:111",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/security/audit:list_audit_log",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/security/audit.js:23",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/security/audit:clear_audit_log",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/security/audit.js:26",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/security/data:preview_diagnostics",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/security/data.js:15",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/security/data:save_diagnostics",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/security/data.js:21",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/security/data:open_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/security/data.js:23",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/security/data:clear_caches",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/security/data.js:37",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/security/data:clear_stored_tokens",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/security/data.js:41",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/security:get_security_status",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/security.js:36",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/about:get_paths",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/about.js:17",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/about:open_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/about.js:20",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/about:get_log_tail",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/about.js:31",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/about:start_demo_task",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/about.js:38",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/background:set_background",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/background.js:27",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/background:clear_background",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/background.js:30",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/java:list_java",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/java.js:19",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/java:remove_java",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/java.js:23",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/java:install_java",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/java.js:33",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/java:set_config",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/java.js:45",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/launcher:set_config",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/launcher.js:22",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/launcher:get_integrations",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/launcher.js:53",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/layout:set_config",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/layout.js:58",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/presets:export_preset",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/presets.js:53",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/presets:import_preset",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/presets.js:70",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/sections:reset_appearance",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/sections.js:48",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/setup:restart_onboarding",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/setup.js:15",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/skin_source:set_custom_skin",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/skin_source.js:31",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/skin_source:clear_custom_skin",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/skin_source.js:32",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/skin_source:get_cursor_support",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/skin_source.js:74",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/storage:list_trash",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/storage.js:18",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/storage:set_config",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/storage.js:19",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/storage:list_world_trash",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/storage.js:38",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/storage_usage:get_storage_usage",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/storage_usage.js:75",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/theme:export_theme",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/theme.js:99",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/theme:open_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/theme.js:101",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/theme:import_theme",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/theme.js:118",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/updates:check_for_updates",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/updates.js:27",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/updates.rs",
+  "test": "cargo test -p vx-ui u7::updates::tests::calls_match_the_js",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/updates:install_update",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/updates.js:37",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/updates.rs",
+  "test": "cargo test -p vx-ui u7::updates::tests::calls_match_the_js",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/updates:open_folder",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/updates.js:45",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/updates.rs",
+  "test": "cargo test -p vx-ui u7::updates::tests::calls_match_the_js",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/updates:quit_app",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/updates.js:46",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/updates.rs",
+  "test": "cargo test -p vx-ui u7::updates::tests::calls_match_the_js",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/updates:set_config",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/updates.js:74",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/updates.rs",
+  "test": "cargo test -p vx-ui u7::updates::tests::calls_match_the_js",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/settings/updates:get_integrations",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/settings/updates.js:82",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/updates.rs",
+  "test": "cargo test -p vx-ui u7::updates::tests::calls_match_the_js",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/skin:get_skin_profile",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/skin.js:31",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/skin:reset_skin",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/skin.js:83",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/skin:upload_skin",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/skin.js:89",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/skin:set_skin_variant",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/skin.js:89",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/skin:set_offline_cape",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/skin.js:111",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/skin:set_cape",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/skin.js:111",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/ui_u4.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "name, argument order and envelope as the JS; the scripted backend of tests/u4.rs answers and the test asserts the call"
+ },
+ {
+  "id": "bridge_call/pages/trash/items:restore_trash",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/trash/items.js:31",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::purging_and_emptying_ask_first",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/trash/items:purge_trash",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/trash/items.js:43",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::purging_and_emptying_ask_first",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/trash/items:empty_trash",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/trash/items.js:48",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::purging_and_emptying_ask_first",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/trash/items:list_trash",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/trash/items.js:85",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::purging_and_emptying_ask_first",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/trash/world_restore:list_instances",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/trash/world_restore.js:23",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::restoring_a_world_asks_only_when_it_must",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/trash/world_restore:restore_world_trash",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/trash/world_restore.js:39",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::restoring_a_world_asks_only_when_it_must",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/trash/worlds:purge_world_trash",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/trash/worlds.js:45",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::free_up_purges_exactly_the_early_ones",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/trash/worlds:empty_world_trash",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/trash/worlds.js:56",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::free_up_purges_exactly_the_early_ones",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/pages/trash/worlds:list_world_trash",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/pages/trash/worlds.js:112",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::free_up_purges_exactly_the_early_ones",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/prefetch:cancel_prefetch",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/prefetch.js:30",
+  "phase": "U1",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/prefetch.rs",
+  "test": "cargo test -p vx-ui prefetch::tests::actions_reach_the_bridge_with_the_js_arguments",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/prefetch:prefetch",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/prefetch.js:46",
+  "phase": "U1",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/prefetch.rs",
+  "test": "cargo test -p vx-ui prefetch::tests::actions_reach_the_bridge_with_the_js_arguments",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/session:save_session",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/session.js:33",
+  "phase": "U1",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/session.rs",
+  "test": "cargo test -p vx-ui session::tests::debounced_save_with_snapshot",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/startup:report_startup",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/startup.js:34",
+  "phase": "U1",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/startup.rs",
+  "test": "cargo test -p vx-ui startup::tests::marks_with_and_without_splash",
+  "notes": ""
+ },
+ {
+  "id": "bridge_call/theme:set_config",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/theme.js:99",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/appearance.rs",
+  "test": "cargo test -p vx-ui appearance::tests::rapid_commits_merge_into_one_write_and_preview_never_saves",
+  "notes": "Appearance::commit merges rapid edits into one set_config({ui: batch}); pages_u5 and U4's wizard send it"
+ },
+ {
+  "id": "bridge_call/theme:get_config",
+  "kind": "bridge_call",
+  "source": "vortexmc/ui/js/theme.js:103",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/appearance.rs",
+  "test": "cargo test -p vx-ui appearance::tests::adopt_supersedes_queued_edits_and_a_failure_can_be_recovered",
+  "notes": "after a failed save the config is fetched and adopted"
+ }
+]

@@ -21,12 +21,14 @@ class FakeMsa:
     def __init__(self):
         self.polls = ["authorization_pending"]  # answers before success
         self.owned = True
+        self.owner_tokens = None          # a list: only these Minecraft tokens own the game
         self.has_profile = True
         self.xerr = None
         self.app_approved = True
         self.refresh_error = None
         self.launcher_login = True       # /launcher/login answers; False: only login_with_xbox does
         self.status = {}                 # path -> status to answer with, once
+        self.drop = []                    # paths whose connection is closed unanswered, once
         self.revoked = set()             # Minecraft tokens the services stopped accepting
         self.requests: list[tuple[str, str, bytes]] = []
         self.refreshes = 0
@@ -80,6 +82,10 @@ class FakeMsa:
         if path.startswith("/live/"):      # the MBI_SSL route: same answers, remembered so a test can tell which route ran
             self.live_paths.append(path)
             path = {"/live/oauth20_connect.srf": "/ms/devicecode", "/live/oauth20_token.srf": "/ms/token"}.get(path, path)
+        if path in self.drop:
+            self.drop.remove(path)
+            h.close_connection = True
+            return None
         if path in self.status:
             return h.reply(self.status.pop(path), {})
         if path == "/ms/devicecode":
@@ -130,7 +136,7 @@ class FakeMsa:
         if not bearer.startswith("MCTOKEN") or bearer in self.revoked:
             return h.reply(401, {"errorMessage": "Unauthorized"})
         if path == "/mc/entitlements/mcstore":
-            return h.reply(200, {"items": [{"name": "product_minecraft"}, {"name": "game_minecraft"}] if self.owned else []})
+            return h.reply(200, {"items": [{"name": "product_minecraft"}, {"name": "game_minecraft"}] if (self.owned if self.owner_tokens is None else bearer in self.owner_tokens) else []})
         if path == "/mc/minecraft/profile":
             return h.reply(200, self.profile()) if self.has_profile else h.reply(404, {"error": "NOT_FOUND"})
         if path == "/mc/minecraft/profile/skins":

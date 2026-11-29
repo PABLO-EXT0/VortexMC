@@ -1,0 +1,31 @@
+[
+ {
+  "case": "happy:no_args",
+  "args": [],
+  "response": {
+   "ok": true,
+   "data": {
+    "handle": "b2b20f13366a4995",
+    "files": [
+     {
+      "name": "system.txt",
+      "size": 2577,
+      "redactions": 0
+     },
+     {
+      "name": "launcher.log",
+      "size": 57169,
+      "redactions": 0
+     }
+    ],
+    "redactions": 0,
+    "system": "VortexMC 1.1.0\nPlatform: linux (Linux-7.3.3-1-cachyos-x86_64-with-glibc2.44)\nPython: 3.14.9\nMemory: 23725 MB\nTime: 2026-11-14 01:03:16 +0200\n\nFeatures: microsoft_login=off\nKeys configured: microsoft_client_id, microsoft_redirect_uri, microsoft_scope, discord_client_id\nTrusted download sites: mojang.com, minecraft.net, minecraftservices.com, modrinth.com, forgecdn.net, curseforge.com, adoptium.net, github.com, githubusercontent.com, fabricmc.net, quiltmc.org, minecraftforge.net, neoforged.net, maven.org, maven.apache.org, gitlab.com, playhorizon.dev, horizon-rust.github.io, static.rust-lang.org, ely.by, laby.net\n\nJava runtimes:\n\nInstances: 0\n\nSettings:\n{\n \"downloads\": {\n  \"max_parallel\": 4,\n  \"resume\": \"auto\"\n },\n \"launcher\": {\n  \"check_updates\": true,\n  \"close_to_tray\": false,\n  \"discord_detail\": \"minimal\",\n  \"discord_rpc\": false,\n  \"minimize_on_launch\": false,\n  \"prefetch\": true,\n  \"start_on\": \"last\",\n  \"tray\": false\n },\n \"onboarding\": {\n  \"skipped\": true,\n  \"state\": \"done\",\n  \"step\": \"welcome\"\n },\n \"session\": {\n  \"filters\": {},\n  \"instance\": \"\",\n  \"query\": \"\",\n  \"route\": \"/instances\",\n  \"scroll\": 10,\n  \"tab\": \"\"\n },\n \"trash\": {\n  \"keep_days\": 7,\n  \"max_mb\": 2048\n },\n \"ui\": {\n  \"accent\": \"#f7a830\",\n  \"bg_blur\": 8,\n  \"bg_dim\": 45,\n  \"bg_image\": \"\",\n  \"border_strength\": 50,\n  \"cape_file\": \"\",\n  \"colors\": {},\n  \"community_url\": \"\",\n  \"density\": \"comfortable\",\n  \"flat_file\": \"\",\n  \"follow_system_motion\": true,\n  \"font\": \"onest\",\n  \"glass_blur\": -1,\n  \"glass_intensity\": 60,\n  \"glass_opacity\": -1,\n  \"glass_sat\": 180,\n  \"hero\": true,\n  \"hero_skin\": true,\n  \"instance_presets\": {},\n  \"instances_sort\": \"recent\",\n  \"instances_view\": \"grid\",\n  \"language\": \"en\",\n  \"layout\": \"vortex\",\n  \"lite\": false,\n  \"nav\": \"sidebar\",\n  \"nav_compact\": false,\n  \"page_accents\": {},\n  \"palette_recent\": [],\n  \"pointer_effects\": true,\n  \"preset_id\": \"ember\",\n  \"presets\": [],\n  \"prismlayout\": {},\n  \"radius\": 12,\n  \"reduced_motion\": false,\n  \"reduced_transparency\": false,\n  \"shadow_strength\": 100,\n  \"skin_file\": \"\",\n  \"skin_source\": \"account\",\n  \"skin_variant\": \"classic\",\n  \"sound\": false,\n  \"sound_volume\": 40,\n  \"splash\": true,\n  \"surface_style\": \"auto\",\n  \"tabs_hidden\": [],\n  \"tabs_order\": [],\n  \"theme\": \"dark\",\n  \"theme_id\": \"dark\",\n  \"themes\": [],\n  \"tint_auto\": \"off\",\n  \"tint_hue\": 72,\n  \"tint_strength\": 0,\n  \"title_bar\": false,\n  \"track_outside\": false,\n  \"ui_scale\": 100,\n  \"warmth\": 0\n },\n \"version\": 7,\n \"window\": {\n  \"height\": 760,\n  \"maximized\": false,\n  \"width\": 1180,\n  \"x\": -32768,\n  \"y\": -32768\n },\n \"world_trash\": {\n  \"keep_days\": 7,\n  \"max_gb\": 50\n }\n}",
+    "notes": [
+     "Player profile names are replaced, and so are tokens, keys, e-mail addresses and your user name inside paths.",
+     "Instance names and mod names are kept, because they help to find a problem. Check the text above before you share the file."
+    ]
+   }
+  },
+  "ms": 22.5
+ }
+]

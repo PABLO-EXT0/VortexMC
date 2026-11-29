@@ -1,0 +1,22 @@
+[
+ {
+  "case": "happy:no_args",
+  "args": [],
+  "response": {
+   "ok": true,
+   "data": {
+    "items": [],
+    "stats": {
+     "count": 0,
+     "size": 0,
+     "max_bytes": 53687091200,
+     "keep_days": 7,
+     "retention_s": 604800.0,
+     "over_by": 0,
+     "early": []
+    }
+   }
+  },
+  "ms": 0.3
+ }
+]

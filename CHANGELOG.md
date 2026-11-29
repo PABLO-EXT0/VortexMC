@@ -1,8 +1,20 @@
 # Changelog
 
-All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org). The version lives only in `vortexmc/__init__.py`.
+All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org). The version lives in `Cargo.toml` (`[workspace.package]`) and `vortexmc/__init__.py`.
 
 ## [Unreleased]
+
+## [1.2.0] - 2026-11-27
+
+### Changed
+- A new native window. VortexMC no longer runs inside a web browser engine: the whole interface is drawn natively, so it starts faster and idles at about 70 MB of memory instead of about 800 MB. The WebView2 runtime (Windows) and WebKitGTK (Linux) are no longer needed.
+- Every app layout and theme is carried over: Crit, Prism, XMCL, Leather and the others, with your colours, accent, density and navigation.
+- Your instances, worlds, accounts and settings are untouched; the installer upgrades the previous version in place.
+- Pointer effects are removed for now and will return in a future update.
+
+### Fixed
+- Windows display scaling: the sidebar highlight now stays behind the selected page. The 1.1.1 fix is replaced by the new native window, where the highlight is part of the row itself.
+- Settings > Appearance > UI scale takes effect at once, keeps the page filling the window, and stays set when the window moves to a screen with another scale.
 
 ## [1.1.1] - 2026-11-22
 

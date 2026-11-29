@@ -27,7 +27,7 @@ fi
 command -v curl >/dev/null || fail "curl is required."
 SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
 
-# GTK 3 + WebKitGTK 4.1 with their GObject introspection data (the window), FUSE 2 (to run an AppImage), libsecret
+# GTK 3 + WebKitGTK 4.1 (the window; the app links them directly, no GObject introspection), FUSE 2 (to run an AppImage), libsecret
 # (to keep sign-in tokens in the system keyring).
 . /etc/os-release 2>/dev/null || true
 ids=" ${ID:-} ${ID_LIKE:-} "
@@ -37,11 +37,11 @@ if command -v pacman >/dev/null && [[ $ids == *" arch "* || $ids == *" archlinux
 elif command -v apt-get >/dev/null; then
     $SUDO apt-get update -q
     fuse=libfuse2t64; apt-cache show libfuse2t64 >/dev/null 2>&1 || fuse=libfuse2
-    $SUDO apt-get install -y -q gir1.2-webkit2-4.1 gir1.2-gtk-3.0 "$fuse" gir1.2-secret-1
+    $SUDO apt-get install -y -q libwebkit2gtk-4.1-0 libgtk-3-0 "$fuse" libsecret-1-0
 elif command -v dnf >/dev/null; then
     $SUDO dnf install -y webkit2gtk4.1 gtk3 fuse-libs libsecret
 elif command -v zypper >/dev/null; then
-    $SUDO zypper --non-interactive install typelib-1_0-WebKit2-4_1 typelib-1_0-Gtk-3_0 libfuse2 typelib-1_0-Secret-1
+    $SUDO zypper --non-interactive install libwebkit2gtk-4_1-0 libgtk-3-0 libfuse2 libsecret-1-0
 else
     say "Unknown package manager. Install these yourself: WebKitGTK 4.1 and GTK 3 with their GObject introspection"
     say "typelibs, FUSE 2, and libsecret. Continuing."

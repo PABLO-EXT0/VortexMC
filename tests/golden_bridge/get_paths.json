@@ -1,0 +1,19 @@
+[
+ {
+  "case": "happy:no_args",
+  "args": [],
+  "response": {
+   "ok": true,
+   "data": {
+    "data": "<HOME>",
+    "logs": "<HOME>/logs",
+    "instances": "<HOME>/instances",
+    "backups": "<HOME>/backups",
+    "cache": "<HOME>/cache",
+    "themes": "<HOME>/themes",
+    "config": "<HOME>/config.json"
+   }
+  },
+  "ms": 0.2
+ }
+]

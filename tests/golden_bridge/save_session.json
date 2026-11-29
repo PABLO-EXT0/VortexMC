@@ -1,0 +1,63 @@
+[
+ {
+  "case": "validation:session=null",
+  "args": [
+   null
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "session must be an object",
+    "details": {}
+   }
+  },
+  "ms": 0.4
+ },
+ {
+  "case": "validation:session=12345",
+  "args": [
+   12345
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "session must be an object",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "happy:0",
+  "args": [
+   {
+    "route": "/instances",
+    "scroll": 10
+   }
+  ],
+  "response": {
+   "ok": true,
+   "data": true
+  },
+  "ms": 0.5
+ },
+ {
+  "case": "happy:1",
+  "args": [
+   {
+    "route": "javascript:x"
+   }
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "session: route must be a page path",
+    "details": {}
+   }
+  },
+  "ms": 0.5
+ }
+]

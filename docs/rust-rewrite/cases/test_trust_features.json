@@ -1,0 +1,77 @@
+{
+ "test_safe_mode_turns_mods_off_and_restores": {
+  "rust": "crates/vx-health/tests/gaps.rs::safe_mode_turns_mods_off_and_puts_them_back_even_after_a_restart"
+ },
+ "test_safe_mode_survives_a_crash_between_begin_and_restore": {
+  "rust": "crates/vx-health/tests/gaps.rs::safe_mode_turns_mods_off_and_puts_them_back_even_after_a_restart"
+ },
+ "test_safe_mode_twin_names_and_a_mod_added_meanwhile": {
+  "rust": "crates/vx-health/tests/gaps.rs::safe_mode_turns_mods_off_and_puts_them_back_even_after_a_restart"
+ },
+ "test_safe_mode_ignores_a_forged_record": {
+  "rust": "crates/vx-health/tests/gaps.rs::safe_mode_ignores_a_forged_record_and_keeps_small_memory"
+ },
+ "test_safe_settings_cap_memory_and_drop_custom_java": {
+  "rust": [
+   "crates/vx-health/tests/gaps.rs::safe_mode_turns_mods_off_and_puts_them_back_even_after_a_restart",
+   "crates/vx-health/tests/gaps.rs::safe_mode_ignores_a_forged_record_and_keeps_small_memory"
+  ]
+ },
+ "test_provenance_states": {
+  "rust": "crates/vx-health/tests/security.rs::provenance_states_drift_and_verify_never_change_files"
+ },
+ "test_provenance_sees_a_disabled_mod_and_a_changed_file_after_caching": {
+  "rust": "crates/vx-health/tests/security.rs::provenance_states_drift_and_verify_never_change_files"
+ },
+ "test_provenance_refuses_a_forged_path": {
+  "rust": "crates/vx-health/tests/security.rs::provenance_states_drift_and_verify_never_change_files"
+ },
+ "test_drift_summary": {
+  "rust": [
+   "crates/vx-health/tests/security.rs::provenance_states_drift_and_verify_never_change_files",
+   "crates/vx-content/tests/mods.rs::duplicates_and_provenance"
+  ]
+ },
+ "test_parse_cfg_and_layouts": {
+  "rust": "crates/vx-import/tests/zip_install.rs::cfg_files_layouts_and_what_the_review_shows"
+ },
+ "test_review_shows_what_the_file_carries": {
+  "rust": "crates/vx-import/tests/zip_install.rs::cfg_files_layouts_and_what_the_review_shows"
+ },
+ "test_review_flags_programs_outside_mods": {
+  "rust": "crates/vx-import/tests/zip_install.rs::cfg_files_layouts_and_what_the_review_shows"
+ },
+ "test_install_needs_programs_confirmed_and_a_version": {
+  "rust": "crates/vx-import/tests/zip_install.rs::install_refusals_create_no_instance"
+ },
+ "test_install_unpacks_ignores_forged_provenance_and_withholds_args": {
+  "rust": [
+   "crates/vx-import/tests/zip_install.rs::a_good_zip_installs_as_a_new_instance_and_the_handle_is_used_up",
+   "crates/vx-import/tests/zip_install.rs::jvm_arguments_are_applied_only_when_asked_for"
+  ]
+ },
+ "test_install_applies_args_only_when_ticked": {
+  "rust": "crates/vx-import/tests/zip_install.rs::jvm_arguments_are_applied_only_when_asked_for"
+ },
+ "test_hostile_instance_zips_are_refused": {
+  "rust": "crates/vx-import/tests/archive_corpus.rs::every_hostile_archive_is_refused_with_pythons_error"
+ },
+ "test_vortex_internal_folder_is_refused": {
+  "rust": "crates/vx-import/tests/archive_corpus.rs::every_hostile_archive_is_refused_with_pythons_error"
+ },
+ "test_oversize_instance_zip_is_refused": {
+  "rust": "crates/vx-import/tests/archive_corpus.rs::every_hostile_archive_is_refused_with_pythons_error"
+ },
+ "test_not_a_zip_and_unknown_handle": {
+  "rust": "crates/vx-import/tests/zip_install.rs::cfg_files_layouts_and_what_the_review_shows"
+ },
+ "test_verify_report_combines_files_and_mod_drift_and_is_kept": {
+  "rust": [
+   "crates/vx-health/tests/security.rs::provenance_states_drift_and_verify_never_change_files",
+   "crates/vx-health/tests/security.rs::verify_keeps_a_report_the_page_can_show_again"
+  ]
+ },
+ "test_verify_never_changes_files": {
+  "rust": "crates/vx-health/tests/security.rs::provenance_states_drift_and_verify_never_change_files"
+ }
+}

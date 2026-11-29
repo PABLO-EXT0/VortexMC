@@ -1,0 +1,35 @@
+{
+ "test_registry_install_checks_and_places": {
+  "rust": "crates/vx-horizon/tests/registry.rs::registry_install_checks_and_places"
+ },
+ "test_registry_refuses_a_changed_file": {
+  "rust": "crates/vx-horizon/tests/registry.rs::registry_refuses_a_changed_file"
+ },
+ "test_a_project_key_makes_the_signature_required": {
+  "rust": "crates/vx-horizon/tests/registry.rs::a_project_key_makes_the_signature_required"
+ },
+ "test_file_must_match_the_entry": {
+  "rust": "crates/vx-horizon/tests/registry.rs::file_must_match_the_entry"
+ },
+ "test_download_urls_must_have_the_documented_shape": {
+  "rust": "crates/vx-horizon/tests/registry.rs::download_urls_must_have_the_documented_shape"
+ },
+ "test_unsafe_names_are_refused": {
+  "rust": "crates/vx-horizon/tests/registry.rs::unsafe_names_are_refused"
+ },
+ "test_revoked_files_are_refused_and_hidden": {
+  "rust": "crates/vx-horizon/tests/registry.rs::revoked_files_are_refused_and_hidden"
+ },
+ "test_newer_schema_is_refused_and_junk_is_ignored": {
+  "rust": "crates/vx-horizon/tests/registry.rs::newer_schema_is_refused_and_junk_is_ignored"
+ },
+ "test_the_saved_index_serves_when_offline": {
+  "rust": "crates/vx-horizon/tests/registry.rs::the_saved_index_serves_when_offline"
+ },
+ "test_a_pack_installs_its_mods_and_overrides_once": {
+  "rust": "crates/vx-horizon/tests/registry.rs::a_pack_installs_its_mods_and_overrides_once"
+ },
+ "test_a_pack_with_a_taken_down_mod_installs_nothing": {
+  "rust": "crates/vx-horizon/tests/registry.rs::a_pack_with_a_taken_down_mod_installs_nothing"
+ }
+}

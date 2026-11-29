@@ -1,0 +1,17 @@
+{
+ "test_an_older_java_world_copies_into_horizon_saves_and_mods_are_marked_as_left_behind": {
+  "rust": "crates/vx-content/tests/world_transfer_horizon.rs::an_older_java_world_copies_into_horizon_saves_and_mods_are_marked_as_left_behind"
+ },
+ "test_a_world_newer_than_horizon_is_refused_even_with_accept_risk": {
+  "rust": "crates/vx-content/tests/world_transfer_horizon.rs::a_world_newer_than_horizon_is_refused_even_with_accept_risk"
+ },
+ "test_a_horizon_world_to_an_older_java_instance_needs_the_usual_confirm": {
+  "rust": "crates/vx-content/tests/world_transfer_horizon.rs::a_horizon_world_to_an_older_java_instance_needs_the_usual_confirm"
+ },
+ "test_horizon_to_horizon_same_version_and_cross_disk_move_uses_the_world_trash": {
+  "rust": "crates/vx-content/tests/world_transfer_horizon.rs::horizon_to_horizon_same_version_and_cross_disk_move_uses_the_world_trash"
+ },
+ "test_a_running_horizon_target_blocks": {
+  "rust": "crates/vx-content/tests/world_transfer_horizon.rs::a_running_horizon_target_blocks"
+ }
+}

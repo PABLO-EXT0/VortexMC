@@ -1,0 +1,38 @@
+{
+ "test_risky_jvm_args": {
+  "rust": "crates/vx-health/tests/health_cases.rs::risky_jvm_args"
+ },
+ "test_safe_join_refuses_escapes": {
+  "rust": "crates/vx-health/tests/health_cases.rs::safe_join_refuses_escapes"
+ },
+ "test_open_jar_refuses_huge_and_corrupt_archives": {
+  "rust": "crates/vx-health/tests/health_cases.rs::open_jar_refuses_huge_and_corrupt_archives"
+ },
+ "test_malicious_jar_is_read_safely": {
+  "rust": "crates/vx-health/tests/health_cases.rs::malicious_jar_is_read_safely"
+ },
+ "test_a_malicious_jar_in_an_instance_does_not_break_the_check": {
+  "rust": "crates/vx-health/tests/health_cases.rs::a_malicious_jar_in_an_instance_does_not_break_the_check"
+ },
+ "test_semver": {
+  "rust": "crates/vx-health/tests/health_cases.rs::semver"
+ },
+ "test_maven": {
+  "rust": "crates/vx-health/tests/health_cases.rs::maven"
+ },
+ "test_crash_parse_finds_suspects_and_java_hint": {
+  "rust": "crates/vx-health/tests/gaps.rs::crash_parse_equals_python"
+ },
+ "test_local_state_is_quiet_when_nothing_is_installed": {
+  "rust": "crates/vx-health/tests/gaps.rs::local_state_is_quiet_when_nothing_is_installed"
+ },
+ "test_reset_config_backs_up_and_restore_brings_it_back": {
+  "rust": "crates/vx-health/tests/gaps.rs::reset_config_backs_up_and_restore_brings_it_back"
+ },
+ "test_repair_downloads_only_the_bad_files": {
+  "rust": "crates/vx-health/tests/gaps.rs::repair_downloads_only_the_bad_files_and_refuses_while_running"
+ },
+ "test_repair_refuses_while_running": {
+  "rust": "crates/vx-health/tests/gaps.rs::repair_downloads_only_the_bad_files_and_refuses_while_running"
+ }
+}

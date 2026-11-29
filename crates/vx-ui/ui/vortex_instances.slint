@@ -1,0 +1,242 @@
+// The VortexMC layout's Instances page (the Cinema arrangement): the title and its actions, one line of filters, and a
+// card per instance with its loader's picture, its icon and a round Play. Same data and callbacks as InstancesPage, which
+// the other layouts keep. Controller: src/pages_u5/instances.rs.
+
+import { Appear } from "motion.slint";
+import { Theme } from "theme.slint";
+import { Btn, Icon, IconSet, StatusChip, Banner, EmptyCard, Field, Segmented, ProgressBar, Sfx } from "kit.slint";
+import { IData, ICard, SelectBox } from "instances.slint";
+
+component IconTile inherits Rectangle {
+    in property <ICard> c;
+    in property <length> s: 52px;
+    width: root.s;
+    height: root.s;
+    border-radius: 12px;
+    background: root.c.block != "" ? transparent : #171b24;
+    clip: true;
+    if root.c.has-icon-pic: Image { source: root.c.icon-pic; width: 100%; height: 100%; image-fit: cover; image-rendering: pixelated; }
+    if !root.c.has-icon-pic && root.c.block != "": Image { source: IconSet.block(root.c.block, root.s); width: 100%; height: 100%; }
+    if !root.c.has-icon-pic && root.c.block == "": Icon { name: root.c.icon-glyph == "" ? "box" : root.c.icon-glyph; size: root.s / 2; tint: #f3f5f9; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+}
+
+// A chip over the picture needs a card behind its soft fill.
+component OnPicture inherits Rectangle {
+    in property <ICard> c;
+    width: chip.preferred-width;
+    height: chip.preferred-height;
+    background: Theme.surface-1;
+    border-radius: self.height / 2;
+    chip := StatusChip { text: root.c.status-label; kind: root.c.status-kind; dot: true; width: parent.width; height: parent.height; }
+}
+
+component RoundPlay inherits Rectangle {
+    in property <ICard> c;
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    background: root.c.play-primary ? (ta.has-hover ? Theme.accent.brighter(0.08) : Theme.accent) : ta.has-hover ? Theme.surface-3 : Theme.surface-2;
+    opacity: root.c.play-enabled ? 1 : 0.5;
+    animate background { duration: Theme.dur-1; }
+    accessible-role: button;
+    accessible-label: root.c.play-label + " " + root.c.name;
+    accessible-enabled: root.c.play-enabled;
+    accessible-action-default => { if root.c.play-enabled { IData.act("card", root.c.key, "play"); } }
+    Icon { name: root.c.play-icon; size: 18px; tint: root.c.play-primary ? Theme.on-accent : Theme.text-1; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    ta := TouchArea { enabled: root.c.play-enabled; mouse-cursor: pointer; clicked => { Sfx.cue("click"); IData.act("card", root.c.key, "play"); } }
+    fs := FocusScope {
+        focus-on-click: false;
+        enabled: root.c.play-enabled;
+        key-pressed(e) => { if e.text == Key.Return || e.text == " " { IData.act("card", root.c.key, "play"); return accept; } reject }
+    }
+    if fs.has-focus: Rectangle { x: -3px; y: -3px; width: parent.width + 6px; height: parent.height + 6px; border-radius: self.height / 2; border-width: 2px; border-color: Theme.accent; }
+}
+
+component MoreButton inherits Btn {
+    in property <ICard> c;
+    icon: "ellipsis";
+    icon-only: true;
+    size: "sm";
+    a11y: IData.more-label + " " + root.c.name;
+    clicked => { IData.anchor(self.absolute-position.x, self.absolute-position.y, self.width, self.height); IData.act("card", root.c.key, "menu"); }
+}
+
+component CinemaCard inherits Rectangle {
+    in property <ICard> c;
+    in property <bool> list: false;
+    property <bool> quiet: root.c.status-id == "ready";
+    border-radius: 14px;
+    background: ta.has-hover ? Theme.surface-2 : Theme.surface-1;
+    animate background { duration: Theme.dur-1; }
+    border-width: 1phx;
+    border-color: Theme.border;
+    accessible-role: AccessibleRole.groupbox;
+    accessible-label: root.c.name;
+    accessible-action-default => { IData.act("card", root.c.key, "open"); }
+    // Tab reaches the card itself; Enter opens it (its Play and "..." are stops of their own)
+    open := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => { if e.text == Key.Return || e.text == " " { IData.act("card", root.c.key, "open"); return accept; } reject }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { IData.act("card", root.c.key, "open"); }
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.right { IData.anchor(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y, 0px, 0px); IData.act("card", root.c.key, "menu"); }
+        }
+    }
+    if !root.list: VerticalLayout {
+        Rectangle {
+            vertical-stretch: 1;
+            Image { source: root.c.art; width: 100%; height: 100%; image-fit: fill; accessible-role: none; }
+            if !root.quiet: OnPicture { c: root.c; x: 10px; y: 10px; }
+            Rectangle {
+                x: parent.width - self.width - 10px;
+                y: 10px;
+                width: 28px;
+                height: 28px;
+                border-radius: Theme.radius-sm;
+                background: Theme.surface-1;
+                MoreButton { c: root.c; width: parent.width; height: parent.height; }
+            }
+        }
+        HorizontalLayout {
+            height: 76px;
+            padding-left: 14px;
+            padding-right: 14px;
+            spacing: Theme.space-3;
+            VerticalLayout { alignment: center; IconTile { c: root.c; } }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                alignment: center;
+                spacing: 3px;
+                Text { text: root.c.name; color: Theme.text-1; font-weight: 600; overflow: elide; }
+                Text { text: root.c.ver; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
+                Text { text: root.c.meta; color: Theme.text-2; font-size: Theme.fs-xs; overflow: elide; }
+            }
+            VerticalLayout { alignment: center; RoundPlay { c: root.c; } }
+        }
+    }
+    if root.list: HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 14px;
+        spacing: Theme.space-3;
+        VerticalLayout { alignment: center; IconTile { c: root.c; } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            alignment: center;
+            spacing: 3px;
+            Text { text: root.c.name; color: Theme.text-1; font-weight: 600; overflow: elide; }
+            Text { text: root.c.ver; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
+        }
+        if !root.quiet: VerticalLayout { alignment: center; horizontal-stretch: 0; StatusChip { text: root.c.status-label; kind: root.c.status-kind; dot: true; } }
+        if root.width > 560px: VerticalLayout { alignment: center; Text { text: root.c.meta; color: Theme.text-2; font-size: Theme.fs-xs; horizontal-alignment: right; } }
+        VerticalLayout { alignment: center; MoreButton { c: root.c; variant: "ghost"; } }
+        VerticalLayout { alignment: center; RoundPlay { c: root.c; } }
+    }
+    if open.has-focus: Rectangle { border-width: 2px; border-color: Theme.accent; border-radius: root.border-radius; }
+    if root.c.progress >= 0: ProgressBar { x: 14px; y: parent.height - 4px; width: parent.width - 28px; value: root.c.progress; }
+}
+
+// the loader filter: joined pills, one pressed
+component FilterPills inherits Rectangle {
+    height: Theme.control-h;
+    width: row.preferred-width;
+    border-radius: self.height / 2;
+    background: Theme.surface-2;
+    accessible-role: groupbox;
+    accessible-label: IData.filter-label;
+    row := HorizontalLayout {
+        padding: 3px;
+        spacing: 2px;
+        for f in IData.chips: pill := Rectangle {
+            width: pt.preferred-width + 24px;
+            border-radius: self.height / 2;
+            background: f.on ? Theme.text-1 : ta.has-hover ? Theme.surface-3 : transparent;
+            accessible-role: button;
+            accessible-label: f.label;
+            accessible-checkable: true;
+            accessible-checked: f.on;
+            accessible-action-default => { IData.chip("filter", f.id); }
+            pt := Text { text: f.label; color: f.on ? Theme.bg : Theme.text-2; font-weight: 600; font-size: Theme.fs-sm; horizontal-alignment: center; vertical-alignment: center; width: parent.width; height: parent.height; }
+            ta := TouchArea { mouse-cursor: pointer; clicked => { Sfx.cue("click"); IData.chip("filter", f.id); } }
+            fs := FocusScope {
+                focus-on-click: false;
+                key-pressed(e) => { if e.text == Key.Return || e.text == " " { IData.chip("filter", f.id); return accept; } reject }
+            }
+            if fs.has-focus: Rectangle { border-width: 2px; border-color: Theme.accent; border-radius: parent.border-radius; }
+        }
+    }
+}
+
+component SearchBox inherits Field {
+    placeholder: IData.search-label;
+    label: IData.search-label;
+    icon: "search";
+    clearable: true;
+    edited(v) => { IData.text-edited("search", v); }
+}
+
+export component VortexInstances inherits Rectangle {
+    enter := Appear { time: Theme.dur-2; }
+    opacity: enter.t;
+    changed width => { IData.resized("instances", self.width); }
+    init => { IData.resized("instances", self.width); }
+    // the filters share a line with search, sort and view while they fit
+    property <bool> one-line: min(self.width, 1100px) >= 980px; // narrower, the view toggle ran off the window
+    VerticalLayout {
+        padding-left: 24px + max(0px, (root.width - 1100px) / 2);
+        padding-right: 24px + max(0px, (root.width - 1100px) / 2);
+        padding-top: 20px;
+        spacing: Theme.space-3;
+        HorizontalLayout {
+            spacing: Theme.space-3;
+            VerticalLayout { alignment: center; Text { text: IData.list-title; color: Theme.text-1; font-family: Theme.font-display; font-size: 28px; font-weight: 700; accessible-role: text; } }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                alignment: center;
+                // sits on the title's baseline
+                Text { text: IData.count; color: Theme.text-2; overflow: elide; accessible-role: text; }
+            }
+            VerticalLayout { alignment: center; Btn { label: IData.import-label; icon: "upload"; clicked => { IData.act("page", "", "import"); } } }
+            VerticalLayout { alignment: center; Btn { label: IData.new-label; icon: "plus"; variant: "primary"; clicked => { IData.act("page", "", "new"); } } }
+        }
+        if IData.notice-title != "": Banner { kind: "warning"; title: IData.notice-title; body: IData.notice-body; }
+        if IData.many && !root.one-line && IData.chips-visible: HorizontalLayout { alignment: start; FilterPills { } }
+        if IData.many: HorizontalLayout {
+            height: Theme.control-h;
+            spacing: Theme.space-3;
+            if root.one-line && IData.chips-visible: FilterPills { }
+            if root.one-line: Rectangle { horizontal-stretch: 1; }
+            SearchBox { horizontal-stretch: root.one-line ? 0 : 1; preferred-width: 260px; min-width: 180px; height: Theme.control-h; }
+            SelectBox { options: IData.sort-options; current: IData.sort-index; label: "Sort"; scope: "sort"; w: 170px; }
+            Segmented { options: IData.view-options; icons: ["layout-grid", "list"]; current: IData.view-index; label: "View"; chose(i) => { IData.choose("view", i); } }
+        }
+        if IData.empty: EmptyCard { icon: "box"; title: IData.empty-title; body: IData.empty-body; }
+        if IData.no-match: VerticalLayout {
+            EmptyCard { icon: "search"; title: IData.empty-title; body: IData.empty-body; }
+            HorizontalLayout { alignment: center; Btn { label: IData.clear-label; clicked => { IData.act("page", "", "clear"); } } }
+        }
+        if !IData.empty && !IData.no-match: grid := Flickable {
+            vertical-stretch: 1;
+            property <length> pitch: IData.card-height + (IData.view-index == 1 ? Theme.space-2 : Theme.space-4);
+            content-height: IData.card-rows.length * self.pitch + 24px;
+            // only the rows within 200 px of the view have cards
+            for row[i] in IData.card-rows: Rectangle {
+                y: i * grid.pitch;
+                x: 0px;
+                width: grid.width;
+                height: IData.card-height;
+                property <length> top: self.y + grid.content-y;
+                if self.top < grid.height + 200px && self.top > -IData.card-height - 200px: HorizontalLayout {
+                    spacing: Theme.space-4;
+                    alignment: start;
+                    for c in row.cards: CinemaCard { c: c; list: IData.view-index == 1; width: IData.card-width; height: IData.card-height; }
+                }
+            }
+        }
+    }
+}

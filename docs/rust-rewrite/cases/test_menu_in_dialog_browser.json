@@ -1,0 +1,5 @@
+{
+ "test_select_list_is_above_and_clickable_inside_a_modal_dialog": {
+  "na": "an HTML problem: showModal() puts a web dialog in the browser's top layer, hiding menus appended to the page. The native app has no HTML top layer; the menu-in-dialog check is on the real-window list"
+ }
+}

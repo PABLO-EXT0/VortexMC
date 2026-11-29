@@ -1,0 +1,442 @@
+[
+ {
+  "id": "setting_control/background/blur",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/background.js:39",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "slider"
+ },
+ {
+  "id": "setting_control/background/dim",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/background.js:41",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "slider"
+ },
+ {
+  "id": "setting_control/hero/toggle",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/hero.js:11",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "toggle"
+ },
+ {
+  "id": "setting_control/hero/lite",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/hero.js:14",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "toggle"
+ },
+ {
+  "id": "setting_control/java/select",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/java.js:30",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "not a control: store.select (reload the Java list when an install finishes / redraw a live section on a look change); u7::settings::java_installs_done and look_key"
+ },
+ {
+  "id": "setting_control/java/java-major",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/java.js:39",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "select"
+ },
+ {
+  "id": "setting_control/java/parallel",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/java.js:48",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "slider"
+ },
+ {
+  "id": "setting_control/java/resume",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/java.js:49",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "select"
+ },
+ {
+  "id": "setting_control/launcher/start_on",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/launcher.js:32",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "segmented"
+ },
+ {
+  "id": "setting_control/launcher/prefetch",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/launcher.js:34",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "toggle"
+ },
+ {
+  "id": "setting_control/launcher/minimize_on_launch",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/launcher.js:36",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "toggle"
+ },
+ {
+  "id": "setting_control/launcher/tray",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/launcher.js:38",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "toggle"
+ },
+ {
+  "id": "setting_control/launcher/close_to_tray",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/launcher.js:40",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "toggle"
+ },
+ {
+  "id": "setting_control/launcher/discord_rpc",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/launcher.js:43",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "toggle"
+ },
+ {
+  "id": "setting_control/launcher/discord_detail",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/launcher.js:46",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "segmented"
+ },
+ {
+  "id": "setting_control/layout/layout",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/layout.js:62",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "choiceCards"
+ },
+ {
+  "id": "setting_control/layout/nav",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/layout.js:70",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "segmented"
+ },
+ {
+  "id": "setting_control/layout/nav_compact",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/layout.js:72",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "toggle"
+ },
+ {
+  "id": "setting_control/layout/title_bar",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/layout.js:74",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "toggle"
+ },
+ {
+  "id": "setting_control/layout/density",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/layout.js:77",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "segmented"
+ },
+ {
+  "id": "setting_control/layout/radius",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/layout.js:79",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "slider"
+ },
+ {
+  "id": "setting_control/layout/font",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/layout.js:81",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "select"
+ },
+ {
+  "id": "setting_control/motion/toggle",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/motion.js:15",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "toggle"
+ },
+ {
+  "id": "setting_control/motion/motion",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/motion.js:23",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "toggle"
+ },
+ {
+  "id": "setting_control/motion/transparency",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/motion.js:25",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "toggle"
+ },
+ {
+  "id": "setting_control/motion/follow_system_motion",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/motion.js:27",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "toggle"
+ },
+ {
+  "id": "setting_control/motion/pointer_effects",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/motion.js:29",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "toggle"
+ },
+ {
+  "id": "setting_control/motion/sound_volume",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/motion.js:33",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "slider"
+ },
+ {
+  "id": "setting_control/sections/select",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/sections.js:45",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "not a control: store.select (reload the Java list when an install finishes / redraw a live section on a look change); u7::settings::java_installs_done and look_key"
+ },
+ {
+  "id": "setting_control/skin_source/skin-source",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/skin_source.js:40",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "segmented"
+ },
+ {
+  "id": "setting_control/skin_source/skin-arms",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/skin_source.js:55",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "segmented"
+ },
+ {
+  "id": "setting_control/skin_source/track_outside",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/skin_source.js:75",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "toggle"
+ },
+ {
+  "id": "setting_control/storage/keep_days",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/storage.js:23",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "slider"
+ },
+ {
+  "id": "setting_control/storage/max_mb",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/storage.js:24",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "slider"
+ },
+ {
+  "id": "setting_control/storage/world_keep_days",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/storage.js:44",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "slider"
+ },
+ {
+  "id": "setting_control/storage/world_max_gb",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/storage.js:46",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "slider"
+ },
+ {
+  "id": "setting_control/theme/tint-hue",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/theme.js:65",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "slider"
+ },
+ {
+  "id": "setting_control/theme/tint-strength",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/theme.js:66",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "slider"
+ },
+ {
+  "id": "setting_control/theme/surface",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/theme.js:137",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "segmented"
+ },
+ {
+  "id": "setting_control/theme/glass-blur",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/theme.js:147",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "segmented"
+ },
+ {
+  "id": "setting_control/theme/glass",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/theme.js:149",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "slider"
+ },
+ {
+  "id": "setting_control/theme/tint-auto",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/theme.js:163",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "select"
+ },
+ {
+  "id": "setting_control/updates/check_updates",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings/updates.js:74",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "toggle"
+ },
+ {
+  "id": "setting_control/settings/set-search",
+  "kind": "setting_control",
+  "source": "vortexmc/ui/js/pages/settings.js:84",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+  "notes": "the search box: u7::sections::search and the page test"
+ }
+]

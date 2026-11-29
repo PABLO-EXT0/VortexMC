@@ -1,0 +1,53 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "1.2.0"
+edition = "2021"
+license-file = "LICENSE"
+rust-version = "1.80"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+anyhow = "1"
+tracing = "0.1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "io-util", "net", "process", "signal"] }
+vx-core = { path = "crates/vx-core" }
+vx-net = { path = "crates/vx-net" }
+vx-game = { path = "crates/vx-game" }
+vx-content = { path = "crates/vx-content" }
+vx-health = { path = "crates/vx-health" }
+vx-import = { path = "crates/vx-import" }
+vx-horizon = { path = "crates/vx-horizon" }
+vx-home = { path = "crates/vx-home" }
+vx-ledger = { path = "crates/vx-ledger" }
+vx-shell = { path = "crates/vx-shell", default-features = false }
+vx-ui = { path = "crates/vx-ui", default-features = false }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true
+
+# vx-ui holds the Slint-generated item tree and bindings (run on every scrolled frame) and the skin figure rasteriser: not size-optimised.
+# (opt-level "s" was tried for RAM; it slows those paths. Slint's renderer crates keep opt-level 3.)
+[profile.release.package.vx-ui]
+opt-level = 2
+
+# Fast iteration build (xtask uishot, headless render tests): `cargo build --profile fastrel -p vx-shell`, binary in target/fastrel/.
+# Real --release stays for shipping and the final RAM measurement.
+[profile.fastrel]
+inherits = "release"
+lto = false
+codegen-units = 16
+opt-level = 2
+incremental = true
+debug = 0
+strip = false
+
+# The Slint-generated vx-ui crate is one huge compile (10 GB, ~10 min at opt 2); opt 1 trades some render speed for a faster, lighter build.
+[profile.fastrel.package.vx-ui]
+opt-level = 1

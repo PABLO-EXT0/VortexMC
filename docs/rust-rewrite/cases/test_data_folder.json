@@ -1,0 +1,41 @@
+{
+ "test_an_empty_folder_is_used_as_it_is": {
+  "rust": "crates/vx-home/tests/data_folder.rs::an_empty_folder_is_used_as_it_is"
+ },
+ "test_a_busy_folder_gets_a_subfolder_and_a_new_one_is_created": {
+  "rust": "crates/vx-home/tests/data_folder.rs::a_busy_folder_gets_a_subfolder_and_a_new_one_is_created"
+ },
+ "test_an_existing_vortex_folder_is_reused": {
+  "rust": "crates/vx-home/tests/data_folder.rs::an_existing_vortex_folder_is_reused"
+ },
+ "test_unusable_targets_are_refused_with_a_reason": {
+  "rust": "crates/vx-home/tests/data_folder.rs::unusable_targets_are_refused_with_a_reason"
+ },
+ "test_an_unwritable_folder_is_refused": {
+  "rust": "crates/vx-home/tests/data_folder.rs::an_unwritable_folder_is_refused"
+ },
+ "test_only_the_settings_are_carried_over": {
+  "rust": "crates/vx-home/tests/data_folder.rs::only_the_settings_are_carried_over"
+ },
+ "test_a_bad_pointer_is_ignored": {
+  "rust": "crates/vx-home/tests/data_folder.rs::a_bad_pointer_is_ignored"
+ },
+ "test_a_corrupt_pointer_is_ignored_and_a_good_one_is_read": {
+  "rust": "crates/vx-home/tests/data_folder.rs::a_corrupt_pointer_is_ignored_and_a_good_one_is_read"
+ },
+ "test_the_pointer_decides_the_default_folder_and_the_env_wins": {
+  "rust": "crates/vx-home/tests/data_folder.rs::the_pointer_decides_the_default_folder_and_the_env_wins"
+ },
+ "test_choosing_sets_a_pending_folder_and_resetting_clears_it": {
+  "rust": "crates/vx-home/tests/data_folder.rs::choosing_sets_a_pending_folder_and_resetting_clears_it"
+ },
+ "test_the_folder_cannot_change_when_the_home_is_forced": {
+  "rust": "crates/vx-home/tests/data_folder.rs::the_folder_cannot_change_when_the_home_is_forced"
+ },
+ "test_the_bridge_reports_and_refuses": {
+  "rust": "crates/vx-shell/tests/data_folder_api.rs::the_bridge_reports_and_refuses"
+ },
+ "test_relaunch_uses_an_argument_list_for_source_and_frozen_builds": {
+  "rust": "crates/vx-home/tests/data_folder.rs::relaunch_uses_an_argument_list_for_source_and_frozen_builds"
+ }
+}

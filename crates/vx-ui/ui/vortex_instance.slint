@@ -1,0 +1,190 @@
+// The VortexMC layout's instance page (the Cinema arrangement): a header picture, five groups, the group's tabs and the
+// tab's body. The bodies are the shared tab components of instances.slint; packs and a Horizon instance's mods are the
+// U6 host drawn inside the page. Controller: src/pages_u5/instance.rs.
+
+import { Appear } from "motion.slint";
+import { Theme } from "theme.slint";
+import { Btn, Icon, StatusChip, EmptyCard, TabInfo, IconSet, Sfx } from "kit.slint";
+import { IData, OverviewTab, ModsTab, WorldsTab, ServersCard, ShotsTabHost, ConsoleTabHost, HealthTab, SheetTab, Panel, StaticRows } from "instances.slint";
+import { U6Data, U6Host, Pills } from "u6.slint";
+
+// The tabs of the group on screen: text with its count, the chosen one underlined.
+component SubTabs inherits Rectangle {
+    height: 36px;
+    accessible-role: tab-list;
+    accessible-label: IData.tabs-label;
+    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
+    HorizontalLayout {
+        alignment: start;
+        spacing: Theme.space-2;
+        for t in IData.subs: sub := Rectangle {
+            property <bool> on: t.id == IData.tab;
+            width: row.preferred-width;
+            accessible-role: AccessibleRole.tab;
+            accessible-label: t.count >= 0 ? t.text + " " + t.count : t.text;
+            accessible-item-selectable: true;
+            accessible-item-selected: self.on;
+            accessible-action-default => { IData.tab-chose(t.id); }
+            row := HorizontalLayout {
+                padding-left: Theme.space-3;
+                padding-right: Theme.space-3;
+                spacing: 6px;
+                alignment: center;
+                Text { text: t.text; color: sub.on ? Theme.text-1 : ta.has-hover ? Theme.text-1 : Theme.text-2; font-weight: 600; font-size: Theme.fs-sm; vertical-alignment: center; }
+                if t.count >= 0: Rectangle {
+                    y: (parent.height - self.height) / 2;
+                    height: 20px;
+                    width: max(24px, n.preferred-width + 12px);
+                    border-radius: 10px;
+                    background: t.alert ? Theme.danger : Theme.surface-2;
+                    n := Text { text: t.count; color: t.alert ? Theme.on-danger : Theme.text-2; font-size: Theme.fs-xs; horizontal-alignment: center; vertical-alignment: center; width: 100%; height: 100%; }
+                }
+            }
+            if sub.on: Rectangle { y: parent.height - 2px; height: 2px; background: Theme.accent; }
+            ta := TouchArea { mouse-cursor: pointer; clicked => { Sfx.cue("click"); IData.tab-chose(t.id); } }
+            fs := FocusScope {
+                focus-on-click: false;
+                key-pressed(e) => { if e.text == Key.Return || e.text == " " { IData.tab-chose(t.id); return accept; } reject }
+            }
+            if fs.has-focus: Rectangle { border-width: 2px; border-color: Theme.accent; border-radius: Theme.radius-sm; }
+        }
+    }
+}
+
+// A badge on the picture: its soft fill is made for a card, so it gets one behind it (the light theme's inks are dark).
+component OnPicture inherits Rectangle {
+    in property <string> text;
+    in property <string> kind;
+    in property <bool> dot;
+    width: chip.preferred-width;
+    height: chip.preferred-height;
+    background: Theme.surface-1;
+    border-radius: self.height / 2;
+    chip := StatusChip { text: root.text; kind: root.kind; dot: root.dot; width: parent.width; height: parent.height; }
+}
+
+component Hero inherits Rectangle {
+    in property <bool> short;
+    // a 600 px high window (about 540 px under the top bar) keeps its height for the tab below
+    in property <bool> tiny;
+    height: root.tiny ? 88px : root.short ? 112px : 148px;
+    border-radius: 14px;
+    clip: true;
+    Image { source: IData.banner; width: 100%; height: 100%; image-fit: cover; }
+    HorizontalLayout {
+        padding: root.tiny ? Theme.space-2 : Theme.space-4;
+        spacing: Theme.space-4;
+        VerticalLayout {
+            alignment: end;
+            Rectangle {
+                property <length> s: root.tiny ? 64px : 80px;
+                width: self.s;
+                height: self.s;
+                border-radius: 18px;
+                background: IData.icon-block != "" && !IData.icon-has-pic ? transparent : #171b24;
+                clip: true;
+                if IData.icon-has-pic: Image { source: IData.icon-pic; width: 100%; height: 100%; image-fit: cover; image-rendering: pixelated; }
+                if !IData.icon-has-pic && IData.icon-block != "": Image { source: IconSet.block(IData.icon-block, parent.s); width: 100%; height: 100%; }
+                if !IData.icon-has-pic && IData.icon-block == "": Icon { name: IData.icon-glyph == "" ? "box" : IData.icon-glyph; size: 40px; tint: #f3f5f9; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            alignment: end;
+            spacing: root.tiny ? 0px : Theme.space-1;
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                alignment: start;
+                Text { text: IData.name; color: #ffffff; font-family: Theme.font-display; font-size: root.tiny ? 20px : 28px; font-weight: 700; overflow: elide; vertical-alignment: center; accessible-role: text; }
+                if IData.channel != "": OnPicture { text: IData.channel; kind: "accent"; y: (parent.height - self.height) / 2; }
+            }
+            Text { text: IData.subtitle; color: #d5dae6; font-size: Theme.fs-sm; overflow: elide; }
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                alignment: start;
+                OnPicture { text: IData.status-label; kind: IData.status-kind; dot: true; }
+                if IData.clock != "": Text { text: IData.clock; color: #d5dae6; vertical-alignment: center; }
+            }
+        }
+        VerticalLayout {
+            alignment: end;
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                more := Btn { icon: "ellipsis"; icon-only: true; a11y: IData.more-label; clicked => { IData.anchor(more.absolute-position.x, more.absolute-position.y, more.width, more.height); IData.act("plate", "", "menu"); } }
+                Btn { label: IData.play-label; icon: IData.play-icon; variant: IData.play-primary ? "primary" : "secondary"; disabled: !IData.play-enabled; min-width: 160px; clicked => { IData.act("plate", "", "play"); } }
+            }
+        }
+    }
+}
+
+component DataPacksTab inherits Flickable {
+    content-height: card.preferred-height + Theme.space-4;
+    card := Panel {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: lay.preferred-height;
+        lay := VerticalLayout {
+            padding: Theme.space-4;
+            spacing: Theme.space-3;
+            HorizontalLayout {
+                spacing: Theme.space-3;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    Text { text: IData.packs-title; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-lg; font-weight: 600; accessible-role: text; }
+                    Text { text: IData.packs-sub; color: Theme.text-2; font-size: Theme.fs-sm; wrap: word-wrap; }
+                }
+                VerticalLayout { alignment: center; Btn { label: IData.packs-add; icon: "compass"; variant: "primary"; clicked => { IData.act("datapacks", "", "add"); } } }
+            }
+            if IData.packs-empty-title != "": EmptyCard { icon: "package"; title: IData.packs-empty-title; body: IData.packs-empty; flat: true; }
+            StaticRows { rows: IData.pack-rows; scope: "datapacks"; }
+        }
+    }
+}
+
+export component VortexInstance inherits Rectangle {
+    enter := Appear { time: Theme.dur-2; }
+    opacity: enter.t;
+    changed width => { IData.resized("instance", self.width); }
+    init => { IData.resized("instance", self.width); }
+    property <bool> embedded: U6Data.embedded && (IData.tab == "resourcepacks" || IData.tab == "shaderpacks" || (IData.horizon && IData.tab == "mods"));
+    if IData.not-found-title != "": VerticalLayout {
+        alignment: center;
+        padding-left: max(24px, (root.width - 640px) / 2);
+        padding-right: max(24px, (root.width - 640px) / 2);
+        spacing: Theme.space-4;
+        EmptyCard { icon: "box"; title: IData.not-found-title; body: IData.not-found-body; danger: true; }
+        HorizontalLayout { alignment: center; Btn { label: IData.not-found-link; variant: "primary"; clicked => { IData.open-link("#/instances"); } } }
+    }
+    if IData.not-found-title == "": VerticalLayout {
+        // the top bar's 24 px line
+        padding-left: 24px;
+        padding-right: 24px;
+        padding-top: Theme.space-3;
+        padding-bottom: Theme.space-4;
+        spacing: Theme.space-3;
+        Hero { short: root.height < 620px; tiny: root.height < 560px; }
+        HorizontalLayout {
+            height: 40px;
+            alignment: start;
+            Pills { items: IData.groups; current: IData.group; label: IData.tabs-label; chose(id) => { if id != IData.group { IData.tab-chose(id); } } }
+        }
+        if IData.subs.length > 0: SubTabs { }
+        Rectangle {
+            vertical-stretch: 1;
+            if IData.tab == "overview": OverviewTab { }
+            if IData.tab == "mods" && !IData.horizon: ModsTab { }
+            if root.embedded: U6Host { }
+            if IData.tab == "datapacks": DataPacksTab { }
+            if IData.tab == "worlds": WorldsTab { show-servers: false; }
+            if IData.tab == "servers": Flickable { content-height: sv.preferred-height + Theme.space-4; sv := VerticalLayout { width: parent.width; alignment: start; ServersCard { } } }
+            if IData.tab == "screenshots": Panel { ShotsTabHost { } }
+            if IData.tab == "console": Panel { ConsoleTabHost { } }
+            if IData.tab == "health": HealthTab { }
+            if IData.tab == "settings": SheetTab { groups: IData.settings-groups; scope: "settings"; columns: true; }
+            if IData.tab == "appearance": SheetTab { groups: IData.appearance-groups; scope: "appearance"; columns: true; }
+        }
+    }
+}

@@ -1,0 +1,41 @@
+[package]
+name = "vx-game"
+description = "VortexMC game services: accounts and sign-in (phase 4a), versions, Java and launching (phase 4b)"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[dependencies]
+vx-core.workspace = true
+vx-net.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tokio.workspace = true
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "multipart"] }
+regex = "1"
+percent-encoding = "2"
+uuid = { version = "1", features = ["v4"] }
+md-5 = "0.10"
+sha1 = "0.10"
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+time = { version = "0.3", features = ["local-offset"] }
+rand = "0.8"
+url = "2"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+# the OS keychain under the same service/account names the Python app used (Secret Service, Credential Manager,
+# Keychain). Interop with items Python's `keyring` wrote is covered by its attribute scheme; see accounts/vault.rs.
+keyring = { version = "3", features = ["sync-secret-service", "crypto-rust", "windows-native", "apple-native"] }
+roxmltree = "0.20"
+
+[dev-dependencies]
+tar = "0.4"
+base64 = "0.22"
+tempfile = "3"
+flate2 = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

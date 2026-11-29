@@ -1,17 +1,20 @@
-# Builds the Windows installer (.exe) and the Linux AppImage, and publishes a release when the version goes up.
-# PyInstaller cannot cross-compile, so each platform builds on its own OS.
+# Checks every change, and builds and publishes a release when the version goes up (Rust build, native Slint window).
+# The Windows installer (.exe) and the Linux AppImage each build on their own OS: no cross-compiling.
 #
-# Releasing: in ONE commit on main, bump __version__ in vortexmc/__init__.py and add its "## [x.y.z] - date" section to
-# CHANGELOG.md, then push. This workflow sees the new version, builds both platforms, signs update.json, publishes the
-# release (installer, AppImage, zips, update.json, update.json.sig) to VortexMC-releases in one step, then tags this repo.
-# A push to main without a version bump builds nothing. "Run workflow" in the Actions tab builds without releasing.
+# Releasing: in ONE commit on main, bump the workspace `version` in Cargo.toml (and __version__ in vortexmc/__init__.py,
+# which the Python oracle tests still read) and add its "## [x.y.z] - date" section to CHANGELOG.md, then push. This workflow
+# sees the new version, builds both platforms, signs update.json, publishes the release (installer, AppImage, archives,
+# update.json, update.json.sig) to VortexMC-releases in one step, then tags this repo.
+# A push to main without a version bump builds nothing. "Run workflow" builds without releasing.
 #
-# Secrets: RELEASES_TOKEN (write access to VortexMC-releases), CURSEFORGE_API_KEY, and UPDATE_SIGNING_KEY in the
-# "release" environment (contents of ~/secrets/vortexmc-update.key).
+# Secrets: RELEASES_TOKEN (write access to VortexMC-releases) and UPDATE_SIGNING_KEY in the
+# "release" environment (contents of ~/secrets/vortexmc-update.key). CurseForge needs no setup: the proxy address is built
+# in (proxy/README.md). The repository variable CURSEFORGE_PROXY_URL is optional and only points a build at another one.
 name: Build
 
 on:
   workflow_dispatch:
+  pull_request:
   push:
     branches: [main]
 
@@ -21,9 +24,71 @@ concurrency:
 
 env:
   RELEASES_REPO: PABLO-EXT0/VortexMC-releases
+  CARGO_TERM_COLOR: always
+  # vx-ui's generated code needs more memory than a hosted runner has with debug symbols and incremental builds
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
 
 jobs:
+  check:
+    # fmt, clippy, tests and the Feature Ledger gate. Windows runs the platform tests only (the tray, the taskbar and the
+    # Discord named pipe exist only there); Linux runs everything.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, test: "--workspace" }
+          - { os: windows-latest, test: "-p vx-shell -p vx-core -p vx-game" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - if: runner.os == 'Linux'
+        # free disk first, then swap: without swap the runner is shut down (exit 143) while compiling vx-ui
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 8G /vx-swap && sudo chmod 600 /vx-swap && sudo mkswap /vx-swap && sudo swapon /vx-swap
+          free -h && df -h /
+          echo CARGO_BUILD_JOBS=1 >> "$GITHUB_ENV"   # two vx-ui targets at once starve the runner (it stops responding)
+      - if: runner.os == 'Windows'
+        # 8 GB of RAM is not enough to compile vx-ui (rustc-LLVM ERROR: out of memory); C: has more room than D:
+        uses: al-cheb/configure-pagefile-action@9b6da52fb72a3c6147c1aad2df22d8d905681adc   # v1.5
+        with:
+          minimum-size: 16GB
+          maximum-size: 24GB
+          disk-root: "C:"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5       # the Python oracle the ported tests compare against
+        with:
+          python-version: "3.12"
+      - if: runner.os == 'Linux'
+        # what the Slint window (winit, software renderer) and the keychain crate need to build: no GTK, no WebKit
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libfontconfig1-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev liblzma-dev
+      - run: python -m pip install -r requirements.txt -r requirements-dev.txt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
+      - if: runner.os == 'Windows'
+        # compile proof of the shipped configuration (tray, taskbar, Discord pipe, installer launch are Windows-only code);
+        # fastrel = the release profile without fat LTO, so this finishes in minutes
+        run: cargo build -p vx-shell --profile fastrel --locked --no-default-features --features native
+      - if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4   # an early test exe, before the slower checks and the installer
+        with:
+          name: VortexMC-windows-test-exe
+          path: target/fastrel/vortexmc.exe
+          if-no-files-found: error
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test ${{ matrix.test }} --locked
+        env:
+          VX_REQUIRE_ORACLE: "1"
+      - run: cargo xtask ledger check --upto 8
+      - run: python tools/rust_ledger/check_cases.py
+
   plan:
+    needs: check
+    # "Run workflow" builds test files even when a check fails (it never releases); a push needs the checks to pass
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && (needs.check.result == 'success' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.plan.outputs.version }}
@@ -31,58 +96,59 @@ jobs:
       build: ${{ steps.plan.outputs.build }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: Swatinem/rust-cache@v2
         with:
-          python-version: "3.12"
+          cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
       - id: plan
         name: Decide whether this push is a release
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
           EVENT: ${{ github.event_name }}
         run: |
-          V=$(python packaging/release_notes.py --version)
+          V=$(cargo run -q --locked -p vx-home --bin vx-release-notes -- --version)
           echo "version=$V" >> "$GITHUB_OUTPUT"
           if [ "$EVENT" = "workflow_dispatch" ]; then
             echo "Manual run: build $V without releasing."
             echo "release=false" >> "$GITHUB_OUTPUT"; echo "build=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           if gh release view "v$V" --repo "$RELEASES_REPO" --json isDraft -q .isDraft 2>/dev/null | grep -qx false; then
-            echo "v$V is already published: nothing to release. Bump __version__ to release."
+            echo "v$V is already published: nothing to release. Bump the version to release."
             echo "release=false" >> "$GITHUB_OUTPUT"; echo "build=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           LATEST=$(gh release view --repo "$RELEASES_REPO" --json tagName -q .tagName 2>/dev/null || true)
-          python - "$V" "${LATEST#v}" <<'PY'
-          import sys
-          sys.path.insert(0, ".")
-          from vortexmc.services.update_manifest import parse_version
-          new, latest = sys.argv[1], sys.argv[2]
-          if parse_version(new) is None:
-              sys.exit(f"::error::__version__ {new!r} is not a version the updater understands")
-          if latest and parse_version(latest) and parse_version(new) <= parse_version(latest):
-              sys.exit(f"::error::{new} is not newer than the published {latest}: launchers would ignore it")
-          PY
-          python packaging/release_notes.py > /dev/null
+          # Must be newer than the latest release. sort -V puts 1.2.3-rc1 after 1.2.3, so a pre-release bump is refused
+          # here; the updater's own parse (vx-home manifest) is the final judge when update.json is made.
+          if [ -n "$LATEST" ] && [ "$(printf '%s\n%s\n' "${LATEST#v}" "$V" | sort -V | tail -n1)" != "$V" -o "${LATEST#v}" = "$V" ]; then
+            echo "::error::$V is not newer than the published ${LATEST#v}: launchers would ignore it"; exit 1
+          fi
+          cargo run -q --locked -p vx-home --bin vx-release-notes > /dev/null
           echo "Releasing $V (latest published: ${LATEST:-none})."
           echo "release=true" >> "$GITHUB_OUTPUT"; echo "build=true" >> "$GITHUB_OUTPUT"
 
   windows:
     needs: plan
-    if: needs.plan.outputs.build == 'true'
+    if: ${{ !cancelled() && needs.plan.outputs.build == 'true' }}
     runs-on: windows-latest
     steps:
+      - # 8 GB of RAM is not enough to compile vx-ui (rustc-LLVM ERROR: out of memory); C: has more room than D:
+        uses: al-cheb/configure-pagefile-action@9b6da52fb72a3c6147c1aad2df22d8d905681adc   # v1.5
+        with:
+          minimum-size: 16GB
+          maximum-size: 24GB
+          disk-root: "C:"
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install build tools
-        run: |
-          python -m pip install -r requirements-build.txt
-          choco install innosetup -y --no-progress
-          Invoke-WebRequest "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile packaging\windows\MicrosoftEdgeWebview2Setup.exe
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
       - name: Build
         env:
-          VORTEX_CF_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
-        run: python packaging/build.py
+          VORTEX_CF_PROXY_URL: ${{ vars.CURSEFORGE_PROXY_URL }}
+        run: cargo xtask package --native
       - uses: actions/upload-artifact@v4
         with:
           name: VortexMC-windows
@@ -94,37 +160,39 @@ jobs:
   linux:
     # The AppImage needs at least the glibc of the machine that built it, so build on the oldest distro you support.
     needs: plan
-    if: needs.plan.outputs.build == 'true'
+    if: ${{ !cancelled() && needs.plan.outputs.build == 'true' }}
     runs-on: ubuntu-24.04
     steps:
+      - run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 8G /vx-swap && sudo chmod 600 /vx-swap && sudo mkswap /vx-swap && sudo swapon /vx-swap
+          free -h && df -h /
       - uses: actions/checkout@v4
-      - name: Install GTK, WebKitGTK and appimagetool
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the build libraries and appimagetool
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-venv python3-gi gir1.2-webkit2-4.1 libfuse2
+          sudo apt-get install -y pkg-config libdbus-1-dev libfontconfig1-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev liblzma-dev libfuse2
           sudo curl -sSL -o /usr/local/bin/appimagetool \
             https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           sudo chmod +x /usr/local/bin/appimagetool
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
       - name: Build
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
-          VORTEX_CF_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
-        run: |
-          /usr/bin/python3 -m venv --system-site-packages .venv
-          .venv/bin/pip install -r requirements-build.txt
-          .venv/bin/python packaging/build.py
-      - name: Check bundle size
-        # The build venv sees the runner's system packages; a stray GUI toolkit must never end up in the AppImage.
-        run: |
-          du -sh dist/VortexMC dist/*.AppImage
-          du -sh dist/VortexMC/_internal/* | sort -rh | head -15
-          if ls dist/VortexMC/_internal | grep -qiE '^(PyQt|PySide|libQt)'; then echo "::error::Qt was bundled"; exit 1; fi
+          VORTEX_CF_PROXY_URL: ${{ vars.CURSEFORGE_PROXY_URL }}
+        run: cargo xtask package --native
+      - run: du -sh dist/VortexMC dist/*.AppImage dist/*.tar.gz
       - uses: actions/upload-artifact@v4
         with:
           name: VortexMC-linux
           path: |
             dist/*.AppImage
-            dist/*-portable.zip
+            dist/*-portable.tar.gz
           if-no-files-found: error
 
   release:
@@ -139,10 +207,9 @@ jobs:
       GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: Swatinem/rust-cache@v2
         with:
-          python-version: "3.12"
-      - run: python -m pip install "$(grep -E '^cryptography==' requirements.txt)"
+          cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
       - uses: actions/download-artifact@v4
         with:
           path: out
@@ -152,9 +219,9 @@ jobs:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
         run: |
           test -n "$UPDATE_SIGNING_KEY" || { echo "::error::UPDATE_SIGNING_KEY is not set in the release environment"; exit 1; }
-          python packaging/release_notes.py > "$RUNNER_TEMP/notes.md"
+          cargo run -q --locked -p vx-home --bin vx-release-notes > "$RUNNER_TEMP/notes.md"
           (umask 077; printf '%s\n' "$UPDATE_SIGNING_KEY" > "$RUNNER_TEMP/update.key")
-          python packaging/make_update.py manifest --key "$RUNNER_TEMP/update.key" --dist out --notes "$RUNNER_TEMP/notes.md"
+          cargo run -q --locked -p vx-home --bin vx-make-update -- manifest --key "$RUNNER_TEMP/update.key" --version "$V" --dist out --notes "$RUNNER_TEMP/notes.md"
           rm -f "$RUNNER_TEMP/update.key"
           ls -la out
       - name: Publish the release (all files at once)

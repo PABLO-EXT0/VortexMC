@@ -1,0 +1,32 @@
+[
+ {
+  "case": "validation:marks=null",
+  "args": [
+   null
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "marks must be an object",
+    "details": {}
+   }
+  },
+  "ms": 0.5
+ },
+ {
+  "case": "validation:marks=12345",
+  "args": [
+   12345
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "marks must be an object",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ }
+]

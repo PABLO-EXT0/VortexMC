@@ -1,0 +1,32 @@
+[
+ {
+  "case": "validation:major=null",
+  "args": [
+   null
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "major must be a whole number",
+    "details": {}
+   }
+  },
+  "ms": 0.4
+ },
+ {
+  "case": "validation:major=12345",
+  "args": [
+   12345
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "major must be between 8 and 99",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ }
+]

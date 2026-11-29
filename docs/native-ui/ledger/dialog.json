@@ -1,0 +1,822 @@
+[
+ {
+  "id": "dialog/dialog/L67",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/dialog.js:67",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/dialog.rs",
+  "test": "cargo test -p vx-ui kit::dialog::tests confirm_focus_and_answers",
+  "notes": "confirmDialog: Cancel answers false, confirm answers true, danger focuses Cancel"
+ },
+ {
+  "id": "dialog/elyby_login/L65",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/elyby_login.js:65",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "the Ely.by sign-in dialog [window: ui/pages_u4.slint, src/ui_u4.rs]"
+ },
+ {
+  "id": "dialog/external/L13",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/external.js:13",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/dialog.rs",
+  "test": "cargo test -p vx-ui kit::dialog::tests external_plan_confirms_only_when_the_backend_asks",
+  "notes": "same title, body and button copy; the backend decides to ask"
+ },
+ {
+  "id": "dialog/health/L92",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/health.js:92",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui --test u5_pages",
+  "notes": "launch-anyway dialog: U5's, shared"
+ },
+ {
+  "id": "dialog/instance_icon/L34",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/instance_icon.js:34",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/instance_icon.rs",
+  "test": "cargo test -p vx-ui kit::instance_icon::tests rename_saves_only_a_real_change",
+  "notes": "rename through the name dialog"
+ },
+ {
+  "id": "dialog/instance_icon/L65",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/instance_icon.js:65",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/instance_icon.rs",
+  "test": "cargo test -p vx-ui kit::instance_icon::tests tiles_mark_the_current_one",
+  "notes": "icon picker: glyph and block tiles, upload, use picture, default"
+ },
+ {
+  "id": "dialog/login/L33",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/login.js:33",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "the Microsoft sign-in dialog [window: ui/pages_u4.slint, src/ui_u4.rs]"
+ },
+ {
+  "id": "dialog/name_dialog/L23",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/name_dialog.js:23",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/dialog.rs",
+  "test": "cargo test -p vx-ui kit::dialog::tests name_dialog_flow",
+  "notes": "60 characters, plain names only"
+ },
+ {
+  "id": "dialog/packreview/L91",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/packreview.js:91",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/dialogs.rs",
+  "test": "pages::dialogs::tests::the_review_dialog_will_not_send_options_until_the_gate_is_open",
+  "notes": ""
+ },
+ {
+  "id": "dialog/removal/L21",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/removal.js:21",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/removal.rs",
+  "test": "pages::removal::tests::without_a_backup_the_person_chooses_and_cancelling_removes_nothing",
+  "notes": ""
+ },
+ {
+  "id": "dialog/removal/L63",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/removal.js:63",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/removal.rs",
+  "test": "pages::removal::tests::nothing_leaves_the_world_trash_early_without_asking",
+  "notes": ""
+ },
+ {
+  "id": "dialog/risk/L15",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/risk.js:15",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/settings.rs",
+  "test": "cargo test -p vx-ui u5::settings",
+  "notes": ""
+ },
+ {
+  "id": "dialog/safemode/L9",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/safemode.js:9",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health::tests::safe_mode_copy",
+  "notes": ""
+ },
+ {
+  "id": "dialog/shortcuts/shortcuts.keyboard_shortcuts",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/shortcuts.js:23",
+  "phase": "U2",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/shortcuts.rs",
+  "test": "cargo test -p vx-ui kit::shortcuts::tests help_dialog_lists_every_global_shortcut_in_order",
+  "notes": "help rows from i18n"
+ },
+ {
+  "id": "dialog/transfer_sheet/L43",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/transfer_sheet.js:43",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/dialogs.rs",
+  "test": "pages::dialogs::transfer_tests::the_sheet_gates_start_and_replans_on_every_change",
+  "notes": ""
+ },
+ {
+  "id": "dialog/kit/L70",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/critlayout/kit.js:70",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::crit_modal_sizes_and_sub_line",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+ },
+ {
+  "id": "dialog/addinstance/prismlayout.new_instance",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:188",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::new_instance_checks_the_group_and_builds_create_instance",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+ },
+ {
+  "id": "dialog/browse/L133",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/browse.js:133",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::download_dialog_wakes_with_a_pick_and_review_answers_only_on_ok",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+ },
+ {
+  "id": "dialog/browse/prismlayout.confirm_download",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/browse.js:155",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::download_dialog_wakes_with_a_pick_and_review_answers_only_on_ok",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+ },
+ {
+  "id": "dialog/gpages/prismlayout.java_downloader",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:128",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::java_and_offline_dialogs_make_the_js_calls",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+ },
+ {
+  "id": "dialog/gpages/prismlayout.offline_title",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:199",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::java_and_offline_dialogs_make_the_js_calls",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+ },
+ {
+  "id": "dialog/index/prismlayout.about_layout",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/index.js:61",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::about_news_and_fallbacks",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+ },
+ {
+  "id": "dialog/index/prismlayout.news",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/index.js:71",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::about_news_and_fallbacks",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+ },
+ {
+  "id": "dialog/main/L56",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:56",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::renames_skip_empty_unchanged_and_merge_groups",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+ },
+ {
+  "id": "dialog/main/prismlayout.rename_group",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:120",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::renames_skip_empty_unchanged_and_merge_groups",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+ },
+ {
+  "id": "dialog/misc/L40",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:40",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::destructive_confirms_default_to_cancel_and_call_in_order",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+ },
+ {
+  "id": "dialog/resources/prismlayout.preset_save",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:141",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::preset_name_and_update_boxes",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+ },
+ {
+  "id": "dialog/resources/prismlayout.confirm_updates",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:206",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::preset_name_and_update_boxes",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+ },
+ {
+  "id": "dialog/saves/prismlayout.backups",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:78",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::destructive_confirms_default_to_cancel_and_call_in_order",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+ },
+ {
+  "id": "dialog/saves/instance_backups.delete_this_backup",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:94",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::destructive_confirms_default_to_cancel_and_call_in_order",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+ },
+ {
+  "id": "dialog/saves/L159",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:159",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::destructive_confirms_default_to_cancel_and_call_in_order",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+ },
+ {
+  "id": "dialog/state/L48",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/state.js:48",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::renames_skip_empty_unchanged_and_merge_groups",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+ },
+ {
+  "id": "dialog/index/xmcllayout.about_layout",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/index.js:51",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::about_news_and_fallbacks",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+ },
+ {
+  "id": "dialog/tasks/xmcllayout.task_manager",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/tasks.js:55",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::task_manager_lists_newest_first_and_clears_only_finished",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+ },
+ {
+  "id": "dialog/rows/L27",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/accounts/rows.js:27",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/accounts.rs",
+  "test": "cargo test -p vx-ui pages::accounts::tests; cargo test -p vx-ui --test u4",
+  "notes": "remove confirmation [window: ui/pages_u4.slint, src/ui_u4.rs]"
+ },
+ {
+  "id": "dialog/rows/L31",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/accounts/rows.js:31",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/accounts.rs",
+  "test": "cargo test -p vx-ui pages::accounts::tests; cargo test -p vx-ui --test u4",
+  "notes": "sign-out confirmation [window: ui/pages_u4.slint, src/ui_u4.rs]"
+ },
+ {
+  "id": "dialog/overlays/L28",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/design/overlays.js:28",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design::tests::the_samples_open_their_dialogs_and_toasts",
+  "notes": ""
+ },
+ {
+  "id": "dialog/overlays/gx.delete_world_title",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/design/overlays.js:38",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design::tests::the_samples_open_their_dialogs_and_toasts",
+  "notes": ""
+ },
+ {
+  "id": "dialog/shell/gx.shell_dialog_title",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/design/shell.js:20",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design::tests::the_samples_open_their_dialogs_and_toasts",
+  "notes": ""
+ },
+ {
+  "id": "dialog/install/L17",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/discover/install.js:17",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/install.rs",
+  "test": "pages::install::tests::warnings_need_install_anyway_and_pass_warned_true",
+  "notes": ""
+ },
+ {
+  "id": "dialog/versions/L62",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/discover/versions.js:62",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/install.rs",
+  "test": "pages::install::tests::version_rows_and_filters",
+  "notes": ""
+ },
+ {
+  "id": "dialog/servers/home_servers.add_a_server_to_home",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/home/servers.js:27",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "add server [window: ui/pages_u4.slint, src/ui_u4.rs]"
+ },
+ {
+  "id": "dialog/servers/L52",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/home/servers.js:52",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "remove server confirmation [window: ui/pages_u4.slint, src/ui_u4.rs]"
+ },
+ {
+  "id": "dialog/backups/instance_backups.delete_this_backup",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/backups.js:18",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/backups.rs; crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui u5::backups; cargo test -p vx-ui --test u5_pages",
+  "notes": "one generic form dialog (ui/instances.slint U5Dialog) carries the fields and buttons the model names"
+ },
+ {
+  "id": "dialog/export/L65",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/export.js:65",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/export.rs; crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui u5::export; cargo test -p vx-ui --test u5_pages",
+  "notes": "one generic form dialog (ui/instances.slint U5Dialog) carries the fields and buttons the model names"
+ },
+ {
+  "id": "dialog/fastmods/instance_fastmods.performance_mods",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/fastmods.js:20",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/fastmods.rs; crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui u5::fastmods; cargo test -p vx-ui --test u5_pages",
+  "notes": "one generic form dialog (ui/instances.slint U5Dialog) carries the fields and buttons the model names"
+ },
+ {
+  "id": "dialog/horizon_config/L23",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/horizon_config.js:23",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/config.rs",
+  "test": "cargo test -p vx-ui pages::hz::config ; cargo test -p vx-ui --test u8",
+  "notes": ""
+ },
+ {
+  "id": "dialog/horizon_convert/L13",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/horizon_convert.js:13",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/channel.rs",
+  "test": "cargo test -p vx-ui pages::hz::channel ; cargo test -p vx-ui --test u8",
+  "notes": ""
+ },
+ {
+  "id": "dialog/horizon_pack/hmods.export_pack",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/horizon_pack.js:45",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/pack.rs",
+  "test": "cargo test -p vx-ui pages::hz::pack ; cargo test -p vx-ui --test u8",
+  "notes": ""
+ },
+ {
+  "id": "dialog/horizon_prepare/L91",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js:91",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare ; cargo test -p vx-ui --test u8",
+  "notes": ""
+ },
+ {
+  "id": "dialog/horizon_row/L30",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/horizon_row.js:30",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+  "test": "cargo test -p vx-ui pages::hz::mods ; cargo test -p vx-ui --test u8",
+  "notes": ""
+ },
+ {
+  "id": "dialog/horizon_sets/L10",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:10",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/sets.rs",
+  "test": "cargo test -p vx-ui pages::hz::sets ; cargo test -p vx-ui --test u8",
+  "notes": ""
+ },
+ {
+  "id": "dialog/horizon_sets/hmods.save_set",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:15",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/sets.rs",
+  "test": "cargo test -p vx-ui pages::hz::sets ; cargo test -p vx-ui --test u8",
+  "notes": ""
+ },
+ {
+  "id": "dialog/horizon_sets/L44",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:44",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/sets.rs",
+  "test": "cargo test -p vx-ui pages::hz::sets ; cargo test -p vx-ui --test u8",
+  "notes": ""
+ },
+ {
+  "id": "dialog/horizon_trust/horizon_native.trust_title",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/horizon_trust.js:38",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/trust.rs",
+  "test": "cargo test -p vx-ui pages::hz::trust ; cargo test -p vx-ui --test u8",
+  "notes": "the trust dialog: same blocks in the same order, the tick is required and never on by default (the confirm button sleeps until it is ticked), the data sent is horizon_native_confirm(review_id, fingerprint, true); a refusal by the backend is a toast (the JS wrote it on the button)"
+ },
+ {
+  "id": "dialog/horizon_updates/hmods.updates_title",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/horizon_updates.js:32",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/updates.rs",
+  "test": "cargo test -p vx-ui pages::hz::updates ; cargo test -p vx-ui --test u8",
+  "notes": ""
+ },
+ {
+  "id": "dialog/issues/instance_issues.ignore_this_warning_2",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/issues.js:24",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/issues.rs; crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui u5::issues; cargo test -p vx-ui --test u5_pages",
+  "notes": "one generic form dialog (ui/instances.slint U5Dialog) carries the fields and buttons the model names"
+ },
+ {
+  "id": "dialog/loader/common.mod_loader",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/loader.js:37",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/loader.rs; crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui u5::loader; cargo test -p vx-ui --test u5_pages",
+  "notes": "one generic form dialog (ui/instances.slint U5Dialog) carries the fields and buttons the model names"
+ },
+ {
+  "id": "dialog/repair/instance_repair.reset_the_config_folder",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/repair.js:69",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/repair.rs; crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui u5::repair; cargo test -p vx-ui --test u5_pages",
+  "notes": "one generic form dialog (ui/instances.slint U5Dialog) carries the fields and buttons the model names"
+ },
+ {
+  "id": "dialog/servers/L26",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/servers.js:26",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/servers.rs; crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui u5::servers; cargo test -p vx-ui --test u5_pages",
+  "notes": "one generic form dialog (ui/instances.slint U5Dialog) carries the fields and buttons the model names"
+ },
+ {
+  "id": "dialog/servers/L59",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/servers.js:59",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/servers.rs; crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui u5::servers; cargo test -p vx-ui --test u5_pages",
+  "notes": "one generic form dialog (ui/instances.slint U5Dialog) carries the fields and buttons the model names"
+ },
+ {
+  "id": "dialog/importwizard/import.title",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instances/importwizard.js:98",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/dialogs.rs",
+  "test": "pages::dialogs::tests::the_wizard_install_button_obeys_the_same_gate",
+  "notes": ""
+ },
+ {
+  "id": "dialog/new/common.new_instance",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instances/new.js:134",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/new_instance.rs; crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui u5::new_instance; cargo test -p vx-ui --test u5_pages",
+  "notes": "one generic form dialog (ui/instances.slint U5Dialog) carries the fields and buttons the model names"
+ },
+ {
+  "id": "dialog/audit/security_audit.clear_the_audit_log",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/security/audit.js:25",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security; cargo test -p vx-ui --test u7_pages",
+  "notes": ""
+ },
+ {
+  "id": "dialog/data/security_data.export_diagnostics",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/security/data.js:26",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security; cargo test -p vx-ui --test u7_pages",
+  "notes": ""
+ },
+ {
+  "id": "dialog/data/security_data.clear_caches",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/security/data.js:36",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security; cargo test -p vx-ui --test u7_pages",
+  "notes": ""
+ },
+ {
+  "id": "dialog/data/security_data.forget_stored_sign_ins",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/security/data.js:40",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security; cargo test -p vx-ui --test u7_pages",
+  "notes": ""
+ },
+ {
+  "id": "dialog/presets/appearance.rename_preset",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/settings/presets.js:45",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::dialogs_for_names_and_the_one_click_flows; cargo test -p vx-ui u7::settings::tests::presets_use_move_rename_delete_with_the_engines_rules",
+  "notes": ""
+ },
+ {
+  "id": "dialog/presets/appearance.duplicate_preset",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/settings/presets.js:49",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::dialogs_for_names_and_the_one_click_flows; cargo test -p vx-ui u7::settings::tests::presets_use_move_rename_delete_with_the_engines_rules",
+  "notes": ""
+ },
+ {
+  "id": "dialog/presets/L56",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/settings/presets.js:56",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::dialogs_for_names_and_the_one_click_flows; cargo test -p vx-ui u7::settings::tests::presets_use_move_rename_delete_with_the_engines_rules",
+  "notes": ""
+ },
+ {
+  "id": "dialog/presets/appearance.save_preset",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/settings/presets.js:85",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::dialogs_for_names_and_the_one_click_flows; cargo test -p vx-ui u7::settings::tests::presets_use_move_rename_delete_with_the_engines_rules",
+  "notes": ""
+ },
+ {
+  "id": "dialog/theme/appearance.rename_theme",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/settings/theme.js:72",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::dialogs_for_names_and_the_one_click_flows; cargo test -p vx-ui u7::settings::tests::presets_use_move_rename_delete_with_the_engines_rules",
+  "notes": ""
+ },
+ {
+  "id": "dialog/theme/appearance.duplicate_theme",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/settings/theme.js:76",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::dialogs_for_names_and_the_one_click_flows; cargo test -p vx-ui u7::settings::tests::presets_use_move_rename_delete_with_the_engines_rules",
+  "notes": ""
+ },
+ {
+  "id": "dialog/theme/L80",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/settings/theme.js:80",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::dialogs_for_names_and_the_one_click_flows; cargo test -p vx-ui u7::settings::tests::presets_use_move_rename_delete_with_the_engines_rules",
+  "notes": ""
+ },
+ {
+  "id": "dialog/updates/L31",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/settings/updates.js:31",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/updates.rs",
+  "test": "cargo test -p vx-ui u7::updates",
+  "notes": ""
+ },
+ {
+  "id": "dialog/skin/skin.use_the_default_skin",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/skin.js:82",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/skin.rs",
+  "test": "cargo test -p vx-ui pages::skin::tests; cargo test -p vx-ui --test u4",
+  "notes": "reset confirmation [window: ui/pages_u4.slint, src/ui_u4.rs]"
+ },
+ {
+  "id": "dialog/items/trash.already_exists",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/trash/items.js:36",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::restore_never_overwrites_and_asks_for_a_copy",
+  "notes": ""
+ },
+ {
+  "id": "dialog/items/L42",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/trash/items.js:42",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::purging_and_emptying_ask_first",
+  "notes": ""
+ },
+ {
+  "id": "dialog/items/trash.empty_the_trash",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/trash/items.js:47",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::purging_and_emptying_ask_first",
+  "notes": ""
+ },
+ {
+  "id": "dialog/world_restore/L15",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/trash/world_restore.js:15",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::restoring_a_world_asks_only_when_it_must",
+  "notes": ""
+ },
+ {
+  "id": "dialog/world_restore/L63",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/trash/world_restore.js:63",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::deleting_a_world_for_good_needs_its_name",
+  "notes": ""
+ },
+ {
+  "id": "dialog/worlds/world_trash.empty_q",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/trash/worlds.js:54",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::emptying_the_world_trash_asks_and_clears_the_selection",
+  "notes": ""
+ }
+]

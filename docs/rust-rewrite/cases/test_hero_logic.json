@@ -1,0 +1,17 @@
+{
+ "test_reveal_plan_respects_min_and_cap": {
+  "na": "pure JS (splash timing, hero prefs, accent, scene, quick play versions) run in node over ui/js; imports no backend, so it runs unchanged against any backend in the phase 11 harness"
+ },
+ "test_gate_waits_for_min_then_reveals_and_cap_wins_when_never_ready": {
+  "na": "pure JS (splash timing, hero prefs, accent, scene, quick play versions) run in node over ui/js; imports no backend, so it runs unchanged against any backend in the phase 11 harness"
+ },
+ "test_prefs_lite_and_reduced_motion_turn_things_off": {
+  "na": "pure JS (splash timing, hero prefs, accent, scene, quick play versions) run in node over ui/js; imports no backend, so it runs unchanged against any backend in the phase 11 harness"
+ },
+ "test_accent_extraction": {
+  "na": "pure JS (splash timing, hero prefs, accent, scene, quick play versions) run in node over ui/js; imports no backend, so it runs unchanged against any backend in the phase 11 harness"
+ },
+ "test_scene_particles_and_quick_play_versions": {
+  "na": "pure JS (splash timing, hero prefs, accent, scene, quick play versions) run in node over ui/js; imports no backend, so it runs unchanged against any backend in the phase 11 harness"
+ }
+}

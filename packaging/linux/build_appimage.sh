@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Usage: build_appimage.sh <version> <dist dir> <repo root>. Needs appimagetool on PATH and a finished dist/VortexMC folder.
-# The app uses the system's GTK 3 and WebKitGTK 4.1 (see VortexMC.spec), like running from source; users need them
-# installed (webkit2gtk-4.1 on Arch/Fedora, libwebkit2gtk-4.1-0 + gir1.2-webkit2-4.1 on Debian/Ubuntu).
+# The window is Slint's software renderer: it talks to the window system (Wayland or X11) and the system fonts directly,
+# so the AppImage bundles nothing and needs no GTK or WebKit.
 set -euo pipefail
 VERSION="$1"; DIST="$2"; ROOT="$3"
 APPDIR="$(mktemp -d)/VortexMC.AppDir"
 mkdir -p "$APPDIR/usr/bin"
 cp -r "$DIST/VortexMC/." "$APPDIR/usr/bin/"
 cp "$ROOT/packaging/linux/vortexmc.desktop" "$APPDIR/vortexmc.desktop"
-cp "$ROOT/vortexmc/ui/assets/vortexmc.png" "$APPDIR/vortexmc.png"
+if [ -f "$DIST/VortexMC/assets/vortexmc.png" ]; then ICON="$DIST/VortexMC/assets/vortexmc.png"; else ICON="$ROOT/packaging/icons/vortexmc.png"; fi
+cp "$ICON" "$APPDIR/vortexmc.png"
 cat > "$APPDIR/AppRun" <<'RUN'
 #!/bin/sh
 HERE="$(dirname "$(readlink -f "$0")")"

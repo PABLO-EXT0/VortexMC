@@ -1,0 +1,681 @@
+//! Parallel, resumable, hash-verified downloads with one combined progress report (services/downloader.py).
+//!
+//! `run` blocks the calling (task) thread while the network runtime does the work, and is serialized, so two
+//! launches sharing libraries never write the same partial file at once. With a staging folder, partial files live only
+//! there (named by a hash of the destination, the same name Python uses, so either build resumes the other's file).
+
+use crate::hosts::{trusted_url, MAX_REDIRECTS};
+use crate::net::{block_on, client, describe};
+use crate::queue::{DownloadQueue, Tracked};
+use futures_util::StreamExt;
+use sha1::Digest;
+use std::collections::{HashMap, VecDeque};
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+use vx_core::tasks::Task;
+use vx_core::{VxError, VxResult};
+
+pub const RETRIES: u32 = 4;
+pub const BACKOFF: Duration = Duration::from_millis(500);
+pub const MAX_RETRY_AFTER: f64 = 30.0;
+pub const PERMANENT: &[u16] = &[400, 401, 403, 404, 410];
+pub const SAVE_EVERY: Duration = Duration::from_secs(1);
+pub const STAGING_KEEP: f64 = 7.0 * 86400.0;
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Item {
+    pub url: String,
+    pub dest: PathBuf,
+    pub size: Option<u64>,
+    pub sha1: Option<String>,
+    pub sha256: Option<String>,
+    /// the strongest hash given is the one checked
+    pub sha512: Option<String>,
+}
+
+impl Item {
+    pub fn new(url: impl Into<String>, dest: impl Into<PathBuf>) -> Self {
+        Self {
+            url: url.into(),
+            dest: dest.into(),
+            ..Default::default()
+        }
+    }
+
+    fn expected(&self) -> Option<String> {
+        self.sha512
+            .clone()
+            .or(self.sha256.clone())
+            .or(self.sha1.clone())
+            .map(|h| h.to_lowercase())
+    }
+
+    fn tracked(&self) -> Tracked {
+        let (algo, digest) = if let Some(d) = &self.sha512 {
+            (Some("sha512"), Some(d.clone()))
+        } else if let Some(d) = &self.sha256 {
+            (Some("sha256"), Some(d.clone()))
+        } else if let Some(d) = &self.sha1 {
+            (Some("sha1"), Some(d.clone()))
+        } else {
+            (None, None)
+        };
+        Tracked {
+            url: self.url.clone(),
+            dest: self.dest.clone(),
+            size: self.size,
+            algo,
+            digest,
+        }
+    }
+}
+
+pub enum Hasher {
+    S1(sha1::Sha1),
+    S256(sha2::Sha256),
+    S512(sha2::Sha512),
+}
+
+impl Hasher {
+    pub fn update(&mut self, b: &[u8]) {
+        match self {
+            Hasher::S1(h) => h.update(b),
+            Hasher::S256(h) => h.update(b),
+            Hasher::S512(h) => h.update(b),
+        }
+    }
+    pub fn hex(self) -> String {
+        match self {
+            Hasher::S1(h) => hex::encode(h.finalize()),
+            Hasher::S256(h) => hex::encode(h.finalize()),
+            Hasher::S512(h) => hex::encode(h.finalize()),
+        }
+    }
+}
+
+pub fn new_hash(item: &Item) -> Option<Hasher> {
+    if item.sha512.is_some() {
+        Some(Hasher::S512(sha2::Sha512::new()))
+    } else if item.sha256.is_some() {
+        Some(Hasher::S256(sha2::Sha256::new()))
+    } else {
+        item.sha1.as_ref().map(|_| Hasher::S1(sha1::Sha1::new()))
+    }
+}
+
+fn hash_ok(item: &Item, digest: Option<Hasher>) -> bool {
+    match digest {
+        None => true,
+        Some(d) => d.hex() == item.expected().unwrap_or_default(),
+    }
+}
+
+fn hash_file(path: &Path, digest: &mut Hasher) -> std::io::Result<()> {
+    let mut f = std::fs::File::open(path)?;
+    let mut buf = vec![0u8; 1024 * 1024];
+    loop {
+        let n = f.read(&mut buf)?;
+        if n == 0 {
+            return Ok(());
+        }
+        digest.update(&buf[..n]);
+    }
+}
+
+/// Size is enough for a routine launch; a full hash runs when asked or the size is unknown.
+pub fn is_valid(item: &Item, thorough: bool) -> bool {
+    let Ok(meta) = std::fs::metadata(&item.dest) else {
+        return false;
+    };
+    let size = meta.len();
+    if item.size.is_some_and(|s| s != size) {
+        return false;
+    }
+    if item.size.is_some() && !thorough {
+        return true;
+    }
+    let Some(mut digest) = new_hash(item) else {
+        return true;
+    };
+    if hash_file(&item.dest, &mut digest).is_err() {
+        return false;
+    }
+    hash_ok(item, Some(digest))
+}
+
+/// Python's `human_size`.
+pub fn human_size(mut n: f64) -> String {
+    for unit in ["B", "KB", "MB"] {
+        if n < 1024.0 {
+            return if unit == "B" {
+                format!("{n:.0} {unit}")
+            } else {
+                format!("{n:.1} {unit}")
+            };
+        }
+        n /= 1024.0;
+    }
+    format!("{n:.2} GB")
+}
+
+/// Maps bytes (or files when sizes are unknown) to a task's progress span, with speed and ETA.
+pub struct Progress {
+    label: String,
+    span: (f64, f64),
+    count: usize,
+    pub finished: usize,
+    total: u64,
+    exact: bool,
+    bytes: i64,
+    samples: VecDeque<(Instant, i64)>,
+}
+
+const WINDOW: f64 = 4.0;
+
+impl Progress {
+    pub fn new(items: &[Item], label: &str, span: (f64, f64)) -> Self {
+        Self {
+            label: label.into(),
+            span,
+            count: items.len(),
+            finished: 0,
+            total: items.iter().map(|i| i.size.unwrap_or(0)).sum(),
+            exact: items.iter().all(|i| i.size.is_some_and(|s| s > 0)),
+            bytes: 0,
+            samples: VecDeque::new(),
+        }
+    }
+
+    pub fn add(&mut self, n: i64) {
+        self.bytes += n;
+    }
+
+    fn speed(&mut self) -> f64 {
+        let now = Instant::now();
+        self.samples.push_back((now, self.bytes));
+        while self.samples.len() > 2 && now.duration_since(self.samples[0].0).as_secs_f64() > WINDOW
+        {
+            self.samples.pop_front();
+        }
+        let (t0, b0) = self.samples[0];
+        let dt = now.duration_since(t0).as_secs_f64();
+        if dt > 0.0 {
+            ((self.bytes - b0) as f64 / dt).max(0.0)
+        } else {
+            0.0
+        }
+    }
+
+    pub fn report(&mut self, task: Option<&Task>) {
+        let Some(task) = task else { return };
+        let frac = if self.exact && self.total > 0 {
+            self.bytes as f64 / self.total as f64
+        } else {
+            self.finished as f64 / self.count.max(1) as f64
+        }
+        .min(1.0);
+        let speed = self.speed();
+        let mut msg = format!("{}: {}/{} files", self.label, self.finished, self.count);
+        if speed > 0.0 {
+            msg += &format!(" · {}/s", human_size(speed));
+            if self.exact {
+                let left = ((self.total as i64 - self.bytes).max(0) as f64 / speed) as i64 + 1;
+                msg += &format!(" · {left}s left");
+            }
+        }
+        let (lo, hi) = self.span;
+        task.update(Some(lo + (hi - lo) * frac), Some(&msg), None);
+    }
+}
+
+enum Fail {
+    Retry(String, Option<f64>),
+    Http(reqwest::Error),
+    Vx(VxError),
+    Io(std::io::Error),
+}
+
+impl From<std::io::Error> for Fail {
+    fn from(e: std::io::Error) -> Self {
+        Fail::Io(e)
+    }
+}
+
+pub type Parallel = Arc<dyn Fn() -> usize + Send + Sync>;
+
+pub struct Downloader {
+    parallel: Parallel,
+    busy: Mutex<()>,
+    pub queue: Option<Arc<DownloadQueue>>,
+    pub staging: Option<PathBuf>,
+    /// first retry pause, doubled each time (tests shorten it)
+    pub backoff: Duration,
+    /// how often a file's progress is written to the queue
+    pub save_every: Duration,
+}
+
+pub struct RunOpts<'a> {
+    pub label: &'a str,
+    pub span: (f64, f64),
+    pub thorough: bool,
+    pub owner: &'a str,
+}
+
+impl Default for RunOpts<'_> {
+    fn default() -> Self {
+        Self {
+            label: "Downloading",
+            span: (0.0, 1.0),
+            thorough: false,
+            owner: "",
+        }
+    }
+}
+
+struct Shared<'a> {
+    dl: &'a Downloader,
+    progress: Mutex<Progress>,
+    client: reqwest::Client,
+}
+
+impl Downloader {
+    pub fn new(
+        parallel: Parallel,
+        queue: Option<Arc<DownloadQueue>>,
+        staging: Option<PathBuf>,
+    ) -> Self {
+        Self {
+            parallel,
+            busy: Mutex::new(()),
+            queue,
+            staging,
+            backoff: BACKOFF,
+            save_every: SAVE_EVERY,
+        }
+    }
+
+    pub fn part_path(&self, item: &Item) -> PathBuf {
+        match &self.staging {
+            None => vx_core::fsutil::with_suffix(&item.dest, ".part"),
+            Some(dir) => {
+                let resolved = vx_core::security::resolve(&item.dest);
+                let key = hex::encode(sha1::Sha1::digest(resolved.to_string_lossy().as_bytes()));
+                dir.join(format!("{}.part", &key[..32]))
+            }
+        }
+    }
+
+    /// Delete partial files nobody has touched for a week.
+    pub fn sweep_staging(&self) -> usize {
+        let Some(dir) = &self.staging else { return 0 };
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return 0;
+        };
+        let now = std::time::SystemTime::now();
+        let mut gone = 0;
+        for e in entries.flatten() {
+            let p = e.path();
+            if p.extension().is_none_or(|x| x != "part") {
+                continue;
+            }
+            let old = e
+                .metadata()
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|m| now.duration_since(m).ok())
+                .is_some_and(|d| d.as_secs_f64() > STAGING_KEEP);
+            if old && std::fs::remove_file(&p).is_ok() {
+                gone += 1;
+            }
+        }
+        gone
+    }
+
+    /// Fetch whatever is missing. Returns how many files were downloaded.
+    pub fn run(&self, items: &[Item], task: Option<&Task>, opts: RunOpts) -> VxResult<usize> {
+        let _guard = loop {
+            if let Ok(g) = self.busy.try_lock() {
+                break g;
+            }
+            if let Some(t) = task {
+                t.update(None, Some("Waiting for another download to finish"), None);
+                t.check_cancelled()?;
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        };
+        let mut order: Vec<PathBuf> = Vec::new();
+        let mut last: HashMap<PathBuf, &Item> = HashMap::new();
+        for i in items {
+            if last.insert(i.dest.clone(), i).is_none() {
+                order.push(i.dest.clone());
+            }
+        }
+        let mut pending = Vec::new();
+        for (n, dest) in order.iter().enumerate() {
+            if n % 256 == 0 {
+                if let Some(t) = task {
+                    t.check_cancelled()?;
+                }
+            }
+            let item = last[dest];
+            if !is_valid(item, opts.thorough) {
+                pending.push(Item {
+                    url: trusted_url(&item.url)?,
+                    ..item.clone()
+                }); // refused before a byte is requested
+            }
+        }
+        if pending.is_empty() {
+            return Ok(0);
+        }
+        let owner = if !opts.owner.is_empty() {
+            opts.owner.to_string()
+        } else {
+            task.map(|t| t.name.clone())
+                .filter(|n| !n.is_empty())
+                .unwrap_or(opts.label.to_string())
+        };
+        let group = self.queue.as_ref().map(|q| {
+            q.track(
+                &pending.iter().map(Item::tracked).collect::<Vec<_>>(),
+                &owner,
+                None,
+            )
+        });
+        let result = block_on(self.run_all(
+            &pending,
+            Progress::new(&pending, opts.label, opts.span),
+            task,
+        ));
+        if let Err(e) = &result {
+            if let (Some(q), Some(g)) = (&self.queue, &group) {
+                if e.code == "cancelled" {
+                    let paused = task.is_some_and(|t| t.cancel_mode() == "pause");
+                    q.settle_group(g, if paused { "paused" } else { "gone" });
+                    if !paused {
+                        for item in &pending {
+                            let _ = std::fs::remove_file(self.part_path(item));
+                        }
+                    }
+                } else {
+                    q.settle_group(g, "interrupted");
+                }
+            }
+        }
+        result.map(|_| pending.len())
+    }
+
+    async fn run_all(
+        &self,
+        items: &[Item],
+        progress: Progress,
+        task: Option<&Task>,
+    ) -> VxResult<()> {
+        let workers = (self.parallel)().max(1);
+        let shared = Shared {
+            dl: self,
+            progress: Mutex::new(progress),
+            client: client(workers),
+        };
+        let mut jobs = futures_util::stream::iter(items.iter().map(|i| {
+            let s = &shared;
+            async move {
+                let r = s.dl.fetch(s, i).await;
+                if r.is_ok() {
+                    s.progress.lock().unwrap().finished += 1;
+                }
+                r
+            }
+        }))
+        .buffer_unordered(workers);
+        let mut tick = tokio::time::interval(Duration::from_millis(100));
+        loop {
+            tokio::select! {
+                next = jobs.next() => match next {
+                    Some(Ok(())) => {}
+                    Some(Err(e)) => return Err(e),
+                    None => break,
+                },
+                _ = tick.tick() => {
+                    if let Some(t) = task {
+                        t.check_cancelled()?;
+                    }
+                    shared.progress.lock().unwrap().report(task);
+                }
+            }
+        }
+        shared.progress.lock().unwrap().report(task);
+        Ok(())
+    }
+
+    async fn fetch(&self, s: &Shared<'_>, item: &Item) -> VxResult<()> {
+        let name = item
+            .dest
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
+        let part = self.part_path(item);
+        let fs_err = |e: std::io::Error| {
+            VxError::fs(format!(
+                "Could not write {name}: {}",
+                vx_core::fsutil::os_error(&e, &item.dest)
+            ))
+        };
+        for dir in [item.dest.parent(), part.parent()].into_iter().flatten() {
+            std::fs::create_dir_all(dir).map_err(fs_err)?;
+        }
+        let mut reason = String::from("unknown error");
+        for attempt in 0..RETRIES {
+            let mut credited = 0i64;
+            let delay = match self.attempt(s, item, &part, &mut credited).await {
+                Ok(()) => {
+                    vx_core::fsutil::replace_file(&part, &item.dest).map_err(fs_err)?;
+                    if let Some(q) = &self.queue {
+                        q.finish(&item.dest);
+                    }
+                    return Ok(());
+                }
+                Err(Fail::Retry(why, delay)) => {
+                    reason = why;
+                    s.progress.lock().unwrap().add(-credited);
+                    tracing::info!("Retrying {name} ({reason})");
+                    delay
+                        .map(Duration::from_secs_f64)
+                        .unwrap_or(self.backoff * 2u32.pow(attempt))
+                }
+                Err(Fail::Http(e)) => {
+                    reason = describe(&e);
+                    s.progress.lock().unwrap().add(-credited);
+                    self.backoff * 2u32.pow(attempt)
+                }
+                Err(Fail::Vx(e)) => {
+                    if let Some(q) = &self.queue {
+                        q.fail(&item.dest, &e.message);
+                    }
+                    return Err(e);
+                }
+                Err(Fail::Io(e)) => return Err(fs_err(e)),
+            };
+            if attempt < RETRIES - 1 {
+                tokio::time::sleep(delay).await;
+            }
+        }
+        if let Some(q) = &self.queue {
+            q.fail(&item.dest, &reason);
+        }
+        Err(
+            VxError::network(format!("Could not download {name}: {reason}"))
+                .with_details(serde_json::json!({"url": item.url})),
+        )
+    }
+
+    async fn attempt(
+        &self,
+        s: &Shared<'_>,
+        item: &Item,
+        part: &Path,
+        credited: &mut i64,
+    ) -> Result<(), Fail> {
+        let credit = |credited: &mut i64, n: i64| {
+            *credited += n;
+            s.progress.lock().unwrap().add(n);
+        };
+        let mut have = std::fs::metadata(part).map(|m| m.len()).unwrap_or(0);
+        if item.size.is_some_and(|sz| have > sz) {
+            std::fs::remove_file(part)?;
+            have = 0;
+        }
+        let mut digest = new_hash(item);
+        if have > 0 {
+            if let Some(d) = digest.as_mut() {
+                hash_file(part, d)?;
+            }
+        }
+        if have > 0 && Some(have) == item.size {
+            credit(credited, have as i64);
+            return verify(item, part, have, digest);
+        }
+        let mut headers = reqwest::header::HeaderMap::new();
+        if have > 0 {
+            headers.insert("Range", format!("bytes={have}-").parse().unwrap());
+            if let Some(tag) = self.queue.as_ref().and_then(|q| q.etag(&item.dest)) {
+                if let Ok(v) = tag.parse() {
+                    headers.insert("If-Range", v); // the file changed on the server: answer 200 and start over
+                }
+            }
+        }
+        let mut res = stream(&s.client, &item.url, headers).await?;
+        let status = res.status().as_u16();
+        if status == 416 {
+            let _ = std::fs::remove_file(part);
+            return Err(Fail::Retry(
+                "server rejected the resume point".into(),
+                Some(0.0),
+            ));
+        }
+        if PERMANENT.contains(&status) {
+            let name = item.dest.file_name().unwrap_or_default().to_string_lossy();
+            return Err(Fail::Vx(
+                VxError::network(format!(
+                    "Could not download {name}: server replied {status}"
+                ))
+                .with_details(serde_json::json!({"url": item.url})),
+            ));
+        }
+        if status == 429 || status >= 500 {
+            return Err(Fail::Retry(
+                format!("server replied {status}"),
+                retry_after(&res),
+            ));
+        }
+        if status != 200 && status != 206 {
+            return Err(Fail::Retry(format!("server replied {status}"), None));
+        }
+        let range = res
+            .headers()
+            .get("content-range")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("");
+        let resumed = status == 206 && range.starts_with(&format!("bytes {have}-"));
+        if have > 0 && !resumed {
+            have = 0;
+            digest = new_hash(item);
+        }
+        credit(credited, have as i64);
+        let tag = res
+            .headers()
+            .get("etag")
+            .and_then(|v| v.to_str().ok())
+            .filter(|t| !t.starts_with("W/") && t.len() < 200)
+            .map(String::from);
+        let mut f = std::fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .append(have > 0)
+            .truncate(have == 0)
+            .open(part)?;
+        let mut saved_at: Option<Instant> = None;
+        loop {
+            let chunk = match res.chunk().await {
+                Ok(Some(c)) => c,
+                Ok(None) => break,
+                Err(e) => {
+                    f.flush()?;
+                    return Err(Fail::Http(e));
+                }
+            };
+            f.write_all(&chunk)?;
+            if let Some(d) = digest.as_mut() {
+                d.update(&chunk);
+            }
+            have += chunk.len() as u64;
+            credit(credited, chunk.len() as i64);
+            if let Some(q) = &self.queue {
+                if saved_at.is_none_or(|t| t.elapsed() >= self.save_every) {
+                    saved_at = Some(Instant::now());
+                    f.flush()?;
+                    q.progress(&item.dest, have, tag.as_deref(), "active");
+                }
+            }
+        }
+        f.flush()?;
+        drop(f);
+        verify(item, part, have, digest)
+    }
+}
+
+/// GET, following redirects by hand: each hop must be HTTPS and on the trusted list, or the download stops.
+async fn stream(
+    c: &reqwest::Client,
+    start: &str,
+    headers: reqwest::header::HeaderMap,
+) -> Result<reqwest::Response, Fail> {
+    let mut url = start.to_string();
+    for _ in 0..=MAX_REDIRECTS {
+        let u = trusted_url(&url).map_err(Fail::Vx)?;
+        let res = c
+            .get(&u)
+            .headers(headers.clone())
+            .send()
+            .await
+            .map_err(Fail::Http)?;
+        let redirect = matches!(res.status().as_u16(), 301 | 302 | 303 | 307 | 308)
+            && res.headers().contains_key("location");
+        if !redirect {
+            return Ok(res);
+        }
+        let loc = res
+            .headers()
+            .get("location")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_string();
+        url = url::Url::parse(&u)
+            .and_then(|b| b.join(&loc))
+            .map(|x| x.to_string())
+            .unwrap_or(loc);
+    }
+    Err(Fail::Retry("too many redirects".into(), None))
+}
+
+fn verify(item: &Item, part: &Path, size: u64, digest: Option<Hasher>) -> Result<(), Fail> {
+    if item.size.is_some_and(|s| size < s) {
+        return Err(Fail::Retry("connection closed early".into(), None)); // keep the partial file and resume
+    }
+    if item.size.is_some_and(|s| size != s) || !hash_ok(item, digest) {
+        let _ = std::fs::remove_file(part);
+        return Err(Fail::Retry("checksum mismatch".into(), None));
+    }
+    Ok(())
+}
+
+fn retry_after(res: &reqwest::Response) -> Option<f64> {
+    res.headers()
+        .get("retry-after")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.trim().parse::<f64>().ok())
+        .map(|v| v.min(MAX_RETRY_AFTER))
+}

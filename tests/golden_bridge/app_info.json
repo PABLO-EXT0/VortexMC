@@ -1,0 +1,30 @@
+[
+ {
+  "case": "happy:no_args",
+  "args": [],
+  "response": {
+   "ok": true,
+   "data": {
+    "name": "VortexMC",
+    "version": "1.1.0",
+    "platform": "linux",
+    "python": "3.14.9",
+    "data_dir": "<HOME>",
+    "configured": {
+     "microsoft_client_id": true,
+     "microsoft_redirect_uri": true,
+     "microsoft_scope": true,
+     "curseforge_api_key": false,
+     "discord_client_id": true
+    },
+    "microsoft_problem": null,
+    "features": {
+     "microsoft_login": false,
+     "owner_gate": false
+    },
+    "warnings": []
+   }
+  },
+  "ms": 0.4
+ }
+]

@@ -1,0 +1,88 @@
+{
+ "test_empty_instance_has_no_findings": {
+  "rust": "crates/vx-health/tests/health_cases.rs::empty_instance_has_no_findings"
+ },
+ "test_wrong_minecraft_version_is_red_and_declared": {
+  "rust": "crates/vx-health/tests/health_cases.rs::wrong_minecraft_version_is_red_and_declared"
+ },
+ "test_matching_version_and_snapshots_are_silent": {
+  "rust": "crates/vx-health/tests/health_cases.rs::matching_version_and_snapshots_are_silent"
+ },
+ "test_wrong_loader_and_mixed_loaders": {
+  "rust": "crates/vx-health/tests/health_cases.rs::wrong_loader_and_mixed_loaders"
+ },
+ "test_missing_dependency_is_red_and_version_mismatch": {
+  "rust": "crates/vx-health/tests/health_cases.rs::missing_dependency_is_red_and_version_mismatch"
+ },
+ "test_dependency_that_is_turned_off_offers_to_turn_it_on": {
+  "rust": "crates/vx-health/tests/health_cases.rs::a_dependency_that_is_turned_off_offers_to_turn_it_on"
+ },
+ "test_duplicates_declared_conflicts": {
+  "rust": "crates/vx-health/tests/health_cases.rs::duplicates_and_declared_conflicts"
+ },
+ "test_turned_off_copy_is_not_a_duplicate": {
+  "rust": "crates/vx-health/tests/health_cases.rs::a_turned_off_copy_is_not_a_duplicate"
+ },
+ "test_server_only_mod_is_amber": {
+  "rust": "crates/vx-health/tests/health_cases.rs::a_server_only_mod_is_amber"
+ },
+ "test_damaged_jar_never_raises": {
+  "rust": "crates/vx-health/tests/health_cases.rs::a_damaged_jar_never_raises"
+ },
+ "test_jvm_args_rules": {
+  "rust": "crates/vx-health/tests/health_cases.rs::jvm_args_rules"
+ },
+ "test_ram_is_heuristic_and_never_red": {
+  "rust": "crates/vx-health/tests/health_cases.rs::ram_is_heuristic_and_never_red"
+ },
+ "test_java_requirement_mapping": {
+  "rust": "crates/vx-health/tests/health_cases.rs::java_requirement_mapping"
+ },
+ "test_horizon_instance_skips_mod_rules": {
+  "rust": "crates/vx-health/tests/health_cases.rs::a_horizon_instance_skips_mod_rules"
+ },
+ "test_repeat_crashes_show_up_and_a_good_run_clears_them": {
+  "rust": "crates/vx-health/tests/perf_fixes.rs::repeat_crashes_show_up_and_a_good_run_clears_them"
+ },
+ "test_ignore_needs_a_reason_and_survives_a_recheck": {
+  "rust": "crates/vx-health/tests/engine.rs::ignoring_needs_a_reason_hides_the_finding_and_unignore_brings_it_back"
+ },
+ "test_changed_jar_is_checked_again": {
+  "rust": "crates/vx-health/tests/health_cases.rs::a_changed_jar_is_checked_again"
+ },
+ "test_changing_minecraft_version_or_loader_invalidates": {
+  "rust": "crates/vx-health/tests/health_cases.rs::changing_minecraft_version_or_loader_never_leaves_a_stale_answer",
+  "note": "Python's assertion is `... or True`: it only checks that the check runs without a stale answer; the Rust cache key carries mc version and loader (engine.rs)"
+ },
+ "test_a_big_instance_checks_in_under_a_second": {
+  "rust": "crates/vx-health/tests/health_cases.rs::a_big_instance_checks_in_under_a_second"
+ },
+ "test_red_blocks_launch_until_confirmed_amber_does_not": {
+  "rust": [
+   "crates/vx-health/tests/engine.rs::a_red_finding_blocks_the_launch_until_confirmed_and_the_event_fires_on_change",
+   "crates/vx-health/tests/health_cases.rs::amber_does_not_block_a_launch_and_an_ignored_red_does_not_either",
+   "crates/vx-game/tests/launch.rs::the_health_gate_blocks_a_launch_until_confirmed_and_amber_passes"
+  ]
+ },
+ "test_an_ignored_red_finding_does_not_block": {
+  "rust": "crates/vx-health/tests/health_cases.rs::amber_does_not_block_a_launch_and_an_ignored_red_does_not_either"
+ },
+ "test_disable_fix_is_undoable": {
+  "rust": "crates/vx-health/tests/perf_fixes.rs::health_fixes_disable_enable_patch_and_forged_requests_are_refused"
+ },
+ "test_memory_and_jvm_fixes_return_a_patch_that_restores": {
+  "rust": "crates/vx-health/tests/perf_fixes.rs::memory_and_jvm_fixes_restore_and_bad_requests_and_a_running_game_refuse"
+ },
+ "test_fix_requests_are_checked_against_the_checkers_own_findings": {
+  "rust": "crates/vx-health/tests/perf_fixes.rs::memory_and_jvm_fixes_restore_and_bad_requests_and_a_running_game_refuse"
+ },
+ "test_fixes_refuse_while_the_game_runs": {
+  "rust": "crates/vx-health/tests/perf_fixes.rs::memory_and_jvm_fixes_restore_and_bad_requests_and_a_running_game_refuse"
+ },
+ "test_findings_are_json_and_stable": {
+  "rust": "crates/vx-health/tests/health_cases.rs::findings_are_json_and_stable"
+ },
+ "test_mod_list_rows_carry_the_worst_level": {
+  "rust": "crates/vx-health/tests/health_cases.rs::mod_list_rows_carry_the_worst_level"
+ }
+}

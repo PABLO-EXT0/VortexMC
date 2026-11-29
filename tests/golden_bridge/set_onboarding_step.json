@@ -1,0 +1,72 @@
+[
+ {
+  "case": "validation:step=null",
+  "args": [
+   null
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "step must be a non-empty string",
+    "details": {}
+   }
+  },
+  "ms": 0.4
+ },
+ {
+  "case": "validation:step=12345",
+  "args": [
+   12345
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "step must be a non-empty string",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "happy:0",
+  "args": [
+   "look"
+  ],
+  "response": {
+   "ok": true,
+   "data": {
+    "state": "running",
+    "step": "look",
+    "steps": [
+     "welcome",
+     "look",
+     "folder",
+     "profile",
+     "import",
+     "instance",
+     "done"
+    ],
+    "skipped": false,
+    "show": true
+   }
+  },
+  "ms": 0.6
+ },
+ {
+  "case": "happy:1",
+  "args": [
+   "nope"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "Unknown setup step",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ }
+]

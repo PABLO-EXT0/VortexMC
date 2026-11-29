@@ -9,6 +9,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 from vortexmc.core.context import AppContext  # noqa: E402
 
+import os  # noqa: E402
 
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch):

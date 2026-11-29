@@ -1,0 +1,16 @@
+[
+ {
+  "case": "happy:no_args",
+  "args": [],
+  "response": {
+   "ok": true,
+   "data": {
+    "playtime_s": 0,
+    "instances": 0,
+    "launches": 0,
+    "mods": 0
+   }
+  },
+  "ms": 0.1
+ }
+]

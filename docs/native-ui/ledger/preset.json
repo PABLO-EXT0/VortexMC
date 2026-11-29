@@ -1,0 +1,132 @@
+[
+ {
+  "id": "preset/dark",
+  "kind": "preset",
+  "source": "vortexmc/ui/js/presets.js:21",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/presets.rs",
+  "test": "cargo test -p vx-ui presets::tests::the_six_base_themes_are_the_shipped_themes",
+  "notes": "base theme card"
+ },
+ {
+  "id": "preset/light",
+  "kind": "preset",
+  "source": "vortexmc/ui/js/presets.js:22",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/presets.rs",
+  "test": "cargo test -p vx-ui presets::tests::the_six_base_themes_are_the_shipped_themes",
+  "notes": "base theme card"
+ },
+ {
+  "id": "preset/amoled",
+  "kind": "preset",
+  "source": "vortexmc/ui/js/presets.js:23",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/presets.rs",
+  "test": "cargo test -p vx-ui presets::tests::the_six_base_themes_are_the_shipped_themes",
+  "notes": "base theme card"
+ },
+ {
+  "id": "preset/glass-dark",
+  "kind": "preset",
+  "source": "vortexmc/ui/js/presets.js:24",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/presets.rs",
+  "test": "cargo test -p vx-ui presets::tests::the_six_base_themes_are_the_shipped_themes",
+  "notes": "base theme card"
+ },
+ {
+  "id": "preset/glass-light",
+  "kind": "preset",
+  "source": "vortexmc/ui/js/presets.js:25",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/presets.rs",
+  "test": "cargo test -p vx-ui presets::tests::the_six_base_themes_are_the_shipped_themes",
+  "notes": "base theme card"
+ },
+ {
+  "id": "preset/high-contrast",
+  "kind": "preset",
+  "source": "vortexmc/ui/js/presets.js:26",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/presets.rs",
+  "test": "cargo test -p vx-ui presets::tests::the_six_base_themes_are_the_shipped_themes",
+  "notes": "base theme card"
+ },
+ {
+  "id": "preset/ember",
+  "kind": "preset",
+  "source": "vortexmc/ui/js/presets.js:32",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/presets.rs",
+  "test": "cargo test -p vx-ui presets::tests::six_builtins_in_order_with_defaults",
+  "notes": "built-in preset values equal presets.js (LOOK_DEFAULTS + own keys)"
+ },
+ {
+  "id": "preset/glass-dawn",
+  "kind": "preset",
+  "source": "vortexmc/ui/js/presets.js:33",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/presets.rs",
+  "test": "cargo test -p vx-ui presets::tests::six_builtins_in_order_with_defaults",
+  "notes": "built-in preset values equal presets.js (LOOK_DEFAULTS + own keys)"
+ },
+ {
+  "id": "preset/deep-current",
+  "kind": "preset",
+  "source": "vortexmc/ui/js/presets.js:34",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/presets.rs",
+  "test": "cargo test -p vx-ui presets::tests::six_builtins_in_order_with_defaults",
+  "notes": "built-in preset values equal presets.js (LOOK_DEFAULTS + own keys)"
+ },
+ {
+  "id": "preset/moss",
+  "kind": "preset",
+  "source": "vortexmc/ui/js/presets.js:35",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/presets.rs",
+  "test": "cargo test -p vx-ui presets::tests::six_builtins_in_order_with_defaults",
+  "notes": "built-in preset values equal presets.js (LOOK_DEFAULTS + own keys)"
+ },
+ {
+  "id": "preset/monochrome",
+  "kind": "preset",
+  "source": "vortexmc/ui/js/presets.js:36",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/presets.rs",
+  "test": "cargo test -p vx-ui presets::tests::six_builtins_in_order_with_defaults",
+  "notes": "built-in preset values equal presets.js (LOOK_DEFAULTS + own keys)"
+ },
+ {
+  "id": "preset/dusk",
+  "kind": "preset",
+  "source": "vortexmc/ui/js/presets.js:38",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/presets.rs",
+  "test": "cargo test -p vx-ui presets::tests::six_builtins_in_order_with_defaults",
+  "notes": "built-in preset values equal presets.js (LOOK_DEFAULTS + own keys)"
+ },
+ {
+  "id": "preset/engine",
+  "kind": "preset",
+  "source": "vortexmc/ui/js/preset_engine.js:1",
+  "phase": "U3",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/presets.rs",
+  "test": "cargo test -p vx-ui presets::tests ; cargo test -p vx-ui audit::tests ; cargo test -p vx-ui appearance::tests",
+  "notes": "apply/save/duplicate/rename/delete/move, instance looks and bindings, page accents, layers; import and export of .vortexpreset.json and .vortextheme.json equal the files services/appearance.py writes (fixtures exported by the Python app), same refusal messages"
+ }
+]

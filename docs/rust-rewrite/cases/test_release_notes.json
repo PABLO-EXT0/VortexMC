@@ -1,0 +1,11 @@
+{
+ "test_the_exact_version_section_only": {
+  "rust": "crates/vx-home/tests/release_notes.rs::the_exact_version_section_only"
+ },
+ "test_missing_or_empty_sections_are_empty": {
+  "rust": "crates/vx-home/tests/release_notes.rs::missing_or_empty_sections_are_empty"
+ },
+ "test_the_repository_changelog_has_the_current_version": {
+  "rust": "crates/vx-home/tests/release_notes.rs::the_repository_changelog_has_the_current_version"
+ }
+}

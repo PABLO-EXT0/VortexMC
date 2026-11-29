@@ -1,0 +1,277 @@
+[
+ {
+  "id": "event/accounts",
+  "kind": "event",
+  "source": "vortexmc/services/account_sessions.py:51",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/sessions.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
+  "notes": "",
+  "shape": {
+   "payload_keys": [],
+   "emitters": [
+    "vortexmc/services/account_sessions.py:51",
+    "vortexmc/services/sessions.py:49",
+    "vortexmc/services/sessions_offline.py:35"
+   ],
+   "ui_listeners": [
+    "vortexmc/ui/js/app.js:75",
+    "vortexmc/ui/js/pages/security.js:46"
+   ]
+  }
+ },
+ {
+  "id": "event/console",
+  "kind": "event",
+  "source": "vortexmc/services/gameproc.py:75",
+  "phase": "4b",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/gameproc.rs",
+  "test": "crates/vx-game/tests/launch.rs::game_session_runs_a_process_and_records_play",
+  "notes": "",
+  "shape": {
+   "payload_keys": [
+    "instance_id",
+    "lines"
+   ],
+   "emitters": [
+    "vortexmc/services/gameproc.py:75"
+   ],
+   "ui_listeners": [
+    "vortexmc/ui/js/console_store.js:13"
+   ]
+  }
+ },
+ {
+  "id": "event/downloads",
+  "kind": "event",
+  "source": "vortexmc/services/download_center.py:44",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/center.rs",
+  "test": "crates/vx-net/tests/queue.rs::restart_resumes_from_the_partial_file_with_if_range",
+  "notes": "",
+  "shape": {
+   "payload_keys": [],
+   "emitters": [
+    "vortexmc/services/download_center.py:44",
+    "vortexmc/services/download_center.py:93",
+    "vortexmc/services/download_center.py:97",
+    "vortexmc/services/download_center.py:103",
+    "vortexmc/services/download_center.py:112"
+   ],
+   "ui_listeners": [
+    "vortexmc/ui/js/components/downloads.js:62",
+    "vortexmc/ui/js/components/downloads.js:64"
+   ]
+  }
+ },
+ {
+  "id": "event/game",
+  "kind": "event",
+  "source": "vortexmc/services/gameproc.py:85",
+  "phase": "4b",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/gameproc.rs",
+  "test": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
+  "notes": "",
+  "shape": {
+   "payload_keys": [],
+   "emitters": [
+    "vortexmc/services/gameproc.py:85",
+    "vortexmc/services/launch.py:224"
+   ],
+   "ui_listeners": [
+    "vortexmc/ui/js/components/play.js:25",
+    "vortexmc/ui/js/console_store.js:14",
+    "vortexmc/ui/js/layouts/critlayout/rail.js:72",
+    "vortexmc/ui/js/layouts/xmcllayout/index.js:116"
+   ]
+  }
+ },
+ {
+  "id": "event/health",
+  "kind": "event",
+  "source": "vortexmc/services/health.py:148",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/engine.rs",
+  "test": "crates/vx-health/tests/engine.rs",
+  "notes": "",
+  "shape": {
+   "payload_keys": [
+    "instance_id",
+    "summary"
+   ],
+   "emitters": [
+    "vortexmc/services/health.py:148"
+   ],
+   "ui_listeners": [
+    "vortexmc/ui/js/components/health.js:44"
+   ]
+  }
+ },
+ {
+  "id": "event/login",
+  "kind": "event",
+  "source": "vortexmc/services/sessions.py:121",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/sessions.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_refusals_have_their_designed_kinds",
+  "notes": "",
+  "shape": {
+   "payload_keys": [
+    "task_id",
+    "state",
+    "message"
+   ],
+   "emitters": [
+    "vortexmc/services/sessions.py:121"
+   ],
+   "ui_listeners": [
+    "vortexmc/ui/js/components/login.js:82"
+   ]
+  }
+ },
+ {
+  "id": "event/notifications",
+  "kind": "event",
+  "source": "vortexmc/services/notifications.py:92",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/notifications.rs",
+  "test": "crates/vx-content/tests/notifications.rs",
+  "notes": "",
+  "shape": {
+   "payload_keys": [],
+   "emitters": [
+    "vortexmc/services/notifications.py:92"
+   ],
+   "ui_listeners": [
+    "vortexmc/ui/js/components/notify.js:64"
+   ]
+  }
+ },
+ {
+  "id": "event/presence",
+  "kind": "event",
+  "source": "vortexmc/services/presence.py:123",
+  "phase": "4b",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/presence.rs",
+  "test": "crates/vx-shell/tests/discord.rs::presence_retries_with_backoff_and_picks_up_discord_opened_later",
+  "notes": "emitted on every presence state change",
+  "shape": {
+   "payload_keys": [],
+   "emitters": [
+    "vortexmc/services/presence.py:123"
+   ],
+   "ui_listeners": [
+    "vortexmc/ui/js/pages/settings/launcher.js:60"
+   ]
+  }
+ },
+ {
+  "id": "event/task",
+  "kind": "event",
+  "source": "vortexmc/core/tasks.py:61",
+  "phase": "1",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/tasks.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::task_success_emits_running_then_done",
+  "notes": "",
+  "shape": {
+   "payload_keys": [],
+   "emitters": [
+    "vortexmc/core/tasks.py:61"
+   ],
+   "ui_listeners": [
+    "vortexmc/ui/js/app.js:73",
+    "vortexmc/ui/js/components/health.js:45",
+    "vortexmc/ui/js/layouts/critlayout/rail.js:73",
+    "vortexmc/ui/js/layouts/xmcllayout/index.js:117"
+   ]
+  }
+ },
+ {
+  "id": "event/trash",
+  "kind": "event",
+  "source": "vortexmc/services/trash.py:316",
+  "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/trash.rs",
+  "test": "crates/vx-content/tests/worlds.rs",
+  "notes": "",
+  "shape": {
+   "payload_keys": [],
+   "emitters": [
+    "vortexmc/services/trash.py:316"
+   ],
+   "ui_listeners": [
+    "vortexmc/ui/js/pages/settings/storage.js:28",
+    "vortexmc/ui/js/pages/trash/items.js:87"
+   ]
+  }
+ },
+ {
+  "id": "event/update",
+  "kind": "event",
+  "source": "vortexmc/services/updater.py:121",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-home/src/updater.rs",
+  "test": "crates/vx-home/tests/updater.rs",
+  "notes": "",
+  "shape": {
+   "payload_keys": [],
+   "emitters": [
+    "vortexmc/services/updater.py:121"
+   ],
+   "ui_listeners": [
+    "vortexmc/ui/js/components/updates.js:8",
+    "vortexmc/ui/js/pages/settings/updates.js:79"
+   ]
+  }
+ },
+ {
+  "id": "event/update_result",
+  "kind": "event",
+  "source": "vortexmc/services/app_services.py:125",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-home/src/updater.rs",
+  "test": "crates/vx-home/tests/updater.rs",
+  "notes": "",
+  "shape": {
+   "payload_keys": [],
+   "emitters": [
+    "vortexmc/services/app_services.py:125"
+   ],
+   "ui_listeners": [
+    "vortexmc/ui/js/pages/settings/updates.js:80"
+   ]
+  }
+ },
+ {
+  "id": "event/world_trash",
+  "kind": "event",
+  "source": "vortexmc/services/world_trash.py:374",
+  "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/world_trash.rs",
+  "test": "crates/vx-content/tests/worlds.rs",
+  "notes": "",
+  "shape": {
+   "payload_keys": [],
+   "emitters": [
+    "vortexmc/services/world_trash.py:374"
+   ],
+   "ui_listeners": [
+    "vortexmc/ui/js/pages/settings/storage.js:50",
+    "vortexmc/ui/js/pages/trash/worlds.js:124"
+   ]
+  }
+ }
+]

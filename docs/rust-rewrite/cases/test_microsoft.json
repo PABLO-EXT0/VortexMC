@@ -1,0 +1,104 @@
+{
+ "test_login_stores_the_account_and_no_token_reaches_the_ui": {
+  "rust": "crates/vx-game/tests/accounts.rs::login_stores_the_account_and_no_token_reaches_the_ui"
+ },
+ "test_signing_in_twice_updates_the_same_account": {
+  "rust": "crates/vx-game/tests/accounts.rs::signing_in_twice_updates_the_same_account"
+ },
+ "test_not_configured_is_a_clear_error": {
+  "rust": "crates/vx-game/tests/accounts.rs::not_configured_is_a_clear_error"
+ },
+ "test_refusals_are_readable_and_add_nothing": {
+  "rust": "crates/vx-game/tests/accounts.rs::refusals_are_readable_and_add_nothing"
+ },
+ "test_azure_misconfiguration_named": {
+  "rust": "crates/vx-game/tests/accounts.rs::azure_misconfiguration_is_named",
+  "note": "the fake answers an unknown client id like Entra does for an app without public client flows"
+ },
+ "test_slow_down_keeps_polling": {
+  "rust": "crates/vx-game/tests/accounts.rs::slow_down_keeps_polling"
+ },
+ "test_cancel_stops_the_wait": {
+  "rust": "crates/vx-game/tests/accounts.rs::cancel_stops_the_wait"
+ },
+ "test_open_login_only_opens_microsoft": {
+  "rust": [
+   "crates/vx-game/tests/accounts.rs::open_microsoft_login_opens_the_running_logins_page_only",
+   "crates/vx-net/tests/downloader.rs::trusted_sites_and_refusals"
+  ],
+  "note": "the 'verification_uri swapped to evil.example' half is the host check sign_in_page (trusted_sites_and_refusals); the private login state cannot be edited from outside in Rust"
+ },
+ "test_token_is_reused_then_renewed_and_rotation_saved": {
+  "rust": "crates/vx-game/tests/accounts.rs::a_token_is_reused_then_renewed_and_the_rotation_saved"
+ },
+ "test_rotated_token_survives_a_later_failure": {
+  "rust": "crates/vx-game/tests/accounts.rs::a_rotated_token_survives_a_later_failure"
+ },
+ "test_dead_refresh_token_asks_for_sign_in": {
+  "rust": [
+   "crates/vx-game/tests/accounts.rs::a_dead_refresh_token_asks_for_sign_in_and_signing_in_again_clears_it",
+   "crates/vx-game/tests/launch.rs::an_expired_sign_in_stops_the_launch_with_its_own_code"
+  ]
+ },
+ "test_remove_forgets_the_tokens": {
+  "rust": "crates/vx-game/tests/accounts.rs::removing_an_account_forgets_its_tokens"
+ },
+ "test_game_auth": {
+  "rust": "crates/vx-game/tests/accounts.rs::game_auth_falls_back_to_an_unauthenticated_start_without_a_network"
+ },
+ "test_gate_blocks_without_an_owner": {
+  "rust": "crates/vx-shell/tests/horizon_owner.rs::gate_blocks_without_an_owner"
+ },
+ "test_owner_passes_and_session_has_the_documented_fields": {
+  "rust": "crates/vx-game/tests/accounts.rs::the_owner_pass_has_the_documented_session_fields_and_lost_ownership_blocks_at_once"
+ },
+ "test_lost_ownership_blocks_at_once": {
+  "rust": "crates/vx-game/tests/accounts.rs::the_owner_pass_has_the_documented_session_fields_and_lost_ownership_blocks_at_once"
+ },
+ "test_being_offline_keeps_the_last_answer": {
+  "rust": "crates/vx-game/tests/accounts.rs::being_offline_keeps_the_last_ownership_answer"
+ },
+ "test_editing_accounts_json_cannot_say_owner": {
+  "rust": "crates/vx-game/tests/accounts.rs::editing_accounts_json_cannot_say_owner"
+ },
+ "test_vault_chunks_long_values_for_the_keychain": {
+  "rust": "crates/vx-game/tests/accounts.rs::the_vault_chunks_long_values_for_the_keychain"
+ },
+ "test_skin_flow": {
+  "rust": [
+   "crates/vx-game/tests/accounts.rs::microsoft_skins_profile_upload_variant_cape",
+   "crates/vx-game/tests/accounts.rs::the_skin_flow_sends_the_documented_requests"
+  ]
+ },
+ "test_bad_skins_never_reach_mojang": {
+  "rust": "crates/vx-game/tests/accounts.rs::bad_skins_never_reach_mojang"
+ },
+ "test_expired_token_retries_once": {
+  "rust": "crates/vx-game/tests/accounts.rs::an_expired_token_retries_once"
+ },
+ "test_skins_are_for_microsoft_accounts": {
+  "rust": "crates/vx-game/tests/accounts.rs::skins_are_for_microsoft_accounts_and_foreign_texture_hosts_are_refused"
+ },
+ "test_foreign_texture_hosts_are_refused": {
+  "rust": "crates/vx-game/tests/accounts.rs::skins_are_for_microsoft_accounts_and_foreign_texture_hosts_are_refused"
+ },
+ "test_offline_skin_page_shows_the_saved_skin": {
+  "rust": "crates/vx-game/tests/accounts.rs::the_offline_skin_page_shows_the_saved_skin"
+ },
+ "test_jwt_claim_and_active_skin": {
+  "rust": "crates/vx-game/tests/accounts.rs::jwt_claim_and_active_skin"
+ },
+ "test_game_exports_mask_tokens": {
+  "rust": "crates/vx-game/tests/accounts.rs::game_exports_mask_tokens"
+ },
+ "test_nothing_asks_for_an_account_while_login_is_off": {
+  "rust": "crates/vx-game/tests/accounts.rs::nothing_asks_for_an_account_while_login_is_off",
+  "note": "the app_info features flag and the Horizon half (phase 9) are covered by the shell golden test and phase 9; here the sessions half"
+ },
+ "test_mbi_ssl_scope_uses_the_live_route_and_t_ticket": {
+  "rust": "crates/vx-game/tests/accounts.rs::the_mbi_ssl_scope_uses_the_live_route_and_t_tickets"
+ },
+ "test_entra_scope_keeps_the_azure_route": {
+  "rust": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault"
+ }
+}

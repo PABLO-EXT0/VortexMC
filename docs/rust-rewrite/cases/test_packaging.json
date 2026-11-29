@@ -1,0 +1,18 @@
+{
+ "test_keygen_is_owner_only_and_never_overwrites": {
+  "rust": "crates/vx-home/tests/make_update.rs::keygen_pubkey_and_manifest_round_trip_through_the_launchers_check"
+ },
+ "test_signed_release_installs_through_the_real_updater": {
+  "rust": [
+   "crates/vx-home/tests/make_update.rs::keygen_pubkey_and_manifest_round_trip_through_the_launchers_check",
+   "crates/vx-home/tests/updater.rs::install_verifies_then_replaces_the_appimage_atomically",
+   "crates/vx-home/tests/updater.rs::current_and_older_versions_are_not_offered"
+  ]
+ },
+ "test_manifest_needs_files_and_a_valid_key": {
+  "rust": "crates/vx-home/tests/make_update.rs::keygen_pubkey_and_manifest_round_trip_through_the_launchers_check"
+ },
+ "test_build_files_exist_and_use_no_shell": {
+  "rust": "crates/vx-home/tests/make_update.rs::the_build_files_exist_and_the_installer_needs_no_admin"
+ }
+}

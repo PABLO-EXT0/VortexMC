@@ -1,0 +1,51 @@
+{
+ "test_old_config_gains_new_keys": {
+  "rust": "crates/vx-shell/tests/appearance_api.rs::old_config_gains_new_keys"
+ },
+ "test_invalid_appearance_rejected": {
+  "rust": "crates/vx-shell/tests/appearance_api.rs::invalid_appearance_rejected"
+ },
+ "test_colors_replace_rather_than_merge": {
+  "rust": "crates/vx-shell/tests/appearance_api.rs::colors_replace_rather_than_merge"
+ },
+ "test_defaults_are_not_shared_with_config": {
+  "rust": "crates/vx-shell/tests/appearance_api.rs::defaults_are_not_shared_with_config"
+ },
+ "test_theme_export_import_roundtrip": {
+  "rust": "crates/vx-shell/tests/appearance_api.rs::theme_export_import_roundtrip"
+ },
+ "test_export_slug_cannot_escape_folder": {
+  "rust": "crates/vx-shell/tests/appearance_api.rs::export_slug_cannot_escape_folder"
+ },
+ "test_import_without_colors_clears_current_colors": {
+  "rust": "crates/vx-shell/tests/appearance_api.rs::import_without_colors_clears_current_colors"
+ },
+ "test_bad_theme_files_are_readable_errors": {
+  "rust": "crates/vx-shell/tests/appearance_api.rs::bad_theme_files_are_readable_errors"
+ },
+ "test_background_lifecycle": {
+  "rust": "crates/vx-shell/tests/appearance_api.rs::background_lifecycle"
+ },
+ "test_a_look_has_its_own_background_next_to_the_main_one": {
+  "rust": "crates/vx-shell/tests/appearance_api.rs::a_look_has_its_own_background_next_to_the_main_one"
+ },
+ "test_bad_backgrounds_rejected": {
+  "rust": "crates/vx-shell/tests/appearance_api.rs::bad_backgrounds_rejected"
+ },
+ "test_reset_clears_appearance_but_keeps_other_settings": {
+  "rust": "crates/vx-shell/tests/appearance_api.rs::reset_clears_appearance_but_keeps_other_settings"
+ },
+ "test_boot_query_carries_appearance": {
+  "rust": "crates/vx-shell/tests/appearance_api.rs::boot_query_carries_appearance"
+ },
+ "test_window_bg_prefers_custom_color": {
+  "rust": "crates/vx-shell/tests/appearance_api.rs::window_bg_prefers_custom_color"
+ },
+ "test_media_route_serves_only_generated_names": {"na": "the localhost UI server is gone: the native window calls the bridge in-process (cutover)"},
+ "test_tab_ordering_and_theme_matching": {
+  "na": "pure JS over ui/js/routes.js and presets.js run in node; imports no backend, so it keeps running unchanged against any backend (phase 11 harness)"
+ },
+ "test_presets_are_valid_and_readable": {
+  "na": "checks the built-in presets in ui/js/presets.js against the rules through node; no backend code runs, the Rust rules are the ones compared in test_js_and_python_agree_on_the_keys's replacement"
+ }
+}

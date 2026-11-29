@@ -1,0 +1,64 @@
+[
+ {
+  "case": "happy:0",
+  "args": [
+   5
+  ],
+  "response": {
+   "ok": true,
+   "data": [
+    "2026-11-14 01:03:15,413 WARNING vortexmc.api: set_config failed: ui.radius: must be an integer from 0 to 24",
+    "2026-11-14 01:03:15,413 WARNING vortexmc.api: set_config failed: Unknown setting: nope",
+    "2026-11-14 01:03:15,414 WARNING vortexmc.api: set_config failed: ui.tabs_hidden: cannot hide: settings",
+    "2026-11-14 01:03:15,416 WARNING vortexmc.api: open_folder failed: which must be a non-empty string",
+    "2026-11-14 01:03:15,417 WARNING vortexmc.api: open_folder failed: which must be a non-empty string"
+   ]
+  },
+  "ms": 0.1
+ },
+ {
+  "case": "happy:1",
+  "args": [
+   0
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "limit must be between 1 and 1000",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "happy:2",
+  "args": [
+   1001
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "limit must be between 1 and 1000",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "happy:3",
+  "args": [
+   "x"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "limit must be a whole number",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ }
+]

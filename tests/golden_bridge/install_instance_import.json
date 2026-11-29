@@ -1,0 +1,54 @@
+[
+ {
+  "case": "happy:0",
+  "args": [
+   "x",
+   "notadict"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "options must be an object",
+    "details": {}
+   }
+  },
+  "ms": 0.6
+ },
+ {
+  "case": "happy:1",
+  "args": [
+   "x",
+   {
+    "name": 5
+   }
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "name must be text of up to 64 characters",
+    "details": {}
+   }
+  },
+  "ms": 0.4
+ },
+ {
+  "case": "happy:2",
+  "args": [
+   "x",
+   {
+    "mc_version": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+   }
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "mc_version must be text of up to 64 characters",
+    "details": {}
+   }
+  },
+  "ms": 0.4
+ }
+]

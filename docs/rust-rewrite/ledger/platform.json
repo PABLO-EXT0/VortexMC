@@ -1,0 +1,664 @@
+[
+ {
+  "id": "platform/tray_win.supported",
+  "kind": "platform",
+  "source": "vortexmc/services/tray_win.py:28",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
+  "test": "crates/vx-shell/tests/platform.rs::the_tray_follows_the_setting_and_never_starts_twice",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for x86_64-pc-windows-gnu is clean (CI also builds and tests on windows-latest). Wired in app.rs behind cfg(windows) and launcher.tray (apply_tray, same start/stop rules as AppServices.apply_config); the start/stop state machine and menu labels are tested on Linux. Manual Windows checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/tray_win.menu_label",
+  "kind": "platform",
+  "source": "vortexmc/services/tray_win.py:32",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
+  "test": "crates/vx-shell/tests/platform.rs::the_tray_follows_the_setting_and_never_starts_twice",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for x86_64-pc-windows-gnu is clean (CI also builds and tests on windows-latest). Wired in app.rs behind cfg(windows) and launcher.tray (apply_tray, same start/stop rules as AppServices.apply_config); the start/stop state machine and menu labels are tested on Linux. Manual Windows checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/tray_win.WinTray",
+  "kind": "platform",
+  "source": "vortexmc/services/tray_win.py:38",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
+  "test": "crates/vx-shell/tests/platform.rs::the_tray_follows_the_setting_and_never_starts_twice",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for x86_64-pc-windows-gnu is clean (CI also builds and tests on windows-latest). Wired in app.rs behind cfg(windows) and launcher.tray (apply_tray, same start/stop rules as AppServices.apply_config); the start/stop state machine and menu labels are tested on Linux. Manual Windows checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/tray_win.active",
+  "kind": "platform",
+  "source": "vortexmc/services/tray_win.py:48",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
+  "test": "crates/vx-shell/tests/platform.rs::the_tray_follows_the_setting_and_never_starts_twice",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for x86_64-pc-windows-gnu is clean (CI also builds and tests on windows-latest). Wired in app.rs behind cfg(windows) and launcher.tray (apply_tray, same start/stop rules as AppServices.apply_config); the start/stop state machine and menu labels are tested on Linux. Manual Windows checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/tray_win.start",
+  "kind": "platform",
+  "source": "vortexmc/services/tray_win.py:51",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
+  "test": "crates/vx-shell/tests/platform.rs::the_tray_follows_the_setting_and_never_starts_twice",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for x86_64-pc-windows-gnu is clean (CI also builds and tests on windows-latest). Wired in app.rs behind cfg(windows) and launcher.tray (apply_tray, same start/stop rules as AppServices.apply_config); the start/stop state machine and menu labels are tested on Linux. Manual Windows checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/tray_win.stop",
+  "kind": "platform",
+  "source": "vortexmc/services/tray_win.py:61",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
+  "test": "crates/vx-shell/tests/platform.rs::the_tray_follows_the_setting_and_never_starts_twice",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for x86_64-pc-windows-gnu is clean (CI also builds and tests on windows-latest). Wired in app.rs behind cfg(windows) and launcher.tray (apply_tray, same start/stop rules as AppServices.apply_config); the start/stop state machine and menu labels are tested on Linux. Manual Windows checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/tray_win.WNDCLASS",
+  "kind": "platform",
+  "source": "vortexmc/services/tray_win.py:84",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
+  "test": "crates/vx-shell/tests/platform.rs::the_tray_follows_the_setting_and_never_starts_twice",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for x86_64-pc-windows-gnu is clean (CI also builds and tests on windows-latest). Wired in app.rs behind cfg(windows) and launcher.tray (apply_tray, same start/stop rules as AppServices.apply_config); the start/stop state machine and menu labels are tested on Linux. Manual Windows checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/tray_win.NOTIFYICONDATA",
+  "kind": "platform",
+  "source": "vortexmc/services/tray_win.py:90",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
+  "test": "crates/vx-shell/tests/platform.rs::the_tray_follows_the_setting_and_never_starts_twice",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for x86_64-pc-windows-gnu is clean (CI also builds and tests on windows-latest). Wired in app.rs behind cfg(windows) and launcher.tray (apply_tray, same start/stop rules as AppServices.apply_config); the start/stop state machine and menu labels are tested on Linux. Manual Windows checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/tray_win.add_icon",
+  "kind": "platform",
+  "source": "vortexmc/services/tray_win.py:124",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
+  "test": "crates/vx-shell/tests/platform.rs::the_tray_follows_the_setting_and_never_starts_twice",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for x86_64-pc-windows-gnu is clean (CI also builds and tests on windows-latest). Wired in app.rs behind cfg(windows) and launcher.tray (apply_tray, same start/stop rules as AppServices.apply_config); the start/stop state machine and menu labels are tested on Linux. Manual Windows checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/tray_win.popup",
+  "kind": "platform",
+  "source": "vortexmc/services/tray_win.py:129",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
+  "test": "crates/vx-shell/tests/platform.rs::the_tray_follows_the_setting_and_never_starts_twice",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for x86_64-pc-windows-gnu is clean (CI also builds and tests on windows-latest). Wired in app.rs behind cfg(windows) and launcher.tray (apply_tray, same start/stop rules as AppServices.apply_config); the start/stop state machine and menu labels are tested on Linux. Manual Windows checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/tray_win.proc",
+  "kind": "platform",
+  "source": "vortexmc/services/tray_win.py:147",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
+  "test": "crates/vx-shell/tests/platform.rs::the_tray_follows_the_setting_and_never_starts_twice",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for x86_64-pc-windows-gnu is clean (CI also builds and tests on windows-latest). Wired in app.rs behind cfg(windows) and launcher.tray (apply_tray, same start/stop rules as AppServices.apply_config); the start/stop state machine and menu labels are tested on Linux. Manual Windows checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/taskbar.make_backend",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar.py:21",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/app.rs",
+  "test": "crates/vx-shell/tests/shell.rs::the_app_registers_exactly_registered_methods",
+  "notes": ""
+ },
+ {
+  "id": "platform/taskbar.Taskbar",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar.py:32",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/shell.rs::taskbar_follows_tasks_and_titles",
+  "notes": ""
+ },
+ {
+  "id": "platform/taskbar.start",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar.py:42",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/shell.rs::taskbar_follows_tasks_and_titles",
+  "notes": ""
+ },
+ {
+  "id": "platform/taskbar.stop",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar.py:48",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/shell.rs::taskbar_follows_tasks_and_titles",
+  "notes": ""
+ },
+ {
+  "id": "platform/taskbar.status",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar.py:56",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/shell.rs::taskbar_follows_tasks_and_titles",
+  "notes": ""
+ },
+ {
+  "id": "platform/taskbar.compute",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar.py:79",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/shell.rs::taskbar_follows_tasks_and_titles",
+  "notes": ""
+ },
+ {
+  "id": "platform/taskbar_win.supported",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar_win.py:21",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/platform.rs::the_window_taskbar_is_inactive_until_a_window_is_attached_then_forwards_and_clears_on_stop",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for x86_64-pc-windows-gnu is clean (CI also builds and tests on windows-latest). Progress goes through tao's set_progress_bar (WindowTaskbar, ITaskbarList3 inside tao) instead of Python's hand-written COM calls; state mapping and clamping (window_progress) and the window-attached/forward/clear-on-stop behaviour are tested on Linux. Manual Windows checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/taskbar_win.find_window",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar_win.py:25",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/platform.rs::the_window_taskbar_is_inactive_until_a_window_is_attached_then_forwards_and_clears_on_stop",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for x86_64-pc-windows-gnu is clean (CI also builds and tests on windows-latest). Progress goes through tao's set_progress_bar (WindowTaskbar, ITaskbarList3 inside tao) instead of Python's hand-written COM calls; state mapping and clamping (window_progress) and the window-attached/forward/clear-on-stop behaviour are tested on Linux. Manual Windows checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/taskbar_win.WinTaskbar",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar_win.py:46",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/platform.rs::the_window_taskbar_is_inactive_until_a_window_is_attached_then_forwards_and_clears_on_stop",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for x86_64-pc-windows-gnu is clean (CI also builds and tests on windows-latest). Progress goes through tao's set_progress_bar (WindowTaskbar, ITaskbarList3 inside tao) instead of Python's hand-written COM calls; state mapping and clamping (window_progress) and the window-attached/forward/clear-on-stop behaviour are tested on Linux. Manual Windows checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/taskbar_win.each",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar_win.py:36",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/platform.rs::the_window_taskbar_is_inactive_until_a_window_is_attached_then_forwards_and_clears_on_stop",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for x86_64-pc-windows-gnu is clean (CI also builds and tests on windows-latest). Progress goes through tao's set_progress_bar (WindowTaskbar, ITaskbarList3 inside tao) instead of Python's hand-written COM calls; state mapping and clamping (window_progress) and the window-attached/forward/clear-on-stop behaviour are tested on Linux. Manual Windows checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/taskbar_win.start",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar_win.py:57",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/platform.rs::the_window_taskbar_is_inactive_until_a_window_is_attached_then_forwards_and_clears_on_stop",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for x86_64-pc-windows-gnu is clean (CI also builds and tests on windows-latest). Progress goes through tao's set_progress_bar (WindowTaskbar, ITaskbarList3 inside tao) instead of Python's hand-written COM calls; state mapping and clamping (window_progress) and the window-attached/forward/clear-on-stop behaviour are tested on Linux. Manual Windows checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/taskbar_win.set",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar_win.py:71",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/platform.rs::the_window_taskbar_is_inactive_until_a_window_is_attached_then_forwards_and_clears_on_stop",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for x86_64-pc-windows-gnu is clean (CI also builds and tests on windows-latest). Progress goes through tao's set_progress_bar (WindowTaskbar, ITaskbarList3 inside tao) instead of Python's hand-written COM calls; state mapping and clamping (window_progress) and the window-attached/forward/clear-on-stop behaviour are tested on Linux. Manual Windows checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/taskbar_win.stop",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar_win.py:75",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/platform.rs::the_window_taskbar_is_inactive_until_a_window_is_attached_then_forwards_and_clears_on_stop",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for x86_64-pc-windows-gnu is clean (CI also builds and tests on windows-latest). Progress goes through tao's set_progress_bar (WindowTaskbar, ITaskbarList3 inside tao) instead of Python's hand-written COM calls; state mapping and clamping (window_progress) and the window-attached/forward/clear-on-stop behaviour are tested on Linux. Manual Windows checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/taskbar_win.GUID",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar_win.py:84",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/platform.rs::the_window_taskbar_is_inactive_until_a_window_is_attached_then_forwards_and_clears_on_stop",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for x86_64-pc-windows-gnu is clean (CI also builds and tests on windows-latest). Progress goes through tao's set_progress_bar (WindowTaskbar, ITaskbarList3 inside tao) instead of Python's hand-written COM calls; state mapping and clamping (window_progress) and the window-attached/forward/clear-on-stop behaviour are tested on Linux. Manual Windows checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/taskbar_win.guid",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar_win.py:91",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/platform.rs::the_window_taskbar_is_inactive_until_a_window_is_attached_then_forwards_and_clears_on_stop",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for x86_64-pc-windows-gnu is clean (CI also builds and tests on windows-latest). Progress goes through tao's set_progress_bar (WindowTaskbar, ITaskbarList3 inside tao) instead of Python's hand-written COM calls; state mapping and clamping (window_progress) and the window-attached/forward/clear-on-stop behaviour are tested on Linux. Manual Windows checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/taskbar_linux.LinuxTaskbar",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar_linux.py:23",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/shell.rs::taskbar_compute_and_gdbus_args_match_python",
+  "notes": ""
+ },
+ {
+  "id": "platform/taskbar_linux.start",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar_linux.py:31",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/shell.rs::taskbar_compute_and_gdbus_args_match_python",
+  "notes": ""
+ },
+ {
+  "id": "platform/taskbar_linux.set",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar_linux.py:36",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/shell.rs::taskbar_compute_and_gdbus_args_match_python",
+  "notes": ""
+ },
+ {
+  "id": "platform/taskbar_linux.stop",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar_linux.py:55",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/shell.rs::taskbar_compute_and_gdbus_args_match_python",
+  "notes": ""
+ },
+ {
+  "id": "platform/taskbar_mac.MacTaskbar",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar_mac.py:15",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/platform.rs::window_progress_maps_states_and_clamps",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for aarch64-apple-darwin is clean (CI builds and tests on macos-latest). Dock progress goes through tao's set_progress_bar; Python's version is a stub as well. State mapping and attach/forward/stop are tested on Linux. Manual macOS checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/taskbar_mac.start",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar_mac.py:25",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/platform.rs::window_progress_maps_states_and_clamps",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for aarch64-apple-darwin is clean (CI builds and tests on macos-latest). Dock progress goes through tao's set_progress_bar; Python's version is a stub as well. State mapping and attach/forward/stop are tested on Linux. Manual macOS checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/taskbar_mac.set",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar_mac.py:51",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/platform.rs::window_progress_maps_states_and_clamps",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for aarch64-apple-darwin is clean (CI builds and tests on macos-latest). Dock progress goes through tao's set_progress_bar; Python's version is a stub as well. State mapping and attach/forward/stop are tested on Linux. Manual macOS checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/taskbar_mac.stop",
+  "kind": "platform",
+  "source": "vortexmc/services/taskbar_mac.py:68",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/platform.rs::window_progress_maps_states_and_clamps",
+  "notes": "Compiled only, not run on target OS: cargo check/clippy for aarch64-apple-darwin is clean (CI builds and tests on macos-latest). Dock progress goes through tao's set_progress_bar; Python's version is a stub as well. State mapping and attach/forward/stop are tested on Linux. Manual macOS checklist: STATUS-GAPS2.md."
+ },
+ {
+  "id": "platform/window_ctl.WindowController",
+  "kind": "platform",
+  "source": "vortexmc/services/window_ctl.py:20",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "test": "crates/vx-shell/tests/shell.rs::tray_menu_and_actions",
+  "notes": ""
+ },
+ {
+  "id": "platform/window_ctl.attach",
+  "kind": "platform",
+  "source": "vortexmc/services/window_ctl.py:32",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "test": "crates/vx-shell/tests/shell.rs::tray_menu_and_actions",
+  "notes": ""
+ },
+ {
+  "id": "platform/window_ctl.set_title",
+  "kind": "platform",
+  "source": "vortexmc/services/window_ctl.py:43",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "test": "crates/vx-shell/tests/shell.rs::tray_menu_and_actions",
+  "notes": ""
+ },
+ {
+  "id": "platform/window_ctl.show",
+  "kind": "platform",
+  "source": "vortexmc/services/window_ctl.py:55",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "test": "crates/vx-shell/tests/shell.rs::tray_menu_and_actions",
+  "notes": ""
+ },
+ {
+  "id": "platform/window_ctl.quit",
+  "kind": "platform",
+  "source": "vortexmc/services/window_ctl.py:64",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "test": "crates/vx-shell/tests/shell.rs::tray_menu_and_actions",
+  "notes": ""
+ },
+ {
+  "id": "platform/window_ctl.frame_action",
+  "kind": "platform",
+  "source": "vortexmc/services/window_ctl.py:72",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "test": "crates/vx-shell/tests/shell.rs::tray_menu_and_actions",
+  "notes": ""
+ },
+ {
+  "id": "platform/window_ctl.frame_resize",
+  "kind": "platform",
+  "source": "vortexmc/services/window_ctl.py:87",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "test": "crates/vx-shell/tests/shell.rs::tray_menu_and_actions",
+  "notes": ""
+ },
+ {
+  "id": "platform/window_ctl.tray_items",
+  "kind": "platform",
+  "source": "vortexmc/services/window_ctl.py:127",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "test": "crates/vx-shell/tests/shell.rs::tray_menu_and_actions",
+  "notes": ""
+ },
+ {
+  "id": "platform/window_ctl.tray_select",
+  "kind": "platform",
+  "source": "vortexmc/services/window_ctl.py:134",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "test": "crates/vx-shell/tests/shell.rs::tray_menu_and_actions",
+  "notes": ""
+ },
+ {
+  "id": "platform/window_state.placement",
+  "kind": "platform",
+  "source": "vortexmc/services/window_state.py:23",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/boot.rs",
+  "test": "crates/vx-shell/tests/shell.rs::placement_matches_python",
+  "notes": ""
+ },
+ {
+  "id": "platform/window_state.WindowState",
+  "kind": "platform",
+  "source": "vortexmc/services/window_state.py:39",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_state.rs",
+  "test": "crates/vx-shell/tests/shell.rs::maximizing_keeps_the_normal_size",
+  "notes": ""
+ },
+ {
+  "id": "platform/window_state.attach",
+  "kind": "platform",
+  "source": "vortexmc/services/window_state.py:48",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_state.rs",
+  "test": "crates/vx-shell/tests/shell.rs::maximizing_keeps_the_normal_size",
+  "notes": ""
+ },
+ {
+  "id": "platform/window_state.flush",
+  "kind": "platform",
+  "source": "vortexmc/services/window_state.py:88",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_state.rs",
+  "test": "crates/vx-shell/tests/shell.rs::maximizing_keeps_the_normal_size",
+  "notes": ""
+ },
+ {
+  "id": "platform/cursor_pos.CursorPosition",
+  "kind": "platform",
+  "source": "vortexmc/services/cursor_pos.py:48",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/cursor_pos.rs",
+  "test": "crates/vx-game/tests/cursor.rs::a_reader_gives_the_position_and_no_reader_is_unsupported",
+  "notes": "Windows (GetCursorPos) reader compiled only on Windows; X11 through libX11 loaded at run time; unsupported elsewhere as in Python"
+ },
+ {
+  "id": "platform/cursor_pos.read",
+  "kind": "platform",
+  "source": "vortexmc/services/cursor_pos.py:24",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/cursor_pos.rs",
+  "test": "crates/vx-game/tests/cursor.rs::a_reader_gives_the_position_and_no_reader_is_unsupported",
+  "notes": "Windows (GetCursorPos) reader compiled only on Windows; X11 through libX11 loaded at run time; unsupported elsewhere as in Python"
+ },
+ {
+  "id": "platform/cursor_pos.read#2",
+  "kind": "platform",
+  "source": "vortexmc/services/cursor_pos.py:39",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/cursor_pos.rs",
+  "test": "crates/vx-game/tests/cursor.rs::a_reader_gives_the_position_and_no_reader_is_unsupported",
+  "notes": "Windows (GetCursorPos) reader compiled only on Windows; X11 through libX11 loaded at run time; unsupported elsewhere as in Python"
+ },
+ {
+  "id": "platform/cursor_pos.support",
+  "kind": "platform",
+  "source": "vortexmc/services/cursor_pos.py:65",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/cursor_pos.rs",
+  "test": "crates/vx-game/tests/cursor.rs::a_reader_gives_the_position_and_no_reader_is_unsupported",
+  "notes": "Windows (GetCursorPos) reader compiled only on Windows; X11 through libX11 loaded at run time; unsupported elsewhere as in Python"
+ },
+ {
+  "id": "platform/cursor_pos.read#3",
+  "kind": "platform",
+  "source": "vortexmc/services/cursor_pos.py:68",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/cursor_pos.rs",
+  "test": "crates/vx-game/tests/cursor.rs::a_reader_gives_the_position_and_no_reader_is_unsupported",
+  "notes": "Windows (GetCursorPos) reader compiled only on Windows; X11 through libX11 loaded at run time; unsupported elsewhere as in Python"
+ },
+ {
+  "id": "platform/relaunch.command",
+  "kind": "platform",
+  "source": "vortexmc/core/relaunch.py:10",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/proc.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::relaunch_uses_an_argument_list",
+  "notes": ""
+ },
+ {
+  "id": "platform/relaunch.spawn_flags",
+  "kind": "platform",
+  "source": "vortexmc/core/relaunch.py:19",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/proc.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::stopping_a_process_takes_its_children_with_it",
+  "notes": ""
+ },
+ {
+  "id": "platform/relaunch.start_new_copy",
+  "kind": "platform",
+  "source": "vortexmc/core/relaunch.py:25",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/proc.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::relaunch_uses_an_argument_list",
+  "notes": "the command line is tested against Python; spawning the new copy is not exercised automatically"
+ },
+ {
+  "id": "platform/osutil.desktop_env",
+  "kind": "platform",
+  "source": "vortexmc/core/osutil.py:21",
+  "phase": "1",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/osutil.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::total_memory_and_desktop_env",
+  "notes": "APPIMAGE marks the bundled build (Python used sys.frozen)"
+ },
+ {
+  "id": "platform/osutil.open_path",
+  "kind": "platform",
+  "source": "vortexmc/core/osutil.py:59",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/osutil.rs",
+  "test": "crates/vx-shell/tests/open_folder.rs::opening_folders_through_the_bridge",
+  "notes": "",
+  "phase_locked": true
+ },
+ {
+  "id": "platform/osutil.open_url",
+  "kind": "platform",
+  "source": "vortexmc/core/osutil.py:81",
+  "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/osutil.rs",
+  "test": "crates/vx-core/tests/open_url.rs::open_url_hands_the_address_to_the_opener_and_reports_failures_readably",
+  "notes": "Linux opener tested with a fake xdg-open; rundll32 (Windows) and `open` (macOS) not run here",
+  "phase_locked": true
+ },
+ {
+  "id": "platform/osutil.total_memory_mb",
+  "kind": "platform",
+  "source": "vortexmc/core/osutil.py:92",
+  "phase": "1",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/osutil.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::total_memory_and_desktop_env",
+  "notes": ""
+ },
+ {
+  "id": "platform/osutil.Status",
+  "kind": "platform",
+  "source": "vortexmc/core/osutil.py:98",
+  "phase": "1",
+  "status": "n/a",
+  "rust_path": null,
+  "test": null,
+  "notes": "ctypes struct for GlobalMemoryStatusEx; Rust reads RAM through wmic on Windows (osutil.rs)"
+ },
+ {
+  "id": "platform/longpath.extended",
+  "kind": "platform",
+  "source": "vortexmc/core/longpath.py:10",
+  "phase": "1",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/longpath.rs",
+  "test": "crates/vx-core/src/longpath.rs::tests::extended_forms",
+  "notes": ""
+ },
+ {
+  "id": "platform/longpath.long_path",
+  "kind": "platform",
+  "source": "vortexmc/core/longpath.py:19",
+  "phase": "1",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/longpath.rs",
+  "test": "crates/vx-core/src/longpath.rs::tests::extended_forms",
+  "notes": ""
+ },
+ {
+  "id": "platform/proc.child_env",
+  "kind": "platform",
+  "source": "vortexmc/core/proc.py:15",
+  "phase": "1",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/proc.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::children_never_inherit_our_keys",
+  "notes": ""
+ },
+ {
+  "id": "platform/proc.terminate_tree",
+  "kind": "platform",
+  "source": "vortexmc/core/proc.py:39",
+  "phase": "1",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/proc.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::stopping_a_process_takes_its_children_with_it",
+  "notes": ""
+ },
+ {
+  "id": "platform/proc.kill_tree",
+  "kind": "platform",
+  "source": "vortexmc/core/proc.py:49",
+  "phase": "1",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/proc.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::stopping_a_process_takes_its_children_with_it",
+  "notes": ""
+ },
+ {
+  "id": "platform/proc.stop_tree",
+  "kind": "platform",
+  "source": "vortexmc/core/proc.py:62",
+  "phase": "1",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/proc.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::stopping_a_process_takes_its_children_with_it",
+  "notes": ""
+ }
+]

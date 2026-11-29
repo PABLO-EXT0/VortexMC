@@ -1,5 +1,34 @@
 [
  {
+  "version": "1.2.0",
+  "date": "2026-11-27",
+  "items": [
+   "A new native window. VortexMC no longer runs inside a web browser engine: the whole interface is drawn natively, so it starts faster and idles at about 70 MB of memory instead of about 800 MB. The WebView2 runtime (Wind…",
+   "Every app layout and theme is carried over: Crit, Prism, XMCL, Leather and the others, with your colours, accent, density and navigation.",
+   "Your instances, worlds, accounts and settings are untouched; the installer upgrades the previous version in place.",
+   "Pointer effects are removed for now and will return in a future update.",
+   "Windows display scaling: the sidebar highlight now stays behind the selected page.",
+   "Settings > Appearance > UI scale takes effect at once, keeps the page filling the window, and stays set when the window moves to a screen with another scale."
+  ]
+ },
+ {
+  "version": "1.1.1",
+  "date": "2026-11-22",
+  "items": [
+   "Fixed scaling issue on windows",
+   "More optimized RAM usage [ Rust rewrite coming soon]"
+  ]
+ },
+ {
+  "version": "1.1.0",
+  "date": "2026-11-13",
+  "items": [
+   "Skins and capes library LabyMod and Critical catalogs, My skins, and capes. Apply works for every profile; offline profiles need no sign-in. [Inspired by CritLauncher, Shoutout chez pookie]",
+   "Offline profiles can wear a catalog cape in every instance: Horizon and Java (through the local skin server).",
+   "Java: an offline player's skin and cape no longer share one cached texture file, and a changed skin is no longer served from the old one's cache."
+  ]
+ },
+ {
   "version": "1.0.9",
   "date": "2026-11-13",
   "items": [

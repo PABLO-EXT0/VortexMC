@@ -1,0 +1,84 @@
+[
+ {
+  "case": "happy:no_args",
+  "args": [],
+  "response": {
+   "ok": true,
+   "data": {
+    "total": 77777,
+    "exact": true,
+    "free": 4704735232,
+    "disk_total": 12438810624,
+    "categories": [
+     {
+      "key": "worlds",
+      "size": 0,
+      "exact": true
+     },
+     {
+      "key": "instances",
+      "size": 0,
+      "exact": true
+     },
+     {
+      "key": "runtimes",
+      "size": 0,
+      "exact": true
+     },
+     {
+      "key": "shared",
+      "size": 0,
+      "exact": true
+     },
+     {
+      "key": "horizon",
+      "size": 0,
+      "exact": true
+     },
+     {
+      "key": "backups",
+      "size": 0,
+      "exact": true
+     },
+     {
+      "key": "cache",
+      "size": 24576,
+      "exact": true
+     },
+     {
+      "key": "tmp",
+      "size": 0,
+      "exact": true
+     },
+     {
+      "key": "logs",
+      "size": 11187,
+      "exact": true
+     },
+     {
+      "key": "trash",
+      "size": 0,
+      "exact": true
+     },
+     {
+      "key": "world_trash",
+      "size": 0,
+      "exact": true
+     },
+     {
+      "key": "other",
+      "size": 42014,
+      "exact": true
+     }
+    ],
+    "instances": [],
+    "worlds": [],
+    "world_count": 0,
+    "more_worlds": 0,
+    "seconds": 0.0,
+    "scanned_at": 1794610995.5081234
+   }
+  },
+  "ms": 1.0
+ }
+]

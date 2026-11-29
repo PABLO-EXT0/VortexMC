@@ -1,0 +1,21 @@
+[
+ {
+  "case": "happy:no_args",
+  "args": [],
+  "response": {
+   "ok": true,
+   "data": {
+    "state": "error",
+    "current": "1.1.0",
+    "latest": null,
+    "released": "",
+    "notes": "",
+    "asset": null,
+    "can_install": false,
+    "checked_at": 1794610995.4734828,
+    "message": "Could not reach the update server: could not connect (check your internet connection)"
+   }
+  },
+  "ms": 8.6
+ }
+]

@@ -1,0 +1,51 @@
+{
+ "test_no_raw_colors": {
+  "na": "a lint of the removed web interface's stylesheets; the native interface draws with Slint and reads only token values from the CSS, never its rules"
+ },
+ "test_no_raw_timings_or_easings": {
+  "na": "a lint of the removed web interface's stylesheets; the native interface draws with Slint and reads only token values from the CSS, never its rules"
+ },
+ "test_spacing_and_radius_use_the_scale": {
+  "na": "a lint of the removed web interface's stylesheets; the native interface draws with Slint and reads only token values from the CSS, never its rules"
+ },
+ "test_only_transform_and_opacity_animate": {
+  "na": "a lint of the removed web interface's stylesheets; the native interface draws with Slint and reads only token values from the CSS, never its rules"
+ },
+ "test_motion_tokens_follow_the_spec": {
+  "rust": "crates/vx-ui/src/motion.rs::reduced_motion_zeroes_every_duration_and_lite_halves_them"
+ },
+ "test_spec_scales_exist": {
+  "rust": "crates/vx-ui/src/theme.rs::the_type_space_shadow_and_accent_scales_are_the_specified_ones"
+ },
+ "test_no_emoji_or_symbol_glyphs_in_ui": {
+  "na": "a rule about the removed web interface's scripts or DOM; no JavaScript runs in the native app"
+ },
+ "test_builtin_theme_contrast": {
+  "rust": "crates/vx-ui/src/colorcore.rs::every_theme_and_preset_passes_contrast"
+ },
+ "test_preset_contrast": {
+  "rust": "crates/vx-ui/src/colorcore.rs::every_theme_and_preset_passes_contrast"
+ },
+ "test_accent_text_and_ring_readable_for_every_swatch": {
+  "rust": "crates/vx-ui/src/colorcore.rs::accent_text_and_ring_are_readable_for_every_swatch"
+ },
+ "test_sprite_matches_the_icon_list_and_is_wellformed": {
+  "rust": "crates/vx-ui/src/icons.rs::the_sprite_is_the_icon_list_and_holds_every_icon_the_ui_names"
+ },
+ "test_every_icon_the_ui_names_exists_in_the_sprite": {
+  "rust": "crates/vx-ui/src/icons.rs::the_sprite_is_the_icon_list_and_holds_every_icon_the_ui_names"
+ },
+ "test_fonts_are_vendored_with_licenses": {
+  "rust": [
+   "crates/vx-ui/src/fonts.rs::fonts_and_icons_ship_with_their_licences",
+   "crates/vx-ui/src/fonts.rs::manifest_matches_fonts_css",
+   "crates/vx-ui/src/fonts.rs::every_woff2_has_a_face_and_a_ttf"
+  ]
+ },
+ "test_no_remote_assets_in_the_ui": {
+  "na": "a lint of the removed web interface's stylesheets; the native interface draws with Slint and reads only token values from the CSS, never its rules"
+ },
+ "test_gallery_route_is_hidden_and_linked_from_settings": {
+  "na": "a rule about the removed web interface's scripts or DOM; no JavaScript runs in the native app"
+ }
+}

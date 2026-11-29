@@ -1,0 +1,54 @@
+[
+ {
+  "case": "validation:version=null",
+  "args": [
+   null
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "version must be a non-empty string",
+    "details": {}
+   }
+  },
+  "ms": 0.4
+ },
+ {
+  "case": "validation:version=12345",
+  "args": [
+   12345
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "version must be a non-empty string",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "happy:0",
+  "args": [
+   "1.1.0"
+  ],
+  "response": {
+   "ok": true,
+   "data": null
+  },
+  "ms": 37.8
+ },
+ {
+  "case": "happy:1",
+  "args": [
+   "0.0.0"
+  ],
+  "response": {
+   "ok": true,
+   "data": null
+  },
+  "ms": 0.2
+ }
+]

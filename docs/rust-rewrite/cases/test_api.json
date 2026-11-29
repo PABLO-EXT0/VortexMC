@@ -1,0 +1,29 @@
+{
+ "test_only_callables_are_public": {
+  "rust": "crates/vx-shell/tests/home_api.rs::only_callables_are_public"
+ },
+ "test_signatures_survive_decoration": {
+  "na": "Python-only: inspect.getfullargspec on the @bridge decorator; Rust handlers take a positional argument list, and the ledger's signature rows plus only_callables_are_public cover the registry"
+ },
+ "test_every_method_returns_envelope": {
+  "rust": "crates/vx-shell/tests/home_api.rs::every_method_returns_envelope"
+ },
+ "test_app_info_has_no_secret_values": {
+  "rust": "crates/vx-shell/tests/home_api.rs::app_info_has_no_secret_values"
+ },
+ "test_set_config_roundtrip_and_errors": {
+  "rust": "crates/vx-shell/tests/home_api.rs::set_config_roundtrip_and_errors"
+ },
+ "test_open_folder_validates_key": {
+  "rust": "crates/vx-shell/tests/home_api.rs::open_folder_validates_key"
+ },
+ "test_unexpected_exception_becomes_internal_error": {
+  "rust": "crates/vx-shell/tests/home_api.rs::unexpected_exception_becomes_internal_error"
+ },
+ "test_demo_task_lifecycle": {
+  "rust": "crates/vx-shell/tests/home_api.rs::demo_task_lifecycle"
+ },
+ "test_log_tail_captures_ui_errors": {
+  "rust": "crates/vx-shell/tests/log_tail.rs::log_tail_captures_ui_errors"
+ }
+}

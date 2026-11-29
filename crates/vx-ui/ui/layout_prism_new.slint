@@ -1,0 +1,316 @@
+// Prism's Add Instance window (Create_Instance.png, Import.png, Modrinth_modpacks.png), 730 x 455: icon, Name and Group over a
+// source list, one page at the right (Custom: version table, filters, search, loader radios; Import; Modrinth / CurseForge).
+// It draws the same `IData.dialog-fields` the other layouts' New instance dialog uses (name, version, kind, loader, builds).
+
+import { Theme } from "theme.slint";
+import { Icon, PScrollbar } from "kit.slint";
+import { SelList } from "bodies.slint";
+import { IData } from "instances.slint";
+
+export struct PSrc { id: string, label: string, icon: string, on: bool }
+
+export global PNew {
+    in property <[PSrc]> srcs;
+    in-out property <string> page: "custom";
+    in property <string> title;
+    in property <string> name-label;
+    in property <string> group-label;
+    in property <string> no-group;
+    in property <string> filter;
+    in property <[string]> filters;
+    in property <string> refresh;
+    in property <string> search;
+    in property <string> loader-title;
+    in property <[string]> loaders;
+    in property <[int]> loader-map;
+    in property <string> ok;
+    in property <string> cancel;
+    in property <string> help;
+    in property <string> open;
+    in property <[string]> texts;
+    in property <string> packs-text;
+}
+
+component PBtn inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <bool> on: true;
+    in property <bool> dflt: false;
+    callback clicked;
+    height: 24px;
+    min-width: 78px;
+    border-radius: 2px;
+    border-width: 1px;
+    border-color: root.dflt && root.on ? Theme.accent : Theme.border;
+    background: ba.has-hover && root.on ? Theme.surface-3 : Theme.surface-2;
+    opacity: root.on ? 1 : 0.45;
+    accessible-role: AccessibleRole.button;
+    accessible-label: root.text;
+    accessible-enabled: root.on;
+    accessible-action-default => { if root.on { root.clicked(); } }
+    HorizontalLayout {
+        alignment: center;
+        spacing: 4px;
+        padding-left: 8px;
+        padding-right: 8px;
+        if root.icon != "": Icon { name: root.icon; size: 14px; y: (parent.height - self.height) / 2; }
+        Text { text: root.text; color: Theme.text-1; vertical-alignment: center; }
+    }
+    ba := TouchArea { mouse-cursor: root.on ? pointer : default; clicked => { if root.on { root.clicked(); } } }
+}
+
+component PBox inherits Rectangle {
+    in property <string> text;
+    in property <string> placeholder;
+    in property <string> label;
+    in property <bool> combo: false;
+    callback edited(string);
+    height: 25px;
+    background: Theme.bg;
+    border-width: 1px;
+    border-color: ti.has-focus ? Theme.accent : Theme.border;
+    if root.text == "" && !ti.has-focus: Text { x: 4px; width: parent.width - 8px; height: parent.height; text: root.placeholder; color: Theme.text-3; vertical-alignment: center; overflow: elide; }
+    ti := TextInput {
+        x: 4px;
+        y: (parent.height - self.height) / 2;
+        width: parent.width - (root.combo ? 32px : 8px);
+        text: root.text;
+        color: Theme.text-1;
+        single-line: true;
+        enabled: !root.combo;
+        accessible-label: root.label;
+        edited => { root.edited(self.text); }
+    }
+    if root.combo: Rectangle { x: parent.width - 24px; width: 24px; background: Theme.surface-2; Icon { name: "chevron-down"; size: 10px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; } }
+}
+
+component PCheck inherits Rectangle {
+    in property <string> label;
+    in property <bool> checked;
+    in property <bool> on: true;
+    in property <bool> radio: false;
+    callback toggled;
+    height: 22px;
+    opacity: root.on ? 1 : 0.45;
+    accessible-role: AccessibleRole.checkbox;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { if root.on { root.toggled(); } }
+    Rectangle {
+        x: 0px;
+        width: 14px;
+        height: 14px;
+        y: (parent.height - self.height) / 2;
+        border-radius: root.radio ? 7px : 1px;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: Theme.bg;
+        if root.checked && !root.radio: Icon { name: "check"; size: 12px; tint: Theme.text-1; x: 1px; y: 1px; }
+        if root.checked && root.radio: Rectangle { x: 4px; y: 4px; width: 4px; height: 4px; border-radius: 2px; background: Theme.text-1; }
+    }
+    Text { x: 20px; width: parent.width - 20px; height: parent.height; text: root.label; color: Theme.text-1; vertical-alignment: center; overflow: elide; }
+    TouchArea { mouse-cursor: root.on ? pointer : default; clicked => { if root.on { root.toggled(); } } }
+}
+
+export component PrismNewDialog inherits Rectangle {
+    width: 730px;
+    height: 455px;
+    background: Theme.surface-1;
+    property <string> pg: PNew.page;
+    // the Custom page scrolls as one piece, like Prism's (the bar at its right edge)
+    property <length> custom-h: 330px;
+    Rectangle {
+        x: 12px;
+        y: 12px;
+        width: 86px;
+        height: 84px;
+        background: Theme.bg;
+        border-width: 1px;
+        border-color: Theme.border;
+        opacity: 0.7;
+        accessible-role: AccessibleRole.button;
+        accessible-label: PNew.name-label;
+        accessible-enabled: false;
+        Icon { name: "box"; size: 56px; tint: #8b5a2b; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    }
+    Text { x: 106px; y: 22px; width: 44px; height: 25px; text: PNew.name-label; color: Theme.text-1; vertical-alignment: center; }
+    Text { x: 106px; y: 68px; width: 44px; height: 25px; text: PNew.group-label; color: Theme.text-1; vertical-alignment: center; }
+    for f in IData.dialog-fields: Rectangle {
+        if f.key == "name": PBox { x: 152px; y: 22px; width: 566px; text: f.text; placeholder: f.placeholder; label: PNew.name-label; edited(v) => { IData.field-edited("dialog", "name", v); } }
+    }
+    PBox { x: 152px; y: 68px; width: 566px; text: ""; placeholder: PNew.no-group; label: PNew.group-label; combo: true; opacity: 0.6; }
+    Rectangle { x: 12px; y: 105px; width: 706px; height: 1px; background: Theme.border; }
+    // the source list
+    Rectangle {
+        x: 13px;
+        y: 114px;
+        width: 132px;
+        height: 326px;
+        background: Theme.surface-2;
+        VerticalLayout {
+            alignment: start;
+            for s[i] in PNew.srcs: Rectangle {
+                height: s.id == "sep" ? 22px : 32px;
+                background: s.id == PNew.page ? Theme.accent : transparent;
+                opacity: s.on ? 1 : 0.45;
+                accessible-role: AccessibleRole.tab;
+                accessible-label: s.label;
+                accessible-enabled: s.on;
+                accessible-action-default => { if s.on { PNew.page = s.id; } }
+                if s.id != "sep": HorizontalLayout {
+                    padding-left: 4px;
+                    spacing: 6px;
+                    Icon { name: s.icon; size: 20px; y: (parent.height - self.height) / 2; }
+                    Text { text: s.label; color: s.id == PNew.page ? Theme.on-accent : Theme.text-1; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                }
+                if s.id == "sep": Text { x: 8px; text: s.label; color: Theme.text-2; vertical-alignment: center; }
+                if s.id != "sep": TouchArea { enabled: s.on; mouse-cursor: s.on ? pointer : default; clicked => { PNew.page = s.id; } }
+            }
+        }
+    }
+    Text {
+        x: 160px;
+        y: 120px;
+        height: 22px;
+        text: PNew.title;
+        color: Theme.text-1;
+        font-size: 15px;
+        font-weight: 700;
+        vertical-alignment: center;
+        accessible-role: AccessibleRole.text;
+    }
+    if root.pg == "custom": Rectangle {
+        x: 160px;
+        y: 149px;
+        width: 560px;
+        height: 262px;
+        clip: true;
+        sc := Flickable {
+            x: 0px;
+            width: parent.width - 16px;
+            content-height: root.custom-h;
+            for f in IData.dialog-fields: Rectangle {
+                if f.key == "version": SelList {
+                    x: 1px;
+                    y: 9px;
+                    width: 426px;
+                    height: 160px;
+                    row-h: 19px;
+                    options: f.options;
+                    current: f.current;
+                    cols: f.variants;
+                    colw: f.icons;
+                    marks: 0;
+                    label: f.label;
+                    chose(i) => { IData.field-chose("dialog", "version", i); }
+                    key(k, c, sh, a) => { }
+                }
+                if f.key == "kind": VerticalLayout {
+                    x: 436px;
+                    y: 0px;
+                    width: 110px;
+                    Text { text: PNew.filter; color: Theme.text-1; horizontal-alignment: center; height: 28px; vertical-alignment: center; }
+                    for l[i] in PNew.filters: PCheck {
+                        height: 28px;
+                        label: l;
+                        on: i < 4;
+                        checked: i == 0 ? f.current == 0 : i == 1 ? f.current == 1 : i < 4 ? f.current == 2 : false;
+                        toggled => { IData.field-chose("dialog", "kind", i == 0 ? 0 : i == 1 ? 1 : 2); }
+                    }
+                }
+                if f.key == "vsearch": PBox { x: 1px; y: 175px; width: 426px; text: f.text; placeholder: PNew.search; label: PNew.search; edited(v) => { IData.field-edited("dialog", "vsearch", v); } }
+                if f.key == "builds": SelList {
+                    x: 1px;
+                    y: 211px;
+                    width: 436px;
+                    height: 62px;
+                    row-h: 19px;
+                    options: f.options;
+                    current: f.current;
+                    cols: f.variants;
+                    colw: f.icons;
+                    label: f.label;
+                    chose(i) => { IData.field-chose("dialog", "builds", i); }
+                    key(k, c, sh, a) => { }
+                }
+                if f.key == "loader": VerticalLayout {
+                    x: 450px;
+                    y: 211px;
+                    width: 100px;
+                    Text { text: PNew.loader-title; color: Theme.text-1; horizontal-alignment: center; height: 24px; vertical-alignment: center; }
+                    for l[i] in PNew.loaders: PCheck {
+                        height: 26px;
+                        label: l;
+                        radio: true;
+                        on: PNew.loader-map[i] >= 0;
+                        checked: PNew.loader-map[i] == f.current;
+                        toggled => { IData.field-chose("dialog", "loader", PNew.loader-map[i]); }
+                    }
+                }
+            }
+            PBtn { x: 436px; y: 174px; width: 93px; text: PNew.refresh; clicked => { IData.dialog-act("refresh"); } }
+            Rectangle { x: 0px; y: 205px; width: parent.width; height: 1px; background: Theme.border; }
+        }
+        PScrollbar {
+            x: parent.width - 14px;
+            y: 0px;
+            height: parent.height;
+            content: root.custom-h;
+            offset: -sc.content-y;
+            scroll-to(v) => { sc.content-y = -v; }
+        }
+    }
+    if root.pg == "import": VerticalLayout {
+        x: 160px;
+        y: 160px;
+        width: 556px;
+        spacing: 8px;
+        Text { text: PNew.texts[0]; color: Theme.text-1; }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: center;
+            PBtn { text: PNew.texts[1]; clicked => { IData.dialog-act("import-modpack"); } }
+            PBtn { text: PNew.texts[2]; clicked => { IData.dialog-act("import-zip"); } }
+        }
+        Text { text: PNew.texts[3]; color: Theme.text-1; horizontal-alignment: center; }
+        Text { text: PNew.texts[4]; color: Theme.text-1; horizontal-alignment: center; }
+        Text { text: PNew.texts[5]; color: Theme.text-1; horizontal-alignment: center; }
+        Text { text: PNew.texts[6]; color: Theme.text-1; horizontal-alignment: center; wrap: word-wrap; }
+    }
+    if root.pg == "curseforge" || root.pg == "modrinth": VerticalLayout {
+        x: 160px;
+        y: 160px;
+        width: 556px;
+        spacing: 10px;
+        Text { text: PNew.packs-text; color: Theme.text-2; wrap: word-wrap; }
+        HorizontalLayout { alignment: start; PBtn { text: PNew.open; icon: "package"; clicked => { IData.dialog-act("packs"); } } }
+    }
+    if root.pg == "more": VerticalLayout {
+        x: 160px;
+        y: 160px;
+        width: 556px;
+        spacing: 12px;
+        Text { text: PNew.texts[7]; color: Theme.text-2; wrap: word-wrap; }
+        HorizontalLayout { alignment: start; PBtn { text: PNew.texts[8]; icon: "zap"; clicked => { IData.dialog-act("more-new"); } } }
+        Text { text: PNew.texts[9]; color: Theme.text-2; wrap: word-wrap; }
+        HorizontalLayout { alignment: start; PBtn { text: PNew.texts[10]; icon: "download"; clicked => { IData.dialog-act("import-launcher"); } } }
+    }
+    // OK, Cancel, Help
+    HorizontalLayout {
+        x: 400px;
+        y: 417px;
+        width: 320px;
+        height: 24px;
+        spacing: 8px;
+        alignment: end;
+        for b in IData.dialog-buttons: Rectangle {
+            width: b.id == "create" ? 78px : 0px;
+            if b.id == "create": PBtn { width: 78px; text: PNew.ok; icon: "check"; dflt: true; on: b.enabled; clicked => { IData.dialog-act("create"); } }
+        }
+        PBtn { width: 78px; text: PNew.cancel; icon: "x"; clicked => { IData.dialog-act("cancel"); } }
+        PBtn { width: 78px; text: PNew.help; icon: "circle-help"; on: false; }
+    }
+    // the light frame of Prism's dialogs
+    Rectangle { border-width: 2px; border-color: Theme.accent-text; }
+}

@@ -1,0 +1,54 @@
+{
+ "test_modern_command": {
+  "rust": "crates/vx-game/tests/launch.rs::modern_command"
+ },
+ "test_resolution_and_custom_jvm_replace_defaults": {
+  "rust": "crates/vx-game/tests/launch.rs::resolution_and_custom_jvm_replace_defaults"
+ },
+ "test_mac_rule_applies": {
+  "rust": "crates/vx-game/tests/launch.rs::mac_rule_applies"
+ },
+ "test_log_config_argument_comes_before_main_class": {
+  "rust": "crates/vx-game/tests/launch.rs::log_config_argument_comes_before_main_class"
+ },
+ "test_legacy_command": {
+  "rust": "crates/vx-game/tests/launch.rs::legacy_command"
+ },
+ "test_redact_hides_tokens": {
+  "rust": "crates/vx-game/tests/launch.rs::redact_hides_tokens"
+ },
+ "test_full_launch": {
+  "rust": [
+   "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
+   "crates/vx-game/tests/launch.rs::a_running_game_can_be_stopped_and_a_second_start_is_refused"
+  ]
+ },
+ "test_crash_is_reported": {
+  "rust": "crates/vx-game/tests/launch.rs::a_crash_is_reported_with_its_error_lines"
+ },
+ "test_stop_and_delete_guard": {
+  "rust": [
+   "crates/vx-game/tests/launch.rs::a_running_game_can_be_stopped_and_a_second_start_is_refused",
+   "crates/vx-content/tests/delete_guard.rs::a_running_game_blocks_delete_instance_until_it_stops"
+  ]
+ },
+ "test_network_failure_surfaces": {
+  "rust": "crates/vx-game/tests/launch.rs::a_network_failure_surfaces_as_a_crash_with_the_status"
+ },
+ "test_no_account": {
+  "rust": "crates/vx-game/tests/launch.rs::no_account_is_a_clear_error"
+ },
+ "test_java_path_override_warns_on_mismatch": {
+  "rust": [
+   "crates/vx-game/tests/launch.rs::a_java_that_does_not_run_crashes_the_launch_with_a_reason",
+   "crates/vx-health/tests/rules_oracle.rs::every_rule_gives_the_same_findings_as_python"
+  ],
+  "note": "the launch_blocked half is the health gate (vx-health rules), the crash half is the launcher test"
+ },
+ "test_missing_java_triggers_managed_install": {
+  "rust": "crates/vx-game/tests/launch.rs::a_missing_java_triggers_the_managed_install_and_its_readable_failure"
+ },
+ "test_signed_in_account_reaches_the_command_line_and_stays_out_of_logs": {
+  "rust": "crates/vx-game/tests/launch.rs::signed_in_account_reaches_the_command_line_and_stays_out_of_logs"
+ }
+}

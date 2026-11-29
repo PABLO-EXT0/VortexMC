@@ -1,0 +1,32 @@
+[
+ {
+  "case": "validation:action=null",
+  "args": [
+   null
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "Unknown window action.",
+    "details": {}
+   }
+  },
+  "ms": 0.8
+ },
+ {
+  "case": "validation:action=12345",
+  "args": [
+   12345
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "Unknown window action.",
+    "details": {}
+   }
+  },
+  "ms": 0.4
+ }
+]

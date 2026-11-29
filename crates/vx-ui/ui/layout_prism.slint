@@ -1,0 +1,301 @@
+// Prism's own page bodies (R1-F1): the main window's instance bar beside the tile view, the status line. Only drawn while
+// `Skin.prism`; Rust writes `PrismData` (src/layout_prism.rs) and answers `act`.
+
+import { Theme, Skin } from "theme.slint";
+import { Icon, Check, Field } from "kit.slint";
+import { Bodies, PrismTiles, PSky } from "bodies.slint";
+
+export struct PAct { id: string, label: string, icon: string, arrow: bool, enabled: bool, gap: bool }
+
+export struct PTRow { cells: [string], check: int }
+export struct PTCol { label: string, w: float }
+
+export global PrismData {
+    // the table pages of Edit Instance (Version, Resource packs, Shader packs): columns, rows, the cursor, the toolbar at the right
+    in property <string> page-title;
+    in property <[PTCol]> t-cols;
+    in property <[PTRow]> t-rows;
+    in property <int> t-sel: -1;
+    in property <[PAct]> t-acts;
+    in property <string> t-status;
+    in property <string> t-empty;
+    in property <string> t-info;
+    in property <string> t-search;
+    in property <string> t-label;
+    // the words of the log, Settings and Screenshots pages (one list so Rust sets them once): keep, wrap, color, copy, upload,
+    // clear, export, find, bottom, open-global, general, java, tweaks, commands, env, vortex
+    in property <[string]> words;
+    in-out property <string> notes;
+    callback t-pick(int);
+    callback t-check(int, bool);
+    callback t-search-edit(string);
+    callback notes-edit(string);
+    in property <bool> has-sel;
+    in property <string> name;
+    in property <string> glyph;
+    in property <string> sky-far;
+    in property <string> sky-near;
+    in property <int> sky-lx;
+    in property <int> sky-ly;
+    in property <[PAct]> acts;
+    in property <string> status-left;
+    in property <string> status-right;
+    // the Edit Instance window (instance.js): its title strip text, the line at its foot and the two buttons' state
+    in property <string> win-title;
+    in property <string> win-sub;
+    in property <bool> win-running;
+    in property <string> win-launch;
+    in property <string> win-kill;
+    in property <string> win-close;
+    // the Settings dialog's foot: OK, Cancel, Help
+    in property <string> ok-label;
+    in property <string> cancel-label;
+    in property <string> help-label;
+    callback act(string);
+    // a row with a menu (Launch, Export): its id and the row's place on the window, for the popup
+    callback menu(string, length, length, length, length);
+}
+
+component PRow inherits Rectangle {
+    in property <PAct> a;
+    height: root.a.gap ? 7px : 25px;
+    opacity: root.a.enabled || root.a.gap ? 1 : 0.45;
+    if !root.a.gap: Rectangle {
+        border-radius: Theme.radius-sm;
+        border-width: 1px;
+        border-color: area.has-hover && root.a.enabled ? Theme.border : transparent;
+        background: area.has-hover && root.a.enabled ? Theme.surface-2 : transparent;
+        accessible-role: button;
+        accessible-label: root.a.label;
+        accessible-enabled: root.a.enabled;
+        accessible-action-default => { if root.a.enabled { PrismData.act(root.a.id); } }
+        HorizontalLayout {
+            padding-left: 2px;
+            padding-right: 2px;
+            spacing: 2px;
+            Icon { name: root.a.icon; size: 16px; plain: !root.a.enabled; tint: root.a.enabled ? Theme.accent-text : Theme.text-2; y: (parent.height - self.height) / 2; }
+            Text { text: root.a.label; color: Theme.text-1; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+            if root.a.arrow: Icon { name: "chevron-down"; size: 10px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+        }
+        area := TouchArea {
+            mouse-cursor: root.a.enabled ? pointer : default;
+            clicked => {
+                if root.a.enabled {
+                    if root.a.id == "export" { PrismData.menu("export", self.absolute-position.x, self.absolute-position.y, self.width, self.height); } else { PrismData.act(root.a.id); }
+                }
+            }
+        }
+        // the arrow at the right opens the menu of the row
+        if root.a.arrow && root.a.enabled && root.a.id != "export": TouchArea {
+            x: parent.width - 24px;
+            width: 24px;
+            mouse-cursor: pointer;
+            clicked => { PrismData.menu(root.a.id, parent.absolute-position.x, parent.absolute-position.y, parent.width, parent.height); }
+        }
+    }
+}
+
+// The instance bar (main.js drawBar): icon, name, then Launch, Kill, Edit, Change Group, Folder, Export, Copy, Delete, Shortcut.
+component InstBar inherits Rectangle {
+    width: 130px;
+    background: Theme.surface-1;
+    Rectangle { x: 0px; width: 1px; background: Theme.border; }
+    VerticalLayout {
+        padding: 12px;
+        padding-left: 6px;
+        padding-right: 4px;
+        alignment: start;
+        Rectangle {
+            height: 68px + 24px;
+            Rectangle {
+                width: 68px;
+                height: 68px;
+                y: 12px;
+                x: (parent.width - self.width) / 2;
+                border-radius: Theme.radius-sm;
+                PSky { x: 0px; y: 0px; width: parent.width; height: parent.height; far: PrismData.sky-far; near: PrismData.sky-near; lx: PrismData.sky-lx; ly: PrismData.sky-ly; }
+            }
+        }
+        Text { text: PrismData.name; color: Theme.text-1; horizontal-alignment: center; wrap: word-wrap; }
+        Rectangle { height: 12px; }
+        for a in PrismData.acts: PRow { a: a; }
+    }
+}
+
+// The Instances window: tile view and, when something is selected, the instance bar at its right.
+export component PrismMain inherits HorizontalLayout {
+    Rectangle {
+        horizontal-stretch: 1;
+        background: Theme.bg;
+        PrismTiles { x: 4px; y: 6px; width: parent.width - 8px; height: parent.height - 12px; label: Bodies.empty-text; }
+    }
+    if PrismData.has-sel: InstBar { }
+}
+
+// Prism's status line (index.js statusbar): the selected instance at the left, VortexMC's tools and the total playtime at the right.
+export component PrismStatus inherits HorizontalLayout {
+    padding-left: 6px;
+    padding-right: 6px;
+    spacing: 6px;
+    Text { text: PrismData.status-left; color: Theme.text-1; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+    for ic in [["search", "search"], ["bell", "notify"], ["download", "tasks"]]: Rectangle {
+        width: 22px;
+        accessible-role: button;
+        accessible-label: ic[1];
+        accessible-action-default => { Bodies.bar-act(ic[1]); }
+        Icon { name: ic[0]; size: 16px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+        TouchArea { mouse-cursor: pointer; clicked => { Bodies.bar-act(ic[1]); } }
+    }
+    Text { text: PrismData.status-right; color: Theme.text-1; vertical-alignment: center; }
+}
+
+// Edit Instance: the title strip over the window.
+export component PrismWinTitle inherits Rectangle {
+    height: 36px;
+    Rectangle { x: 0px; y: parent.height - 1px; width: parent.width; height: 1px; background: Theme.border; }
+    Text { x: 12px; y: 0px; width: parent.width - 24px; height: parent.height; text: PrismData.win-title; color: Theme.text-1; font-size: 15px; font-weight: 700; vertical-alignment: center; overflow: elide; accessible-role: text; }
+}
+
+export component WinButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> on: true;
+    callback clicked;
+    width: 78px;
+    height: 24px;
+    border-radius: Theme.radius-sm;
+    border-width: 1px;
+    border-color: Theme.border;
+    background: ba.has-hover && root.on ? Theme.surface-3 : Theme.surface-2;
+    opacity: root.on ? 1 : 0.45;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { if root.on { root.clicked(); } }
+    Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: root.text; color: Theme.text-1; horizontal-alignment: center; vertical-alignment: center; }
+    ba := TouchArea { mouse-cursor: root.on ? pointer : default; clicked => { if root.on { root.clicked(); } } }
+}
+
+// Edit Instance: the instance's version line at the left, Launch, Kill and Close at the right.
+export component PrismWinButtons inherits HorizontalLayout {
+    height: 32px;
+    padding-left: 12px;
+    padding-right: 12px;
+    spacing: 6px;
+    alignment: end;
+    Text { text: PrismData.win-sub; color: Theme.text-2; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+    WinButton { text: PrismData.win-launch; on: !PrismData.win-running; y: (parent.height - self.height) / 2; clicked => { PrismData.act("win-launch"); } }
+    WinButton { text: PrismData.win-kill; on: PrismData.win-running; y: (parent.height - self.height) / 2; clicked => { PrismData.act("win-kill"); } }
+    WinButton { text: PrismData.win-close; y: (parent.height - self.height) / 2; clicked => { PrismData.act("win-close"); } }
+}
+
+// Prism's table (kit.js `table`): header strip, rows 25 px with a check box column when a row has one, the cursor row in the
+// accent colour, empty text when there is none.
+component PTable inherits Rectangle {
+    background: Theme.bg;
+    border-width: 1px;
+    border-color: Theme.border;
+    clip: true;
+    accessible-role: AccessibleRole.list;
+    accessible-label: PrismData.t-label;
+    property <length> row-h: 25px;
+    property <length> inner: self.width - 8px;
+    Rectangle { y: 0px; height: 24px; background: Theme.surface-2; }
+    HorizontalLayout {
+        y: 0px;
+        height: 24px;
+        padding-left: 6px;
+        for c in PrismData.t-cols: Text { width: root.inner * c.w; text: c.label; color: Theme.text-1; vertical-alignment: center; overflow: elide; }
+    }
+    Rectangle { y: 24px; height: 1px; background: Theme.border; }
+    lv := Flickable {
+        y: 25px;
+        height: parent.height - 25px;
+        content-height: PrismData.t-rows.length * root.row-h;
+        for r[i] in PrismData.t-rows: Rectangle {
+            y: i * root.row-h;
+            height: root.row-h;
+            width: lv.width;
+            background: i == PrismData.t-sel ? Theme.accent : (ta.has-hover ? Theme.surface-2 : transparent);
+            accessible-role: AccessibleRole.list-item;
+            accessible-label: r.cells.length > 0 ? r.cells[0] : "";
+            accessible-item-selectable: true;
+            accessible-item-selected: i == PrismData.t-sel;
+            ta := TouchArea { mouse-cursor: pointer; clicked => { PrismData.t-pick(i); } }
+            HorizontalLayout {
+                padding-left: 6px;
+                for c[k] in PrismData.t-cols: Rectangle {
+                    width: root.inner * c.w;
+                    if k == 0 && r.check >= 0: Check { bare: true; x: 2px; width: 18px; height: 16px; y: (parent.height - 16px) / 2 - 1px; checked: r.check == 1; label: r.cells.length > 1 ? r.cells[1] : ""; toggled(on) => { PrismData.t-check(i, on); } }
+                    if !(k == 0 && r.check >= 0): Text { width: parent.width - 4px; text: k < r.cells.length ? r.cells[k] : ""; color: i == PrismData.t-sel ? Theme.on-accent : Theme.text-1; vertical-alignment: center; overflow: elide; }
+                }
+            }
+        }
+    }
+    if PrismData.t-rows.length == 0: Text { x: 8px; y: 32px; width: parent.width - 16px; text: PrismData.t-empty; color: Theme.text-2; wrap: word-wrap; }
+}
+
+// The toolbar at the right of a page: the rows of `t-acts`.
+export component PrismToolbar inherits Flickable {
+    width: 172px;
+    content-height: acts.preferred-height;
+    acts := VerticalLayout {
+        alignment: start;
+        for a in PrismData.t-acts: PRow { a: a; }
+    }
+}
+
+// A page of Edit Instance with a table: title, the table with the search box and the status line under it, the toolbar at the
+// right (ExternalResourcesPage, kit.js actionPage).
+export component PrismTablePage inherits VerticalLayout {
+    spacing: 6px;
+    Text { text: PrismData.page-title; color: Theme.text-1; font-size: 15px; font-weight: 700; accessible-role: text; }
+    HorizontalLayout {
+        spacing: 8px;
+        vertical-stretch: 1;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 6px;
+            PTable { vertical-stretch: 1; }
+            if PrismData.t-info != "": Rectangle {
+                height: 40px;
+                background: Theme.surface-1;
+                border-width: 1px;
+                border-color: Theme.border;
+                Text { x: 8px; width: parent.width - 16px; text: PrismData.t-info; color: Theme.text-2; wrap: word-wrap; vertical-alignment: center; accessible-role: text; }
+            }
+            if PrismData.t-search != "": Field { placeholder: PrismData.t-search; label: PrismData.t-search; icon: "search"; clearable: true; edited(v) => { PrismData.t-search-edit(v); } }
+            if PrismData.t-status != "": Text { text: PrismData.t-status; color: Theme.text-2; accessible-role: text; }
+        }
+        PrismToolbar { }
+    }
+}
+
+// Prism's Notes page: one text box, saved when it loses focus.
+export component PrismNotes inherits VerticalLayout {
+    spacing: 6px;
+    property <bool> focused: ti.has-focus;
+    changed focused => { if !root.focused { PrismData.notes-edit(ti.text); } }
+    Text { text: PrismData.page-title; color: Theme.text-1; font-size: 15px; font-weight: 700; accessible-role: text; }
+    Rectangle {
+        vertical-stretch: 1;
+        background: Theme.bg;
+        border-width: 1px;
+        border-color: Theme.border;
+        clip: true;
+        ti := TextInput {
+            x: 6px;
+            y: 4px;
+            width: parent.width - 12px;
+            height: parent.height - 8px;
+            text: PrismData.notes;
+            color: Theme.text-1;
+            wrap: word-wrap;
+            single-line: false;
+            accessible-role: text-input;
+            accessible-label: PrismData.page-title;
+        }
+    }
+}
+
+export component PrismTablePageHost inherits Rectangle {
+    PrismTablePage { x: 0px; y: 0px; width: parent.width; height: parent.height; }
+}

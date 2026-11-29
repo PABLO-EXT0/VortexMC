@@ -1,0 +1,71 @@
+{
+ "test_only_ely_by_gets_a_password": {
+  "rust": "crates/vx-game/tests/elyby.rs::only_ely_by_gets_a_password"
+ },
+ "test_a_client_pointed_elsewhere_sends_nothing": {
+  "rust": "crates/vx-game/tests/elyby.rs::a_client_pointed_elsewhere_sends_nothing"
+ },
+ "test_codes_are_cleaned_and_odd_ones_refused": {
+  "rust": "crates/vx-game/tests/elyby.rs::codes_are_cleaned_and_odd_ones_refused"
+ },
+ "test_sign_in_saves_the_profile_and_keeps_only_tokens": {
+  "rust": "crates/vx-game/tests/elyby.rs::sign_in_saves_the_profile_and_keeps_only_tokens_and_twice_is_one_row"
+ },
+ "test_signing_in_again_updates_the_same_row": {
+  "rust": "crates/vx-game/tests/elyby.rs::sign_in_saves_the_profile_and_keeps_only_tokens_and_twice_is_one_row"
+ },
+ "test_bad_credentials_save_nothing": {
+  "rust": "crates/vx-game/tests/elyby.rs::refusals_name_their_kind_and_save_nothing"
+ },
+ "test_two_factor_asks_then_accepts_the_code": {
+  "rust": "crates/vx-game/tests/elyby.rs::two_factor_asks_then_accepts_the_code"
+ },
+ "test_a_suspended_account_says_so": {
+  "rust": "crates/vx-game/tests/elyby.rs::refusals_name_their_kind_and_save_nothing"
+ },
+ "test_outages_and_rate_limits_are_not_refusals": {
+  "rust": "crates/vx-game/tests/elyby.rs::refusals_name_their_kind_and_save_nothing"
+ },
+ "test_an_empty_form_is_refused_before_any_request": {
+  "rust": "crates/vx-game/tests/elyby.rs::refusals_name_their_kind_and_save_nothing"
+ },
+ "test_sign_in_again_for_another_account_is_refused_and_ended": {
+  "rust": "crates/vx-game/tests/elyby.rs::sign_in_again_for_another_account_is_refused_and_ended"
+ },
+ "test_names_that_would_break_a_command_line_are_refused": {
+  "rust": "crates/vx-game/tests/elyby.rs::refusals_name_their_kind_and_save_nothing"
+ },
+ "test_fresh_leaves_a_valid_token_alone": {
+  "rust": "crates/vx-game/tests/elyby.rs::fresh_leaves_a_valid_token_alone_and_renews_a_rejected_one"
+ },
+ "test_fresh_renews_a_rejected_token_and_keeps_the_new_one": {
+  "rust": "crates/vx-game/tests/elyby.rs::fresh_leaves_a_valid_token_alone_and_renews_a_rejected_one"
+ },
+ "test_a_refused_refresh_marks_the_row_and_an_outage_does_not": {
+  "rust": "crates/vx-game/tests/elyby.rs::a_refused_refresh_marks_the_row_and_an_outage_does_not"
+ },
+ "test_a_rename_on_ely_by_reaches_the_game": {
+  "rust": "crates/vx-game/tests/elyby.rs::fresh_leaves_a_valid_token_alone_and_renews_a_rejected_one"
+ },
+ "test_game_auth_online_offline_and_expired": {
+  "rust": "crates/vx-game/tests/elyby.rs::game_auth_online_offline_and_expired"
+ },
+ "test_sign_out_ends_it_on_ely_by_and_keeps_the_row": {
+  "rust": "crates/vx-game/tests/elyby.rs::sign_out_ends_it_on_ely_by_even_when_unreachable_and_remove_forgets_all"
+ },
+ "test_sign_out_still_works_when_ely_by_cannot_be_reached": {
+  "rust": "crates/vx-game/tests/elyby.rs::sign_out_ends_it_on_ely_by_even_when_unreachable_and_remove_forgets_all"
+ },
+ "test_remove_forgets_the_tokens_and_the_row": {
+  "rust": "crates/vx-game/tests/elyby.rs::sign_out_ends_it_on_ely_by_even_when_unreachable_and_remove_forgets_all"
+ },
+ "test_the_bridge_signs_in_and_never_logs_the_password": {
+  "rust": "crates/vx-game/tests/elyby.rs::the_bridge_signs_in_asks_for_the_code_and_never_logs_the_password"
+ },
+ "test_the_bridge_asks_for_the_code_and_validates_input": {
+  "rust": "crates/vx-game/tests/elyby.rs::the_bridge_signs_in_asks_for_the_code_and_never_logs_the_password"
+ },
+ "test_removing_and_signing_out_go_through_the_bridge": {
+  "rust": "crates/vx-game/tests/elyby.rs::the_bridge_signs_in_asks_for_the_code_and_never_logs_the_password"
+ }
+}

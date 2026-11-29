@@ -1,0 +1,27 @@
+[
+ {
+  "case": "happy:0",
+  "args": [
+   true
+  ],
+  "response": {
+   "ok": true,
+   "data": {
+    "state": "done",
+    "step": "welcome",
+    "steps": [
+     "welcome",
+     "look",
+     "folder",
+     "profile",
+     "import",
+     "instance",
+     "done"
+    ],
+    "skipped": true,
+    "show": false
+   }
+  },
+  "ms": 0.6
+ }
+]

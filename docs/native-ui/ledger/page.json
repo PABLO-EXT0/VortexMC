@@ -1,0 +1,142 @@
+[
+ {
+  "id": "page/accounts",
+  "kind": "page",
+  "source": "vortexmc/ui/js/pages/accounts.js",
+  "phase": "U4",
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/accounts.rs",
+  "test": "cargo test -p vx-ui pages::accounts::tests; cargo test -p vx-ui --test u4",
+  "notes": "plate, others, Microsoft/Ely.by/offline cards, dialogs [window: ui/pages_u4.slint, src/ui_u4.rs]"
+ },
+ {
+  "id": "page/design",
+  "kind": "page",
+  "source": "vortexmc/ui/js/pages/design.js",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+  "test": "cargo test -p vx-ui --test u7_pages; cargo test -p vx-ui u7::sections",
+  "notes": ""
+ },
+ {
+  "id": "page/discover",
+  "kind": "page",
+  "source": "vortexmc/ui/js/pages/discover.js",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "pages::snap::tests::discover_snapshot_has_cards_filters_and_actions",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: look differs from the golden (option pickers instead of side column and selects, plain card grid): cheaper widgets, same filters, same actions; layout-specific Discover bodies are layout/* rows. Was: Logic done and tested; look differs from the golden: Discover filters are option buttons with a picker (no side column, no select popovers), the card menu is two icon buttons, plain card grid; the per-layout page bodies (Crit Addons, Prism browse...) are layout modules still todo. Needs a human to accept."
+ },
+ {
+  "id": "page/home",
+  "kind": "page",
+  "source": "vortexmc/ui/js/pages/home.js",
+  "phase": "U4",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "see U4-NOTES.md: Vortex arrangement only, no particles [window: ui/pages_u4.slint, src/ui_u4.rs]"
+ },
+ {
+  "id": "page/horizon",
+  "kind": "page",
+  "source": "vortexmc/ui/js/pages/horizon.js",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/runtime.rs",
+  "test": "cargo test -p vx-ui pages::hz::runtime ; cargo test -p vx-ui --test u8",
+  "notes": "Horizon page on the U6 host (u6host/u8host.rs); with ?instance=ID it is the Horizon instance's channel card and Mods tab, which the instance page's Mods tab opens"
+ },
+ {
+  "id": "page/horizon_project",
+  "kind": "page",
+  "source": "vortexmc/ui/js/pages/horizon_project.js",
+  "phase": "U8",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/project.rs",
+  "test": "cargo test -p vx-ui pages::hz::project ; cargo test -p vx-ui --test u8",
+  "notes": "Horizon page on the U6 host (u6host/u8host.rs); with ?instance=ID it is the Horizon instance's channel card and Mods tab, which the instance page's Mods tab opens"
+ },
+ {
+  "id": "page/instance",
+  "kind": "page",
+  "source": "vortexmc/ui/js/pages/instance.js",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/; crates/vx-ui/ui/instances.slint",
+  "test": "cargo test -p vx-ui --test u5_pages; cargo test -p vx-ui u5::views",
+  "notes": "pages drawn from ui/instances.slint; gaps are the todo component rows"
+ },
+ {
+  "id": "page/instances",
+  "kind": "page",
+  "source": "vortexmc/ui/js/pages/instances.js",
+  "phase": "U5",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/; crates/vx-ui/ui/instances.slint",
+  "test": "cargo test -p vx-ui --test u5_pages; cargo test -p vx-ui u5::views",
+  "notes": "pages drawn from ui/instances.slint; gaps are the todo component rows"
+ },
+ {
+  "id": "page/packs",
+  "kind": "page",
+  "source": "vortexmc/ui/js/pages/packs.js",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "pages::snap::tests::packs_snapshot_orders_on_list_and_gates_buttons",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: one list with section headers, reorder by arrows or Alt+Up/Down; the drag handles cost per-row pointer capture. Every pack function is kept. Was: Logic done and tested; look differs from the golden: one list with section headers instead of the two-column on/available split and drag handles (reorder is by arrows and Alt+Up/Down; drag and drop is not wired)."
+ },
+ {
+  "id": "page/security",
+  "kind": "page",
+  "source": "vortexmc/ui/js/pages/security.js",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+  "test": "cargo test -p vx-ui --test u7_pages; cargo test -p vx-ui u7::sections",
+  "notes": ""
+ },
+ {
+  "id": "page/settings",
+  "kind": "page",
+  "source": "vortexmc/ui/js/pages/settings.js",
+  "phase": "U7",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+  "test": "cargo test -p vx-ui --test u7_pages; cargo test -p vx-ui u7::sections",
+  "notes": ""
+ },
+ {
+  "id": "page/skin",
+  "kind": "page",
+  "source": "vortexmc/ui/js/pages/skin.js",
+  "phase": "U4",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/skin.rs",
+  "test": "cargo test -p vx-ui pages::skin::tests; cargo test -p vx-ui --test u4",
+  "notes": "figure, arms, choose/discard/reset/apply, managed card, library; file picking uses VORTEXMC_SKIN_FILE until the file dialog lands [window: ui/pages_u4.slint, src/ui_u4.rs]"
+ },
+ {
+  "id": "page/themelab",
+  "kind": "page",
+  "source": "vortexmc/ui/js/pages/themelab.js",
+  "phase": "U3",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+  "test": "cargo test -p vx-ui --test u7_pages; cargo test -p vx-ui u7::sections",
+  "notes": "logic in theme_editor.rs (token_table, looks); the page body is built with the kit controls in U7 (Settings > About links to it)"
+ },
+ {
+  "id": "page/trash",
+  "kind": "page",
+  "source": "vortexmc/ui/js/pages/trash.js",
+  "phase": "U6",
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "pages::snap::tests::trash_snapshot_marks_leaving_soon",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: drawn from the generic row list: same data, grouping and actions, one widget less to keep in RAM. Was: Logic done and tested; drawn from the generic row list (golden Trash: card with mono path line, grouped chips, search at the right of the chips); close but not pixel-compared."
+ }
+]

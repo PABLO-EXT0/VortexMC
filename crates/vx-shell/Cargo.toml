@@ -1,0 +1,45 @@
+[package]
+name = "vx-shell"
+description = "VortexMC shell: window, Slint window host, bridge dispatch, tray, taskbar"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[[bin]]
+name = "vortexmc"
+path = "src/main.rs"
+
+[features]
+default = ["native"]
+# The Slint window (crates/vx-ui). Tooling (xtask) and headless tests build vx-shell without it.
+native = ["dep:vx-ui", "vx-ui/gui"]
+uicheck = ["native", "vx-ui/uicheck"]
+
+[dependencies]
+vx-core.workspace = true
+vx-net.workspace = true
+vx-game.workspace = true
+vx-content.workspace = true
+vx-health.workspace = true
+vx-import.workspace = true
+vx-horizon.workspace = true
+vx-home.workspace = true
+vx-ui = { workspace = true, optional = true }
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tokio.workspace = true
+base64 = "0.22"
+regex = "1"
+uuid = { version = "1", features = ["v4"] }
+time = "0.3"
+
+[dev-dependencies]
+tempfile = "3"
+sha2 = "0.10"
+sha1 = "0.10"
+hex = "0.4"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[build-dependencies]
+serde_json.workspace = true

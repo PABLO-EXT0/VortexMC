@@ -1,0 +1,753 @@
+[
+ {
+  "id": "external/host:allowed_hosts:mojang.com",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:allowed_hosts:minecraft.net",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:allowed_hosts:minecraftservices.com",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:allowed_hosts:modrinth.com",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:allowed_hosts:forgecdn.net",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:allowed_hosts:curseforge.com",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:allowed_hosts:adoptium.net",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:allowed_hosts:github.com",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:allowed_hosts:githubusercontent.com",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:allowed_hosts:fabricmc.net",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:allowed_hosts:quiltmc.org",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:allowed_hosts:minecraftforge.net",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:allowed_hosts:neoforged.net",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:allowed_hosts:maven.org",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:allowed_hosts:maven.apache.org",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:allowed_hosts:gitlab.com",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:allowed_hosts:playhorizon.dev",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:allowed_hosts:horizon-rust.github.io",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:allowed_hosts:static.rust-lang.org",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:allowed_hosts:ely.by",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:allowed_hosts:laby.net",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:auth_hosts:login.microsoftonline.com",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:auth_hosts:login.live.com",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:auth_hosts:user.auth.xboxlive.com",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:auth_hosts:xsts.auth.xboxlive.com",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:auth_hosts:api.minecraftservices.com",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:ely_auth_hosts:authserver.ely.by",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:sign_in_page_hosts:microsoft.com",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:sign_in_page_hosts:microsoftonline.com",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/host:sign_in_page_hosts:live.com",
+  "kind": "external",
+  "source": "vortexmc/services/download_hosts.py",
+  "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://github.com/yushijinhun/authlib-injector/releases/download/v{VERSION}/authlib-injector-{VERSION}.jar",
+  "kind": "external",
+  "source": "vortexmc/services/authlib_injector.py:17",
+  "phase": "4b",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/authlib.rs",
+  "test": "crates/vx-game/tests/skinserver.rs::agent_option_equals_python_and_refuses_an_equals_sign",
+  "notes": "pinned sha256 and size; the real download is not made in CI (the downloader is tested with the same pin mechanism)",
+  "phase_locked": true
+ },
+ {
+  "id": "external/endpoint:https://api.curseforge.com/v1",
+  "kind": "external",
+  "source": "vortexmc/services/curseforge.py:19",
+  "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/curseforge.rs",
+  "test": "crates/vx-content/tests/content.rs",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://skinsystem.ely.by",
+  "kind": "external",
+  "source": "vortexmc/services/ely_skins.py:24",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/ely_skins.rs",
+  "test": "crates/vx-game/tests/ely_skins.rs::refresh_keeps_a_checked_copy_and_the_arm_style",
+  "notes": "against tests/fakeely.py"
+ },
+ {
+  "id": "external/endpoint:https://ely.by/skins",
+  "kind": "external",
+  "source": "vortexmc/services/ely_skins.py:25",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/ely_skins.rs",
+  "test": "crates/vx-game/tests/ely_skins.rs::routing_and_look_and_the_skin_is_changed_on_ely_by_not_here",
+  "notes": "the manage URL shown on the skin page"
+ },
+ {
+  "id": "external/endpoint:https://authserver.ely.by",
+  "kind": "external",
+  "source": "vortexmc/services/elyby.py:16",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://piston-meta.mojang.com/v1/packages/{sha1}/{version}.json",
+  "kind": "external",
+  "source": "vortexmc/services/horizon.py:50",
+  "phase": "9",
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/runtime.rs",
+  "test": "crates/vx-shell/tests/horizon.rs",
+  "notes": "ported in phase 9"
+ },
+ {
+  "id": "external/endpoint:https://api.github.com/repos/{repo}/commits/{ref}",
+  "kind": "external",
+  "source": "vortexmc/services/horizon_native.py:39",
+  "phase": "9",
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/native.rs",
+  "test": "crates/vx-shell/tests/horizon_native_profiles.rs",
+  "notes": "ported in phase 9"
+ },
+ {
+  "id": "external/endpoint:https://codeload.github.com/{repo}/tar.gz/{commit}",
+  "kind": "external",
+  "source": "vortexmc/services/horizon_pipeline.py:34",
+  "phase": "9",
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/pipeline.rs",
+  "test": "crates/vx-horizon/tests/native.rs",
+  "notes": "ported in phase 9"
+ },
+ {
+  "id": "external/endpoint:https://horizon-rust.github.io/horizon-mods/index.json",
+  "kind": "external",
+  "source": "vortexmc/services/horizon_registry.py:28",
+  "phase": "9",
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/registry.rs",
+  "test": "crates/vx-horizon/tests/registry.rs",
+  "notes": "ported in phase 9"
+ },
+ {
+  "id": "external/endpoint:https://github.com/horizon-rust/horizon-mods",
+  "kind": "external",
+  "source": "vortexmc/services/horizon_registry.py:29",
+  "phase": "9",
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/registry.rs",
+  "test": "crates/vx-horizon/tests/registry.rs",
+  "notes": "ported in phase 9"
+ },
+ {
+  "id": "external/endpoint:https://github",
+  "kind": "external",
+  "source": "vortexmc/services/horizon_registry.py:35",
+  "phase": "9",
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/registry.rs",
+  "test": "crates/vx-horizon/tests/registry.rs",
+  "notes": "ported in phase 9"
+ },
+ {
+  "id": "external/endpoint:https://github.com/horizon-rust/",
+  "kind": "external",
+  "source": "vortexmc/services/horizon_registry.py:162",
+  "phase": "9",
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/registry.rs",
+  "test": "crates/vx-horizon/tests/registry.rs",
+  "notes": "ported in phase 9"
+ },
+ {
+  "id": "external/endpoint:https://api.github.com/repos/horizon-rust/horizon/releases/tags/nightly",
+  "kind": "external",
+  "source": "vortexmc/services/horizon_release.py:15",
+  "phase": "9",
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/release.rs",
+  "test": "crates/vx-shell/tests/horizon.rs",
+  "notes": "ported in phase 9"
+ },
+ {
+  "id": "external/endpoint:https://static.rust-lang.org/dist/2026-10-15",
+  "kind": "external",
+  "source": "vortexmc/services/horizon_toolchain.py:31",
+  "phase": "9",
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/toolchain.rs",
+  "test": "crates/vx-horizon/tests/native.rs",
+  "notes": "ported in phase 9"
+ },
+ {
+  "id": "external/endpoint:https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-23.1.3-14.0.0-msvcrt-r3/",
+  "kind": "external",
+  "source": "vortexmc/services/horizon_toolchain.py:35",
+  "phase": "9",
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/toolchain.rs",
+  "test": "crates/vx-horizon/tests/native.rs",
+  "notes": "ported in phase 9"
+ },
+ {
+  "id": "external/endpoint:https://api.adoptium.net/v3",
+  "kind": "external",
+  "source": "vortexmc/services/java.py:23",
+  "phase": "4b",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/java.rs",
+  "test": "crates/vx-game/tests/java.rs::install_list_find_and_remove",
+  "notes": "fake Adoptium"
+ },
+ {
+  "id": "external/endpoint:https://meta.fabricmc.net/v2",
+  "kind": "external",
+  "source": "vortexmc/services/loader_meta.py:18",
+  "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/meta.rs",
+  "test": "crates/vx-game/tests/loaders.rs",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://meta.quiltmc.org/v3",
+  "kind": "external",
+  "source": "vortexmc/services/loader_meta.py:19",
+  "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/meta.rs",
+  "test": "crates/vx-game/tests/loaders.rs",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://maven.minecraftforge.net",
+  "kind": "external",
+  "source": "vortexmc/services/loader_meta.py:20",
+  "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/meta.rs",
+  "test": "crates/vx-game/tests/loaders.rs",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json",
+  "kind": "external",
+  "source": "vortexmc/services/loader_meta.py:21",
+  "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/meta.rs",
+  "test": "crates/vx-game/tests/loaders.rs",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://maven.neoforged.net/releases",
+  "kind": "external",
+  "source": "vortexmc/services/loader_meta.py:22",
+  "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/meta.rs",
+  "test": "crates/vx-game/tests/loaders.rs",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://cdn",
+  "kind": "external",
+  "source": "vortexmc/services/modpack_resolve.py:19",
+  "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/resolve.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::attribution_reads_the_cdn_link",
+  "notes": "a Modrinth CDN link pattern in modpack_resolve.attribution, not an endpoint of its own"
+ },
+ {
+  "id": "external/endpoint:https://api.modrinth.com/v2",
+  "kind": "external",
+  "source": "vortexmc/services/modrinth.py:16",
+  "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/modrinth.rs",
+  "test": "crates/vx-content/tests/content.rs",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://modrinth.com/{PAGE_TYPE",
+  "kind": "external",
+  "source": "vortexmc/services/modrinth.py:50",
+  "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/modrinth.rs",
+  "test": "crates/vx-content/tests/content.rs::modrinth_hit_links_to_the_project_page",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://piston-meta.mojang.com/mc/game/version_manifest_v2.json",
+  "kind": "external",
+  "source": "vortexmc/services/mojang.py:24",
+  "phase": "4b",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/mojang.rs",
+  "test": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://resources.download.minecraft.net",
+  "kind": "external",
+  "source": "vortexmc/services/mojang.py:25",
+  "phase": "4b",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/mojang.rs",
+  "test": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://libraries.minecraft.net",
+  "kind": "external",
+  "source": "vortexmc/services/mojang.py:26",
+  "phase": "4b",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/mojang.rs",
+  "test": "crates/vx-game/tests/launch.rs::library_resolution_matches_python",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://www.microsoft.com/link",
+  "kind": "external",
+  "source": "vortexmc/services/msa.py:22",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://login.microsoftonline.com/consumers/oauth2/v2.0",
+  "kind": "external",
+  "source": "vortexmc/services/msa.py:57",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://login.live.com",
+  "kind": "external",
+  "source": "vortexmc/services/msa.py:58",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://user.auth.xboxlive.com/user/authenticate",
+  "kind": "external",
+  "source": "vortexmc/services/msa.py:59",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://xsts.auth.xboxlive.com/xsts/authorize",
+  "kind": "external",
+  "source": "vortexmc/services/msa.py:60",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://api.minecraftservices.com",
+  "kind": "external",
+  "source": "vortexmc/services/msa.py:61",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://optifine.net/downloads",
+  "kind": "external",
+  "source": "vortexmc/services/pack_engines.py:30",
+  "phase": "13",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/packs/updates.rs",
+  "test": "crates/vx-shell/tests/packs_horizon.rs::resource_pack_and_hshader_go_where_the_docs_say",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://github.com/",
+  "kind": "external",
+  "source": "vortexmc/services/release_notes.py:7",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-home/src/fetch.rs",
+  "test": "crates/vx-home/tests/updater.rs",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://github.com/{repo}/releases.atom",
+  "kind": "external",
+  "source": "vortexmc/services/release_notes.py:33",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-home/src/release_notes.rs",
+  "test": "crates/vx-home/tests/release_notes.rs",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://cdn.modrinth.com/x",
+  "kind": "external",
+  "source": "vortexmc/services/security_center.py:48",
+  "phase": "7",
+  "status": "n/a",
+  "rust_path": null,
+  "test": null,
+  "notes": "a placeholder URL used by test fixtures (modpack and health tests), not an endpoint the app calls"
+ },
+ {
+  "id": "external/endpoint:https://laby.net/api/v3",
+  "kind": "external",
+  "source": "vortexmc/services/skin_catalog.py:20",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/skin_catalog.rs",
+  "test": "crates/vx-game/tests/skin_catalog.rs::laby_filters_by_tag_arms_and_refuses_too_many_terms",
+  "notes": "fake server"
+ },
+ {
+  "id": "external/endpoint:https://texture.laby.net",
+  "kind": "external",
+  "source": "vortexmc/services/skin_catalog.py:20",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/skin_catalog.rs",
+  "test": "crates/vx-game/tests/skin_catalog.rs::textures_come_only_from_catalog_bases_and_are_checked",
+  "notes": "fake server"
+ },
+ {
+  "id": "external/endpoint:https://api.github.com",
+  "kind": "external",
+  "source": "vortexmc/services/skin_catalog.py:20",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/skin_catalog.rs",
+  "test": "crates/vx-game/tests/skin_catalog.rs::critical_lists_only_catalog_pngs_sorted_and_searches_and_pages",
+  "notes": "fake server"
+ },
+ {
+  "id": "external/endpoint:https://raw.githubusercontent.com",
+  "kind": "external",
+  "source": "vortexmc/services/skin_catalog.py:21",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/skin_catalog.rs",
+  "test": "crates/vx-game/tests/skin_catalog.rs::textures_come_only_from_catalog_bases_and_are_checked",
+  "notes": "fake server"
+ },
+ {
+  "id": "external/endpoint:https://textures.minecraft.net/texture",
+  "kind": "external",
+  "source": "vortexmc/services/skin_catalog.py:21",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/skins.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_skins_profile_upload_variant_cape",
+  "notes": "TEXTURE_HOST, upgraded to https"
+ },
+ {
+  "id": "external/endpoint:https://github.com/{repo}/releases/latest/download",
+  "kind": "external",
+  "source": "vortexmc/services/updater.py:95",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-home/src/updater.rs",
+  "test": "crates/vx-home/tests/updater.rs",
+  "notes": ""
+ },
+ {
+  "id": "external/endpoint:https://github.com/{repo}/releases/download/v{m",
+  "kind": "external",
+  "source": "vortexmc/services/updater.py:146",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-home/src/updater.rs",
+  "test": "crates/vx-home/tests/updater.rs",
+  "notes": ""
+ },
+ {
+  "id": "external/discord_ipc",
+  "kind": "external",
+  "source": "vortexmc/services/discord_ipc.py",
+  "phase": "4b",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/discord_ipc.rs",
+  "test": "crates/vx-shell/tests/discord.rs::handshake_set_and_clear_activity",
+  "notes": "fake IPC socket (Unix); the Windows named-pipe connection is compiled only on Windows and was not run"
+ }
+]

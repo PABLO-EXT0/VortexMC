@@ -1,0 +1,44 @@
+{
+ "test_version_range_picks_one_gc": {
+  "rust": "crates/vx-game/tests/mojang.rs::version_range_picks_one_gc"
+ },
+ "test_rule_basics": {
+  "rust": "crates/vx-game/tests/mojang.rs::rule_basics"
+ },
+ "test_features_and_multi_value": {
+  "rust": "crates/vx-game/tests/mojang.rs::features_and_multi_value"
+ },
+ "test_maven_path": {
+  "rust": "crates/vx-game/tests/mojang.rs::maven_paths"
+ },
+ "test_inside_refuses_escapes": {
+  "rust": "crates/vx-game/tests/mojang.rs::inside_refuses_escapes"
+ },
+ "test_modern_libraries_follow_rules": {
+  "rust": "crates/vx-game/tests/mojang.rs::modern_libraries_follow_rules"
+ },
+ "test_legacy_natives_are_not_on_classpath": {
+  "rust": "crates/vx-game/tests/mojang.rs::legacy_natives_are_not_on_the_classpath"
+ },
+ "test_bad_library_path_is_refused": {
+  "rust": "crates/vx-game/tests/mojang.rs::a_bad_library_path_is_refused"
+ },
+ "test_malformed_library_is_readable": {
+  "rust": "crates/vx-game/tests/mojang.rs::a_malformed_library_is_readable"
+ },
+ "test_natives_extraction_skips_excluded_and_unsafe": {
+  "rust": "crates/vx-game/tests/mojang.rs::natives_extraction_skips_excluded_and_unsafe"
+ },
+ "test_manifest_cache_and_offline_fallback": {
+  "rust": "crates/vx-game/tests/mojang.rs::the_manifest_is_cached_and_an_outage_falls_back_to_it"
+ },
+ "test_no_manifest_at_all_is_readable": {
+  "rust": "crates/vx-game/tests/mojang.rs::no_manifest_at_all_is_readable"
+ },
+ "test_bad_manifest_json_is_readable": {
+  "rust": "crates/vx-game/tests/mojang.rs::a_bad_manifest_is_readable"
+ },
+ "test_version_meta_hash_checked_and_redownloaded": {
+  "rust": "crates/vx-game/tests/mojang.rs::the_version_meta_hash_is_checked_and_a_tampered_copy_is_downloaded_again"
+ }
+}

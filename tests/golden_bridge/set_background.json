@@ -1,0 +1,32 @@
+[
+ {
+  "case": "validation:data=null",
+  "args": [
+   null
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "No image data received",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "validation:data=12345",
+  "args": [
+   12345
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "No image data received",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ }
+]

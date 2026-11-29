@@ -1,0 +1,47 @@
+// The shared motion pieces (UI-POLISH-PLAN phase 2). Durations are Theme.dur-1..4, which Rust zeroes under reduced
+// motion. Easings are written out here (Slint cannot expose an `easing` property): out = cubic-bezier(0.05, 0.7, 0.1, 1)
+// for things arriving, standard = cubic-bezier(0.2, 0, 0, 1) for things changing in place.
+
+import { Theme } from "theme.slint";
+
+export global Motion {
+    // entrances: false until the real window turns it on, so headless renders and one-frame previews are never mid-fade
+    in property <bool> enter: false;
+}
+
+// 0 -> 1 once, when the parent is created. Bind the parent's opacity (and a small offset) to `t`.
+export component Appear {
+    in property <duration> time: Theme.dur-3;
+    out property <float> t: Motion.enter ? self.run : 1;
+    property <float> run: 0;
+    width: 0px;
+    height: 0px;
+    animate run { duration: root.time; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
+    init => { self.run = 1; }
+}
+
+// The hover and press tint over a clickable surface: press shows at once, everything else eases.
+export component StateLayer inherits Rectangle {
+    in property <bool> hovered;
+    in property <bool> down;
+    in property <color> ink: Theme.text-1;
+    background: root.ink;
+    opacity: root.down ? 0.14 : root.hovered ? 0.07 : 0;
+    animate opacity { duration: root.down ? 0ms : Theme.dur-2; easing: cubic-bezier(0.2, 0, 0, 1); }
+}
+
+// Three pulsing dots for a busy control; still under reduced motion. Repaints only its own box.
+export component Spinner inherits Rectangle {
+    in property <color> ink: Theme.text-1;
+    width: 18px;
+    height: 16px;
+    for i in 3: Rectangle {
+        x: i * 7px;
+        y: (parent.height - self.height) / 2;
+        width: 4px;
+        height: 4px;
+        border-radius: 2px;
+        background: root.ink;
+        opacity: Motion.enter && Theme.dur-2 > 0ms ? 0.3 + 0.7 * abs(sin((animation-tick() / 1s - i * 0.15) * 360deg)) : 1;
+    }
+}

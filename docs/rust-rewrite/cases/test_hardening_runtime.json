@@ -1,0 +1,52 @@
+{
+ "test_xml_with_entities_is_refused": {
+  "rust": "crates/vx-game/tests/loaders.rs::forge_and_neoforge_lists_from_maven_xml"
+ },
+ "test_plain_maven_metadata_still_reads": {
+  "rust": "crates/vx-game/tests/loaders.rs::plain_maven_metadata_still_reads"
+ },
+ "test_an_installer_with_no_published_checksum_is_never_run": {
+  "rust": "crates/vx-game/tests/loaders.rs::an_installer_with_no_published_checksum_is_never_run"
+ },
+ "test_children_never_inherit_our_keys": {
+  "rust": "crates/vx-core/tests/ported_core.rs::children_never_inherit_our_keys"
+ },
+ "test_stopping_a_process_takes_its_children_with_it": {
+  "rust": "crates/vx-core/tests/ported_core.rs::stopping_a_process_takes_its_children_with_it"
+ },
+ "test_a_process_that_ignores_stop_is_forced": {
+  "rust": "crates/vx-core/tests/ported_core.rs::a_process_that_ignores_stop_is_forced"
+ },
+ "test_closing_the_launcher_stops_a_game_and_runs_its_exit_hooks": {
+  "rust": [
+   "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
+   "crates/vx-game/tests/launch.rs::stopping_a_running_game_ends_it_as_stopped_and_runs_the_exit_hooks"
+  ]
+ },
+ "test_closing_keeps_downloads_resumable": {
+  "rust": "crates/vx-core/tests/ported_core.rs::shutdown_pauses_cancellable_tasks"
+ },
+ "test_the_ui_server_only_answers_its_own_address": {"na": "the localhost UI server is gone: the native window calls the bridge in-process (cutover)"},
+ "test_console_export_is_redacted": {
+  "rust": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end"
+ },
+ "test_files_from_before_1980_do_not_break_zips": {
+  "rust": "crates/vx-content/tests/worlds.rs::files_from_before_1980_do_not_break_backups"
+ },
+ "test_the_launcher_starts_with_a_damaged_health_cache": {
+  "rust": "crates/vx-shell/tests/shell.rs::the_launcher_starts_with_a_damaged_health_cache"
+ },
+ "test_a_failing_housekeeping_step_does_not_skip_safe_mode_recovery": {
+  "rust": "crates/vx-core/tests/ported_core.rs::a_failing_housekeeping_step_never_skips_the_next_one",
+  "note": "Rust runs safe_mode.recover_all while the app is built (before housekeeping), so it cannot be skipped by a later failing step; the isolation of each later step is what is tested"
+ },
+ "test_old_leftovers_in_tmp_are_swept_and_new_work_is_not": {
+  "rust": "crates/vx-content/tests/content.rs::old_leftovers_in_tmp_are_swept_and_new_work_is_not"
+ },
+ "test_curseforge_files_are_never_bundled_into_an_export": {
+  "rust": "crates/vx-content/src/modpack/export.rs::curseforge_files_are_never_bundled_into_an_export"
+ },
+ "test_the_user_agent_names_the_project_when_a_repo_is_set": {
+  "rust": "crates/vx-net/tests/hardening_hosts.rs::the_user_agent_names_the_project_when_a_repo_is_set"
+ }
+}

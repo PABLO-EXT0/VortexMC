@@ -1,0 +1,715 @@
+import { Skin } from "theme.slint";
+import { Bodies, BItem } from "bodies.slint";
+import { Icon } from "kit.slint";
+import { XmclRail, XmclBar } from "layout_xmcl.slint";
+import { PrismStatus, PrismData } from "layout_prism.slint";
+import { LeatherBar, LeatherRail } from "layout_leather_chrome.slint";
+import { NavEntry } from "nav_entry.slint";
+import { U4 } from "pages_u4.slint";
+// The chrome of every layout (U3): title bar excepted (shell.slint), the rail, the top bar or tab strip and the status
+// line, as ONE component whose geometry and colours come from the `LayoutTheme` global. Rust fills the global from the
+// token table (src/shell_layout.rs, src/layouts.rs `chrome`), so switching layout, theme, rail width or glass is a batch
+// of property writes: no recompile and no page rebuild. Glass panels draw a slice of the pre-blurred backdrop texture
+// (src/glass.rs) under their tint. The pointer sheen is removed for now.
+
+export { NavEntry }
+
+export global LayoutTheme {
+    in property <string> layout: "vortex";
+    in property <bool> rail: true;
+    in property <length> rail-w: 224px;
+    in property <length> top-h: 56px;
+    in property <length> status-h: 0px;
+    in property <length> item-h: 40px;
+    in property <bool> labels: true;
+    in property <bool> bar-full: false;
+    in property <bool> brand-in-rail: false;
+    in property <bool> brand-in-bar: false;
+    in property <bool> title-in-bar: true;
+    in property <[NavEntry]> items;
+    in property <[NavEntry]> foot;
+    // Crit's rail lists the instances under the pages (the current one selected); empty in the other layouts.
+    in property <[NavEntry]> rail-instances;
+    in property <string> title;
+    in property <string> title-over;   // a view that names itself in place of the route (Crit's Import page)
+    in property <string> crumb;
+    in property <string> crumb-route;
+    in property <string> brand-name: "VortexMC";
+    in property <string> nav-label: "Main navigation";
+    in property <string> instances-label: "Instances";
+    in property <image> brand-mark;
+    in property <color> bg: #081116;
+    in property <color> surface-1: #0f1920;
+    in property <color> surface-2: #172229;
+    in property <color> rail-fill: #0f1920;
+    in property <color> bar-fill: #0f1920;
+    in property <color> surface-3: #202d34;
+    in property <color> border: #2c3941;
+    in property <color> text-1: #e8eef1;
+    in property <color> text-2: #b1bcc4;
+    in property <color> text-3: #93a1a9;
+    in property <color> accent: #f7a830;
+    in property <color> accent-text: #f1c47d;
+    in property <color> accent-soft: #f7a8301f;
+    in property <length> radius: 12px;
+    in property <length> fs-sm: 13px;
+    in property <length> fs-md: 14px;
+    in property <length> fs-xl: 20px;
+    in property <string> font-sans: "Onest Variable";
+    in property <string> font-display: "Bricolage Grotesque Variable";
+    // glass
+    in property <bool> glass-on: false;
+    // the backdrop picture or gradient is drawn: glass looks, and any look with a chosen background picture
+    in property <bool> backdrop-on: false;
+    in property <image> backdrop;
+    in property <image> glass;
+    in property <int> tex-scale: 2;
+    in property <color> glass-tint: #0c151bb8;
+    in property <color> glass-edge: #ffffff1a;
+    in property <color> sheen: #ffffff12;
+    in property <bool> sheen-on: false;
+    // motion: the compact rail slides with --dur-4 and --ease-out; a layout switch is instant (dur-rail 0)
+    in property <duration> dur-2: 150ms;
+    // a change of look crossfades (theme.js crossfade, --dur-3); 0 under reduced motion, and in the golden renders
+    in property <duration> dur-3: 220ms;
+    in property <duration> dur-rail: 360ms;
+    callback navigate(string);
+    callback pick-instance(string);
+    // Crit's header: back and forward arrows with their own enabled state (layout_pages::History)
+    in property <bool> history-on: false;
+    in property <bool> can-back: false;
+    in property <bool> can-forward: false;
+    in property <image> arrow-back;
+    in property <image> arrow-forward;
+    in property <string> back-label: "Back";
+    in property <string> forward-label: "Forward";
+    callback history-step(int);
+    // Crit's and Leather's account chip at the bar's right: the kind of the active account over its name; a click opens Accounts
+    in property <bool> chip-on: false;
+    in property <string> chip-type;
+    in property <string> chip-name;
+    in property <string> chip-initial;
+    // the VortexMC top bar's look switcher: the current look's name, and the click that opens its menu (anchor x, y, w, h)
+    in property <string> preset-name;
+    in property <string> preset-label;
+    callback preset-menu(length, length, length, length);
+    in property <string> chip-label;
+    in property <image> chip-face;
+    // The VortexMC top bar's tools: search, notifications, downloads
+    in property <string> search-label: "Search";
+    in property <string> search-hint: "Search or run a command";
+    in property <string> bell-label: "Notifications";
+    in property <string> tasks-label: "Downloads";
+}
+
+// A round or rounded icon button of the top bar (search, bell, downloads).
+component ToolButton inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked;
+    width: 36px;
+    height: 36px;
+    border-radius: 18px;
+    background: area.has-hover ? LayoutTheme.surface-3 : (root.active ? LayoutTheme.surface-2 : transparent);
+    animate background { duration: LayoutTheme.dur-2; }
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Icon { name: root.icon; size: 20px; tint: root.active ? LayoutTheme.text-1 : LayoutTheme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+// One button of Prism's toolbar or menu bar: icon and label; a menu button opens its menu (Bodies.bar-act).
+component BarButton inherits Rectangle {
+    in property <BItem> b;
+    width: row.preferred-width + 12px;
+    border-radius: Skin.btn-r;
+    background: area.has-hover ? LayoutTheme.surface-3 : transparent;
+    animate background { duration: LayoutTheme.dur-2; }
+    accessible-role: button;
+    accessible-label: root.b.label;
+    accessible-action-default => { Bodies.bar-act(root.b.id); }
+    row := HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        spacing: 4px;
+        if root.b.icon != "": Icon { name: root.b.icon; size: 20px; tint: LayoutTheme.accent; y: (parent.height - self.height) / 2; }
+        Text { text: root.b.label; color: LayoutTheme.text-1; vertical-alignment: center; }
+        if root.b.menu && root.b.icon != "": Text { text: "\u{25BE}"; color: LayoutTheme.text-3; vertical-alignment: center; }
+    }
+    area := TouchArea { mouse-cursor: pointer; clicked => { Bodies.bar-act(root.b.id); } }
+}
+
+// The search pill of a wide window: the palette's door, with its shortcut.
+component SearchPill inherits Rectangle {
+    // gives way when a long account name needs the room (at 1240 wide the bar ran off the window)
+    min-width: 160px;
+    preferred-width: 220px;
+    max-width: 220px;
+    height: 36px;
+    border-radius: 18px;
+    background: sp.has-hover ? LayoutTheme.surface-3 : LayoutTheme.surface-1;
+    animate background { duration: LayoutTheme.dur-2; }
+    border-width: 1px;
+    border-color: LayoutTheme.border;
+    accessible-role: button;
+    accessible-label: LayoutTheme.search-label;
+    accessible-action-default => { Bodies.bar-act("search"); }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 8px;
+        spacing: 8px;
+        Icon { name: "search"; size: 16px; tint: LayoutTheme.text-2; y: (parent.height - self.height) / 2; }
+        Text { text: LayoutTheme.search-hint; color: LayoutTheme.text-2; font-size: LayoutTheme.fs-sm; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+        Rectangle {
+            width: 50px;
+            height: 22px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 6px;
+            border-width: 1px;
+            border-color: LayoutTheme.border;
+            Text { text: "Ctrl K"; color: LayoutTheme.text-3; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
+        }
+    }
+    sp := TouchArea { mouse-cursor: pointer; clicked => { Bodies.bar-act("search"); } }
+}
+
+// The top bar's look switcher (presetchip.js): a palette icon and a caret; opens the presets menu.
+component PresetChip inherits Rectangle {
+    width: prow.preferred-width;
+    height: 36px;
+    border-radius: 18px;
+    background: parea.has-hover ? LayoutTheme.surface-3 : transparent;
+    animate background { duration: LayoutTheme.dur-2; }
+    accessible-role: button;
+    accessible-label: LayoutTheme.preset-label;
+    accessible-action-default => { LayoutTheme.preset-menu(parea.absolute-position.x, parea.absolute-position.y, parea.width, parea.height); }
+    prow := HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 4px;
+        Icon { name: "palette"; size: 20px; tint: LayoutTheme.text-2; y: (parent.height - self.height) / 2; }
+        Icon { name: "chevron-down"; size: 16px; tint: LayoutTheme.text-3; y: (parent.height - self.height) / 2; }
+    }
+    parea := TouchArea { mouse-cursor: pointer; clicked => { LayoutTheme.preset-menu(self.absolute-position.x, self.absolute-position.y, self.width, self.height); } }
+}
+
+// The account chip (header.js `accountChip`) of Crit's and Prism's bars.
+component AccountChip inherits Rectangle {
+    property <bool> one-line: Skin.prism;
+    width: Skin.prism ? 150px : LayoutTheme.history-on ? crow.preferred-width : 200px;
+    height: LayoutTheme.top-h - 16px;
+    border-radius: LayoutTheme.radius;
+    background: area.has-hover ? LayoutTheme.surface-3 : transparent;
+    animate background { duration: LayoutTheme.dur-2; }
+    accessible-role: button;
+    accessible-label: LayoutTheme.chip-label;
+    accessible-action-default => { if Skin.prism { PrismData.menu("account", area.absolute-position.x, area.absolute-position.y, area.width, area.height); } else { LayoutTheme.navigate("accounts"); } }
+    crow := HorizontalLayout {
+        padding-left: LayoutTheme.history-on ? 0px : 8px;
+        padding-right: LayoutTheme.history-on ? 12px : 8px;
+        spacing: LayoutTheme.history-on ? 10px : 8px;
+        if !LayoutTheme.history-on: Image { source: LayoutTheme.chip-face; width: 20px; height: 20px; y: (parent.height - self.height) / 2; colorize: LayoutTheme.text-2; }
+        if LayoutTheme.history-on: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 26px;
+                height: 26px;
+                border-radius: 7px;
+                background: LayoutTheme.surface-3;
+                Image { source: LayoutTheme.chip-face; width: 16px; height: 16px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; colorize: LayoutTheme.text-3; }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            if !root.one-line: Text { text: LayoutTheme.chip-type; font-size: LayoutTheme.history-on ? 10px : 11px; font-weight: LayoutTheme.history-on ? 700 : 400; letter-spacing: LayoutTheme.history-on ? 0.5px : 0px; color: LayoutTheme.text-3; overflow: elide; }
+            Text { text: LayoutTheme.chip-name; font-size: LayoutTheme.fs-sm; color: LayoutTheme.text-1; font-weight: root.one-line ? 500 : 600; overflow: elide; }
+        }
+        if root.one-line: Icon { name: "chevron-down"; size: 16px; tint: LayoutTheme.text-3; y: (parent.height - self.height) / 2; }
+    }
+    area := TouchArea { mouse-cursor: pointer; clicked => { if Skin.prism { PrismData.menu("account", self.absolute-position.x, self.absolute-position.y, self.width, self.height); } else { LayoutTheme.navigate("accounts"); } } }
+}
+
+// The VortexMC top bar's profile: the active account's initial, and its name where there is room; a click opens Accounts.
+component ProfileChip inherits Rectangle {
+    in property <bool> named: true;
+    width: row.preferred-width;
+    height: 36px;
+    border-radius: 18px;
+    background: area.has-hover ? LayoutTheme.surface-3 : LayoutTheme.surface-1;
+    animate background { duration: LayoutTheme.dur-2; }
+    border-width: 1px;
+    border-color: LayoutTheme.border;
+    accessible-role: button;
+    accessible-label: LayoutTheme.chip-label;
+    accessible-action-default => { LayoutTheme.navigate("accounts"); }
+    row := HorizontalLayout {
+        padding-left: 4px;
+        padding-right: root.named ? 14px : 4px;
+        spacing: 8px;
+        Rectangle {
+            width: 28px;
+            height: 28px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 14px;
+            background: LayoutTheme.accent;
+            Text { text: LayoutTheme.chip-initial; color: LayoutTheme.bg; font-size: 12px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+        }
+        if root.named: Text { text: LayoutTheme.chip-name; color: LayoutTheme.text-1; font-size: LayoutTheme.fs-sm; font-weight: 600; vertical-alignment: center; overflow: elide; max-width: 120px; }
+    }
+    area := TouchArea { mouse-cursor: pointer; clicked => { LayoutTheme.navigate("accounts"); } }
+}
+
+// One of Crit's header arrows.
+component ArrowButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <image> glyph;
+    callback clicked;
+    width: 32px;
+    height: 32px;
+    border-radius: 16px;
+    background: root.enabled && area.has-hover ? LayoutTheme.surface-3 : transparent;
+    animate background { duration: LayoutTheme.dur-2; }
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    Image {
+        source: root.glyph;
+        width: 20px;
+        height: 20px;
+        colorize: root.enabled ? LayoutTheme.text-1 : LayoutTheme.text-3;
+        opacity: root.enabled ? 1 : 0.5;
+    }
+    area := TouchArea {
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { if root.enabled { root.clicked(); } }
+    }
+}
+
+// One page of the sidebar, rail or tab strip.
+component NavItem inherits Rectangle {
+    in property <NavEntry> entry;
+    in property <bool> show-label: true;
+    in property <bool> horizontal: false;
+    // Crit's instances in the rail: the current one wears a ring instead of the page marker (Home.png)
+    in property <bool> ring: false;
+    callback clicked;
+    height: LayoutTheme.item-h;
+    border-radius: LayoutTheme.radius / 2;
+    background: root.entry.selected && !root.ring ? LayoutTheme.accent-soft : (area.has-hover ? LayoutTheme.surface-3 : transparent);
+    animate background { duration: LayoutTheme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); }
+    accessible-role: tab;
+    accessible-label: root.entry.label;
+    accessible-checkable: true;
+    accessible-checked: root.entry.selected;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        alignment: root.show-label ? start : center;
+        padding-left: root.show-label ? 12px : 0px;
+        padding-right: root.show-label ? 12px : 0px;
+        spacing: 10px;
+        Image {
+            source: root.entry.icon;
+            width: 20px;
+            height: 20px;
+            y: (parent.height - self.height) / 2;
+            colorize: root.entry.selected ? (root.ring ? LayoutTheme.accent : LayoutTheme.accent-text) : LayoutTheme.text-2;
+        }
+        if root.show-label: Text {
+            text: root.entry.label;
+            color: root.entry.selected ? LayoutTheme.text-1 : LayoutTheme.text-2;
+            animate color { duration: LayoutTheme.dur-3; }
+            font-size: LayoutTheme.fs-md;
+            font-weight: root.entry.selected ? 600 : 500;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    // the slit of light on the rail's edge that marks the current page (shell.css .nav-glide::before)
+    if root.ring && root.entry.selected: Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        border-width: 2px;
+        border-color: LayoutTheme.accent;
+    }
+    if root.entry.selected && !root.horizontal && !root.ring && LayoutTheme.history-on: Rectangle {
+        x: 0px;
+        y: (parent.height - 20px) / 2;
+        width: 3px;
+        height: 20px;
+        border-radius: 2px;
+        background: LayoutTheme.accent;
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// A bar or rail: a solid surface, or (glass) a slice of the blurred backdrop, its tint, and the pointer's sheen.
+component Panel inherits Rectangle {
+    in property <color> panel-fill: LayoutTheme.surface-1;
+    in property <bool> edge-right: false;
+    in property <bool> edge-bottom: false;
+    in property <bool> edge-top: false;
+    background: LayoutTheme.glass-on ? transparent : root.panel-fill;
+    animate background { duration: LayoutTheme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); }
+    clip: true;
+    if LayoutTheme.glass-on: Image {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        source: LayoutTheme.glass;
+        image-fit: fill;
+        source-clip-x: root.absolute-position.x / 1px / LayoutTheme.tex-scale;
+        source-clip-y: root.absolute-position.y / 1px / LayoutTheme.tex-scale;
+        source-clip-width: root.width / 1px / LayoutTheme.tex-scale;
+        source-clip-height: root.height / 1px / LayoutTheme.tex-scale;
+    }
+    if LayoutTheme.glass-on: Rectangle { background: LayoutTheme.glass-tint; }
+    hover := TouchArea { mouse-cursor: default; }
+    @children
+    if root.edge-right: Rectangle { x: parent.width - 1px; width: 1px; background: LayoutTheme.border; }
+    if root.edge-bottom: Rectangle { y: parent.height - 1px; height: 1px; background: LayoutTheme.border; }
+    if root.edge-top: Rectangle { x: 0px; y: 0px; width: parent.width; height: 1px; background: LayoutTheme.border; }
+}
+
+component Brand inherits HorizontalLayout {
+    in property <bool> wordmark: true;
+    in property <length> mark: 22px;
+    in property <length> word-size: LayoutTheme.fs-md;
+    spacing: 10px;
+    alignment: start;
+    Image { source: LayoutTheme.brand-mark; width: root.mark; height: root.mark; y: (parent.height - self.height) / 2; colorize: LayoutTheme.accent; }
+    if root.wordmark: Text {
+        text: LayoutTheme.brand-name;
+        color: LayoutTheme.text-1;
+        font-family: LayoutTheme.font-display;
+        font-weight: 700;
+        font-size: root.word-size;
+        vertical-alignment: center;
+    }
+}
+
+// The VortexMC layout's one top bar (the redesign): brand, pages, search, look, notifications, downloads, settings and
+// the profile, on every page. Narrow windows drop the wordmark, then the search pill and the profile's name.
+component VTab inherits Rectangle {
+    in property <NavEntry> entry;
+    callback clicked;
+    width: tl.preferred-width;
+    height: LayoutTheme.top-h;
+    accessible-role: tab;
+    accessible-label: root.entry.label;
+    accessible-checkable: true;
+    accessible-checked: root.entry.selected;
+    accessible-action-default => { root.clicked(); }
+    pill := Rectangle {
+        y: (parent.height - self.height) / 2;
+        height: 36px;
+        border-radius: 18px;
+        background: root.entry.selected ? LayoutTheme.surface-2 : (area.has-hover ? LayoutTheme.surface-1 : transparent);
+        animate background { duration: LayoutTheme.dur-2; }
+    }
+    tl := HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        Text {
+            text: root.entry.label;
+            color: root.entry.selected ? LayoutTheme.text-1 : LayoutTheme.text-2;
+            font-size: LayoutTheme.fs-md;
+            font-weight: root.entry.selected ? 600 : 500;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+    if root.entry.selected: Rectangle { x: (parent.width - self.width) / 2; y: parent.height - 7px; width: 22px; height: 3px; border-radius: 1.5px; background: LayoutTheme.accent; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component VortexBar inherits Panel {
+    panel-fill: LayoutTheme.backdrop-on ? transparent : LayoutTheme.bar-fill;
+    height: LayoutTheme.top-h;
+    accessible-role: groupbox;
+    property <bool> wide: root.width >= 1240px;
+    property <bool> named: root.width >= 1060px;
+    HorizontalLayout {
+        padding-left: 24px;
+        padding-right: 20px;
+        spacing: 4px;
+        Brand { wordmark: root.wide; mark: 30px; word-size: 18px; }
+        Rectangle { width: root.wide ? 20px : 8px; }
+        HorizontalLayout {
+            spacing: 2px;
+            alignment: start;
+            horizontal-stretch: 1;
+            accessible-role: tab-list;
+            accessible-label: LayoutTheme.nav-label;
+            for it in LayoutTheme.items: VTab { entry: it; clicked => { LayoutTheme.navigate(it.id); } }
+        }
+        if root.wide: SearchPill { y: (parent.height - self.height) / 2; }
+        if !root.wide: ToolButton { y: (parent.height - self.height) / 2; icon: "search"; label: LayoutTheme.search-label; clicked => { Bodies.bar-act("search"); } }
+        PresetChip { y: (parent.height - self.height) / 2; }
+        ToolButton { y: (parent.height - self.height) / 2; icon: "bell"; label: LayoutTheme.bell-label; clicked => { Bodies.bar-act("notify"); } }
+        ToolButton { y: (parent.height - self.height) / 2; icon: "download"; label: LayoutTheme.tasks-label; clicked => { Bodies.bar-act("tasks"); } }
+        for it in LayoutTheme.foot: ToolButton {
+            y: (parent.height - self.height) / 2;
+            icon: "settings";
+            label: it.label;
+            active: it.selected;
+            clicked => { LayoutTheme.navigate(it.id); }
+        }
+        ProfileChip { y: (parent.height - self.height) / 2; named: root.named; }
+    }
+}
+
+component Bar inherits Panel {
+    panel-fill: LayoutTheme.bar-fill;
+    height: LayoutTheme.top-h;
+    edge-bottom: true;
+    accessible-role: groupbox;
+    HorizontalLayout {
+        padding-left: LayoutTheme.history-on ? 28px : 16px;
+        padding-right: LayoutTheme.history-on ? 28px : 16px;
+        spacing: 12px;
+        if LayoutTheme.brand-in-bar: Brand { wordmark: LayoutTheme.layout == "leatherlayout"; }
+        if LayoutTheme.title-in-bar && LayoutTheme.crumb != "" && !LayoutTheme.history-on: HorizontalLayout {
+            spacing: 4px;
+            Rectangle {
+                width: cl.preferred-width;
+                accessible-role: button;
+                accessible-label: LayoutTheme.crumb;
+                cl := Text { x: 0px; y: 0px; height: parent.height; text: LayoutTheme.crumb; color: ca.has-hover ? LayoutTheme.text-1 : LayoutTheme.text-2; vertical-alignment: center; }
+                ca := TouchArea { mouse-cursor: pointer; clicked => { LayoutTheme.navigate(LayoutTheme.crumb-route); } }
+            }
+            Icon { name: "chevron-right"; size: 16px; tint: LayoutTheme.text-3; y: (parent.height - self.height) / 2; }
+        }
+        if LayoutTheme.title-in-bar: Text {
+            text: LayoutTheme.title-over != "" ? LayoutTheme.title-over : LayoutTheme.title;
+            color: LayoutTheme.text-1;
+            font-family: LayoutTheme.font-display;
+            font-weight: 700;
+            font-size: LayoutTheme.history-on ? 17px : LayoutTheme.fs-xl;
+            vertical-alignment: center;
+            horizontal-stretch: LayoutTheme.history-on ? 0 : 1;
+            overflow: elide;
+            accessible-role: text;
+        }
+        if LayoutTheme.history-on: HorizontalLayout {
+            horizontal-stretch: 1;
+            alignment: start;
+            spacing: 15px;
+            y: (parent.height - self.height) / 2;
+            VerticalLayout { alignment: center; ArrowButton { label: LayoutTheme.back-label; enabled: LayoutTheme.can-back; glyph: LayoutTheme.arrow-back; clicked => { LayoutTheme.history-step(-1); } } }
+            VerticalLayout { alignment: center; ArrowButton { label: LayoutTheme.forward-label; enabled: LayoutTheme.can-forward; glyph: LayoutTheme.arrow-forward; clicked => { LayoutTheme.history-step(1); } } }
+        }
+        if Skin.prism: HorizontalLayout {
+            spacing: 2px;
+            alignment: start;
+            horizontal-stretch: 1;
+            padding-top: 4px;
+            padding-bottom: 4px;
+            accessible-role: AccessibleRole.tab-list;
+            accessible-label: LayoutTheme.nav-label;
+            for it in Bodies.bar-items: BarButton { b: it; height: parent.height - 8px; }
+        }
+        if !LayoutTheme.rail && !Skin.prism: HorizontalLayout {
+            spacing: 4px;
+            alignment: start;
+            horizontal-stretch: 1;
+            padding-top: 4px;
+            padding-bottom: 4px;
+            accessible-role: tab-list;
+            accessible-label: LayoutTheme.nav-label;
+            for it in LayoutTheme.items: NavItem {
+                entry: it;
+                show-label: true;
+                height: parent.height - 8px;
+                clicked => { LayoutTheme.navigate(it.id); }
+            }
+        }
+        if LayoutTheme.chip-on: AccountChip { y: (parent.height - self.height) / 2; }
+    }
+}
+
+component Rail inherits Panel {
+    panel-fill: LayoutTheme.rail-fill;
+    edge-right: true;
+    VerticalLayout {
+        padding: 12px;
+        spacing: 4px;
+        if LayoutTheme.brand-in-rail: Rectangle {
+            height: LayoutTheme.history-on ? 62px : LayoutTheme.top-h - 24px;
+            HorizontalLayout {
+                alignment: LayoutTheme.labels ? start : center;
+                padding-left: LayoutTheme.labels ? 8px : 0px;
+                padding-top: LayoutTheme.history-on ? 7px : 0px;
+                Brand { wordmark: LayoutTheme.labels; mark: LayoutTheme.history-on ? 34px : 22px; }
+            }
+        }
+        VerticalLayout {
+            spacing: 4px;
+            accessible-role: tab-list;
+            accessible-label: LayoutTheme.nav-label;
+            for it in LayoutTheme.items: NavItem {
+                entry: it;
+                show-label: LayoutTheme.labels;
+                clicked => { LayoutTheme.navigate(it.id); }
+            }
+        }
+        if LayoutTheme.rail-instances.length > 0: Rectangle { height: 1px; background: LayoutTheme.border; }
+        if LayoutTheme.rail-instances.length == 0: Rectangle { vertical-stretch: 1; }
+        // scrolls when the instances do not fit, so the foot (account, settings) always stays on screen
+        if LayoutTheme.rail-instances.length > 0: Flickable {
+            vertical-stretch: 1;
+            content-height: il.preferred-height;
+            il := VerticalLayout {
+                width: parent.width;
+                spacing: 4px;
+                accessible-role: list;
+                accessible-label: LayoutTheme.instances-label;
+                for it in LayoutTheme.rail-instances: NavItem {
+                    entry: it;
+                    ring: LayoutTheme.history-on;
+                    show-label: LayoutTheme.labels;
+                    clicked => { LayoutTheme.pick-instance(it.id); }
+                }
+            }
+        }
+        if LayoutTheme.history-on: Rectangle { height: 1px; background: LayoutTheme.border; }
+        for it in LayoutTheme.foot: NavItem {
+            entry: it;
+            show-label: LayoutTheme.labels;
+            clicked => { LayoutTheme.navigate(it.id); }
+        }
+    }
+}
+
+export component LayoutChrome inherits Rectangle {
+    background: LayoutTheme.bg;
+    animate background { duration: LayoutTheme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); }
+    clip: true;
+    // The rail's width is animated here (only the compact toggle slides; a layout switch sets dur-rail to 0), and the bar,
+    // the page and the status line follow it.
+    property <length> rw: LayoutTheme.rail ? LayoutTheme.rail-w : 0px;
+    animate rw { duration: LayoutTheme.dur-rail; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
+    // Leather and Prism: one bar across the window (Leather's rail starts under it). Others: the rail runs the full
+    // height and the bar sits beside it.
+    property <length> bar-x: LayoutTheme.bar-full ? 0px : root.rw;
+    property <length> rail-y: LayoutTheme.bar-full ? LayoutTheme.top-h : 0px;
+    property <length> foot-h: LayoutTheme.status-h;
+    // Prism's news bar sits above the status line
+    property <length> news-h: Skin.prism ? 30px : 0px;
+    // The backdrop shows through glass panels and the page; opaque looks paint --bg.
+    if LayoutTheme.backdrop-on: Image {
+        width: root.width;
+        height: root.height;
+        source: LayoutTheme.backdrop;
+        image-fit: fill;
+    }
+    if LayoutTheme.top-h > 0px && Skin.xmcl: XmclBar { x: root.bar-x; y: 0px; width: root.width - root.bar-x; height: LayoutTheme.top-h; panel: LayoutTheme.bar-fill; chip-name: LayoutTheme.chip-name; chip-face: LayoutTheme.chip-face; }
+    if LayoutTheme.top-h > 0px && Skin.leather: LeatherBar {
+        x: root.bar-x;
+        y: 0px;
+        width: root.width - root.bar-x;
+        height: LayoutTheme.top-h;
+        panel: LayoutTheme.bar-fill;
+        mark: LayoutTheme.brand-mark;
+        brand: LayoutTheme.brand-name.to-uppercase();
+        tag: "";
+        chip-name: LayoutTheme.chip-name;
+        chip-label: LayoutTheme.chip-label;
+        chip-face: LayoutTheme.chip-face;
+        chip-clicked => { LayoutTheme.navigate("accounts"); }
+        dim: U4.route == "accounts" || Skin.modal;
+    }
+    if LayoutTheme.top-h > 0px && LayoutTheme.layout == "vortex": VortexBar { x: 0px; y: 0px; width: root.width; }
+    if LayoutTheme.top-h > 0px && LayoutTheme.layout != "vortex" && !Skin.xmcl && !Skin.leather: Bar {
+        x: root.bar-x;
+        y: 0px;
+        width: root.width - root.bar-x;
+    }
+    if LayoutTheme.rail && LayoutTheme.rail-w > 0px && Skin.xmcl: XmclRail { x: 0px; y: 0px; width: root.rw; height: root.height; panel: LayoutTheme.rail-fill; rule: LayoutTheme.border; }
+    if LayoutTheme.rail && LayoutTheme.rail-w > 0px && Skin.leather: LeatherRail {
+        x: 0px;
+        y: root.rail-y;
+        width: root.rw;
+        height: root.height - root.rail-y;
+        panel: LayoutTheme.rail-fill;
+        items: LayoutTheme.items;
+        foot: LayoutTheme.foot;
+        nav-label: LayoutTheme.nav-label;
+        dim: U4.route == "accounts" || Skin.modal;
+        navigate(id) => { LayoutTheme.navigate(id); }
+    }
+    if LayoutTheme.rail && LayoutTheme.rail-w > 0px && !Skin.xmcl && !Skin.leather: Rail {
+        x: 0px;
+        y: root.rail-y;
+        width: root.rw;
+        height: root.height - root.rail-y - (LayoutTheme.bar-full ? root.foot-h : 0px);
+    }
+    if root.news-h > 0px: Panel {
+        x: 0px;
+        y: root.height - root.foot-h;
+        width: root.width;
+        height: root.news-h;
+        edge-top: true;
+        HorizontalLayout {
+            padding-left: 6px;
+            padding-right: 6px;
+            alignment: space-between;
+            for txt[i] in [Bodies.news-line, Bodies.news-more]: Rectangle {
+                width: nrow.preferred-width + 8px;
+                accessible-role: button;
+                accessible-label: txt;
+                accessible-action-default => { Bodies.bar-act("news"); }
+                nrow := HorizontalLayout {
+                    spacing: 4px;
+                    padding-left: 4px;
+                    Icon { name: "bell"; size: 16px; tint: LayoutTheme.accent; y: (parent.height - self.height) / 2; }
+                    Text { text: txt; color: LayoutTheme.text-1; vertical-alignment: center; }
+                }
+                TouchArea { mouse-cursor: pointer; clicked => { Bodies.bar-act("news"); } }
+            }
+            // the second button sits at the right
+        }
+    }
+    if root.foot-h > 0px: Panel {
+        x: LayoutTheme.bar-full ? 0px : root.rw;
+        y: root.height - root.foot-h + root.news-h;
+        width: root.width - self.x;
+        height: root.foot-h - root.news-h;
+        edge-top: true;
+        if Skin.prism: PrismStatus { }
+    }
+    // Prism's modal dialogs dim the whole window: the toolbar and the news and status bars too
+    if Skin.modal-prism: Rectangle {
+        y: 0px;
+        height: LayoutTheme.top-h;
+        background: LayoutTheme.bg.with-alpha(0.6);
+        TouchArea { }
+    }
+    if Skin.modal-prism: Rectangle {
+        y: root.height - root.foot-h;
+        height: root.foot-h;
+        background: LayoutTheme.bg.with-alpha(0.6);
+        TouchArea { }
+    }
+    // the page comes last, so a framed modal (Crit) draws over the rail and the bar as well
+    // the page
+    Rectangle {
+        x: root.rw;
+        y: LayoutTheme.top-h;
+        width: root.width - root.rw;
+        height: root.height - LayoutTheme.top-h - root.foot-h;
+        @children
+    }
+}

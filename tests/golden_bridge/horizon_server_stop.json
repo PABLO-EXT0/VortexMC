@@ -1,0 +1,23 @@
+[
+ {
+  "case": "happy:no_args",
+  "args": [],
+  "response": {
+   "ok": true,
+   "data": {
+    "id": "049b2bad75",
+    "name": "Stopping the Horizon server",
+    "state": "running",
+    "progress": null,
+    "message": "",
+    "step": "",
+    "error": null,
+    "cancellable": false,
+    "started": "<time>",
+    "finished": null,
+    "public": null
+   }
+  },
+  "ms": 0.8
+ }
+]
