@@ -9,6 +9,7 @@ use sha1::Digest;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use vx_horizon::release::{asset_name, ed25519_verify, release_id, signed_digest};
+#[cfg(unix)]
 use vx_horizon::Span;
 
 /// The fake programs read FAKE_PREPARE from the environment, which is shared by every thread of this binary.
@@ -48,9 +49,14 @@ const SEED: [u8; 32] = [7u8; 32];
 struct Setup {
     dir: tempfile::TempDir,
     app: vx_shell::app::App,
+    // off Unix no test reads these two: they are held so the fakes stay up
+    #[cfg_attr(not(unix), allow(dead_code))]
     server: FakeServer,
+    #[cfg_attr(not(unix), allow(dead_code))]
     fx: Fx,
+    #[cfg(unix)]
     installs: Arc<Mutex<Vec<Value>>>,
+    #[cfg(unix)]
     pin: String,
     _g: std::sync::MutexGuard<'static, ()>,
 }
@@ -62,13 +68,16 @@ impl Setup {
     fn tmp(&self) -> PathBuf {
         self.dir.path().join("t")
     }
+    #[cfg(unix)]
     fn task(&self) -> Arc<vx_core::tasks::Task> {
         vx_core::tasks::Task::detached("t", self.app.ctx.bus.clone())
     }
+    #[cfg(unix)]
     fn install(&self) -> vx_core::VxResult<Value> {
         let t = self.task();
         self.h().install(&Span::whole(&t))
     }
+    #[cfg(unix)]
     fn setup(&self) -> vx_core::VxResult<Value> {
         let t = self.task();
         self.h().setup(&Span::whole(&t))
@@ -112,7 +121,9 @@ fn setup() -> Option<Setup> {
         app,
         server,
         fx,
+        #[cfg(unix)]
         installs,
+        #[cfg(unix)]
         pin,
         _g: g,
     })
@@ -279,6 +290,7 @@ fn install_refuses_builds_it_cannot_drive() {
 }
 
 // --- prepare ---
+#[cfg(unix)]
 fn prepare_argv(s: &Setup) -> Vec<String> {
     let build = s.h().build("").unwrap();
     let text = std::fs::read_to_string(
@@ -295,6 +307,7 @@ fn prepare_argv(s: &Setup) -> Vec<String> {
         .unwrap()
 }
 
+#[cfg(unix)]
 fn after<'a>(argv: &'a [String], flag: &str) -> &'a str {
     &argv[argv.iter().position(|a| a == flag).unwrap() + 1]
 }
@@ -396,6 +409,7 @@ fn a_republished_asset_index_of_the_same_size_is_replaced() {
 }
 
 // --- launch ---
+#[cfg(unix)]
 fn run_game(s: &Setup, iid: &str) -> String {
     ok(&s.app, "launch_instance", json!([iid]));
     for _ in 0..400 {
@@ -408,6 +422,7 @@ fn run_game(s: &Setup, iid: &str) -> String {
     panic!("game never ended");
 }
 
+#[cfg(unix)]
 fn console(s: &Setup, iid: &str) -> Vec<String> {
     s.app
         .launch
@@ -580,6 +595,7 @@ fn mods_list_only_horizon_content_mods() {
 }
 
 // --- server ---
+#[cfg(unix)]
 const SERVER: &str = r#"#!/usr/bin/env python3
 import json, sys
 from pathlib import Path
@@ -670,6 +686,7 @@ fn server_status_before_install() {
 }
 
 // --- tests/test_horizon_skins.py: what the game's environment gets for an offline name, an Ely.by name, a session ---
+#[cfg(unix)]
 fn client_env(s: &Setup) -> Value {
     let dir = s
         .h()
@@ -678,6 +695,7 @@ fn client_env(s: &Setup) -> Value {
     serde_json::from_str(&std::fs::read_to_string(dir.join("client.env")).unwrap()).unwrap()
 }
 
+#[cfg(unix)]
 fn skin_png(s: &Setup) -> Vec<u8> {
     hz::unb64(&s.fx.call("fakeely", "png", json!([]), json!({})))
 }

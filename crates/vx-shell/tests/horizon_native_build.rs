@@ -3,14 +3,19 @@
 
 mod hz;
 
-use hz::{err, ok, wait, A, B};
+#[cfg(target_os = "linux")]
+use hz::wait;
+use hz::{err, ok, A, B};
 use serde_json::{json, Value};
+#[cfg(unix)]
 use std::sync::Mutex;
 use vx_horizon::store::ModStore;
 
+#[cfg(unix)]
 /// One test sets GITHUB_TOKEN in the process environment; builds of the other tests must not race it.
 static SERIAL: Mutex<()> = Mutex::new(());
 
+#[cfg(unix)]
 fn lock() -> std::sync::MutexGuard<'static, ()> {
     SERIAL.lock().unwrap_or_else(|e| e.into_inner())
 }
@@ -19,6 +24,7 @@ fn instance(h: &hz::Hz, iid: &str) -> Value {
     h.app.launch.instances.get(iid).unwrap()
 }
 
+#[cfg(unix)]
 fn done(h: &hz::Hz, iid: &str) -> (String, Value, String) {
     let t = h.build(iid);
     let v = t.to_value();

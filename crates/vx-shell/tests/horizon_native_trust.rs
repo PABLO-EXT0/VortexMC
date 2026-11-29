@@ -3,7 +3,9 @@
 
 mod hz;
 
-use hz::{err, ok, wait, A, B, MIX};
+#[cfg(unix)]
+use hz::wait;
+use hz::{err, ok, A, B, MIX};
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};

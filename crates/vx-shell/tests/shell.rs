@@ -723,7 +723,11 @@ fn golden_recordings_match_for_core_methods() {
                     .collect(),
             ),
             Value::Array(a) => Value::Array(a.iter().map(|x| norm(x, home)).collect()),
-            Value::String(s) => Value::String(s.replace(home, "<HOME>")),
+            // the recordings are from Linux: a data folder path is compared with "/" on every system
+            Value::String(s) if s.contains(home) => Value::String(
+                s.replace(home, "<HOME>")
+                    .replace(std::path::MAIN_SEPARATOR, "/"),
+            ),
             other => other.clone(),
         }
     }

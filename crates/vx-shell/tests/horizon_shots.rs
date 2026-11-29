@@ -7,7 +7,9 @@ use hz::{err, ok, Fx};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use vx_content::screenshots::shot_id;
-use vx_core::imagecheck::{image_facts, parse_head, MAX_BYTES, MAX_SIDE};
+#[cfg(unix)]
+use vx_core::imagecheck::{image_facts, MAX_BYTES};
+use vx_core::imagecheck::{parse_head, MAX_SIDE};
 
 struct BoxT {
     _d: tempfile::TempDir,

@@ -3,7 +3,9 @@
 
 mod hz;
 
-use hz::{err, ok, wait, A, B, MIX};
+#[cfg(unix)]
+use hz::wait;
+use hz::{err, ok, A, B, MIX};
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 use vx_horizon::build as hb;
@@ -16,6 +18,7 @@ fn two_groups(h: &hz::Hz, iid: &str) {
     h.add_mod(iid, "hud", json!({"horizon": B}));
 }
 
+#[cfg(unix)]
 /// Review with these options, confirm, build with the same options, wait. (task, review)
 fn run(h: &hz::Hz, iid: &str, options: Value) -> (Arc<vx_core::tasks::Task>, Value) {
     let data = ok(&h.app, "horizon_native_review", json!([iid, options]));
@@ -36,6 +39,7 @@ fn status(h: &hz::Hz, iid: &str) -> Value {
     ok(&h.app, "horizon_native_view", json!([iid]))["status"].clone()
 }
 
+#[cfg(unix)]
 fn record(h: &hz::Hz, t: &vx_core::tasks::Task) -> Value {
     let v = t.result().unwrap()["version"].as_str().unwrap().to_string();
     serde_json::from_str(
@@ -44,8 +48,10 @@ fn record(h: &hz::Hz, t: &vx_core::tasks::Task) -> Value {
     .unwrap()
 }
 
+#[cfg(unix)]
 type CommitOf = Box<dyn Fn(&str, &str) -> vx_core::VxResult<Value> + Send + Sync>;
 
+#[cfg(unix)]
 fn dated(newer: &'static str) -> CommitOf {
     Box::new(move |_, r| {
         let date = if r == newer {
