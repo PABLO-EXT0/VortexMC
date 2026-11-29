@@ -474,7 +474,7 @@ export component AppWindow inherits Window {
     if root.splash-visible: Rectangle {
         background: Theme.bg;
         opacity: root.splash-leaving ? 0 : 1;
-        animate opacity { duration: Theme.dur-4; easing: ease-out; }
+        animate opacity { duration: Theme.dur-2; easing: ease-out; }
         accessible-role: text;
         accessible-label: root.status;
         VerticalLayout {

@@ -54,7 +54,7 @@ pub fn run(
         }
     };
     let pid = child.id();
-    // the splash is on for 1.4 s and the first 30 s load what Home reads (release notes, pictures); the baseline is after that
+    // the first 30 s load what Home reads (release notes, pictures); the baseline is after that
     std::thread::sleep(Duration::from_secs(secs.max(45)));
     let idle = rss_kb(pid);
     // what the number is made of: file-backed (code, libraries) against anonymous (heap); a default build also maps WebKit/GTK

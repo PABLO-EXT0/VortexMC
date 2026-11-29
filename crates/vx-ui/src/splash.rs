@@ -1,11 +1,12 @@
-//! splash/timing.js and the status text of splash/splash.js: the splash never leaves sooner than 700 ms or later
-//! than 2 s (1.4 s / 8 s are what `startSplash` passes), and shows the first start-up step still running.
+//! splash/timing.js and the status text of splash/splash.js: the splash leaves as soon as start-up is ready (8 s at
+//! the latest), and shows the first start-up step still running.
 //! startup.js's tracker lives here too. Pure logic with an injected clock; the window draws it.
 
 pub const MIN_MS: u64 = 700;
 pub const CAP_MS: u64 = 2000;
-/// `startSplash` defaults: long enough for the intro, and how long a slow backend may be hidden behind it.
-pub const START_MIN_MS: u64 = 1400;
+/// The window's splash: no minimum, so it never holds back a ready app; the cap is how long a slow backend may be
+/// hidden behind it.
+pub const START_MIN_MS: u64 = 0;
 pub const START_CAP_MS: u64 = 8000;
 
 #[derive(Debug, PartialEq, Clone, Copy)]
@@ -146,6 +147,13 @@ impl Tracker {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_start_splash_leaves_as_soon_as_it_is_ready() {
+        let mut g = Gate::new(0, START_MIN_MS, START_CAP_MS);
+        g.ready(150);
+        assert_eq!(g.poll(150).map(|r| r.elapsed), Some(150));
+    }
 
     #[test]
     fn plan_matches_timing_js() {

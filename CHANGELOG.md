@@ -4,6 +4,9 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+### Changed
+- The start-up screen no longer has a minimum time: it leaves as soon as VortexMC is ready, with a shorter fade.
+
 ## [1.2.0] - 2026-11-27
 
 ### Changed
