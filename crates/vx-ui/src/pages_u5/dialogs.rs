@@ -7,7 +7,7 @@ use crate::kit::menu::{Entry, Item};
 use crate::shell::ui::{IAct, IData, IField};
 use crate::u5::{self, new_instance as ni, removal};
 use serde_json::Value;
-use slint::{ComponentHandle, Model};
+use slint::{ComponentHandle, Model, ModelRc};
 
 pub(crate) type ActFn = Box<dyn FnMut(&mut Ctl, &str)>;
 pub(crate) type CloseFn = Box<dyn FnOnce(&mut Ctl)>;
@@ -31,6 +31,15 @@ pub(crate) fn plain(id: &str, label: &str) -> IAct {
 }
 pub(crate) fn danger(id: &str, label: &str) -> IAct {
     act(id, "", label, true, true)
+}
+
+/// Redraw form rows. A text box keeps its element, so it keeps the focus while the player types (the New instance name
+/// box took one letter in the real window); every other row is built again, as its controls hold their own state.
+pub(crate) fn put_fields(old: ModelRc<IField>, new: Vec<IField>) -> ModelRc<IField> {
+    let typed = |a: &IField, b: &IField| {
+        a.key == b.key && a.kind == b.kind && matches!(a.kind.as_str(), "text" | "number")
+    };
+    crate::models::sync(old, new, |a, b| typed(a, b) && a == b, typed)
 }
 
 impl Ctl {
@@ -85,7 +94,8 @@ impl Ctl {
     pub fn dialog_fields(&mut self, fields: Vec<IField>) {
         if let (Some(w), Some(d)) = (self.ui(), self.dlg.as_mut()) {
             d.fields = fields.clone();
-            w.global::<IData>().set_dialog_fields(model(fields));
+            let d = w.global::<IData>();
+            d.set_dialog_fields(put_fields(d.get_dialog_fields(), fields));
         }
     }
 
@@ -1000,6 +1010,12 @@ impl Ctl {
                     crate::kit::play::LOADER_OPTIONS
                         .iter()
                         .map(|o| ss(&t(o.1)))
+                        .collect(),
+                );
+                l.icons = model(
+                    crate::kit::play::LOADER_OPTIONS
+                        .iter()
+                        .map(|o| ss(o.2))
                         .collect(),
                 );
                 l.current = crate::kit::play::LOADER_OPTIONS

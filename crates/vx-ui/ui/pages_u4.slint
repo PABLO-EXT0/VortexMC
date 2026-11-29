@@ -1246,7 +1246,8 @@ component HeroTile inherits Tile {
                 horizontal-stretch: 1;
                 alignment: end;
                 spacing: 4px;
-                Text { text: U4.home-eyebrow; color: Theme.accent; font-size: Theme.fs-sm; font-weight: 700; overflow: elide; }
+                // on the picture's dark shade: a light theme's accent is dark brown there, so it is lifted toward white
+                Text { text: U4.home-eyebrow; color: Theme.bg.red > 128 ? Theme.accent.mix(white, 0.45) : Theme.accent; font-size: Theme.fs-sm; font-weight: 700; overflow: elide; }
                 Heading { text: U4.home-title; color: white; font-size: root.narrow ? 26px : 38px; accessible-role: text; }
                 Text { text: U4.home-meta; color: #ffffffd0; wrap: word-wrap; }
                 if U4.home-health != "": HorizontalLayout { alignment: start; Badge { text: U4.home-health; kind: U4.home-health-kind; dot: true; } }

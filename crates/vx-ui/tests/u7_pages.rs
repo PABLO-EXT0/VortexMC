@@ -239,6 +239,33 @@ fn settings_security_design_pages_draw_write_and_free() {
     assert!(d.get_fields().iter().any(|f| f.key == "sec-tokens"));
     assert!(d.get_fields().iter().any(|f| f.key == "audit-row"));
     assert!(non_blank(&h.show(&look, "security")));
+    // typing in the audit search filters the rows without building its own box again (it would lose the focus)
+    let search_card = || {
+        [
+            d.get_groups(),
+            d.get_groups_l(),
+            d.get_groups_r(),
+            d.get_groups_b(),
+        ]
+        .into_iter()
+        .flat_map(|m| m.iter().collect::<Vec<_>>())
+        .find(|g| g.fields.iter().any(|f| f.key == "audit-search"))
+        .expect("the audit card")
+    };
+    let typed_in = search_card();
+    win.global::<IData>()
+        .invoke_field_edited("u7".into(), "audit-search".into(), "zzz".into());
+    let after = search_card();
+    assert!(
+        typed_in.fields == after.fields,
+        "the search box was rebuilt"
+    );
+    assert!(
+        after.fields.iter().all(|f| f.key != "audit-row"),
+        "filtered"
+    );
+    win.global::<IData>()
+        .invoke_field_edited("u7".into(), "audit-search".into(), "".into());
     // forgetting sign-ins asks first
     let i = d
         .get_fields()

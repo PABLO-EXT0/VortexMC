@@ -81,6 +81,18 @@ fn instances_and_instance_pages_draw_and_free() {
     save(&px, "instances.png");
     let list_rss = rss_kb();
 
+    // ---- New instance: each mod loader has its icon beside its name
+    assert_eq!(
+        t::new_instance_loader_icons(),
+        ["box", "puzzle", "layers", "wrench", "zap"]
+    );
+    assert!(t::new_instance_name_stays(), "typing rebuilt the name box");
+    assert_eq!(
+        t::escape_with_a_menu_over_a_dialog(win),
+        (false, true),
+        "Esc closes the menu and leaves the dialog under it"
+    );
+
     // ---- Prism with a saved "list" view still shows its tiles (it was a blank page in the real window)
     t::leave();
     let core = t::core();

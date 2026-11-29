@@ -955,6 +955,9 @@ export component FieldView inherits Rectangle {
                         horizontal-stretch: 1;
                         height: root.ctl-h;
                         text: root.f.text;
+                        // a box that outlives a redraw (put_fields) still shows what the app puts there
+                        property <string> wanted: root.f.text;
+                        changed wanted => { self.text = self.wanted; }
                         placeholder: root.f.placeholder;
                         label: root.f.label;
                         invalid: root.f.error != "";
@@ -979,6 +982,9 @@ export component FieldView inherits Rectangle {
                 if root.f.kind == "choice": Segmented {
                     options: root.f.options;
                     current: root.f.current;
+                    // the mod loader choice shows each loader's icon beside its name
+                    icons: root.f.key == "loader" ? root.f.icons : [];
+                    labels: true;
                     label: root.f.label;
                     chose(i) => { IData.field-chose(root.scope, root.f.key, i); }
                 }

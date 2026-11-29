@@ -10,7 +10,7 @@ use crate::u7::{
     self, design, lab, sections, security, settings, updates, Act, Call, Done, Ev, Fld,
 };
 use serde_json::{json, Map, Value};
-use slint::{Color, ComponentHandle, Model};
+use slint::{Color, ComponentHandle, Model, ModelRc};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) enum Kind {
@@ -190,6 +190,26 @@ fn cards(rows: &[Fld]) -> Vec<IGroup> {
             fields: model(f),
         })
         .collect()
+}
+
+/// Redraw the sheet's cards. With the same cards in the same order their rows are updated in place, so a search box
+/// among them keeps the focus (`put_fields`).
+fn put_groups(old: ModelRc<IGroup>, new: Vec<IGroup>) -> ModelRc<IGroup> {
+    use slint::Model;
+    let same_cards =
+        old.row_count() == new.len() && old.iter().zip(&new).all(|(a, b)| a.title == b.title);
+    if !same_cards {
+        return model(new);
+    }
+    for (i, mut g) in new.into_iter().enumerate() {
+        let Some(had) = old.row_data(i) else { continue };
+        let rows = g.fields.iter().collect();
+        g.fields = crate::pages_u5::dialogs::put_fields(had.fields.clone(), rows);
+        if g.fields != had.fields {
+            old.set_row_data(i, g);
+        }
+    }
+    old
 }
 
 /// Prism's page list, then VortexMC's sections under their own heading.
@@ -864,10 +884,10 @@ impl Ctl {
         } else {
             (all, vec![], vec![], vec![])
         };
-        d.set_groups(model(top));
-        d.set_groups_l(model(left));
-        d.set_groups_r(model(right));
-        d.set_groups_b(model(bottom));
+        d.set_groups(put_groups(d.get_groups(), top));
+        d.set_groups_l(put_groups(d.get_groups_l(), left));
+        d.set_groups_r(put_groups(d.get_groups_r(), right));
+        d.set_groups_b(put_groups(d.get_groups_b(), bottom));
         if let Some(p) = self.pg() {
             p.flds = rows;
             p.head = head;
@@ -1557,7 +1577,11 @@ impl Ctl {
             p.flds_editor_set(rows);
         }
         if let Some(w) = self.ui() {
-            w.global::<IData>().set_dialog_fields(model(ifields));
+            let d = w.global::<IData>();
+            d.set_dialog_fields(crate::pages_u5::dialogs::put_fields(
+                d.get_dialog_fields(),
+                ifields,
+            ));
         }
     }
 

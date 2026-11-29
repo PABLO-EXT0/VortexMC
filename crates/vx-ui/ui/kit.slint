@@ -584,6 +584,8 @@ export component Segmented inherits Rectangle {
     in property <[string]> options;
     // an icon per option instead of its text (the text stays the accessible name)
     in property <[string]> icons;
+    // with icons: the text too, after its icon
+    in property <bool> labels: false;
     in-out property <int> current: 0;
     in property <string> label: "Options";
     callback chose(int);
@@ -606,10 +608,12 @@ export component Segmented inherits Rectangle {
             accessible-checkable: true;
             accessible-checked: i == root.current;
             HorizontalLayout {
-                padding-left: Theme.space-3;
-                padding-right: Theme.space-3;
-                if root.icons.length <= i: Text { text: o; color: i == root.current ? Theme.text-1 : Theme.text-2; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
-                if root.icons.length > i: Icon { name: root.icons[i]; size: 18px; tint: i == root.current ? Theme.text-1 : Theme.text-2; y: (parent.height - self.height) / 2; }
+                padding-left: root.labels ? Theme.space-2 : Theme.space-3;
+                padding-right: root.labels ? Theme.space-2 : Theme.space-3;
+                spacing: Theme.space-1;
+                alignment: root.labels ? center : stretch;
+                if root.icons.length > i: Icon { name: root.icons[i]; size: root.labels ? 16px : 18px; tint: i == root.current ? Theme.text-1 : Theme.text-2; y: (parent.height - self.height) / 2; }
+                if root.labels || root.icons.length <= i: Text { text: o; color: i == root.current ? Theme.text-1 : Theme.text-2; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
             }
             TouchArea { mouse-cursor: pointer; clicked => { Sfx.cue("click"); root.current = i; root.chose(i); } }
         }

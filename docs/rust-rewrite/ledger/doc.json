@@ -399,7 +399,7 @@
   "status": "done",
   "rust_path": "crates/vx-ui/src/kit/dialog.rs",
   "test": "crates/vx-ui/src/kit/dialog.rs::escape_closes_a_menu_over_a_dialog_first_then_the_dialog_then_gives_focus_back",
-  "notes": "",
+  "notes": "also: kit/dialog.rs initial_focus_prefers_field_then_primary_then_safe_button, kit/float.rs popover_focus_and_menu_keys, colorcore.rs every_theme_and_preset_passes_contrast (high-contrast included). No test asserts that a focus ring is drawn",
   "shape": {
    "section": "Look and feel",
    "text": "Accessibility: keyboard navigation, focus rings and high-contrast mode"
@@ -604,8 +604,8 @@
   "phase": "13",
   "status": "done",
   "rust_path": "crates/vx-game/src/launch/skinserver.rs",
-  "test": "crates/vx-game/tests/skinserver.rs::server_answers_equal_pythons",
-  "notes": "",
+  "test": "crates/vx-game/tests/launch.rs::a_skin_mod_wins_over_the_launchers_skin_for_an_offline_player",
+  "notes": "the skin server answers are compared in crates/vx-game/tests/skinserver.rs",
   "shape": {
    "text": "Offline players now show the launcher's skin in vanilla and mod-loader games. A skin-loading mod in the instance still wins; with none, the launcher's skin is used."
   }
@@ -617,8 +617,8 @@
   "phase": "13",
   "status": "done",
   "rust_path": "crates/vx-content/src/mods/skin_override.rs",
-  "test": "crates/vx-content/tests/skin_override.rs::enabled_skin_mod_is_found_by_id_not_by_file_name",
-  "notes": "",
+  "test": "crates/vx-shell/tests/horizon.rs::an_offline_name_hands_its_skin_to_horizon",
+  "notes": "which mods count is tested in crates/vx-content/tests/skin_override.rs",
   "shape": {
    "text": "A skin-loading mod (CustomSkinLoader, SkinPort, Offline Skins) in an instance now wins over the launcher's skin on Horizon launches; with none enabled the launcher's skin is used as before."
   }
@@ -641,10 +641,10 @@
   "kind": "doc",
   "source": "CHANGELOG.md:23",
   "phase": "13",
-  "status": "n/a",
-  "rust_path": null,
-  "test": null,
-  "notes": "a spacing fix in the web interface's stylesheets; the native interface does not read those rules",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "crates/vx-ui/tests/u5_pages.rs::instances_and_instance_pages_draw_and_free",
+  "notes": "layout cards carry the registry icon (layouts.rs registry test); the New instance dialog shows each mod loader's icon beside its name (text only until 2026-11-29)",
   "shape": {
    "text": "The App layout cards and the mod loader tiles in Create Game now show icons."
   }

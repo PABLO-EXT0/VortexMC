@@ -728,6 +728,23 @@ fn an_offline_name_hands_its_skin_to_horizon() {
     assert!(console(&s, &iid)
         .join(" ")
         .contains("Offline skin handed to Horizon"));
+    // test_skin_override.py: an enabled skin mod wins, so nothing about the launcher's skin reaches the game
+    let mods = s.app.launch.instances.game_dir(&iid).unwrap().join("mods");
+    std::fs::create_dir_all(&mods).unwrap();
+    let mut jar = zip::ZipWriter::new(std::fs::File::create(mods.join("csl.jar")).unwrap());
+    jar.start_file("fabric.mod.json", zip::write::SimpleFileOptions::default())
+        .unwrap();
+    std::io::Write::write_all(
+        &mut jar,
+        br#"{"schemaVersion":1,"id":"customskinloader","version":"1","name":"CustomSkinLoader"}"#,
+    )
+    .unwrap();
+    jar.finish().unwrap();
+    assert_eq!(run_game(&s, &iid), "stopped");
+    assert_eq!(client_env(&s), json!({}));
+    assert!(console(&s, &iid)
+        .join(" ")
+        .contains("CustomSkinLoader is installed: its skin is used instead"));
 }
 
 #[cfg(unix)]

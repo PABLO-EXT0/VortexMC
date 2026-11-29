@@ -119,6 +119,8 @@ export component AppWindow inherits Window {
       init => { self.focus(); }
       capture-key-pressed(e) => {
         if e.text == Key.Escape && !Bodies.palette-open {
+            // a menu hanging over a dialog closes first (it took the dialog with it and stayed on screen)
+            if IData.pmenu-open { IData.pmenu-closed(); return accept; }
             if U6Data.dlg-open { U6Data.act("dialog", "close", ""); return accept; }
             if IData.dialog-open { IData.dialog-closed(); return accept; }
             if U4.dialog != "" && U4.dialog != "wizard" { U4.dialog-close(); return accept; }

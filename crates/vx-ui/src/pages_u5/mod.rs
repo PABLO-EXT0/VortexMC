@@ -2,7 +2,7 @@
 //! come from `crate::u5`; this module owns the UI-thread state, runs bridge calls on worker threads and hands the answers
 //! back, and writes the models of `IData`. One controller (`Ctl`) lives in a thread-local on the UI thread.
 
-mod dialogs;
+pub(crate) mod dialogs;
 mod instance;
 mod instances;
 mod palette;
@@ -837,6 +837,58 @@ pub mod testing {
             })
         })
         .unwrap_or(0)
+    }
+
+    /// The icons beside the mod loader choice in the New instance dialog.
+    pub fn new_instance_loader_icons() -> Vec<String> {
+        use slint::Model;
+        with_ctl(|c| {
+            c.new_instance_dialog();
+            let found = c.ui().and_then(|w| {
+                let d = w.global::<crate::shell::ui::IData>();
+                let f = d.get_dialog_fields().iter().find(|f| f.key == "loader")?;
+                Some(f.icons.iter().map(|i| i.to_string()).collect())
+            });
+            c.ui()
+                .inspect(|w| w.global::<crate::shell::ui::IData>().set_dialog_open(false));
+            found.unwrap_or_default()
+        })
+        .unwrap_or_default()
+    }
+
+    /// Whether the first box of the New instance dialog stays the same element while its name is typed.
+    pub fn new_instance_name_stays() -> bool {
+        use slint::Model;
+        with_ctl(|c| {
+            c.new_instance_dialog();
+            let rows = |c: &Ctl| {
+                c.ui()
+                    .map(|w| w.global::<crate::shell::ui::IData>().get_dialog_fields())
+            };
+            let before = rows(c);
+            c.on_field("dialog", "name", FieldEv::Edit("My world".into()));
+            let after = rows(c);
+            c.ui()
+                .inspect(|w| w.global::<crate::shell::ui::IData>().set_dialog_open(false));
+            before.as_ref().is_some_and(|b| b.row_count() > 1) && before == after
+        })
+        .unwrap_or(false)
+    }
+
+    /// Esc with a menu open over a dialog: (menu still open, dialog still open) after one press.
+    pub fn escape_with_a_menu_over_a_dialog(win: &AppWindow) -> (bool, bool) {
+        use slint::platform::{Key, WindowEvent};
+        with_ctl(|c| c.new_instance_dialog());
+        let d = win.global::<crate::shell::ui::IData>();
+        d.set_pmenu_open(true);
+        let text = slint::SharedString::from(Key::Escape);
+        win.window()
+            .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+        win.window()
+            .dispatch_event(WindowEvent::KeyReleased { text });
+        let left = (d.get_pmenu_open(), d.get_dialog_open());
+        d.set_dialog_open(false);
+        left
     }
 
     /// The Instance page on `tab` with the mods list (as `list_mods` answers) already loaded.

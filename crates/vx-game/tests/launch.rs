@@ -1086,6 +1086,7 @@ struct ElyRig {
     r: Rig,
     ely: elyfake::Fake,
     launcher: std::sync::Arc<vx_game::launch::launcher::Launcher>,
+    services: std::sync::Arc<vx_game::accounts::AccountServices>,
 }
 
 #[cfg(unix)]
@@ -1144,7 +1145,12 @@ fn ely_rig() -> Option<ElyRig> {
     injector.sha256 = hex::encode(sha2::Sha256::digest(AGENT));
     injector.size = AGENT.len() as u64;
     assert!(launcher.injector.set(injector).is_ok());
-    Some(ElyRig { r, ely, launcher })
+    Some(ElyRig {
+        r,
+        ely,
+        launcher,
+        services: accounts,
+    })
 }
 
 #[cfg(unix)]
@@ -1248,4 +1254,54 @@ fn the_agent_is_downloaded_once_and_checked_every_time() {
     assert_eq!(vx_game::launch::authlib::SHA256.len(), 64);
     assert!(real.contains(vx_game::launch::authlib::VERSION));
     assert_eq!(vx_game::launch::authlib::API_ROOT, "ely.by");
+}
+
+/// test_skin_override.py at the launch: a skin mod in the instance wins over an offline player's launcher skin.
+#[cfg(unix)]
+#[test]
+fn a_skin_mod_wins_over_the_launchers_skin_for_an_offline_player() {
+    let Some(e) = ely_rig() else { return };
+    let all = e.services.accounts.add_offline("Alex").unwrap();
+    let alex = all["accounts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["name"] == "Alex")
+        .unwrap();
+    e.services
+        .accounts
+        .set_active(alex["id"].as_str().unwrap())
+        .unwrap();
+    let picture = e.r.ctx.paths.root.join("skin.png");
+    std::fs::write(&picture, b"png").unwrap();
+    let look = json!({"skin": picture.to_string_lossy(), "model": "classic"});
+    assert!(e.launcher.look.set(Box::new(move |_| look.clone())).is_ok());
+    assert!(e
+        .launcher
+        .skin_mod
+        .set(Box::new(|game| game
+            .join("mods/csl.jar")
+            .is_file()
+            .then(|| "CustomSkinLoader".to_string())))
+        .is_ok());
+    let (state, argv, text) = run(&e);
+    assert_eq!(state, "stopped", "{text}");
+    assert!(
+        argv.iter().any(|a| a.starts_with("-javaagent:")),
+        "{argv:?}"
+    );
+    assert!(text.contains("Launcher skin applied"), "{text}");
+    let mods = e.r.instances.game_dir("abc").unwrap().join("mods");
+    std::fs::create_dir_all(&mods).unwrap();
+    std::fs::write(mods.join("csl.jar"), b"x").unwrap();
+    let (state, argv, text) = run(&e);
+    assert_eq!(state, "stopped", "{text}");
+    assert!(
+        !argv.iter().any(|a| a.starts_with("-javaagent:")),
+        "{argv:?}"
+    );
+    assert!(
+        text.contains("CustomSkinLoader is installed: its skin is used instead"),
+        "{text}"
+    );
 }
