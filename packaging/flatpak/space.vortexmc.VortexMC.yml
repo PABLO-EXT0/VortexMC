@@ -1,0 +1,48 @@
+# Self-hosted Flatpak. NOT for Flathub (see README.md). Build with ./build.sh, which stages the sources and the vendored
+# crates next to a copy of this file; flatpak-builder then compiles with no network.
+app-id: space.vortexmc.VortexMC
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: vortexmc
+
+finish-args:
+  # downloads (Minecraft, Java, mods), sign-in, game servers
+  - --share=network
+  # the window: Wayland for the launcher, X11 for the game (Minecraft uses XWayland); ipc is X11 shared memory
+  - --socket=wayland
+  - --socket=x11
+  - --share=ipc
+  # OpenGL / Vulkan
+  - --device=dri
+  # game sound and the launcher's cues
+  - --socket=pulseaudio
+  # sign-in tokens in the desktop keyring (Secret Service)
+  - --talk-name=org.freedesktop.secrets
+  # Discord Rich Presence: only Discord's IPC socket (native Discord, and the Discord Flatpak)
+  - --filesystem=xdg-run/discord-ipc-0
+  - --filesystem=xdg-run/app/com.discordapp.Discord:create
+
+modules:
+  - name: vortexmc
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/rust-stable/bin
+      env:
+        CARGO_HOME: /run/build/vortexmc/cargo-home
+    build-commands:
+      - python3 packaging/sync_whatsnew.py
+      - cargo build --offline --locked --release -p vx-shell --bin vortexmc --no-default-features --features native -j 2
+      - install -Dm755 target/release/vortexmc /app/bin/vortexmc
+      # the launcher loads its window icons from assets/ next to the executable
+      - install -Dm644 -t /app/bin/assets packaging/icons/vortexmc.png packaging/icons/vortexmc.ico
+      - install -Dm644 packaging/icons/vortexmc.png /app/share/icons/hicolor/256x256/apps/space.vortexmc.VortexMC.png
+      - install -Dm644 -t /app/share/applications packaging/flatpak/space.vortexmc.VortexMC.desktop
+      - install -Dm644 -t /app/share/metainfo packaging/flatpak/space.vortexmc.VortexMC.metainfo.xml
+      - install -Dm644 -t /app/share/licenses/space.vortexmc.VortexMC LICENSE
+      - cp -r THIRD_PARTY_LICENSES /app/share/licenses/space.vortexmc.VortexMC/
+    sources:
+      - type: dir
+        path: src

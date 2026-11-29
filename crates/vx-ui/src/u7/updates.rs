@@ -62,6 +62,11 @@ fn status_rows(env: &Env) -> Vec<Fld> {
             &tr("settings_updates.updates_are_not_set_up"),
             &tr("settings_updates.this_copy_was_built_without_a"),
         )],
+        "managed" => vec![Fld::banner(
+            "info",
+            &tr("settings_updates.updates"),
+            s(status, "message"),
+        )],
         "error" => vec![Fld::banner(
             "danger",
             &tr("settings_updates.could_not_check_for_updates"),
@@ -155,12 +160,13 @@ pub fn rows(env: &Env) -> Vec<Fld> {
     if let Some(o) = &env.update.outcome {
         out.extend(outcome_rows(o));
     }
-    let unconfigured = env
+    // nothing to check for: no update source, or Flatpak does the updating
+    let no_check = env
         .update
         .status
         .as_ref()
-        .is_some_and(|s_| s(s_, "state") == "unconfigured");
-    if !unconfigured {
+        .is_some_and(|s_| matches!(s(s_, "state"), "unconfigured" | "managed"));
+    if !no_check {
         out.push(
             Fld::button("upd-check", &tr("settings_updates.check_now"), "refresh-cw")
                 .with_enabled(!env.update.busy),
@@ -289,5 +295,14 @@ mod tests {
         }
         assert_eq!(check_call().name, "check_for_updates");
         assert_eq!(TASK_NAME, "Updating VortexMC");
+    }
+
+    #[test]
+    fn a_flatpak_copy_offers_no_check_or_install() {
+        let r = rows(&env(
+            json!({"state": "managed", "message": "Update it with Flatpak."}),
+        ));
+        let k = keys(&r);
+        assert!(!k.contains(&"upd-check") && !k.contains(&"upd-install"));
     }
 }

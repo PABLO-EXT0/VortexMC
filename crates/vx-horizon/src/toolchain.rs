@@ -165,6 +165,13 @@ pub fn linux_gaps(ok: &dyn Fn(&[&str]) -> bool, os_release: &str) -> Option<Valu
                 "message": format!("Native mods need {} to build the game.{tail}", missing.join(", "))}))
 }
 
+/// The same missing tools inside the Flatpak: nothing the player installs on the system reaches the sandbox.
+pub fn flatpak_gaps(mut gaps: Value) -> Value {
+    gaps["command"] = json!("");
+    gaps["message"] = json!("Native mods cannot be built in the Flatpak version of VortexMC: its sandbox has no C compiler or development files. Use the AppImage or portable build for them.");
+    gaps
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Toolchain {
     pub dir: PathBuf,
@@ -281,7 +288,12 @@ impl ToolchainManager {
             let os_release = std::fs::read("/etc/os-release")
                 .map(|b| String::from_utf8_lossy(&b).into_owned())
                 .unwrap_or_default();
-            return linux_gaps(&probe, &os_release);
+            let gaps = linux_gaps(&probe, &os_release);
+            return if vx_core::osutil::in_flatpak() {
+                gaps.map(flatpak_gaps)
+            } else {
+                gaps
+            };
         }
         None
     }

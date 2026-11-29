@@ -48,6 +48,8 @@ cargo run -p vx-home --bin vx-make-update -- manifest --key ~/secrets/vortexmc-u
 
 then upload the files from `dist/` to a release tagged `v<version>`.
 
+A self-hosted Flatpak (never for Flathub) is built separately: [flatpak/README.md](flatpak/README.md).
+
 ## What a build contains
 
 `dist/VortexMC/` is `VortexMC` (`VortexMC.exe`), `assets/` (the two icons), `LICENSE` and `THIRD_PARTY_LICENSES/`. The window

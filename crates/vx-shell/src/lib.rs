@@ -10,6 +10,8 @@ pub mod handlers;
 pub mod home;
 #[cfg(feature = "native")]
 pub mod native;
+#[cfg(target_os = "linux")]
+pub mod portal;
 pub mod presence;
 pub mod taskbar;
 pub mod tray_win;

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>space.vortexmc.VortexMC</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <name>VortexMC</name>
+  <summary>A modern Minecraft launcher</summary>
+  <developer id="space.vortexmc">
+    <name>VortexMC</name>
+  </developer>
+  <description>
+    <p>VortexMC manages Minecraft instances, mod loaders, mods, modpacks, resource packs, shaders and worlds, and
+    installs the Java each version needs.</p>
+    <p>VortexMC is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft.</p>
+  </description>
+  <launchable type="desktop-id">space.vortexmc.VortexMC.desktop</launchable>
+  <url type="homepage">https://vortexmc.space</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

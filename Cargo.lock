@@ -6130,6 +6130,7 @@ name = "vx-shell"
 version = "1.2.0"
 dependencies = [
  "base64 0.22.1",
+ "dbus",
  "hex",
  "regex",
  "serde",
@@ -6140,6 +6141,7 @@ dependencies = [
  "time",
  "tokio",
  "tracing",
+ "url",
  "uuid",
  "vx-content",
  "vx-core",
