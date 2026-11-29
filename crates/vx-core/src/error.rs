@@ -70,10 +70,8 @@ pub type VxResult<T> = Result<T, VxError>;
 pub fn envelope(result: VxResult<Value>) -> Value {
     match result {
         Ok(data) => json!({"ok": true, "data": data}),
-        Err(e) => {
-            tracing::warn!(target: "vortexmc.api", "failed: {}", e.message);
-            json!({"ok": false, "error": e.to_value()})
-        }
+        // the caller logs the failure, with the method's name (dispatch.rs)
+        Err(e) => json!({"ok": false, "error": e.to_value()}),
     }
 }
 

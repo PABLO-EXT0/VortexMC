@@ -107,7 +107,7 @@ def _bad_values(arg: str):
     return [None, 12345 if not arg.endswith(("_ids", "paths", "shots", "files", "packs", "slugs", "worlds", "indices")) else "x"]
 
 
-def record(only: set[str] | None) -> int:
+def record(only: set[str] | None, out_dir: Path = OUT) -> int:
     os.environ.update({"VORTEX_MS_LOGIN": "0", "VORTEXMC_TOKEN_STORE": "memory", "NO_PROXY": "127.0.0.1,localhost"})
     for var in ("VORTEXMC_HOME", "VORTEX_OWNER_GATE", "VORTEX_DISCORD_CLIENT_ID", "VORTEX_CF_API_KEY"):
         os.environ.pop(var, None)
@@ -118,7 +118,7 @@ def record(only: set[str] | None) -> int:
     osutil.open_path = lambda *_a, **_k: None   # never open a file manager while recording
     osutil.open_url = lambda *_a, **_k: None
     rows = json.loads(LEDGER.read_text(encoding="utf-8"))
-    OUT.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
     written = 0
     with tempfile.TemporaryDirectory(prefix="vx-golden-") as tmp:
         # A fake user home, so nothing from this machine (other launchers, its user name) reaches a recording.
@@ -166,15 +166,16 @@ def record(only: set[str] | None) -> int:
                 out.append({"case": label, "args": call, "response": normalize(json.loads(json.dumps(resp, default=str)), home),
                             "ms": round((time.perf_counter() - started) * 1000, 1)})
             if out:
-                (OUT / f"{name}.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+                (out_dir / f"{name}.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
                 written += 1
         ctx.tasks.shutdown(1.0)
-    print(f"wrote {written} golden files to {OUT.relative_to(ROOT)}")
+    print(f"wrote {written} golden files to {out_dir}")
     return 0
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="")
+    ap.add_argument("--out", type=Path, default=OUT, help="where to write (default: the stored recordings)")
     a = ap.parse_args()
-    sys.exit(record({x for x in a.only.split(",") if x} or None))
+    sys.exit(record({x for x in a.only.split(",") if x} or None, a.out.resolve()))
