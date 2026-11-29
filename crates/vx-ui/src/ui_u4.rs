@@ -477,7 +477,7 @@ fn open_accounts(s: &mut State) {
     u.set_offline_body(t("accounts.offline_profiles_play_singleplayer_and_offline").into());
     u.set_offline_label(t("accounts.player_name").into());
     u.set_offline_add(t("accounts.add_profile").into());
-    u.set_page_title(t("accounts.accounts").into());
+    u.set_page_title(t("routes.accounts").into());
     draw_accounts(s);
 }
 
@@ -1785,7 +1785,7 @@ pub(crate) fn lib_retry() {
 fn open_home(s: &mut State) {
     let Some(w) = s.win.upgrade() else { return };
     let u = w.global::<U4>();
-    u.set_page_title(t("common.home").into());
+    u.set_page_title(t("routes.home").into());
     home_static_texts(&u);
     let info = s.core.store.get().info.clone().unwrap_or(Value::Null);
     let version = s_of(&info, "version").to_string();

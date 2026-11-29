@@ -340,7 +340,8 @@ impl Ctl {
                 }
             })
             .collect();
-        if w.global::<crate::shell::ui::Skin>().get_prism() && view != "list" {
+        // Prism has one view (tiles, instances.slint): a saved "list" view of another layout must not leave it empty
+        if w.global::<crate::shell::ui::Skin>().get_prism() {
             self.render_tiles(&cards);
             let _ = &mut ui_state;
             return;

@@ -826,6 +826,19 @@ pub mod testing {
         });
     }
 
+    /// How many rows of tiles Prism's instance view holds.
+    pub fn prism_rows() -> usize {
+        use slint::Model;
+        with_ctl(|c| {
+            c.ui().map_or(0, |w| {
+                w.global::<crate::shell::ui::Bodies>()
+                    .get_rows()
+                    .row_count()
+            })
+        })
+        .unwrap_or(0)
+    }
+
     /// The Instance page on `tab` with the mods list (as `list_mods` answers) already loaded.
     pub fn instance(inst: Value, tab: &'static str, mods: Option<Value>, width: f32) {
         with_ctl(|c| {

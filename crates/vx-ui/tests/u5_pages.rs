@@ -81,6 +81,21 @@ fn instances_and_instance_pages_draw_and_free() {
     save(&px, "instances.png");
     let list_rss = rss_kb();
 
+    // ---- Prism with a saved "list" view still shows its tiles (it was a blank page in the real window)
+    t::leave();
+    let core = t::core();
+    core.store.set(|s| vx_ui::store::AppState {
+        config: Some(json!({"ui": {"layout": "prismlayout", "instances_view": "list"}})),
+        ..s.clone()
+    });
+    t::install_on(win, core, data.path().to_path_buf());
+    win.global::<vx_ui::shell::ui::Skin>().set_prism(true);
+    t::instances(instances(3), 876.0);
+    assert!(t::prism_rows() > 0, "no tiles");
+    win.global::<vx_ui::shell::ui::Skin>().set_prism(false);
+    t::leave();
+    t::install_on(win, t::core(), data.path().to_path_buf());
+
     // ---- Instance page, Content tab, 300 mods: only the rows near the view are elements
     let inst = json!({"id": "big", "name": "Big Pack", "mc_version": "1.21", "loader": "fabric", "loader_version": "0.15", "memory_mb": 6144, "type": "java"});
     t::instance(inst.clone(), "mods", Some(mods(300)), 876.0);

@@ -269,6 +269,52 @@ mod tests {
         assert!(has_key("shell.app_name") && !has_key("no.such.key"));
     }
 
+    /// A key written in the source that English lacks would be shown to the player as it is (the Accounts heading was).
+    #[test]
+    fn every_key_written_in_the_source_exists() {
+        set_locale("en");
+        let mut dirs = vec![std::path::PathBuf::from(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/src"
+        ))];
+        let (mut seen, mut missing) = (0, vec![]);
+        while let Some(d) = dirs.pop() {
+            for e in std::fs::read_dir(d).unwrap().flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    dirs.push(p);
+                    continue;
+                }
+                if p.file_name().is_some_and(|n| n == "i18n.rs") {
+                    continue; // its tests name keys that must be absent
+                }
+                let text = std::fs::read_to_string(&p).unwrap_or_default();
+                for call in ["t(\"", "tr(\"", "t_with(\"", "t_count(\""] {
+                    for (at, _) in text.match_indices(call) {
+                        let own_word = text[..at]
+                            .chars()
+                            .next_back()
+                            .is_none_or(|c| !c.is_alphanumeric() && c != '_');
+                        let key = text[at + call.len()..].split('"').next().unwrap_or("");
+                        let looks_like_a_key = key.contains('.')
+                            && !key.ends_with('.')
+                            && key.chars().all(|c| {
+                                c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '.'
+                            });
+                        if own_word && looks_like_a_key {
+                            seen += 1;
+                            if !has_key(key) && !has_key(&format!("{key}.other")) {
+                                missing.push(format!("{key} in {}", p.display()));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(seen > 500, "the scan is broken: {seen}");
+        assert!(missing.is_empty(), "{missing:#?}");
+    }
+
     #[test]
     fn vars_follow_i18n_js() {
         assert_eq!(

@@ -97,6 +97,7 @@ impl Bridge {
                 ),
             ));
         }
+        let args = args.into_iter().map(whole_numbers).collect();
         let out = unwrap_envelope(name, (self.call)(name, args));
         if name == "restart_app" && out.is_ok() {
             self.restarting.store(true, Ordering::SeqCst); // the single-instance listener now answers "leaving"
@@ -138,6 +139,25 @@ impl Bridge {
     }
 }
 
+/// A whole number travels as an integer, as it did from the web page (`JSON.stringify(4096.0)` is `4096`). The
+/// backend refuses `4096.0` where it wants a whole number, and sliders hold floats.
+fn whole_numbers(v: Value) -> Value {
+    match v {
+        Value::Number(n) => match n.as_f64().filter(|_| n.is_f64()) {
+            // beyond 2^53 a float no longer names one integer
+            Some(f) if f.fract() == 0.0 && f.abs() <= 9_007_199_254_740_992.0 => {
+                Value::from(f as i64)
+            }
+            _ => Value::Number(n),
+        },
+        Value::Array(a) => Value::Array(a.into_iter().map(whole_numbers).collect()),
+        Value::Object(o) => {
+            Value::Object(o.into_iter().map(|(k, v)| (k, whole_numbers(v))).collect())
+        }
+        other => other,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -149,6 +169,38 @@ mod tests {
             Arc::new(EventBus::new()),
             vec!["app_info".into()],
         )
+    }
+
+    /// Creating an instance and changing its memory failed in the real window: the sliders sent 4096.0.
+    #[test]
+    fn whole_floats_reach_the_backend_as_integers() {
+        let got = Arc::new(std::sync::Mutex::new(vec![]));
+        let seen = got.clone();
+        let b = Bridge::new(
+            Arc::new(move |_, args| {
+                *seen.lock().unwrap() = args;
+                json!({"ok": true, "data": null})
+            }),
+            Arc::new(EventBus::new()),
+            vec![],
+        );
+        b.call(
+            "create_instance",
+            vec![
+                json!({"memory_mb": 4096.0, "ui_scale": 1.25, "list": [2.0, -3.0, 0.5]}),
+                json!(7.0),
+            ],
+        )
+        .unwrap();
+        let args = got.lock().unwrap().clone();
+        assert_eq!(
+            args,
+            [
+                json!({"memory_mb": 4096, "ui_scale": 1.25, "list": [2, -3, 0.5]}),
+                json!(7)
+            ]
+        );
+        assert!(args[0]["memory_mb"].is_i64() && args[1].is_i64());
     }
 
     #[test]

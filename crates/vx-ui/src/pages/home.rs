@@ -1129,6 +1129,8 @@ fn json_changelog(version: &str) -> Option<NotesData> {
 
 /// The release notes the card shows at once: the bundled entry for this version.
 pub fn bundled_changelog(version: &str) -> NotesData {
+    // the window carries "v1.2.0"; with the "v" no entry matches and the Prism News popup showed 1.0.x notes
+    let version = version.trim_start_matches('v');
     if let Some(n) = json_changelog(version) {
         return n;
     }
@@ -2017,6 +2019,7 @@ mod tests {
     #[test]
     fn the_generated_changelog_covers_releases_after_1_0_7() {
         assert_eq!(bundled_changelog("1.2.0").0, "1.2.0");
+        assert_eq!(bundled_changelog("v1.2.0").0, "1.2.0");
         assert_eq!(bundled_changelog("1.1.5").0, "1.1.1"); // newest not newer
         assert_eq!(bundled_changelog("1.0.7").0, "1.0.7"); // older than the json: the compiled table
     }
