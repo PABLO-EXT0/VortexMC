@@ -23,6 +23,7 @@ if [ "${1:-}" = "--uninstall" ]; then
     exit 0
 fi
 
+[ "$(uname -s)" = "Linux" ] || fail "This script is for Linux. On Windows, run in PowerShell: irm https://raw.githubusercontent.com/PABLO-EXT0/VortexMC/main/install.ps1 | iex"
 [ "$(uname -m)" = "x86_64" ] || fail "VortexMC is built for x86_64 only (this machine is $(uname -m))."
 command -v curl >/dev/null || fail "curl is required."
 SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
