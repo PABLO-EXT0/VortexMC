@@ -122,6 +122,10 @@ Linux, debug, 2026-11-29, with `VX_REQUIRE_ORACLE=1`:
 
 The one failure was a new test that read XMCL's own glyph names as sprite names; only that test file changed for it. The
 full suite was not run a second time after that and the two-line ledger-check change; clippy and the UI library tests were.
+
+Final run after the four real-window fixes (they touch only `vx-ui`): clippy on the whole workspace passed,
+`cargo test -p vx-ui` 841 passed, 0 failed (12 suites), and fmt, the case maps, both ledger checks, the UI ledger check
+and licences passed.
 The two cutover checks (golden diff, upgrade) are ignored in the suite and were run by hand.
 
 ## 9. Real window
