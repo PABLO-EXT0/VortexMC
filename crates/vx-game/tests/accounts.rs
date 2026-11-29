@@ -1358,9 +1358,12 @@ fn another_profile_next(s: &AccountServices, id: &str) {
     s.accounts.update(id, &row).unwrap();
 }
 
+/// (what the fake is told, a status to answer one path with, the kind the dialog is given)
+type Failure = (Value, Option<(&'static str, u16)>, &'static str);
+
 #[test]
 fn failures_name_their_state_and_save_nothing() {
-    let cases: [(Value, Option<(&str, u16)>, &str); 11] = [
+    let cases: [Failure; 11] = [
         (json!({"polls": ["authorization_declined"]}), None, "denied"),
         (json!({"polls": ["expired_token"]}), None, "code_expired"),
         (json!({"xerr": 2148916233u64}), None, "no_xbox"),
