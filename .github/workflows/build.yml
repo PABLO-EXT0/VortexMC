@@ -25,6 +25,10 @@ concurrency:
 env:
   RELEASES_REPO: PABLO-EXT0/VortexMC-releases
   CARGO_TERM_COLOR: always
+  # vx-ui's generated code needs more memory than a hosted runner has with debug symbols and incremental builds
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
 
 jobs:
   check:
@@ -38,6 +42,9 @@ jobs:
           - { os: windows-latest, test: "-p vx-shell -p vx-core -p vx-game" }
     runs-on: ${{ matrix.os }}
     steps:
+      - if: runner.os == 'Linux'
+        # without it the runner is shut down (exit 143) while compiling vx-ui
+        run: sudo fallocate -l 16G /mnt/vx-swap && sudo chmod 600 /mnt/vx-swap && sudo mkswap /mnt/vx-swap && sudo swapon /mnt/vx-swap && free -h
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5       # the Python oracle the ported tests compare against
         with:
@@ -51,6 +58,12 @@ jobs:
         # compile proof of the shipped configuration (tray, taskbar, Discord pipe, installer launch are Windows-only code);
         # fastrel = the release profile without fat LTO, so this finishes in minutes
         run: cargo build -p vx-shell --profile fastrel --locked --no-default-features --features native
+      - if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4   # an early test exe, before the slower checks and the installer
+        with:
+          name: VortexMC-windows-test-exe
+          path: target/fastrel/vortexmc.exe
+          if-no-files-found: error
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test ${{ matrix.test }} --locked
@@ -61,7 +74,8 @@ jobs:
 
   plan:
     needs: check
-    if: github.event_name != 'pull_request'
+    # "Run workflow" builds test files even when a check fails (it never releases); a push needs the checks to pass
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && (needs.check.result == 'success' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.plan.outputs.version }}
@@ -98,7 +112,7 @@ jobs:
 
   windows:
     needs: plan
-    if: needs.plan.outputs.build == 'true'
+    if: ${{ !cancelled() && needs.plan.outputs.build == 'true' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -123,9 +137,10 @@ jobs:
   linux:
     # The AppImage needs at least the glibc of the machine that built it, so build on the oldest distro you support.
     needs: plan
-    if: needs.plan.outputs.build == 'true'
+    if: ${{ !cancelled() && needs.plan.outputs.build == 'true' }}
     runs-on: ubuntu-24.04
     steps:
+      - run: sudo fallocate -l 16G /mnt/vx-swap && sudo chmod 600 /mnt/vx-swap && sudo mkswap /mnt/vx-swap && sudo swapon /mnt/vx-swap
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:

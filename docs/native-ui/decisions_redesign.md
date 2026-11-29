@@ -141,3 +141,10 @@ One entry per decision: what, why, how to undo.
    until the window has drawn again (hidden then measures about 0.4 %). Measured on this laptop, 1280x800: about 17 to 22 % of a core while Home shows the
    walking figure, about 0 % with reduced motion or Lite. To lower the visible cost, raise `IDLE_MS` in
    `skin_viewer.rs`. Undo: remove `unseen` in `ui_u4.rs` and the `RedrawRequested` line in `shell.rs`.
+
+## Coordinator, first GitHub run (`windows-test`)
+
+1. **Linux check was killed for memory** (exit 143 while compiling `vx-ui`): the workflow now adds 16G swap on Linux and
+   builds without incremental data or dev debug symbols. Undo: revert this commit.
+2. **A manual run builds test files even if a check fails**, and uploads the Windows exe right after its first compile.
+   A push to `main` still needs the checks, and the release job is unchanged. Undo: revert this commit.
