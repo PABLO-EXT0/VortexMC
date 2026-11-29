@@ -5,6 +5,13 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// `VORTEX_CF_PROXY_URL` when it names an address; CI passes it empty when the repository variable is missing.
+fn proxy_override(value: Option<String>) -> Option<String> {
+    value
+        .map(|u| u.trim().to_string())
+        .filter(|u| !u.is_empty())
+}
+
 pub fn run(cmd: &mut Command) -> Result<(), String> {
     println!("+ {cmd:?}");
     match cmd.status() {
@@ -67,13 +74,13 @@ pub fn package(root: &Path, app_only: bool) -> Result<(), String> {
             "native",
         ])
         .current_dir(root);
-    // The CurseForge proxy (proxy/) URL; the build bakes it in as release_info::CURSEFORGE_PROXY_URL. Not a secret.
-    match std::env::var("VORTEX_CF_PROXY_URL") {
-        Ok(u) if !u.trim().is_empty() => {
-            build.env("VORTEX_BUILD_CF_PROXY_URL", u.trim());
-            println!("CurseForge proxy: included from VORTEX_CF_PROXY_URL.");
+    // An optional other CurseForge proxy (proxy/); without it release_info's built-in address stays. Not a secret.
+    match proxy_override(std::env::var("VORTEX_CF_PROXY_URL").ok()) {
+        Some(u) => {
+            build.env("VORTEX_BUILD_CF_PROXY_URL", u);
+            println!("CurseForge proxy: from VORTEX_CF_PROXY_URL.");
         }
-        _ => println!("VORTEX_CF_PROXY_URL is not set: this build has no CurseForge proxy (CurseForge search shows 'not configured')."),
+        None => println!("CurseForge proxy: the built-in one."),
     }
     run(&mut build)?;
 
@@ -173,5 +180,19 @@ fn installer(root: &Path, dist: &Path, version: &str) -> Result<Option<PathBuf>,
         ))
     } else {
         Ok(None)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn an_empty_proxy_variable_keeps_the_built_in_address() {
+        for v in [None, Some(""), Some("  ")] {
+            assert_eq!(super::proxy_override(v.map(String::from)), None);
+        }
+        assert_eq!(
+            super::proxy_override(Some(" https://x.test ".into())).as_deref(),
+            Some("https://x.test")
+        );
     }
 }

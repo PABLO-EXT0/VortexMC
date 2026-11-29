@@ -270,7 +270,7 @@ impl WebApi {
             404 => return Err(VxError::not_found(format!("{n} has no such item"))),
             401 | 403 => {
                 return Err(VxError::network(format!(
-                    "{n} refused the request (error {status}). Check the API key."
+                    "{n} refused the request (error {status}). Try again later."
                 )))
             }
             s if s >= 300 => {

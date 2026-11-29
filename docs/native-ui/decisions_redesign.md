@@ -111,3 +111,33 @@ One entry per decision: what, why, how to undo.
    account without a skin shows an empty preview). Each needs another build. See `NEXT.md`.
 4. **The ledger spot check is partial:** 29 of the 91 newly closed rows were sampled and 3 had problems (fixed), so some of
    the other 62 may too.
+
+## Owner fixes (`claude/owner-fixes-e6ca9b`)
+
+1. **One way in on a Horizon instance:** the header's "Add mods" (menu: Browse Horizon mods, Add file, Add folder). The
+   empty state lost its own button in every layout, "Add mods" has a plus (it opens a menu, it is not a link to
+   Discover) and is primary while no mod is listed. Undo: `pages/hz/mods.rs` (`rows`, `quiet_acts`).
+2. **Horizon's mod list: upstream is gone, nothing replaced.** The app asks the same URL as the Python app. On
+   2026-11-29 `horizon-rust.github.io/horizon-mods/index.json`, `github.com/horizon-rust/horizon-mods`, its releases and
+   the nightly release of `horizon-rust/horizon` all answer 404 (the organisation page too, although the API still lists
+   its repository names), and playhorizon.dev/mods says "The registry didn't answer". Third-party sites report the
+   organisation was flagged by GitHub; no official statement was found. No mirror or other source was added: the message
+   now says how to add a downloaded file. Horizon downloads and builds fail for the same reason. Undo: nothing to do if
+   upstream returns.
+3. **The retry button sits in the empty/error card** (it had a fixed offset and covered a two-line message).
+4. **Skin figure walks for as long as it shows, at 30 fps** (the Python app's pace), instead of sleeping 3 s after the
+   last interaction. Reduced motion and Lite give a still figure that redraws only when you turn it. A hidden or
+   minimised window draws nothing. Undo: `skin_viewer.rs`.
+5. **Ely.by account without a skin copy shows the default skin** on the Skin page.
+6. **Accounts dialogs are as tall as their content**; the Microsoft code timer is on its own line. The layout check now
+   also fails a dialog with an empty band over 64 px, an empty tail, or content outside it.
+7. **"What's new" shows whole notes only** (the first always); the rest are reached by scrolling.
+8. **CurseForge asks for nothing** (coordinator, for the owner): the proxy address is built in, so `xtask package`, the
+   packaging and proxy notes and the workflow comment call `CURSEFORGE_PROXY_URL` optional; an empty value keeps the
+   built-in address (tested). The unused "set an API key" hint and the "Check the API key" error no longer name a key.
+   The stale `build.yml.new-for-owner` is removed. Undo: revert those lines.
+9. **The figure waits for its last picture to reach the screen.** On a hidden workspace the compositor stops asking the
+   window to draw, but the app cannot tell it is hidden and kept drawing (11 % of a core, measured). No new frame is made
+   until the window has drawn again (hidden then measures about 0.4 %). Measured on this laptop, 1280x800: about 17 to 22 % of a core while Home shows the
+   walking figure, about 0 % with reduced motion or Lite. To lower the visible cost, raise `IDLE_MS` in
+   `skin_viewer.rs`. Undo: remove `unseen` in `ui_u4.rs` and the `RedrawRequested` line in `shell.rs`.

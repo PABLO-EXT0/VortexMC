@@ -429,8 +429,9 @@ export component LeatherDiscover inherits LeatherPage {
                     border-color: Theme.border;
                 }
             }
-            if U6Data.state == "empty" || U6Data.state == "error": EmptyCard { icon: U6Data.state-icon; title: U6Data.state-title; body: U6Data.state-body; danger: U6Data.state == "error"; }
-            if U6Data.state == "error" && U6Data.state-retry != "": Btn { y: parent.height / 2 + 60px; x: (parent.width - self.width) / 2; label: U6Data.state-retry; variant: "primary"; clicked => { U6Data.act("retry", "", ""); } }
+            if U6Data.state == "empty" || U6Data.state == "error": EmptyCard { icon: U6Data.state-icon; title: U6Data.state-title; body: U6Data.state-body; danger: U6Data.state == "error";
+                if U6Data.state == "error" && U6Data.state-retry != "": HorizontalLayout { alignment: center; Btn { label: U6Data.state-retry; variant: "primary"; clicked => { U6Data.act("retry", "", ""); } } }
+            }
             if U6Data.state == "ready": Flickable {
                 opacity: U6Data.dimmed ? 0.55 : 1;
                 content-height: U6Data.cards-total + (U6Data.more-label != "" ? 56px : 0px);

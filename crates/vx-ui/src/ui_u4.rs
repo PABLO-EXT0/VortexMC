@@ -25,6 +25,7 @@ use slint::{
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -93,6 +94,8 @@ struct State {
     skin: Option<SkinPage>,
     own: Option<Texture>,
     fig: Option<Figure>,
+    /// `DRAWN` when the figure's last picture was handed to the window.
+    fig_seen: u64,
     /// The Home hero's last requested render size: the callback can fire before the figure exists, so the figure takes it on creation.
     home_px: (f64, f64),
     /// The same for the Skins page figure.
@@ -237,6 +240,7 @@ pub fn install(win: &AppWindow, core: Arc<Core>, go: impl Fn(String) + 'static) 
         skin: None,
         own: None,
         fig: None,
+        fig_seen: 0,
         home_px: (0.0, 0.0),
         skin_px: (0.0, 0.0),
         fig_timer: Timer::default(),
@@ -1097,7 +1101,7 @@ fn start_skin_figure(s: &mut State) {
         }
         return;
     };
-    let reduced = s.core.theme.lock().unwrap().attr("motion") == Some("reduced");
+    let still = figure_still(s);
     let slim = p.variant == "slim";
     let accent = accent_hex(s);
     let (w_, h_) = if s.skin_px.0 > 1.0 && s.skin_px.1 > 1.0 {
@@ -1107,24 +1111,23 @@ fn start_skin_figure(s: &mut State) {
     };
     let dpr = window_scale(s);
     let mut f = Figure::new(w_, h_, dpr, tex, slim, &accent, None, -0.6, 0.78, 0.0);
+    f.set_still(still);
     f.wake(ms_now(s), 0.0);
-    if let Some(cape) = None::<Texture> {
-        f.set_cape(0.0, Some(cape));
-    }
     s.fig = Some(f);
     if let Some(w) = s.win.upgrade() {
         w.global::<U4>().set_skin_figure_on(true);
-    }
-    if reduced {
-        // Reduced motion (VortexMC's own setting) keeps the figure still: one frame, no timer.
-        paint_figure(s, true);
-        return;
     }
     start_fig_timer(s);
     paint_figure(s, true);
 }
 
-/// The figure draws only while something moves; this restarts its timer after an interaction (see `Figure::asleep`).
+/// Reduced motion and Lite mode keep the figure still.
+fn figure_still(s: &State) -> bool {
+    let t = s.core.theme.lock().unwrap();
+    t.attr("motion") == Some("reduced") || t.attr("lite") == Some("on")
+}
+
+/// A still figure stops its timer (see `Figure::asleep`); this restarts it after an interaction.
 fn start_fig_timer(s: &mut State) {
     s.fig_timer
         .start(TimerMode::Repeated, Duration::from_millis(16), || {
@@ -1136,6 +1139,19 @@ fn wake_fig(s: &mut State) {
     if s.fig.is_some() && !s.fig_timer.running() {
         start_fig_timer(s);
     }
+}
+
+/// Times the window was asked to draw. A compositor stops asking while the window cannot be seen (another workspace).
+static DRAWN: AtomicU64 = AtomicU64::new(0);
+
+pub fn window_drew() {
+    DRAWN.fetch_add(1, Ordering::Relaxed);
+}
+
+/// True while the picture handed over at `seen` still waits for the window to draw: the next one would be wasted. 0 draws
+/// means no window reports them (headless tests).
+fn unseen(drawn: u64, seen: u64) -> bool {
+    drawn != 0 && drawn == seen
 }
 
 const SCROLL_HOLD: Duration = Duration::from_millis(150);
@@ -1172,6 +1188,9 @@ fn paint_figure(s: &mut State, force: bool) {
     {
         return; // hero/activity.js: a hidden or minimised window stops the figure
     }
+    if !force && unseen(DRAWN.load(Ordering::Relaxed), s.fig_seen) {
+        return;
+    }
     if !force && s.scroll_at.is_some_and(|t| t.elapsed() < SCROLL_HOLD) {
         return; // a 20 ms figure frame in the middle of a wheel scroll is a dropped scroll frame
     }
@@ -1182,7 +1201,7 @@ fn paint_figure(s: &mut State, force: bool) {
         return; // the frame in flight shows first; the timer asks again
     }
     if !force && !f.tick(now) {
-        if f.asleep(now) {
+        if f.asleep() {
             s.fig_timer.stop();
         }
         return;
@@ -1218,15 +1237,16 @@ fn paint_figure(s: &mut State, force: bool) {
         });
         None
     };
-    if f.asleep(now) {
-        s.fig_timer.stop(); // the last frame is on its way: no timer, no CPU, until the next interaction
+    if f.asleep() {
+        s.fig_timer.stop(); // the last frame is on its way: no timer, no CPU, until the next change
     }
     if let Some(img) = img {
         show_figure(s, img);
     }
 }
 
-fn show_figure(s: &State, img: Image) {
+fn show_figure(s: &mut State, img: Image) {
+    s.fig_seen = DRAWN.load(Ordering::Relaxed);
     let Some(win) = s.win.upgrade() else { return };
     let u = win.global::<U4>();
     if s.route == "skin" {
@@ -2558,7 +2578,8 @@ fn start_home_figure(s: &mut State) {
         0.0,
     );
     let mut f = f;
-    f.wake(s.started.elapsed().as_secs_f64() * 1000.0, 0.0); // a few seconds of slow idle motion, then it sleeps
+    f.set_still(prefs.reduced || figure_still(s));
+    f.wake(s.started.elapsed().as_secs_f64() * 1000.0, 0.0);
     if s.home_px.0 > 1.0 && s.home_px.1 > 1.0 {
         let now = s.started.elapsed().as_secs_f64() * 1000.0;
         f.resize(now, s.home_px.0, s.home_px.1);

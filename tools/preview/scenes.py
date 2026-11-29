@@ -10,7 +10,7 @@ W, H = (int(v) for v in os.environ.get("PREVIEW_SIZE", "1100x760").split("x"))
 
 LIST = {  # * = chrome and layout are right but some page text/data is still a placeholder (add it to scenes.py)
     "vortex": ["horizon-unreachable", "home", "discover", "discover-target", "discover-more", "discover-versions", "discover-filters", "discover-horizon", "discover-horizon-unavailable", "discover-install-to",
-               "discover-refused", "discover-refused-loader", "discover-horizon-alert", "instances", "instances_list", "accounts", "skin", "settings", "settings-layout", "confirm", "u6trust", "horizon", "horizon_server", "horizon_mods", "icon"] + ["instance-" + p for p in "overview mods horizon resourcepacks shaderpacks datapacks datapacks-empty worlds screenshots servers console health settings appearance icon".split()],
+               "discover-refused", "discover-refused-loader", "discover-horizon-alert", "instances", "instances_list", "accounts", "skin", "settings", "settings-layout", "settings-security", "accounts-ms", "accounts-ely", "confirm", "u6trust", "horizon", "horizon_server", "horizon_mods", "icon"] + ["instance-" + p for p in "overview mods horizon horizon-empty resourcepacks shaderpacks datapacks datapacks-empty worlds screenshots servers console health settings appearance icon".split()],
     "crit": ["u6dialog", "u6trust", "instances", "addons", "new", "discover", "horizon", "horizon_rows", "horizon_server", "horizon_mods", "icon", "home*", "accounts*", "settings*"],
     "leather": ["u6dialog", "instances", "addons", "discover", "horizon", "horizon_rows", "horizon_server", "horizon_mods", "icon", "home*", "accounts*", "settings*"],
     "xmcl": ["home", "discover", "horizon", "horizon_server", "horizon_mods", "icon", "instances*", "accounts*", "settings*"],
@@ -155,7 +155,10 @@ def vortex_home():
         "log-notes": [blank("NoteRow", text=t) for t in
                       ["A new native window: it starts faster and idles at about 70 MB of memory.",
                        "Every app layout and theme is carried over, with your colours and accent.",
-                       "Your instances, worlds, accounts and settings are untouched."]],
+                       "Your instances, worlds, accounts and settings are untouched.",
+                       "Downloads resume after the launcher is closed, and a failed file is tried again.",
+                       "Horizon instances show the state of their build and the mods they were built with.",
+                       "A note that does not fit stays out of sight until you scroll, so no line is cut through."]],
         "servers-title": "Your servers", "servers-sub": "Servers you add here. Nothing is looked up until you do.",
         "servers-add": "Add server", "servers-refresh": "Refresh", "servers-empty-title": "No servers yet",
         "servers-empty-body": "Add a server you play on.",
@@ -252,7 +255,7 @@ def discover_horizon(layout):
 def discover_horizon_unavailable(layout):
     d = discover_horizon(layout)
     d["U6Data"].update({"state": "error", "cards": [], "cards-total": 0, "count-text": "", "state-icon": "wifi-off", "state-title": "Horizon's mod list is not available",
-        "state-body": "VortexMC could not get the list and has no saved copy yet. Installed mods keep working. Try again later. (Could not reach horizon-rust.github.io: server replied 404)",
+        "state-body": "VortexMC could not get the list and has no saved copy. Installed mods keep working. To add a mod file you downloaded, open your Horizon instance and choose Add mods, then Add file. (Could not reach horizon-rust.github.io: server replied 404)",
         "state-retry": "Try again"})
     return d
 
@@ -445,6 +448,32 @@ def skin_page(layout):
         "skin-hint": "A 64×64 or 64×32 PNG.", "lib-on": True, "lib-title": "Library", "lib-tabs": ["Skins", "Capes"], "lib-tab": 0, "lib-views": ["Catalog", "My skins"],
         "lib-controls-on": True, "lib-search-placeholder": "Search skins",
         "lib-cards": [blank("CardRow", title=f"Skin {i + 1}", sub="Library", text="Use") for i in range(8)]}}
+
+def account_dialog(which):
+    """The Accounts page with its Microsoft or Ely.by sign-in dialog open (pages/login.rs, ui_u4.rs)."""
+    def scene(layout):
+        d = accounts(layout)
+        d["U4"].update({"dialog": which, "close-label": "Close", "cancel-label": "Cancel",
+            "dialog-title": "Sign in with Microsoft" if which == "ms" else "Sign in as Steve",
+            "ms-view": "code", "ms-steps": ["Open the sign-in page https://www.microsoft.com/link", "Enter this code", "Approve VortexMC with your Microsoft account"],
+            "ms-code": "QBFC8ZWV", "ms-open-label": "Open sign-in page", "ms-copy-label": "Copy code", "ms-timer-text": "Expires in 14:58", "ms-timer-share": 0.95,
+            "ms-status": "Waiting for you to finish in the browser...",
+            "ely-intro": "Use your Ely.by username or email and password. VortexMC sends the password to Ely.by once and does not keep it.",
+            "ely-user-label": "Username or email", "ely-user": "Steve", "ely-pass-label": "Password", "ely-submit": "Sign in"})
+        return d
+    return scene
+
+def security(layout):
+    """u7/security.rs fields in pages_u7's two columns."""
+    d = vortex_settings("launcher")
+    act = lambda l, h, b: field("actions", l, hint=h, options=[b], icons=[""], flags=[True], keys=["a"])
+    group = lambda t, f: blank("IGroup", title=t, fields=f)
+    d["SData"].update({"title": "Security & privacy", "hint": "What protects you, and what is kept.", "nav": [], "has-search": False, "groups": [],
+        "groups-l": [group("Protections", [field("prot", "Downloads are hash-checked", hint="Every file is downloaded into a staging folder, compared with the hash the site published, and only then moved into place.", text="Active", placeholder="ok", icon="shield-check")])],
+        "groups-r": [group("Privacy", [field("note", "VortexMC sends no telemetry and no analytics.")]),
+                     group("Your data", [act("Caches", "1.2 MB of saved web answers and checks.", "Clear caches"), act("Stored sign-ins", "0 stored.", "Forget sign-ins"),
+                                         act("Diagnostics", "A zip with logs and system information, with secrets and personal details hidden. You see the list before anything is written.", "Export diagnostics")])]})
+    return d
 
 def vortex_confirm(layout):
     d = instances(layout)
@@ -885,7 +914,7 @@ def i_mods(layout):
                        "aside-cards": [aside("Mod loader", "Fabric 0.16.9", ["Change"], True), aside("Modpack", "Share this instance as a .mrpack or .zip.", ["Browse modpacks", "Export"], False)]})
     return d
 
-def i_horizon(layout):
+def i_horizon(layout, empty=False):
     d = inst_page("mods", True)
     rows = []
     # prepare.rs rows(): the state, the build profile, then channel.rs's card (build versions)
@@ -893,7 +922,10 @@ def i_horizon(layout):
                 acts=[act("prepare", "Rebuild", "wrench", "primary"), act("base-check", "Check for new base version", "refresh-cw", "secondary")])
     profile = hrow("prep-profile", "Build profile", sub="Performance: the everyday build for playing with mods.", segments=True,
                    acts=[act(f"profile:{i.lower()}", i, "", "primary" if i == "Performance" else "secondary") for i in ("Performance", "Dev", "Release")])
-    rows += card_of([prep, profile])
+    if empty:
+        prep = hrow("prep-head", "Prepare modded game", sub="This instance plays plain Horizon. Turn on a native mod to build a modded game.", badges=[badge("", "No native mods on")],
+                    acts=[act("base-check", "Check for new base version", "refresh-cw", "secondary")])
+    rows += card_of([prep] if empty else [prep, profile])
     # channel.rs grouped_rows()
     rows += card_of([hrow("channel-head", "Horizon", sub="Pinned. It changes only when you rebuild it.", badges=[badge("accent", "Native")]),
                      hrow("build:", "Newest installed", sub="Now Horizon a1b2c3d", badges=[badge("ok", "In use")]),
@@ -906,10 +938,13 @@ def i_horizon(layout):
         mods.append(hrow(f"m{i}.hmod", name, sub=f"Registry · Author{i} · {4 + i} KB", **{"thumb": mod_icon(i), "has-thumb": True}, toggle="on" if i != 2 else "off", **{"toggle-label": f"Turn on {name}"},
                          badges=[badge("ok", "Signed") if i % 2 == 0 else badge("warn", "Unsigned")],
                          acts=[act("details", "", "info", "ghost", a11y="Details"), act("reveal", "", "folder", "ghost", a11y="Show"), act("remove", "Delete", "trash-2", "ghost", a11y="Delete")]))
+    if empty:  # mods.rs rows(): no button of its own, the toolbar's Add mods is the one way in
+        mods = [mods[0], hrow("n-java", "Java mod jars (Fabric, Quilt, Forge, NeoForge) do not run on Horizon.", kind="note"),
+                hrow("empty", "No Horizon mods yet", sub="Add mods from Horizon's registry or from a file. You can also drop a .hmod, .hnmod, .hpack or .hshader file here.")]
     rows += card_of(mods)
     rows, total = layout_rows(rows, _wide())
     d["U6Data"] = {"page": "horizon", "embedded": True, "state": "ready", "rows": rows, "rows-total": total,
-                   "toolbar": [act("add", "Add mods", "compass", "secondary"), act("export", "Export as .hpack", "package", "secondary")]}
+                   "toolbar": [act("add", "Add mods", "plus", "primary" if empty else "secondary"), act("export", "Export as .hpack", "package", "secondary")]}
     return d
 
 def _packs(tab, names):
@@ -1023,14 +1058,14 @@ def discover_refused_anyway(layout):
     return _dialog("Add Sodium anyway?", [blank("U6Block", kind="banner-warning", text="Not listed for Skyblock (Minecraft 1.19.2 · Quilt). It may not load.")],
                    [("confirm", "Add anyway", "danger")], close="Cancel")
 
-INSTANCE_PAGES = {"instance-" + k: f for k, f in [("overview", i_overview), ("mods", i_mods), ("horizon", i_horizon), ("resourcepacks", i_resourcepacks), ("shaderpacks", i_shaderpacks),
+INSTANCE_PAGES = {"instance-" + k: f for k, f in [("overview", i_overview), ("mods", i_mods), ("horizon", i_horizon), ("horizon-empty", lambda l: i_horizon(l, True)), ("resourcepacks", i_resourcepacks), ("shaderpacks", i_shaderpacks),
     ("datapacks", i_datapacks), ("datapacks-empty", i_datapacks_empty), ("worlds", i_worlds), ("screenshots", i_screenshots), ("servers", i_servers), ("console", i_console),
     ("health", i_health), ("settings", i_settings), ("appearance", i_appearance), ("icon", i_icon)]}
 
 PAGES = {"vortex_horizon": vortex_horizon, "vortex_horizon_server": lambda l: vortex_horizon(l, "server"), "vortex_horizon-unreachable": lambda l: vortex_horizon(l, gone=True),
          "leather_servers": leather_servers, "horizon": hz_runtime, "horizon_rows": horizon_rows, "horizon_server": hz_server, "horizon_mods": hz_mods, "icon": icon_dialog, "leather_horizon": leather_horizon,
          "u6dialog": u6_dialog, "u6trust": u6_trust, "xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog,
-         "settings": settings, "settings-layout": lambda l: vortex_settings("layout"), "skin": skin_page, "confirm": vortex_confirm, "home": home, "discover": discover, "instances": instances, "instances_list": instances_list, "accounts": accounts,
+         "settings": settings, "settings-layout": lambda l: vortex_settings("layout"), "settings-security": security, "accounts-ms": account_dialog("ms"), "accounts-ely": account_dialog("ely"), "skin": skin_page, "confirm": vortex_confirm, "home": home, "discover": discover, "instances": instances, "instances_list": instances_list, "accounts": accounts,
          "discover-target": discover_target, "discover-more": discover_more, "discover-versions": discover_versions,
          "vortex_discover": discover_vortex, "discover-filters": discover_filters, "discover-horizon": discover_horizon, "discover-horizon-unavailable": discover_horizon_unavailable,
          "discover-install-to": discover_install_to, "discover-refused": discover_refused_anyway, "discover-refused-loader": discover_refused_loader,

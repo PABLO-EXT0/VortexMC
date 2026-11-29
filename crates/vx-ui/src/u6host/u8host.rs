@@ -928,8 +928,13 @@ fn mods_snap(
         sn.rows.extend(card(channel_rows()));
     }
     let mut mods_card = vec![RowSpec::header(&crate::i18n::t("common.mods"))];
+    let empty = g
+        .mods
+        .view
+        .as_ref()
+        .is_some_and(|v| arr(v, "mods").is_empty());
     if crate::u6host::unified() {
-        sn.toolbar = mods::quiet_acts(std::mem::take(&mut sn.toolbar));
+        sn.toolbar = mods::quiet_acts(std::mem::take(&mut sn.toolbar), empty);
     }
     if let Some(v) = &g.mods.view {
         let bar = updates::bar(v);
@@ -961,7 +966,10 @@ fn mods_snap(
     mods_card.push(RowSpec::note(&crate::i18n::t("horizon_native.java_note")));
     sn.notices.extend(g.mods.notices());
     mods_card.extend(g.mods.rows());
-    mods_card.push(RowSpec::note(&crate::i18n::t("horizon_native.drop_hint")));
+    if !empty {
+        // the empty state already says a file can be dropped here
+        mods_card.push(RowSpec::note(&crate::i18n::t("horizon_native.drop_hint")));
+    }
     sn.rows.extend(card(mods_card));
     if let Some(v) = &g.sets {
         sn.rows.extend(card(sets::rows(v)));

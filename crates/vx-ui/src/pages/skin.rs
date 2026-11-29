@@ -625,7 +625,8 @@ impl SkinPage {
             )
         })
     }
-    /// What the preview shows: the picked picture, else the profile's own skin, else (a local profile) the painted default.
+    /// What the preview shows: the picked picture, else the profile's own skin, else (a local profile, or an Ely.by
+    /// account with no saved copy of its skin) the painted default.
     pub fn preview(&self, own: Option<&Texture>, accent: &str) -> Option<Texture> {
         if let Some((_, t)) = &self.picked {
             return Some(t.clone());
@@ -633,7 +634,7 @@ impl SkinPage {
         if let Some(t) = own {
             return Some(t.clone());
         }
-        self.local()
+        (self.local() || (self.managed() && !self.has_skin()))
             .then(|| default_skin(self.profile["name"].as_str().unwrap_or(""), accent))
     }
     pub fn capes_owned(&self) -> Option<Vec<Value>> {
@@ -1182,6 +1183,12 @@ mod tests {
         assert!(SkinPage::new("m", json!({"name": "M"}))
             .preview(None, "")
             .is_none());
+        assert!(
+            SkinPage::new("e", json!({"name": "E", "managed": "elyby", "skin": null}))
+                .preview(None, "#000000")
+                .is_some(),
+            "Ely.by without a skin copy shows the default skin, not an empty box"
+        );
         assert_eq!(p.preview(Some(&own), "").unwrap().data[0], 1);
         p.take_file(&png(64, 64, None), "X".into()).unwrap();
         assert_eq!(p.preview(Some(&own), "").unwrap().data[0], 255);

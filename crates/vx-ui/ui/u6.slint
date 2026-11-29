@@ -1009,8 +1009,11 @@ export component U6Host inherits Rectangle {
                     title: U6Data.state-title;
                     body: U6Data.state-body;
                     danger: U6Data.state == "error";
+                    if U6Data.state == "error" && U6Data.state-retry != "": HorizontalLayout {
+                        alignment: Skin.prism || Skin.xmcl || Skin.crit || Skin.leather ? stretch : center;
+                        Btn { label: U6Data.state-retry; variant: "primary"; clicked => { U6Data.act("retry", "", ""); } }
+                    }
                 }
-                if U6Data.state == "error" && U6Data.state-retry != "": Btn { y: parent.height / 2 + 60px; x: (parent.width - self.width) / 2; label: U6Data.state-retry; variant: "primary"; width: Skin.prism || Skin.xmcl || Skin.crit || Skin.leather ? parent.width : self.preferred-width; clicked => { U6Data.act("retry", "", ""); } }
                 // Prism's resource browser keys (browse.js): Up/Down walk the results (none past the ends), Enter runs the first action
                 if U6Data.state == "ready": browse-fs := FocusScope {
                   property <int> cur: -1;

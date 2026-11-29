@@ -721,9 +721,10 @@ pub fn is_clean_click(dx: f64, dy: f64, held_ms: f64) -> bool {
 // ---- skin_model.js ------------------------------------------------------------------------------------------------
 
 const FAST_MS: f64 = 1000.0 / 60.0;
-const IDLE_MS: f64 = 1000.0 / 10.0;
-/// After the last interaction the figure keeps a slow (10 fps) idle animation for this long, then draws nothing until woken.
-const IDLE_TAIL_MS: f64 = 3000.0;
+/// The walk goes on at this pace for as long as the figure is on screen.
+const IDLE_MS: f64 = 1000.0 / 30.0;
+/// How early the 16 ms timer may take a frame: without it two ticks (32 ms) miss the 33 ms pace and the walk judders.
+const EARLY_MS: f64 = 3.0;
 const BUSY_FOR_MS: f64 = 3000.0;
 const WALK_SPEED: f64 = 0.0032;
 const SWING: f64 = 0.5;
@@ -817,6 +818,9 @@ pub struct Figure {
     pose_amount: f64,
     buf: Buffer,
     active: bool,
+    /// Reduced motion and Lite: nothing moves by itself, a frame is drawn only after a change (`dirty`).
+    still: bool,
+    dirty: bool,
     busy_until: f64,
     last: f64,
     stepped: f64,
@@ -865,6 +869,8 @@ impl Figure {
             pose_amount: 0.0,
             buf: Buffer::default(),
             active: true,
+            still: false,
+            dirty: true,
             busy_until: 0.0,
             last: 0.0,
             stepped: 0.0,
@@ -1003,20 +1009,21 @@ impl Figure {
             || (if self.held { 1.0 } else { 0.0 } - self.pose_amount).abs() > 0.01
     }
 
-    /// Nothing moves and the idle tail is over: the owner can stop its timer until the next `wake`.
-    pub fn asleep(&self, now: f64) -> bool {
-        !self.in_motion() && now >= self.busy_until + IDLE_TAIL_MS
+    pub fn set_still(&mut self, on: bool) {
+        self.still = on;
+        self.dirty = true;
+    }
+
+    /// A still figure with nothing new to show: the owner can stop its timer until the next change.
+    pub fn asleep(&self) -> bool {
+        self.still && !self.dirty
     }
 
     pub fn wants_frame(&self, now: f64) -> bool {
+        let quick = self.still || now < self.busy_until || self.in_motion();
         self.active
-            && !self.asleep(now)
-            && now - self.last
-                >= (if now < self.busy_until || self.in_motion() {
-                    FAST_MS
-                } else {
-                    IDLE_MS
-                }) - 1.0
+            && !self.asleep()
+            && now - self.last >= (if quick { FAST_MS } else { IDLE_MS }) - EARLY_MS
     }
 
     /// One animation frame at `now` (ms). Returns false when it is too early or the viewer is paused.
@@ -1026,6 +1033,13 @@ impl Figure {
         }
         let dt = (now - if self.last == 0.0 { now } else { self.last }).min(50.0);
         self.last = now;
+        if self.still {
+            // only what the player did is shown: no stride, no inertia, no easing
+            self.dirty = false;
+            self.spin = 0.0;
+            self.pose_amount = if self.held { 1.0 } else { 0.0 };
+            return true;
+        }
         self.phase += dt * WALK_SPEED;
         if self.drag.is_none() && self.spin.abs() > 1e-5 {
             self.yaw += self.spin * dt;
@@ -1068,6 +1082,7 @@ impl Figure {
     }
 
     pub fn wake(&mut self, now: f64, ms: f64) {
+        self.dirty = true;
         self.busy_until = self.busy_until.max(now + ms);
     }
     pub fn wake_default(&mut self, now: f64) {
@@ -1075,12 +1090,18 @@ impl Figure {
     }
 
     pub fn look_at(&mut self, now: f64, yaw: f64, pitch: f64) {
+        if self.still {
+            return;
+        }
         self.want = (yaw, pitch);
         if !look_settled(&self.look) || yaw != 0.0 || pitch != 0.0 {
             self.wake_default(now);
         }
     }
     pub fn do_wave(&mut self, now: f64) {
+        if self.still {
+            return;
+        }
         self.wave = now;
         self.wake(now, 2400.0);
     }
@@ -1376,8 +1397,17 @@ mod tests {
         assert_eq!(f.buffer_bytes(), 0, "closing the viewer frees the buffers");
     }
 
+    /// Frames a 16 ms timer gets out of the figure between `from` and `to` ms, as the app drives it.
+    fn frames(f: &mut Figure, from: u32, to: u32) -> usize {
+        (from..to)
+            .step_by(16)
+            .filter(|t| !f.asleep() && f.tick(f64::from(*t)))
+            .count()
+    }
+
+    /// The owner saw the walk stutter after two seconds and then stop: it must keep going, evenly, for as long as it shows.
     #[test]
-    fn figure_sleeps_after_the_idle_tail_and_wakes_on_interaction() {
+    fn the_walk_never_stops_while_the_figure_is_shown() {
         let mut f = Figure::new(
             200.0,
             300.0,
@@ -1391,18 +1421,53 @@ mod tests {
             0.0,
         );
         f.wake(0.0, 0.0);
+        frames(&mut f, 16, 60_000);
+        let late = frames(&mut f, 60_000, 70_000);
         assert!(
-            f.wants_frame(100.0),
-            "slow idle motion right after creation"
+            (300..=330).contains(&late),
+            "30 fps after a minute: {late} in 10 s"
         );
-        assert!(!f.asleep(IDLE_TAIL_MS - 1.0));
-        assert!(f.asleep(IDLE_TAIL_MS + 1.0));
-        assert!(
-            !f.wants_frame(IDLE_TAIL_MS + 500.0),
-            "no frames once asleep"
+        let stride = f.phase;
+        frames(&mut f, 70_000, 70_100);
+        assert!(f.phase > stride && !f.asleep());
+        f.set_active(71_000.0, false);
+        assert_eq!(
+            frames(&mut f, 71_000, 72_000),
+            0,
+            "hidden: nothing is drawn"
         );
+    }
+
+    #[test]
+    fn a_still_figure_draws_only_what_the_player_changes() {
+        let mut f = Figure::new(
+            200.0,
+            300.0,
+            1.0,
+            skin(64),
+            false,
+            "",
+            None,
+            -0.6,
+            0.78,
+            0.0,
+        );
+        f.set_still(true);
+        assert_eq!(frames(&mut f, 16, 10_000), 1, "one picture, then asleep");
+        assert!(f.asleep() && f.phase == 0.0);
+        f.look_at(10_000.0, 0.5, 0.1);
         f.do_wave(10_000.0);
-        assert!(!f.asleep(10_001.0), "a wave wakes it");
+        assert!(f.asleep(), "no head following and no wave");
+        f.turn(10_016.0, 0.3);
+        assert_eq!(frames(&mut f, 10_032, 12_000), 1, "a turn is drawn once");
+        f.drag_start(12_000.0, 0.0, 0.0);
+        f.drag_move(12_016.0, 40.0, 0.0);
+        f.drag_end(12_020.0);
+        assert_eq!(
+            frames(&mut f, 12_032, 14_000),
+            1,
+            "and no inertia after a drag"
+        );
     }
 
     #[test]

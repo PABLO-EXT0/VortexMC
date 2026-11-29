@@ -308,11 +308,9 @@ impl Mods {
         let Some(v) = &self.view else { return vec![] };
         let mods = al(v, "mods");
         if mods.is_empty() {
+            // no button of its own: the header's Add mods is the one way in
             let mut r = RowSpec::row("empty", &tr("horizon_native.empty_title"));
             r.sub = tr("horizon_native.empty_body");
-            r.acts = vec![
-                ActSpec::new("browse", &tr("horizon_native.browse"), "primary").icon("compass"),
-            ];
             return vec![r];
         }
         let mut out = vec![];
@@ -467,14 +465,12 @@ pub fn header_acts() -> Vec<ActSpec> {
     ]
 }
 
-/// The VortexMC layout: Add mods wears the Discover compass, as on a Java instance, and is not primary, so Rebuild is
-/// the page's one primary button.
-pub fn quiet_acts(acts: Vec<ActSpec>) -> Vec<ActSpec> {
+/// The VortexMC layout: with mods listed Add mods is not primary, so Rebuild is the page's one primary button.
+pub fn quiet_acts(acts: Vec<ActSpec>, empty: bool) -> Vec<ActSpec> {
     acts.into_iter()
         .map(|mut a| {
-            if a.id == "add" {
+            if a.id == "add" && !empty {
                 a.kind = "secondary".into();
-                a.icon = "compass".into();
             }
             a
         })
@@ -539,13 +535,17 @@ mod tests {
             ..Mods::default()
         };
         let e = none.rows();
-        assert_eq!(
-            (e[0].title.as_str(), e[0].acts[0].label.as_str()),
-            ("No Horizon mods yet", "Browse Horizon mods")
+        assert_eq!(e[0].title, "No Horizon mods yet");
+        assert!(
+            e[0].acts.is_empty(),
+            "Add mods in the header is the one way in"
         );
-        assert!(e[0]
-            .sub
-            .starts_with("Browse Horizon's registry, add a .hnmod"));
+        assert!(e[0].sub.contains(".hnmod"));
+        // every way in is behind that one button, a local file included (no drag and drop needed)
+        assert_eq!(
+            add_menu().iter().map(|o| o.0.as_str()).collect::<Vec<_>>(),
+            ["browse", "add-file", "add-folder"]
+        );
         let java = Mods {
             view: Some(json!({"mods": [], "java_mods": ["sodium-0.6.jar", "lithium.jar"]})),
             ..Mods::default()
@@ -836,15 +836,16 @@ mod tests {
     #[test]
     fn in_the_vortex_layout_add_mods_is_not_primary() {
         crate::i18n::set_locale("en");
-        let a = quiet_acts(header_acts());
+        let a = quiet_acts(header_acts(), false);
         assert_eq!(
             a.iter()
                 .map(|a| (a.id.as_str(), a.kind.as_str(), a.icon.as_str()))
                 .collect::<Vec<_>>(),
             [
-                ("add", "secondary", "compass"),
+                ("add", "secondary", "plus"),
                 ("export", "secondary", "package")
             ]
         );
+        assert_eq!(quiet_acts(header_acts(), true)[0].kind, "primary");
     }
 }

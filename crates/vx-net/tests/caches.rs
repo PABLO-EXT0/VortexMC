@@ -309,7 +309,7 @@ fn webapi_errors_and_stale_answers() {
         .get("y", None, 0.0)
         .unwrap_err()
         .message
-        .contains("Check the API key"));
+        .contains("refused the request (error 401)"));
 }
 
 #[test]

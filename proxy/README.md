@@ -23,7 +23,8 @@ curl -s -o /dev/null -w "%{http_code}\n" "https://cf-proxy.<your-subdomain>.work
 
 ## Point the launcher at it
 
-- Release build (CI): set the repository variable `CURSEFORGE_PROXY_URL` (Settings > Variables). It is not a secret.
+- Release build (CI), only for another Worker: the repository variable `CURSEFORGE_PROXY_URL` (Settings > Variables).
+  It is optional and not a secret.
 - Development: `CURSEFORGE_PROXY_URL=https://cf-proxy.<your-subdomain>.workers.dev vortexmc`, or put the same name in `.env`
   or `config.local.json` (`curseforge_proxy_url`).
 - The default is built in (`crates/vx-core/src/release_info.rs`, `https://cf-proxy.vortexmc.workers.dev`), so nothing needs to be set for the normal case.

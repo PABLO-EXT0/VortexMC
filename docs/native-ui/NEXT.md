@@ -3,10 +3,13 @@
 Read this first. History: `Decisions.md`, `decisions_redesign.md`. Cutover state: `../rust-rewrite/CUTOVER.md`.
 
 ## Where things are
-- Everything (redesign, rest of the Rust rewrite, final fixes) is on branch **`claude/night-rebuild-7dc64b`**, worktree
-  `.claude/worktrees/night-stage6-f617c8`. It contains `claude/night-rewrite-ef0f98`. **Nothing is pushed, and `main` is untouched.**
+- Everything (redesign, rest of the Rust rewrite, final fixes, the fixes from your first test) is on branch
+  **`claude/owner-fixes-e6ca9b`**, worktree `.claude/worktrees/owner-fixes-e6ca9b`. It contains
+  `claude/night-rebuild-7dc64b` and `claude/night-rewrite-ef0f98`. **`main` is untouched.**
 - Version in the branch is **1.2.0**. The published release is 1.1.1 (Python).
 - Gates passed on Linux (numbers in `../rust-rewrite/CUTOVER.md` section 8). Windows and CI have never run.
+  After the owner fixes: fmt and clippy clean, ledger checks pass; the workspace run had 1828 passed, 3 ignored and 1
+  failure from a change that was then reverted, and all 842 `vx-ui` tests passed after the last change.
 - Python backups: tag `python-1.1.0`, branch `python-legacy`, `/home/pablo/VortexMC-python-1.1.0-backup.tar.gz`.
 - Kept old worktrees with uncommitted changes: `sidebar-scaling-issue-df3438`, `sonnet-phase-review-gate-1dc177`.
   Do not remove.
@@ -28,14 +31,16 @@ That copy still uses your system keychain, so a Microsoft account in it can refr
 `VORTEXMC_TOKEN_STORE=memory` in front to keep the keychain out. Running the binary without `--home` uses your real data
 folder (upgrade and downgrade passed only on a synthetic folder, so back it up first).
 
-What was and was not checked in a real window is in `../rust-rewrite/CUTOVER.md` section 9. In short, still unchecked:
+What was and was not checked in a real window is in `../rust-rewrite/CUTOVER.md` section 9, and for the owner fixes in
+`shots/owner-fixes/README.md` (the dialogs, the Add mods menu and the Content tab were not clicked there). In short,
+still unchecked:
 launching the game, sign-ins, installs from Discover, real Horizon builds, file pickers and drag and drop, tray,
 updater, screen reader, a long soak and all of Windows.
 
 To rebuild (about 21 minutes):
 
 ```bash
-cd /mnt/storage/VortexMC/GITCLONE/VortexMC/.claude/worktrees/night-stage6-f617c8 && CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/mnt/storage/VortexMC/GITCLONE/VortexMC/.claude/worktrees/vortexmc-native-ui-port-af066c/target systemd-run --user --scope --quiet -p MemoryHigh=14G -p MemoryMax=17G -p MemorySwapMax=8G -- cargo build --profile fastrel -p vx-shell --no-default-features --features native --locked -j 2
+cd /mnt/storage/VortexMC/GITCLONE/VortexMC/.claude/worktrees/owner-fixes-e6ca9b && CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/mnt/storage/VortexMC/GITCLONE/VortexMC/.claude/worktrees/vortexmc-native-ui-port-af066c/target systemd-run --user --scope --quiet -p MemoryHigh=14G -p MemoryMax=17G -p MemorySwapMax=8G -- cargo build --profile fastrel -p vx-shell --no-default-features --features native --locked -j 2
 ```
 
 ## Put it on `main`
@@ -49,7 +54,7 @@ this branch already carries the bump to 1.2.0.
    requests and only releases on a push to `main`.
 
    ```bash
-   git push -u origin claude/night-rebuild-7dc64b
+   git push -u origin claude/owner-fixes-e6ca9b
    ```
 
 2. When CI and your Windows test are fine: set the 1.2.0 date in `CHANGELOG.md` and commit it on the branch.
@@ -60,7 +65,7 @@ this branch already carries the bump to 1.2.0.
    ```
 
    ```bash
-   git merge --ff-only claude/night-rebuild-7dc64b
+   git merge --ff-only claude/owner-fixes-e6ca9b
    ```
 
 4. `git push`. This publishes 1.2.0. Secrets, the `release` environment and the CurseForge proxy are already set up.
@@ -76,13 +81,14 @@ this branch already carries the bump to 1.2.0.
   before the Python tree can go.
 
 ## Smaller follow-ups
-- Ely.by account without a skin copy: the Skin page preview is empty.
-- VortexMC Home: the "What's new" tile cuts its last line at 1280x800.
-- Security & privacy: the "Your data" card is too short; the Diagnostics hint spills past its edge.
+- Horizon's registry and releases answer 404 (2026-11-29), so Horizon downloads, builds and the mod list fail; mod files
+  can still be added by hand. Check for an official new address before changing any URL.
+- Linux file pickers use zenity only; a comment in `crates/vx-shell/src/dialogs.rs` also names kdialog.
+- Turning Lite or reduced motion on or off reaches the skin figure when its page is next opened.
+- Security & privacy: check the Diagnostics hint in a narrow window (it fits at 1280 wide).
 - The build target folder is about 215 GB (99 GB free on the disk); prune stale caches in it when convenient.
 - The hover prefetch fix is new: watch that hovering in Discover feels right and that Lite mode keeps it off.
 - Rate limiting in `proxy/` is Cloudflare's approximate limiter; a Durable Object would be strict.
-- WebApi's 401/403 message says "Check the API key", misleading now that CurseForge goes through the proxy.
 - Preview scenes missing for Horizon runtime and instance tabs and the Skins modals.
 - UI polish for 1.3.0: `UI-POLISH-PLAN.md`.
 

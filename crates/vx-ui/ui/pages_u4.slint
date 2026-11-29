@@ -1424,7 +1424,9 @@ component NewsTile inherits Tile {
                 width: nf.width;
                 alignment: start;
                 spacing: 4px;
-                for n in U4.log-notes: VerticalLayout {
+                // a note shows whole or not at all (the first one always): none is cut through the middle
+                for n[i] in U4.log-notes: VerticalLayout {
+                    visible: i == 0 || self.y + self.height + nf.content-y <= nf.height + 1px;
                     spacing: 2px;
                     if n.head != "": Text { text: n.head; color: white; font-weight: 700; font-size: Theme.fs-sm; }
                     WrapText { text: "\u{2022} " + n.text; ink: #ffffffd8; font-size: Theme.fs-sm; }
@@ -1506,12 +1508,13 @@ component MsDialog inherits DialogFrame {
             }
             HorizontalLayout {
                 spacing: Theme.space-2;
+                alignment: start;
                 Btn { label: U4.ms-open-label; icon: "external-link"; variant: "primary"; clicked => { U4.ms-open(); } }
                 Btn { label: U4.ms-copy-label; icon: "copy"; clicked => { U4.ms-copy(); } }
-                Rectangle { horizontal-stretch: 1; }
-                HorizontalLayout { spacing: Theme.space-2; alignment: end; ProgressRing { value: U4.ms-timer-share; size: 24px; label: U4.ms-timer-text; y: (parent.height - self.height) / 2; } Text { text: U4.ms-timer-text; color: U4.ms-timer-short ? Theme.warn : Theme.text-2; vertical-alignment: center; font-size: Theme.fs-sm; accessible-role: text; } }
             }
             Dim { text: U4.ms-status; accessible-role: text; }
+            // on its own line: beside the two buttons it ran out of the dialog
+            HorizontalLayout { spacing: Theme.space-2; alignment: start; ProgressRing { value: U4.ms-timer-share; size: 24px; label: U4.ms-timer-text; y: (parent.height - self.height) / 2; } Text { text: U4.ms-timer-text; color: U4.ms-timer-short ? Theme.warn : Theme.text-2; vertical-alignment: center; font-size: Theme.fs-sm; accessible-role: text; } }
         }
         if U4.ms-view == "signing": VerticalLayout { spacing: Theme.space-2; alignment: center; ProgressRing { value: -1; size: 40px; x: (parent.width - self.width) / 2; } Text { text: U4.ms-signing-title; color: Theme.text-1; font-weight: 600; horizontal-alignment: center; } Dim { text: U4.ms-signing-text; horizontal-alignment: center; } }
         if U4.ms-view == "done": VerticalLayout { spacing: Theme.space-2; alignment: center; Icon { name: U4.ms-done-warn ? "info" : "check"; size: 24px; tint: U4.ms-done-warn ? Theme.warn : Theme.ok; x: (parent.width - self.width) / 2; } Text { text: U4.ms-done-title; color: Theme.text-1; font-weight: 600; horizontal-alignment: center; } if U4.ms-done-hint != "": Dim { text: U4.ms-done-hint; horizontal-alignment: center; } }
@@ -1738,10 +1741,10 @@ export component PagesU4 inherits Rectangle {
     }
     if U4.dialog != "none" && U4.dialog != "": Rectangle {
         Scrim { dismiss => { if U4.dialog != "wizard" { U4.dialog-close(); } } }
-        if U4.dialog == "ms": MsDialog { x: (parent.width - self.width) / 2; y: max(20px, (parent.height - self.height) / 3); }
-        if U4.dialog == "ely": ElyDialog { x: (parent.width - self.width) / 2; y: max(20px, (parent.height - self.height) / 3); }
-        if U4.dialog == "confirm": ConfirmDialog { x: (parent.width - self.width) / 2; y: max(20px, (parent.height - self.height) / 3); }
-        if U4.dialog == "server": ServerDialog { x: (parent.width - self.width) / 2; y: max(20px, (parent.height - self.height) / 3); }
+        if U4.dialog == "ms": MsDialog { x: (parent.width - self.width) / 2; y: max(20px, (parent.height - self.height) / 3); height: self.preferred-height; }
+        if U4.dialog == "ely": ElyDialog { x: (parent.width - self.width) / 2; y: max(20px, (parent.height - self.height) / 3); height: self.preferred-height; }
+        if U4.dialog == "confirm": ConfirmDialog { x: (parent.width - self.width) / 2; y: max(20px, (parent.height - self.height) / 3); height: self.preferred-height; }
+        if U4.dialog == "server": ServerDialog { x: (parent.width - self.width) / 2; y: max(20px, (parent.height - self.height) / 3); height: self.preferred-height; }
         if U4.dialog == "wizard": Wizard { x: (parent.width - self.width) / 2; y: max(10px, (parent.height - self.height) / 2); }
     }
 }

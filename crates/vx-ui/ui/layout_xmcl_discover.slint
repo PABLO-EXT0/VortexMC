@@ -228,7 +228,7 @@ export component XmclDiscover inherits Rectangle {
                     SrcTile { id: "modrinth"; label: "Modrinth"; icon: "layers"; }
                     SrcTile { id: "curseforge"; label: "CurseForge"; icon: "zap"; disabled: !U6Data.xd-cf; }
                 }
-                // why CurseForge is dimmed: a build without VORTEX_CF_API_KEY has no key
+                // why CurseForge is dimmed: there is no proxy address to reach it through
                 if !U6Data.xd-cf && U6Data.xd-cf-note != "": Text { text: U6Data.xd-cf-note; color: Theme.text-3; font-size: 11px; wrap: word-wrap; }
                 Rectangle { height: 4px; }
                 Overline { text: XM.d-sort.to-uppercase(); }
@@ -480,8 +480,8 @@ export component XmclDiscover inherits Rectangle {
                 title: U6Data.state-title;
                 body: U6Data.state-body;
                 danger: U6Data.state == "error";
+                if U6Data.state == "error" && U6Data.state-retry != "": HorizontalLayout { alignment: center; Btn { label: U6Data.state-retry; variant: "primary"; clicked => { U6Data.act("retry", "", ""); } } }
             }
-            if !root.home && U6Data.state == "error" && U6Data.state-retry != "": Btn { y: parent.height / 2 + 60px; x: (parent.width - self.width) / 2; label: U6Data.state-retry; variant: "primary"; clicked => { U6Data.act("retry", "", ""); } }
             if !root.home && U6Data.state == "ready": Flickable {
                 width: root.iw;
                 opacity: U6Data.dimmed ? 0.55 : 1;

@@ -756,8 +756,9 @@ export component FieldView inherits Rectangle {
             VerticalLayout {
                 horizontal-stretch: 1;
                 alignment: center;
-                Text { text: root.f.label; color: Theme.text-1; wrap: word-wrap; }
-                if root.f.hint != "": Text { text: root.f.hint; color: Theme.text-3; font-size: Theme.fs-xs; wrap: word-wrap; }
+                // WrapText, not Text: a narrow column's wrapped hint must make the row (and its card) taller
+                WrapText { text: root.f.label; ink: Theme.text-1; }
+                if root.f.hint != "": WrapText { text: root.f.hint; ink: Theme.text-3; font-size: Theme.fs-xs; }
             }
             HorizontalLayout {
                 spacing: Theme.space-2;

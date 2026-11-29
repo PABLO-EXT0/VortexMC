@@ -29,7 +29,7 @@ use vx_ui::pages::install;
 use vx_ui::pages::port::{Api, Ask, Reply, StoreTasks, ToastKind, Ui};
 use vx_ui::pages::snap::{discover_options, discover_snap, Snap};
 use vx_ui::pages_u5;
-use vx_ui::shell::ui::{AppWindow, IData, U6Act, U6Data};
+use vx_ui::shell::ui::{AppWindow, IData, U6Act, U6Data, U4};
 use vx_ui::shell_layout::Headless;
 use vx_ui::store::AppState;
 use vx_ui::u6host;
@@ -201,6 +201,10 @@ const PAGES: &[Page] = &[
         &["Instances", "Import", "New instance"],
     ),
     plain("accounts", "", &["Accounts"]),
+    plain("accounts", "dialog-ms", &["Open sign-in page", "Cancel"]),
+    plain("accounts", "dialog-ely", &["Sign in", "Cancel"]),
+    plain("accounts", "dialog-confirm", &["Remove", "Cancel"]),
+    plain("accounts", "dialog-server", &["Save", "Cancel"]),
     plain("skin", "", &["Accounts"]),
     plain("settings", "appearance", &["Appearance"]),
     plain("settings", "layout", &["Interface"]),
@@ -281,7 +285,10 @@ const BOXES: &[&str] = &[
     "Field",
     "Hero",
     "SubTabs",
+    "DialogFrame",
 ];
+/// The most empty height a dialog may have between two pieces of content, or under the last one (its padding is 28).
+const DIALOG_GAP: f32 = 64.0;
 /// What floats over the page: content inside one may cover content outside it.
 const LAYERS: &[&str] = &["Scrim", "DialogFrame", "PopupWindow", "AnchoredPopup"];
 const EPS: f32 = 1.0;
@@ -361,6 +368,40 @@ fn findings(els: &[El], win: (f32, f32), allow: &[(&str, &str, &str)]) -> Vec<St
         let seen = scrolls.iter().fold(r, |a, &s| a.and(els[s].rect));
         if seen.r - seen.x > EPS && seen.b - seen.y > EPS {
             shown.push((i, seen));
+        }
+    }
+    // a dialog is as tall as its content: no stretched rows, no empty tail
+    for (d, dialog) in els
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| e.is(&["DialogFrame"]))
+    {
+        let mut inside: Vec<Rect> = shown
+            .iter()
+            .filter(|(i, _)| els[*i].up.contains(&d))
+            .map(|(_, r)| *r)
+            .collect();
+        if inside.is_empty() {
+            continue;
+        }
+        inside.sort_by(|a, b| a.y.total_cmp(&b.y));
+        let mut low = inside[0].b;
+        for r in &inside[1..] {
+            if r.y - low > DIALOG_GAP {
+                out.push(format!(
+                    "{} has an empty band of {:.0} at y {low:.0}",
+                    dialog.name,
+                    r.y - low
+                ));
+            }
+            low = low.max(r.b);
+        }
+        if dialog.rect.b - low > DIALOG_GAP {
+            out.push(format!(
+                "{} is {:.0} taller than its content",
+                dialog.name,
+                dialog.rect.b - low
+            ));
         }
     }
     for (n, &(i, a)) in shown.iter().enumerate() {
@@ -611,6 +652,7 @@ fn stage_horizon(win: &AppWindow, state: &str, w: u32, h: u32) {
 fn stage_plain(win: &AppWindow, route: &str, state: &str, w: u32) {
     u6view::apply_form(win, None);
     u6view::apply(win, &Snap::default(), 0.0, 0.0, 0.0, &mut Icons::default());
+    stage_account_dialog(win, state.strip_prefix("dialog-").unwrap_or("none"));
     match route {
         "instances" => {
             let list = answer("list_instances")["data"]["instances"].clone();
@@ -621,6 +663,44 @@ fn stage_plain(win: &AppWindow, route: &str, state: &str, w: u32) {
         "settings" => vx_ui::pages_u7::testing::mount("settings", &[("section", state)]),
         _ => {}
     }
+}
+
+/// The Accounts dialogs, filled with the strings the app gives them.
+fn stage_account_dialog(win: &AppWindow, which: &str) {
+    let u = win.global::<U4>();
+    let t = vx_ui::i18n::t;
+    u.set_dialog(which.into());
+    u.set_close_label("Close".into());
+    u.set_cancel_label("Cancel".into());
+    u.set_dialog_title(t("elyby.intro").into());
+    u.set_ms_view("code".into());
+    u.set_ms_steps(slint::ModelRc::new(slint::VecModel::from(vec![
+        slint::SharedString::from("Open the sign-in page https://www.microsoft.com/link"),
+        "Enter this code".into(),
+        "Approve VortexMC with your Microsoft account".into(),
+    ])));
+    u.set_ms_code("QBFC8ZWV".into());
+    u.set_ms_open_label("Open sign-in page".into());
+    u.set_ms_copy_label("Copy code".into());
+    u.set_ms_timer_text("Expires in 14:58".into());
+    u.set_ms_timer_share(0.9);
+    u.set_ms_status("Waiting for you to finish in the browser\u{2026}".into());
+    u.set_ms_again_visible(false);
+    u.set_ely_intro(t("elyby.intro").into());
+    u.set_ely_user_label(t("elyby.username").into());
+    u.set_ely_pass_label("Password".into());
+    u.set_ely_code_label("Two-factor code".into());
+    u.set_ely_code_hint(LONG.into());
+    u.set_ely_need_code(true);
+    u.set_ely_error(LONG.into());
+    u.set_ely_submit("Sign in".into());
+    u.set_confirm_body(LONG.into());
+    u.set_confirm_label("Remove".into());
+    u.set_server_name_label("Name".into());
+    u.set_server_address_label("Address".into());
+    u.set_server_hint(LONG.into());
+    u.set_server_error(LONG.into());
+    u.set_server_save("Save".into());
 }
 
 /// The grouped instance page's controller: groups and sub-tabs, counts, removing a data pack. Run from the layout
@@ -1003,6 +1083,20 @@ fn the_rules_catch_overlaps_cuts_and_leaving_the_window() {
         el("dialog", 0.0, 0.0, 100.0, 100.0, "DialogFrame", false, &[]),
         el("over", 10.0, 40.0, 30.0, 20.0, "Text", true, &[8]),
     ];
+    let stretched = [
+        el("tall", 0.0, 0.0, 100.0, 300.0, "DialogFrame", false, &[]),
+        el("title", 10.0, 10.0, 30.0, 20.0, "Text", true, &[0]),
+        el("field", 10.0, 120.0, 30.0, 20.0, "Text", true, &[0]),
+        el("timer", 90.0, 150.0, 40.0, 10.0, "Text", true, &[0]),
+    ];
+    assert_eq!(
+        findings(&stretched, (400.0, 400.0), &[]),
+        [
+            "timer is cut off by tall",
+            "tall has an empty band of 90 at y 30",
+            "tall is 140 taller than its content"
+        ]
+    );
     let f = findings(&els, (200.0, 200.0), &[]);
     assert_eq!(
         f,

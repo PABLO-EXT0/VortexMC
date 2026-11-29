@@ -882,6 +882,7 @@ pub fn run(host: NativeHost) -> Result<(), String> {
                 }
             }
             match ev {
+                W::RedrawRequested => crate::ui_u4::window_drew(),
                 W::Resized(size) => {
                     let (scale, max, min) = window
                         .with_winit_window(|w| {

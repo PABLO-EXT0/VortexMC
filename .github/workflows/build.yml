@@ -8,8 +8,8 @@
 # A push to main without a version bump builds nothing. "Run workflow" builds without releasing.
 #
 # Secrets: RELEASES_TOKEN (write access to VortexMC-releases) and UPDATE_SIGNING_KEY in the
-# "release" environment (contents of ~/secrets/vortexmc-update.key). Repository variable CURSEFORGE_PROXY_URL = your
-# Cloudflare Worker URL (proxy/README.md); the CurseForge key lives only in that Worker.
+# "release" environment (contents of ~/secrets/vortexmc-update.key). CurseForge needs no setup: the proxy address is built
+# in (proxy/README.md). The repository variable CURSEFORGE_PROXY_URL is optional and only points a build at another one.
 name: Build
 
 on:
