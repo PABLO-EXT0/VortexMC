@@ -77,6 +77,7 @@ jobs:
           FLATPAK_GPG_KEY: ${{ secrets.FLATPAK_GPG_KEY }}
           FLATPAK_GPG_PASSPHRASE: ${{ secrets.FLATPAK_GPG_PASSPHRASE }}
           GH_TOKEN: ${{ secrets.FLATPAK_TOKEN }}
+          SOURCE_REPO: ${{ github.workspace }}/dist/flatpak/repo
           TARGET: https://github.com/PABLO-EXT0/VortexMC-flatpak.git
         run: |
           tar -C dist/flatpak -xf dist/flatpak/VortexMC-flatpak-repo.tar
