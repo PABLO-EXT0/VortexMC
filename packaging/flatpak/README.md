@@ -33,6 +33,9 @@ build that should not be published), and writes:
 - `dist/flatpak/repo` – an OSTree repository, branch `stable` (every build adds a commit)
 - `dist/flatpak/VortexMC-<version>-x86_64.flatpak` – a single-file bundle
 
+The GitHub workflow does not compile: `release_binary.sh <dir>` fetches the published release's AppImage (signature and
+checksum checked) and `BIN=<dir>/vortexmc packaging/flatpak/build.sh` packages that binary.
+
 The locally built host binary is not used: it links against the host's newer glibc, which the runtime does not have.
 Fat LTO needs a lot of memory (give it about 15 GB plus swap). A `systemd-run` cap around `build.sh` does not limit
 the compiler: Flatpak puts it in a scope of its own. To cap it, once `rustc` is running:

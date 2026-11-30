@@ -2,6 +2,7 @@
 # One command: packaging/flatpak/build.sh
 # Makes dist/flatpak/repo (an OSTree repository) and dist/flatpak/VortexMC-<version>-x86_64.flatpak.
 # Needs flatpak, git, cargo, and the user installs listed in README.md. Signs and uploads nothing.
+# BIN=<path>: package that already-built binary (see release_binary.sh) instead of compiling; cargo is not needed.
 set -euo pipefail
 ID=space.vortexmc.VortexMC
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -23,8 +24,13 @@ if [ "${LOWMEM:-}" = 1 ]; then
   sed -i 's|^        CARGO_HOME: .*|&\n        CARGO_PROFILE_RELEASE_LTO: "false"\n        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"|' "$OUT/stage/$ID.yml"
 fi
 sed -i "s/@VERSION@/$VERSION/; s/@DATE@/$DATE/" "$OUT/stage/src/packaging/flatpak/$ID.metainfo.xml"
-# no --quiet: it would also swallow the config lines cargo prints
-(cd "$OUT/stage/src" && cargo vendor --locked vendor >> .cargo/config.toml)
+if [ -n "${BIN:-}" ]; then
+  install -Dm755 "$BIN" "$OUT/stage/src/target/release/vortexmc"
+  sed -i '/- cargo build /d' "$OUT/stage/$ID.yml"
+else
+  # no --quiet: it would also swallow the config lines cargo prints
+  (cd "$OUT/stage/src" && cargo vendor --locked vendor >> .cargo/config.toml)
+fi
 
 # --disable-rofiles-fuse: works without FUSE access. The build cache stays in dist/flatpak/state.
 flatpak run org.flatpak.Builder --user --force-clean --disable-rofiles-fuse \
