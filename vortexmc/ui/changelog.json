@@ -1,5 +1,12 @@
 [
  {
+  "version": "1.2.3",
+  "date": "2026-12-03",
+  "items": [
+   "Installing an update from Settings failed with \"there is no reactor running\". Versions 1.2.0 to 1.2.2 cannot update themselves: download the new version once by hand."
+  ]
+ },
+ {
   "version": "1.2.2",
   "date": "2026-12-03",
   "items": [

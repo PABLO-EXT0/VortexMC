@@ -5913,7 +5913,7 @@ dependencies = [
 
 [[package]]
 name = "vx-content"
-version = "1.2.2"
+version = "1.2.3"
 dependencies = [
  "base64 0.22.1",
  "flate2",
@@ -5940,7 +5940,7 @@ dependencies = [
 
 [[package]]
 name = "vx-core"
-version = "1.2.2"
+version = "1.2.3"
 dependencies = [
  "base64 0.22.1",
  "fancy-regex",
@@ -5968,7 +5968,7 @@ dependencies = [
 
 [[package]]
 name = "vx-game"
-version = "1.2.2"
+version = "1.2.3"
 dependencies = [
  "base64 0.22.1",
  "flate2",
@@ -6000,7 +6000,7 @@ dependencies = [
 
 [[package]]
 name = "vx-health"
-version = "1.2.2"
+version = "1.2.3"
 dependencies = [
  "base64 0.22.1",
  "hex",
@@ -6022,7 +6022,7 @@ dependencies = [
 
 [[package]]
 name = "vx-home"
-version = "1.2.2"
+version = "1.2.3"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",
@@ -6043,7 +6043,7 @@ dependencies = [
 
 [[package]]
 name = "vx-horizon"
-version = "1.2.2"
+version = "1.2.3"
 dependencies = [
  "base64 0.22.1",
  "blake2",
@@ -6073,7 +6073,7 @@ dependencies = [
 
 [[package]]
 name = "vx-import"
-version = "1.2.2"
+version = "1.2.3"
 dependencies = [
  "base64 0.22.1",
  "flate2",
@@ -6097,7 +6097,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ledger"
-version = "1.2.2"
+version = "1.2.3"
 dependencies = [
  "serde",
  "serde_json",
@@ -6105,7 +6105,7 @@ dependencies = [
 
 [[package]]
 name = "vx-net"
-version = "1.2.2"
+version = "1.2.3"
 dependencies = [
  "base64 0.22.1",
  "futures-util",
@@ -6127,7 +6127,7 @@ dependencies = [
 
 [[package]]
 name = "vx-shell"
-version = "1.2.2"
+version = "1.2.3"
 dependencies = [
  "base64 0.22.1",
  "dbus",
@@ -6157,7 +6157,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui"
-version = "1.2.2"
+version = "1.2.3"
 dependencies = [
  "base64 0.22.1",
  "i-slint-backend-testing",
@@ -7245,7 +7245,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "1.2.2"
+version = "1.2.3"
 dependencies = [
  "serde_json",
  "vx-core",
