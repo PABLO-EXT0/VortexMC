@@ -3,7 +3,7 @@
 //! case) and filled afterwards.
 
 use vx_shell::dialogs::{
-    appearance_types, chosen, command, pack_types, parse_type, run_program, Kind, Platform,
+    appearance_types, chosen, command, pack_types, parse_type, Kind, Platform,
 };
 
 #[test]
@@ -183,6 +183,7 @@ fn the_appearance_imports_have_their_own_file_types() {
 #[cfg(unix)]
 #[test]
 fn only_a_missing_dialog_program_falls_back() {
+    use vx_shell::dialogs::run_program;
     let fallback = || Ok(Some(std::path::PathBuf::from("/from/portal")));
     assert_eq!(
         run_program("vortexmc-no-such-dialog", &[], fallback).unwrap(),
