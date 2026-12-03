@@ -9,7 +9,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 use vx_core::events::EventBus;
 use vx_core::tasks::Task;
-use vx_home::fetch::{Fetcher, Reply, Transport};
+use vx_home::fetch::{Fetcher, Http, Reply, Transport};
 use vx_home::manifest::{is_newer, parse_manifest, parse_version};
 use vx_home::updater::{release_identity, Updater};
 
@@ -639,4 +639,24 @@ fn a_flatpak_copy_never_checks_or_installs() {
     assert!(err(up.install(&task())).contains("Flatpak"));
     // a request or a staged download would have created the folder
     assert!(!d.path().join("updates").exists());
+}
+
+/// Installing runs on a plain task thread with no runtime entered; the real wire must work there.
+#[test]
+fn the_real_transport_works_outside_a_runtime() {
+    use std::io::{Read, Write};
+    let site = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/x", site.local_addr().unwrap());
+    std::thread::spawn(move || {
+        let (mut s, _) = site.accept().unwrap();
+        let _ = s.read(&mut [0u8; 1024]);
+        let _ = s.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok");
+    });
+    let mut body = String::new();
+    Http.get(&url)
+        .unwrap()
+        .body
+        .read_to_string(&mut body)
+        .unwrap();
+    assert_eq!(body, "ok");
 }

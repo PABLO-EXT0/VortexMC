@@ -4,6 +4,9 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+### Fixed
+- Installing an update from Settings failed with "there is no reactor running". Versions 1.2.0 to 1.2.2 cannot update themselves: download the new version once by hand.
+
 ## [1.2.2] - 2026-12-03
 
 ### Changed

@@ -60,8 +60,9 @@ impl Read for Body {
 impl Transport for Http {
     fn get(&self, url: &str) -> Result<Reply, String> {
         let client = vx_net::net::client_rt(1);
-        let resp =
-            vx_net::net::block_on(client.get(url).send()).map_err(|e| vx_net::net::describe(&e))?;
+        // `send()` starts its timers when called, so it must be called inside the runtime: task threads have none
+        let resp = vx_net::net::block_on(async { client.get(url).send().await })
+            .map_err(|e| vx_net::net::describe(&e))?;
         Ok(Reply {
             status: resp.status().as_u16(),
             location: resp
