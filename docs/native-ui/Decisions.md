@@ -913,8 +913,8 @@ their Horizon pages, and 88 preview shots of them (dark and light) are pixel-ide
 - **Dedicated server:** the same server card and calls. The setup card shows on this tab only while no build is
   prepared.
 - **Unreachable download:** a failed "Install" / "Check for a new build" with a network error stays on the page as a
-  warning ("Horizon's download is not available" with the reason) until the next attempt. Trusted sources are
-  unchanged. On 2026-11-28 `api.github.com/repos/horizon-rust/horizon` and its nightly release, `horizon-mods` and
+  warning ("Horizon's download is not available" with the reason) until the next attempt. (After 1.2.1 the Nightly
+  falls back to `dl.playhorizon.dev`, same release key, owner's yes 2026-12-03; native builds and mods do not.) On 2026-11-28 `api.github.com/repos/horizon-rust/horizon` and its nightly release, `horizon-mods` and
   `horizon-rust.github.io/horizon-mods/index.json` answered 404; the organisation itself answered 200.
 - **Top bar:** Horizon shows only on computers Horizon publishes builds for (`layouts::horizon_available`). Signing in
   is not asked: the page is where a player without a licence learns how to unlock it.

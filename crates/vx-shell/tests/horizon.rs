@@ -44,6 +44,25 @@ fn publish(server: &FakeServer, fx: &Fx, body: &[u8], seed: &[u8]) -> String {
     format!("{}/release", server.base)
 }
 
+/// The download site's copy of a Nightly: signed sums and `sdk.json`, no release description; returns its base URL.
+#[cfg(unix)]
+fn publish_mirror(server: &FakeServer, fx: &Fx, body: &[u8], seed: &[u8], date: &str) -> String {
+    let sdk = json!({"build": {"date": date, "commit": "def5678".repeat(5)}}).to_string();
+    let sums = format!(
+        "{}  {ASSET}\n{}  sdk.json\n",
+        hz::sha256(body),
+        hz::sha256(sdk.as_bytes())
+    );
+    let mut message = b"horizon release nightly\n".to_vec();
+    message.extend_from_slice(sums.as_bytes());
+    let sig = format!("{}\n", hz::b64(&fx.sign(seed, &message)));
+    server.file(&format!("/m/{ASSET}"), body);
+    server.file("/m/sdk.json", sdk.as_bytes());
+    server.file("/m/SHA256SUMS", sums.as_bytes());
+    server.file("/m/SHA256SUMS.sig", sig.as_bytes());
+    format!("{}/m", server.base)
+}
+
 const SEED: [u8; 32] = [7u8; 32];
 
 struct Setup {
@@ -103,6 +122,8 @@ fn setup() -> Option<Setup> {
     fx.set("fakehorizon", "PIN", json!(pin));
     let body = fx.archive(json!({}));
     *h.release_url.lock().unwrap() = publish(&server, &fx, &body, &SEED);
+    // nothing there until a test publishes it; never the real site
+    *h.mirror_url.lock().unwrap() = format!("{}/m", server.base);
     *h.asset.lock().unwrap() = Some(ASSET.into());
     *h.pinned_json.lock().unwrap() = format!("{}/pin.json?{{sha1}}{{version}}", server.base);
     *h.keys.lock().unwrap() = vec![fx.public()];
@@ -287,6 +308,51 @@ fn install_refuses_builds_it_cannot_drive() {
         assert!(e.message.contains(message), "{}", e.message);
         assert!(s.h().builds().is_empty());
     }
+}
+
+// --- the download site as fallback ---
+#[cfg(unix)]
+#[test]
+fn the_mirror_is_asked_only_when_github_fails() {
+    let s = setup!();
+    let body = s.fx.archive(json!({}));
+    let github = s.h().release_url.lock().unwrap().clone();
+    *s.h().mirror_url.lock().unwrap() =
+        publish_mirror(&s.server, &s.fx, &body, &SEED, "2026-11-04");
+    assert_eq!(s.h().latest().unwrap().id, "nightly-2026-11-03-abc1234");
+    assert_eq!(s.server.hits("/m/SHA256SUMS"), 0);
+
+    *s.h().release_url.lock().unwrap() = format!("{}/gone", s.server.base);
+    assert_eq!(s.install().unwrap()["id"], "nightly-2026-11-04-def5678");
+    assert_eq!(s.server.hits(&format!("/m/{ASSET}")), 1);
+
+    // GitHub is back: it is used again without anything being reset
+    *s.h().release_url.lock().unwrap() = github;
+    assert_eq!(s.h().latest().unwrap().id, "nightly-2026-11-03-abc1234");
+}
+
+#[cfg(unix)]
+#[test]
+fn the_mirror_is_held_to_the_same_key_and_never_goes_back() {
+    let s = setup!();
+    let body = s.fx.archive(json!({}));
+    s.install().unwrap(); // 2026-11-03, from GitHub
+    *s.h().release_url.lock().unwrap() = format!("{}/gone", s.server.base);
+    // no mirror either: GitHub's failure is the one reported
+    let e = s.h().latest().unwrap_err();
+    assert!(e.is_network(), "{}", e.message);
+    publish_mirror(&s.server, &s.fx, &body, &[1u8; 32], "2026-11-04");
+    assert!(s.h().latest().unwrap_err().message.contains("not signed"));
+    publish_mirror(&s.server, &s.fx, &body, &SEED, "2026-11-02");
+    assert!(s.h().latest().unwrap_err().is_network());
+    publish_mirror(&s.server, &s.fx, &body, &SEED, "2026-11-04");
+    s.server.file("/m/sdk.json", b"{}");
+    assert!(s
+        .h()
+        .latest()
+        .unwrap_err()
+        .message
+        .contains("does not match"));
 }
 
 // --- prepare ---

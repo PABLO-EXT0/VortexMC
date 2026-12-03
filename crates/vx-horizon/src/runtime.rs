@@ -3,7 +3,7 @@
 //! Follows Horizon's Launch API: each build is asked what it takes and only listed options are passed. Game files go
 //! through the normal Mojang pipeline into the shared cache. The version JSON is the exact one the build pins.
 
-use crate::release::{read_release, Release, RELEASE_KEYS, RELEASE_URL};
+use crate::release::{read_mirror, read_release, Release, MIRROR_URL, RELEASE_KEYS, RELEASE_URL};
 use crate::{list_dir, name_of, now, run_capture, Span, EXE};
 use regex::Regex;
 use serde_json::{json, Value};
@@ -126,6 +126,7 @@ pub struct Horizon {
     pub mojang: Arc<Mojang>,
     pub java: Arc<JavaManager>,
     pub release_url: Mutex<String>,
+    pub mirror_url: Mutex<String>,
     pub pinned_json: Mutex<String>,
     pub asset: Mutex<Option<String>>,
     /// Horizon's release keys (tests sign with their own)
@@ -167,6 +168,7 @@ impl Horizon {
             mojang,
             java,
             release_url: Mutex::new(RELEASE_URL.into()),
+            mirror_url: Mutex::new(MIRROR_URL.into()),
             pinned_json: Mutex::new(PINNED_JSON.into()),
             asset: Mutex::new(crate::release::host_asset().map(String::from)),
             keys: Mutex::new(RELEASE_KEYS.iter().map(|k| k.to_string()).collect()),
@@ -272,13 +274,39 @@ impl Horizon {
                 "Horizon publishes no build for this computer",
             ));
         };
+        // asked every time, so GitHub takes over again by itself once it answers
+        self.from_github(&asset)
+            .or_else(|first| match self.from_mirror(&asset) {
+                // an unreachable or outdated mirror says nothing new; a refused one does
+                Err(e) if !e.is_network() => Err(e),
+                Err(_) => Err(first),
+                Ok(r) if self.outdated(&r) => Err(first),
+                Ok(r) => Ok(r),
+            })
+    }
+
+    fn from_github(&self, asset: &str) -> VxResult<Release> {
         let url = self.release_url.lock().unwrap().clone();
         let data: Value = serde_json::from_slice(&self.fetch_bytes(&url)?).map_err(|_| {
             VxError::network(format!("{} sent invalid data", host_label(&url)))
                 .with_details(json!({"url": url}))
         })?;
         let keys = self.keys.lock().unwrap().clone();
-        read_release(&data, &asset, &|u| self.fetch_bytes(u), &keys)
+        read_release(&data, asset, &|u| self.fetch_bytes(u), &keys)
+    }
+
+    fn from_mirror(&self, asset: &str) -> VxResult<Release> {
+        let base = self.mirror_url.lock().unwrap().clone();
+        let keys = self.keys.lock().unwrap().clone();
+        read_mirror(&base, asset, &|u| self.fetch_bytes(u), &keys)
+    }
+
+    /// The mirror can lag behind GitHub: it must not put a build older than an installed one in front of it.
+    fn outdated(&self, release: &Release) -> bool {
+        self.builds().iter().any(|b| {
+            let id = crate::pystr(&b["id"]);
+            id != release.id && !crate::channels::newer(&release.id, &id)
+        })
     }
 
     /// The Launch API handshake. Runs nothing else, so it is safe on a fresh build.
@@ -359,7 +387,7 @@ impl Horizon {
         let r = (|| {
             let archive = work.join(&release.asset);
             let item = Item {
-                size: Some(release.size),
+                size: (release.size > 0).then_some(release.size),
                 sha256: Some(release.sha256.clone()),
                 ..Item::new(&release.url, &archive)
             };

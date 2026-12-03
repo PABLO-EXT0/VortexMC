@@ -1,17 +1,22 @@
-//! Where Horizon builds come from: the signed `nightly` GitHub release (horizon_release.py).
+//! Where Horizon builds come from: the signed `nightly` GitHub release (horizon_release.py), or, when GitHub cannot
+//! serve it, the same signed files on Horizon's own download site.
 
 use base64::Engine;
 use regex::Regex;
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use std::sync::LazyLock;
 use vx_core::{VxError, VxResult};
 
 pub const RELEASE_URL: &str =
     "https://api.github.com/repos/horizon-rust/horizon/releases/tags/nightly";
+/// Tried only after [`RELEASE_URL`] fails. Signed with the same key.
+pub const MIRROR_URL: &str = "https://dl.playhorizon.dev/nightly";
 /// crates/horizon-release-sign/release-keys.txt; public by nature. Rotation adds a line there first.
 pub const RELEASE_KEYS: &[&str] = &["MU4oiIQcCxkZvbwSjjXs7SySCuM6ywRQ3nGaJYZG0gw="];
 pub const SUMS: &str = "SHA256SUMS";
 pub const SIGNATURE: &str = "SHA256SUMS.sig";
+const SDK: &str = "sdk.json";
 pub const NIGHTLY_MESSAGE: &[u8] = b"horizon release nightly\n";
 static TITLE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^Nightly (\d{4}-\d{2}-\d{2}) · ([0-9a-f]{1,40})$").unwrap());
@@ -182,6 +187,46 @@ pub fn read_release(
         asset: asset.to_string(),
         url,
         size,
+        sha256,
+    })
+}
+
+/// The Nightly on the download site. It has no release description, so the build is named from the signed `sdk.json`;
+/// the size is not published there (0), leaving the signed checksum to judge the download.
+pub fn read_mirror(
+    base: &str,
+    asset: &str,
+    fetch: &dyn Fn(&str) -> VxResult<Vec<u8>>,
+    keys: &[String],
+) -> VxResult<Release> {
+    let at = |n: &str| format!("{base}/{n}");
+    let (sums, signature) = (fetch(&at(SUMS))?, fetch(&at(SIGNATURE))?);
+    let sha256 = signed_digest(&sums, &signature, asset, keys)?;
+    let sdk = fetch(&at(SDK))?;
+    if hex::encode(Sha256::digest(&sdk)) != signed_digest(&sums, &signature, SDK, keys)? {
+        return Err(VxError::error(
+            "Horizon's build description does not match its signed checksums.",
+        ));
+    }
+    let sdk: Value = serde_json::from_slice(&sdk).unwrap_or_default();
+    let text = |k: &str| sdk["build"][k].as_str().unwrap_or("");
+    // the title GitHub gives the same build, so both sources name it alike
+    let title = format!(
+        "Nightly {} · {}",
+        text("date"),
+        crate::cut(text("commit"), 7)
+    );
+    if !TITLE.is_match(&title) {
+        return Err(VxError::error(
+            "Horizon's build description does not say which build it is.",
+        ));
+    }
+    Ok(Release {
+        id: release_id(&title, &sha256),
+        title,
+        asset: asset.to_string(),
+        url: at(asset),
+        size: 0,
         sha256,
     })
 }
