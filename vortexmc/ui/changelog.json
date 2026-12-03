@@ -1,5 +1,12 @@
 [
  {
+  "version": "1.2.2",
+  "date": "2026-12-03",
+  "items": [
+   "When Horizon's GitHub release cannot be reached, the Nightly is downloaded from dl.playhorizon.dev, Horizon's own site. It must be signed with the same release key. GitHub is used again as soon as it answers."
+  ]
+ },
+ {
   "version": "1.2.1",
   "date": "2026-11-29",
   "items": [

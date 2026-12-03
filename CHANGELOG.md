@@ -4,6 +4,8 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-03
+
 ### Changed
 - When Horizon's GitHub release cannot be reached, the Nightly is downloaded from dl.playhorizon.dev, Horizon's own site. It must be signed with the same release key. GitHub is used again as soon as it answers.
 
