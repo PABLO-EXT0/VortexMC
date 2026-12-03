@@ -10,7 +10,7 @@ use vx_core::{VxError, VxResult};
 use vx_game::loaders::meta::{check_id, LOADERS};
 
 /// Registered for the native UI only: neither the Python app nor the web UI has them.
-pub const NATIVE_ONLY: &[&str] = &["list_datapacks", "remove_datapack"];
+pub const NATIVE_ONLY: &[&str] = &["list_datapacks", "remove_datapack", "pick_appearance_file"];
 
 pub const METHODS: &[&str] = &[
     "search_content",

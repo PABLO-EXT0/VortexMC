@@ -1,8 +1,9 @@
 //! The system file and folder dialogs behind the bridge's picker slots (pywebview's `create_file_dialog`). Each one is the
-//! platform's own dialog run as a child process, so no GUI toolkit is linked: zenity (or kdialog) on Linux, a PowerShell
-//! Windows Forms dialog on Windows, osascript on macOS. Arguments are a list, never a shell string. A dialog that is
-//! closed answers `None`; a computer with no dialog program says so in the words the Python build uses when it has no
-//! window ("Choosing a file is not available here."). Inside Flatpak the XDG portal is asked instead (portal.rs).
+//! platform's own dialog run as a child process, so no GUI toolkit is linked: zenity on Linux, a PowerShell Windows
+//! Forms dialog on Windows, osascript on macOS. Arguments are a list, never a shell string. A dialog that is closed
+//! answers `None`; a computer with no dialog says so in the words the Python build uses when it has no window
+//! ("Choosing a file is not available here."). Inside Flatpak, and on Linux without zenity, the XDG portal is asked
+//! instead (portal.rs).
 
 use crate::app::App;
 use std::path::PathBuf;
@@ -75,7 +76,7 @@ pub fn command(platform: Platform, kind: Kind) -> (String, Vec<String>) {
                 Kind::Folder => "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; if ($d.ShowDialog() -eq 'OK') { [Console]::Out.Write($d.SelectedPath) }".to_string(),
                 Kind::OpenFile(types) => {
                     let filter = types.iter().map(|t| { let (l, g) = parse_type(t); format!("{l} ({})|{}", g.join(";"), g.join(";")) }).collect::<Vec<_>>().join("|");
-                    format!("Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Filter = '{}'; if ($d.ShowDialog() -eq 'OK') {{ [Console]::Out.Write($d.FileName) }}", filter.replace('\'', "''"))
+                    format!("[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Filter = '{}'; if ($d.ShowDialog() -eq 'OK') {{ [Console]::Out.Write($d.FileName) }}", filter.replace('\'', "''"))
                 }
                 Kind::Save(name, label) => {
                     let (l, g) = parse_type(label);
@@ -119,14 +120,35 @@ fn run(kind: Kind) -> VxResult<Option<PathBuf>> {
         return crate::portal::choose(kind);
     }
     let (program, args) = command(this_platform(), kind);
-    let mut cmd = Command::new(&program);
-    cmd.args(&args);
+    run_program(&program, &args, || {
+        // no zenity (a KDE desktop, say): the desktop's own dialog through the portal
+        #[cfg(target_os = "linux")]
+        return crate::portal::choose(kind);
+        #[cfg(not(target_os = "linux"))]
+        Err(VxError::validation(format!(
+            "Choosing a file is not available here. ({program} was not found)"
+        )))
+    })
+}
+
+/// Run one dialog program; `missing` answers instead when it is not installed.
+pub fn run_program(
+    program: &str,
+    args: &[String],
+    missing: impl FnOnce() -> VxResult<Option<PathBuf>>,
+) -> VxResult<Option<PathBuf>> {
+    let mut cmd = Command::new(program);
+    cmd.args(args);
     vx_core::proc::with_child_env(&mut cmd);
-    let out = cmd.output().map_err(|e| {
-        VxError::validation(format!(
-            "Choosing a file is not available here. ({program}: {e})"
-        ))
-    })?;
+    let out = match cmd.output() {
+        Ok(out) => out,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return missing(),
+        Err(e) => {
+            return Err(VxError::validation(format!(
+                "Choosing a file is not available here. ({program}: {e})"
+            )))
+        }
+    };
     // zenity and kdialog exit 1 when the dialog is closed; any other failure is a real one
     if !out.status.success() && out.status.code() != Some(1) {
         return Err(VxError::validation(
@@ -156,11 +178,21 @@ pub fn pack_types(kind: &str) -> &'static [&'static str] {
     }
 }
 
+/// What the appearance imports accept; None for an unknown kind.
+pub fn appearance_types(kind: &str) -> Option<&'static [&'static str]> {
+    match kind {
+        "background" => Some(&["Images (*.png;*.jpg;*.jpeg;*.webp;*.gif)", ALL]),
+        "theme" => Some(&["Theme files (*.json)", ALL]),
+        _ => None,
+    }
+}
+
 /// Wire every picker slot once the window exists (Python's `api._window = window`).
 pub fn install(app: &App) {
     let folder: Arc<dyn Fn() -> VxResult<Option<PathBuf>> + Send + Sync> = Arc::new(open_folder);
     *app.home.pick_folder.lock().unwrap() = Some(folder.clone());
     *app.imports.pick_folder.lock().unwrap() = Some(folder);
+    *app.home.pick_file.lock().unwrap() = Some(Arc::new(open_file));
     *app.imports.pick_zip.lock().unwrap() =
         Some(Arc::new(|| open_file(&["Instance zip (*.zip)", ALL])));
     *app.content.pick_modpack.lock().unwrap() =

@@ -316,17 +316,18 @@ fn background_rows(env: &Env) -> Vec<Fld> {
             "trash-2",
         ));
     }
-    out.push(Fld::text(
+    out.push(Fld::button(
         "bg-file",
         &if has {
             tr("settings_background.replace_image")
         } else {
             tr("settings_background.choose_image")
         },
-        &tr("settings_background.png_jpeg_webp_or_gif_up"),
-        "",
-        "/path/to/picture.png",
+        "upload",
     ));
+    out.push(Fld::note(&tr(
+        "settings_background.png_jpeg_webp_or_gif_up",
+    )));
     if has {
         out.push(Fld::slider(
             "blur",
@@ -441,12 +442,10 @@ fn appearance(env: &Env) -> Vec<Fld> {
         &tr("settings_theme.export_theme"),
         "download",
     ));
-    out.push(Fld::text(
+    out.push(Fld::button(
         "theme-import",
         &tr("settings_theme.import_theme"),
-        "",
-        "",
-        "/path/to/theme.json",
+        "upload",
     ));
     if let Some(p) = &env.exported {
         out.push(Fld::note(p));
@@ -1911,9 +1910,9 @@ pub fn on_event(section: &str, key: &str, ev: &Ev, env: &Env, fld: Option<&Fld>)
                 },
             )]
         }
+        (_, "theme-import", Ev::Press) => vec![Act::Pick(FileKind::ThemeFile)],
+        (_, "bg-file", Ev::Press) => vec![Act::Pick(FileKind::Background)],
         (_, "preset-import", Ev::Text(p))
-        | (_, "theme-import", Ev::Text(p))
-        | (_, "bg-file", Ev::Text(p))
         | (_, "skin-file", Ev::Text(p))
         | (_, "cape-file", Ev::Text(p))
         | (_, "flat-file", Ev::Text(p)) => {
@@ -1922,8 +1921,6 @@ pub fn on_event(section: &str, key: &str, ev: &Ev, env: &Env, fld: Option<&Fld>)
             }
             let kind = match key {
                 "preset-import" => FileKind::PresetFile,
-                "theme-import" => FileKind::ThemeFile,
-                "bg-file" => FileKind::Background,
                 "skin-file" => FileKind::Skin,
                 "cape-file" => FileKind::Cape,
                 _ => FileKind::Flat,
@@ -2158,6 +2155,13 @@ pub fn file_loaded(
                     tw("dropzone.wrong_type", &[("name", name)]),
                 )];
             }
+            // the magic bytes of a damaged picture pass; decoding it is what the window will have to do
+            if image::load_from_memory(&bytes).is_err() {
+                return vec![Act::Toast(
+                    "error",
+                    tw("settings_background.broken_image", &[("name", name)]),
+                )];
+            }
             vec![
                 Act::RunThen(call("set_background", vec![json!(b64())]), Done::Adopt),
                 Act::Redraw,
@@ -2191,7 +2195,10 @@ pub fn file_loaded(
             )]
         }
         FileKind::ThemeFile => {
-            let text = String::from_utf8_lossy(&bytes).to_string();
+            // Windows editors may add a byte order mark; the web UI's `file.text()` dropped it
+            let text = String::from_utf8_lossy(&bytes)
+                .trim_start_matches('\u{feff}')
+                .to_string();
             if let Ok(raw) = serde_json::from_str::<Value>(&text) {
                 if raw["format"] == "vortexmc-theme" && raw["accent"].is_string() {
                     let mut look = Value::Object(presets::look_defaults());
@@ -3028,6 +3035,19 @@ mod tests {
         );
     }
 
+    #[test]
+    fn theme_and_background_imports_are_buttons_that_open_the_file_dialog() {
+        let rows = build("appearance", &env());
+        for (key, kind) in [
+            ("theme-import", FileKind::ThemeFile),
+            ("bg-file", FileKind::Background),
+        ] {
+            assert!(rows.iter().any(|f| f.key == key && f.kind == "button"));
+            let acts = fire("appearance", key, Ev::Press);
+            assert!(matches!(&acts[..], [Act::Pick(k)] if *k == kind), "{key}");
+        }
+    }
+
     fn png(w: u32, h: u32) -> Vec<u8> {
         let mut b = vec![
             0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, b'I', b'H', b'D', b'R',
@@ -3098,8 +3118,27 @@ mod tests {
             &env(),
         );
         assert!(matches!(&acts[0], Act::Toast("error", m) if m.contains("b.txt")));
-        let acts = file_loaded(&FileKind::Background, "b.png", 10, Ok(png(1, 1)), &env());
-        assert!(matches!(&acts[0], Act::RunThen(c, Done::Adopt) if c.name == "set_background"));
+        // a real picture of each accepted type is sent; one with only the right first bytes is not
+        use image::ImageFormat::{Gif, Jpeg, Png, WebP};
+        for format in [Png, Jpeg, WebP, Gif] {
+            let mut file = std::io::Cursor::new(vec![]);
+            image::DynamicImage::new_rgb8(4, 4)
+                .write_to(&mut file, format)
+                .unwrap();
+            let acts = file_loaded(
+                &FileKind::Background,
+                "b",
+                10,
+                Ok(file.into_inner()),
+                &env(),
+            );
+            assert!(
+                matches!(&acts[0], Act::RunThen(c, Done::Adopt) if c.name == "set_background"),
+                "{format:?}"
+            );
+        }
+        let acts = file_loaded(&FileKind::Background, "cut.png", 10, Ok(png(1, 1)), &env());
+        assert!(matches!(&acts[0], Act::Toast("error", m) if m.contains("cut.png")));
         let acts = file_loaded(
             &FileKind::Background,
             "b.png",
@@ -3126,6 +3165,15 @@ mod tests {
             &acts[0],
             Act::Toast("error", _) | Act::ImportThen(..)
         ));
+        // a byte order mark is not part of the theme
+        let acts = file_loaded(
+            &FileKind::ThemeFile,
+            "t.json",
+            10,
+            Ok(b"\xef\xbb\xbf{}".to_vec()),
+            &env(),
+        );
+        assert!(matches!(&acts[0], Act::ImportThen(c, _) if c.args == vec![json!("{}")]));
         // garbage text goes to the backend, which words the error
         let acts = file_loaded(
             &FileKind::PresetFile,
