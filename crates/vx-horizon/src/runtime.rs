@@ -275,8 +275,8 @@ impl Horizon {
             ));
         };
         // asked every time, so GitHub takes over again by itself once it answers
-        self.from_github(&asset)
-            .or_else(|first| match self.from_mirror(&asset) {
+        self.github_release(&asset)
+            .or_else(|first| match self.mirror_release(&asset) {
                 // an unreachable or outdated mirror says nothing new; a refused one does
                 Err(e) if !e.is_network() => Err(e),
                 Err(_) => Err(first),
@@ -285,7 +285,7 @@ impl Horizon {
             })
     }
 
-    fn from_github(&self, asset: &str) -> VxResult<Release> {
+    fn github_release(&self, asset: &str) -> VxResult<Release> {
         let url = self.release_url.lock().unwrap().clone();
         let data: Value = serde_json::from_slice(&self.fetch_bytes(&url)?).map_err(|_| {
             VxError::network(format!("{} sent invalid data", host_label(&url)))
@@ -295,7 +295,7 @@ impl Horizon {
         read_release(&data, asset, &|u| self.fetch_bytes(u), &keys)
     }
 
-    fn from_mirror(&self, asset: &str) -> VxResult<Release> {
+    fn mirror_release(&self, asset: &str) -> VxResult<Release> {
         let base = self.mirror_url.lock().unwrap().clone();
         let keys = self.keys.lock().unwrap().clone();
         read_mirror(&base, asset, &|u| self.fetch_bytes(u), &keys)
