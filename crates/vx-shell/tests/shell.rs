@@ -783,7 +783,10 @@ fn golden_recordings_match_for_core_methods() {
             );
             let mut want = c["response"].clone();
             // the recordings are from Linux: Windows draws the title bar by default
-            if let Some(t) = want.pointer_mut("/data/ui/title_bar").filter(|_| cfg!(windows)) {
+            if let Some(t) = want
+                .pointer_mut("/data/ui/title_bar")
+                .filter(|_| cfg!(windows))
+            {
                 *t = json!(true);
             }
             assert_eq!(got, want, "{m} {label}");
