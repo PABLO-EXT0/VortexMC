@@ -2826,7 +2826,7 @@
   "shape": {
    "functions": [
     "test_old_settings_upgrade_without_changing_the_window",
-    "test_defaults_keep_the_system_title_bar_and_the_wide_rail",
+    "test_defaults_draw_the_title_bar_on_windows_only_and_keep_the_wide_rail",
     "test_title_bar_opens_frameless_and_only_the_region_drags",
     "test_palette_recent_refuses_anything_but_short_ids",
     "test_palette_recent_keeps_good_ids",

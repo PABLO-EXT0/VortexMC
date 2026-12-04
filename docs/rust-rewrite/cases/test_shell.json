@@ -2,11 +2,11 @@
  "test_old_settings_upgrade_without_changing_the_window": {
   "rust": "crates/vx-shell/tests/shell_settings.rs::old_settings_upgrade_without_changing_the_window"
  },
- "test_defaults_keep_the_system_title_bar_and_the_wide_rail": {
-  "rust": "crates/vx-shell/tests/shell.rs::defaults_keep_the_system_title_bar_and_title_bar_opens_frameless"
+ "test_defaults_draw_the_title_bar_on_windows_only_and_keep_the_wide_rail": {
+  "rust": "crates/vx-shell/tests/shell.rs::the_drawn_title_bar_is_the_default_on_windows_only"
  },
  "test_title_bar_opens_frameless_and_only_the_region_drags": {
-  "rust": "crates/vx-shell/tests/shell.rs::defaults_keep_the_system_title_bar_and_title_bar_opens_frameless"
+  "rust": "crates/vx-shell/tests/shell.rs::the_drawn_title_bar_is_the_default_on_windows_only"
  },
  "test_palette_recent_refuses_anything_but_short_ids": {
   "rust": "crates/vx-shell/tests/shell_settings.rs::palette_recent_refuses_anything_but_short_ids"
