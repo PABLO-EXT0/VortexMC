@@ -813,12 +813,7 @@ pub fn run(host: NativeHost) -> Result<(), String> {
         let w = weak.clone();
         win.on_begin_resize(move |dir| {
             if let Some(win) = w.upgrade() {
-                use winit::window::ResizeDirection as D;
-                let d = match dir.as_str() {
-                    "e" => D::East,
-                    "s" => D::South,
-                    _ => D::SouthEast,
-                };
+                let d = resize_direction(&dir);
                 win.window().with_winit_window(|w| w.drag_resize_window(d));
             }
         });
@@ -919,6 +914,11 @@ pub fn run(host: NativeHost) -> Result<(), String> {
                         let (lw, lh) = (z.width as usize, z.height as usize);
                         let ui = t.ui().clone();
                         crate::shell_layout::paint_chrome_sized(&s.win, &t, &ui, lw, lh);
+                        // snap, Win+arrows and dragging maximize without our buttons: the title bar follows
+                        if !min && s.win.get_is_maximized() != max {
+                            let color = t.text("--text-2").unwrap_or_else(|| "#b1bcc4".into());
+                            set_icons(&s.win, max, &color);
+                        }
                     });
                 }
                 // Slint takes the new monitor scale after this handler and drops the zoom: put it back afterwards
@@ -1156,6 +1156,21 @@ pub fn run(host: NativeHost) -> Result<(), String> {
     SHELL.with(|s| *s.borrow_mut() = None);
     on_exit();
     result
+}
+
+/// The edge or corner a resize grip stands for (`begin-resize` in shell.slint).
+fn resize_direction(grip: &str) -> winit::window::ResizeDirection {
+    use winit::window::ResizeDirection as D;
+    match grip {
+        "n" => D::North,
+        "s" => D::South,
+        "e" => D::East,
+        "w" => D::West,
+        "ne" => D::NorthEast,
+        "nw" => D::NorthWest,
+        "sw" => D::SouthWest,
+        _ => D::SouthEast,
+    }
 }
 
 fn window_is_x11(win: &slint::Window) -> bool {

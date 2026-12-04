@@ -153,7 +153,7 @@ pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
         "glass_intensity": 60, "reduced_transparency": false, "reduced_motion": false, "language": "en",
         "splash": true, "lite": false, "hero": true, "hero_skin": true, "sound": false, "sound_volume": 40,
         "pointer_effects": true, "follow_system_motion": true, "layout": "vortex", "nav_compact": false,
-        "title_bar": false, "palette_recent": [], "instances_view": "grid", "instances_sort": "recent"
+        "title_bar": cfg!(windows), "palette_recent": [], "instances_view": "grid", "instances_sort": "recent"
     });
     for (k, v) in appearance_defaults().as_object().unwrap() {
         ui[k] = v.clone();

@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import re
+import sys
 import threading
 import time
 from pathlib import Path
@@ -88,7 +89,7 @@ DEFAULTS: dict[str, Any] = {
            "reduced_motion": False, "language": "en",
            "splash": True, "lite": False, "hero": True, "hero_skin": True,
            "sound": False, "sound_volume": 40, "pointer_effects": True, "follow_system_motion": True, "layout": "vortex",
-           "nav_compact": False, "title_bar": False, "palette_recent": [],
+           "nav_compact": False, "title_bar": sys.platform == "win32", "palette_recent": [],
            "instances_view": "grid", "instances_sort": "recent", **APPEARANCE_DEFAULTS},
     "launcher": {"minimize_on_launch": False, "check_updates": True, "tray": False, "close_to_tray": False,
                  "discord_rpc": False, "discord_detail": "minimal", "start_on": "last", "prefetch": True},
