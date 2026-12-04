@@ -518,6 +518,11 @@ impl Shell {
     }
 }
 
+/// Fullscreen (ours or the window manager's): the screen's size and place are not the window's, so they are not saved.
+fn covers_screen(w: &slint::Window) -> bool {
+    w.with_winit_window(|w| w.fullscreen().is_some()) == Some(true)
+}
+
 /// The monitor's own scale (`SLINT_SCALE_FACTOR` wins, as in Slint's backend). `None` before the window exists.
 fn os_scale(w: &slint::Window) -> Option<f32> {
     let winit = w.with_winit_window(|w| w.scale_factor() as f32)?;
@@ -546,6 +551,19 @@ fn apply_zoom(w: &slint::Window, t: &TokenTheme, os: f32, size: slint::PhysicalS
     });
     w.dispatch_event(slint::platform::WindowEvent::Resized {
         size: size.to_logical(factor),
+    });
+}
+
+/// What the window's `set-full` asks for (F11, Escape).
+pub fn install_fullscreen(win: &AppWindow) {
+    let weak = win.as_weak();
+    win.on_set_full(move |on| {
+        let Some(win) = weak.upgrade() else { return };
+        win.window().set_fullscreen(on);
+        // Slint 1.18 sets the decorations before it leaves fullscreen, which gives a frameless window the system frame
+        if !on && win.get_frameless() {
+            win.window().with_winit_window(|w| w.set_decorations(false));
+        }
     });
 }
 
@@ -634,6 +652,7 @@ pub fn run(host: NativeHost) -> Result<(), String> {
     crate::shell_layout::set_backgrounds_dir(data_dir.join("backgrounds"));
     let win = AppWindow::new().map_err(|e| format!("could not open its window: {e}"))?;
     win.set_frameless(frameless);
+    install_fullscreen(&win);
     // entrances play in the real window only (ui/motion.slint)
     win.global::<Motion>().set_enter(true);
     win.set_app_name(t("shell.app_name").into());
@@ -895,12 +914,14 @@ pub fn run(host: NativeHost) -> Result<(), String> {
                         })
                         .unwrap_or((1.0, false, false));
                     let l = size.to_logical::<f64>(scale);
-                    (hp.on_event)(WindowEvent::Resized {
-                        width: l.width,
-                        height: l.height,
-                        maximized: max,
-                        minimized: min,
-                    });
+                    if !covers_screen(window) {
+                        (hp.on_event)(WindowEvent::Resized {
+                            width: l.width,
+                            height: l.height,
+                            maximized: max,
+                            minimized: min,
+                        });
+                    }
                     let _ = with_shell(|s| {
                         // the compact rail, the modal sizes and the bars follow the window, not only the next page change
                         let t = s.core.theme.lock().unwrap();
@@ -932,7 +953,9 @@ pub fn run(host: NativeHost) -> Result<(), String> {
                         .with_winit_window(|w| w.scale_factor())
                         .unwrap_or(1.0);
                     let l = pos.to_logical::<f64>(scale);
-                    (hp.on_event)(WindowEvent::Moved { x: l.x, y: l.y });
+                    if !covers_screen(window) {
+                        (hp.on_event)(WindowEvent::Moved { x: l.x, y: l.y });
+                    }
                 }
                 _ => {}
             }

@@ -733,7 +733,7 @@ component SkinPage inherits Page {
                     double-clicked => { U4.figure-double(); }
                 }
                 FocusScope { focus-on-click: false;
-                    key-pressed(e) => { U4.figure-key(e.text); accept }
+                    key-pressed(e) => { if e.text == Key.Escape { return reject; } U4.figure-key(e.text); accept }
                 }
             }
             VerticalLayout {

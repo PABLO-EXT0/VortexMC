@@ -515,7 +515,7 @@ export component RowList inherits Rectangle {
     // Prism's list widget (kit.js list): arrows, Home/End, PageUp/PageDown, Shift ranges, Ctrl+A, Enter, ContextMenu / Shift+F10
     rfs := FocusScope { focus-on-click: false;
         key-pressed(e) => {
-            if !Skin.prism || Bodies.key-name(e.text) == "" { return reject; }
+            if !Skin.prism || e.text == Key.Escape || Bodies.key-name(e.text) == "" { return reject; }
             Bodies.key("rows:" + root.scope, Bodies.key-name(e.text), e.modifiers.control || e.modifiers.meta, e.modifiers.shift, e.modifiers.alt);
             accept
         }
@@ -1257,7 +1257,7 @@ component ShotGrid inherits Rectangle {
     // Prism's screenshots grid keys (misc.js): Delete, Ctrl+A, Ctrl+C, Enter; the other layouts leave the keys alone
     FocusScope { focus-on-click: false;
         key-pressed(e) => {
-            if !Skin.prism || Bodies.key-name(e.text) == "" { return reject; }
+            if !Skin.prism || e.text == Key.Escape || Bodies.key-name(e.text) == "" { return reject; }
             Bodies.key("shots", Bodies.key-name(e.text), e.modifiers.control || e.modifiers.meta, e.modifiers.shift, e.modifiers.alt);
             accept
         }
