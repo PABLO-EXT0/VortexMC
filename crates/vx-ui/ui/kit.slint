@@ -156,7 +156,6 @@ export component Btn inherits Rectangle {
     property <bool> live: !root.disabled && !root.busy && root.progress < 0;
     height: root.size == "sm" ? Theme.control-h-sm : root.size == "xl" ? 60px : root.size == "lg" ? Theme.control-h-lg : Theme.control-h;
     min-width: root.icon-only ? self.height : bl.preferred-width;
-    preferred-width: bl.preferred-width; // bl sits inside `face`, so its size no longer reaches the button by itself
     // XMCL (Vuetify): buttons and their hover, pressed and focus layers are pills
     border-radius: Skin.xmcl ? self.height / 2 : Skin.btn-r;
     // with Motion.rich the face below draws these instead, so it can move while the clickable area stays still
@@ -176,6 +175,22 @@ export component Btn inherits Rectangle {
         dip: root.size == "xl" ? 2px : 1px;
     }
     nudge := Nudge { icon: root.icon; on: root.live && area.has-hover; }
+    // `bl` sits inside the moving `face`, so its size no longer reaches the button. This unseen twin keeps a crowded
+    // row from squeezing the label and icon away, whatever `min-width` the caller sets. Only the text is a real
+    // item, the rest is padding: an extra cell, an `if` or `visible: false` in here loses the minimum.
+    HorizontalLayout {
+        property <length> glyph: root.busy ? 18px : root.success || root.icon != "" ? 16px : 0px; // spinner, check, icon
+        padding-left: bl.padding-left + self.glyph + (self.glyph > 0px && root.label != "" && !root.icon-only ? bl.spacing : 0px);
+        padding-right: bl.padding-right;
+        alignment: center;
+        Text {
+            text: root.icon-only ? "\u{200b}" : root.label; // zero-width space: an empty string still takes 4px
+            color: transparent;
+            font-size: root.size == "sm" ? Theme.fs-sm : root.size == "xl" ? Theme.fs-xl : root.size == "lg" ? Theme.fs-lg : Theme.fs-md;
+            font-weight: root.size == "xl" ? 600 : 500;
+            accessible-role: none;
+        }
+    }
     face := Rectangle {
         // -1 .. 1 across the button, 0 while the cursor is away
         property <float> toward-x: Motion.rich && root.live && area.has-hover ? clamp(area.mouse-x / area.width * 2 - 1, -1, 1) : 0;
