@@ -264,7 +264,7 @@ fn add_button(mut row: IField, f: &Fld, variant: &str) -> IField {
     row
 }
 
-fn hex_color(h: &str) -> Color {
+pub(crate) fn hex_color(h: &str) -> Color {
     let h = h.trim_start_matches('#');
     let v = u32::from_str_radix(h, 16).unwrap_or(0x808080);
     Color::from_rgb_u8((v >> 16) as u8, (v >> 8) as u8, v as u8)

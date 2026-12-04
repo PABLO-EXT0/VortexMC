@@ -7,7 +7,7 @@ import { Motion, Appear } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
 import { PrismTiles, SideTabs, SelList, Bodies } from "bodies.slint";
 import { PrismMain, PrismWinTitle, PrismWinButtons, PrismTablePage, PrismNotes, PrismToolbar, PrismData, WinButton } from "layout_prism.slint";
-import { WrapText, MenuRow, MenuView, AnchoredPopup, SelectFace, ToastView, Btn, Chip, Badge, Banner, Icon, Field, Check, Switch, TabsRow, TabInfo, Segmented, SliderBar, ProgressBar, StatusChip, EmptyCard, SignalBars, DialogFrame, Sfx, IconSet } from "kit.slint";
+import { WrapText, MenuRow, MenuView, AnchoredPopup, SelectFace, ToastView, Btn, Chip, Badge, Banner, Icon, Field, Check, Switch, TabsRow, TabInfo, Segmented, SliderBar, ProgressBar, StatusChip, EmptyCard, SignalBars, DialogFrame, Sfx, IconSet, LookThumb } from "kit.slint";
 
 export struct IAct { id: string, icon: string, label: string, enabled: bool, danger: bool }
 export struct ITaskCard { kind: string, name: string, step: string, pct-text: string, value: float, done: bool }
@@ -327,6 +327,7 @@ export global IData {
     in property <length> pmenu-w: 220px;
     in property <length> pmenu-h: 200px;
     in property <bool> pmenu-end;
+    in-out property <int> pmenu-picked: -1;            // >= 0: a look was chosen and the closed menu is fading out
     callback anchor(length, length, length, length);   // window rectangle of the control that was just pressed
     callback pmenu-chosen(int);
     callback pmenu-closed();
@@ -742,16 +743,9 @@ export component FieldView inherits Rectangle {
             spacing: Theme.space-3;
             min-height: root.setting && !root.tight ? 40px : 0px;
             if root.tight && root.f.icon != "": Icon { name: root.f.icon; size: 16px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
-            if root.f.swatch.length == 3: Rectangle {
-                width: 32px;
-                height: 22px;
+            if root.f.swatch.length == 3: LookThumb {
+                swatch: root.f.swatch;
                 y: (parent.height - self.height) / 2;
-                border-radius: Theme.radius-sm;
-                background: root.f.swatch[0];
-                clip: true;
-                Rectangle { x: 0px; width: parent.width * 0.36; background: root.f.swatch[1]; }
-                Rectangle { x: parent.width - 16px; y: parent.height - 10px; width: 12px; height: 6px; border-radius: 3px; background: root.f.swatch[2]; }
-                Rectangle { border-radius: Theme.radius-sm; border-width: 1phx; border-color: Theme.border.with-alpha(0.5); }
             }
             VerticalLayout {
                 horizontal-stretch: 1;
@@ -2193,7 +2187,14 @@ export component U5Toast inherits Rectangle {
 
 // A floating menu next to the control that opened it (menu.js popover): flips above when there is no room, clamps to the window.
 export component U5Menu inherits Rectangle {
-    if IData.pmenu-open: AnchoredPopup {
+    // a chosen look keeps the menu up, deaf to input, while its chip pops and the colours cross-fade
+    Timer {
+        running: IData.pmenu-picked >= 0;
+        interval: Theme.dur-3;
+        triggered => { IData.pmenu-picked = -1; }
+    }
+    if IData.pmenu-open || IData.pmenu-picked >= 0: AnchoredPopup {
+        inert: !IData.pmenu-open;
         width: parent.width;
         height: parent.height;
         ax: IData.pmenu-ax;
@@ -2205,6 +2206,8 @@ export component U5Menu inherits Rectangle {
         align-end: IData.pmenu-end;
         dismissed => { IData.pmenu-closed(); }
         mv := MenuView {
+            inert: !IData.pmenu-open;
+            picked: IData.pmenu-picked;
             width: IData.pmenu-w;
             height: IData.pmenu-h;
             rows: IData.pmenu-rows;
