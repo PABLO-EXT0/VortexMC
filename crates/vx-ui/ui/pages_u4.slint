@@ -2,7 +2,7 @@
 // (models and text prepared by src/pages/* through src/ui_u4.rs) and forwards events back as callbacks: no behaviour here.
 // Cards are the plain translucent fills of glass.css "repeated items"; pages animate their own colours (Decisions.md 6).
 
-import { Appear } from "motion.slint";
+import { Motion, Appear, Nudge } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
 import { WrapText, Btn, Badge, Banner, Field, Icon, EmptyCard, ProgressBar, ProgressRing, Skeleton, Segmented, DialogFrame, DialogActions, StatTile, SignalBars, Chip, IconSet } from "kit.slint";
 
@@ -1270,7 +1270,9 @@ component HeroTile inherits Tile {
                         border-radius: 30px;
                         min-width: root.narrow ? 124px : 150px;
                         max-width: root.narrow ? 180px : 280px;
-                        clip: true;
+                        clip: !Motion.rich;
+                        trim: Motion.rich;
+                        lean: 3px;
                         progress: U4.launch-phase == "preparing" ? U4.launch-fill : -1;
                         clicked => { if U4.launch-phase == "running" || U4.launch-phase == "preparing" { U4.home-stop(); } else { U4.home-launch(); } }
                     }
@@ -1336,7 +1338,7 @@ component ModsTile inherits Tile {
         Heading { text: U4.mods-count; font-size: 36px; }
         Text { text: U4.mods-line; color: U4.mods-ok ? Theme.ok : Theme.text-2; font-size: Theme.fs-sm; wrap: word-wrap; }
         Rectangle { vertical-stretch: 1; }
-        if U4.mods-button != "": Btn { label: U4.mods-button; border-radius: 20px; clip: true; clicked => { U4.mods-action(); } }
+        if U4.mods-button != "": Btn { label: U4.mods-button; border-radius: 20px; clip: !Motion.rich; trim: Motion.rich; clicked => { U4.mods-action(); } }
     }
 }
 
@@ -1357,7 +1359,8 @@ component RecentTile inherits Tile {
         accessible-label: U4.recent-all;
         accessible-action-default => { U4.inst-all-clicked(); }
         al := Text { x: 12px; width: self.preferred-width; height: parent.height; text: U4.recent-all; color: Theme.accent-text; font-size: Theme.fs-sm; font-weight: 600; vertical-alignment: center; }
-        Icon { name: "arrow-right"; size: 16px; tint: Theme.accent-text; x: parent.width - self.width - 12px; y: (parent.height - self.height) / 2; }
+        arrow := Nudge { icon: "arrow-right"; on: aa.has-hover; }
+        Icon { name: "arrow-right"; size: 16px; tint: Theme.accent-text; x: parent.width - self.width - 12px + arrow.dx; y: (parent.height - self.height) / 2; }
         aa := TouchArea { mouse-cursor: pointer; clicked => { U4.inst-all-clicked(); } }
     }
     if U4.recent.length == 0: HorizontalLayout {

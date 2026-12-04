@@ -46,6 +46,19 @@ export component Press {
     animate dy { duration: root.down ? Theme.dur-1 : Theme.dur-2; easing: cubic-bezier(0.3, 1.3, 0.55, 1); }
 }
 
+// The step an icon takes while its control is hovered: arrows and chevrons the way they point, download downwards.
+// Add `dx`/`dy` to the drawing; any other icon stays put.
+export component Nudge {
+    in property <string> icon;
+    in property <bool> on;
+    property <length> d: Motion.rich && self.on ? 2px : 0px;
+    out property <length> dx: self.icon == "chevron-right" || self.icon == "arrow-right" ? self.d : self.icon == "chevron-left" || self.icon == "arrow-left" ? -self.d : 0px;
+    out property <length> dy: self.icon == "chevron-down" || self.icon == "arrow-down" || self.icon == "download" ? self.d : self.icon == "chevron-up" || self.icon == "arrow-up" ? -self.d : 0px;
+    width: 0px;
+    height: 0px;
+    animate d { duration: Theme.dur-2; easing: cubic-bezier(0.2, 0, 0, 1); }
+}
+
 // A highlight that glides to the selected tab: bind `to-x` and `to-w` to that tab. Jumps unless `Motion.rich`.
 export component Slider inherits Rectangle {
     in property <length> to-x;

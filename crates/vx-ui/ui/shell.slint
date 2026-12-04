@@ -2,7 +2,7 @@
 // content area where pages go (U4+). Every colour, length and the font comes from the Theme global, which Rust fills
 // from the token table (src/theme.rs), so a theme switch is a property batch and nothing recompiles.
 
-import { Motion, Appear } from "motion.slint";
+import { Motion, Appear, Press } from "motion.slint";
 import { LayoutChrome, LayoutTheme } from "layouts.slint";
 export { LayoutTheme }
 import { XM, XInst, XMeta, XRow, XShot, XmclHome } from "layout_xmcl.slint";
@@ -58,10 +58,12 @@ component WindowButton inherits Rectangle {
     accessible-role: button;
     accessible-label: root.label;
     accessible-action-default => { root.clicked(); }
+    press := Press { down: area.pressed; lift: 0px; }
     Image {
         source: root.glyph;
         width: 16px;
         height: 16px;
+        y: (parent.height - self.height) / 2 + press.dy;
         colorize: area.has-hover && root.close ? Theme.on-danger : Theme.text-2;
     }
     area := TouchArea {

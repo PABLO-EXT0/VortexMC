@@ -3,7 +3,7 @@
 // the headless Rust in src/kit/*, driven by the gallery and later by the pages. Colours, lengths and fonts come from the
 // Theme global. Accessible roles and names mirror the aria attributes of the JS.
 
-import { Motion, Appear, StateLayer, Spinner } from "motion.slint";
+import { Motion, Appear, Press, Nudge, StateLayer, Spinner } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
 
 export global IconSet {
@@ -148,6 +148,8 @@ export component Btn inherits Rectangle {
     in property <bool> icon-only: false;
     in property <string> force: ""; // gallery: hover | active | focus
     in property <string> a11y: root.label;
+    in property <length> lean: 0px;    // how far the drawing follows the cursor (Motion.rich)
+    in property <bool> trim: false;    // clips the moving drawing; a clip on the button itself would cut its edge off
     callback clicked;
     property <color> bg: root.variant == "primary" ? Theme.accent : root.variant == "danger" ? Theme.danger : root.variant == "secondary" ? Theme.surface-2 : transparent;
     property <color> ink: root.variant == "primary" ? Theme.on-accent : root.variant == "danger" ? Theme.on-danger : root.variant == "danger-quiet" ? Theme.danger : Theme.text-1;
@@ -156,41 +158,68 @@ export component Btn inherits Rectangle {
     min-width: root.icon-only ? self.height : bl.preferred-width;
     // XMCL (Vuetify): buttons and their hover, pressed and focus layers are pills
     border-radius: Skin.xmcl ? self.height / 2 : Skin.btn-r;
-    background: root.bg;
+    // with Motion.rich the face below draws these instead, so it can move while the clickable area stays still
+    property <color> edge: root.variant == "secondary" ? Theme.border : root.variant == "danger-quiet" ? Theme.danger : transparent;
+    background: Motion.rich ? transparent : root.bg;
     border-width: 1phx;
-    border-color: root.variant == "secondary" ? Theme.border : root.variant == "danger-quiet" ? Theme.danger : transparent;
+    border-color: Motion.rich ? transparent : root.edge;
     opacity: root.disabled ? 0.45 : 1;
     accessible-role: button;
     accessible-label: root.a11y;
     accessible-enabled: !root.disabled;
     accessible-action-default => { if root.live { root.clicked(); } }
-    Rectangle { // progress fill grows inside, the width never changes
-        visible: root.progress >= 0;
-        x: 0;
-        width: parent.width * clamp(root.progress, 0, 1);
-        background: root.ink.with-alpha(0.22);
-        border-radius: parent.border-radius;
+    press := Press {
+        hovered: root.live && area.has-hover;
+        down: root.live && area.pressed;
+        lift: root.variant == "primary" ? 1px : 0px;
+        dip: root.size == "xl" ? 2px : 1px;
     }
-    StateLayer { // hover and pressed tint with the ink colour
-        ink: root.ink;
-        border-radius: parent.border-radius;
-        hovered: root.live && (area.has-hover || root.force == "hover");
-        down: root.live && (area.pressed || root.force == "active");
-    }
-    bl := HorizontalLayout {
-        padding-left: root.icon-only ? 0px : root.size == "sm" ? Theme.space-3 : Theme.space-4;
-        padding-right: root.icon-only ? 0px : root.size == "sm" ? Theme.space-3 : Theme.space-4;
-        spacing: Theme.space-2;
-        alignment: center;
-        if root.busy: Spinner { ink: root.ink; y: (parent.height - self.height) / 2; }
-        if root.success: Icon { name: "check"; tint: root.ink; y: (parent.height - self.height) / 2; }
-        if root.icon != "" && !root.success && !root.busy: Icon { name: root.icon; tint: root.ink; y: (parent.height - self.height) / 2; }
-        if root.label != "" && !root.icon-only: Text {
-            text: root.label;
-            color: root.ink;
-            font-size: root.size == "sm" ? Theme.fs-sm : root.size == "xl" ? Theme.fs-xl : root.size == "lg" ? Theme.fs-lg : Theme.fs-md;
-            font-weight: root.size == "xl" ? 600 : 500;
-            vertical-alignment: center;
+    nudge := Nudge { icon: root.icon; on: root.live && area.has-hover; }
+    face := Rectangle {
+        // -1 .. 1 across the button, 0 while the cursor is away
+        property <float> toward-x: Motion.rich && root.live && area.has-hover ? clamp(area.mouse-x / area.width * 2 - 1, -1, 1) : 0;
+        property <float> toward-y: Motion.rich && root.live && area.has-hover ? clamp(area.mouse-y / area.height * 2 - 1, -1, 1) : 0;
+        property <length> lean-x: root.lean * self.toward-x;
+        property <length> lean-y: root.lean * self.toward-y;
+        animate lean-x, lean-y { duration: Theme.dur-2; easing: cubic-bezier(0.2, 0, 0, 1); }
+        x: self.lean-x;
+        y: self.lean-y + press.dy;
+        border-radius: root.border-radius;
+        background: Motion.rich ? root.bg : transparent;
+        border-width: 1phx;
+        border-color: Motion.rich ? root.edge : transparent;
+        clip: root.trim;
+        Rectangle { // progress fill grows inside, the width never changes
+            visible: root.progress >= 0;
+            x: 0;
+            width: parent.width * clamp(root.progress, 0, 1);
+            background: root.ink.with-alpha(0.22);
+            border-radius: parent.border-radius;
+        }
+        StateLayer { // hover and pressed tint with the ink colour
+            ink: root.ink;
+            border-radius: parent.border-radius;
+            hovered: root.live && (area.has-hover || root.force == "hover");
+            down: root.live && (area.pressed || root.force == "active");
+        }
+        bl := HorizontalLayout {
+            padding-left: root.icon-only ? 0px : root.size == "sm" ? Theme.space-3 : Theme.space-4;
+            padding-right: root.icon-only ? 0px : root.size == "sm" ? Theme.space-3 : Theme.space-4;
+            spacing: Theme.space-2;
+            alignment: center;
+            if root.busy: Spinner { ink: root.ink; y: (parent.height - self.height) / 2; }
+            if root.success: Icon { name: "check"; tint: root.ink; y: (parent.height - self.height) / 2; }
+            if root.icon != "" && !root.success && !root.busy: Rectangle {
+                width: 16px;
+                Icon { name: root.icon; tint: root.ink; x: nudge.dx; y: (parent.height - self.height) / 2 + nudge.dy; }
+            }
+            if root.label != "" && !root.icon-only: Text {
+                text: root.label;
+                color: root.ink;
+                font-size: root.size == "sm" ? Theme.fs-sm : root.size == "xl" ? Theme.fs-xl : root.size == "lg" ? Theme.fs-lg : Theme.fs-md;
+                font-weight: root.size == "xl" ? 600 : 500;
+                vertical-alignment: center;
+            }
         }
     }
     area := TouchArea {
@@ -726,7 +755,8 @@ export component Switch inherits Rectangle {
         height: self.d;
         border-radius: self.d / 2;
         background: Skin.xmcl ? #d0bcff : root.checked ? Theme.on-accent : Theme.text-2;
-        animate x { duration: Theme.dur-2; easing: ease-out; }
+        // with Motion.rich the thumb overshoots a little and settles
+        animate x { duration: Motion.rich ? Theme.dur-3 : Theme.dur-2; easing: Motion.rich ? cubic-bezier(0.3, 1.3, 0.55, 1) : ease-out; }
     }
     TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.checked = !root.checked; Sfx.cue(root.checked ? "toggle-on" : "toggle-off"); root.toggled(root.checked); } }
     fs := FocusScope { focus-on-click: false; enabled: !root.disabled; key-pressed(e) => { if e.text == " " || e.text == Key.Return { root.checked = !root.checked; root.toggled(root.checked); return accept; } reject } }
@@ -881,7 +911,11 @@ export component MenuView inherits Rectangle {
                     if r.swatch.length == 3: Rectangle { horizontal-stretch: 1000; }   // keeps the Alt+n hints in one right-hand column
                     if r.badge != "": Text { text: r.badge; color: Theme.accent-text; font-size: Theme.fs-xs; vertical-alignment: center; }
                     if r.hint != "": Text { text: r.hint; color: Theme.text-3; font-size: Theme.fs-xs; vertical-alignment: center; }
-                    if r.more: Icon { name: "chevron-right"; size: 16px; tint: Theme.text-3; y: (parent.height - self.height) / 2; }
+                    if r.more: Rectangle {
+                        width: 16px;
+                        more := Nudge { icon: "chevron-right"; on: ta.has-hover || r.current; }
+                        Icon { name: "chevron-right"; size: 16px; tint: Theme.text-3; x: more.dx; y: (parent.height - self.height) / 2; }
+                    }
                 }
                 ta := TouchArea {
                     enabled: !root.inert;
@@ -939,9 +973,10 @@ export component SelectFace inherits Rectangle {
         padding-right: Theme.space-2;
         spacing: Theme.space-2;
         Text { text: root.text; color: root.placeholder ? Theme.text-3 : Theme.text-1; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
-        Icon { name: "chevron-down"; tint: Theme.text-3; y: (parent.height - self.height) / 2; }
+        Icon { name: "chevron-down"; tint: Theme.text-3; y: (parent.height - self.height) / 2 + chevron.dy; }
     }
-    TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.open(false); } }
+    chevron := Nudge { icon: "chevron-down"; on: !root.disabled && face.has-hover; }
+    face := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.open(false); } }
     fs := FocusScope { focus-on-click: false;
         enabled: !root.disabled;
         key-pressed(e) => {
