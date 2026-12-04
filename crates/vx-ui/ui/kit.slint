@@ -3,7 +3,7 @@
 // the headless Rust in src/kit/*, driven by the gallery and later by the pages. Colours, lengths and fonts come from the
 // Theme global. Accessible roles and names mirror the aria attributes of the JS.
 
-import { Motion, Appear, Press, Nudge, StateLayer, Spinner } from "motion.slint";
+import { Motion, Appear, Press, Nudge, StateLayer, Spinner, Mark, Slider, Spot } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
 
 export global IconSet {
@@ -587,7 +587,10 @@ export component TabsRow inherits Rectangle {
     height: Theme.control-h + 2px;
     accessible-role: tab-list;
     accessible-label: root.label;
+    property <Spot> spot;
+    property <bool> gliding: Motion.rich && root.spot.w > 0px;
     Rectangle { y: parent.height - 1px; height: 1phx; background: Theme.border; }
+    if root.gliding: Slider { to: root.spot; Rectangle { y: parent.height - 2px; height: 2px; background: Theme.accent; } }
     HorizontalLayout {
         spacing: Theme.space-1;
         alignment: start;
@@ -610,7 +613,7 @@ export component TabsRow inherits Rectangle {
                 }
             }
             // the underline grows out from the middle of the chosen tab
-            Rectangle { y: parent.height - 2px; height: 2px; width: tab.on ? parent.width : 0px; x: (parent.width - self.width) / 2; background: Theme.accent; animate width, x { duration: Theme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); } }
+            Rectangle { y: parent.height - 2px; height: 2px; width: tab.on && !root.gliding ? parent.width : 0px; x: (parent.width - self.width) / 2; background: Theme.accent; animate width, x { duration: Theme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); } }
             StateLayer { height: parent.height - 3px; y: 0px; border-radius: Theme.radius-sm; hovered: tba.has-hover && !tab.on; down: tba.pressed; }
             tba := TouchArea { enabled: !t.disabled; mouse-cursor: pointer; clicked => { Sfx.cue("click"); root.chose(t.id); } }
             fs := FocusScope { focus-on-click: false;
@@ -623,6 +626,7 @@ export component TabsRow inherits Rectangle {
                     reject
                 }
             }
+            if tab.on && Motion.rich: Mark { from: root.absolute-position; moved(s) => { root.spot = s; } }
             Ring { w: parent.width; h: parent.height; on: fs.has-focus; }
         }
     }

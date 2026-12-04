@@ -59,13 +59,31 @@ export component Nudge {
     animate d { duration: Theme.dur-2; easing: cubic-bezier(0.2, 0, 0, 1); }
 }
 
-// A highlight that glides to the selected tab: bind `to-x` and `to-w` to that tab. Jumps unless `Motion.rich`.
+// A highlight that glides between a strip's tabs. A strip keeps a `spot`, puts a `Mark` in its selected tab (only under
+// `Motion.rich`) and, once `spot` is known, draws one `Slider` behind the tabs in place of the tab's own highlight.
+export struct Spot { x: length, y: length, w: length, h: length }
+
+// Fills the selected tab and reports that tab's place, measured from `from` (the strip's own absolute position).
+export component Mark inherits Rectangle {
+    in property <Point> from;
+    callback moved(Spot);
+    property <Spot> spot: { x: self.absolute-position.x - self.from.x, y: self.absolute-position.y - self.from.y, w: self.width, h: self.height };
+    // reporting from a change handler, not from `init`: the layout may still be building the tab
+    property <bool> ready;
+    init => { self.ready = true; }
+    changed ready => { self.report(); }
+    changed spot => { self.report(); }
+    function report() { if self.spot.w > 0px && self.spot.h > 0px { self.moved(self.spot); } }
+}
+
+// Created at its first spot, so it only animates from one tab to another.
 export component Slider inherits Rectangle {
-    in property <length> to-x;
-    in property <length> to-w;
-    x: self.to-x;
-    width: self.to-w;
-    animate x, width { duration: Motion.rich ? Theme.dur-3 : 0ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+    in property <Spot> to;
+    x: self.to.x;
+    y: self.to.y;
+    width: self.to.w;
+    height: self.to.h;
+    animate x, y, width, height { duration: Theme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); }
 }
 
 // The hover and press tint over a clickable surface: press shows at once, everything else eases.

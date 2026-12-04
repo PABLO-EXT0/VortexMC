@@ -2,7 +2,7 @@
 // tab's body. The bodies are the shared tab components of instances.slint; packs and a Horizon instance's mods are the
 // U6 host drawn inside the page. Controller: src/pages_u5/instance.rs.
 
-import { Appear } from "motion.slint";
+import { Appear, Motion, Mark, Slider, Spot } from "motion.slint";
 import { Theme } from "theme.slint";
 import { Btn, Icon, StatusChip, EmptyCard, TabInfo, IconSet, Sfx } from "kit.slint";
 import { IData, OverviewTab, ModsTab, WorldsTab, ServersCard, ShotsTabHost, ConsoleTabHost, HealthTab, SheetTab, Panel, StaticRows } from "instances.slint";
@@ -13,7 +13,10 @@ component SubTabs inherits Rectangle {
     height: 36px;
     accessible-role: tab-list;
     accessible-label: IData.tabs-label;
+    property <Spot> spot;
+    property <bool> gliding: Motion.rich && root.spot.w > 0px;
     Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
+    if root.gliding: Slider { to: root.spot; Rectangle { y: parent.height - 2px; height: 2px; background: Theme.accent; } }
     HorizontalLayout {
         alignment: start;
         spacing: Theme.space-2;
@@ -40,7 +43,8 @@ component SubTabs inherits Rectangle {
                     n := Text { text: t.count; color: t.alert ? Theme.on-danger : Theme.text-2; font-size: Theme.fs-xs; horizontal-alignment: center; vertical-alignment: center; width: 100%; height: 100%; }
                 }
             }
-            if sub.on: Rectangle { y: parent.height - 2px; height: 2px; background: Theme.accent; }
+            if sub.on && !root.gliding: Rectangle { y: parent.height - 2px; height: 2px; background: Theme.accent; }
+            if sub.on && Motion.rich: Mark { from: root.absolute-position; moved(s) => { root.spot = s; } }
             ta := TouchArea { mouse-cursor: pointer; clicked => { Sfx.cue("click"); IData.tab-chose(t.id); } }
             fs := FocusScope {
                 focus-on-click: false;

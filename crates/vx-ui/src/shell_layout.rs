@@ -418,6 +418,7 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
     let mut all = ch.items.clone();
     all.extend(ch.foot.clone());
     let sel_all = entries(&all, &route, &text2, &on);
+    g.set_has_tab(sel_all[..ch.items.len()].iter().any(|e| e.selected));
     g.set_items(ModelRc::new(VecModel::from(
         sel_all[..ch.items.len()].to_vec(),
     )));

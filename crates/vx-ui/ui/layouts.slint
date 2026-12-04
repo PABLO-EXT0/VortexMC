@@ -1,7 +1,7 @@
 import { Skin } from "theme.slint";
 import { Bodies, BItem } from "bodies.slint";
 import { Icon } from "kit.slint";
-import { Press, Nudge } from "motion.slint";
+import { Press, Nudge, Motion, Mark, Slider, Spot } from "motion.slint";
 import { XmclRail, XmclBar } from "layout_xmcl.slint";
 import { PrismStatus, PrismData } from "layout_prism.slint";
 import { LeatherBar, LeatherRail } from "layout_leather_chrome.slint";
@@ -29,6 +29,8 @@ export global LayoutTheme {
     in property <bool> title-in-bar: true;
     in property <[NavEntry]> items;
     in property <[NavEntry]> foot;
+    // one of `items` is selected
+    in property <bool> has-tab;
     // Crit's rail lists the instances under the pages (the current one selected); empty in the other layouts.
     in property <[NavEntry]> rail-instances;
     in property <string> title;
@@ -405,8 +407,20 @@ component Brand inherits HorizontalLayout {
 
 // The VortexMC layout's one top bar (the redesign): brand, pages, search, look, notifications, downloads, settings and
 // the profile, on every page. Narrow windows drop the wordmark, then the search pill and the profile's name.
+// the accent line under the chosen tab; whoever draws it centres it, 7 px up
+component TabLine inherits Rectangle {
+    width: 22px;
+    height: 3px;
+    border-radius: 1.5px;
+    background: LayoutTheme.accent;
+}
+
 component VTab inherits Rectangle {
     in property <NavEntry> entry;
+    // the bar draws one gliding highlight in place of this tab's own
+    in property <bool> gliding;
+    in property <Point> from;
+    callback marked(Spot);
     callback clicked;
     width: tl.preferred-width;
     height: LayoutTheme.top-h;
@@ -419,7 +433,7 @@ component VTab inherits Rectangle {
         y: (parent.height - self.height) / 2;
         height: 36px;
         border-radius: 18px;
-        background: root.entry.selected ? LayoutTheme.surface-2 : (area.has-hover ? LayoutTheme.surface-1 : transparent);
+        background: root.entry.selected ? (root.gliding ? transparent : LayoutTheme.surface-2) : (area.has-hover ? LayoutTheme.surface-1 : transparent);
         animate background { duration: LayoutTheme.dur-2; }
     }
     tl := HorizontalLayout {
@@ -435,7 +449,8 @@ component VTab inherits Rectangle {
             overflow: elide;
         }
     }
-    if root.entry.selected: Rectangle { x: (parent.width - self.width) / 2; y: parent.height - 7px; width: 22px; height: 3px; border-radius: 1.5px; background: LayoutTheme.accent; }
+    if root.entry.selected && !root.gliding: TabLine { x: (parent.width - self.width) / 2; y: parent.height - 7px; }
+    if root.entry.selected && Motion.rich: Mark { from: root.from; moved(s) => { root.marked(s); } }
     area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 
@@ -445,19 +460,37 @@ component VortexBar inherits Panel {
     accessible-role: groupbox;
     property <bool> wide: root.width >= 1240px;
     property <bool> named: root.width >= 1060px;
+    property <Spot> spot;
+    // no glide while a page outside the tabs (Settings) is open, and none back from it
+    property <bool> tabbed: LayoutTheme.has-tab;
+    changed tabbed => { if !self.tabbed { self.spot = { x: 0px, y: 0px, w: 0px, h: 0px }; } }
+    property <bool> gliding: Motion.rich && root.tabbed && root.spot.w > 0px;
     HorizontalLayout {
         padding-left: 24px;
         padding-right: 20px;
         spacing: 4px;
         Brand { wordmark: root.wide; mark: 30px; word-size: 18px; }
         Rectangle { width: root.wide ? 20px : 8px; }
-        HorizontalLayout {
-            spacing: 2px;
-            alignment: start;
+        tabs := Rectangle {
             horizontal-stretch: 1;
-            accessible-role: tab-list;
-            accessible-label: LayoutTheme.nav-label;
-            for it in LayoutTheme.items: VTab { entry: it; clicked => { LayoutTheme.navigate(it.id); } }
+            if root.gliding: Slider {
+                to: root.spot;
+                Rectangle { y: (parent.height - self.height) / 2; height: 36px; border-radius: 18px; background: LayoutTheme.surface-2; }
+                TabLine { x: (parent.width - self.width) / 2; y: parent.height - 7px; }
+            }
+            HorizontalLayout {
+                spacing: 2px;
+                alignment: start;
+                accessible-role: tab-list;
+                accessible-label: LayoutTheme.nav-label;
+                for it in LayoutTheme.items: VTab {
+                    entry: it;
+                    gliding: root.gliding;
+                    from: tabs.absolute-position;
+                    marked(s) => { root.spot = s; }
+                    clicked => { LayoutTheme.navigate(it.id); }
+                }
+            }
         }
         if root.wide: SearchPill { y: (parent.height - self.height) / 2; }
         if !root.wide: ToolButton { y: (parent.height - self.height) / 2; icon: "search"; label: LayoutTheme.search-label; clicked => { Bodies.bar-act("search"); } }

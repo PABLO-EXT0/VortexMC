@@ -2,7 +2,7 @@
 // card per instance with its loader's picture, its icon and a round Play. Same data and callbacks as InstancesPage, which
 // the other layouts keep. Controller: src/pages_u5/instances.rs.
 
-import { Appear } from "motion.slint";
+import { Appear, Motion, Mark, Slider, Spot } from "motion.slint";
 import { Theme } from "theme.slint";
 import { Btn, Icon, IconSet, StatusChip, Banner, EmptyCard, Field, Segmented, ProgressBar, Sfx } from "kit.slint";
 import { IData, ICard, SelectBox } from "instances.slint";
@@ -148,24 +148,28 @@ component FilterPills inherits Rectangle {
     background: Theme.surface-2;
     accessible-role: groupbox;
     accessible-label: IData.filter-label;
+    property <Spot> spot;
+    property <bool> gliding: Motion.rich && root.spot.w > 0px;
+    if root.gliding: Slider { to: root.spot; border-radius: self.height / 2; background: Theme.text-1; }
     row := HorizontalLayout {
         padding: 3px;
         spacing: 2px;
         for f in IData.chips: pill := Rectangle {
             width: pt.preferred-width + 24px;
             border-radius: self.height / 2;
-            background: f.on ? Theme.text-1 : ta.has-hover ? Theme.surface-3 : transparent;
+            background: f.on ? (root.gliding ? transparent : Theme.text-1) : ta.has-hover ? Theme.surface-3 : transparent;
             accessible-role: button;
             accessible-label: f.label;
             accessible-checkable: true;
             accessible-checked: f.on;
             accessible-action-default => { IData.chip("filter", f.id); }
-            pt := Text { text: f.label; color: f.on ? Theme.bg : Theme.text-2; font-weight: 600; font-size: Theme.fs-sm; horizontal-alignment: center; vertical-alignment: center; width: parent.width; height: parent.height; }
+            pt := Text { text: f.label; color: f.on ? Theme.bg : Theme.text-2; animate color { duration: Motion.rich ? Theme.dur-3 : 0ms; } font-weight: 600; font-size: Theme.fs-sm; horizontal-alignment: center; vertical-alignment: center; width: parent.width; height: parent.height; }
             ta := TouchArea { mouse-cursor: pointer; clicked => { Sfx.cue("click"); IData.chip("filter", f.id); } }
             fs := FocusScope {
                 focus-on-click: false;
                 key-pressed(e) => { if e.text == Key.Return || e.text == " " { IData.chip("filter", f.id); return accept; } reject }
             }
+            if f.on && Motion.rich: Mark { from: root.absolute-position; moved(s) => { root.spot = s; } }
             if fs.has-focus: Rectangle { border-width: 2px; border-color: Theme.accent; border-radius: parent.border-radius; }
         }
     }

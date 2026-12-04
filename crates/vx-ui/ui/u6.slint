@@ -3,7 +3,7 @@
 // leaves through the one `act(area, id, arg)` callback, so the Rust side owns every decision. Lists are windowed in Rust:
 // only the rows near the view exist as elements (`rows`/`cards` carry their own y), `*-total` sizes the scrollbar.
 
-import { Motion, Appear } from "motion.slint";
+import { Motion, Appear, Mark, Slider, Spot } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
 import { Bodies } from "bodies.slint";
 import { TextEdit } from "std-widgets.slint";
@@ -734,6 +734,9 @@ export component Pills inherits Rectangle {
     background: Theme.surface-2;
     accessible-role: tab-list;
     accessible-label: root.label;
+    property <Spot> spot;
+    property <bool> gliding: Motion.rich && root.spot.w > 0px;
+    if root.gliding: Slider { to: root.spot; border-radius: self.height / 2; background: Theme.text-1; }
     row := HorizontalLayout {
         padding: 4px;
         spacing: 2px;
@@ -741,19 +744,20 @@ export component Pills inherits Rectangle {
             property <bool> on: it.id == root.current;
             width: pt.preferred-width + 28px;
             border-radius: self.height / 2;
-            background: self.on ? Theme.text-1 : ta.has-hover || fs.has-focus ? Theme.surface-3 : transparent;
+            background: self.on ? (root.gliding ? transparent : Theme.text-1) : ta.has-hover || fs.has-focus ? Theme.surface-3 : transparent;
             animate background { duration: Theme.dur-1; }
             accessible-role: tab;
             accessible-label: it.text;
             accessible-item-selectable: true;
             accessible-item-selected: self.on;
             accessible-action-default => { root.chose(it.id); }
-            pt := Text { text: it.text; color: pill.on ? Theme.bg : Theme.text-2; font-weight: 600; font-size: Theme.fs-sm; horizontal-alignment: center; vertical-alignment: center; }
+            pt := Text { text: it.text; color: pill.on ? Theme.bg : Theme.text-2; animate color { duration: Motion.rich ? Theme.dur-3 : 0ms; } font-weight: 600; font-size: Theme.fs-sm; horizontal-alignment: center; vertical-alignment: center; }
             ta := TouchArea { mouse-cursor: pointer; clicked => { root.chose(it.id); } }
             fs := FocusScope {
                 focus-on-click: false;
                 key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.chose(it.id); return accept; } reject }
             }
+            if pill.on && Motion.rich: Mark { from: root.absolute-position; moved(s) => { root.spot = s; } }
             if fs.has-focus: Rectangle { border-width: 2px; border-color: Theme.accent; border-radius: parent.border-radius; }
         }
     }

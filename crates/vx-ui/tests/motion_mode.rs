@@ -32,4 +32,21 @@ fn rich_motion_needs_the_vortex_layout_animated_mode_and_motion_allowed() {
     // Motionless leaves the existing fades alone
     assert!(!rich(json!({"motion_mode": "motionless"})));
     assert_eq!(h.window().global::<Theme>().get_dur_3(), 220);
+
+    // the gliding highlight comes to rest exactly where the still one is drawn (the headless platform is one per thread,
+    // so this stays in the same test)
+    let bar = |ui: &serde_json::Value, route: &str| {
+        h.show(ui, route);
+        h.show(ui, route); // `changed` handlers run after the first frame
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        h.show_full(ui, route).data[..1100 * 56 * 4].to_vec()
+    };
+    let still = json!({"motion_mode": "motionless"});
+    let (home, instances) = (bar(&still, "home"), bar(&still, "instances"));
+    assert!(home != instances, "the highlight is in the top 56 px");
+    assert!(bar(&json!({}), "home") == home, "highlight at first sight");
+    assert!(
+        bar(&json!({}), "instances") == instances,
+        "highlight after a glide"
+    );
 }
