@@ -781,7 +781,12 @@ fn golden_recordings_match_for_core_methods() {
                 ),
                 &home_s,
             );
-            assert_eq!(got, c["response"], "{m} {label}");
+            let mut want = c["response"].clone();
+            // the recordings are from Linux: Windows draws the title bar by default
+            if let Some(t) = want.pointer_mut("/data/ui/title_bar").filter(|_| cfg!(windows)) {
+                *t = json!(true);
+            }
+            assert_eq!(got, want, "{m} {label}");
         }
     }
     let info = vx_shell::dispatch::dispatch(&app.registry, "app_info", vec![]);

@@ -109,7 +109,7 @@ impl Ctl {
                 it.checked = Some(p.id == cur);
                 let values = Value::Object(crate::presets::preset_values(&p));
                 let (bg, surface, accent) = crate::audit::look_swatch(&values);
-                it.swatch = Some([bg, surface, accent]);
+                it.swatch = Some(Box::new([bg, surface, accent]));
                 if i < 9 {
                     it.hint = format!("Alt+{}", i + 1);
                 }
