@@ -156,6 +156,7 @@ export component Btn inherits Rectangle {
     property <bool> live: !root.disabled && !root.busy && root.progress < 0;
     height: root.size == "sm" ? Theme.control-h-sm : root.size == "xl" ? 60px : root.size == "lg" ? Theme.control-h-lg : Theme.control-h;
     min-width: root.icon-only ? self.height : bl.preferred-width;
+    preferred-width: bl.preferred-width; // bl sits inside `face`, so its size no longer reaches the button by itself
     // XMCL (Vuetify): buttons and their hover, pressed and focus layers are pills
     border-radius: Skin.xmcl ? self.height / 2 : Skin.btn-r;
     // with Motion.rich the face below draws these instead, so it can move while the clickable area stays still
