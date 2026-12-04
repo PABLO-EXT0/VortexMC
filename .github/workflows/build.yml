@@ -43,10 +43,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - if: runner.os == 'Linux'
-        # free disk first, then swap: without swap the runner is shut down (exit 143) while compiling vx-ui
+        # free disk first, then swap: without swap the runner is shut down (exit 143) while compiling vx-ui. Compiling its
+        # tests peaks near 19 GB on a 15 GB runner; zswap keeps most of the overflow compressed in RAM, so it does not thrash.
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
-          sudo fallocate -l 8G /vx-swap && sudo chmod 600 /vx-swap && sudo mkswap /vx-swap && sudo swapon /vx-swap
+          sudo fallocate -l 16G /vx-swap && sudo chmod 600 /vx-swap && sudo mkswap /vx-swap && sudo swapon /vx-swap
+          echo 50 | sudo tee /sys/module/zswap/parameters/max_pool_percent
+          echo 1 | sudo tee /sys/module/zswap/parameters/enabled
           free -h && df -h /
           echo CARGO_BUILD_JOBS=1 >> "$GITHUB_ENV"   # two vx-ui targets at once starve the runner (it stops responding)
       - if: runner.os == 'Windows'
