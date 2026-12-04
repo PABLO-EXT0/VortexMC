@@ -268,6 +268,26 @@
   }
  },
  {
+  "id": "config/ui.motion_mode",
+  "kind": "config",
+  "source": "vortexmc/core/config.py:88",
+  "phase": "1",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
+  "notes": "",
+  "shape": {
+   "default": "animated",
+   "rule": "_enum.<locals>.check",
+   "range": [
+    [
+     "animated",
+     "motionless"
+    ]
+   ]
+  }
+ },
+ {
   "id": "config/ui.language",
   "kind": "config",
   "source": "vortexmc/core/config.py:88",

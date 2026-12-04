@@ -784,6 +784,23 @@ fn motion(env: &Env) -> Vec<Fld> {
             &tr("alive.system_reduced_note"),
         ));
     }
+    if vortex(env) {
+        let mode = ui["motion_mode"].as_str().unwrap_or("animated");
+        out.push(Fld::choice(
+            "motion_mode",
+            &tr("alive.motion_mode"),
+            &tr(if b(ui, "reduced_motion") {
+                "alive.motion_mode_reduced_hint"
+            } else {
+                "alive.motion_mode_hint"
+            }),
+            &[
+                ("animated", tr("alive.motion_mode_animated")),
+                ("motionless", tr("alive.motion_mode_still")),
+            ],
+            mode,
+        ));
+    }
     out.push(Fld::switch(
         "motion",
         &tr("settings_layout.reduce_motion"),
@@ -2053,6 +2070,7 @@ pub fn on_event(section: &str, key: &str, ev: &Ev, env: &Env, fld: Option<&Fld>)
         }
         // ---- motion
         (_, "motion", Ev::Toggle(on)) => ui(&[("reduced_motion", json!(on))]),
+        (_, "motion_mode", Ev::Choose(v)) => ui(&[("motion_mode", json!(v))]),
         (_, "transparency", Ev::Toggle(on)) => ui(&[("reduced_transparency", json!(on))]),
         (_, "follow_system_motion", Ev::Toggle(on))
         | (_, "pointer_effects", Ev::Toggle(on))
@@ -2385,6 +2403,24 @@ mod tests {
         e.ui["layout"] = json!("xmcllayout");
         assert_eq!(heads(&e), 1);
         assert!(has(&e, "nav") && has(&e, "nav_compact"));
+    }
+
+    #[test]
+    fn motion_style_is_a_vortex_layout_choice() {
+        crate::i18n::set_locale("en");
+        let mut e = env();
+        let row = |e: &Env| motion(e).into_iter().find(|f| f.key == "motion_mode");
+        let f = row(&e).expect("shown in the VortexMC layout");
+        let a = on_event(
+            "motion",
+            "motion_mode",
+            &Ev::Choose("motionless".into()),
+            &e,
+            Some(&f),
+        );
+        assert_eq!(ui_of(&a)["motion_mode"], json!("motionless"));
+        e.ui["layout"] = json!("prismlayout");
+        assert!(row(&e).is_none());
     }
 
     pub fn env() -> Env {

@@ -298,6 +298,13 @@ pub fn at_rest(st: &SpringState, target: f64, eps: f64) -> bool {
 
 // ---- tokens.js and the reduced-motion rules of motion.css ----------------------------------------------------------
 
+/// The switch behind the added motion (`Motion.rich`): the VortexMC layout, set to Animated, and not reduced motion.
+pub fn rich_motion(theme: &Theme) -> bool {
+    crate::layouts::layout_of(theme.ui()) == "vortex"
+        && theme.ui()["motion_mode"] != "motionless"
+        && motion_scale(theme, false) > 0.0
+}
+
 /// `--motion-scale`: reduced motion (the setting or the OS) is 0 and always wins, Lite is 0.5, else 1.
 pub fn motion_scale(theme: &Theme, os_prefers_reduced: bool) -> f64 {
     if os_prefers_reduced || theme.attr("motion") == Some("reduced") {

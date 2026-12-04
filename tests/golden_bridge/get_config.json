@@ -22,6 +22,7 @@
      "glass_intensity": 60,
      "reduced_transparency": false,
      "reduced_motion": false,
+     "motion_mode": "animated",
      "language": "en",
      "splash": true,
      "lite": false,
