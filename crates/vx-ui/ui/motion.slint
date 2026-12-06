@@ -68,10 +68,10 @@ export component Mark inherits Rectangle {
     in property <Point> from;
     callback moved(Spot);
     property <Spot> spot: { x: self.absolute-position.x - self.from.x, y: self.absolute-position.y - self.from.y, w: self.width, h: self.height };
-    // reporting from a change handler, not from `init`: the layout may still be building the tab
+    // The first report comes from a timer: a `changed` handler takes its baseline once the tab is laid out, so it
+    // never fires for a tab made by a route change, and the strip would never learn where its highlight goes.
     property <bool> ready;
-    init => { self.ready = true; }
-    changed ready => { self.report(); }
+    Timer { interval: 1ms; running: !root.ready; triggered => { root.ready = true; root.report(); } }
     changed spot => { self.report(); }
     function report() { if self.spot.w > 0px && self.spot.h > 0px { self.moved(self.spot); } }
 }

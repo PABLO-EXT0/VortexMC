@@ -727,7 +727,6 @@ impl Headless {
 
     /// Switch to `ui` (the look, the layout, the rail) on the route and draw it.
     pub fn show(&self, ui: &Value, route: &str) -> Pixels {
-        use slint::platform::software_renderer::PremultipliedRgbaColor;
         let mut t = Theme::new();
         t.apply(ui);
         self.win.show().expect("show");
@@ -739,6 +738,12 @@ impl Headless {
                 .unwrap_or_default(),
         );
         paint_chrome_sized(&self.win, &t, ui, self.w as usize, self.h as usize);
+        self.frame()
+    }
+
+    /// Draw what is due now, without writing anything: a frame in the middle of an animation `show` started.
+    pub fn frame(&self) -> Pixels {
+        use slint::platform::software_renderer::PremultipliedRgbaColor;
         let phys = |v: u32| (v as f32 * self.scale).round() as u32;
         let (pw, ph) = (phys(self.w), phys(self.h));
         let (w, h) = (pw as usize, ph as usize);

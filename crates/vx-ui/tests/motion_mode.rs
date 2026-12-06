@@ -49,4 +49,31 @@ fn rich_motion_needs_the_vortex_layout_animated_mode_and_motion_allowed() {
         bar(&json!({}), "instances") == instances,
         "highlight after a glide"
     );
+
+    // frames in time: after a tab change the highlight is seen between its two resting places, not only at the ends
+    let top = |p: vx_ui::glass::Pixels| p.data[..1100 * 56 * 4].to_vec();
+    let diff = |a: &[u8], b: &[u8]| a.iter().zip(b).filter(|(x, y)| x != y).count();
+    let run = |ui: &serde_json::Value| {
+        let _ = bar(ui, "home");
+        let mut seen = vec![top(h.show(ui, "instances"))];
+        for _ in 0..40 {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            seen.push(top(h.frame()));
+        }
+        let trace: Vec<(usize, usize)> = seen
+            .iter()
+            .map(|f| (diff(f, &home), diff(f, &instances)))
+            .collect();
+        let between = trace.iter().filter(|(a, b)| *a > 0 && *b > 0).count();
+        (between, trace.last().unwrap().1, trace)
+    };
+    let (between, last, trace) = run(&json!({}));
+    eprintln!("glide frames (differs from home, from instances): {trace:?}");
+    assert!(between >= 3, "the highlight jumped: {trace:?}");
+    assert_eq!(last, 0, "the glide ends on the resting picture: {trace:?}");
+    let (between, last, trace) = run(&still);
+    assert!(
+        between == 0 && last == 0,
+        "Motionless must not glide: {trace:?}"
+    );
 }
