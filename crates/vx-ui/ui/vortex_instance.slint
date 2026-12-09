@@ -150,6 +150,8 @@ component DataPacksTab inherits Flickable {
 
 export component VortexInstance inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
+    slide := Appear { time: Theme.dur-3; from-x: Motion.rich ? 10px : 0px; }
+    x: slide.dx; // the new page also slides in from the right (the old one just goes)
     opacity: enter.t;
     changed width => { IData.resized("instance", self.width); }
     init => { IData.resized("instance", self.width); }

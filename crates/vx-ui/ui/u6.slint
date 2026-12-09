@@ -845,6 +845,8 @@ component FilterPanel inherits HorizontalLayout {
 
 export component U6Host inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
+    slide := Appear { time: Theme.dur-3; from-x: Motion.rich && !U6Data.embedded ? 10px : 0px; }
+    x: slide.dx; // the new page also slides in from the right (the old one just goes)
     opacity: enter.t;
     // cards made by searching or scrolling just appear: only those made in the first half second arrive
     property <bool> fresh: true;
