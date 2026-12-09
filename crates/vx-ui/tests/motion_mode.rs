@@ -3,7 +3,7 @@
 
 use serde_json::json;
 use slint::ComponentHandle;
-use vx_ui::shell::ui::{IData, Motion, Theme};
+use vx_ui::shell::ui::{IData, Motion, Theme, U6Data};
 use vx_ui::shell_layout::Headless;
 
 #[test]
@@ -114,4 +114,74 @@ fn popups_open_offset_with_rich_motion_and_settle_at_rest() {
             "reduced, menu: {menu}"
         );
     }
+}
+
+/// Motionless: menus, dialogs and the toast show up in place, as under reduced motion. Fades stay, so movement is read as
+/// the pixels that change against the closed picture: every early frame may only change pixels the settled one changes too
+/// (a faded copy in place), never pixels outside it.
+#[test]
+fn motionless_popups_do_not_move_and_the_toast_starts_off_its_place() {
+    let h = Headless::new(1100, 800).unwrap();
+    let w = h.window();
+    let changed = |a: &[u8], b: &[u8]| -> Vec<bool> {
+        a.chunks(4).zip(b.chunks(4)).map(|(x, y)| x != y).collect()
+    };
+    // `open` shows the popup and returns (the closed picture, early frames, the settled picture)
+    let run = |ui: &serde_json::Value, kind: u8| {
+        h.show(ui, "home");
+        w.global::<Motion>().set_enter(true);
+        let (d, u) = (w.global::<IData>(), w.global::<U6Data>());
+        d.set_dialog_open(false);
+        d.set_pmenu_open(false);
+        u.set_toast_open(false);
+        let closed = h.frame().data.to_vec();
+        match kind {
+            0 => {
+                d.set_pmenu_ax(300.0);
+                d.set_pmenu_ay(100.0);
+                d.set_pmenu_aw(100.0);
+                d.set_pmenu_ah(32.0);
+                d.set_pmenu_open(true);
+            }
+            1 => d.set_dialog_open(true),
+            _ => {
+                u.set_toast_message("Saved".into());
+                u.set_toast_open(true);
+            }
+        }
+        let mut early = vec![h.frame().data.to_vec()];
+        for _ in 0..8 {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            early.push(h.frame().data.to_vec());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        (closed, early, h.frame().data.to_vec())
+    };
+    let still = json!({"motion_mode": "motionless"});
+    for kind in 0..3u8 {
+        let (closed, early, settled) = run(&still, kind);
+        let end = changed(&closed, &settled);
+        for f in &early {
+            let moved = changed(&closed, f)
+                .iter()
+                .zip(&end)
+                .filter(|(a, b)| **a && !**b)
+                .count();
+            assert_eq!(moved, 0, "Motionless popup {kind} moved");
+        }
+    }
+    // the toast (kind 2) leaves the right edge: early on its leftmost changed pixel is more than 24px right of its resting one
+    let left = |a: &[u8], b: &[u8]| {
+        changed(a, b)
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| **c)
+            .map(|(i, _)| i % 1100)
+            .min()
+            .unwrap_or(1100)
+    };
+    let (closed, early, settled) = run(&json!({}), 2);
+    let rest = left(&closed, &settled);
+    let start = early.iter().map(|f| left(&closed, f)).max().unwrap();
+    assert!(start > rest + 24, "toast starts at {start}, rests at {rest}");
 }

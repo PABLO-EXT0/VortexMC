@@ -508,7 +508,7 @@ export component U6DialogView inherits Rectangle {
         close-label: U6Data.dlg-close-label;
         x: (parent.width - self.width) / 2;
         height: min(self.preferred-height, parent.height - Theme.space-4 * 2);
-        y: (parent.height - self.height) / 2 + (1 - self.shown) * (Motion.rich ? 8px : 12px);
+        y: (parent.height - self.height) / 2 + (1 - self.shown) * (Motion.still ? 0px : Motion.rich ? 8px : 12px);
         closed => { U6Data.act("dialog", "close", ""); }
         // the VortexMC dialog is as tall as its text: no estimate, so no empty band above the buttons
         dlgflick := Flickable {
@@ -1067,8 +1067,8 @@ export component U6Host inherits Rectangle {
     }
     if U6Data.toast-open: ToastView {
         // with Motion.rich it slides in from just outside the window's right edge (its width plus margin), decelerating, instead of rising
-        x: parent.width - self.width - Theme.space-5 + (Motion.rich ? (1 - self.shown) * (self.width + Theme.space-5) : 0px);
-        y: parent.height - self.height - Theme.space-5 + (Motion.rich ? 0px : (1 - self.shown) * 16px);
+        x: parent.width - self.width - Theme.space-5 + (Motion.rich && !Motion.still ? (1 - self.shown) * (self.width + Theme.space-5) : 0px);
+        y: parent.height - self.height - Theme.space-5 + (Motion.rich || Motion.still ? 0px : (1 - self.shown) * 16px);
         kind: U6Data.toast-kind;
         message: U6Data.toast-message;
         undo-label: U6Data.toast-action;

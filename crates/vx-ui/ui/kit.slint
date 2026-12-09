@@ -101,7 +101,7 @@ export component AnchoredPopup inherits Rectangle {
     in property <bool> inert: false;       // on its way out: fades, and clicks pass through to the page
     callback dismissed;
     property <length> edge: 8px;
-    property <length> slide: Motion.rich ? 10px : 6px;
+    property <length> slide: Motion.still ? 0px : Motion.rich ? 10px : 6px;
     property <float> fade: root.inert ? 0 : 1;
     animate fade { duration: Theme.dur-3; easing: ease-in; }
     // the trigger's rectangle is in window coordinates; the layer may sit under a top bar or beside a rail, so shift it to local ones

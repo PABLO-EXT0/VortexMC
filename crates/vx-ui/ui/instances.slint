@@ -2086,7 +2086,7 @@ export component U5Dialog inherits Rectangle {
         VerticalLayout {
             alignment: center;
             // centred, so the frame moves half of this: Motion.rich rises 8px
-            padding-top: (1 - df.shown) * (Motion.rich ? 16px : 24px);
+            padding-top: (1 - df.shown) * (Motion.still ? 0px : Motion.rich ? 16px : 24px);
             df := DialogFrame {
                 title: IData.dialog-title;
                 shape: IData.dialog-shape;
@@ -2176,7 +2176,7 @@ export component U5Toast inherits Rectangle {
     visible: IData.toast-open;
     if IData.toast-open: ToastView {
         x: (parent.width - self.width) / 2;
-        y: parent.height - self.height - Theme.space-6 + (1 - self.shown) * (Motion.rich ? 24px : 16px);
+        y: parent.height - self.height - Theme.space-6 + (1 - self.shown) * (Motion.still ? 0px : Motion.rich ? 24px : 16px);
         kind: IData.toast-kind;
         message: IData.toast-text;
         undo-label: IData.toast-undo;

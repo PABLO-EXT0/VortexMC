@@ -192,6 +192,8 @@ pub(crate) fn paint(win: &AppWindow, t: &TokenTheme) {
     win.set_spin(scale > 0.0);
     win.global::<Motion>()
         .set_rich(crate::motion::rich_motion(t));
+    win.global::<Motion>()
+        .set_still(t.ui()["motion_mode"] == "motionless");
     // every look change (the "UI scale" slider too) comes through here; no winit window (headless) = nothing to zoom
     if let Some(os) = os_scale(win.window()) {
         let size = win.window().size();

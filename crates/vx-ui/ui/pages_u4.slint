@@ -1705,7 +1705,7 @@ export component PagesU4 inherits Rectangle {
         TouchArea { clicked => { U4.launch-menu-close(); } }
         Rectangle {
             // with Motion.rich it also rises 8px into place
-            menu-in := Appear { time: Theme.dur-2; from-y: Motion.rich ? 8px : 0px; }
+            menu-in := Appear { time: Theme.dur-2; from-y: Motion.rich && !Motion.still ? 8px : 0px; }
             opacity: menu-in.t;
             x: (parent.width - self.width) / 2;
             y: parent.height / 2 + menu-in.dy;
