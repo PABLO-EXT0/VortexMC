@@ -664,10 +664,22 @@ mod headless {
 
     thread_local! {
         pub static WINDOW: Rc<MinimalSoftwareWindow> = MinimalSoftwareWindow::new(RepaintBufferType::ReusedBuffer);
+        static START: std::time::Instant = std::time::Instant::now();
+        /// `Some` once a test froze the clock: animations and timers then see only what `Headless::advance` adds.
+        pub static CLOCK: std::cell::Cell<Option<std::time::Duration>> = const { std::cell::Cell::new(None) };
+    }
+
+    pub fn now() -> std::time::Duration {
+        CLOCK
+            .with(|c| c.get())
+            .unwrap_or_else(|| START.with(|s| s.elapsed()))
     }
 
     pub struct P;
     impl Platform for P {
+        fn duration_since_start(&self) -> std::time::Duration {
+            now()
+        }
         fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
             Ok(WINDOW.with(|w| w.clone()))
         }
@@ -698,6 +710,7 @@ impl Headless {
             })
         });
         INSTANT.with(|i| i.set(true));
+        headless::CLOCK.with(|c| c.set(None));
         let win = AppWindow::new().map_err(|e| e.to_string())?;
         win.window().set_size(slint::PhysicalSize::new(w, h));
         Ok(Headless {
@@ -771,6 +784,21 @@ impl Headless {
             out.data[i * 4 + 2] = p.blue;
         }
         out
+    }
+
+    /// Stop the animation clock: from here only `advance` moves it, so a frame in the middle of an animation is the same
+    /// on any machine (real sleeps make a slow debug render skip past the middle).
+    pub fn freeze(&self) {
+        headless::CLOCK.with(|c| c.set(Some(headless::now())));
+    }
+
+    /// Move a frozen clock on; the next `frame` runs the animations and timers due by then.
+    pub fn advance(&self, ms: u64) {
+        headless::CLOCK.with(|c| {
+            if let Some(t) = c.get() {
+                c.set(Some(t + std::time::Duration::from_millis(ms)));
+            }
+        });
     }
 
     pub fn window(&self) -> &AppWindow {

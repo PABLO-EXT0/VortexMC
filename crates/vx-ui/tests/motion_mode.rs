@@ -6,6 +6,15 @@ use slint::ComponentHandle;
 use vx_ui::shell::ui::{IData, Motion, Theme, U6Data, U4};
 use vx_ui::shell_layout::Headless;
 
+/// Run the clock on until everything has come to rest. Timers fire in a frame's update and what they change (the tab
+/// highlight's first report, then its glide) shows in the frames after, so one wait is not enough.
+fn settle(h: &Headless) {
+    for _ in 0..3 {
+        h.advance(500);
+        h.frame();
+    }
+}
+
 #[test]
 fn rich_motion_needs_the_vortex_layout_animated_mode_and_motion_allowed() {
     let h = Headless::new(1100, 800).unwrap();
@@ -122,6 +131,7 @@ fn popups_open_offset_with_rich_motion_and_settle_at_rest() {
 #[test]
 fn motionless_popups_do_not_move_and_the_toast_starts_off_its_place() {
     let h = Headless::new(1100, 800).unwrap();
+    h.freeze();
     let w = h.window();
     let changed = |a: &[u8], b: &[u8]| -> Vec<bool> {
         a.chunks(4).zip(b.chunks(4)).map(|(x, y)| x != y).collect()
@@ -134,6 +144,9 @@ fn motionless_popups_do_not_move_and_the_toast_starts_off_its_place() {
         d.set_dialog_open(false);
         d.set_pmenu_open(false);
         u.set_toast_open(false);
+        // the toast belongs to the U6 host, which the real window shows on its pages and a headless one does not
+        w.set_u6_visible(kind == 2);
+        settle(&h);
         let closed = h.frame().data.to_vec();
         match kind {
             0 => {
@@ -151,10 +164,10 @@ fn motionless_popups_do_not_move_and_the_toast_starts_off_its_place() {
         }
         let mut early = vec![h.frame().data.to_vec()];
         for _ in 0..8 {
-            std::thread::sleep(std::time::Duration::from_millis(10));
+            h.advance(10);
             early.push(h.frame().data.to_vec());
         }
-        std::thread::sleep(std::time::Duration::from_millis(400));
+        settle(&h);
         (closed, early, h.frame().data.to_vec())
     };
     let still = json!({"motion_mode": "motionless"});
@@ -170,7 +183,7 @@ fn motionless_popups_do_not_move_and_the_toast_starts_off_its_place() {
             assert_eq!(moved, 0, "Motionless popup {kind} moved");
         }
     }
-    // the toast (kind 2) leaves the right edge: early on its leftmost changed pixel is more than 24px right of its resting one
+    // the toast (kind 2) leaves the right edge: the first frame that shows it has its leftmost pixel more than 24px right of its resting one
     let left = |a: &[u8], b: &[u8]| {
         changed(a, b)
             .iter()
@@ -182,7 +195,11 @@ fn motionless_popups_do_not_move_and_the_toast_starts_off_its_place() {
     };
     let (closed, early, settled) = run(&json!({}), 2);
     let rest = left(&closed, &settled);
-    let start = early.iter().map(|f| left(&closed, f)).max().unwrap();
+    let start = early
+        .iter()
+        .map(|f| left(&closed, f))
+        .find(|l| *l < 1100)
+        .expect("the toast never showed");
     assert!(
         start > rest + 24,
         "toast starts at {start}, rests at {rest}"
@@ -195,18 +212,20 @@ fn motionless_popups_do_not_move_and_the_toast_starts_off_its_place() {
 #[test]
 fn pages_slide_in_only_with_rich_motion() {
     let h = Headless::new(1100, 800).unwrap();
+    h.freeze();
     let w = h.window();
     let top = 1100 * 56 * 4;
     let moved = |ui: &serde_json::Value| {
         h.show(ui, "home");
         w.global::<Motion>().set_enter(true);
+        settle(&h);
         let closed = h.frame().data[top..].to_vec();
         let mut early = vec![h.show(ui, "servers").data[top..].to_vec()];
         for _ in 0..8 {
-            std::thread::sleep(std::time::Duration::from_millis(10));
+            h.advance(10);
             early.push(h.frame().data[top..].to_vec());
         }
-        std::thread::sleep(std::time::Duration::from_millis(400));
+        settle(&h);
         let settled = h.frame().data[top..].to_vec();
         let diff = |a: &[u8], b: &[u8]| -> Vec<bool> {
             a.chunks(4).zip(b.chunks(4)).map(|(x, y)| x != y).collect()
@@ -239,17 +258,20 @@ fn cards_rise_on_hover_only_with_rich_motion() {
     use slint::platform::WindowEvent;
     use vx_ui::shell::ui::{ICard, ICardRow};
     let h = Headless::new(1100, 800).unwrap();
+    h.freeze();
     let w = h.window();
     let at = |x: f32, y: f32| {
         w.window().dispatch_event(WindowEvent::PointerMoved {
             position: slint::LogicalPosition::new(x, y),
         });
-        std::thread::sleep(std::time::Duration::from_millis(350));
+        h.advance(350);
         h.frame().data
     };
     let changed = |ui: serde_json::Value| {
         h.show(&ui, "instances");
         let d = w.global::<IData>();
+        // the Instances page shows by `IData.page`, which the real app sets from its snapshot
+        d.set_page("instances".into());
         d.set_empty(false);
         d.set_no_match(false);
         d.set_many(true);
@@ -268,7 +290,7 @@ fn cards_rise_on_hover_only_with_rich_motion() {
         };
         d.set_card_rows(std::rc::Rc::new(slint::VecModel::from(vec![row])).into());
         w.global::<Motion>().set_enter(true);
-        h.frame();
+        settle(&h);
         let rest = at(5.0, 795.0);
         let mut n = 0;
         for (x, y) in [
@@ -308,14 +330,18 @@ fn cards_rise_on_hover_only_with_rich_motion() {
 #[test]
 fn home_tiles_arrive_with_rich_motion_and_settle_at_rest() {
     let h = Headless::new(1100, 800).unwrap();
+    h.freeze();
     let w = h.window();
+    // below the top bar, whose gliding highlight moves with any route change
+    let top = 1100 * 56 * 4;
     let arrive = |ui: serde_json::Value| {
         h.show(&ui, "servers");
         w.global::<Motion>().set_enter(true);
-        let first = h.show(&ui, "home").data.to_vec();
-        std::thread::sleep(std::time::Duration::from_millis(500));
-        let settled = h.frame().data.to_vec();
-        (first != settled, settled == h.frame().data.to_vec())
+        settle(&h);
+        let first = h.show(&ui, "home").data[top..].to_vec();
+        settle(&h);
+        let settled = h.frame().data[top..].to_vec();
+        (first != settled, settled == h.frame().data[top..])
     };
     assert_eq!(arrive(json!({})), (true, true), "rich");
     assert_eq!(
