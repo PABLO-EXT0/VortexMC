@@ -95,8 +95,14 @@ component CinemaCard inherits Rectangle {
         }
     }
     press := Press { hovered: root.hot; lift: 3px; dip: 0px; }
+    // 3b: lean toward the cursor, -3..3 px
+    property <bool> lean: Motion.rich && Motion.tilt && ta.has-hover;
+    property <length> tx: root.lean ? clamp((ta.mouse-x / max(root.width, 1px) - 0.5) * 6px, -3px, 3px) : 0px;
+    property <length> ty: root.lean ? clamp((ta.mouse-y / max(root.height, 1px) - 0.5) * 6px, -3px, 3px) : 0px;
     body := Rectangle {
-        y: press.dy;
+        x: root.tx;
+        y: press.dy + root.ty;
+        animate x, y { duration: Theme.dur-1; }
         width: parent.width;
         height: parent.height;
         border-radius: 14px;

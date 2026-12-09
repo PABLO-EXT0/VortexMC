@@ -16,6 +16,8 @@ export global Motion {
     in property <bool> rich: false;
     // Motionless: popups (menus, dialogs, toasts) appear in place, with no slide, as under reduced motion
     in property <bool> still: false;
+    // cards lean up to 3 px toward the cursor (rich motion only); false turns the tilt off, nothing else (Stage 3b)
+    in property <bool> tilt: true;
 }
 
 // 0 -> 1 once, when the parent is created. Bind the parent's opacity (and a small offset) to `t`.

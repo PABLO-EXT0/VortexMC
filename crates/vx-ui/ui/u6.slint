@@ -159,8 +159,14 @@ export component U6CardView inherits Rectangle {
     accessible-label: root.c.title + ". " + root.c.meta + ". " + root.c.summary;
     // this root stays put (the parent places it, and `hover` is its hit area); `body` draws and rises on hover
     press := Press { hovered: hover.has-hover; lift: 3px; dip: 0px; }
+    // 3b: lean toward the cursor over the title strip, -3..3 px
+    property <bool> lean: Motion.rich && Motion.tilt && hover.has-hover;
+    property <length> tx: root.lean ? clamp((hover.mouse-x / max(hover.width, 1px) - 0.5) * 6px, -3px, 3px) : 0px;
+    property <length> ty: root.lean ? clamp((hover.mouse-y / max(hover.height, 1px) - 0.5) * 6px, -3px, 3px) : 0px;
     body := Rectangle {
-        y: press.dy;
+        x: root.tx;
+        y: press.dy + root.ty;
+        animate x, y { duration: Theme.dur-1; }
         width: parent.width;
         height: parent.height;
         background: hover.pressed ? Theme.surface-3 : hover.has-hover ? Theme.surface-2 : Theme.surface-1;
