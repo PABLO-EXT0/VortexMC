@@ -1200,6 +1200,14 @@ component HeroTile inherits Tile {
     changed width => { U4.home-art-size(0, self.width / 1px, self.height / 1px); }
     changed height => { U4.home-art-size(0, self.width / 1px, self.height / 1px); }
     init => { U4.home-art-size(0, self.width / 1px, self.height / 1px); }
+    // Pressing Play (rich motion only): the fill eases toward the real progress, and for one beat after the game starts
+    // the button keeps its full fill before it clears. The state itself (label, colour, panel) never waits for this.
+    property <bool> running: U4.launch-phase == "running";
+    property <bool> flashed;
+    property <float> fill: U4.launch-fill;
+    animate fill { duration: Motion.rich ? Theme.dur-3 : 0ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+    changed running => { self.flashed = false; }
+    Timer { interval: Theme.dur-3; running: root.running && Motion.rich && !root.flashed; triggered => { root.flashed = true; } }
     Image { source: U4.home-hero-art; width: parent.width; height: parent.height; image-fit: fill; }
     VerticalLayout {
         padding: 28px;
@@ -1219,15 +1227,27 @@ component HeroTile inherits Tile {
         if U4.panel-kind == "preparing": HorizontalLayout {
             alignment: start;
             spacing: Theme.space-3;
-            for s in U4.steps: Text { text: (s.state == "done" ? "\u{2713} " : s.state == "active" ? "\u{25CF} " : "\u{25CB} ") + s.label; color: s.state == "todo" ? #ffffff90 : white; font-size: Theme.fs-sm; overflow: elide; }
+            // a step that completes rises into its tick (Rise: nothing under reduced motion or Motionless)
+            for s in U4.steps: HorizontalLayout {
+                if s.state != "done": Text { text: (s.state == "active" ? "\u{25CF} " : "\u{25CB} ") + s.label; color: s.state == "todo" ? #ffffff90 : white; font-size: Theme.fs-sm; overflow: elide; }
+                if s.state == "done": HorizontalLayout {
+                    Text { text: "\u{2713} " + s.label; color: white; font-size: Theme.fs-sm; overflow: elide; y: tick.dy; opacity: tick.t; }
+                    tick := Rise { }
+                }
+            }
         }
-        if U4.panel-kind == "running": HorizontalLayout {
-            alignment: start;
-            spacing: Theme.space-3;
-            Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.ok; y: (parent.height - self.height) / 2; }
-            Text { text: U4.launch-state-label; color: white; font-weight: 600; vertical-alignment: center; }
-            Text { text: U4.run-time; color: #ffffffd0; vertical-alignment: center; }
-            Btn { label: U4.console-label; icon: "terminal"; size: "sm"; clicked => { U4.home-console(); } }
+        // the running panel fades in as the game starts (Appear is 0 ms off rich motion, so it is just there)
+        if U4.panel-kind == "running": Rectangle {
+            opacity: fade.t;
+            fade := Appear { time: Motion.rich ? Theme.dur-3 : 0ms; }
+            HorizontalLayout {
+                alignment: start;
+                spacing: Theme.space-3;
+                Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.ok; y: (parent.height - self.height) / 2; }
+                Text { text: U4.launch-state-label; color: white; font-weight: 600; vertical-alignment: center; }
+                Text { text: U4.run-time; color: #ffffffd0; vertical-alignment: center; }
+                Btn { label: U4.console-label; icon: "terminal"; size: "sm"; clicked => { U4.home-console(); } }
+            }
         }
         if U4.panel-kind == "failed": VerticalLayout {
             spacing: Theme.space-2;
@@ -1277,7 +1297,7 @@ component HeroTile inherits Tile {
                         clip: !Motion.rich;
                         trim: Motion.rich;
                         lean: 3px;
-                        progress: U4.launch-phase == "preparing" ? U4.launch-fill : -1;
+                        progress: U4.launch-phase == "preparing" ? root.fill : root.running && Motion.rich && !root.flashed ? 1 : -1;
                         clicked => { if U4.launch-phase == "running" || U4.launch-phase == "preparing" { U4.home-stop(); } else { U4.home-launch(); } }
                     }
                 }

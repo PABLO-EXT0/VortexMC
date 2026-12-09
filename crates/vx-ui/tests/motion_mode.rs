@@ -3,7 +3,7 @@
 
 use serde_json::json;
 use slint::ComponentHandle;
-use vx_ui::shell::ui::{IData, Motion, Theme, U6Data};
+use vx_ui::shell::ui::{IData, Motion, Theme, U4, U6Data};
 use vx_ui::shell_layout::Headless;
 
 #[test]
@@ -298,5 +298,37 @@ fn home_tiles_arrive_with_rich_motion_and_settle_at_rest() {
         arrive(json!({"reduced_motion": true})),
         (false, true),
         "reduced"
+    );
+}
+
+/// Stage 6: when the game starts, the running panel fades in and the Play button holds its fill for a beat. That is read
+/// as a picture: the first frame after the switch to "running" differs from the settled one only with Motion.rich.
+#[test]
+fn pressing_play_fades_in_the_running_panel_only_with_rich_motion() {
+    let h = Headless::new(1100, 800).unwrap();
+    let w = h.window();
+    let start = |ui: serde_json::Value| {
+        let u = w.global::<U4>();
+        h.show(&ui, "home");
+        w.global::<Motion>().set_enter(true);
+        u.set_home_has_instance(true);
+        u.set_launch_phase("preparing".into());
+        u.set_panel_kind("preparing".into());
+        u.set_launch_fill(1.0);
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        h.frame();
+        u.set_launch_phase("running".into());
+        u.set_panel_kind("running".into());
+        let first = h.frame().data;
+        std::thread::sleep(std::time::Duration::from_millis(600));
+        let settled = h.frame().data;
+        (first != settled, settled == h.frame().data)
+    };
+    assert_eq!(start(json!({})), (true, true), "rich");
+    assert_eq!(start(json!({"reduced_motion": true})), (false, true), "reduced");
+    assert_eq!(
+        start(json!({"motion_mode": "motionless"})),
+        (false, true),
+        "motionless"
     );
 }
