@@ -1066,8 +1066,8 @@ export component U6Host inherits Rectangle {
         }
     }
     if U6Data.toast-open: ToastView {
-        // with Motion.rich it comes in from the window's right edge instead of rising
-        x: parent.width - self.width - Theme.space-5 + (Motion.rich ? (1 - self.shown) * 24px : 0px);
+        // with Motion.rich it slides in from just outside the window's right edge (its width plus margin), decelerating, instead of rising
+        x: parent.width - self.width - Theme.space-5 + (Motion.rich ? (1 - self.shown) * (self.width + Theme.space-5) : 0px);
         y: parent.height - self.height - Theme.space-5 + (Motion.rich ? 0px : (1 - self.shown) * 16px);
         kind: U6Data.toast-kind;
         message: U6Data.toast-message;
