@@ -224,3 +224,57 @@ fn pages_slide_in_only_with_rich_motion() {
     assert_eq!(moved(&json!({"motion_mode": "motionless"})), 0, "Motionless slid");
     assert_eq!(moved(&json!({"reduced_motion": true})), 0, "reduced slid");
 }
+
+/// Instance cards: with rich motion a hovered card rises and brightens its edge and the Play disc slides up; under
+/// Motionless or reduced motion the card only changes its fill. Measured as the pixels a hover changes once settled.
+#[test]
+fn cards_rise_on_hover_only_with_rich_motion() {
+    use slint::platform::WindowEvent;
+    use vx_ui::shell::ui::{ICard, ICardRow};
+    let h = Headless::new(1100, 800).unwrap();
+    let w = h.window();
+    let at = |x: f32, y: f32| {
+        w.window().dispatch_event(WindowEvent::PointerMoved {
+            position: slint::LogicalPosition::new(x, y),
+        });
+        std::thread::sleep(std::time::Duration::from_millis(350));
+        h.frame().data
+    };
+    let changed = |ui: serde_json::Value| {
+        h.show(&ui, "instances");
+        let d = w.global::<IData>();
+        d.set_empty(false);
+        d.set_no_match(false);
+        d.set_many(true);
+        d.set_view_index(0);
+        d.set_card_width(300.0);
+        d.set_card_height(174.0);
+        let card = |k: &str| ICard {
+            key: k.into(),
+            name: k.into(),
+            play_enabled: true,
+            ..Default::default()
+        };
+        let row = ICardRow {
+            cards: std::rc::Rc::new(slint::VecModel::from(vec![card("a"), card("b"), card("c")])).into(),
+        };
+        d.set_card_rows(std::rc::Rc::new(slint::VecModel::from(vec![row])).into());
+        w.global::<Motion>().set_enter(true);
+        h.frame();
+        let rest = at(5.0, 795.0);
+        let mut n = 0;
+        for (x, y) in [(400.0, 250.0), (400.0, 330.0), (700.0, 250.0), (700.0, 330.0), (700.0, 410.0)] {
+            let hot = at(x, y);
+            n += hot.chunks(4).zip(rest.chunks(4)).filter(|(a, b)| a != b).count();
+            at(5.0, 795.0);
+        }
+        n
+    };
+    let (rich, still, reduced) = (
+        changed(json!({})),
+        changed(json!({"motion_mode": "motionless"})),
+        changed(json!({"reduced_motion": true})),
+    );
+    assert!(rich > still, "rich: the card did not move ({rich} vs {still})");
+    assert_eq!(still, reduced, "Motionless and reduced motion must hover alike");
+}

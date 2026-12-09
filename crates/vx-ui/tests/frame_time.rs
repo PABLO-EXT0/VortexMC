@@ -53,3 +53,63 @@ fn popups_opening_render_within_budget() {
         });
     }
 }
+
+/// Stage 3b: a card grid with the pointer sweeping across it, with the tilt on and off (the same scene). The tilt
+/// redraws a card on every move, so it stays only while it costs no more than 25% plus 2 ms over the plain hover rise.
+/// To drop it, set `Motion.tilt` to `false` in motion.slint.
+#[test]
+fn card_tilt_costs_little_over_plain_hover() {
+    use slint::platform::WindowEvent;
+    use vx_ui::shell::ui::{ICard, ICardRow};
+    let h = Headless::new(1100, 800).unwrap();
+    let w = h.window();
+    let p95 = |tilt: bool| {
+        h.show(&json!({}), "instances");
+        let d = w.global::<IData>();
+        d.set_empty(false);
+        d.set_no_match(false);
+        d.set_many(true);
+        d.set_view_index(0);
+        d.set_card_width(300.0);
+        d.set_card_height(174.0);
+        let card = |k: &str| ICard {
+            key: k.into(),
+            name: k.into(),
+            play_enabled: true,
+            ..Default::default()
+        };
+        let rows: Vec<ICardRow> = (0..3)
+            .map(|r| ICardRow {
+                cards: std::rc::Rc::new(slint::VecModel::from(
+                    (0..3).map(|c| card(&format!("{r}{c}"))).collect::<Vec<_>>(),
+                ))
+                .into(),
+            })
+            .collect();
+        d.set_card_rows(std::rc::Rc::new(slint::VecModel::from(rows)).into());
+        w.global::<Motion>().set_enter(true);
+        w.global::<Motion>().set_tilt(tilt);
+        h.frame();
+        let frames = 60;
+        let mut t: Vec<Duration> = (0..frames)
+            .map(|i| {
+                let f = i as f32;
+                w.window().dispatch_event(WindowEvent::PointerMoved {
+                    position: slint::LogicalPosition::new(300.0 + (f * 13.0) % 600.0, 250.0 + (f * 7.0) % 300.0),
+                });
+                std::thread::sleep(Duration::from_millis(8));
+                let start = Instant::now();
+                h.frame();
+                start.elapsed()
+            })
+            .collect();
+        t.sort();
+        t[frames * 95 / 100]
+    };
+    let (plain, tilted) = (p95(false), p95(true));
+    eprintln!("frame time [card hover]: p95 plain {plain:?}, tilted {tilted:?}");
+    assert!(
+        tilted <= plain.mul_f32(1.25) + Duration::from_millis(2),
+        "tilt p95 {tilted:?} vs plain {plain:?}"
+    );
+}
