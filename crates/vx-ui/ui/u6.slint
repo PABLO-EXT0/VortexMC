@@ -3,7 +3,7 @@
 // leaves through the one `act(area, id, arg)` callback, so the Rust side owns every decision. Lists are windowed in Rust:
 // only the rows near the view exist as elements (`rows`/`cards` carry their own y), `*-total` sizes the scrollbar.
 
-import { Motion, Appear, Mark, Slider, Spot } from "motion.slint";
+import { Motion, Appear, Mark, Press, Slider, Spot } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
 import { Bodies } from "bodies.slint";
 import { TextEdit } from "std-widgets.slint";
@@ -155,14 +155,21 @@ export component U6CardView inherits Rectangle {
     in property <U6Card> c;
     in property <bool> cursor: false;
     callback act(string, string);
-    background: hover.pressed ? Theme.surface-3 : hover.has-hover ? Theme.surface-2 : Theme.surface-1;
-    animate background { duration: hover.pressed ? 0ms : Theme.dur-2; }
-    border-radius: Theme.radius;
-    border-width: root.cursor ? 2px : 1px;
-    border-color: root.cursor ? Theme.accent : Theme.border;
-    opacity: root.c.incompatible ? 0.8 : 1;
     accessible-role: AccessibleRole.list-item;
     accessible-label: root.c.title + ". " + root.c.meta + ". " + root.c.summary;
+    // this root stays put (the parent places it, and `hover` is its hit area); `body` draws and rises on hover
+    press := Press { hovered: hover.has-hover; lift: 3px; dip: 0px; }
+    body := Rectangle {
+        y: press.dy;
+        width: parent.width;
+        height: parent.height;
+        background: hover.pressed ? Theme.surface-3 : hover.has-hover ? Theme.surface-2 : Theme.surface-1;
+        animate background { duration: hover.pressed ? 0ms : Theme.dur-2; }
+        border-radius: Theme.radius;
+        border-width: root.cursor ? 2px : 1px;
+        border-color: root.cursor ? Theme.accent : Motion.rich && hover.has-hover ? Theme.border.brighter(0.5) : Theme.border;
+        animate border-color { duration: Theme.dur-2; }
+        opacity: root.c.incompatible ? 0.8 : 1;
     HorizontalLayout {
         padding: Theme.space-3;
         spacing: Theme.space-3;
@@ -212,6 +219,7 @@ export component U6CardView inherits Rectangle {
                 if root.c.age != "": Text { text: root.c.age; color: Theme.text-3; font-size: Theme.fs-xs; vertical-alignment: center; }
             }
         }
+    }
     }
     hover := TouchArea {
         x: 60px;
