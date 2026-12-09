@@ -828,6 +828,8 @@ component FilterPanel inherits HorizontalLayout {
 
 export component U6Host inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
+    slide := Appear { time: Theme.dur-3; from-x: Motion.rich && !U6Data.embedded ? 10px : 0px; }
+    x: slide.dx; // the new page also slides in from the right (the old one just goes)
     opacity: enter.t;
     background: transparent;
     // the search and Sort stand beside the content tabs when there is room, else on their own line

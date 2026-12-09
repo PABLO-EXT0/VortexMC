@@ -1144,6 +1144,8 @@ export component InstanceCardView inherits Rectangle {
 
 export component InstancesPage inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
+    slide := Appear { time: Theme.dur-3; from-x: Motion.rich ? 10px : 0px; }
+    x: slide.dx; // the new page also slides in from the right (the old one just goes)
     opacity: enter.t;
     background: transparent;
     changed width => { IData.resized("instances", self.width); }
@@ -1959,6 +1961,8 @@ export component ConsoleTabHost inherits Rectangle { ConsoleTab { x: Theme.space
 
 export component InstancePage inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
+    slide := Appear { time: Theme.dur-3; from-x: Motion.rich ? 10px : 0px; }
+    x: slide.dx; // the new page also slides in from the right (the old one just goes)
     opacity: enter.t;
     background: transparent;
     changed width => { IData.resized("instance", self.width); }
