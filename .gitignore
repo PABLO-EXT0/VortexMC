@@ -59,3 +59,4 @@ tools/preview/.cache/
 .agentsroom/
 .claude-flow/
 .swarm/
+graphify-out/
