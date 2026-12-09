@@ -692,9 +692,11 @@ impl Headless {
     pub fn new(w: u32, h: u32) -> Result<Self, String> {
         // Slint keeps the platform per thread, so each test thread must set its own
         thread_local! { static SET: std::sync::Once = const { std::sync::Once::new() }; }
-        SET.with(|s| s.call_once(|| {
-            let _ = slint::platform::set_platform(Box::new(headless::P));
-        }));
+        SET.with(|s| {
+            s.call_once(|| {
+                let _ = slint::platform::set_platform(Box::new(headless::P));
+            })
+        });
         INSTANT.with(|i| i.set(true));
         let win = AppWindow::new().map_err(|e| e.to_string())?;
         win.window().set_size(slint::PhysicalSize::new(w, h));

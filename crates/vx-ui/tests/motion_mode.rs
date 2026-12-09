@@ -3,7 +3,7 @@
 
 use serde_json::json;
 use slint::ComponentHandle;
-use vx_ui::shell::ui::{IData, Motion, Theme, U4, U6Data};
+use vx_ui::shell::ui::{IData, Motion, Theme, U6Data, U4};
 use vx_ui::shell_layout::Headless;
 
 #[test]
@@ -183,7 +183,10 @@ fn motionless_popups_do_not_move_and_the_toast_starts_off_its_place() {
     let (closed, early, settled) = run(&json!({}), 2);
     let rest = left(&closed, &settled);
     let start = early.iter().map(|f| left(&closed, f)).max().unwrap();
-    assert!(start > rest + 24, "toast starts at {start}, rests at {rest}");
+    assert!(
+        start > rest + 24,
+        "toast starts at {start}, rests at {rest}"
+    );
 }
 
 /// Stage 1: a new page slides in ~10px from the right while it fades, only with Motion.rich. Fades stay otherwise, so the
@@ -221,7 +224,11 @@ fn pages_slide_in_only_with_rich_motion() {
             .sum::<usize>()
     };
     assert!(moved(&json!({})) > 0, "rich: the page did not slide");
-    assert_eq!(moved(&json!({"motion_mode": "motionless"})), 0, "Motionless slid");
+    assert_eq!(
+        moved(&json!({"motion_mode": "motionless"})),
+        0,
+        "Motionless slid"
+    );
     assert_eq!(moved(&json!({"reduced_motion": true})), 0, "reduced slid");
 }
 
@@ -256,16 +263,27 @@ fn cards_rise_on_hover_only_with_rich_motion() {
             ..Default::default()
         };
         let row = ICardRow {
-            cards: std::rc::Rc::new(slint::VecModel::from(vec![card("a"), card("b"), card("c")])).into(),
+            cards: std::rc::Rc::new(slint::VecModel::from(vec![card("a"), card("b"), card("c")]))
+                .into(),
         };
         d.set_card_rows(std::rc::Rc::new(slint::VecModel::from(vec![row])).into());
         w.global::<Motion>().set_enter(true);
         h.frame();
         let rest = at(5.0, 795.0);
         let mut n = 0;
-        for (x, y) in [(400.0, 250.0), (400.0, 330.0), (700.0, 250.0), (700.0, 330.0), (700.0, 410.0)] {
+        for (x, y) in [
+            (400.0, 250.0),
+            (400.0, 330.0),
+            (700.0, 250.0),
+            (700.0, 330.0),
+            (700.0, 410.0),
+        ] {
             let hot = at(x, y);
-            n += hot.chunks(4).zip(rest.chunks(4)).filter(|(a, b)| a != b).count();
+            n += hot
+                .chunks(4)
+                .zip(rest.chunks(4))
+                .filter(|(a, b)| a != b)
+                .count();
             at(5.0, 795.0);
         }
         n
@@ -275,8 +293,14 @@ fn cards_rise_on_hover_only_with_rich_motion() {
         changed(json!({"motion_mode": "motionless"})),
         changed(json!({"reduced_motion": true})),
     );
-    assert!(rich > still, "rich: the card did not move ({rich} vs {still})");
-    assert_eq!(still, reduced, "Motionless and reduced motion must hover alike");
+    assert!(
+        rich > still,
+        "rich: the card did not move ({rich} vs {still})"
+    );
+    assert_eq!(
+        still, reduced,
+        "Motionless and reduced motion must hover alike"
+    );
 }
 
 /// Stage 4: the Home tiles arrive (fade and rise, one after another) only with Motion.rich, and settle at rest. Read as a
@@ -325,7 +349,11 @@ fn pressing_play_fades_in_the_running_panel_only_with_rich_motion() {
         (first != settled, settled == h.frame().data)
     };
     assert_eq!(start(json!({})), (true, true), "rich");
-    assert_eq!(start(json!({"reduced_motion": true})), (false, true), "reduced");
+    assert_eq!(
+        start(json!({"reduced_motion": true})),
+        (false, true),
+        "reduced"
+    );
     assert_eq!(
         start(json!({"motion_mode": "motionless"})),
         (false, true),

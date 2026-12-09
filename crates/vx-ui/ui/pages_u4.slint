@@ -1208,7 +1208,7 @@ component HeroTile inherits Tile {
     animate fill { duration: Motion.rich ? Theme.dur-3 : 0ms; easing: cubic-bezier(0.2, 0, 0, 1); }
     changed running => { self.flashed = false; }
     Timer { interval: Theme.dur-3; running: root.running && Motion.rich && !root.flashed; triggered => { root.flashed = true; } }
-    Image { source: U4.home-hero-art; width: parent.width; height: parent.height; image-fit: fill; }
+    Image { source: U4.home-hero-art; width: parent.width; height: parent.height; image-fit: ImageFit.fill; }
     VerticalLayout {
         padding: 28px;
         spacing: Theme.space-3;
