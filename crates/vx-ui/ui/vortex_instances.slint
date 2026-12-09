@@ -2,7 +2,7 @@
 // card per instance with its loader's picture, its icon and a round Play. Same data and callbacks as InstancesPage, which
 // the other layouts keep. Controller: src/pages_u5/instances.rs.
 
-import { Appear, Motion, Mark, Press, Slider, Spot } from "motion.slint";
+import { Appear, Rise, Motion, Mark, Press, Slider, Spot } from "motion.slint";
 import { Theme } from "theme.slint";
 import { Btn, Icon, IconSet, StatusChip, Banner, EmptyCard, Field, Segmented, ProgressBar, Sfx } from "kit.slint";
 import { IData, ICard, SelectBox } from "instances.slint";
@@ -75,6 +75,8 @@ component MoreButton inherits Btn {
 component CinemaCard inherits Rectangle {
     in property <ICard> c;
     in property <bool> list: false;
+    in property <int> n; // place in the page, for the stagger
+    in property <bool> intro: false; // the page has only just opened
     property <bool> quiet: root.c.status-id == "ready";
     // this root stays put (it is the hit area, the grid places it); `body` is what draws and rises on hover
     property <bool> over-play;
@@ -95,13 +97,15 @@ component CinemaCard inherits Rectangle {
         }
     }
     press := Press { hovered: root.hot; lift: 3px; dip: 0px; }
+    arrive := Rise { n: root.n; on: root.intro; }
     // 3b: lean toward the cursor, -3..3 px
     property <bool> lean: Motion.rich && Motion.tilt && ta.has-hover;
     property <length> tx: root.lean ? clamp((ta.mouse-x / max(root.width, 1px) - 0.5) * 6px, -3px, 3px) : 0px;
     property <length> ty: root.lean ? clamp((ta.mouse-y / max(root.height, 1px) - 0.5) * 6px, -3px, 3px) : 0px;
     body := Rectangle {
         x: root.tx;
-        y: press.dy + root.ty;
+        y: press.dy + root.ty + arrive.dy;
+        opacity: arrive.t;
         animate x, y { duration: Theme.dur-1; }
         width: parent.width;
         height: parent.height;
@@ -213,6 +217,9 @@ component SearchBox inherits Field {
 export component VortexInstances inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
     opacity: enter.t;
+    // cards made while scrolling just appear: only those made in the first half second arrive
+    property <bool> fresh: true;
+    Timer { interval: 500ms; running: root.fresh; triggered => { root.fresh = false; } }
     changed width => { IData.resized("instances", self.width); }
     init => { IData.resized("instances", self.width); }
     // the filters share a line with search, sort and view while they fit
@@ -269,7 +276,7 @@ export component VortexInstances inherits Rectangle {
                 if self.top < grid.height + 200px && self.top > -IData.card-height - 200px: HorizontalLayout {
                     spacing: Theme.space-4;
                     alignment: start;
-                    for c in row.cards: CinemaCard { c: c; list: IData.view-index == 1; width: IData.card-width; height: IData.card-height; }
+                    for c[ci] in row.cards: CinemaCard { c: c; n: i + ci; intro: root.fresh; list: IData.view-index == 1; width: IData.card-width; height: IData.card-height; }
                 }
             }
         }

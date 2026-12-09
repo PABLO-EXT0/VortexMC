@@ -278,3 +278,25 @@ fn cards_rise_on_hover_only_with_rich_motion() {
     assert!(rich > still, "rich: the card did not move ({rich} vs {still})");
     assert_eq!(still, reduced, "Motionless and reduced motion must hover alike");
 }
+
+/// Stage 4: the Home tiles arrive (fade and rise, one after another) only with Motion.rich, and settle at rest. Read as a
+/// picture: a page just opened differs from the settled one, and under reduced motion it is already the settled one.
+#[test]
+fn home_tiles_arrive_with_rich_motion_and_settle_at_rest() {
+    let h = Headless::new(1100, 800).unwrap();
+    let w = h.window();
+    let arrive = |ui: serde_json::Value| {
+        h.show(&ui, "servers");
+        w.global::<Motion>().set_enter(true);
+        let first = h.show(&ui, "home").data.to_vec();
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        let settled = h.frame().data.to_vec();
+        (first != settled, settled == h.frame().data.to_vec())
+    };
+    assert_eq!(arrive(json!({})), (true, true), "rich");
+    assert_eq!(
+        arrive(json!({"reduced_motion": true})),
+        (false, true),
+        "reduced"
+    );
+}

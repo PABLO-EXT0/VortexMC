@@ -38,6 +38,17 @@ export component Appear {
     init => { self.run = 1; }
 }
 
+// A list item arriving (Stage 4): fades and rises 6 px, the stagger by `n` stopping at the sixth item (a quarter second
+// in all). `on` is false once the page has been open a while, so items made by scrolling or searching just appear.
+// Nothing under reduced motion, Motionless or another layout.
+export component Rise inherits Appear {
+    in property <int> n;
+    in property <bool> on: true;
+    time: Motion.rich && self.on ? Theme.dur-2 : 0ms;
+    delay: min(self.n, 5) * 20ms;
+    from-y: 6px;
+}
+
 // The dip on press, spring back and hover lift. Add `dy` to the drawing only, so the clickable area stays still.
 export component Press {
     in property <bool> hovered;

@@ -2,7 +2,7 @@
 // (models and text prepared by src/pages/* through src/ui_u4.rs) and forwards events back as callbacks: no behaviour here.
 // Cards are the plain translucent fills of glass.css "repeated items"; pages animate their own colours (Decisions.md 6).
 
-import { Motion, Appear, Nudge } from "motion.slint";
+import { Motion, Appear, Rise, Nudge } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
 import { WrapText, Btn, Badge, Banner, Field, Icon, EmptyCard, ProgressBar, ProgressRing, Skeleton, Segmented, DialogFrame, DialogActions, StatTile, SignalBars, Chip, IconSet } from "kit.slint";
 
@@ -1474,12 +1474,19 @@ component HomePage inherits Rectangle {
             if U4.notice-title != "": Banner { kind: "warning"; title: U4.notice-title; body: U4.notice-body; }
             Rectangle {
                 height: root.mh;
-                HeroTile { x: 0px; y: 0px; width: root.left; height: root.top; }
-                PlayerTile { x: root.left + root.gap; y: 0px; width: root.right; height: root.who; }
-                WeekTile { x: root.left + root.gap; y: root.who + root.gap; width: (root.right - root.gap) / 2; height: root.top - root.who - root.gap; }
-                ModsTile { x: root.left + root.gap + (root.right + root.gap) / 2; y: root.who + root.gap; width: (root.right - root.gap) / 2; height: root.top - root.who - root.gap; }
-                RecentTile { x: 0px; y: root.top + root.gap; width: root.left; height: root.low; }
-                NewsTile { x: root.left + root.gap; y: root.top + root.gap; width: root.right; height: root.low; }
+                // the six tiles arrive one after another
+                r0 := Rise { n: 0; }
+                r1 := Rise { n: 1; }
+                r2 := Rise { n: 2; }
+                r3 := Rise { n: 3; }
+                r4 := Rise { n: 4; }
+                r5 := Rise { n: 5; }
+                HeroTile { x: 0px; y: 0px + r0.dy; opacity: r0.t; width: root.left; height: root.top; }
+                PlayerTile { x: root.left + root.gap; y: 0px + r1.dy; opacity: r1.t; width: root.right; height: root.who; }
+                WeekTile { x: root.left + root.gap; y: root.who + root.gap + r2.dy; opacity: r2.t; width: (root.right - root.gap) / 2; height: root.top - root.who - root.gap; }
+                ModsTile { x: root.left + root.gap + (root.right + root.gap) / 2; y: root.who + root.gap + r3.dy; opacity: r3.t; width: (root.right - root.gap) / 2; height: root.top - root.who - root.gap; }
+                RecentTile { x: 0px; y: root.top + root.gap + r4.dy; opacity: r4.t; width: root.left; height: root.low; }
+                NewsTile { x: root.left + root.gap; y: root.top + root.gap + r5.dy; opacity: r5.t; width: root.right; height: root.low; }
             }
             // under the mosaic: what has no tile of its own yet
             if U4.now-rows.length > 0: HomeNowCard { }
