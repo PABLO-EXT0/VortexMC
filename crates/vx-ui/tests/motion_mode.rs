@@ -3,7 +3,7 @@
 
 use serde_json::json;
 use slint::ComponentHandle;
-use vx_ui::shell::ui::{Motion, Theme};
+use vx_ui::shell::ui::{IData, Motion, Theme};
 use vx_ui::shell_layout::Headless;
 
 #[test]
@@ -76,4 +76,42 @@ fn rich_motion_needs_the_vortex_layout_animated_mode_and_motion_allowed() {
         between == 0 && last == 0,
         "Motionless must not glide: {trace:?}"
     );
+}
+
+/// Stage 5: a menu and a dialog open with an offset (10px / 8px) that closes over the arrival, only with Motion.rich.
+/// The offset is read as a picture: the first frame differs from the settled one, and under reduced motion it does not.
+#[test]
+fn popups_open_offset_with_rich_motion_and_settle_at_rest() {
+    let h = Headless::new(1100, 800).unwrap();
+    let w = h.window();
+    // (first frame differs from the settled one, the settled one holds still)
+    let open = |ui: serde_json::Value, menu: bool| {
+        let (d, m) = (w.global::<IData>(), w.global::<IData>());
+        h.show(&ui, "home");
+        w.global::<Motion>().set_enter(true);
+        d.set_dialog_open(false);
+        m.set_pmenu_open(false);
+        h.frame();
+        if menu {
+            m.set_pmenu_ax(300.0);
+            m.set_pmenu_ay(100.0);
+            m.set_pmenu_aw(100.0);
+            m.set_pmenu_ah(32.0);
+            m.set_pmenu_open(true);
+        } else {
+            d.set_dialog_open(true);
+        }
+        let first = h.frame().data;
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        let settled = h.frame().data;
+        (first != settled, settled == h.frame().data)
+    };
+    for menu in [true, false] {
+        assert_eq!(open(json!({}), menu), (true, true), "rich, menu: {menu}");
+        assert_eq!(
+            open(json!({"reduced_motion": true}), menu),
+            (false, true),
+            "reduced, menu: {menu}"
+        );
+    }
 }
