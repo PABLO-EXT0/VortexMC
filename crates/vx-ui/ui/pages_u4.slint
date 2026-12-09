@@ -1704,10 +1704,11 @@ export component PagesU4 inherits Rectangle {
     if U4.launch-menu-open && U4.route == "home" && !Skin.leather: Rectangle {
         TouchArea { clicked => { U4.launch-menu-close(); } }
         Rectangle {
-            menu-in := Appear { time: Theme.dur-2; }
+            // with Motion.rich it also rises 8px into place
+            menu-in := Appear { time: Theme.dur-2; from-y: Motion.rich ? 8px : 0px; }
             opacity: menu-in.t;
             x: (parent.width - self.width) / 2;
-            y: parent.height / 2;
+            y: parent.height / 2 + menu-in.dy;
             width: 320px;
             height: min(parent.height / 2 - 20px, U4.launch-menu.length * 32px + 16px);
             background: Theme.surface-1;

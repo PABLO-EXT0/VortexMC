@@ -101,6 +101,7 @@ export component AnchoredPopup inherits Rectangle {
     in property <bool> inert: false;       // on its way out: fades, and clicks pass through to the page
     callback dismissed;
     property <length> edge: 8px;
+    property <length> slide: Motion.rich ? 10px : 6px;
     property <float> fade: root.inert ? 0 : 1;
     animate fade { duration: Theme.dur-3; easing: ease-in; }
     // the trigger's rectangle is in window coordinates; the layer may sit under a top bar or beside a rail, so shift it to local ones
@@ -110,11 +111,11 @@ export component AnchoredPopup inherits Rectangle {
     TouchArea { enabled: !root.inert; accessible-role: button; accessible-label: "Close"; clicked => { root.dismissed(); } }
     Rectangle {
         x: clamp(root.align-end ? root.lx + root.aw - root.pw : root.lx, root.edge, max(root.edge, root.width - root.pw - root.edge));
-        y: (1 - translate.t) * (root.above ? 6px : -6px) + (root.above ? root.ly - root.gap - root.ph : clamp(root.ly + root.ah + root.gap, root.edge, max(root.edge, root.height - root.ph - root.edge)));
+        y: (1 - translate.t) * (root.above ? root.slide : -root.slide) + (root.above ? root.ly - root.gap - root.ph : clamp(root.ly + root.ah + root.gap, root.edge, max(root.edge, root.height - root.ph - root.edge)));
         width: root.pw;
         height: root.ph;
-        // slides 6px out of its trigger while fading in
-        translate := Appear { time: Theme.dur-2; }
+        // slides out of its trigger while fading in; with Motion.rich further and on the arrival curve's full length
+        translate := Appear { time: Motion.rich ? Theme.dur-3 : Theme.dur-2; }
         opacity: translate.t * root.fade;
         @children
     }
