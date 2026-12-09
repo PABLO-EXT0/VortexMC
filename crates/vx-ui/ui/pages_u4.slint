@@ -467,6 +467,8 @@ component MarkList inherits HorizontalLayout {
 
 component Page inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
+    slide := Appear { time: Theme.dur-3; from-x: Motion.rich ? 10px : 0px; }
+    x: slide.dx; // Stage 1: the new page also slides in from the right (the old one just goes)
     opacity: enter.t;
     // a scrolling page body with the app's page padding
     clip: true;
@@ -1035,6 +1037,8 @@ export component HomeServersCard inherits Card {
 // The Servers route outside Crit (Crit draws its own): the servers card of Home as a page, in the 980 px column.
 component ServersPage inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
+    slide := Appear { time: Theme.dur-3; from-x: Motion.rich ? 10px : 0px; }
+    x: slide.dx; // Stage 1: the new page also slides in from the right (the old one just goes)
     opacity: enter.t;
     property <length> colw: min(root.width - 56px, 980px);
     Flickable {
@@ -1441,6 +1445,8 @@ component NewsTile inherits Tile {
 
 component HomePage inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
+    slide := Appear { time: Theme.dur-3; from-x: Motion.rich ? 10px : 0px; }
+    x: slide.dx; // Stage 1: the new page also slides in from the right (the old one just goes)
     opacity: enter.t;
     clip: true;
     property <length> gap: 16px;

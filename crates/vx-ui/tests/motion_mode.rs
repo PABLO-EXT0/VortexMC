@@ -185,3 +185,42 @@ fn motionless_popups_do_not_move_and_the_toast_starts_off_its_place() {
     let start = early.iter().map(|f| left(&closed, f)).max().unwrap();
     assert!(start > rest + 24, "toast starts at {start}, rests at {rest}");
 }
+
+/// Stage 1: a new page slides in ~10px from the right while it fades, only with Motion.rich. Fades stay otherwise, so the
+/// slide is read as pixels below the top bar that change early on but not in the settled picture (a faded copy in place
+/// changes none of those).
+#[test]
+fn pages_slide_in_only_with_rich_motion() {
+    let h = Headless::new(1100, 800).unwrap();
+    let w = h.window();
+    let top = 1100 * 56 * 4;
+    let moved = |ui: &serde_json::Value| {
+        h.show(ui, "home");
+        w.global::<Motion>().set_enter(true);
+        let closed = h.frame().data[top..].to_vec();
+        let mut early = vec![h.show(ui, "servers").data[top..].to_vec()];
+        for _ in 0..8 {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            early.push(h.frame().data[top..].to_vec());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        let settled = h.frame().data[top..].to_vec();
+        let diff = |a: &[u8], b: &[u8]| -> Vec<bool> {
+            a.chunks(4).zip(b.chunks(4)).map(|(x, y)| x != y).collect()
+        };
+        let end = diff(&closed, &settled);
+        early
+            .iter()
+            .map(|f| {
+                diff(&closed, f)
+                    .iter()
+                    .zip(&end)
+                    .filter(|(a, b)| **a && !**b)
+                    .count()
+            })
+            .sum::<usize>()
+    };
+    assert!(moved(&json!({})) > 0, "rich: the page did not slide");
+    assert_eq!(moved(&json!({"motion_mode": "motionless"})), 0, "Motionless slid");
+    assert_eq!(moved(&json!({"reduced_motion": true})), 0, "reduced slid");
+}
