@@ -15,6 +15,13 @@ fn settle(h: &Headless) {
     }
 }
 
+/// Show `route` the way the app does: `Headless::show` only draws the chrome, and the page outlet (`PagesU4`) makes a
+/// page when `U4.route` names it, so without this no Home or Servers page is ever made and nothing can arrive.
+fn go(h: &Headless, ui: &serde_json::Value, route: &str) -> vx_ui::glass::Pixels {
+    h.window().global::<U4>().set_route(route.into());
+    h.show(ui, route)
+}
+
 #[test]
 fn rich_motion_needs_the_vortex_layout_animated_mode_and_motion_allowed() {
     let h = Headless::new(1100, 800).unwrap();
@@ -184,25 +191,29 @@ fn motionless_popups_do_not_move_and_the_toast_starts_off_its_place() {
         }
     }
     // the toast (kind 2) leaves the right edge: the first frame that shows it has its leftmost pixel more than 24px right of its resting one
+    // only the bottom right corner, where the toast lives: anything else that changes is not the toast
     let left = |a: &[u8], b: &[u8]| {
         changed(a, b)
             .iter()
             .enumerate()
-            .filter(|(_, c)| **c)
+            .filter(|(i, c)| **c && i % 1100 >= 500 && i / 1100 >= 650)
             .map(|(i, _)| i % 1100)
             .min()
             .unwrap_or(1100)
     };
     let (closed, early, settled) = run(&json!({}), 2);
     let rest = left(&closed, &settled);
-    let start = early
+    let lefts: Vec<usize> = early.iter().map(|f| left(&closed, f)).collect();
+    let start = lefts
         .iter()
-        .map(|f| left(&closed, f))
+        .copied()
         .find(|l| *l < 1100)
-        .expect("the toast never showed");
+        .unwrap_or_else(|| {
+            panic!("the toast never showed: leftmost per frame {lefts:?}, rests at {rest}")
+        });
     assert!(
         start > rest + 24,
-        "toast starts at {start}, rests at {rest}"
+        "toast starts at {start}, rests at {rest}: leftmost per frame {lefts:?}"
     );
 }
 
@@ -216,11 +227,11 @@ fn pages_slide_in_only_with_rich_motion() {
     let w = h.window();
     let top = 1100 * 56 * 4;
     let moved = |ui: &serde_json::Value| {
-        h.show(ui, "home");
+        go(&h, ui, "home");
         w.global::<Motion>().set_enter(true);
         settle(&h);
         let closed = h.frame().data[top..].to_vec();
-        let mut early = vec![h.show(ui, "servers").data[top..].to_vec()];
+        let mut early = vec![go(&h, ui, "servers").data[top..].to_vec()];
         for _ in 0..8 {
             h.advance(10);
             early.push(h.frame().data[top..].to_vec());
@@ -231,6 +242,7 @@ fn pages_slide_in_only_with_rich_motion() {
             a.chunks(4).zip(b.chunks(4)).map(|(x, y)| x != y).collect()
         };
         let end = diff(&closed, &settled);
+        // per frame: pixels that differ from the old page now but not once settled
         early
             .iter()
             .map(|f| {
@@ -240,15 +252,21 @@ fn pages_slide_in_only_with_rich_motion() {
                     .filter(|(a, b)| **a && !**b)
                     .count()
             })
-            .sum::<usize>()
+            .collect::<Vec<_>>()
     };
-    assert!(moved(&json!({})) > 0, "rich: the page did not slide");
-    assert_eq!(
-        moved(&json!({"motion_mode": "motionless"})),
-        0,
-        "Motionless slid"
+    let rich = moved(&json!({}));
+    assert!(
+        rich.iter().sum::<usize>() > 0,
+        "rich: the page did not slide: {rich:?}"
     );
-    assert_eq!(moved(&json!({"reduced_motion": true})), 0, "reduced slid");
+    let still = moved(&json!({"motion_mode": "motionless"}));
+    assert_eq!(still.iter().sum::<usize>(), 0, "Motionless slid: {still:?}");
+    let reduced = moved(&json!({"reduced_motion": true}));
+    assert_eq!(
+        reduced.iter().sum::<usize>(),
+        0,
+        "reduced slid: {reduced:?}"
+    );
 }
 
 /// Instance cards: with rich motion a hovered card rises and brightens its edge and the Play disc slides up; under
@@ -335,19 +353,39 @@ fn home_tiles_arrive_with_rich_motion_and_settle_at_rest() {
     // below the top bar, whose gliding highlight moves with any route change
     let top = 1100 * 56 * 4;
     let arrive = |ui: serde_json::Value| {
-        h.show(&ui, "servers");
+        go(&h, &ui, "servers");
         w.global::<Motion>().set_enter(true);
         settle(&h);
-        let first = h.show(&ui, "home").data[top..].to_vec();
+        let mut frames = vec![go(&h, &ui, "home").data[top..].to_vec()];
+        for _ in 0..4 {
+            h.advance(30);
+            frames.push(h.frame().data[top..].to_vec());
+        }
         settle(&h);
         let settled = h.frame().data[top..].to_vec();
-        (first != settled, settled == h.frame().data[top..])
+        // per frame: pixels that still differ from the settled picture
+        let left: Vec<usize> = frames
+            .iter()
+            .map(|f| {
+                f.chunks(4)
+                    .zip(settled.chunks(4))
+                    .filter(|(a, b)| a != b)
+                    .count()
+            })
+            .collect();
+        ((left[0] > 0, settled == h.frame().data[top..]), left)
     };
-    assert_eq!(arrive(json!({})), (true, true), "rich");
+    let (rich, trace) = arrive(json!({}));
     assert_eq!(
-        arrive(json!({"reduced_motion": true})),
+        rich,
+        (true, true),
+        "rich: pixels off the settled picture per frame {trace:?}"
+    );
+    let (reduced, trace) = arrive(json!({"reduced_motion": true}));
+    assert_eq!(
+        reduced,
         (false, true),
-        "reduced"
+        "reduced: pixels off the settled picture per frame {trace:?}"
     );
 }
 
