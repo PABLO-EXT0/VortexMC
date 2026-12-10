@@ -254,19 +254,21 @@ fn pages_slide_in_only_with_rich_motion() {
             })
             .collect::<Vec<_>>()
     };
+    // The fade (kept under Motionless) leaves a few pixels that differ by the same amount on every frame, so a flat floor
+    // is not a slide; a slide is the frames standing above the median, as its first frames move many pixels.
+    let slid = |v: &[usize]| {
+        let mut s = v.to_vec();
+        s.sort_unstable();
+        v.iter()
+            .map(|c| c.saturating_sub(s[s.len() / 2]))
+            .sum::<usize>()
+    };
     let rich = moved(&json!({}));
-    assert!(
-        rich.iter().sum::<usize>() > 0,
-        "rich: the page did not slide: {rich:?}"
-    );
+    assert!(slid(&rich) > 0, "rich: the page did not slide: {rich:?}");
     let still = moved(&json!({"motion_mode": "motionless"}));
-    assert_eq!(still.iter().sum::<usize>(), 0, "Motionless slid: {still:?}");
+    assert_eq!(slid(&still), 0, "Motionless slid: {still:?}");
     let reduced = moved(&json!({"reduced_motion": true}));
-    assert_eq!(
-        reduced.iter().sum::<usize>(),
-        0,
-        "reduced slid: {reduced:?}"
-    );
+    assert_eq!(slid(&reduced), 0, "reduced slid: {reduced:?}");
 }
 
 /// Instance cards: with rich motion a hovered card rises and brightens its edge and the Play disc slides up; under
