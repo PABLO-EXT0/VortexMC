@@ -881,6 +881,13 @@ export component HomeLaunch inherits VerticalLayout {
         property <length> bh: clamp(54px, Skin.win-h * 0.085, 104px);
         property <length> bw: clamp(220px, root.width * 0.36, 480px);
         spacing: clamp(Theme.space-2, Skin.win-h * 0.012, 14px);
+        // Pressing Play (rich motion only), as on the hero: eased fill, a beat at full fill after the game starts
+        property <bool> running: U4.launch-phase == "running";
+        property <bool> flashed;
+        property <float> eased: U4.launch-fill;
+        animate eased { duration: Motion.rich ? Theme.dur-3 : 0ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+        changed running => { self.flashed = false; }
+        Timer { interval: Theme.dur-3; running: root.running && Motion.rich && !root.flashed; triggered => { root.flashed = true; } }
         HorizontalLayout {
             alignment: center;
             spacing: 0px;
@@ -893,7 +900,9 @@ export component HomeLaunch inherits VerticalLayout {
                 border-bottom-right-radius: 0px;
                 border-top-left-radius: Theme.radius-lg;
                 border-bottom-left-radius: Theme.radius-lg;
-                progress: U4.launch-phase == "preparing" ? U4.launch-fill : -1;
+                swap: U4.launch-phase;
+                flash: root.running;
+                progress: U4.launch-phase == "preparing" ? root.eased : root.running && Motion.rich && !root.flashed ? 1 : -1;
                 height: root.bh;
                 preferred-width: root.bw;
                 min-width: 120px;
@@ -934,15 +943,25 @@ export component HomeLaunch inherits VerticalLayout {
         if U4.panel-kind == "preparing": HorizontalLayout {
             alignment: center;
             spacing: Theme.space-4;
-            for s in U4.steps: Text { text: (s.state == "done" ? "\u{2713} " : s.state == "active" ? "\u{25CF} " : "\u{25CB} ") + s.label; color: s.state == "todo" ? Theme.text-3 : Theme.text-1; font-size: Theme.fs-sm; }
+            for s in U4.steps: HorizontalLayout {
+                if s.state != "done": Text { text: (s.state == "active" ? "\u{25CF} " : "\u{25CB} ") + s.label; color: s.state == "todo" ? Theme.text-3 : Theme.text-1; font-size: Theme.fs-sm; }
+                if s.state == "done": HorizontalLayout {
+                    Text { text: "\u{2713} " + s.label; color: Theme.text-1; font-size: Theme.fs-sm; y: tick.dy; opacity: tick.t; }
+                    tick := Rise { }
+                }
+            }
         }
-        if U4.panel-kind == "running": HorizontalLayout {
-            alignment: center;
-            spacing: Theme.space-3;
-            Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.ok; y: (parent.height - self.height) / 2; }
-            Text { text: U4.launch-state-label; color: Theme.text-1; font-weight: 600; vertical-alignment: center; }
-            Text { text: U4.run-time; color: Theme.text-2; vertical-alignment: center; }
-            Btn { label: U4.console-label; icon: "terminal"; size: "sm"; variant: "ghost"; clicked => { U4.home-console(); } }
+        if U4.panel-kind == "running": Rectangle {
+            opacity: fade.t;
+            fade := Appear { time: Motion.rich ? Theme.dur-3 : 0ms; }
+            HorizontalLayout {
+                alignment: center;
+                spacing: Theme.space-3;
+                Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.ok; y: (parent.height - self.height) / 2; }
+                Text { text: U4.launch-state-label; color: Theme.text-1; font-weight: 600; vertical-alignment: center; }
+                Text { text: U4.run-time; color: Theme.text-2; vertical-alignment: center; }
+                Btn { label: U4.console-label; icon: "terminal"; size: "sm"; variant: "ghost"; clicked => { U4.home-console(); } }
+            }
         }
         if U4.panel-kind == "failed": HorizontalLayout {
             alignment: center;
@@ -1204,8 +1223,8 @@ component HeroTile inherits Tile {
     // the button keeps its full fill before it clears. The state itself (label, colour, panel) never waits for this.
     property <bool> running: U4.launch-phase == "running";
     property <bool> flashed;
-    property <float> fill: U4.launch-fill;
-    animate fill { duration: Motion.rich ? Theme.dur-3 : 0ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+    property <float> eased: U4.launch-fill;
+    animate eased { duration: Motion.rich ? Theme.dur-3 : 0ms; easing: cubic-bezier(0.2, 0, 0, 1); }
     changed running => { self.flashed = false; }
     Timer { interval: Theme.dur-3; running: root.running && Motion.rich && !root.flashed; triggered => { root.flashed = true; } }
     Image { source: U4.home-hero-art; width: parent.width; height: parent.height; image-fit: ImageFit.fill; }
@@ -1297,7 +1316,9 @@ component HeroTile inherits Tile {
                         clip: !Motion.rich;
                         trim: Motion.rich;
                         lean: 3px;
-                        progress: U4.launch-phase == "preparing" ? root.fill : root.running && Motion.rich && !root.flashed ? 1 : -1;
+                        swap: U4.launch-phase;
+                        flash: root.running;
+                        progress: U4.launch-phase == "preparing" ? root.eased : root.running && Motion.rich && !root.flashed ? 1 : -1;
                         clicked => { if U4.launch-phase == "running" || U4.launch-phase == "preparing" { U4.home-stop(); } else { U4.home-launch(); } }
                     }
                 }

@@ -151,7 +151,13 @@ export component Btn inherits Rectangle {
     in property <string> a11y: root.label;
     in property <length> lean: 0px;    // how far the drawing follows the cursor (Motion.rich)
     in property <bool> trim: false;    // clips the moving drawing; a clip on the button itself would cut its edge off
+    in property <string> swap: "";     // opt-in (Pressing Play): when this changes under Motion.rich, the label and icon slide in
+    in property <bool> flash: false;   // opt-in: with `swap`, one short colour flash as it changes
     callback clicked;
+    property <float> sw: 1;            // 0 -> 1 after each `swap` change
+    property <bool> snap;
+    animate sw { duration: root.snap ? 0ms : Theme.dur-2; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
+    changed swap => { if Motion.rich && root.swap != "" { root.snap = true; root.sw = 0; root.snap = false; root.sw = 1; } }
     property <color> bg: root.variant == "primary" ? Theme.accent : root.variant == "danger" ? Theme.danger : root.variant == "secondary" ? Theme.surface-2 : transparent;
     property <color> ink: root.variant == "primary" ? Theme.on-accent : root.variant == "danger" ? Theme.on-danger : root.variant == "danger-quiet" ? Theme.danger : Theme.text-1;
     property <bool> live: !root.disabled && !root.busy && root.progress < 0;
@@ -219,23 +225,32 @@ export component Btn inherits Rectangle {
             hovered: root.live && (area.has-hover || root.force == "hover");
             down: root.live && (area.pressed || root.force == "active");
         }
-        bl := HorizontalLayout {
-            padding-left: root.icon-only ? 0px : root.size == "sm" ? Theme.space-3 : Theme.space-4;
-            padding-right: root.icon-only ? 0px : root.size == "sm" ? Theme.space-3 : Theme.space-4;
-            spacing: Theme.space-2;
-            alignment: center;
-            if root.busy: Spinner { ink: root.ink; y: (parent.height - self.height) / 2; }
-            if root.success: Icon { name: "check"; tint: root.ink; y: (parent.height - self.height) / 2; }
-            if root.icon != "" && !root.success && !root.busy: Rectangle {
-                width: 16px;
-                Icon { name: root.icon; tint: root.ink; x: nudge.dx; y: (parent.height - self.height) / 2 + nudge.dy; }
-            }
-            if root.label != "" && !root.icon-only: Text {
-                text: root.label;
-                color: root.ink;
-                font-size: root.size == "sm" ? Theme.fs-sm : root.size == "xl" ? Theme.fs-xl : root.size == "lg" ? Theme.fs-lg : Theme.fs-md;
-                font-weight: root.size == "xl" ? 600 : 500;
-                vertical-alignment: center;
+        Rectangle { // the flash: the ink colour over the button, fading out as `swap` settles
+            background: root.ink;
+            border-radius: parent.border-radius;
+            opacity: root.flash && Motion.rich ? 0.3 * (1 - root.sw) : 0;
+        }
+        Rectangle { // slides in from the right and fades up after a `swap`
+            x: 7px * (1 - root.sw);
+            opacity: root.sw;
+            bl := HorizontalLayout {
+                padding-left: root.icon-only ? 0px : root.size == "sm" ? Theme.space-3 : Theme.space-4;
+                padding-right: root.icon-only ? 0px : root.size == "sm" ? Theme.space-3 : Theme.space-4;
+                spacing: Theme.space-2;
+                alignment: center;
+                if root.busy: Spinner { ink: root.ink; y: (parent.height - self.height) / 2; }
+                if root.success: Icon { name: "check"; tint: root.ink; y: (parent.height - self.height) / 2; }
+                if root.icon != "" && !root.success && !root.busy: Rectangle {
+                    width: 16px;
+                    Icon { name: root.icon; tint: root.ink; x: nudge.dx; y: (parent.height - self.height) / 2 + nudge.dy; }
+                }
+                if root.label != "" && !root.icon-only: Text {
+                    text: root.label;
+                    color: root.ink;
+                    font-size: root.size == "sm" ? Theme.fs-sm : root.size == "xl" ? Theme.fs-xl : root.size == "lg" ? Theme.fs-lg : Theme.fs-md;
+                    font-weight: root.size == "xl" ? 600 : 500;
+                    vertical-alignment: center;
+                }
             }
         }
     }

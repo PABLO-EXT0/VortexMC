@@ -426,3 +426,44 @@ fn pressing_play_fades_in_the_running_panel_only_with_rich_motion() {
         "motionless"
     );
 }
+
+/// Stage 6: after Play is pressed ("idle" -> "preparing") the button's label slides and fades in over a few frames
+/// with Motion.rich, and is simply there (one picture, no frames in between) otherwise. The frozen clock is moved by
+/// `advance`, so every frame is named in the message.
+#[test]
+fn the_play_label_slides_to_preparing_only_with_rich_motion() {
+    let h = Headless::new(1100, 800).unwrap();
+    let w = h.window();
+    let press = |ui: serde_json::Value| {
+        let u = w.global::<U4>();
+        h.show(&ui, "home");
+        w.global::<Motion>().set_enter(true);
+        u.set_home_has_instance(true);
+        u.set_launch_phase("idle".into());
+        settle(&h);
+        u.set_launch_phase("preparing".into());
+        u.set_launch_step("Preparing".into());
+        let mut frames = vec![h.frame().data];
+        for _ in 0..8 {
+            h.advance(30);
+            frames.push(h.frame().data);
+        }
+        let mut distinct: Vec<usize> = (1..frames.len())
+            .filter(|&i| frames[i] != frames[i - 1])
+            .collect();
+        distinct.dedup();
+        distinct
+    };
+    let rich = press(json!({}));
+    assert!(rich.len() >= 3, "rich: frames that changed {rich:?}");
+    let reduced = press(json!({"reduced_motion": true}));
+    assert!(
+        reduced.len() <= 1,
+        "reduced: frames that changed {reduced:?}"
+    );
+    let still = press(json!({"motion_mode": "motionless"}));
+    assert!(
+        still.len() <= 1,
+        "motionless: frames that changed {still:?}"
+    );
+}
