@@ -2,7 +2,7 @@
 // (models and text prepared by src/pages/* through src/ui_u4.rs) and forwards events back as callbacks: no behaviour here.
 // Cards are the plain translucent fills of glass.css "repeated items"; pages animate their own colours (Decisions.md 6).
 
-import { Motion, Appear, Rise, Nudge } from "motion.slint";
+import { Motion, Appear, Slide, Rise, Nudge } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
 import { WrapText, Btn, Badge, Banner, Field, Icon, EmptyCard, ProgressBar, ProgressRing, Skeleton, Segmented, DialogFrame, DialogActions, StatTile, SignalBars, Chip, IconSet } from "kit.slint";
 
@@ -467,8 +467,6 @@ component MarkList inherits HorizontalLayout {
 
 component Page inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
-    slide := Appear { time: Theme.dur-3; from-x: Motion.rich ? 10px : 0px; }
-    x: slide.dx; // Stage 1: the new page also slides in from the right (the old one just goes)
     opacity: enter.t;
     // a scrolling page body with the app's page padding
     clip: true;
@@ -1056,8 +1054,6 @@ export component HomeServersCard inherits Card {
 // The Servers route outside Crit (Crit draws its own): the servers card of Home as a page, in the 980 px column.
 component ServersPage inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
-    slide := Appear { time: Theme.dur-3; from-x: Motion.rich ? 10px : 0px; }
-    x: slide.dx; // Stage 1: the new page also slides in from the right (the old one just goes)
     opacity: enter.t;
     property <length> colw: min(root.width - 56px, 980px);
     Flickable {
@@ -1486,8 +1482,6 @@ component NewsTile inherits Tile {
 
 component HomePage inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
-    slide := Appear { time: Theme.dur-3; from-x: Motion.rich ? 10px : 0px; }
-    x: slide.dx; // Stage 1: the new page also slides in from the right (the old one just goes)
     opacity: enter.t;
     clip: true;
     property <length> gap: 16px;
@@ -1750,10 +1744,10 @@ export component PagesU4 inherits Rectangle {
     in property <bool> show-pages: U4.route == "home" || U4.route == "accounts" || U4.route == "skin" || U4.route == "servers";
     // a layout that draws its own Home, Accounts and Skins (Crit)
     in property <bool> home-custom: false;
-    if U4.route == "home" && !root.home-custom: HomePage { width: parent.width; height: parent.height; }
-    if U4.route == "accounts" && !Skin.prism && !Skin.leather && !root.home-custom: AccountsPage { width: parent.width; height: parent.height; }
-    if U4.route == "servers" && !root.home-custom: ServersPage { width: parent.width; height: parent.height; }
-    if U4.route == "skin" && !root.home-custom: SkinPage { width: parent.width; height: parent.height; }
+    if U4.route == "home" && !root.home-custom: Slide { HomePage { width: parent.width; height: parent.height; } }
+    if U4.route == "accounts" && !Skin.prism && !Skin.leather && !root.home-custom: Slide { AccountsPage { width: parent.width; height: parent.height; } }
+    if U4.route == "servers" && !root.home-custom: Slide { ServersPage { width: parent.width; height: parent.height; } }
+    if U4.route == "skin" && !root.home-custom: Slide { SkinPage { width: parent.width; height: parent.height; } }
     // the launch menu: instance switch, launch profile, start straight into a world or server; arrows move, Enter chooses, Esc closes
     if U4.launch-menu-open && U4.route == "home" && !Skin.leather: Rectangle {
         TouchArea { clicked => { U4.launch-menu-close(); } }

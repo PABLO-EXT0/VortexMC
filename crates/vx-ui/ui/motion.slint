@@ -38,6 +38,18 @@ export component Appear {
     init => { self.run = 1; }
 }
 
+// A page arriving from the right (Stage 1): 10 px under Motion.rich. Wrap the page where it is placed: the root of a
+// component takes its x from whoever places it, so a page cannot move itself. Holds one child, sized to fill it.
+export component Slide inherits Rectangle {
+    sl := Appear { time: Theme.dur-3; from-x: Motion.rich ? 10px : 0px; }
+    Rectangle {
+        x: sl.dx;
+        width: parent.width;
+        height: parent.height;
+        @children
+    }
+}
+
 // A list item arriving (Stage 4): fades and rises 6 px, the stagger by `n` stopping at the sixth item (a quarter second
 // in all). `on` is false once the page has been open a while, so items made by scrolling or searching just appear.
 // Nothing under reduced motion, Motionless or another layout.

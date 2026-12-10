@@ -217,58 +217,66 @@ fn motionless_popups_do_not_move_and_the_toast_starts_off_its_place() {
     );
 }
 
-/// Stage 1: a new page slides in ~10px from the right while it fades, only with Motion.rich. Fades stay otherwise, so the
-/// slide is read as pixels below the top bar that change early on but not in the settled picture (a faded copy in place
-/// changes none of those).
+/// Stage 1: a new page slides in ~10px from the right while it fades, only with Motion.rich. The slide is measured as a
+/// displacement: per frame, the shift (in px) that best lines the page's vertical edges up with the settled page's.
 #[test]
 fn pages_slide_in_only_with_rich_motion() {
     let h = Headless::new(1100, 800).unwrap();
     h.freeze();
     let w = h.window();
-    let top = 1100 * 56 * 4;
-    let moved = |ui: &serde_json::Value| {
+    let (width, top) = (1100usize, 1100 * 56 * 4);
+    // how strongly each column is an edge: summed colour steps to the next column, below the top bar
+    let edges = |f: &[u8]| -> Vec<u64> {
+        let rows = f[top..].chunks(width * 4).collect::<Vec<_>>();
+        (0..width - 1)
+            .map(|x| {
+                rows.iter()
+                    .map(|r| {
+                        (0..3)
+                            .map(|c| r[x * 4 + c].abs_diff(r[x * 4 + 4 + c]) as u64)
+                            .sum::<u64>()
+                    })
+                    .sum()
+            })
+            .collect()
+    };
+    // None while nothing of the page is visible yet (opacity 0)
+    let shift = |f: &[u8], rest: &[u64]| -> Option<usize> {
+        let g = edges(f);
+        let dot = |s: usize| (s..g.len()).map(|x| g[x] * rest[x - s]).sum::<u64>();
+        let best = (0..=14).max_by_key(|s| (dot(*s), 14 - *s)).unwrap();
+        (dot(best) > 0).then_some(best)
+    };
+    let shifts = |ui: &serde_json::Value| {
         go(&h, ui, "home");
         w.global::<Motion>().set_enter(true);
         settle(&h);
-        let closed = h.frame().data[top..].to_vec();
-        let mut early = vec![go(&h, ui, "servers").data[top..].to_vec()];
+        let mut frames = vec![go(&h, ui, "servers").data];
         for _ in 0..8 {
             h.advance(10);
-            early.push(h.frame().data[top..].to_vec());
+            frames.push(h.frame().data);
         }
         settle(&h);
-        let settled = h.frame().data[top..].to_vec();
-        let diff = |a: &[u8], b: &[u8]| -> Vec<bool> {
-            a.chunks(4).zip(b.chunks(4)).map(|(x, y)| x != y).collect()
-        };
-        let end = diff(&closed, &settled);
-        // per frame: pixels that differ from the old page now but not once settled
-        early
-            .iter()
-            .map(|f| {
-                diff(&closed, f)
-                    .iter()
-                    .zip(&end)
-                    .filter(|(a, b)| **a && !**b)
-                    .count()
-            })
-            .collect::<Vec<_>>()
+        let rest = edges(&h.frame().data);
+        frames.iter().map(|f| shift(f, &rest)).collect::<Vec<_>>()
     };
-    // The fade (kept under Motionless) leaves a few pixels that differ by the same amount on every frame, so a flat floor
-    // is not a slide; a slide is the frames standing above the median, as its first frames move many pixels.
-    let slid = |v: &[usize]| {
-        let mut s = v.to_vec();
-        s.sort_unstable();
-        v.iter()
-            .map(|c| c.saturating_sub(s[s.len() / 2]))
-            .sum::<usize>()
-    };
-    let rich = moved(&json!({}));
-    assert!(slid(&rich) > 0, "rich: the page did not slide: {rich:?}");
-    let still = moved(&json!({"motion_mode": "motionless"}));
-    assert_eq!(slid(&still), 0, "Motionless slid: {still:?}");
-    let reduced = moved(&json!({"reduced_motion": true}));
-    assert_eq!(slid(&reduced), 0, "reduced slid: {reduced:?}");
+    let rich = shifts(&json!({}));
+    let seen: Vec<usize> = rich.iter().flatten().copied().collect();
+    assert!(
+        seen.first().is_some_and(|s| *s >= 4),
+        "rich: the page does not start displaced to the right: {rich:?}"
+    );
+    assert!(
+        seen.windows(2).all(|p| p[1] <= p[0]) && seen.last() == Some(&0),
+        "rich: the page does not move monotonically to rest: {rich:?}"
+    );
+    for (name, ui) in [
+        ("Motionless", json!({"motion_mode": "motionless"})),
+        ("reduced", json!({"reduced_motion": true})),
+    ] {
+        let v = shifts(&ui);
+        assert!(v.iter().flatten().all(|s| *s == 0), "{name} slid: {v:?}");
+    }
 }
 
 /// Instance cards: with rich motion a hovered card rises and brightens its edge and the Play disc slides up; under
