@@ -1,23 +1,116 @@
 // The shared motion pieces (UI-POLISH-PLAN phase 2). Durations are Theme.dur-1..4, which Rust zeroes under reduced
-// motion. Easings are written out here (Slint cannot expose an `easing` property): out = cubic-bezier(0.05, 0.7, 0.1, 1)
-// for things arriving, standard = cubic-bezier(0.2, 0, 0, 1) for things changing in place.
+// motion: 90 ms press, 150 ms hover, 220 ms pages and popups.
+//
+// Curves (Slint cannot expose an `easing` property, so copy one of these where it is used):
+//   out      cubic-bezier(0.05, 0.7, 0.1, 1)    things arriving
+//   standard cubic-bezier(0.2, 0, 0, 1)         things changing in place
+//   in       cubic-bezier(0.3, 0, 0.8, 0.15)    things leaving
+//   spring   cubic-bezier(0.3, 1.3, 0.55, 1)    release after a press, slight overshoot
 
 import { Theme } from "theme.slint";
 
 export global Motion {
     // entrances: false until the real window turns it on, so headless renders and one-frame previews are never mid-fade
     in property <bool> enter: false;
+    // the added motion: VortexMC layout, set to Animated, not reduced motion (motion.rs `rich_motion`)
+    in property <bool> rich: false;
+    // Motionless: popups (menus, dialogs, toasts) appear in place, with no slide, as under reduced motion
+    in property <bool> still: false;
+    // cards lean up to 3 px toward the cursor (rich motion only); false turns the tilt off, nothing else (Stage 3b)
+    in property <bool> tilt: true;
 }
 
 // 0 -> 1 once, when the parent is created. Bind the parent's opacity (and a small offset) to `t`.
+// To slide in too: set `from-x`/`from-y` and add `dx`/`dy` to the drawing. `delay` staggers siblings.
 export component Appear {
     in property <duration> time: Theme.dur-3;
+    in property <duration> delay;
+    in property <length> from-x;
+    in property <length> from-y;
     out property <float> t: Motion.enter ? self.run : 1;
+    out property <length> dx: self.from-x * (1 - self.t);
+    out property <length> dy: self.from-y * (1 - self.t);
     property <float> run: 0;
     width: 0px;
     height: 0px;
-    animate run { duration: root.time; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
+    // no delay under reduced motion, or the item would stay hidden for it
+    animate run { delay: root.time > 0ms ? root.delay : 0ms; duration: root.time; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
     init => { self.run = 1; }
+}
+
+// A page arriving from the right (Stage 1): 10 px under Motion.rich. Wrap the page where it is placed: the root of a
+// component takes its x from whoever places it, so a page cannot move itself. Holds one child, sized to fill it.
+export component Slide inherits Rectangle {
+    sl := Appear { time: Theme.dur-3; from-x: Motion.rich ? 10px : 0px; }
+    Rectangle {
+        x: sl.dx;
+        width: parent.width;
+        height: parent.height;
+        @children
+    }
+}
+
+// A list item arriving (Stage 4): fades and rises 6 px, the stagger by `n` stopping at the sixth item (a quarter second
+// in all). `on` is false once the page has been open a while, so items made by scrolling or searching just appear.
+// Nothing under reduced motion, Motionless or another layout.
+export component Rise inherits Appear {
+    in property <int> n;
+    in property <bool> on: true;
+    time: Motion.rich && self.on ? Theme.dur-2 : 0ms;
+    delay: min(self.n, 5) * 20ms;
+    from-y: 6px;
+}
+
+// The dip on press, spring back and hover lift. Add `dy` to the drawing only, so the clickable area stays still.
+export component Press {
+    in property <bool> hovered;
+    in property <bool> down;
+    in property <length> lift: 1px;
+    in property <length> dip: 1px;
+    out property <length> dy: !Motion.rich ? 0px : self.down ? self.dip : self.hovered ? -self.lift : 0px;
+    width: 0px;
+    height: 0px;
+    animate dy { duration: root.down ? Theme.dur-1 : Theme.dur-2; easing: cubic-bezier(0.3, 1.3, 0.55, 1); }
+}
+
+// The step an icon takes while its control is hovered: arrows and chevrons the way they point, download downwards.
+// Add `dx`/`dy` to the drawing; any other icon stays put.
+export component Nudge {
+    in property <string> icon;
+    in property <bool> on;
+    property <length> d: Motion.rich && self.on ? 2px : 0px;
+    out property <length> dx: self.icon == "chevron-right" || self.icon == "arrow-right" ? self.d : self.icon == "chevron-left" || self.icon == "arrow-left" ? -self.d : 0px;
+    out property <length> dy: self.icon == "chevron-down" || self.icon == "arrow-down" || self.icon == "download" ? self.d : self.icon == "chevron-up" || self.icon == "arrow-up" ? -self.d : 0px;
+    width: 0px;
+    height: 0px;
+    animate d { duration: Theme.dur-2; easing: cubic-bezier(0.2, 0, 0, 1); }
+}
+
+// A highlight that glides between a strip's tabs. A strip keeps a `spot`, puts a `Mark` in its selected tab (only under
+// `Motion.rich`) and, once `spot` is known, draws one `Slider` behind the tabs in place of the tab's own highlight.
+export struct Spot { x: length, y: length, w: length, h: length }
+
+// Fills the selected tab and reports that tab's place, measured from `from` (the strip's own absolute position).
+export component Mark inherits Rectangle {
+    in property <Point> from;
+    callback moved(Spot);
+    property <Spot> spot: { x: self.absolute-position.x - self.from.x, y: self.absolute-position.y - self.from.y, w: self.width, h: self.height };
+    // The first report comes from a timer: a `changed` handler takes its baseline once the tab is laid out, so it
+    // never fires for a tab made by a route change, and the strip would never learn where its highlight goes.
+    property <bool> ready;
+    Timer { interval: 1ms; running: !root.ready; triggered => { root.ready = true; root.report(); } }
+    changed spot => { self.report(); }
+    function report() { if self.spot.w > 0px && self.spot.h > 0px { self.moved(self.spot); } }
+}
+
+// Created at its first spot, so it only animates from one tab to another.
+export component Slider inherits Rectangle {
+    in property <Spot> to;
+    x: self.to.x;
+    y: self.to.y;
+    width: self.to.w;
+    height: self.to.h;
+    animate x, y, width, height { duration: Theme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); }
 }
 
 // The hover and press tint over a clickable surface: press shows at once, everything else eases.

@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import re
+import sys
 import threading
 import time
 from pathlib import Path
@@ -85,10 +86,10 @@ DEFAULTS: dict[str, Any] = {
            "tabs_order": [], "tabs_hidden": [], "density": "comfortable", "radius": 12,
            "font": "onest", "bg_image": "", "bg_blur": 8, "bg_dim": 45,
            "glass_intensity": 60, "reduced_transparency": False,
-           "reduced_motion": False, "language": "en",
+           "reduced_motion": False, "motion_mode": "animated", "language": "en",
            "splash": True, "lite": False, "hero": True, "hero_skin": True,
            "sound": False, "sound_volume": 40, "pointer_effects": True, "follow_system_motion": True, "layout": "vortex",
-           "nav_compact": False, "title_bar": False, "palette_recent": [],
+           "nav_compact": False, "title_bar": sys.platform == "win32", "palette_recent": [],
            "instances_view": "grid", "instances_sort": "recent", **APPEARANCE_DEFAULTS},
     "launcher": {"minimize_on_launch": False, "check_updates": True, "tray": False, "close_to_tray": False,
                  "discord_rpc": False, "discord_detail": "minimal", "start_on": "last", "prefetch": True},
@@ -106,7 +107,8 @@ SCHEMA: dict[str, Any] = {
            "density": _enum("comfortable", "compact"), "radius": _int(0, 24),
            "font": _enum(*FONTS), "bg_image": _background, "bg_blur": _int(0, 30),
            "bg_dim": _int(0, 90), "glass_intensity": _int(0, 100),
-           "reduced_transparency": _bool, "reduced_motion": _bool, "language": _enum("en"),
+           "reduced_transparency": _bool, "reduced_motion": _bool, "motion_mode": _enum("animated", "motionless"),
+           "language": _enum("en"),
            "splash": _bool, "lite": _bool, "hero": _bool, "hero_skin": _bool,
            "sound": _bool, "sound_volume": _int(0, 100), "pointer_effects": _bool, "follow_system_motion": _bool, "layout": _enum(*LAYOUTS),
            "nav_compact": _bool, "title_bar": _bool, "palette_recent": _palette_recent,

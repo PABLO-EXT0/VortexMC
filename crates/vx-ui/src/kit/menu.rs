@@ -15,6 +15,8 @@ pub struct Item {
     pub label: String,
     pub meta: String,
     pub icon: String,
+    /// A look preview left of the label (body, side strip, accent as `#rrggbb`).
+    pub swatch: Option<Box<[String; 3]>>,
     pub hint: String,
     pub badge: String,
     pub checked: Option<bool>,

@@ -88,6 +88,7 @@ pub fn run(
     started: Instant,
     single: Option<TcpListener>,
 ) -> ExitCode {
+    boot::adopt_title_bar(&ctx.config, &ctx.paths.root, cfg!(windows));
     let cfg = ctx.config.get();
     let ui = cfg["ui"].clone();
     let place = boot::placement(&cfg["window"], &[], MIN_SIZE); // monitors are not known before the window exists

@@ -1,8 +1,10 @@
 //! Start-up pieces from main.py: the boot query (first paint already themed), window background, frame mode,
 //! placement on screens (services/window_state.py) and the command line.
 
-use serde_json::Value;
-use vx_core::config::DEFAULTS;
+use std::path::Path;
+
+use serde_json::{json, Value};
+use vx_core::config::{ConfigStore, DEFAULTS};
 
 /// Window background before the page paints (avoids a white flash). Keep in sync with theme CSS.
 pub const WINDOW_BG: &[(&str, &str)] = &[
@@ -116,6 +118,24 @@ pub fn boot_query(ui_in: &Value, splash: bool) -> String {
 /// The drawn title bar replaces the system one (`frameless`); only `.pywebview-drag-region` moves the window.
 pub fn frameless(ui: &Value) -> bool {
     vx_core::bridge::truthy(&ui["title_bar"])
+}
+
+/// Windows draws its own title bar by default. Settings saved before that hold `title_bar: false`, so turn it on once;
+/// the marker file keeps a later "off" off.
+pub fn adopt_title_bar(config: &ConfigStore, data_dir: &Path, windows: bool) {
+    let marker = data_dir.join("title_bar_default");
+    if !windows || marker.exists() {
+        return;
+    }
+    if !frameless(&config.section("ui")) {
+        if let Err(e) = config.update(&json!({"ui": {"title_bar": true}})) {
+            tracing::warn!("Could not turn the drawn title bar on: {}", e.message);
+            return;
+        }
+    }
+    if let Err(e) = std::fs::write(&marker, b"") {
+        tracing::warn!("Could not remember the title bar upgrade: {e}");
+    }
 }
 
 pub fn window_bg(ui: &Value) -> String {

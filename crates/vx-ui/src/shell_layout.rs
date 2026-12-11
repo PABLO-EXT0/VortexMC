@@ -418,6 +418,7 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
     let mut all = ch.items.clone();
     all.extend(ch.foot.clone());
     let sel_all = entries(&all, &route, &text2, &on);
+    g.set_has_tab(sel_all[..ch.items.len()].iter().any(|e| e.selected));
     g.set_items(ModelRc::new(VecModel::from(
         sel_all[..ch.items.len()].to_vec(),
     )));
@@ -663,10 +664,22 @@ mod headless {
 
     thread_local! {
         pub static WINDOW: Rc<MinimalSoftwareWindow> = MinimalSoftwareWindow::new(RepaintBufferType::ReusedBuffer);
+        static START: std::time::Instant = std::time::Instant::now();
+        /// `Some` once a test froze the clock: animations and timers then see only what `Headless::advance` adds.
+        pub static CLOCK: std::cell::Cell<Option<std::time::Duration>> = const { std::cell::Cell::new(None) };
+    }
+
+    pub fn now() -> std::time::Duration {
+        CLOCK
+            .with(|c| c.get())
+            .unwrap_or_else(|| START.with(|s| s.elapsed()))
     }
 
     pub struct P;
     impl Platform for P {
+        fn duration_since_start(&self) -> std::time::Duration {
+            now()
+        }
         fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
             Ok(WINDOW.with(|w| w.clone()))
         }
@@ -689,11 +702,15 @@ pub struct Headless {
 
 impl Headless {
     pub fn new(w: u32, h: u32) -> Result<Self, String> {
-        static SET: std::sync::Once = std::sync::Once::new();
-        SET.call_once(|| {
-            let _ = slint::platform::set_platform(Box::new(headless::P));
+        // Slint keeps the platform per thread, so each test thread must set its own
+        thread_local! { static SET: std::sync::Once = const { std::sync::Once::new() }; }
+        SET.with(|s| {
+            s.call_once(|| {
+                let _ = slint::platform::set_platform(Box::new(headless::P));
+            })
         });
         INSTANT.with(|i| i.set(true));
+        headless::CLOCK.with(|c| c.set(None));
         let win = AppWindow::new().map_err(|e| e.to_string())?;
         win.window().set_size(slint::PhysicalSize::new(w, h));
         Ok(Headless {
@@ -726,7 +743,6 @@ impl Headless {
 
     /// Switch to `ui` (the look, the layout, the rail) on the route and draw it.
     pub fn show(&self, ui: &Value, route: &str) -> Pixels {
-        use slint::platform::software_renderer::PremultipliedRgbaColor;
         let mut t = Theme::new();
         t.apply(ui);
         self.win.show().expect("show");
@@ -738,6 +754,12 @@ impl Headless {
                 .unwrap_or_default(),
         );
         paint_chrome_sized(&self.win, &t, ui, self.w as usize, self.h as usize);
+        self.frame()
+    }
+
+    /// Draw what is due now, without writing anything: a frame in the middle of an animation `show` started.
+    pub fn frame(&self) -> Pixels {
+        use slint::platform::software_renderer::PremultipliedRgbaColor;
         let phys = |v: u32| (v as f32 * self.scale).round() as u32;
         let (pw, ph) = (phys(self.w), phys(self.h));
         let (w, h) = (pw as usize, ph as usize);
@@ -762,6 +784,21 @@ impl Headless {
             out.data[i * 4 + 2] = p.blue;
         }
         out
+    }
+
+    /// Stop the animation clock: from here only `advance` moves it, so a frame in the middle of an animation is the same
+    /// on any machine (real sleeps make a slow debug render skip past the middle).
+    pub fn freeze(&self) {
+        headless::CLOCK.with(|c| c.set(Some(headless::now())));
+    }
+
+    /// Move a frozen clock on; the next `frame` runs the animations and timers due by then.
+    pub fn advance(&self, ms: u64) {
+        headless::CLOCK.with(|c| {
+            if let Some(t) = c.get() {
+                c.set(Some(t + std::time::Duration::from_millis(ms)));
+            }
+        });
     }
 
     pub fn window(&self) -> &AppWindow {

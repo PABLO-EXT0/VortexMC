@@ -290,6 +290,8 @@ pub enum Act {
     Redraw,
     /// Read the file at this path, then `settings::file_loaded`.
     File(settings::FileKind, String),
+    /// Choose the file in the system dialog (background or theme), then as `File`; closing it does nothing.
+    Pick(settings::FileKind),
     ThemeName(String),
     /// Crit's Main installation: this instance becomes the current one.
     Main(String),

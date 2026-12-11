@@ -2,7 +2,7 @@
 // (models and text prepared by src/pages/* through src/ui_u4.rs) and forwards events back as callbacks: no behaviour here.
 // Cards are the plain translucent fills of glass.css "repeated items"; pages animate their own colours (Decisions.md 6).
 
-import { Appear } from "motion.slint";
+import { Motion, Appear, Slide, Rise, Nudge } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
 import { WrapText, Btn, Badge, Banner, Field, Icon, EmptyCard, ProgressBar, ProgressRing, Skeleton, Segmented, DialogFrame, DialogActions, StatTile, SignalBars, Chip, IconSet } from "kit.slint";
 
@@ -733,7 +733,7 @@ component SkinPage inherits Page {
                     double-clicked => { U4.figure-double(); }
                 }
                 FocusScope { focus-on-click: false;
-                    key-pressed(e) => { U4.figure-key(e.text); accept }
+                    key-pressed(e) => { if e.text == Key.Escape { return reject; } U4.figure-key(e.text); accept }
                 }
             }
             VerticalLayout {
@@ -879,6 +879,13 @@ export component HomeLaunch inherits VerticalLayout {
         property <length> bh: clamp(54px, Skin.win-h * 0.085, 104px);
         property <length> bw: clamp(220px, root.width * 0.36, 480px);
         spacing: clamp(Theme.space-2, Skin.win-h * 0.012, 14px);
+        // Pressing Play (rich motion only), as on the hero: eased fill, a beat at full fill after the game starts
+        property <bool> running: U4.launch-phase == "running";
+        property <bool> flashed;
+        property <float> eased: root.running ? 1 : U4.launch-fill;
+        animate eased { duration: Motion.rich ? Theme.dur-3 : 0ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+        changed running => { if !self.running { self.flashed = false; } }
+        Timer { interval: Theme.dur-3; running: root.running && Motion.rich && !root.flashed; triggered => { root.flashed = true; } }
         HorizontalLayout {
             alignment: center;
             spacing: 0px;
@@ -891,7 +898,9 @@ export component HomeLaunch inherits VerticalLayout {
                 border-bottom-right-radius: 0px;
                 border-top-left-radius: Theme.radius-lg;
                 border-bottom-left-radius: Theme.radius-lg;
-                progress: U4.launch-phase == "preparing" ? U4.launch-fill : -1;
+                swap: U4.launch-phase;
+                flash: root.running;
+                progress: (U4.launch-phase == "preparing" || (root.running && Motion.rich && !root.flashed)) ? root.eased : -1;
                 height: root.bh;
                 preferred-width: root.bw;
                 min-width: 120px;
@@ -932,15 +941,25 @@ export component HomeLaunch inherits VerticalLayout {
         if U4.panel-kind == "preparing": HorizontalLayout {
             alignment: center;
             spacing: Theme.space-4;
-            for s in U4.steps: Text { text: (s.state == "done" ? "\u{2713} " : s.state == "active" ? "\u{25CF} " : "\u{25CB} ") + s.label; color: s.state == "todo" ? Theme.text-3 : Theme.text-1; font-size: Theme.fs-sm; }
+            for s in U4.steps: HorizontalLayout {
+                if s.state != "done": Text { text: (s.state == "active" ? "\u{25CF} " : "\u{25CB} ") + s.label; color: s.state == "todo" ? Theme.text-3 : Theme.text-1; font-size: Theme.fs-sm; }
+                if s.state == "done": HorizontalLayout {
+                    Text { text: "\u{2713} " + s.label; color: Theme.text-1; font-size: Theme.fs-sm; y: tick.dy; opacity: tick.t; }
+                    tick := Rise { }
+                }
+            }
         }
-        if U4.panel-kind == "running": HorizontalLayout {
-            alignment: center;
-            spacing: Theme.space-3;
-            Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.ok; y: (parent.height - self.height) / 2; }
-            Text { text: U4.launch-state-label; color: Theme.text-1; font-weight: 600; vertical-alignment: center; }
-            Text { text: U4.run-time; color: Theme.text-2; vertical-alignment: center; }
-            Btn { label: U4.console-label; icon: "terminal"; size: "sm"; variant: "ghost"; clicked => { U4.home-console(); } }
+        if U4.panel-kind == "running": Rectangle {
+            opacity: fade.t;
+            fade := Appear { time: Motion.rich ? Theme.dur-3 : 0ms; }
+            HorizontalLayout {
+                alignment: center;
+                spacing: Theme.space-3;
+                Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.ok; y: (parent.height - self.height) / 2; }
+                Text { text: U4.launch-state-label; color: Theme.text-1; font-weight: 600; vertical-alignment: center; }
+                Text { text: U4.run-time; color: Theme.text-2; vertical-alignment: center; }
+                Btn { label: U4.console-label; icon: "terminal"; size: "sm"; variant: "ghost"; clicked => { U4.home-console(); } }
+            }
         }
         if U4.panel-kind == "failed": HorizontalLayout {
             alignment: center;
@@ -1196,7 +1215,15 @@ component HeroTile inherits Tile {
     changed width => { U4.home-art-size(0, self.width / 1px, self.height / 1px); }
     changed height => { U4.home-art-size(0, self.width / 1px, self.height / 1px); }
     init => { U4.home-art-size(0, self.width / 1px, self.height / 1px); }
-    Image { source: U4.home-hero-art; width: parent.width; height: parent.height; image-fit: fill; }
+    // Pressing Play (rich motion only): the fill eases toward the real progress, and for one beat after the game starts
+    // the button keeps its full fill before it clears. The state itself (label, colour, panel) never waits for this.
+    property <bool> running: U4.launch-phase == "running";
+    property <bool> flashed;
+    property <float> eased: root.running ? 1 : U4.launch-fill;
+    animate eased { duration: Motion.rich ? Theme.dur-3 : 0ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+    changed running => { if !self.running { self.flashed = false; } }
+    Timer { interval: Theme.dur-3; running: root.running && Motion.rich && !root.flashed; triggered => { root.flashed = true; } }
+    Image { source: U4.home-hero-art; width: parent.width; height: parent.height; image-fit: ImageFit.fill; }
     VerticalLayout {
         padding: 28px;
         spacing: Theme.space-3;
@@ -1215,15 +1242,27 @@ component HeroTile inherits Tile {
         if U4.panel-kind == "preparing": HorizontalLayout {
             alignment: start;
             spacing: Theme.space-3;
-            for s in U4.steps: Text { text: (s.state == "done" ? "\u{2713} " : s.state == "active" ? "\u{25CF} " : "\u{25CB} ") + s.label; color: s.state == "todo" ? #ffffff90 : white; font-size: Theme.fs-sm; overflow: elide; }
+            // a step that completes rises into its tick (Rise: nothing under reduced motion or Motionless)
+            for s in U4.steps: HorizontalLayout {
+                if s.state != "done": Text { text: (s.state == "active" ? "\u{25CF} " : "\u{25CB} ") + s.label; color: s.state == "todo" ? #ffffff90 : white; font-size: Theme.fs-sm; overflow: elide; }
+                if s.state == "done": HorizontalLayout {
+                    Text { text: "\u{2713} " + s.label; color: white; font-size: Theme.fs-sm; overflow: elide; y: tick.dy; opacity: tick.t; }
+                    tick := Rise { }
+                }
+            }
         }
-        if U4.panel-kind == "running": HorizontalLayout {
-            alignment: start;
-            spacing: Theme.space-3;
-            Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.ok; y: (parent.height - self.height) / 2; }
-            Text { text: U4.launch-state-label; color: white; font-weight: 600; vertical-alignment: center; }
-            Text { text: U4.run-time; color: #ffffffd0; vertical-alignment: center; }
-            Btn { label: U4.console-label; icon: "terminal"; size: "sm"; clicked => { U4.home-console(); } }
+        // the running panel fades in as the game starts (Appear is 0 ms off rich motion, so it is just there)
+        if U4.panel-kind == "running": Rectangle {
+            opacity: fade.t;
+            fade := Appear { time: Motion.rich ? Theme.dur-3 : 0ms; }
+            HorizontalLayout {
+                alignment: start;
+                spacing: Theme.space-3;
+                Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.ok; y: (parent.height - self.height) / 2; }
+                Text { text: U4.launch-state-label; color: white; font-weight: 600; vertical-alignment: center; }
+                Text { text: U4.run-time; color: #ffffffd0; vertical-alignment: center; }
+                Btn { label: U4.console-label; icon: "terminal"; size: "sm"; clicked => { U4.home-console(); } }
+            }
         }
         if U4.panel-kind == "failed": VerticalLayout {
             spacing: Theme.space-2;
@@ -1270,8 +1309,12 @@ component HeroTile inherits Tile {
                         border-radius: 30px;
                         min-width: root.narrow ? 124px : 150px;
                         max-width: root.narrow ? 180px : 280px;
-                        clip: true;
-                        progress: U4.launch-phase == "preparing" ? U4.launch-fill : -1;
+                        clip: !Motion.rich;
+                        trim: Motion.rich;
+                        lean: 3px;
+                        swap: U4.launch-phase;
+                        flash: root.running;
+                        progress: (U4.launch-phase == "preparing" || (root.running && Motion.rich && !root.flashed)) ? root.eased : -1;
                         clicked => { if U4.launch-phase == "running" || U4.launch-phase == "preparing" { U4.home-stop(); } else { U4.home-launch(); } }
                     }
                 }
@@ -1336,7 +1379,7 @@ component ModsTile inherits Tile {
         Heading { text: U4.mods-count; font-size: 36px; }
         Text { text: U4.mods-line; color: U4.mods-ok ? Theme.ok : Theme.text-2; font-size: Theme.fs-sm; wrap: word-wrap; }
         Rectangle { vertical-stretch: 1; }
-        if U4.mods-button != "": Btn { label: U4.mods-button; border-radius: 20px; clip: true; clicked => { U4.mods-action(); } }
+        if U4.mods-button != "": Btn { label: U4.mods-button; border-radius: 20px; clip: !Motion.rich; trim: Motion.rich; clicked => { U4.mods-action(); } }
     }
 }
 
@@ -1357,7 +1400,8 @@ component RecentTile inherits Tile {
         accessible-label: U4.recent-all;
         accessible-action-default => { U4.inst-all-clicked(); }
         al := Text { x: 12px; width: self.preferred-width; height: parent.height; text: U4.recent-all; color: Theme.accent-text; font-size: Theme.fs-sm; font-weight: 600; vertical-alignment: center; }
-        Icon { name: "arrow-right"; size: 16px; tint: Theme.accent-text; x: parent.width - self.width - 12px; y: (parent.height - self.height) / 2; }
+        arrow := Nudge { icon: "arrow-right"; on: aa.has-hover; }
+        Icon { name: "arrow-right"; size: 16px; tint: Theme.accent-text; x: parent.width - self.width - 12px + arrow.dx; y: (parent.height - self.height) / 2; }
         aa := TouchArea { mouse-cursor: pointer; clicked => { U4.inst-all-clicked(); } }
     }
     if U4.recent.length == 0: HorizontalLayout {
@@ -1465,12 +1509,19 @@ component HomePage inherits Rectangle {
             if U4.notice-title != "": Banner { kind: "warning"; title: U4.notice-title; body: U4.notice-body; }
             Rectangle {
                 height: root.mh;
-                HeroTile { x: 0px; y: 0px; width: root.left; height: root.top; }
-                PlayerTile { x: root.left + root.gap; y: 0px; width: root.right; height: root.who; }
-                WeekTile { x: root.left + root.gap; y: root.who + root.gap; width: (root.right - root.gap) / 2; height: root.top - root.who - root.gap; }
-                ModsTile { x: root.left + root.gap + (root.right + root.gap) / 2; y: root.who + root.gap; width: (root.right - root.gap) / 2; height: root.top - root.who - root.gap; }
-                RecentTile { x: 0px; y: root.top + root.gap; width: root.left; height: root.low; }
-                NewsTile { x: root.left + root.gap; y: root.top + root.gap; width: root.right; height: root.low; }
+                // the six tiles arrive one after another
+                r0 := Rise { n: 0; }
+                r1 := Rise { n: 1; }
+                r2 := Rise { n: 2; }
+                r3 := Rise { n: 3; }
+                r4 := Rise { n: 4; }
+                r5 := Rise { n: 5; }
+                HeroTile { x: 0px; y: 0px + r0.dy; opacity: r0.t; width: root.left; height: root.top; }
+                PlayerTile { x: root.left + root.gap; y: 0px + r1.dy; opacity: r1.t; width: root.right; height: root.who; }
+                WeekTile { x: root.left + root.gap; y: root.who + root.gap + r2.dy; opacity: r2.t; width: (root.right - root.gap) / 2; height: root.top - root.who - root.gap; }
+                ModsTile { x: root.left + root.gap + (root.right + root.gap) / 2; y: root.who + root.gap + r3.dy; opacity: r3.t; width: (root.right - root.gap) / 2; height: root.top - root.who - root.gap; }
+                RecentTile { x: 0px; y: root.top + root.gap + r4.dy; opacity: r4.t; width: root.left; height: root.low; }
+                NewsTile { x: root.left + root.gap; y: root.top + root.gap + r5.dy; opacity: r5.t; width: root.right; height: root.low; }
             }
             // under the mosaic: what has no tile of its own yet
             if U4.now-rows.length > 0: HomeNowCard { }
@@ -1693,18 +1744,19 @@ export component PagesU4 inherits Rectangle {
     in property <bool> show-pages: U4.route == "home" || U4.route == "accounts" || U4.route == "skin" || U4.route == "servers";
     // a layout that draws its own Home, Accounts and Skins (Crit)
     in property <bool> home-custom: false;
-    if U4.route == "home" && !root.home-custom: HomePage { width: parent.width; height: parent.height; }
-    if U4.route == "accounts" && !Skin.prism && !Skin.leather && !root.home-custom: AccountsPage { width: parent.width; height: parent.height; }
-    if U4.route == "servers" && !root.home-custom: ServersPage { width: parent.width; height: parent.height; }
-    if U4.route == "skin" && !root.home-custom: SkinPage { width: parent.width; height: parent.height; }
+    if U4.route == "home" && !root.home-custom: Slide { HomePage { width: parent.width; height: parent.height; } }
+    if U4.route == "accounts" && !Skin.prism && !Skin.leather && !root.home-custom: Slide { AccountsPage { width: parent.width; height: parent.height; } }
+    if U4.route == "servers" && !root.home-custom: Slide { ServersPage { width: parent.width; height: parent.height; } }
+    if U4.route == "skin" && !root.home-custom: Slide { SkinPage { width: parent.width; height: parent.height; } }
     // the launch menu: instance switch, launch profile, start straight into a world or server; arrows move, Enter chooses, Esc closes
     if U4.launch-menu-open && U4.route == "home" && !Skin.leather: Rectangle {
         TouchArea { clicked => { U4.launch-menu-close(); } }
         Rectangle {
-            menu-in := Appear { time: Theme.dur-2; }
+            // with Motion.rich it also rises 8px into place
+            menu-in := Appear { time: Theme.dur-2; from-y: Motion.rich && !Motion.still ? 8px : 0px; }
             opacity: menu-in.t;
             x: (parent.width - self.width) / 2;
-            y: parent.height / 2;
+            y: parent.height / 2 + menu-in.dy;
             width: 320px;
             height: min(parent.height / 2 - 20px, U4.launch-menu.length * 32px + 16px);
             background: Theme.surface-1;

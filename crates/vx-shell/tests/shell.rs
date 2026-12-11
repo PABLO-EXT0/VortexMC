@@ -271,9 +271,29 @@ fn no_window_is_harmless() {
 }
 
 #[test]
-fn defaults_keep_the_system_title_bar_and_title_bar_opens_frameless() {
-    assert!(!boot::frameless(&vx_core::config::DEFAULTS["ui"]));
+fn the_drawn_title_bar_is_the_default_on_windows_only() {
+    assert_eq!(
+        boot::frameless(&vx_core::config::DEFAULTS["ui"]),
+        cfg!(windows)
+    );
     assert!(boot::frameless(&json!({"title_bar": true})));
+}
+
+#[test]
+fn an_old_windows_config_gets_the_drawn_title_bar_once() {
+    let d = tempfile::tempdir().unwrap();
+    let store = vx_core::config::ConfigStore::new(d.path().join("config.json"));
+    store.load();
+    let off = json!({"ui": {"title_bar": false}});
+    let on = || boot::frameless(&store.section("ui"));
+    store.update(&off).unwrap();
+    boot::adopt_title_bar(&store, d.path(), false);
+    assert!(!on(), "other systems keep their setting");
+    boot::adopt_title_bar(&store, d.path(), true);
+    assert!(on());
+    store.update(&off).unwrap();
+    boot::adopt_title_bar(&store, d.path(), true);
+    assert!(!on(), "switching it off afterwards sticks");
 }
 
 // --- test_window_state.py -------------------------------------------------------------------------------------------
@@ -761,7 +781,15 @@ fn golden_recordings_match_for_core_methods() {
                 ),
                 &home_s,
             );
-            assert_eq!(got, c["response"], "{m} {label}");
+            let mut want = c["response"].clone();
+            // the recordings are from Linux: Windows draws the title bar by default
+            if let Some(t) = want
+                .pointer_mut("/data/ui/title_bar")
+                .filter(|_| cfg!(windows))
+            {
+                *t = json!(true);
+            }
+            assert_eq!(got, want, "{m} {label}");
         }
     }
     let info = vx_shell::dispatch::dispatch(&app.registry, "app_info", vec![]);

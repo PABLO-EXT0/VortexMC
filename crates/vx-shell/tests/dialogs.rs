@@ -2,7 +2,9 @@
 //! pack kind, and that the slots are empty until a window installs them (so a headless run answers like Python's no-window
 //! case) and filled afterwards.
 
-use vx_shell::dialogs::{chosen, command, pack_types, parse_type, Kind, Platform};
+use vx_shell::dialogs::{
+    appearance_types, chosen, command, pack_types, parse_type, Kind, Platform,
+};
 
 #[test]
 fn pywebview_file_types_are_read_as_label_and_globs() {
@@ -129,12 +131,21 @@ fn slots_are_empty_until_a_window_installs_them() {
     ] {
         assert_eq!(call(m)["ok"], false, "{m}");
     }
+    let pick = || {
+        vx_shell::dispatch::dispatch(
+            &app.registry,
+            "pick_appearance_file",
+            vec![serde_json::json!("theme")],
+        )
+    };
+    assert_eq!(pick()["ok"], false);
     assert!(app.imports.pick_folder.lock().unwrap().is_none());
     vx_shell::dialogs::install(&app);
     for filled in [
         app.imports.pick_folder.lock().unwrap().is_some(),
         app.imports.pick_zip.lock().unwrap().is_some(),
         app.home.pick_folder.lock().unwrap().is_some(),
+        app.home.pick_file.lock().unwrap().is_some(),
         app.content.pick_modpack.lock().unwrap().is_some(),
         app.content.pick_pack.lock().unwrap().is_some(),
         app.content.save_dialog.lock().unwrap().is_some(),
@@ -142,4 +153,45 @@ fn slots_are_empty_until_a_window_installs_them() {
     ] {
         assert!(filled);
     }
+    // the picked path comes back as text, a closed dialog as null
+    *app.home.pick_file.lock().unwrap() = Some(std::sync::Arc::new(|types| {
+        Ok(types[0]
+            .starts_with("Theme")
+            .then(|| "/tmp/my theme.json".into()))
+    }));
+    assert_eq!(pick()["data"], "/tmp/my theme.json");
+    let other = vx_shell::dispatch::dispatch(
+        &app.registry,
+        "pick_appearance_file",
+        vec![serde_json::json!("background")],
+    );
+    assert!(other["ok"] == true && other["data"].is_null(), "{other}");
+}
+
+#[test]
+fn the_appearance_imports_have_their_own_file_types() {
+    assert_eq!(
+        parse_type(appearance_types("theme").unwrap()[0]).1,
+        ["*.json"]
+    );
+    assert!(parse_type(appearance_types("background").unwrap()[0])
+        .1
+        .contains(&"*.webp".to_string()));
+    assert_eq!(appearance_types("skin"), None);
+}
+
+#[cfg(unix)]
+#[test]
+fn only_a_missing_dialog_program_falls_back() {
+    use vx_shell::dialogs::run_program;
+    let fallback = || Ok(Some(std::path::PathBuf::from("/from/portal")));
+    assert_eq!(
+        run_program("vortexmc-no-such-dialog", &[], fallback).unwrap(),
+        Some("/from/portal".into())
+    );
+    // a closed dialog (exit 1) and a broken one are not "missing"
+    let sh = |script: &str| run_program("sh", &["-c".into(), script.into()], fallback);
+    assert_eq!(sh("exit 1").unwrap(), None);
+    assert!(sh("exit 5").is_err());
+    assert_eq!(sh("echo /a.json").unwrap(), Some("/a.json".into()));
 }

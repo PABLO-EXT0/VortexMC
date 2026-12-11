@@ -37,6 +37,7 @@ const UI: &[(&str, Node)] = &[
     ("glass_intensity", V(Int(0, 100))),
     ("reduced_transparency", V(Bool)),
     ("reduced_motion", V(Bool)),
+    ("motion_mode", V(Enum(&["animated", "motionless"]))),
     ("language", V(Enum(&["en"]))),
     ("splash", V(Bool)),
     ("lite", V(Bool)),
@@ -150,10 +151,10 @@ pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
     let mut ui = json!({
         "theme": "dark", "accent": "#f7a830", "colors": {}, "nav": "sidebar", "tabs_order": [], "tabs_hidden": [],
         "density": "comfortable", "radius": 12, "font": "onest", "bg_image": "", "bg_blur": 8, "bg_dim": 45,
-        "glass_intensity": 60, "reduced_transparency": false, "reduced_motion": false, "language": "en",
+        "glass_intensity": 60, "reduced_transparency": false, "reduced_motion": false, "motion_mode": "animated", "language": "en",
         "splash": true, "lite": false, "hero": true, "hero_skin": true, "sound": false, "sound_volume": 40,
         "pointer_effects": true, "follow_system_motion": true, "layout": "vortex", "nav_compact": false,
-        "title_bar": false, "palette_recent": [], "instances_view": "grid", "instances_sort": "recent"
+        "title_bar": cfg!(windows), "palette_recent": [], "instances_view": "grid", "instances_sort": "recent"
     });
     for (k, v) in appearance_defaults().as_object().unwrap() {
         ui[k] = v.clone();

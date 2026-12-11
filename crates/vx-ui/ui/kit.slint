@@ -3,7 +3,7 @@
 // the headless Rust in src/kit/*, driven by the gallery and later by the pages. Colours, lengths and fonts come from the
 // Theme global. Accessible roles and names mirror the aria attributes of the JS.
 
-import { Motion, Appear, StateLayer, Spinner } from "motion.slint";
+import { Motion, Appear, Press, Nudge, StateLayer, Spinner, Mark, Slider, Spot } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
 
 export global IconSet {
@@ -32,6 +32,7 @@ export struct MenuRow {
     disabled: bool,
     danger: bool,
     more: bool,
+    swatch: [color], // a look preview left of the label: body, side strip, accent pill; empty = none
 }
 
 export struct TabInfo { id: string, text: string, disabled: bool, count: int, alert: bool }
@@ -97,21 +98,25 @@ export component AnchoredPopup inherits Rectangle {
     in property <length> ph: 200px;
     in property <length> gap: 4px;
     in property <bool> align-end: false;
+    in property <bool> inert: false;       // on its way out: fades, and clicks pass through to the page
     callback dismissed;
     property <length> edge: 8px;
+    property <length> slide: Motion.still ? 0px : Motion.rich ? 10px : 6px;
+    property <float> fade: root.inert ? 0 : 1;
+    animate fade { duration: Theme.dur-3; easing: ease-in; }
     // the trigger's rectangle is in window coordinates; the layer may sit under a top bar or beside a rail, so shift it to local ones
     property <length> lx: root.ax - root.absolute-position.x;
     property <length> ly: root.ay - root.absolute-position.y;
     property <bool> above: root.ly + root.ah + root.gap + root.ph > root.height - root.edge && root.ly - root.gap - root.ph >= root.edge;
-    TouchArea { accessible-role: button; accessible-label: "Close"; clicked => { root.dismissed(); } }
+    TouchArea { enabled: !root.inert; accessible-role: button; accessible-label: "Close"; clicked => { root.dismissed(); } }
     Rectangle {
         x: clamp(root.align-end ? root.lx + root.aw - root.pw : root.lx, root.edge, max(root.edge, root.width - root.pw - root.edge));
-        y: (1 - translate.t) * (root.above ? 6px : -6px) + (root.above ? root.ly - root.gap - root.ph : clamp(root.ly + root.ah + root.gap, root.edge, max(root.edge, root.height - root.ph - root.edge)));
+        y: (1 - translate.t) * (root.above ? root.slide : -root.slide) + (root.above ? root.ly - root.gap - root.ph : clamp(root.ly + root.ah + root.gap, root.edge, max(root.edge, root.height - root.ph - root.edge)));
         width: root.pw;
         height: root.ph;
-        // slides 6px out of its trigger while fading in
-        translate := Appear { time: Theme.dur-2; }
-        opacity: translate.t;
+        // slides out of its trigger while fading in; with Motion.rich further and on the arrival curve's full length
+        translate := Appear { time: Motion.rich ? Theme.dur-3 : Theme.dur-2; }
+        opacity: translate.t * root.fade;
         @children
     }
 }
@@ -144,7 +149,15 @@ export component Btn inherits Rectangle {
     in property <bool> icon-only: false;
     in property <string> force: ""; // gallery: hover | active | focus
     in property <string> a11y: root.label;
+    in property <length> lean: 0px;    // how far the drawing follows the cursor (Motion.rich)
+    in property <bool> trim: false;    // clips the moving drawing; a clip on the button itself would cut its edge off
+    in property <string> swap: "";     // opt-in (Pressing Play): when this changes under Motion.rich, the label and icon slide in
+    in property <bool> flash: false;   // opt-in: with `swap`, one short colour flash as it changes
     callback clicked;
+    property <float> sw: 1;            // 0 -> 1 after each `swap` change
+    property <bool> snap;
+    animate sw { duration: root.snap ? 0ms : Theme.dur-2; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
+    changed swap => { if Motion.rich && root.swap != "" { root.snap = true; root.sw = 0; root.snap = false; root.sw = 1; } }
     property <color> bg: root.variant == "primary" ? Theme.accent : root.variant == "danger" ? Theme.danger : root.variant == "secondary" ? Theme.surface-2 : transparent;
     property <color> ink: root.variant == "primary" ? Theme.on-accent : root.variant == "danger" ? Theme.on-danger : root.variant == "danger-quiet" ? Theme.danger : Theme.text-1;
     property <bool> live: !root.disabled && !root.busy && root.progress < 0;
@@ -152,41 +165,93 @@ export component Btn inherits Rectangle {
     min-width: root.icon-only ? self.height : bl.preferred-width;
     // XMCL (Vuetify): buttons and their hover, pressed and focus layers are pills
     border-radius: Skin.xmcl ? self.height / 2 : Skin.btn-r;
-    background: root.bg;
+    // with Motion.rich the face below draws these instead, so it can move while the clickable area stays still
+    property <color> edge: root.variant == "secondary" ? Theme.border : root.variant == "danger-quiet" ? Theme.danger : transparent;
+    background: Motion.rich ? transparent : root.bg;
     border-width: 1phx;
-    border-color: root.variant == "secondary" ? Theme.border : root.variant == "danger-quiet" ? Theme.danger : transparent;
+    border-color: Motion.rich ? transparent : root.edge;
     opacity: root.disabled ? 0.45 : 1;
     accessible-role: button;
     accessible-label: root.a11y;
     accessible-enabled: !root.disabled;
     accessible-action-default => { if root.live { root.clicked(); } }
-    Rectangle { // progress fill grows inside, the width never changes
-        visible: root.progress >= 0;
-        x: 0;
-        width: parent.width * clamp(root.progress, 0, 1);
-        background: root.ink.with-alpha(0.22);
-        border-radius: parent.border-radius;
+    press := Press {
+        hovered: root.live && area.has-hover;
+        down: root.live && area.pressed;
+        lift: root.variant == "primary" ? 1px : 0px;
+        dip: root.size == "xl" ? 2px : 1px;
     }
-    StateLayer { // hover and pressed tint with the ink colour
-        ink: root.ink;
-        border-radius: parent.border-radius;
-        hovered: root.live && (area.has-hover || root.force == "hover");
-        down: root.live && (area.pressed || root.force == "active");
-    }
-    bl := HorizontalLayout {
-        padding-left: root.icon-only ? 0px : root.size == "sm" ? Theme.space-3 : Theme.space-4;
-        padding-right: root.icon-only ? 0px : root.size == "sm" ? Theme.space-3 : Theme.space-4;
-        spacing: Theme.space-2;
+    nudge := Nudge { icon: root.icon; on: root.live && area.has-hover; }
+    // `bl` sits inside the moving `face`, so its size no longer reaches the button. This unseen twin keeps a crowded
+    // row from squeezing the label and icon away, whatever `min-width` the caller sets. Only the text is a real
+    // item, the rest is padding: an extra cell, an `if` or `visible: false` in here loses the minimum.
+    HorizontalLayout {
+        property <length> glyph: root.busy ? 18px : root.success || root.icon != "" ? 16px : 0px; // spinner, check, icon
+        padding-left: bl.padding-left + self.glyph + (self.glyph > 0px && root.label != "" && !root.icon-only ? bl.spacing : 0px);
+        padding-right: bl.padding-right;
         alignment: center;
-        if root.busy: Spinner { ink: root.ink; y: (parent.height - self.height) / 2; }
-        if root.success: Icon { name: "check"; tint: root.ink; y: (parent.height - self.height) / 2; }
-        if root.icon != "" && !root.success && !root.busy: Icon { name: root.icon; tint: root.ink; y: (parent.height - self.height) / 2; }
-        if root.label != "" && !root.icon-only: Text {
-            text: root.label;
-            color: root.ink;
+        Text {
+            text: root.icon-only ? "\u{200b}" : root.label; // zero-width space: an empty string still takes 4px
+            color: transparent;
             font-size: root.size == "sm" ? Theme.fs-sm : root.size == "xl" ? Theme.fs-xl : root.size == "lg" ? Theme.fs-lg : Theme.fs-md;
             font-weight: root.size == "xl" ? 600 : 500;
-            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+    face := Rectangle {
+        // -1 .. 1 across the button, 0 while the cursor is away
+        property <float> toward-x: Motion.rich && root.live && area.has-hover ? clamp(area.mouse-x / area.width * 2 - 1, -1, 1) : 0;
+        property <float> toward-y: Motion.rich && root.live && area.has-hover ? clamp(area.mouse-y / area.height * 2 - 1, -1, 1) : 0;
+        property <length> lean-x: root.lean * self.toward-x;
+        property <length> lean-y: root.lean * self.toward-y;
+        animate lean-x, lean-y { duration: Theme.dur-2; easing: cubic-bezier(0.2, 0, 0, 1); }
+        x: self.lean-x;
+        y: self.lean-y + press.dy;
+        border-radius: root.border-radius;
+        background: Motion.rich ? root.bg : transparent;
+        border-width: 1phx;
+        border-color: Motion.rich ? root.edge : transparent;
+        clip: root.trim;
+        Rectangle { // progress fill grows inside, the width never changes
+            visible: root.progress >= 0;
+            x: 0;
+            width: parent.width * clamp(root.progress, 0, 1);
+            background: root.ink.with-alpha(0.22);
+            border-radius: parent.border-radius;
+        }
+        StateLayer { // hover and pressed tint with the ink colour
+            ink: root.ink;
+            border-radius: parent.border-radius;
+            hovered: root.live && (area.has-hover || root.force == "hover");
+            down: root.live && (area.pressed || root.force == "active");
+        }
+        Rectangle { // the flash: the ink colour over the button, fading out as `swap` settles
+            background: root.ink;
+            border-radius: parent.border-radius;
+            opacity: root.flash && Motion.rich ? 0.3 * (1 - root.sw) : 0;
+        }
+        Rectangle { // slides in from the right and fades up after a `swap`
+            x: 7px * (1 - root.sw);
+            opacity: root.sw;
+            bl := HorizontalLayout {
+                padding-left: root.icon-only ? 0px : root.size == "sm" ? Theme.space-3 : Theme.space-4;
+                padding-right: root.icon-only ? 0px : root.size == "sm" ? Theme.space-3 : Theme.space-4;
+                spacing: Theme.space-2;
+                alignment: center;
+                if root.busy: Spinner { ink: root.ink; y: (parent.height - self.height) / 2; }
+                if root.success: Icon { name: "check"; tint: root.ink; y: (parent.height - self.height) / 2; }
+                if root.icon != "" && !root.success && !root.busy: Rectangle {
+                    width: 16px;
+                    Icon { name: root.icon; tint: root.ink; x: nudge.dx; y: (parent.height - self.height) / 2 + nudge.dy; }
+                }
+                if root.label != "" && !root.icon-only: Text {
+                    text: root.label;
+                    color: root.ink;
+                    font-size: root.size == "sm" ? Theme.fs-sm : root.size == "xl" ? Theme.fs-xl : root.size == "lg" ? Theme.fs-lg : Theme.fs-md;
+                    font-weight: root.size == "xl" ? 600 : 500;
+                    vertical-alignment: center;
+                }
+            }
         }
     }
     area := TouchArea {
@@ -538,7 +603,10 @@ export component TabsRow inherits Rectangle {
     height: Theme.control-h + 2px;
     accessible-role: tab-list;
     accessible-label: root.label;
+    property <Spot> spot;
+    property <bool> gliding: Motion.rich && root.spot.w > 0px;
     Rectangle { y: parent.height - 1px; height: 1phx; background: Theme.border; }
+    if root.gliding: Slider { to: root.spot; Rectangle { y: parent.height - 2px; height: 2px; background: Theme.accent; } }
     HorizontalLayout {
         spacing: Theme.space-1;
         alignment: start;
@@ -561,7 +629,7 @@ export component TabsRow inherits Rectangle {
                 }
             }
             // the underline grows out from the middle of the chosen tab
-            Rectangle { y: parent.height - 2px; height: 2px; width: tab.on ? parent.width : 0px; x: (parent.width - self.width) / 2; background: Theme.accent; animate width, x { duration: Theme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); } }
+            Rectangle { y: parent.height - 2px; height: 2px; width: tab.on && !root.gliding ? parent.width : 0px; x: (parent.width - self.width) / 2; background: Theme.accent; animate width, x { duration: Theme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); } }
             StateLayer { height: parent.height - 3px; y: 0px; border-radius: Theme.radius-sm; hovered: tba.has-hover && !tab.on; down: tba.pressed; }
             tba := TouchArea { enabled: !t.disabled; mouse-cursor: pointer; clicked => { Sfx.cue("click"); root.chose(t.id); } }
             fs := FocusScope { focus-on-click: false;
@@ -574,6 +642,7 @@ export component TabsRow inherits Rectangle {
                     reject
                 }
             }
+            if tab.on && Motion.rich: Mark { from: root.absolute-position; moved(s) => { root.spot = s; } }
             Ring { w: parent.width; h: parent.height; on: fs.has-focus; }
         }
     }
@@ -722,7 +791,8 @@ export component Switch inherits Rectangle {
         height: self.d;
         border-radius: self.d / 2;
         background: Skin.xmcl ? #d0bcff : root.checked ? Theme.on-accent : Theme.text-2;
-        animate x { duration: Theme.dur-2; easing: ease-out; }
+        // the thumb eases across with the standard curve, no overshoot
+        animate x { duration: Motion.rich ? Theme.dur-3 : Theme.dur-2; easing: cubic-bezier(0.2, 0, 0, 1); }
     }
     TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.checked = !root.checked; Sfx.cue(root.checked ? "toggle-on" : "toggle-off"); root.toggled(root.checked); } }
     fs := FocusScope { focus-on-click: false; enabled: !root.disabled; key-pressed(e) => { if e.text == " " || e.text == Key.Return { root.checked = !root.checked; root.toggled(root.checked); return accept; } reject } }
@@ -782,6 +852,19 @@ export component SliderBar inherits Rectangle {
     Ring { w: parent.width; h: parent.height; on: fs.has-focus; r: 12px; }
 }
 
+// appearance.css .look-thumb: a look in miniature. swatch = body, side strip, accent pill (audit::look_swatch).
+export component LookThumb inherits Rectangle {
+    in property <[color]> swatch;
+    width: 32px;
+    height: 22px;
+    border-radius: Theme.radius-sm;
+    background: root.swatch[0];
+    clip: true;
+    Rectangle { x: 0px; width: parent.width * 0.36; border-top-left-radius: Theme.radius-sm; border-bottom-left-radius: Theme.radius-sm; background: root.swatch[1]; }
+    Rectangle { x: parent.width - 16px; y: parent.height - 10px; width: 12px; height: 6px; border-radius: 3px; background: root.swatch[2]; }
+    Rectangle { border-radius: Theme.radius-sm; border-width: 1phx; border-color: Theme.border.with-alpha(0.5); }
+}
+
 // menus.css: the list that floats. Rows come from kit::menu::Menu; `current` is the active row (the pill).
 export component MenuView inherits Rectangle {
     in property <[MenuRow]> rows;
@@ -795,11 +878,16 @@ export component MenuView inherits Rectangle {
     callback chosen(int);
     callback key(string);
     callback typed(string);
+    in property <int> picked: -1;          // the swatch row just chosen: its chip pops
+    in property <bool> inert: false;       // takes no more input
+    changed inert => { if !self.inert { fs.focus(); } }
     min-width: Skin.prism ? 120px : 200px;
     background: Theme.surface-2;
     border-radius: Skin.prism ? 0px : Theme.radius;
     border-width: 1phx;
     border-color: Theme.border;
+    // only a menu that stays up through a look change (the preset menu) is seen cross-fading
+    animate background, border-color { duration: Theme.dur-3; }
     accessible-role: list;
     accessible-label: root.label;
     VerticalLayout {
@@ -834,17 +922,39 @@ export component MenuView inherits Rectangle {
                     padding-right: 8px;
                     spacing: 8px;
                     if r.mark: Rectangle { width: 16px; if r.checked: Icon { name: "check"; size: 16px; tint: Theme.accent-text; y: (parent.height - self.height) / 2; } }
+                    // a fixed slot, so a growing chip never moves the name
+                    if r.swatch.length == 3: Rectangle {
+                        width: 38px;
+                        property <float> lift: ta.has-hover || r.current || root.picked == i ? 1 : 0;
+                        property <float> pop: root.picked == i ? 1 : 0;
+                        property <float> grow: self.lift + max(0, sin(self.pop * 180deg));   // 0 at rest, 2 at the top of a pop
+                        animate lift { duration: Theme.dur-2; easing: cubic-bezier(0.2, 0, 0, 1); }
+                        animate pop { duration: Theme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); }
+                        LookThumb {
+                            swatch: r.swatch;
+                            width: 32px + parent.grow * 3px;
+                            height: 22px + parent.grow * 2px;
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                        }
+                    }
                     if r.icon != "": Icon { name: r.icon; tint: r.danger ? Theme.danger : Theme.text-2; y: (parent.height - self.height) / 2; }
                     VerticalLayout {
                         alignment: center;
                         Text { text: r.label; color: r.danger ? Theme.danger : Theme.text-1; overflow: elide; }
                         if r.meta != "": Text { text: r.meta; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; }
                     }
+                    if r.swatch.length == 3: Rectangle { horizontal-stretch: 1000; }   // keeps the Alt+n hints in one right-hand column
                     if r.badge != "": Text { text: r.badge; color: Theme.accent-text; font-size: Theme.fs-xs; vertical-alignment: center; }
                     if r.hint != "": Text { text: r.hint; color: Theme.text-3; font-size: Theme.fs-xs; vertical-alignment: center; }
-                    if r.more: Icon { name: "chevron-right"; size: 16px; tint: Theme.text-3; y: (parent.height - self.height) / 2; }
+                    if r.more: Rectangle {
+                        width: 16px;
+                        more := Nudge { icon: "chevron-right"; on: ta.has-hover || r.current; }
+                        Icon { name: "chevron-right"; size: 16px; tint: Theme.text-3; x: more.dx; y: (parent.height - self.height) / 2; }
+                    }
                 }
-                TouchArea {
+                ta := TouchArea {
+                    enabled: !root.inert;
                     mouse-cursor: r.disabled ? default : pointer;
                     pointer-event(e) => { if e.kind == PointerEventKind.move { root.hover(i); } }
                     clicked => { Sfx.cue("click"); root.chosen(i); }
@@ -855,6 +965,7 @@ export component MenuView inherits Rectangle {
     public function focus-menu() { fs.focus(); }
     fs := FocusScope { focus-on-click: false;
         key-pressed(e) => {
+            if root.inert { return reject; }
             if e.text == Key.DownArrow { root.key("ArrowDown"); return accept; }
             if e.text == Key.UpArrow { root.key("ArrowUp"); return accept; }
             if e.text == Key.Return { root.key("Enter"); return accept; }
@@ -898,9 +1009,10 @@ export component SelectFace inherits Rectangle {
         padding-right: Theme.space-2;
         spacing: Theme.space-2;
         Text { text: root.text; color: root.placeholder ? Theme.text-3 : Theme.text-1; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
-        Icon { name: "chevron-down"; tint: Theme.text-3; y: (parent.height - self.height) / 2; }
+        Icon { name: "chevron-down"; tint: Theme.text-3; y: (parent.height - self.height) / 2 + chevron.dy; }
     }
-    TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.open(false); } }
+    chevron := Nudge { icon: "chevron-down"; on: !root.disabled && face.has-hover; }
+    face := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.open(false); } }
     fs := FocusScope { focus-on-click: false;
         enabled: !root.disabled;
         key-pressed(e) => {

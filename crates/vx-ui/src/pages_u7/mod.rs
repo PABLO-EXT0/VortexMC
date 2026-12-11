@@ -264,7 +264,7 @@ fn add_button(mut row: IField, f: &Fld, variant: &str) -> IField {
     row
 }
 
-fn hex_color(h: &str) -> Color {
+pub(crate) fn hex_color(h: &str) -> Color {
     let h = h.trim_start_matches('#');
     let v = u32::from_str_radix(h, 16).unwrap_or(0x808080);
     Color::from_rgb_u8((v >> 16) as u8, (v >> 8) as u8, v as u8)
@@ -1085,6 +1085,21 @@ impl Ctl {
             Act::Reload => self.reload_page(),
             Act::Redraw => self.render_u7(),
             Act::File(kind, path) => self.read_file(kind, path),
+            Act::Pick(kind) => {
+                let what = match kind {
+                    settings::FileKind::Background => "background",
+                    _ => "theme",
+                };
+                let call = u7_call("pick_appearance_file", vec![json!(what)]);
+                self.run(call, move |c, r| match r {
+                    Ok(v) => {
+                        if let Some(path) = v.as_str() {
+                            c.read_file(kind, path.to_string());
+                        }
+                    }
+                    Err(e) => c.toast_error(&e.message),
+                });
+            }
             Act::Main(id) => {
                 if let Some(w) = self.ui() {
                     w.global::<crate::shell::ui::LayoutTheme>()
@@ -1355,26 +1370,34 @@ impl Ctl {
         let tok = self.token;
         let _ = tok;
         std::thread::spawn(move || {
-            let r = std::fs::metadata(&path)
-                .map_err(|e| e.to_string())
-                .and_then(|m| {
-                    let limit = if matches!(kind, settings::FileKind::Background) {
-                        settings::MAX_BG_BYTES
-                    } else {
-                        settings::MAX_SKIN_BYTES.max(4 << 20)
-                    };
-                    if m.len() > limit * 2 {
-                        return Err(format!("{path}: too large"));
-                    }
-                    std::fs::read(&path)
-                        .map(|b| (m.len(), b))
-                        .map_err(|e| e.to_string())
-                });
             let name = std::path::Path::new(&path)
                 .file_name()
                 .and_then(|n| n.to_str())
-                .unwrap_or("")
+                .unwrap_or(&path)
                 .to_string();
+            let unreadable = |e: std::io::Error| {
+                u7::tw(
+                    "settings_theme.cannot_read",
+                    &[("name", &name), ("error", &e.to_string())],
+                )
+            };
+            let r = std::fs::metadata(&path).map_err(unreadable).and_then(|m| {
+                let limit = if matches!(kind, settings::FileKind::Background) {
+                    settings::MAX_BG_BYTES
+                } else {
+                    settings::MAX_SKIN_BYTES.max(4 << 20)
+                };
+                if m.len() > limit * 2 {
+                    let max = crate::kit::format::format_bytes(limit as f64, true);
+                    return Err(u7::tw(
+                        "dropzone.too_big",
+                        &[("name", &name), ("max", &max)],
+                    ));
+                }
+                std::fs::read(&path)
+                    .map(|b| (m.len(), b))
+                    .map_err(unreadable)
+            });
             let _ = slint::invoke_from_event_loop(move || {
                 with_ctl(|c| {
                     let (size, bytes) = match r {

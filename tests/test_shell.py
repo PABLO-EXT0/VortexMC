@@ -1,6 +1,7 @@
 """The app shell's settings and window bridge (P4): nothing changes for an existing install unless the player asks."""
 import json
 import re
+import sys
 
 import pytest
 
@@ -48,12 +49,13 @@ def test_old_settings_upgrade_without_changing_the_window():
     assert out["version"] == CONFIG_VERSION == 7 and out["ui"] == raw["ui"]
 
 
-def test_defaults_keep_the_system_title_bar_and_the_wide_rail():
+def test_defaults_draw_the_title_bar_on_windows_only_and_keep_the_wide_rail():
     ui = DEFAULTS["ui"]
-    assert ui["title_bar"] is False and ui["nav_compact"] is False and ui["palette_recent"] == []
-    assert frame_args(ui) == {}
+    windows = sys.platform == "win32"
+    assert ui["title_bar"] is windows and ui["nav_compact"] is False and ui["palette_recent"] == []
+    assert bool(frame_args(ui)) is windows
     q = boot_query(ui)
-    assert "titlebar" not in q and "rail" not in q
+    assert ("titlebar=1" in q) is windows and "rail" not in q
 
 
 def test_title_bar_opens_frameless_and_only_the_region_drags():

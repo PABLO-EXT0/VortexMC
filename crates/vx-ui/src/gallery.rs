@@ -126,6 +126,7 @@ fn rows_of(m: &Menu) -> Vec<MenuRow> {
                 disabled: it.disabled,
                 danger: it.danger,
                 more: it.items.is_some(),
+                swatch: Default::default(),
             },
         })
         .collect()
@@ -145,6 +146,7 @@ fn blank() -> MenuRow {
         disabled: false,
         danger: false,
         more: false,
+        swatch: Default::default(),
     }
 }
 

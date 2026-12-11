@@ -2,7 +2,7 @@
 // content area where pages go (U4+). Every colour, length and the font comes from the Theme global, which Rust fills
 // from the token table (src/theme.rs), so a theme switch is a property batch and nothing recompiles.
 
-import { Motion, Appear } from "motion.slint";
+import { Motion, Appear, Press, Slide } from "motion.slint";
 import { LayoutChrome, LayoutTheme } from "layouts.slint";
 export { LayoutTheme }
 import { XM, XInst, XMeta, XRow, XShot, XmclHome } from "layout_xmcl.slint";
@@ -58,16 +58,23 @@ component WindowButton inherits Rectangle {
     accessible-role: button;
     accessible-label: root.label;
     accessible-action-default => { root.clicked(); }
+    press := Press { down: area.pressed; lift: 0px; }
     Image {
         source: root.glyph;
         width: 16px;
         height: 16px;
+        y: (parent.height - self.height) / 2 + press.dy;
         colorize: area.has-hover && root.close ? Theme.on-danger : Theme.text-2;
     }
     area := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
+}
+
+component ResizeGrip inherits TouchArea {
+    callback begin-resize();
+    pointer-event(e) => { if e.kind == PointerEventKind.down && e.button == PointerEventButton.left { root.begin-resize(); } }
 }
 
 export component AppWindow inherits Window {
@@ -92,6 +99,8 @@ export component AppWindow inherits Window {
     in property <bool> font-test: false;
     in property <bool> gallery-visible: false;
     in property <bool> u6-visible: false;
+    // Discover/Packs/etc. hosted by U6Host
+    property <bool> u6-host: root.u6-visible && !((Skin.leather || CritData.on) && U6Data.page == "discover") && !(Skin.prism && U6Data.page == "discover") && !(Skin.xmcl && U6Data.page == "discover");
     in property <length> gallery-scroll: 0px;
     in property <bool> splash-visible: false;
     in property <bool> splash-leaving: false;
@@ -100,6 +109,9 @@ export component AppWindow inherits Window {
     callback toggle-maximize();
     callback window-action(string);
     callback begin-resize(string);
+    // F11, and an Escape that nothing else took, enter and leave fullscreen
+    callback set-full(bool);
+    property <bool> bar: root.frameless && !root.full-screen; // the drawn title bar and its grips
 
     no-frame: root.frameless;
     in property <string> window-title: "VortexMC";
@@ -114,51 +126,33 @@ export component AppWindow inherits Window {
     default-font-size: Theme.fs-md;
 
     // every overlay below (palette, dialogs, menus) is inside this scope, so the keys reach it wherever the focus is
-    property <bool> overlay-open: Bodies.palette-open || IData.dialog-open || U4.dialog != "" || Skin.modal;
+    property <bool> u4-open: U4.dialog != "" && U4.dialog != "none"; // "none" once a dialog has been closed
+    property <bool> overlay-open: Bodies.palette-open || IData.dialog-open || root.u4-open || Skin.modal;
     changed overlay-open => { if !self.overlay-open { shell-fs.focus(); } }
     shell-fs := FocusScope {
       init => { self.focus(); }
       capture-key-pressed(e) => {
+        if e.text == Key.F11 { if !e.repeat { root.set-full(!root.full-screen); } return accept; }
         if e.text == Key.Escape && !Bodies.palette-open {
             // a menu hanging over a dialog closes first (it took the dialog with it and stayed on screen)
             if IData.pmenu-open { IData.pmenu-closed(); return accept; }
             if U6Data.dlg-open { U6Data.act("dialog", "close", ""); return accept; }
             if IData.dialog-open { IData.dialog-closed(); return accept; }
-            if U4.dialog != "" && U4.dialog != "wizard" { U4.dialog-close(); return accept; }
+            if root.u4-open && U4.dialog != "wizard" { U4.dialog-close(); return accept; }
             if Skin.modal { Skin.modal-close(); return accept; }
         }
         if Bodies.key-name(e.text) != "" && Bodies.global-key(Bodies.key-name(e.text), e.modifiers.control || e.modifiers.meta, e.modifiers.shift, e.modifiers.alt) { return accept; }
         reject
       }
+      // bubble phase: only an Escape that no dialog, menu or control took; an open picker closes first
+      key-pressed(e) => {
+        if e.text != Key.Escape || !root.full-screen { return reject; }
+        if U6Data.pick-open { U6Data.act("pick", "close", ""); } else { root.set-full(false); }
+        accept
+      }
     VerticalLayout {
-        if root.frameless: Rectangle {
-            height: Theme.titlebar-h;
-            background: Theme.surface-1;
-            HorizontalLayout {
-                drag := Rectangle {
-                    HorizontalLayout {
-                        padding-left: Theme.space-3;
-                        spacing: Theme.space-2;
-                        alignment: start;
-                        Image { source: root.brand; width: Theme.space-4; height: Theme.space-4; colorize: Theme.accent; y: (parent.height - self.height) / 2; }
-                        Text { text: root.app-name; color: Theme.text-2; font-size: Theme.fs-xs; vertical-alignment: center; }
-                    }
-                    TouchArea {
-                        pointer-event(e) => {
-                            if e.kind == PointerEventKind.down && e.button == PointerEventButton.left { root.begin-drag(); }
-                        }
-                        double-clicked => { root.toggle-maximize(); }
-                    }
-                }
-                HorizontalLayout {
-                    accessible-role: groupbox;
-                    accessible-label: root.window-controls-label;
-                    WindowButton { glyph: root.icon-minimize; label: root.minimize-label; clicked => { root.window-action("minimize"); } }
-                    WindowButton { glyph: root.icon-maximize; label: root.maximize-label; clicked => { root.window-action("maximize"); } }
-                    WindowButton { glyph: root.icon-close; label: root.close-label; close: true; clicked => { root.window-action("close"); } }
-                }
-            }
-        }
+        // room for the title bar, which is drawn last so that it stays usable over dialogs
+        if root.bar: Rectangle { height: Theme.titlebar-h; }
         LayoutChrome {
           vertical-stretch: 1;
           Rectangle {
@@ -193,7 +187,7 @@ export component AppWindow inherits Window {
             // Crit's pattern (or the Home artwork) behind every page
             if CritData.on: CritBack { home: (U4.route == "home" && IData.page == "") || (Skin.modal && CritData.behind == "home"); }
             // the Instances page: its own route, and (once only) the window Prism's Settings dialog floats over
-            if IData.page == "instances" && !Skin.prism && !Skin.xmcl && !Skin.crit && !Skin.leather && !CritData.on: VortexInstances { width: parent.width; height: parent.height; }
+            if IData.page == "instances" && !Skin.prism && !Skin.xmcl && !Skin.crit && !Skin.leather && !CritData.on: Slide { VortexInstances { width: parent.width; height: parent.height; } }
             if (IData.page == "instances" && (Skin.prism || Skin.xmcl) && !CritData.on) || (Skin.modal-prism && IData.page != "instance"): InstancesPage {
                 x: Skin.modal ? 0px : (Skin.centred ? (parent.width - self.width) / 2 : 0px);
                 width: Skin.modal ? parent.width : (Skin.col-max > 0px ? min(parent.width, Skin.col-max + Skin.page-pad * 2) : parent.width);
@@ -347,15 +341,16 @@ export component AppWindow inherits Window {
                     if root.u6-visible && (Skin.leather || CritData.on) && U6Data.page == "discover": LeatherDiscover { width: parent.width; height: parent.height; }
                     if U4.route == "accounts" && Skin.leather: LeatherAccounts { width: parent.width; height: parent.height; }
                     if root.u6-visible && Skin.prism && U6Data.page == "discover": PrismDiscover { width: parent.width; height: parent.height; }
-                    if root.u6-visible && !((Skin.leather || CritData.on) && U6Data.page == "discover") && !(Skin.prism && U6Data.page == "discover") && !(Skin.xmcl && U6Data.page == "discover"): U6Host { }
+                    if root.u6-host && !U6Data.embedded: Slide { U6Host { width: parent.width; height: parent.height; } }
+                    if root.u6-host && U6Data.embedded: U6Host { }   // embedded in a page: it does not slide
                     if IData.page == "instances" && Skin.leather: LeatherInstances { width: parent.width; height: parent.height; }
                     if IData.page == "instances" && CritData.on: CritInstances { }
                     if CritData.new-open: CritNew { width: parent.width; height: parent.height; }
-                    if IData.page == "instance" && !Skin.xmcl && !CritData.on && !IData.grouped: InstancePage { }
-                    if IData.page == "instance" && IData.grouped: VortexInstance { }
+                    if IData.page == "instance" && !Skin.xmcl && !CritData.on && !IData.grouped: Slide { InstancePage { width: parent.width; height: parent.height; } }
+                    if IData.page == "instance" && IData.grouped: Slide { VortexInstance { width: parent.width; height: parent.height; } }
                     if IData.page == "instance" && CritData.on && !CritData.new-open: CritInstance { }   // New instance over an instance modal: one modal at a time
                     if IData.page == "instance" && Skin.xmcl: XmclInstance { }
-                    if (IData.page == "settings" && !(CritData.on && CritData.frame == "settings")) || IData.page == "security" || IData.page == "design" || IData.page == "themelab": U7Page { }   // U7
+                    if (IData.page == "settings" && !(CritData.on && CritData.frame == "settings")) || IData.page == "security" || IData.page == "design" || IData.page == "themelab": Slide { U7Page { width: parent.width; height: parent.height; } }   // U7
                     if CritData.on && CritData.frame == "settings" && IData.page == "settings": CritSettings { width: parent.width; height: parent.height; }
                     if U4.route == "accounts" && Skin.prism: PrismAccounts { width: parent.width; height: parent.height; }
                     if U4.route == "home" && Skin.xmcl: XmclHome { width: parent.width; height: parent.height; }
@@ -394,7 +389,7 @@ export component AppWindow inherits Window {
         TouchArea { clicked => { Bodies.palette-key("Escape"); } }
         PaletteView {
             x: (parent.width - self.width) / 2;
-            y: 72px - (1 - self.shown) * 8px;
+            y: 72px - (1 - self.shown) * (Motion.still ? 0px : Motion.rich ? 12px : 8px); // drops in from above
             height: min(self.preferred-height, parent.height - 96px); // as tall as its lines, not the window
             lines: Bodies.palette-lines;
             query <=> Bodies.palette-query;
@@ -430,13 +425,17 @@ export component AppWindow inherits Window {
     // the widget kit gallery (U2): VORTEXMC_UI_GALLERY=1
     if root.gallery-visible: Gallery {
         scroll: root.gallery-scroll;
-        y: root.frameless ? Theme.titlebar-h : 0px;
+        y: root.bar ? Theme.titlebar-h : 0px;
         height: parent.height - self.y;
         width: parent.width;
     }
 
-    if !CritData.new-open && !(IData.dialog-prism-new && IData.dialog-open): U5Dialog { }
+    // dialogs are laid out below a drawn title bar, so it never hides their head
+    property <length> bar-h: root.bar ? Theme.titlebar-h : 0px;
+    if !CritData.new-open && !(IData.dialog-prism-new && IData.dialog-open): U5Dialog { y: shell-fs.bar-h; height: parent.height - self.y; }
     if IData.dialog-prism-new && IData.dialog-open: Rectangle {
+        y: shell-fs.bar-h;
+        height: parent.height - self.y;
         background: Theme.overlay;
         TouchArea { }
         PrismNewDialog { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
@@ -444,31 +443,9 @@ export component AppWindow inherits Window {
     // the picker of Discover and Packs (instance, filters, sort): on the window layer so Crit and Leather, whose pages are not U6Host, show it too
     if U6Data.pick-open: U6PickView { }
     // the U6 forms (Import wizard, confirmations, Change version) from any page: Instances, Crit and Prism are not U6Host pages
-    if U6Data.dlg-open: U6DialogView { }
+    if U6Data.dlg-open: U6DialogView { y: shell-fs.bar-h; height: parent.height - self.y; }
     U5Menu { }
     U5Toast { }
-    }
-
-    // resize grips for a frameless window: the right and bottom edges and the corner (titlebar.js)
-    if root.frameless: Rectangle {
-        x: parent.width - 6px;
-        width: 6px;
-        y: Theme.titlebar-h;
-        height: parent.height - Theme.titlebar-h - 6px;
-        TouchArea { mouse-cursor: ew-resize; pointer-event(e) => { if e.kind == PointerEventKind.down { root.begin-resize("e"); } } }
-    }
-    if root.frameless: Rectangle {
-        y: parent.height - 6px;
-        height: 6px;
-        width: parent.width - 6px;
-        TouchArea { mouse-cursor: ns-resize; pointer-event(e) => { if e.kind == PointerEventKind.down { root.begin-resize("s"); } } }
-    }
-    if root.frameless: Rectangle {
-        x: parent.width - 12px;
-        y: parent.height - 12px;
-        width: 12px;
-        height: 12px;
-        TouchArea { mouse-cursor: nwse-resize; pointer-event(e) => { if e.kind == PointerEventKind.down { root.begin-resize("se"); } } }
     }
 
     if root.splash-visible: Rectangle {
@@ -508,5 +485,56 @@ export component AppWindow inherits Window {
             Text { text: root.app-name; color: Theme.text-1; font-size: Theme.fs-xl; font-weight: 600; horizontal-alignment: center; }
             Text { text: root.status; color: Theme.text-2; font-size: Theme.fs-sm; horizontal-alignment: center; }
         }
+    }
+
+    if root.bar: Rectangle {
+        y: 0px;
+        width: parent.width;
+        height: Theme.titlebar-h;
+        background: Theme.surface-1;
+        HorizontalLayout {
+            drag := Rectangle {
+                HorizontalLayout {
+                    padding-left: Theme.space-3;
+                    spacing: Theme.space-2;
+                    alignment: start;
+                    Image { source: root.brand; width: Theme.space-4; height: Theme.space-4; colorize: Theme.accent; y: (parent.height - self.height) / 2; }
+                    Text { text: root.app-name; color: Theme.text-2; font-size: Theme.fs-xs; vertical-alignment: center; }
+                }
+                TouchArea {
+                    // the drag starts on movement: starting it on the press would swallow the double click
+                    property <bool> armed;
+                    pointer-event(e) => {
+                        if e.button == PointerEventButton.left { self.armed = e.kind == PointerEventKind.down; }
+                    }
+                    moved => {
+                        if self.armed && (abs(self.mouse-x - self.pressed-x) > 4px || abs(self.mouse-y - self.pressed-y) > 4px) {
+                            self.armed = false;
+                            root.begin-drag();
+                        }
+                    }
+                    double-clicked => { root.toggle-maximize(); }
+                }
+            }
+            HorizontalLayout {
+                accessible-role: groupbox;
+                accessible-label: root.window-controls-label;
+                WindowButton { glyph: root.icon-minimize; label: root.minimize-label; clicked => { root.window-action("minimize"); } }
+                WindowButton { glyph: root.icon-maximize; label: root.maximize-label; clicked => { root.window-action("maximize"); } }
+                WindowButton { glyph: root.icon-close; label: root.close-label; close: true; clicked => { root.window-action("close"); } }
+            }
+        }
+    }
+
+    // resize grips of a frameless window: four edges and four corners, none while maximized
+    if root.bar && !root.is-maximized: Rectangle {
+        ResizeGrip { x: 12px; y: 0px; width: parent.width - 24px; height: 4px; mouse-cursor: ns-resize; begin-resize => { root.begin-resize("n"); } }
+        ResizeGrip { x: 12px; y: parent.height - 6px; width: parent.width - 24px; height: 6px; mouse-cursor: ns-resize; begin-resize => { root.begin-resize("s"); } }
+        ResizeGrip { x: 0px; y: 12px; width: 6px; height: parent.height - 24px; mouse-cursor: ew-resize; begin-resize => { root.begin-resize("w"); } }
+        ResizeGrip { x: parent.width - 6px; y: 12px; width: 6px; height: parent.height - 24px; mouse-cursor: ew-resize; begin-resize => { root.begin-resize("e"); } }
+        ResizeGrip { x: 0px; y: 0px; width: 12px; height: 6px; mouse-cursor: nwse-resize; begin-resize => { root.begin-resize("nw"); } }
+        ResizeGrip { x: parent.width - 12px; y: 0px; width: 12px; height: 6px; mouse-cursor: nesw-resize; begin-resize => { root.begin-resize("ne"); } }
+        ResizeGrip { x: 0px; y: parent.height - 12px; width: 12px; height: 12px; mouse-cursor: nesw-resize; begin-resize => { root.begin-resize("sw"); } }
+        ResizeGrip { x: parent.width - 12px; y: parent.height - 12px; width: 12px; height: 12px; mouse-cursor: nwse-resize; begin-resize => { root.begin-resize("se"); } }
     }
 }

@@ -180,7 +180,7 @@ export component PrismTiles inherits Rectangle {
     // keep the selected tile in view when the keyboard moves it
     fs := FocusScope { focus-on-click: false;
         key-pressed(e) => {
-            if Bodies.key-name(e.text) == "" { return reject; }
+            if e.text == Key.Escape || Bodies.key-name(e.text) == "" { return reject; }
             Bodies.key("tiles", Bodies.key-name(e.text), e.modifiers.control || e.modifiers.meta, e.modifiers.shift, e.modifiers.alt);
             accept
         }
@@ -235,7 +235,7 @@ export component SideTabs inherits Rectangle {
     }
     fs := FocusScope { focus-on-click: false;
         key-pressed(e) => {
-            if Bodies.key-name(e.text) == "" { return reject; }
+            if e.text == Key.Escape || Bodies.key-name(e.text) == "" { return reject; }
             Bodies.key("tabs", Bodies.key-name(e.text), e.modifiers.control || e.modifiers.meta, e.modifiers.shift, e.modifiers.alt);
             accept
         }
@@ -329,7 +329,7 @@ export component SelList inherits Rectangle {
     }
     fs := FocusScope { focus-on-click: false;
         key-pressed(e) => {
-            if Bodies.key-name(e.text) == "" { return reject; }
+            if e.text == Key.Escape || Bodies.key-name(e.text) == "" { return reject; }
             root.key(Bodies.key-name(e.text), e.modifiers.control || e.modifiers.meta, e.modifiers.shift, e.modifiers.alt);
             accept
         }

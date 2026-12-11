@@ -1058,6 +1058,19 @@ fn loaded(dir: &std::path::Path, data: serde_json::Value) -> serde_json::Value {
 }
 
 #[test]
+fn motion_mode_defaults_to_animated_and_is_kept() {
+    use serde_json::json;
+    let d = tempfile::tempdir().unwrap();
+    let mode = |ui: serde_json::Value| {
+        loaded(d.path(), json!({"version": 7, "ui": ui}))["ui"]["motion_mode"].clone()
+    };
+    // an existing config without the key, a saved choice, and a value nobody knows
+    assert_eq!(mode(json!({})), "animated");
+    assert_eq!(mode(json!({"motion_mode": "motionless"})), "motionless");
+    assert_eq!(mode(json!({"motion_mode": "bouncy"})), "animated");
+}
+
+#[test]
 fn retired_effect_settings_are_gone_and_effect_settings_are_validated() {
     use serde_json::json;
     let ui = &DEFAULTS["ui"];

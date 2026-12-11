@@ -2,7 +2,7 @@
 // and handed over through the SData global by src/pages_u7; the rows draw with U5's FormList (scope "u7"), so a control
 // here is the same widget as in the instance settings.
 
-import { Appear } from "motion.slint";
+import { Appear, Motion, Mark, Slider, Spot } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
 import { Btn, Field, Icon, TabsRow, TabInfo, WrapText, PScrollbar } from "kit.slint";
 import { IData, FormList, CardList, IField, IGroup } from "instances.slint";
@@ -85,11 +85,15 @@ component LookPreview inherits Rectangle {
 
 component NavButton inherits Rectangle {
     in property <SNav> n;
+    // the list draws one gliding highlight in place of this row's own
+    in property <bool> gliding;
+    in property <Point> from;
+    callback marked(Spot);
     min-height: Skin.prism ? 28px : Skin.xmcl ? 40px : 28px;
     preferred-height: max(Skin.prism ? 28px : Skin.xmcl ? 40px : 28px, nl.preferred-height);
     border-radius: Skin.prism ? 0px : Theme.radius-sm;
     // Prism's page list: the current row is filled with the highlight (reference Settings.png)
-    background: root.n.on ? (Skin.prism ? Theme.accent : Theme.accent.with-alpha(Skin.xmcl ? 0.2 : 0.14)) : ta.has-hover ? Theme.text-1.with-alpha(0.06) : transparent;
+    background: root.n.on ? (root.gliding ? transparent : Skin.prism ? Theme.accent : Theme.accent.with-alpha(Skin.xmcl ? 0.2 : 0.14)) : ta.has-hover ? Theme.text-1.with-alpha(0.06) : transparent;
     animate background { duration: Theme.dur-1; }
     accessible-role: button;
     accessible-label: root.n.label;
@@ -97,6 +101,7 @@ component NavButton inherits Rectangle {
     accessible-checked: root.n.on;
     accessible-action-default => { SData.nav-chose(root.n.id); }
     ta := TouchArea { mouse-cursor: pointer; clicked => { SData.nav-chose(root.n.id); } }
+    if root.n.on && Motion.rich: Mark { from: root.from; moved(s) => { root.marked(s); } }
     nl := HorizontalLayout {
         padding-left: Skin.prism ? 4px : Skin.xmcl ? 6px : Theme.space-3;
         padding-right: Theme.space-3;
@@ -110,6 +115,10 @@ component NavButton inherits Rectangle {
 
 component NavList inherits Flickable {
     content-height: navcol.preferred-height;
+    property <Spot> spot;
+    property <bool> gliding: Motion.rich && SData.nav.length > 0 && root.spot.w > 0px;
+    // VortexMC's colour: `Motion.rich` is only ever on in that layout
+    if root.gliding: Slider { to: root.spot; border-radius: Theme.radius-sm; background: Theme.accent.with-alpha(0.14); }
     navcol := VerticalLayout {
         spacing: Skin.xmcl ? 4px : 2px;
         accessible-role: list;
@@ -121,7 +130,7 @@ component NavList inherits Flickable {
                 padding-left: Theme.space-3;
                 Text { text: n.group; color: Theme.text-3; font-size: Theme.fs-xs; horizontal-alignment: left; }
             }
-            NavButton { n: n; }
+            NavButton { n: n; gliding: root.gliding; from: navcol.absolute-position; marked(s) => { root.spot = s; } }
         }
     }
 }

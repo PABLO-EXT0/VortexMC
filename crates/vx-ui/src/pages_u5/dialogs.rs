@@ -213,12 +213,14 @@ impl Ctl {
             disabled: false,
             danger: false,
             more: false,
+            swatch: Default::default(),
         };
         let (mut rows, mut map, mut values) = (vec![], vec![], vec![]);
         // Prism's menus are tight (Folders_Tab.png): 25 px rows, no gaps, as wide as the longest entry
         let pr = crate::skin::prism_on();
         let mut h = if pr { 4.0f32 } else { 12.0f32 };
         let mut wide = 0.0f32;
+        let mut looks = false;
         for (e, v) in items {
             h += if rows.is_empty() || pr { 0.0 } else { 2.0 };
             match e {
@@ -254,6 +256,7 @@ impl Ctl {
                             + it.hint.chars().count() as f32 * 6.0
                             + 52.0,
                     );
+                    looks |= it.swatch.is_some();
                     rows.push(MenuRow {
                         kind: "item".into(),
                         label: it.label.as_str().into(),
@@ -264,6 +267,9 @@ impl Ctl {
                         mark: it.checked.is_some() || it.selected,
                         disabled: it.disabled,
                         danger: it.danger,
+                        swatch: it.swatch.map_or_else(Default::default, |s| {
+                            model(s.iter().map(|h| crate::pages_u7::hex_color(h)).collect())
+                        }),
                         ..blank()
                     });
                     match v {
@@ -289,13 +295,15 @@ impl Ctl {
         d.set_pmenu_w(if pr {
             at.2.max(wide.max(120.0))
         } else {
-            at.2.max(220.0)
+            // .preset-menu: the chips need the extra room, or the longer look names elide
+            at.2.max(if looks { 264.0 } else { 220.0 })
         });
         // a menu opened by a "..." button at the right edge lines up with that edge
         d.set_pmenu_end(
             at.2 > 0.0
                 && at.0 + at.2 > w.window().size().width as f32 / w.window().scale_factor() - 260.0,
         );
+        d.set_pmenu_picked(-1);
         d.set_pmenu_open(true);
     }
 
@@ -304,6 +312,7 @@ impl Ctl {
         if let Some(w) = self.ui() {
             let d = w.global::<IData>();
             d.set_pmenu_open(false);
+            d.set_pmenu_picked(-1);
             d.set_pmenu_rows(model(vec![]));
         }
     }
@@ -316,8 +325,33 @@ impl Ctl {
             self.pmenu = Some((map, run));
             return;
         };
-        self.pmenu_close();
+        if !self.pmenu_pick_look(i.max(0) as usize) {
+            self.pmenu_close();
+        }
         run(self, k);
+    }
+
+    /// A look was chosen: the menu is closed to input at once but stays drawn for `dur-3` (U5Menu), the checkmark
+    /// moved and the chip popping, while the new colours fade in. False for any other row, and under reduced motion.
+    fn pmenu_pick_look(&self, i: usize) -> bool {
+        let Some(w) = self.ui() else { return false };
+        let d = w.global::<IData>();
+        let rows = d.get_pmenu_rows();
+        if w.global::<crate::shell::ui::Theme>().get_dur_3() <= 0
+            || rows.row_data(i).is_none_or(|r| r.swatch.row_count() == 0)
+        {
+            return false;
+        }
+        for j in 0..rows.row_count() {
+            if let Some(mut r) = rows.row_data(j).filter(|r| r.swatch.row_count() > 0) {
+                r.checked = j == i;
+                rows.set_row_data(j, r);
+            }
+        }
+        // picked before open: U5Menu must never see both off, or the menu is rebuilt
+        d.set_pmenu_picked(i as i32);
+        d.set_pmenu_open(false);
+        true
     }
 
     /// The options of a `select` field as the sheet shows them: (label, is the current one).
