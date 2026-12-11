@@ -137,8 +137,6 @@ component NavList inherits Flickable {
 
 export component U7Page inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
-    slide := Appear { time: Theme.dur-3; from-x: Motion.rich ? 10px : 0px; }
-    x: slide.dx; // the new page also slides in from the right (the old one just goes)
     opacity: enter.t;
     background: transparent;
     // the default look scrolls to the window's bottom edge (the webview's .view pads inside its scroller)

@@ -2,7 +2,7 @@
 // content area where pages go (U4+). Every colour, length and the font comes from the Theme global, which Rust fills
 // from the token table (src/theme.rs), so a theme switch is a property batch and nothing recompiles.
 
-import { Motion, Appear, Press } from "motion.slint";
+import { Motion, Appear, Press, Slide } from "motion.slint";
 import { LayoutChrome, LayoutTheme } from "layouts.slint";
 export { LayoutTheme }
 import { XM, XInst, XMeta, XRow, XShot, XmclHome } from "layout_xmcl.slint";
@@ -99,6 +99,8 @@ export component AppWindow inherits Window {
     in property <bool> font-test: false;
     in property <bool> gallery-visible: false;
     in property <bool> u6-visible: false;
+    // Discover/Packs/etc. hosted by U6Host
+    property <bool> u6-host: root.u6-visible && !((Skin.leather || CritData.on) && U6Data.page == "discover") && !(Skin.prism && U6Data.page == "discover") && !(Skin.xmcl && U6Data.page == "discover");
     in property <length> gallery-scroll: 0px;
     in property <bool> splash-visible: false;
     in property <bool> splash-leaving: false;
@@ -185,7 +187,7 @@ export component AppWindow inherits Window {
             // Crit's pattern (or the Home artwork) behind every page
             if CritData.on: CritBack { home: (U4.route == "home" && IData.page == "") || (Skin.modal && CritData.behind == "home"); }
             // the Instances page: its own route, and (once only) the window Prism's Settings dialog floats over
-            if IData.page == "instances" && !Skin.prism && !Skin.xmcl && !Skin.crit && !Skin.leather && !CritData.on: VortexInstances { width: parent.width; height: parent.height; }
+            if IData.page == "instances" && !Skin.prism && !Skin.xmcl && !Skin.crit && !Skin.leather && !CritData.on: Slide { VortexInstances { width: parent.width; height: parent.height; } }
             if (IData.page == "instances" && (Skin.prism || Skin.xmcl) && !CritData.on) || (Skin.modal-prism && IData.page != "instance"): InstancesPage {
                 x: Skin.modal ? 0px : (Skin.centred ? (parent.width - self.width) / 2 : 0px);
                 width: Skin.modal ? parent.width : (Skin.col-max > 0px ? min(parent.width, Skin.col-max + Skin.page-pad * 2) : parent.width);
@@ -339,15 +341,16 @@ export component AppWindow inherits Window {
                     if root.u6-visible && (Skin.leather || CritData.on) && U6Data.page == "discover": LeatherDiscover { width: parent.width; height: parent.height; }
                     if U4.route == "accounts" && Skin.leather: LeatherAccounts { width: parent.width; height: parent.height; }
                     if root.u6-visible && Skin.prism && U6Data.page == "discover": PrismDiscover { width: parent.width; height: parent.height; }
-                    if root.u6-visible && !((Skin.leather || CritData.on) && U6Data.page == "discover") && !(Skin.prism && U6Data.page == "discover") && !(Skin.xmcl && U6Data.page == "discover"): U6Host { }
+                    if root.u6-host && !U6Data.embedded: Slide { U6Host { width: parent.width; height: parent.height; } }
+                    if root.u6-host && U6Data.embedded: U6Host { }   // embedded in a page: it does not slide
                     if IData.page == "instances" && Skin.leather: LeatherInstances { width: parent.width; height: parent.height; }
                     if IData.page == "instances" && CritData.on: CritInstances { }
                     if CritData.new-open: CritNew { width: parent.width; height: parent.height; }
                     if IData.page == "instance" && !Skin.xmcl && !CritData.on && !IData.grouped: InstancePage { }
-                    if IData.page == "instance" && IData.grouped: VortexInstance { }
+                    if IData.page == "instance" && IData.grouped: Slide { VortexInstance { width: parent.width; height: parent.height; } }
                     if IData.page == "instance" && CritData.on && !CritData.new-open: CritInstance { }   // New instance over an instance modal: one modal at a time
                     if IData.page == "instance" && Skin.xmcl: XmclInstance { }
-                    if (IData.page == "settings" && !(CritData.on && CritData.frame == "settings")) || IData.page == "security" || IData.page == "design" || IData.page == "themelab": U7Page { }   // U7
+                    if (IData.page == "settings" && !(CritData.on && CritData.frame == "settings")) || IData.page == "security" || IData.page == "design" || IData.page == "themelab": Slide { U7Page { width: parent.width; height: parent.height; } }   // U7
                     if CritData.on && CritData.frame == "settings" && IData.page == "settings": CritSettings { width: parent.width; height: parent.height; }
                     if U4.route == "accounts" && Skin.prism: PrismAccounts { width: parent.width; height: parent.height; }
                     if U4.route == "home" && Skin.xmcl: XmclHome { width: parent.width; height: parent.height; }
