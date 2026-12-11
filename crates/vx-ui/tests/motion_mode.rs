@@ -258,16 +258,19 @@ fn pages_slide_in_only_with_rich_motion() {
         }
         settle(&h);
         let rest = edges(&h.frame().data);
-        frames.iter().map(|f| shift(f, &rest)).collect::<Vec<_>>()
+        let mut v = frames.iter().map(|f| shift(f, &rest)).collect::<Vec<_>>();
+        v.push(shift(&h.frame().data, &rest)); // settled, past the animation
+        v
     };
     let rich = shifts(&json!({}));
-    let seen: Vec<usize> = rich.iter().flatten().copied().collect();
+    let settled = rich.last().copied().flatten();
+    let seen: Vec<usize> = rich[..rich.len() - 1].iter().flatten().copied().collect();
     assert!(
         seen.first().is_some_and(|s| *s >= 4),
         "rich: the page does not start displaced to the right: {rich:?}"
     );
     assert!(
-        seen.windows(2).all(|p| p[1] <= p[0]) && seen.last() == Some(&0),
+        seen.windows(2).all(|p| p[1] <= p[0]) && settled == Some(0),
         "rich: the page does not move monotonically to rest: {rich:?}"
     );
     for (name, ui) in [
