@@ -1,6 +1,6 @@
 # VortexMC motion polish: proposal
 
-Nothing here is built yet. Pick the stages you want.
+Status. Stage 0 is done (tests/frame_time.rs, with a p95 frame-time budget). Stage 1 is done (the Slide wrapper, 10 px, rich motion only). Stage 3 is done, including the 3b tilt, which was kept because the frame-time check passed. Stage 4 is done. Stage 5 is done for the toast. Stage 6 is done (the Btn swap and flash, and the launch fill hold). Motionless means no movement at all.
 
 **Ground rules:** no layout, feature or behaviour changes. Clicks work at once, even mid-animation. Movements last 120-250 ms. Only the VortexMC layout changes. Reduced motion turns it all off, Lite halves it. No splash logo animation. Theme chips are handled in the bug 3 work.
 

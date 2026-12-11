@@ -882,9 +882,9 @@ export component HomeLaunch inherits VerticalLayout {
         // Pressing Play (rich motion only), as on the hero: eased fill, a beat at full fill after the game starts
         property <bool> running: U4.launch-phase == "running";
         property <bool> flashed;
-        property <float> eased: U4.launch-fill;
+        property <float> eased: root.running ? 1 : U4.launch-fill;
         animate eased { duration: Motion.rich ? Theme.dur-3 : 0ms; easing: cubic-bezier(0.2, 0, 0, 1); }
-        changed running => { self.flashed = false; }
+        changed running => { if !self.running { self.flashed = false; } }
         Timer { interval: Theme.dur-3; running: root.running && Motion.rich && !root.flashed; triggered => { root.flashed = true; } }
         HorizontalLayout {
             alignment: center;
@@ -900,7 +900,7 @@ export component HomeLaunch inherits VerticalLayout {
                 border-bottom-left-radius: Theme.radius-lg;
                 swap: U4.launch-phase;
                 flash: root.running;
-                progress: U4.launch-phase == "preparing" ? root.eased : root.running && Motion.rich && !root.flashed ? 1 : -1;
+                progress: (U4.launch-phase == "preparing" || (root.running && Motion.rich && !root.flashed)) ? root.eased : -1;
                 height: root.bh;
                 preferred-width: root.bw;
                 min-width: 120px;
@@ -1219,9 +1219,9 @@ component HeroTile inherits Tile {
     // the button keeps its full fill before it clears. The state itself (label, colour, panel) never waits for this.
     property <bool> running: U4.launch-phase == "running";
     property <bool> flashed;
-    property <float> eased: U4.launch-fill;
+    property <float> eased: root.running ? 1 : U4.launch-fill;
     animate eased { duration: Motion.rich ? Theme.dur-3 : 0ms; easing: cubic-bezier(0.2, 0, 0, 1); }
-    changed running => { self.flashed = false; }
+    changed running => { if !self.running { self.flashed = false; } }
     Timer { interval: Theme.dur-3; running: root.running && Motion.rich && !root.flashed; triggered => { root.flashed = true; } }
     Image { source: U4.home-hero-art; width: parent.width; height: parent.height; image-fit: ImageFit.fill; }
     VerticalLayout {
@@ -1314,7 +1314,7 @@ component HeroTile inherits Tile {
                         lean: 3px;
                         swap: U4.launch-phase;
                         flash: root.running;
-                        progress: U4.launch-phase == "preparing" ? root.eased : root.running && Motion.rich && !root.flashed ? 1 : -1;
+                        progress: (U4.launch-phase == "preparing" || (root.running && Motion.rich && !root.flashed)) ? root.eased : -1;
                         clicked => { if U4.launch-phase == "running" || U4.launch-phase == "preparing" { U4.home-stop(); } else { U4.home-launch(); } }
                     }
                 }

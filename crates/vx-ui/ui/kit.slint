@@ -791,8 +791,8 @@ export component Switch inherits Rectangle {
         height: self.d;
         border-radius: self.d / 2;
         background: Skin.xmcl ? #d0bcff : root.checked ? Theme.on-accent : Theme.text-2;
-        // with Motion.rich the thumb overshoots a little and settles
-        animate x { duration: Motion.rich ? Theme.dur-3 : Theme.dur-2; easing: Motion.rich ? cubic-bezier(0.3, 1.3, 0.55, 1) : ease-out; }
+        // the thumb eases across with the standard curve, no overshoot
+        animate x { duration: Motion.rich ? Theme.dur-3 : Theme.dur-2; easing: cubic-bezier(0.2, 0, 0, 1); }
     }
     TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.checked = !root.checked; Sfx.cue(root.checked ? "toggle-on" : "toggle-off"); root.toggled(root.checked); } }
     fs := FocusScope { focus-on-click: false; enabled: !root.disabled; key-pressed(e) => { if e.text == " " || e.text == Key.Return { root.checked = !root.checked; root.toggled(root.checked); return accept; } reject } }

@@ -346,7 +346,7 @@ export component AppWindow inherits Window {
                     if IData.page == "instances" && Skin.leather: LeatherInstances { width: parent.width; height: parent.height; }
                     if IData.page == "instances" && CritData.on: CritInstances { }
                     if CritData.new-open: CritNew { width: parent.width; height: parent.height; }
-                    if IData.page == "instance" && !Skin.xmcl && !CritData.on && !IData.grouped: InstancePage { }
+                    if IData.page == "instance" && !Skin.xmcl && !CritData.on && !IData.grouped: Slide { InstancePage { width: parent.width; height: parent.height; } }
                     if IData.page == "instance" && IData.grouped: Slide { VortexInstance { width: parent.width; height: parent.height; } }
                     if IData.page == "instance" && CritData.on && !CritData.new-open: CritInstance { }   // New instance over an instance modal: one modal at a time
                     if IData.page == "instance" && Skin.xmcl: XmclInstance { }
