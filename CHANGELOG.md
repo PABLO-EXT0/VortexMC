@@ -4,6 +4,12 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.2.4] - 2026-12-11
+
+### Changed
+- Menus, dialogs, the search palette and toasts arrive with a clearer direction. Cards, lists, the Play button and page changes have new motion.
+- A new Motion setting, Motionless, removes all movement from popups and pages. Reduced motion still works as before.
+
 ## [1.2.3] - 2026-12-03
 
 ### Fixed

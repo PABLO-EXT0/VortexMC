@@ -1,5 +1,13 @@
 [
  {
+  "version": "1.2.4",
+  "date": "2026-12-11",
+  "items": [
+   "Menus, dialogs, the search palette and toasts arrive with a clearer direction. Cards, lists, the Play button and page changes have new motion.",
+   "A new Motion setting, Motionless, removes all movement from popups and pages. Reduced motion still works as before."
+  ]
+ },
+ {
   "version": "1.2.3",
   "date": "2026-12-03",
   "items": [
