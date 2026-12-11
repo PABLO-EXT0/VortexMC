@@ -53,7 +53,7 @@ jobs:
           echo 50 | sudo tee /sys/module/zswap/parameters/max_pool_percent
           echo 1 | sudo tee /sys/module/zswap/parameters/enabled
           free -h && df -h /
-          echo CARGO_BUILD_JOBS=1 >> "$GITHUB_ENV"   # two vx-ui targets at once starve the runner (it stops responding)
+          echo CARGO_BUILD_JOBS=2 >> "$GITHUB_ENV"   # two vx-ui targets at once starve the runner (it stops responding)
           echo RUSTFLAGS="-C link-arg=-fuse-ld=lld" >> "$GITHUB_ENV"   # faster link than GNU ld (lld is installed below)
       - if: runner.os == 'Windows'
         # 8 GB of RAM is not enough to compile vx-ui (rustc-LLVM ERROR: out of memory); C: has more room than D:
@@ -179,7 +179,7 @@ jobs:
       # fat LTO (Cargo.toml) only for the build that ships; test builds link thin, much faster
       CARGO_PROFILE_RELEASE_LTO: ${{ needs.plan.outputs.release == 'true' && 'fat' || 'thin' }}
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: ${{ needs.plan.outputs.release == 'true' && '1' || '8' }}
-      CARGO_BUILD_JOBS: "1"   # two vx-ui targets at once starve the runner (it stops responding)
+      CARGO_BUILD_JOBS: "2"   # two vx-ui targets at once starve the runner (it stops responding)
       RUSTFLAGS: -C link-arg=-fuse-ld=lld
     steps:
       - run: |

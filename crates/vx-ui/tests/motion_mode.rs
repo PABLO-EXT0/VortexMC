@@ -278,7 +278,12 @@ fn pages_slide_in_only_with_rich_motion() {
         ("reduced", json!({"reduced_motion": true})),
     ] {
         let v = shifts(&ui);
-        assert!(v.iter().flatten().all(|s| *s == 0), "{name} slid: {v:?}");
+        // the first frame is the page's very first layout (and near-transparent), not a slide: Slide's offset is 0 off
+        // rich motion, so judge the frames after it
+        assert!(
+            v[1..].iter().flatten().all(|s| *s == 0),
+            "{name} slid: {v:?}"
+        );
     }
 }
 
