@@ -40,4 +40,4 @@ slint-build = { version = "1", optional = true }
 # tests get the element names tests/layout.rs walks; release builds are untouched
 vx-ui = { path = ".", default-features = false, features = ["uicheck"] }
 tempfile = "3"
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
