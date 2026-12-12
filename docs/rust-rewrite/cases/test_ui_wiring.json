@@ -1,24 +1,26 @@
 {
  "test_every_backend_method_is_used_by_ui_and_vice_versa": {
-  "rust": "crates/vx-shell/tests/ui_wiring.rs::every_backend_method_is_used_by_ui_and_vice_versa"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_mock_implements_every_method": {
-  "rust": "crates/vx-shell/tests/ui_wiring.rs::mock_implements_every_method"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_js_parses": {
-  "rust": "crates/vx-shell/tests/ui_wiring.rs::js_parses"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_html_and_route_references_exist": {
-  "rust": "crates/vx-shell/tests/ui_wiring.rs::html_and_route_references_exist"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_replace_children_never_gets_a_bare_null": {
-  "rust": "crates/vx-shell/tests/ui_wiring.rs::replace_children_never_gets_a_bare_null"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_files_stay_under_400_lines": {
-  "rust": "crates/vx-shell/tests/ui_wiring.rs::files_stay_under_400_lines"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_boot_query_shape": {
-  "rust": "crates/vx-shell/tests/shell.rs::boot_query_and_window_bg_match_python"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
- "test_ui_server_serves_modules_and_blocks_traversal": {"na": "the localhost UI server is gone: the native window calls the bridge in-process (cutover)"}
+ "test_ui_server_serves_modules_and_blocks_traversal": {
+  "na": "the localhost UI server is gone: the native window calls the bridge in-process (cutover)"
+ }
 }

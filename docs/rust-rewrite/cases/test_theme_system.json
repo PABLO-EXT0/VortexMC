@@ -48,10 +48,10 @@
   "rust": "crates/vx-shell/tests/appearance_api.rs::boot_query_carries_only_changed_look_values"
  },
  "test_preboot_reads_every_boot_value": {
-  "rust": "crates/vx-shell/tests/appearance_api.rs::preboot_reads_every_boot_value"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_js_and_python_agree_on_the_keys": {
-  "rust": "crates/vx-shell/tests/ui_contract.rs::theme_and_preset_keys_match_the_js"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_builtin_presets_are_the_six_in_the_brief_and_valid": {
   "blocked": "phase 11: node over ui/js/presets.js and color_core.js, a UI-only check owned by the phase 11 harness"

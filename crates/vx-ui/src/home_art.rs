@@ -1,6 +1,6 @@
 //! The pictures behind Home's hero and news tiles. The software renderer rounds neither images nor gradients, so each
 //! one is baked at the tile's own size: the scene cropped to cover, a dark scrim under the text, rounded corners.
-//! The scenes come from `tools/preview/home_art.py`.
+//! The scenes were drawn by a script that now lives on branch `python-archive`.
 
 use image::{imageops, RgbaImage};
 

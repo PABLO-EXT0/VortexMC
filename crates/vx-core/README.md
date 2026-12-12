@@ -1,6 +1,6 @@
 # vx-core
 
-The Rust port of `vortexmc/core/*`. Later phases build on this API without redesigning it.
+The Rust port of the Python original's `core/*` (branch `python-archive`). Later phases build on this API without redesigning it.
 
 ## Errors and the bridge envelope
 
@@ -65,12 +65,10 @@ Archive helpers take a `security::Zip` from `open_zip` / `open_jar`. Every messa
 `proc::{child_env, spawn_flags, stop_tree, start_new_copy}`, `osutil::{open_path, open_url, total_memory_mb}`,
 `nbt::{loads, dumps}`, `imagecheck::{image_facts, strip_metadata}`, `longpath::long_path`, `release_info`.
 
-## Parity tests
+## Tests
 
-`tests/oracle_contract.rs` runs each input through Python (`tools/rust_ledger/py_oracle.py`) and Rust and requires
-identical output: 300 fuzzed config files, 300 fuzzed patches, every migration step, byte-identical config files,
-json.dumps, path/host/name checks and redaction. `VX_REQUIRE_ORACLE=1` makes a missing Python a failure (CI).
-`tests/ported_core.rs` ports the Python tests listed in the ledger.
+`tests/ported_core.rs` holds the ported cases of the original Python suite. The tests that compared output with the Python
+original at run time were removed when the Python tree was archived (branch `python-archive`); see `docs/ARCHIVE.md`.
 
 Not yet ported: `core/textconfig.py` (needed by phase 6 packs) and `core/sourcetree.py` (phase 8 import). Their
 ledger rows stay `todo`. `core/sqlitefix.py` moves with the sqlite users (phase 3 queue, api cache).

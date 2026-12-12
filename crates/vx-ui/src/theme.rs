@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
 macro_rules! css {
-    ($($f:literal),* $(,)?) => { &[$(($f, include_str!(concat!("../../../vortexmc/ui/css/", $f)))),*] };
+    ($($f:literal),* $(,)?) => { &[$(($f, include_str!(concat!("../assets/web/css/", $f)))),*] };
 }
 
 /// Every stylesheet that declares a custom property.
@@ -973,7 +973,7 @@ mod tests {
 
     #[test]
     fn the_type_space_shadow_and_accent_scales_are_the_specified_ones() {
-        let css = include_str!("../../../vortexmc/ui/css/tokens.css");
+        let css = include_str!("../assets/web/css/tokens.css");
         let values = |prefix: &str, names: &[&str]| -> Vec<u32> {
             names
                 .iter()

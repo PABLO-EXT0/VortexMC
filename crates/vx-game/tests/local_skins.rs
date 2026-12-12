@@ -1,4 +1,4 @@
-//! tests/test_local_skins.py and the file-level cases of tests/test_accounts_instances.py.
+//! test_local_skins.py and the file-level cases of test_accounts_instances.py.
 
 use base64::Engine;
 use serde_json::{json, Value};

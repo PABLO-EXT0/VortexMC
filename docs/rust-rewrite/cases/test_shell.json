@@ -27,12 +27,12 @@
   "rust": "crates/vx-shell/tests/shell.rs::no_window_is_harmless"
  },
  "test_palette_limits_match_the_backend": {
-  "rust": "crates/vx-shell/tests/shell_settings.rs::palette_limits_match_the_backend"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_mark_is_a_plain_mask_with_no_script_or_link": {
-  "rust": "crates/vx-shell/tests/shell_settings.rs::mark_is_a_plain_mask_with_no_script_or_link"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_nothing_uses_the_old_popovers_in_the_top_bar": {
-  "rust": "crates/vx-shell/tests/shell_settings.rs::nothing_uses_the_old_popovers_in_the_top_bar"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  }
 }

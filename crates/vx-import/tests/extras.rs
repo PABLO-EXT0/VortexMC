@@ -2,8 +2,6 @@
 //! the opt-in Modrinth lookup, the game-files step, risky arguments in the audit log, and the bridge's option checks.
 
 mod common;
-#[path = "../../vx-net/tests/fake/mod.rs"]
-mod fake;
 use common::*;
 use serde_json::{json, Map, Value};
 use std::path::Path;
@@ -313,79 +311,6 @@ fn java_and_arguments_need_their_own_tick_and_are_audited() {
             .contains("That Java path cannot be used. It lives inside the folder being imported."),
         "{}",
         e.message
-    );
-}
-
-#[test]
-fn the_modrinth_lookup_is_opt_in_and_tracks_updates() {
-    let server = server!();
-    let sha = |b: &[u8]| {
-        use sha1::Digest;
-        hex::encode(sha1::Sha1::digest(b))
-    };
-    let (a, b) = (sha(b"jar-a"), sha(b"jar-b"));
-    server.post("/v2/version_files", json!({
-        a.clone(): {"id": "VVV1", "project_id": "AAA", "files": [{"hashes": {"sha1": a}, "url": "http://x/a.jar", "filename": "a.jar", "size": 5}]},
-        b.clone(): {"id": "../evil", "project_id": "BBB", "files": [{"hashes": {"sha1": b}, "url": "http://x/b.jar", "filename": "b.jar", "size": 5}]},
-        "f".repeat(40): {"id": "ZZZ", "project_id": "ZZZ", "files": [{"hashes": {"sha1": "f".repeat(40)}, "url": "http://x/z.jar", "filename": "z.jar", "size": 1}]},
-    }));
-    server.file(
-        "/v2/projects",
-        json!([{"id": "AAA", "title": "Alpha"}, {"id": "BBB", "title": "Beta"}])
-            .to_string()
-            .as_bytes(),
-    );
-    let env = Env::build(&format!("{}/v2", server.base), |_| {});
-    let d = tempfile::tempdir().unwrap();
-    let inst = pack(d.path(), "");
-    let id = id_of(&env, &inst);
-    // not ticked: Modrinth is never asked
-    env.importers.review(&id).unwrap();
-    let (_, job) = env
-        .importers
-        .prepare_install(
-            &id,
-            &opts(json!({"confirmed": true, "categories": ["mods"]})),
-        )
-        .unwrap();
-    let out = job.run(&task()).unwrap();
-    assert_eq!(
-        (out["checked"].clone(), out["identified"].clone()),
-        (json!(0), json!(0))
-    );
-    assert!(server
-        .seen()
-        .iter()
-        .all(|(p, _)| !p.contains("version_files")));
-    // ticked
-    env.importers.review(&id).unwrap();
-    let (instance, job) = env
-        .importers
-        .prepare_install(
-            &id,
-            &opts(json!({"confirmed": true, "categories": ["mods"], "identify": true})),
-        )
-        .unwrap();
-    let out = job.run(&task()).unwrap();
-    assert_eq!(
-        (
-            out["checked"].clone(),
-            out["identified"].clone(),
-            out["lookup_failed"].clone()
-        ),
-        (json!(2), json!(1), json!(false))
-    );
-    let known = env.store.read(instance["id"].as_str().unwrap()).unwrap();
-    assert_eq!(known["mods/a.jar"]["project_id"], "AAA");
-    assert_eq!(known["mods/a.jar"]["title"], "Alpha");
-    assert_eq!(known["mods/a.jar"]["source"], "modrinth");
-    assert!(
-        !known.contains_key("mods/b.jar"),
-        "an answer with an unsafe version id is dropped"
-    );
-    assert!(
-        !known.keys().any(|k| k.contains("z.jar")),
-        "an answer for a hash nobody asked about is dropped"
     );
 }
 

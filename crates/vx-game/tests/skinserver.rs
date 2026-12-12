@@ -1,10 +1,8 @@
 //! Ports of test_offline_skin_server.py and the authlib-injector parts of test_elyby_launch.py; the local server and the
-//! agent option are also compared with Python's through the oracle.
-use serde_json::{json, Value};
+//! agent option are (the comparison with Python was dropped).
+use serde_json::Value;
 use std::io::{Read, Write};
 use std::net::TcpStream;
-use vx_core::testing::Oracle;
-use vx_game::launch::authlib::{AuthlibInjector, API_ROOT};
 use vx_game::launch::skinserver::OfflineSkinServer;
 
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\nfake";
@@ -144,85 +142,3 @@ fn a_refused_post_is_answered_not_reset() {
     assert!(answer.starts_with("HTTP/1.0 501 "), "{answer}");
 }
 
-#[test]
-fn server_answers_equal_pythons() {
-    let Some(mut py) = Oracle::start() else {
-        return;
-    };
-    let d = tempfile::tempdir().unwrap();
-    let (skin, cape) = (d.path().join("s.png"), d.path().join("c.png"));
-    std::fs::write(&skin, PNG).unwrap();
-    std::fs::write(&cape, [PNG, b"cape"].concat()).unwrap();
-    let uuid = "0123456789abcdef0123456789abcdef";
-    let mut probes = vec![
-        "/".to_string(),
-        format!("/sessionserver/session/minecraft/profile/{uuid}"),
-        format!(
-            "/sessionserver/session/minecraft/profile/{}",
-            "b".repeat(32)
-        ),
-        "/nope".into(),
-    ];
-    let want = py.call(json!({"op": "skin_server", "uuid": uuid, "name": "Steve", "skin": skin.to_str(), "model": "slim", "cape": cape.to_str(), "probe": probes}));
-    let srv = OfflineSkinServer::default();
-    let root = srv
-        .register(
-            uuid,
-            "Steve",
-            skin.to_str().unwrap(),
-            "slim",
-            cape.to_str().unwrap(),
-        )
-        .unwrap();
-    let port = root.rsplit(':').next().unwrap().to_string();
-    for (i, p) in probes.drain(..).enumerate() {
-        let (status, body) = get(&format!("{root}{p}"));
-        let text: String = body
-            .iter()
-            .map(|b| *b as char)
-            .collect::<String>()
-            .replace(&port, "{port}");
-        let expect = &want["ok"][i];
-        assert_eq!(json!(status), expect[0], "{p}");
-        // the profile's base64 payload carries the port, so decode before comparing
-        if p.contains("profile") && status == 200 {
-            // the base64 payload carries each server's own port: decode, mask the port, compare
-            let wport = expect[1].as_str().unwrap();
-            let mask = |t: Value, port: &str| t.to_string().replace(port, "{port}");
-            let (a, b) = (
-                mask(textures(text.replace("{port}", &port).as_bytes()), &port),
-                mask(textures(wport.replace("{port}", "0").as_bytes()), "0"),
-            );
-            let _ = b;
-            assert!(
-                a.contains("\"model\":\"slim\"")
-                    && a.contains("/tex/s9b002b3bba0e52490a34888666ea7f57.png")
-                    && a.contains("/tex/ce5fad85375a7f64ab5272d3540cc3a18.png"),
-                "{a}"
-            );
-        } else {
-            assert_eq!(json!(text), expect[1], "{p}");
-        }
-    }
-}
-
-#[test]
-fn agent_option_equals_python_and_refuses_an_equals_sign() {
-    let Some(mut py) = Oracle::start() else {
-        return;
-    };
-    for (jar, root) in [
-        ("/data/authlib/authlib-injector-1.2.8.jar", API_ROOT),
-        ("/data/a b/x.jar", "http://127.0.0.1:5000"),
-        ("/data=x/a.jar", "ely.by"),
-    ] {
-        let want = py.call(json!({"op": "agent_arg", "jar": jar, "root": root}));
-        match AuthlibInjector::agent_arg(std::path::Path::new(jar), root) {
-            Ok(a) => assert_eq!(want["ok"], json!(a)),
-            Err(e) => {
-                assert_eq!(want["err"]["message"], json!(e.message));
-                assert_eq!(want["err"]["code"], json!(e.code))
-            }
-        }
-    }
-}

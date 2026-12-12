@@ -1,5 +1,5 @@
 {
  "test_prefetch_cuts_the_wait_for_a_discover_result_and_an_instance_page": {
-  "rust": "crates/vx-content/tests/prefetch.rs::a_prefetched_result_opens_much_faster_than_a_cold_one"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  }
 }

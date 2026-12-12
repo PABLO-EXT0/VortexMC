@@ -1,7 +1,7 @@
 //! U10: a data folder made by the webview-era build opens in the native UI, and what the native UI saves opens in the
 //! webview-era build. The config file is owned by the backend (`vx_core::config::ConfigStore`, frozen); the native UI reads
 //! `config.ui` and writes only through `set_config`-shaped patches, so both directions go through the same store. The old
-//! formats are the ones tests/test_old_settings_render.py loads (every format back to version 1).
+//! formats are the ones test_old_settings_render.py loads (every format back to version 1).
 
 use serde_json::{json, Value};
 use vx_core::config::ConfigStore;

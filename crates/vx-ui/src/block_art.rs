@@ -1,4 +1,4 @@
-// Generated from vortexmc/ui/js/components/block_icons.js (palette and ART). Do not edit by hand.
+// Generated from the old webview's block_icons.js (palette and ART; branch `python-archive`). Do not edit by hand.
 pub static PALETTE: &[(char, &str)] = &[
     ('k', "#2a2118"),
     ('w', "#c4914f"),

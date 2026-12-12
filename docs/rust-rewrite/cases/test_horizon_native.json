@@ -1,33 +1,33 @@
 {
  "test_a_good_bundle_reads": {
-  "rust": "crates/vx-horizon/tests/native.rs::a_good_bundle_reads"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_zip_slip_paths_are_refused": {
-  "rust": "crates/vx-horizon/tests/native.rs::zip_slip_paths_are_refused"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_symlink_entry_is_refused": {
-  "rust": "crates/vx-horizon/tests/native.rs::a_symlink_entry_is_refused"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_files_outside_the_rules_are_refused": {
-  "rust": "crates/vx-horizon/tests/native.rs::files_outside_the_rules_are_refused"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_duplicate_path_is_refused_even_by_case": {
-  "rust": "crates/vx-horizon/tests/native.rs::a_duplicate_path_is_refused_even_by_case"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_size_caps": {
-  "rust": "crates/vx-horizon/tests/native.rs::size_caps"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_manifest_rules": {
-  "rust": "crates/vx-horizon/tests/native.rs::manifest_rules"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_the_two_manifests_must_agree": {
   "rust": "crates/vx-horizon/tests/native.rs::the_two_manifests_must_agree"
  },
  "test_unsupported_tables_are_named_and_not_installed": {
-  "rust": "crates/vx-horizon/tests/native.rs::unsupported_tables_are_named_and_not_installed"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_unpack_only_writes_inside": {
-  "rust": "crates/vx-horizon/tests/native.rs::unpack_only_writes_inside"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_other_kinds": {
   "rust": "crates/vx-horizon/tests/native.rs::other_kinds"
@@ -42,16 +42,16 @@
   "rust": "crates/vx-horizon/tests/native.rs::enable_list_keeps_other_lines"
  },
  "test_store_places_files_and_toggles": {
-  "rust": "crates/vx-horizon/tests/native.rs::store_places_files_and_toggles"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_broken_file_that_is_on_stops_the_build_and_is_listed": {
-  "rust": "crates/vx-horizon/tests/native.rs::a_broken_file_that_is_on_stops_the_build_and_is_listed"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_signature_verifies": {
-  "rust": "crates/vx-horizon/tests/native.rs::signature_verifies"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_bad_signatures_fail": {
-  "rust": "crates/vx-horizon/tests/native.rs::bad_signatures_fail"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_mismatch_names_mods_and_commits": {
   "rust": "crates/vx-horizon/tests/native.rs::mismatch_names_mods_and_commits"
@@ -84,10 +84,10 @@
   "rust": "crates/vx-horizon/tests/native.rs::hosts_and_linux_gaps"
  },
  "test_toolchain_unpacks_components_and_checks_hashes": {
-  "rust": "crates/vx-horizon/tests/native.rs::toolchain_unpacks_components_and_checks_hashes"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_commit_archive_must_be_that_commit": {
-  "rust": "crates/vx-horizon/tests/native.rs::commit_archive_must_be_that_commit"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_repin_changes_only_the_pin": {
   "rust": "crates/vx-horizon/tests/native.rs::repin_changes_only_the_pin"

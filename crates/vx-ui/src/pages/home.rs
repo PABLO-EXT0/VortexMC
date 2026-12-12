@@ -1104,7 +1104,7 @@ pub fn show_toggle_label(open: bool) -> String {
 }
 
 /// `ui/changelog.json` (generated from CHANGELOG.md by CI, plain English): the compiled table in whatsnew.rs stops at 1.0.7.
-const CHANGELOG_JSON: &str = include_str!("../../../../vortexmc/ui/changelog.json");
+const CHANGELOG_JSON: &str = include_str!("../../assets/web/changelog.json");
 
 /// The generated entry for this version, else the newest one not newer than it (None: older than all of them, whatsnew.rs has those).
 fn json_changelog(version: &str) -> Option<NotesData> {

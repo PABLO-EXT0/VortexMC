@@ -1,6 +1,5 @@
 //! layouts.js, layouts/registry.js and the chrome of the four non-default layouts. The registry is data
-//! (`data/layout_registry.json`, generated from the JS registry and compared with it by a test while `vortexmc/ui`
-//! exists): id, name, icon, nav, density, the look a layout applies when picked, and the Home composition. `validate`
+//! (`data/layout_registry.json`, generated once from the old JS registry): id, name, icon, nav, density, the look a layout applies when picked, and the Home composition. `validate`
 //! is the JS `validate`. `chrome` turns a layout and the theme tokens into the numbers the Slint shell draws: where the
 //! rail, bars and status line go and how big they are. Switching is a property change on the one `LayoutChrome`
 //! component (no recompile, no page rebuild): `pick` writes the layout's nav, density and look, `chrome` reads them.
@@ -515,40 +514,6 @@ mod tests {
         assert_eq!(entry("nope").id, "vortex");
         assert_eq!(layout_of(&json!({"layout": "critlayout"})), "critlayout");
         assert_eq!(layout_of(&json!({"layout": "evil"})), "vortex");
-    }
-
-    #[test]
-    fn the_python_config_lists_the_same_layouts() {
-        let py = include_str!("../../../vortexmc/core/config.py");
-        let line = py.lines().find(|l| l.starts_with("LAYOUTS = (")).unwrap();
-        for id in IDS {
-            assert!(line.contains(&format!("\"{id}\"")), "{id}");
-        }
-        assert_eq!(line.matches('"').count(), IDS.len() * 2);
-    }
-
-    #[test]
-    fn registry_matches_the_js_source() {
-        // Skips when node is missing; the JS is still the source until phase U10 deletes it.
-        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
-        let Ok(out) = std::process::Command::new("node")
-            .args([
-                concat!(env!("CARGO_MANIFEST_DIR"), "/data/gen_layout_registry.mjs"),
-                root,
-            ])
-            .output()
-        else {
-            return;
-        };
-        if !out.status.success() {
-            return;
-        }
-        let fresh: Value = serde_json::from_slice(&out.stdout).unwrap();
-        assert_eq!(
-            &fresh,
-            registry_json(),
-            "regenerate data/layout_registry.json"
-        );
     }
 
     #[test]

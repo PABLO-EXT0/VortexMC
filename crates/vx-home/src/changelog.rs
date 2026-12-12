@@ -1,4 +1,4 @@
-//! The CHANGELOG.md section of one version (packaging/release_notes.py `section`): the release body and update.json notes.
+//! The CHANGELOG.md section of one version (`section`): the release body and update.json notes.
 
 /// The lines under `## [<version>]` up to the next `## ` heading, trimmed; empty when the version has no section.
 pub fn section(text: &str, version: &str) -> String {

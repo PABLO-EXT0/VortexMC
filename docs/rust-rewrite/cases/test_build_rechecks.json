@@ -1,8 +1,8 @@
 {
  "test_a_finished_horizon_build_rechecks_the_instance": {
-  "rust": "crates/vx-shell/tests/horizon_native_build.rs::a_finished_build_rechecks_the_instance"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_game_services_wire_the_build_hook": {
-  "rust": "crates/vx-shell/tests/horizon_native_build.rs::a_finished_build_rechecks_the_instance"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  }
 }

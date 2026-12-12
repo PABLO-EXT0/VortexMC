@@ -1,6 +1,6 @@
 # Golden bridge recordings
 
-Recorded from the Python `Api` by `tools/rust_ledger/record_golden.py` (fresh temp data dir, fake user home, login name
+Recorded from the Python `Api` by a script kept on branch `python-archive` (`tools/rust_ledger/record_golden.py` there) (fresh temp data dir, fake user home, login name
 `vxtester`, no network, `VORTEX_MS_LOGIN=0`, in-memory token store).
 
 Each `<method>.json` is a list of `{case, args, response, ms}`:
@@ -13,4 +13,4 @@ fake user home `<USER_HOME>`, and numeric values under `started, finished, creat
 become `"<time>"`. Compare with key order ignored and types strict (PLAN.md section 7). Random ids (task ids, account
 ids) are left as recorded; compare them by shape, not value.
 
-Re-record after a Python change: `python tools/rust_ledger/record_golden.py` (or `--only a,b`).
+The Python original that made them is on branch `python-archive`; run its recorder there to re-record.

@@ -1,4 +1,4 @@
-//! tests/test_world_transfer_horizon.py: world transfer with Horizon instances. Horizon keeps vanilla-format saves in
+//! test_world_transfer_horizon.py: world transfer with Horizon instances. Horizon keeps vanilla-format saves in
 //! `<instance>/minecraft/saves`, opens a copied older Java world and rewrites its DataVersion.
 
 mod common;

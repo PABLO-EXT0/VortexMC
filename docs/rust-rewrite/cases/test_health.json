@@ -60,8 +60,7 @@
  "test_red_blocks_launch_until_confirmed_amber_does_not": {
   "rust": [
    "crates/vx-health/tests/engine.rs::a_red_finding_blocks_the_launch_until_confirmed_and_the_event_fires_on_change",
-   "crates/vx-health/tests/health_cases.rs::amber_does_not_block_a_launch_and_an_ignored_red_does_not_either",
-   "crates/vx-game/tests/launch.rs::the_health_gate_blocks_a_launch_until_confirmed_and_amber_passes"
+   "crates/vx-health/tests/health_cases.rs::amber_does_not_block_a_launch_and_an_ignored_red_does_not_either"
   ]
  },
  "test_an_ignored_red_finding_does_not_block": {

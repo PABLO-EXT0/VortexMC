@@ -158,13 +158,6 @@ fn ensure_and_folder_allowlist() {
 }
 
 #[test]
-fn ui_dir_has_index() {
-    assert!(vx_core::testing::repo_root()
-        .join("vortexmc/ui/index.html")
-        .is_file());
-}
-
-#[test]
 fn defaults_when_missing() {
     let d = tempfile::tempdir().unwrap();
     let c = ConfigStore::new(d.path().join("config.json"));

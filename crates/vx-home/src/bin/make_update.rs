@@ -1,10 +1,10 @@
-//! Maintainer tool (packaging/make_update.py): make the signing key once, then sign each release's update.json.
+//! Maintainer tool: make the signing key once, then sign each release's update.json.
 //!
 //!     vx-make-update keygen --out ~/secrets/vortexmc-update.key
 //!     vx-make-update pubkey --key ~/secrets/vortexmc-update.key
 //!     vx-make-update manifest --key <key> --version 1.2.3 [--dist dist] [--notes notes.txt]
 //!
-//! The key file is the base64 of the 32-byte Ed25519 seed (the same file the Python tool writes). The private key never
+//! The key file is the base64 of the 32-byte Ed25519 seed (the same file the earlier Python tool wrote). The private key never
 //! goes in the repository. `manifest` writes dist/update.json and dist/update.json.sig and checks the result with the
 //! same code the launcher uses, so a manifest the launcher would refuse is never produced.
 
@@ -64,7 +64,7 @@ fn keygen(out: &Path) -> Result<(), String> {
         "Private key written to {} (owner-only). Back it up somewhere safe and never commit it.",
         out.display()
     );
-    println!("Put this in vortexmc/release_info.py and vx-core's release_info.rs as UPDATE_PUBLIC_KEY:\n\n    {}", public_b64(&key));
+    println!("Put this in vx-core's release_info.rs as UPDATE_PUBLIC_KEY:\n\n    {}", public_b64(&key));
     Ok(())
 }
 

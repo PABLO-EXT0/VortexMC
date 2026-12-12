@@ -6,39 +6,39 @@
   "rust": "crates/vx-shell/tests/horizon_native_trust.rs::fingerprint_covers_every_shown_field"
  },
  "test_bridge_cannot_build_without_a_token": {
-  "rust": "crates/vx-shell/tests/horizon_native_trust.rs::bridge_cannot_build_without_a_token"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_review_id_is_not_a_token": {
-  "rust": "crates/vx-shell/tests/horizon_native_trust.rs::a_review_id_is_not_a_token"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_confirm_needs_the_shown_fingerprint_and_a_real_yes": {
-  "rust": "crates/vx-shell/tests/horizon_native_trust.rs::confirm_needs_the_shown_fingerprint_and_a_real_yes"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_token_is_single_use": {
-  "rust": "crates/vx-shell/tests/horizon_native_trust.rs::a_token_is_single_use"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_changed_mod_voids_the_token": {
-  "rust": "crates/vx-shell/tests/horizon_native_trust.rs::a_changed_mod_voids_the_token"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_new_mod_voids_the_token": {
-  "rust": "crates/vx-shell/tests/horizon_native_trust.rs::a_new_mod_voids_the_token"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_token_is_for_one_instance": {
-  "rust": "crates/vx-shell/tests/horizon_native_trust.rs::a_token_is_for_one_instance"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_forged_source_note_does_not_change_trust": {
-  "rust": "crates/vx-shell/tests/horizon_native_trust.rs::a_forged_source_note_does_not_change_trust"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_review_says_the_sentence": {
-  "rust": "crates/vx-shell/tests/horizon_native_trust.rs::review_says_the_sentence"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_no_bridge_method_can_set_trust": {
   "rust": "crates/vx-shell/tests/horizon_native_trust.rs::no_bridge_method_can_set_trust"
  },
  "test_never_as_admin": {
-  "rust": "crates/vx-shell/tests/horizon_native_trust.rs::never_as_admin"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_missing_prerequisites_stop_the_build_with_the_command": {
-  "rust": "crates/vx-shell/tests/horizon_native_trust.rs::missing_prerequisites_stop_the_build_with_the_command"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  }
 }

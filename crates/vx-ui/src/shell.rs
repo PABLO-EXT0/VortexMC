@@ -28,7 +28,7 @@ pub mod ui {
 use ui::{AppWindow, Motion, Theme as SlintTheme};
 
 const LEAVE_MS: u64 = 250;
-static MARK: &str = include_str!("../../../vortexmc/ui/assets/mark.svg");
+static MARK: &str = include_str!("../assets/web/assets/mark.svg");
 
 type Host = Arc<HostParts>;
 

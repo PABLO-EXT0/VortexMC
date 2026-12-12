@@ -1,7 +1,7 @@
 # vx-health contract (phase 7)
 
-Fixed before porting, from `services/health.py`, `health_rules/base.py` and `health_cache.py`. Python is the spec; every
-rule's findings are compared with Python's on fixtures (`tests/rules_oracle.rs`, through `tools/rust_ledger/py_oracle.py`).
+Fixed before porting, from `services/health.py`, `health_rules/base.py` and `health_cache.py`. The Python original (branch `python-archive`) was the spec; the tests no longer
+run it.
 
 ## Finding
 

@@ -651,11 +651,11 @@ pub fn all_keyframes(theme: &Theme) -> Vec<Keyframes> {
 
 /// Sheets that hold keyframes but declare no custom property (so `theme::SHEETS` does not list them).
 const KEYFRAME_ONLY: &[&str] = &[
-    include_str!("../../../vortexmc/ui/css/splash.css"),
-    include_str!("../../../vortexmc/ui/css/accounts.css"),
-    include_str!("../../../vortexmc/ui/css/notify.css"),
-    include_str!("../../../vortexmc/ui/css/instances.css"),
-    include_str!("../../../vortexmc/ui/css/settings.css"),
+    include_str!("../assets/web/css/splash.css"),
+    include_str!("../assets/web/css/accounts.css"),
+    include_str!("../assets/web/css/notify.css"),
+    include_str!("../assets/web/css/instances.css"),
+    include_str!("../assets/web/css/settings.css"),
 ];
 
 // ---- alive/flags.js ------------------------------------------------------------------------------------------------
@@ -821,7 +821,7 @@ mod tests {
     #[test]
     fn the_spring_is_the_one_in_motion_css() {
         // motion.css prints the curve; the 33 printed samples equal springCurve(SPRING).
-        let css = include_str!("../../../vortexmc/ui/css/tokens.css");
+        let css = include_str!("../assets/web/css/tokens.css");
         let printed = css
             .lines()
             .find(|l| l.contains("--ease-spring: linear("))

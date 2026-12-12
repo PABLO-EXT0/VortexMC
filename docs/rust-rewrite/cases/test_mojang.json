@@ -30,15 +30,15 @@
   "rust": "crates/vx-game/tests/mojang.rs::natives_extraction_skips_excluded_and_unsafe"
  },
  "test_manifest_cache_and_offline_fallback": {
-  "rust": "crates/vx-game/tests/mojang.rs::the_manifest_is_cached_and_an_outage_falls_back_to_it"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_no_manifest_at_all_is_readable": {
-  "rust": "crates/vx-game/tests/mojang.rs::no_manifest_at_all_is_readable"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_bad_manifest_json_is_readable": {
-  "rust": "crates/vx-game/tests/mojang.rs::a_bad_manifest_is_readable"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_version_meta_hash_checked_and_redownloaded": {
-  "rust": "crates/vx-game/tests/mojang.rs::the_version_meta_hash_is_checked_and_a_tampered_copy_is_downloaded_again"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  }
 }

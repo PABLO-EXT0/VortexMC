@@ -1,12 +1,9 @@
-//! The settings and static-UI cases of test_shell.py that shell.rs did not have: old settings upgrade without changing the
-//! window, the palette's recent list refuses anything but short ids, and three static checks on UI files.
+//! The settings cases of the old shell tests that shell.rs does not have: old settings upgrade without changing the
+//! window, and the palette's recent list refuses anything but short ids. (The static checks on the JS UI files went
+//! with the vortexmc/ui tree.)
 
 use serde_json::{json, Value};
-use vx_core::config::{rules::PALETTE_RECENT_MAX, ConfigStore};
-
-fn ui() -> std::path::PathBuf {
-    vx_core::testing::repo_root().join("vortexmc/ui")
-}
+use vx_core::config::ConfigStore;
 
 #[test]
 fn old_settings_upgrade_without_changing_the_window() {
@@ -51,32 +48,4 @@ fn palette_recent_keeps_good_ids() {
         c.get()["ui"]["palette_recent"],
         json!(["go:home", "open:abc-1", "preset:ember"])
     );
-}
-
-#[test]
-fn palette_limits_match_the_backend() {
-    let js = std::fs::read_to_string(ui().join("js/components/palette.js")).unwrap();
-    assert!(js.contains(&format!("RECENT_MAX = {PALETTE_RECENT_MAX};")));
-    assert!(js.contains(r"STORABLE = /^[a-z]{2,8}:[A-Za-z0-9_.-]{1,64}$/"));
-}
-
-#[test]
-fn mark_is_a_plain_mask_with_no_script_or_link() {
-    let svg = std::fs::read_to_string(ui().join("assets/mark.svg")).unwrap();
-    let plain = svg.replace("xmlns=\"http://www.w3.org/2000/svg\"", "");
-    assert!(
-        !svg.contains("<script")
-            && !plain.contains("href")
-            && !svg
-                .replace("http://www.w3.org/2000/svg", "")
-                .contains("http")
-    );
-}
-
-#[test]
-fn nothing_uses_the_old_popovers_in_the_top_bar() {
-    for name in ["presetchip", "accountmenu", "notify", "tasks"] {
-        let text = std::fs::read_to_string(ui().join(format!("js/components/{name}.js"))).unwrap();
-        assert!(!text.contains("./popover.js"), "{name}");
-    }
 }

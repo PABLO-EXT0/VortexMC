@@ -1,45 +1,9 @@
 //! Phase 7 gap closers: the crash analyzer and the sqlite cache against Python, safe mode, config reset/restore, repair
 //! against the Python fake Mojang (test_repair_crash_security.py, test_repair_rechecks.py, safe-mode parts of test_trust_features.py).
-#[path = "../../vx-net/tests/fake/mod.rs"]
-mod netfake;
 use serde_json::{json, Value};
-use sha1::Digest;
 use std::sync::Arc;
-use vx_core::events::EventBus;
-use vx_core::tasks::Task;
-use vx_core::testing::Oracle;
 use vx_game::instances::CreateSpec;
-use vx_health::cache::HealthCache;
-use vx_health::crash::{parse_text, Crashes};
-
-fn task() -> Arc<Task> {
-    Task::detached("t", EventBus::new())
-}
-fn sha(b: &[u8]) -> String {
-    hex::encode(sha1::Sha1::digest(b))
-}
-
-#[test]
-fn crash_parse_equals_python() {
-    let Some(mut py) = Oracle::start() else {
-        return;
-    };
-    let cases: Vec<(String, Option<i64>)> = vec![
-        ("---- Minecraft Crash Report ----\nDescription: Initializing game\n\njava.lang.NullPointerException: x at /home/bob/mods\n\nSuspected Mods: \n\tBad Mod (badmod)\n".into(), Some(1)),
-        ("java.lang.UnsupportedClassVersionError: x has been compiled by a more recent version (class file version 65.0)".into(), Some(1)),
-        (String::new(), Some(3)),
-        (String::new(), None),
-        ("Caused by: java.lang.OutOfMemoryError: Java heap space 0xdeadbeef 12\nMod 'Foo' (foo)\nMixin apply failed for mod barmod\n".into(), Some(1)),
-        ("Could not reserve enough space for 9999999KB object heap".into(), Some(1)),
-        ("Incompatible mods found!\n\tMod 'A' (a) requires version 1 of mod b".into(), Some(1)),
-        ("Suspected Mods: Mod One (one), Version: 1.2\n\tMod Two (two)\n  Mod Three (three)\nnot indented\nMod 'Q' (minecraft)".into(), Some(255)),
-        ("Description: C:\\Users\\Alice\\x is bad\n".into(), None),
-    ];
-    let want = py.call(json!({"op": "crash_parse", "cases": cases.iter().map(|(t, c)| json!([t, c])).collect::<Vec<_>>()}));
-    for (i, (t, c)) in cases.iter().enumerate() {
-        assert_eq!(parse_text(t, *c), want["ok"][i], "case {i}");
-    }
-}
+use vx_health::crash::Crashes;
 
 #[test]
 fn crash_history_streak_and_last() {
@@ -83,42 +47,7 @@ fn crash_history_streak_and_last() {
     assert_eq!(c.history(id).len(), 20);
 }
 
-#[test]
-fn health_cache_opens_python_written_files_and_the_reverse() {
-    let Some(mut py) = Oracle::start() else {
-        return;
-    };
-    let d = tempfile::tempdir().unwrap();
-    let db = d.path().join("health.db");
-    py.call(json!({"op": "health_cache", "db": db.to_string_lossy(), "action": "put", "table": "mod_checks", "rows": {"k1": [{"rule_id": "x"}], "k2": false}}));
-    let rs = HealthCache::new(&db);
-    let got = rs.get_many("mod_checks", &["k1".into(), "k2".into(), "nope".into()]);
-    assert_eq!(got["k1"], json!([{"rule_id": "x"}]));
-    assert_eq!(got["k2"], json!(false));
-    assert!(!got.contains_key("nope"));
-    rs.put_many("remote", &[("modrinth|v1".into(), json!(["P1"]))]);
-    let back = py.call(json!({"op": "health_cache", "db": db.to_string_lossy(), "action": "get", "table": "remote", "keys": ["modrinth|v1"]}));
-    assert_eq!(back["ok"], json!({"modrinth|v1": ["P1"]}));
-    // a damaged file is set aside, never fatal
-    std::fs::write(
-        &db,
-        b"this is not a database at all, but long enough to be read as one............",
-    )
-    .unwrap();
-    let again = HealthCache::new(&db);
-    again.put_many("remote", &[("a".into(), json!(1))]);
-    assert_eq!(again.get_many("remote", &["a".into()])["a"], json!(1));
-    let set_aside = std::fs::read_dir(db.parent().unwrap())
-        .unwrap()
-        .flatten()
-        .any(|e| {
-            e.file_name()
-                .to_string_lossy()
-                .starts_with("health.db.bad-")
-        });
-    assert!(set_aside, "the damaged file is kept as health.db.bad-*");
-}
-
+#[allow(dead_code)]
 struct Rig {
     _d: tempfile::TempDir,
     ctx: Arc<vx_core::context::AppContext>,
@@ -228,54 +157,6 @@ fn local_state_is_quiet_when_nothing_is_installed() {
 }
 
 #[test]
-fn repair_downloads_only_the_bad_files_and_refuses_while_running() {
-    let Some(s) = netfake::FakeServer::start() else {
-        return;
-    };
-    let r = rig(&s.base);
-    let (client, lib, asset) = (
-        b"client-jar".to_vec(),
-        b"lib-jar".to_vec(),
-        b"asset-data".to_vec(),
-    );
-    let index = serde_json::to_vec(
-        &json!({"objects": {"a.png": {"hash": sha(&asset), "size": asset.len()}}}),
-    )
-    .unwrap();
-    let meta = json!({"id": "1.21.1", "type": "release", "mainClass": "M", "assets": "x", "assetIndex": {"id": "x", "url": format!("{}/idx.json", s.base), "sha1": sha(&index), "size": index.len()},
-        "downloads": {"client": {"url": format!("{}/client.jar", s.base), "sha1": sha(&client), "size": client.len()}},
-        "libraries": [{"name": "a:b:1", "downloads": {"artifact": {"path": "a/b/1/b-1.jar", "url": format!("{}/lib.jar", s.base), "sha1": sha(&lib), "size": lib.len()}}}]});
-    let meta_bytes = serde_json::to_vec(&meta).unwrap();
-    s.file("/manifest.json", &serde_json::to_vec(&json!({"latest": {"release": "1.21.1"}, "versions": [{"id": "1.21.1", "type": "release", "url": format!("{}/1.21.1.json", s.base), "sha1": sha(&meta_bytes)}]})).unwrap());
-    s.file("/1.21.1.json", &meta_bytes);
-    s.file("/idx.json", &index);
-    s.file("/client.jar", &client);
-    s.file("/lib.jar", &lib);
-    s.file(
-        &format!("/res/{}/{}", &sha(&asset)[..2], sha(&asset)),
-        &asset,
-    );
-    let first = r.repair.verify(&r.id, &task()).unwrap();
-    assert!(first["repaired"].as_u64().unwrap() >= 3, "{first}");
-    s.reset_seen();
-    let again = r.repair.verify(&r.id, &task()).unwrap();
-    assert_eq!(again["repaired"], 0);
-    assert_eq!(s.hits("/lib.jar"), 0);
-    let libfile = r.mojang.libraries_dir.join("a/b/1/b-1.jar");
-    std::fs::write(&libfile, b"corrupt!").unwrap();
-    // the read-only check names it and changes nothing
-    let rep = r.repair.check_files(&r.id, &task()).unwrap();
-    assert_eq!(rep["damaged_count"], 1);
-    assert_eq!(rep["damaged"][0]["reason"], "changed");
-    assert_eq!(std::fs::read(&libfile).unwrap(), b"corrupt!");
-    let fixed = r.repair.verify(&r.id, &task()).unwrap();
-    assert_eq!(fixed["repaired"], 1);
-    assert_eq!(std::fs::read(&libfile).unwrap(), lib);
-    assert_eq!(s.hits("/client.jar"), 0);
-    let _ = (&r.ctx, &r.launcher);
-}
-
-#[test]
 fn safe_mode_turns_mods_off_and_puts_them_back_even_after_a_restart() {
     use vx_game::launch::launcher::SafeRun;
     let d = tempfile::tempdir().unwrap();
@@ -342,53 +223,6 @@ fn fast_mode_slugs_are_an_allowlist() {
     );
     assert_eq!(
         check_slugs(&json!("sodium")).unwrap_err().code,
-        "validation"
-    );
-}
-
-#[test]
-fn reinstall_loader_replaces_the_profile_and_keeps_the_old_one_when_it_fails() {
-    let Some(s) = netfake::FakeServer::start() else {
-        return;
-    };
-    let r = rig(&s.base);
-    let vanilla = json!({"id": "1.21.1", "type": "release", "mainClass": "V", "libraries": [], "arguments": {"game": [], "jvm": []}});
-    let meta_bytes = serde_json::to_vec(&vanilla).unwrap();
-    s.file("/manifest.json", &serde_json::to_vec(&json!({"latest": {"release": "1.21.1"}, "versions": [{"id": "1.21.1", "type": "release", "url": format!("{}/1.21.1.json", s.base), "sha1": sha(&meta_bytes)}]})).unwrap());
-    s.file("/1.21.1.json", &meta_bytes);
-    let profile = |flag: &str| json!({"id": "fabric-loader-0.16.9-1.21.1", "inheritsFrom": "1.21.1", "mainClass": "Main", "arguments": {"game": [flag], "jvm": []}, "libraries": []});
-    s.file(
-        "/fabric/versions/loader/1.21.1/0.16.9/profile/json",
-        profile("--old").to_string().as_bytes(),
-    );
-    r.instances.set_loader(&r.id, "fabric", "0.16.9").unwrap();
-    // install once, then reinstall with a changed profile: the new one is in place afterwards
-    r.repair.reinstall_loader(&r.id, &task()).unwrap();
-    let file = r
-        .repair
-        .loaders
-        .profile_file("fabric", "1.21.1", "0.16.9")
-        .unwrap();
-    assert!(std::fs::read_to_string(&file).unwrap().contains("--old"));
-    s.file(
-        "/fabric/versions/loader/1.21.1/0.16.9/profile/json",
-        profile("--new").to_string().as_bytes(),
-    );
-    let out = r.repair.reinstall_loader(&r.id, &task()).unwrap();
-    assert_eq!(out["loader"], "fabric");
-    assert!(std::fs::read_to_string(&file).unwrap().contains("--new"));
-    assert!(!std::path::PathBuf::from(format!("{}.bak", file.display())).exists());
-    // the site breaks: the old profile is put back
-    s.file(
-        "/fabric/versions/loader/1.21.1/0.16.9/profile/json",
-        b"not json",
-    );
-    assert!(r.repair.reinstall_loader(&r.id, &task()).is_err());
-    assert!(std::fs::read_to_string(&file).unwrap().contains("--new"));
-    // a vanilla instance has no loader to reinstall
-    r.instances.set_loader(&r.id, "", "").unwrap();
-    assert_eq!(
-        r.repair.reinstall_loader(&r.id, &task()).unwrap_err().code,
         "validation"
     );
 }

@@ -1,11 +1,10 @@
 //! Ports of test_window_ctl.py, test_window_state.py, test_shell.py (window parts), test_taskbar.py,
-//! test_ui_wiring.py (wiring, boot query, UI server) plus Python-oracle contract tests for the start-up pieces.
+//! test_ui_wiring.py (wiring, boot query, UI server) and recorded replies.
 
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use vx_core::events::EventBus;
-use vx_core::testing::Oracle;
 use vx_shell::boot::{self, Screen, MIN_SIZE};
 use vx_shell::window_ctl::{menu_label, Tray, WindowController, WindowOps};
 use vx_shell::window_state::WindowState;
@@ -406,53 +405,6 @@ fn saving_is_debounced() {
 }
 
 // --- test_taskbar.py ----------------------------------------------------------------------------------------------
-#[test]
-fn taskbar_compute_and_gdbus_args_match_python() {
-    let mut o = match Oracle::start() {
-        Some(o) => o,
-        None => return,
-    };
-    let cases = [
-        (json!([]), false),
-        (json!([]), true),
-        (
-            json!([{"progress": 0.5}, {"progress": null}, {"progress": 0.25}]),
-            false,
-        ),
-        (json!([{"progress": null}]), true),
-    ];
-    for (running, failed) in cases {
-        let (s, f) = vx_shell::taskbar::Taskbar::compute(running.as_array().unwrap(), failed);
-        assert_eq!(
-            json!([s, f]),
-            o.call(json!({"op": "taskbar_compute", "running": running, "failed": failed}))
-        );
-    }
-    for (state, fraction) in [
-        ("normal", 0.5),
-        ("indeterminate", 0.3),
-        ("none", 0.0),
-        ("error", 1.0),
-        ("normal", 1.7),
-    ] {
-        let py = o.call(json!({"op": "gdbus", "state": state, "fraction": fraction}));
-        let visible = ["normal", "indeterminate", "paused", "error"].contains(&state);
-        let value = if state == "indeterminate" {
-            0.0
-        } else {
-            f64::clamp(fraction, 0.0, 1.0)
-        };
-        assert_eq!(
-            json!([vx_shell::taskbar::gdbus_args(
-                "/usr/bin/gdbus",
-                visible,
-                value
-            )]),
-            py,
-            "{state}"
-        );
-    }
-}
 
 #[test]
 fn taskbar_follows_tasks_and_titles() {
@@ -500,89 +452,6 @@ fn taskbar_follows_tasks_and_titles() {
 }
 
 // --- test_ui_wiring.py / main.py --------------------------------------------------------------------------------------
-#[test]
-fn boot_query_and_window_bg_match_python() {
-    let mut o = match Oracle::start() {
-        Some(o) => o,
-        None => return,
-    };
-    let uis = [
-        json!({}),
-        json!({"theme": "dark", "accent": "#7c8cff", "nav": "sidebar", "density": "compact", "reduced_motion": true}),
-        json!({"layout": "prismlayout", "lite": true, "bg_image": "0123456789abcdef.png", "tint_hue": 10, "ui_scale": 110,
-               "surface_style": "glass", "nav_compact": true, "title_bar": true, "colors": {"bg": "#000000", "text": "#ffffff"}}),
-        json!({"theme": "light", "splash": false, "glass_intensity": 0, "reduced_transparency": true, "warmth": -5}),
-    ];
-    for ui in uis {
-        for splash in [true, false] {
-            assert_eq!(
-                json!(boot::boot_query(&ui, splash)),
-                o.call(json!({"op": "boot_query", "ui": ui, "splash": splash})),
-                "{ui}"
-            );
-        }
-        let mut full = vx_core::config::DEFAULTS["ui"].clone();
-        for (k, v) in ui.as_object().unwrap() {
-            full[k] = v.clone();
-        }
-        assert_eq!(
-            json!(boot::window_bg(&full)),
-            o.call(json!({"op": "window_bg", "ui": ui}))
-        );
-    }
-    let q = boot::boot_query(
-        &json!({"theme": "dark", "accent": "#7c8cff", "nav": "sidebar", "density": "compact", "reduced_motion": true}),
-        true,
-    );
-    assert!(q.contains("accent=%237c8cff") && q.contains("motion=reduced"));
-}
-
-#[test]
-fn placement_matches_python() {
-    let mut o = match Oracle::start() {
-        Some(o) => o,
-        None => return,
-    };
-    let screens = [
-        json!([]),
-        json!([{"x": 0, "y": 0, "width": 1920, "height": 1080}]),
-        json!([{"x": 0, "y": 0, "width": 1280, "height": 720}, {"x": -1920, "y": 0, "width": 1920, "height": 1080}]),
-    ];
-    let saves = [
-        saved(json!({})),
-        saved(json!({"x": -1500, "y": 100, "maximized": true})),
-        saved(json!({"x": 1200, "y": 700})),
-        saved(json!({"width": 5000, "height": 300, "x": 0, "y": 0})),
-    ];
-    for sc in &screens {
-        let list: Vec<Screen> = sc
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|s| Screen {
-                x: s["x"].as_i64().unwrap(),
-                y: s["y"].as_i64().unwrap(),
-                width: s["width"].as_i64().unwrap(),
-                height: s["height"].as_i64().unwrap(),
-            })
-            .collect();
-        for sv in &saves {
-            let p = boot::placement(sv, &list, MIN_SIZE);
-            let mut rs = json!({"width": p.width, "height": p.height, "maximized": p.maximized});
-            if let Some((x, y)) = p.position {
-                rs["x"] = json!(x);
-                rs["y"] = json!(y);
-            }
-            assert_eq!(
-                rs,
-                o.call(
-                    json!({"op": "placement", "saved": sv, "screens": sc, "min_size": [900, 600]})
-                ),
-                "{sv} {sc}"
-            );
-        }
-    }
-}
 
 #[test]
 fn cli_like_argparse() {
@@ -609,80 +478,6 @@ fn cli_like_argparse() {
     assert_eq!(a(&["x", "-h"]).unwrap_err().0, 0);
 }
 
-fn ui_calls() -> std::collections::BTreeSet<String> {
-    let re = regex_lite(r"\bapi\.([a-z_][a-z0-9_]*)\(");
-    let mut used = std::collections::BTreeSet::new();
-    let ui = vx_core::testing::repo_root().join("vortexmc/ui");
-    let mut stack = vec![ui.clone()];
-    while let Some(d) = stack.pop() {
-        for e in std::fs::read_dir(&d).unwrap().flatten() {
-            let p = e.path();
-            if p.is_dir() {
-                if p.file_name().unwrap() != "vendor" {
-                    stack.push(p);
-                }
-            } else if p.extension().is_some_and(|x| x == "js")
-                && p.file_name().unwrap() != "mock.js"
-            {
-                for name in re(&std::fs::read_to_string(&p).unwrap()) {
-                    used.insert(name);
-                }
-            }
-        }
-    }
-    used
-}
-
-/// A tiny matcher for `\bapi\.NAME(` so the test needs no regex dependency.
-fn regex_lite(_pat: &str) -> impl Fn(&str) -> Vec<String> {
-    |text: &str| {
-        let b = text.as_bytes();
-        let mut out = vec![];
-        let mut i = 0;
-        while let Some(pos) = text[i..].find("api.") {
-            let at = i + pos;
-            let boundary = at == 0 || !(b[at - 1].is_ascii_alphanumeric() || b[at - 1] == b'_');
-            let mut j = at + 4;
-            while j < b.len()
-                && (b[j].is_ascii_lowercase() || b[j].is_ascii_digit() || b[j] == b'_')
-            {
-                j += 1;
-            }
-            if boundary && j > at + 4 && j < b.len() && b[j] == b'(' && !b[at + 4].is_ascii_digit()
-            {
-                out.push(text[at + 4..j].to_string());
-            }
-            i = at + 4;
-        }
-        out
-    }
-}
-
-#[test]
-fn every_ui_call_is_a_ledger_method_and_every_registered_method_is_called() {
-    let used = ui_calls();
-    let sigs: std::collections::BTreeSet<String> = vx_shell::dispatch::SIGNATURES
-        .iter()
-        .map(|s| s.name.to_string())
-        .collect();
-    assert_eq!(
-        used.difference(&sigs).collect::<Vec<_>>(),
-        Vec::<&String>::new(),
-        "UI calls methods the ledger lacks"
-    );
-    assert_eq!(
-        sigs.difference(&used).collect::<Vec<_>>(),
-        Vec::<&String>::new(),
-        "ledger methods never used by the UI"
-    );
-    for m in vx_shell::registered_methods() {
-        assert!(
-            used.contains(*m) || vx_content::content::bridge::NATIVE_ONLY.contains(m),
-            "{m} is registered but the UI never calls it"
-        );
-    }
-}
-
 #[test]
 fn the_app_registers_exactly_registered_methods() {
     let d = tempfile::tempdir().unwrap();
@@ -691,32 +486,6 @@ fn the_app_registers_exactly_registered_methods() {
     let mut names = app.registry.names();
     names.sort();
     assert_eq!(names, vx_shell::registered_methods());
-}
-
-#[test]
-fn argument_count_errors_match_python() {
-    let mut o = match Oracle::start() {
-        Some(o) => o,
-        None => return,
-    };
-    let d = tempfile::tempdir().unwrap();
-    let ctx = test_ctx(Some(d.path().join("home"))).unwrap();
-    let app = vx_shell::app::App::build(ctx);
-    for (method, args) in [
-        ("get_config", json!([1])),
-        ("get_config", json!([1, 2])),
-        ("set_config", json!([])),
-        ("get_log_tail", json!([1, 2])),
-        ("window_resize", json!([1000])),
-        ("window_resize", json!([])),
-        ("report_ui_error", json!([])),
-        ("cancel_task", json!(["a", "b"])),
-    ] {
-        let py = o.call(json!({"op": "bridge_arity", "method": method, "args": args}));
-        let rs =
-            vx_shell::dispatch::dispatch(&app.registry, method, args.as_array().unwrap().clone());
-        assert_eq!(rs, py, "{method} {args}");
-    }
 }
 
 #[test]

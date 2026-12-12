@@ -18,7 +18,7 @@
   "rust": "crates/vx-core/tests/security_port.rs::outside_addresses_and_download_lookalikes_are_refused"
  },
  "test_download_allowlist_rejects_lookalikes": {
-  "rust": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_csp_has_no_inline_or_remote_script_and_no_framing": {
   "na": "the native app has no web page, UI server or script policy (it draws with Slint); this checks the removed web interface"

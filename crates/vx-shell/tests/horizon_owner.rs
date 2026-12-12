@@ -1,4 +1,4 @@
-//! tests/test_microsoft.py::test_gate_blocks_without_an_owner, through the Horizon bridge: with Microsoft sign-in and the
+//! test_microsoft.py::test_gate_blocks_without_an_owner, through the Horizon bridge: with Microsoft sign-in and the
 //! owner gate on and no owner signed in, Horizon cannot be installed, prepared or launched. Its own test binary, because
 //! it switches process-wide settings (VORTEX_MS_LOGIN, VORTEX_OWNER_GATE).
 

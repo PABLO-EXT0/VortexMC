@@ -27,10 +27,7 @@
   "rust": "crates/vx-health/tests/security.rs::provenance_states_drift_and_verify_never_change_files"
  },
  "test_drift_summary": {
-  "rust": [
-   "crates/vx-health/tests/security.rs::provenance_states_drift_and_verify_never_change_files",
-   "crates/vx-content/tests/mods.rs::duplicates_and_provenance"
-  ]
+  "rust": "crates/vx-health/tests/security.rs::provenance_states_drift_and_verify_never_change_files"
  },
  "test_parse_cfg_and_layouts": {
   "rust": "crates/vx-import/tests/zip_install.rs::cfg_files_layouts_and_what_the_review_shows"
@@ -54,13 +51,13 @@
   "rust": "crates/vx-import/tests/zip_install.rs::jvm_arguments_are_applied_only_when_asked_for"
  },
  "test_hostile_instance_zips_are_refused": {
-  "rust": "crates/vx-import/tests/archive_corpus.rs::every_hostile_archive_is_refused_with_pythons_error"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_vortex_internal_folder_is_refused": {
-  "rust": "crates/vx-import/tests/archive_corpus.rs::every_hostile_archive_is_refused_with_pythons_error"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_oversize_instance_zip_is_refused": {
-  "rust": "crates/vx-import/tests/archive_corpus.rs::every_hostile_archive_is_refused_with_pythons_error"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_not_a_zip_and_unknown_handle": {
   "rust": "crates/vx-import/tests/zip_install.rs::cfg_files_layouts_and_what_the_review_shows"

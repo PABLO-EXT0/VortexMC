@@ -1,4 +1,4 @@
-//! Self-update: signature, version, hash and redirect rules (tests/test_updater.py). All network is a fake site.
+//! Self-update: signature, version, hash and redirect rules (test_updater.py). All network is a fake site.
 mod common;
 use base64::Engine;
 use common::Site;
@@ -613,8 +613,8 @@ fn a_shipped_build_ignores_environment_overrides() {
 }
 
 #[test]
-fn the_pinned_key_is_the_one_python_ships() {
-    // vortexmc/release_info.py: the same 32 bytes, so a manifest signed for Python installs verifies here too
+fn the_pinned_key_is_the_one_releases_are_signed_for() {
+    // the same 32 bytes as every earlier release, so a manifest signed for an installed copy verifies here too
     assert_eq!(
         vx_core::release_info::UPDATE_PUBLIC_KEY,
         "iTd8FgCbEXimze0Az/HGM6ZB/H3vlogAz6/GUTAfuvo="

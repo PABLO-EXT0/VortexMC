@@ -1,6 +1,6 @@
 {
  "test_prefetch_warms_the_cache_the_real_page_then_uses": {
-  "rust": "crates/vx-content/tests/prefetch.rs::a_hover_warms_the_cache_the_real_page_then_uses"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_repeat_requests_for_the_same_thing_are_not_doubled": {
   "rust": "crates/vx-net/tests/caches.rs::repeat_requests_for_the_same_thing_are_not_doubled_and_cancel_works"
@@ -21,13 +21,13 @@
   "rust": "crates/vx-net/tests/caches.rs::bad_requests_are_refused"
  },
  "test_unlisted_hosts_are_never_called": {
-  "rust": "crates/vx-content/tests/prefetch.rs::unlisted_hosts_are_never_called"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_instance_prefetch_warms_the_update_lookup": {
-  "rust": "crates/vx-content/tests/prefetch.rs::an_instance_hover_warms_the_update_lookup"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_etag_revalidation_sends_if_none_match_and_keeps_the_cached_body": {
-  "rust": "crates/vx-net/tests/caches.rs::etag_revalidation_sends_if_none_match_and_keeps_the_cached_body"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_old_api_cache_databases_get_the_etag_column": {
   "rust": "crates/vx-net/tests/caches.rs::old_api_cache_databases_get_the_etag_column"

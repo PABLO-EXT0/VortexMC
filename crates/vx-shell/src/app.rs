@@ -42,11 +42,8 @@ impl App {
         };
         #[cfg(windows)]
         let tray: Arc<dyn Tray> = Arc::new(crate::tray_win::WinTray::new(
-            // the native package ships `assets/` beside the executable and no `ui/`
-            Some(vx_core::context::project_root().join("assets"))
-                .filter(|d| d.join("vortexmc.ico").is_file())
-                .unwrap_or_else(|| crate::ui_dir().join("assets"))
-                .join("vortexmc.ico"),
+            // the native package ships `assets/` beside the executable
+            crate::icon_dir().join("vortexmc.ico"),
             "VortexMC",
         ));
         #[cfg(not(windows))]
