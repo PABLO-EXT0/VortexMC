@@ -18,7 +18,7 @@ rusqlite = { version = "0.32", features = ["bundled"] }
 futures-util = { version = "0.3", default-features = false }
 url = "2"
 regex = "1"
-sha1 = "0.10"
+sha1 = "0.11"
 sha2 = "0.10"
 hex = "0.4"
 uuid = { version = "1", features = ["v4"] }
