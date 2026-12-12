@@ -32,18 +32,6 @@ pub mod keys {
         };
     }
 
-    /// Crit's segmented control (kit.js `segmented`): Left/Right move and wrap; the moved-to item is chosen.
-    pub fn seg_step(key: &str, at: usize, len: usize) -> Option<usize> {
-        if len == 0 {
-            return None;
-        }
-        match key {
-            "ArrowRight" => Some((at + 1) % len),
-            "ArrowLeft" => Some((at + len - 1) % len),
-            _ => None,
-        }
-    }
-
     /// Prism's vertical tab list (instance.js): Down/Up/Home/End, no wrap, nothing past the ends.
     pub fn tab_list(key: &str, at: usize, len: usize) -> Option<usize> {
         let to = match key {
@@ -297,21 +285,6 @@ pub mod keys {
             k if m.ctrl && k.eq_ignore_ascii_case("c") && picked == 1 => Some(ShotKey::Copy),
             _ => None,
         }
-    }
-
-    /// Crit's side tooltip (kit.js `sideTip`): to the right of the control, to the left when there is no room, never
-    /// below. Returns `(left, top)`.
-    pub fn side_tip(r: (f32, f32, f32, f32), tip: (f32, f32), win: (f32, f32)) -> (f32, f32) {
-        let (rl, rt, rr, rb) = r;
-        let left = if rr + 8.0 + tip.0 <= win.0 - 8.0 {
-            rr + 8.0
-        } else {
-            (rl - 8.0 - tip.0).max(8.0)
-        };
-        let top = (rt + (rb - rt) / 2.0 - tip.1 / 2.0)
-            .min(win.1 - tip.1 - 8.0)
-            .max(8.0);
-        (left.round(), top.round())
     }
 }
 
@@ -884,14 +857,6 @@ mod tests {
     }
 
     #[test]
-    fn segmented_wraps_both_ways() {
-        assert_eq!(seg_step("ArrowRight", 2, 3), Some(0));
-        assert_eq!(seg_step("ArrowLeft", 0, 3), Some(2));
-        assert_eq!(seg_step("Enter", 0, 3), None);
-        assert_eq!(seg_step("ArrowRight", 0, 0), None);
-    }
-
-    #[test]
     fn tab_list_and_pick_list_stop_at_the_ends() {
         assert_eq!(tab_list("ArrowDown", 0, 3), Some(1));
         assert_eq!(tab_list("ArrowUp", 0, 3), None);
@@ -1061,21 +1026,6 @@ mod tests {
         assert_eq!(shot_key("a", Mods::CTRL, 0), Some(ShotKey::SelectAll));
         assert_eq!(shot_key("c", Mods::CTRL, 1), Some(ShotKey::Copy));
         assert_eq!(shot_key("c", Mods::CTRL, 2), None);
-    }
-
-    #[test]
-    fn side_tip_goes_right_then_left_never_below() {
-        let win = (1000., 800.);
-        assert_eq!(
-            side_tip((10., 100., 90., 140.), (60., 30.), win),
-            (98., 105.)
-        );
-        assert_eq!(
-            side_tip((900., 100., 990., 140.), (60., 30.), win),
-            (832., 105.)
-        );
-        assert_eq!(side_tip((10., 0., 90., 20.), (60., 30.), win).1, 8.);
-        assert_eq!(side_tip((10., 790., 90., 800.), (60., 30.), win).1, 762.);
     }
 
     #[test]

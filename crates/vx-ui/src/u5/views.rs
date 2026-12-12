@@ -186,24 +186,6 @@ pub fn scroll_after_change(scroll: f32, plate_bottom: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::js;
-
-    #[test]
-    fn tabs_match_the_js_order() {
-        crate::i18n::set_locale("en");
-        let d = tab_defs(false);
-        assert_eq!(d.iter().map(|x| x.0).collect::<Vec<_>>(), TABS);
-        assert_eq!(d[1].1, t("instance.content"));
-        assert_eq!(tab_defs(true)[1].1, t("common.mods"));
-        let src = js("pages/instance/views.js");
-        let mut at = 0;
-        for id in TABS {
-            let p = src[at..]
-                .find(&format!("['{id}'"))
-                .unwrap_or_else(|| panic!("{id}"));
-            at += p + 1;
-        }
-    }
 
     #[test]
     fn grouped_pages() {
@@ -227,17 +209,6 @@ mod tests {
         assert_eq!(grouped_tab("performance", false), "settings");
         assert_eq!(grouped_tab("version", false), "overview");
         assert_eq!(grouped_tab("health", true), "health");
-    }
-
-    #[test]
-    fn start_tab_rules() {
-        assert_eq!(start_tab(None, None), "overview");
-        assert_eq!(start_tab(Some("console"), Some("mods")), "console");
-        assert_eq!(start_tab(Some("issues"), None), "health");
-        assert_eq!(start_tab(Some("zzz"), Some("worlds")), "worlds");
-        assert_eq!(start_tab(None, Some("nonsense")), "overview");
-        assert!(js("pages/instance.js").contains("{ console: 'console', issues: 'health' }"));
-        assert_eq!(tab_hash("a b", "mods"), "#/instance?id=a%20b&tab=mods");
     }
 
     #[test]

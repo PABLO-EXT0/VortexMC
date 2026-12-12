@@ -197,7 +197,7 @@ shells; it now joins the caller's runtime when there is one (`app.rs`, three lin
 Options: leave both (the Home changelog and the interrupted-download resume would not work), or fix. Chose to fix: the bug is a
 missing runtime context, not a behaviour change, and no backend test depends on it. Checked: a native run has no panic left (debug build).
 
-**17. The cutover is not done (CUTOVER.md says NOT READY).** The ledger gate has 231 `todo` rows (the layouts' page bodies), 29 rows
+**17. The cutover is not done (the cutover checklist, since removed, said NOT READY).** The ledger gate has 231 `todo` rows (the layouts' page bodies), 29 rows
 need the owner's decision, and the Slint licence is open. Nothing was removed and the default was not flipped.
 
 **18. `vx-shell` builds without the webview.** `main.rs` keeps the context, the native path and the dev bridge; the tao/wry window moved to
@@ -240,7 +240,7 @@ Slint equivalent; a 60 Hz timer per hover) are `disputed` for RAM and cost; the 
 while keeping the customisation features (themes, layouts, presets, glass, fonts, per-instance looks).* Entries 1-18 above stand. Where a
 disputed row lost no customisation feature the deviation is accepted; where one would, it was implemented cheaply (see DISPUTED.md).
 
-**19. Slint licence: the Royalty-free Desktop, Mobile and Web Applications License 2.0 (option a of CUTOVER.md 3).**
+**19. Slint licence: the Royalty-free Desktop, Mobile and Web Applications License 2.0 (option a of the licence section of the cutover checklist, since removed).**
 Options: (a) Royalty-free 2.0; (b) commercial licence; (c) relicense VortexMC as GPL-3.0. Chose (a). Why: the licence text shipped with
 the crate (`i-slint-core-1.18.1/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md`) grants a royalty-free right to distribute Slint inside a
 desktop, mobile or web application with no registration and no fee; its only conditions are attribution (2: either the `AboutSlint` widget

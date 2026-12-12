@@ -52,12 +52,8 @@ pub fn package(root: &Path, app_only: bool) -> Result<(), String> {
     let app = dist.join("VortexMC");
     let cargo = std::env::var("CARGO").unwrap_or("cargo".into());
 
-    // The Home card's bundled notes come from CHANGELOG.md.
-    let py = std::env::var("VX_PYTHON")
-        .unwrap_or(if cfg!(windows) { "python" } else { "python3" }.into());
-    run(Command::new(py)
-        .arg("packaging/sync_whatsnew.py")
-        .current_dir(root))?;
+    // The Home card's bundled notes come from CHANGELOG.md; they are compiled into the executable.
+    crate::whatsnew::run(root, false)?;
 
     let mut build = Command::new(&cargo);
     build
@@ -103,6 +99,12 @@ pub fn package(root: &Path, app_only: bool) -> Result<(), String> {
         &app.join("THIRD_PARTY_LICENSES"),
     )?;
     std::fs::copy(root.join("LICENSE"), app.join("LICENSE")).map_err(|e| e.to_string())?;
+    // the licences of the Rust crates linked into the executable (generated with cargo-about, see about.toml)
+    std::fs::copy(
+        root.join("THIRD_PARTY_LICENSES.md"),
+        app.join("THIRD_PARTY_LICENSES.md"),
+    )
+    .map_err(|e| format!("THIRD_PARTY_LICENSES.md: {e}"))?;
     let mut made = vec![app.clone()];
 
     if !app_only {

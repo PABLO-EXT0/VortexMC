@@ -819,7 +819,7 @@ mod tests {
     /// "--on-danger" as the theme's own stylesheet declares it (dark's value otherwise).
     fn declared(theme: &str, name: &str, otherwise: &str) -> String {
         let css = std::fs::read_to_string(format!(
-            "{}/../../vortexmc/ui/css/themes/{theme}.css",
+            "{}/assets/web/css/themes/{theme}.css",
             env!("CARGO_MANIFEST_DIR")
         ))
         .unwrap_or_default();

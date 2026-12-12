@@ -1,37 +1,20 @@
-//! tests/test_horizon_native.py: reading files, signatures, the registry and build planning. Nothing here compiles or
+//! test_horizon_native.py: reading files, signatures, the registry and build planning. Nothing here compiles or
 //! runs a mod.
 
-#[path = "../../vx-net/tests/fake/mod.rs"]
-mod fake;
-#[path = "../../vx-shell/tests/hz/fx.rs"]
-mod fxio;
-
-use fxio::Fx;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use vx_horizon::build as hb;
 use vx_horizon::buildenv::{parse_progress, scrubbed_env};
 use vx_horizon::bundle::{self, Native};
-use vx_horizon::minisign;
-use vx_horizon::pipeline::{repin, sync, Builder};
-use vx_horizon::store::{read_enabled, set_enabled, ModStore};
-use vx_horizon::toolchain::{host_target, linux_command, linux_gaps, Toolchain, ToolchainManager};
+use vx_horizon::pipeline::{repin, sync};
+use vx_horizon::store::{read_enabled, set_enabled};
+use vx_horizon::toolchain::{host_target, linux_command, linux_gaps, Toolchain};
 
 const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const MIX: &str = "cccccccccccccccccccccccccccccccccccccccc";
-
-macro_rules! fx {
-    () => {
-        match Fx::start() {
-            Some(f) => f,
-            None => return,
-        }
-    };
-}
 
 fn write_zip(path: &Path, entries: &[(&str, &str)]) -> PathBuf {
     let mut w = zip::ZipWriter::new(std::fs::File::create(path).unwrap());
@@ -76,149 +59,6 @@ fn tmp() -> tempfile::TempDir {
 }
 
 // --- reading files ---
-#[test]
-fn a_good_bundle_reads() {
-    let fx = fx!();
-    let d = tmp();
-    let info = read(&fx.hnmod(&d.path().join("zoom.hnmod"), json!({"hooks": 2}))).unwrap();
-    let n = info.native.as_ref().unwrap();
-    assert_eq!(
-        (
-            info.kind.as_str(),
-            info.id.as_str(),
-            n.horizon.as_str(),
-            n.hooks
-        ),
-        ("native", "zoom", A, Some(2))
-    );
-    assert_eq!(info.sha256.len(), 64);
-}
-
-#[test]
-fn zip_slip_paths_are_refused() {
-    let fx = fx!();
-    let d = tmp();
-    for name in [
-        "../evil.rs",
-        "mixins/zoom/../../evil.rs",
-        "/etc/passwd",
-        "mixins\\zoom\\x.rs",
-        "C:/evil.rs",
-        "mixins/zoom//x.rs",
-        "mixins/zoom/./x.rs",
-    ] {
-        let p = fx.hnmod(
-            &d.path().join("bad.hnmod"),
-            json!({"extra": {name: "fn evil() {}"}}),
-        );
-        bad(&p, "");
-    }
-}
-
-#[test]
-fn a_symlink_entry_is_refused() {
-    let fx = fx!();
-    let d = tmp();
-    let path = fx.hnmod(&d.path().join("bad.hnmod"), json!({}));
-    let f = std::fs::OpenOptions::new()
-        .read(true)
-        .write(true)
-        .open(&path)
-        .unwrap();
-    let mut w = zip::ZipWriter::new_append(f).unwrap();
-    w.add_symlink(
-        "mixins/zoom/link.rs",
-        "/etc/passwd",
-        zip::write::SimpleFileOptions::default(),
-    )
-    .unwrap();
-    w.finish().unwrap();
-    bad(&path, "link");
-}
-
-#[test]
-fn files_outside_the_rules_are_refused() {
-    let fx = fx!();
-    let d = tmp();
-    for name in [
-        "mixins/other/x.rs",
-        "build.sh",
-        "mixins/zoom/run.sh",
-        "mixins/zoom/a/b/script.py",
-        "mod.wasm",
-        "mixins/zoom/lib.so",
-    ] {
-        bad(
-            &fx.hnmod(&d.path().join("bad.hnmod"), json!({"extra": {name: "x"}})),
-            "unexpected",
-        );
-    }
-}
-
-#[test]
-fn a_duplicate_path_is_refused_even_by_case() {
-    let fx = fx!();
-    let d = tmp();
-    bad(
-        &fx.hnmod(
-            &d.path().join("bad.hnmod"),
-            json!({"extra": {"mixins/zoom/A.rs": "a", "mixins/zoom/a.rs": "b"}}),
-        ),
-        "twice",
-    );
-}
-
-#[test]
-fn size_caps() {
-    let fx = fx!();
-    let d = tmp();
-    let many: serde_json::Map<String, Value> = (0..=bundle::MAX_NATIVE_ENTRIES)
-        .map(|i| (format!("mixins/zoom/f{i}.rs"), json!("")))
-        .collect();
-    bad(
-        &fx.hnmod(&d.path().join("many.hnmod"), json!({"extra": many})),
-        "too many",
-    );
-    let path = fx.hnmod(&d.path().join("bomb.hnmod"), json!({}));
-    let f = std::fs::OpenOptions::new()
-        .read(true)
-        .write(true)
-        .open(&path)
-        .unwrap();
-    let mut w = zip::ZipWriter::new_append(f).unwrap();
-    w.start_file(
-        "mixins/zoom/data/big.bin",
-        zip::write::SimpleFileOptions::default()
-            .compression_method(zip::CompressionMethod::Deflated),
-    )
-    .unwrap();
-    w.write_all(&vec![0u8; 65 * 1024 * 1024]).unwrap();
-    w.finish().unwrap();
-    bad(&path, "too much|bomb");
-}
-
-#[test]
-fn manifest_rules() {
-    let fx = fx!();
-    let d = tmp();
-    for change in [
-        json!({"id": "../x"}),
-        json!({"id": "Zoom"}),
-        json!({"horizon": "main"}),
-        json!({"horizon": "A".repeat(40)}),
-        json!({"mixins": "abc"}),
-        json!({"schema": 2}),
-        json!({"hooks": 0}),
-        json!({"hooks": true}),
-        json!({"surprise": 1}),
-        json!({"version": ""}),
-    ] {
-        bad(
-            &fx.hnmod(&d.path().join("bad.hnmod"), json!({"manifest": change})),
-            "",
-        );
-    }
-}
 
 #[test]
 fn the_two_manifests_must_agree() {
@@ -235,39 +75,6 @@ fn the_two_manifests_must_agree() {
         ],
     );
     bad(&p, "different Horizon commits");
-}
-
-#[test]
-fn unsupported_tables_are_named_and_not_installed() {
-    let fx = fx!();
-    let d = tmp();
-    let path = fx.hnmod(
-        &d.path().join("trait.hnmod"),
-        json!({"mixin_extra": "[api]\npath = \"api\"\n"}),
-    );
-    assert_eq!(
-        read(&path).unwrap().native.unwrap().unsupported,
-        vec!["a trait mod ([api])"]
-    );
-    let e = ModStore::new(d.path().join("game"))
-        .add(&path, &json!({"source": "local"}), "")
-        .unwrap_err();
-    assert!(e.code == "bad_mod_file" && e.message.contains("cannot build yet"));
-}
-
-#[test]
-fn unpack_only_writes_inside() {
-    let fx = fx!();
-    let d = tmp();
-    let path = fx.hnmod(
-        &d.path().join("zoom.hnmod"),
-        json!({"extra": {"mixins/zoom/data/a.txt": "hello"}}),
-    );
-    bundle::unpack_native(&path, &d.path().join("out")).unwrap();
-    assert_eq!(
-        std::fs::read_to_string(d.path().join("out/mixins/zoom/data/a.txt")).unwrap(),
-        "hello"
-    );
 }
 
 #[test]
@@ -389,114 +196,7 @@ fn enable_list_keeps_other_lines() {
     assert!(text.contains("# note") && text.contains("other:1"));
 }
 
-#[test]
-fn store_places_files_and_toggles() {
-    let fx = fx!();
-    let d = tmp();
-    let store = ModStore::new(d.path().join("game"));
-    store
-        .add(
-            &fx.hnmod(&d.path().join("x.hnmod"), json!({})),
-            &json!({"source": "local"}),
-            "",
-        )
-        .unwrap();
-    assert!(d
-        .path()
-        .join("game/horizon-native-mods/zoom.hnmod")
-        .is_file());
-    assert_eq!(
-        store
-            .enabled_native()
-            .unwrap()
-            .iter()
-            .map(|(_, n, _)| n.id.clone())
-            .collect::<Vec<_>>(),
-        vec!["zoom"]
-    );
-    store
-        .toggle("horizon-native-mods/zoom.hnmod", false)
-        .unwrap();
-    assert!(store.enabled_native().unwrap().is_empty());
-    for b in [
-        "../x.hnmod",
-        "horizon-native-mods/../../x.hnmod",
-        "instance.json",
-        "horizon-native-mods/a/b.hnmod",
-    ] {
-        assert!(store.toggle(b, true).is_err(), "{b}");
-    }
-}
-
-#[test]
-fn a_broken_file_that_is_on_stops_the_build_and_is_listed() {
-    let fx = fx!();
-    let d = tmp();
-    let store = ModStore::new(d.path().join("game"));
-    store
-        .add(
-            &fx.hnmod(&d.path().join("x.hnmod"), json!({})),
-            &json!({"source": "local"}),
-            "",
-        )
-        .unwrap();
-    std::fs::write(
-        d.path().join("game/horizon-native-mods/zoom.hnmod"),
-        b"garbage",
-    )
-    .unwrap();
-    assert!(vx_core::bridge::truthy(&store.rows()[0]["error"]));
-    assert_eq!(store.enabled_native().unwrap_err().code, "bad_mod_file");
-}
-
 // --- minisign ---
-#[test]
-fn signature_verifies() {
-    let fx = fx!();
-    let key = minisign::read_key(&fx.call("nativefx", "public_key", json!([]), json!({}))).unwrap();
-    for prehashed in [true, false] {
-        assert_eq!(
-            minisign::check(
-                b"file",
-                &json!(fx.minisig(b"file", json!({"prehashed": prehashed}))),
-                &key
-            )
-            .unwrap(),
-            "timestamp:1"
-        );
-    }
-}
-
-#[test]
-fn bad_signatures_fail() {
-    let fx = fx!();
-    let key = minisign::read_key(&fx.call("nativefx", "public_key", json!([]), json!({}))).unwrap();
-    let good = fx.minisig(b"file", json!({}));
-    let fails = |data: &[u8], sig: Value, needle: &str| {
-        let e = minisign::check(data, &sig, &key).unwrap_err();
-        assert_eq!(e.code, "bad_signature");
-        assert!(e.message.contains(needle), "{}", e.message);
-    };
-    fails(b"other", json!(good), "");
-    fails(
-        b"file",
-        json!(fx.minisig(b"file", json!({"key_id": {"b64": fxio::b64(b"87654321")}}))),
-        "different key",
-    );
-    fails(
-        b"file",
-        json!(good.replace("timestamp:1", "timestamp:2")),
-        "trusted comment",
-    );
-    fails(
-        b"file",
-        json!(fx.minisig(b"file", json!({"seed": {"b64": fxio::b64(&[1u8; 32])}}))),
-        "",
-    );
-    for junk in [json!(""), json!("x\ny"), Value::Null, json!(5)] {
-        fails(b"file", junk, "");
-    }
-}
 
 // --- planning ---
 #[test]
@@ -736,110 +436,6 @@ fn hosts_and_linux_gaps() {
     assert!(linux_gaps(&|_: &[&str]| true, "ID=ubuntu").is_none());
 }
 
-fn downloader() -> Arc<vx_net::downloader::Downloader> {
-    Arc::new(vx_net::downloader::Downloader::new(
-        Arc::new(|| 4),
-        None,
-        None,
-    ))
-}
-
-fn quiet() -> Arc<vx_core::tasks::Task> {
-    vx_core::tasks::Task::detached("t", vx_core::events::EventBus::default())
-}
-
-#[test]
-fn toolchain_unpacks_components_and_checks_hashes() {
-    let Some(server) = fake::FakeServer::start() else {
-        return;
-    };
-    let d = tmp();
-    let t = d.path();
-    let mut raw = Vec::new();
-    {
-        let gz = flate2::write::GzEncoder::new(&mut raw, flate2::Compression::default());
-        let mut b = tar::Builder::new(gz);
-        for name in [
-            "rustc-1.99.1-x/rustc/bin/rustc",
-            "rustc-1.99.1-x/rustc/manifest.in",
-            "rustc-1.99.1-x/install.sh",
-        ] {
-            let mut h = tar::Header::new_gnu();
-            h.set_size(4);
-            h.set_mode(0o644);
-            h.set_cksum();
-            b.append_data(&mut h, name, &b"rust"[..]).unwrap();
-        }
-        b.into_inner().unwrap().finish().unwrap();
-    }
-    server.file("/dist/rustc-1.99.1-x86_64-unknown-linux-gnu.tar.gz", &raw);
-    let make = |root: &str, sha: String| {
-        let mut m = ToolchainManager::new(t.join(root), downloader());
-        *m.target.lock().unwrap() = Some("x86_64-unknown-linux-gnu".into());
-        m.dist = format!("{}/dist", server.base);
-        m.hosts = vec![(
-            "x86_64-unknown-linux-gnu".into(),
-            vec![("rustc".into(), sha)],
-        )];
-        m
-    };
-    let manager = make("rust", fxio::sha256(&raw));
-    let task = quiet();
-    let chain = manager.install(&vx_horizon::Span::whole(&task)).unwrap();
-    assert_eq!(
-        std::fs::read_to_string(chain.dir.join("bin/rustc")).unwrap(),
-        "rust"
-    );
-    assert!(!chain.dir.join("manifest.in").exists() && !chain.dir.join("install.sh").exists());
-    assert_eq!(manager.installed(), Some(chain));
-    let bad = make("rust2", "0".repeat(64));
-    assert!(bad.install(&vx_horizon::Span::whole(&task)).is_err());
-    assert!(bad.installed().is_none());
-}
-
-#[test]
-fn commit_archive_must_be_that_commit() {
-    let fx = fx!();
-    let Some(server) = fake::FakeServer::start() else {
-        return;
-    };
-    let d = tmp();
-    let t = d.path();
-    let chains = Arc::new(ToolchainManager::new(t.join("rust"), downloader()));
-    let mut builder = Builder::new(t.join("native"), downloader(), chains);
-    builder.archive_url = format!("{}/{{repo}}/{{commit}}.tar.gz", server.base);
-    std::fs::create_dir_all(t.join("native/tmp")).unwrap();
-    fx.call(
-        "nativefx",
-        "commit_archive",
-        json!([format!("horizon-{A}"), A, {"path": t.join("good.tgz").to_string_lossy()}]),
-        json!({}),
-    );
-    server.file(
-        &format!("/x/h/{A}.tar.gz"),
-        &std::fs::read(t.join("good.tgz")).unwrap(),
-    );
-    let task = quiet();
-    let span = vx_horizon::Span::whole(&task);
-    let tree = builder
-        .commit_tree("x/h", A, &t.join("native/source").join(A), &span)
-        .unwrap();
-    assert!(tree.join("Cargo.toml").is_file());
-    assert_eq!(
-        std::fs::read_to_string(tree.join(".horizon-revision")).unwrap(),
-        A
-    );
-    server.file(
-        &format!("/x/h/{B}.tar.gz"),
-        &std::fs::read(t.join("good.tgz")).unwrap(),
-    );
-    let e = builder
-        .commit_tree("x/h", B, &t.join("native/source").join(B), &span)
-        .unwrap_err();
-    assert!(e.code == "validation" && e.message.contains("not commit"));
-    assert!(!t.join("native/source").join(B).exists());
-}
-
 #[test]
 fn repin_changes_only_the_pin() {
     let d = tmp();
@@ -876,63 +472,6 @@ fn sync_keeps_unchanged_file_times() {
     );
     assert_eq!(std::fs::read_to_string(b.join("two.rs")).unwrap(), "3");
     assert!(!b.join("stale.rs").exists());
-}
-
-/// The Windows path: Rust's components, then MinGW-w64 from its pinned zip, checked by SHA-256 like the rest. A
-/// toolchain without gcc.exe never counts as installed.
-#[test]
-fn windows_toolchain_adds_mingw_from_its_pinned_zip() {
-    let Some(server) = fake::FakeServer::start() else {
-        return;
-    };
-    let d = tmp();
-    let t = d.path();
-    let mut comp = Vec::new();
-    {
-        let gz = flate2::write::GzEncoder::new(&mut comp, flate2::Compression::default());
-        let mut b = tar::Builder::new(gz);
-        let mut h = tar::Header::new_gnu();
-        h.set_size(4);
-        h.set_mode(0o644);
-        h.set_cksum();
-        b.append_data(&mut h, "rustc-1.99.1-x/rustc/bin/rustc.exe", &b"rust"[..])
-            .unwrap();
-        b.into_inner().unwrap().finish().unwrap();
-    }
-    let mut mingw = std::io::Cursor::new(Vec::new());
-    {
-        let mut w = zip::ZipWriter::new(&mut mingw);
-        w.start_file(
-            "mingw64/bin/gcc.exe",
-            zip::write::SimpleFileOptions::default(),
-        )
-        .unwrap();
-        w.write_all(b"gcc").unwrap();
-        w.finish().unwrap();
-    }
-    let mingw = mingw.into_inner();
-    server.file("/dist/rustc-1.99.1-x86_64-pc-windows-gnu.tar.gz", &comp);
-    server.file("/mingw.zip", &mingw);
-    let mut m = ToolchainManager::new(t.join("rust"), downloader());
-    *m.target.lock().unwrap() = Some("x86_64-pc-windows-gnu".into());
-    m.dist = format!("{}/dist", server.base);
-    m.mingw_url = format!("{}/mingw.zip", server.base);
-    m.mingw_sha256 = fxio::sha256(&mingw);
-    m.hosts = vec![(
-        "x86_64-pc-windows-gnu".into(),
-        vec![("rustc".into(), fxio::sha256(&comp))],
-    )];
-    let task = quiet();
-    let chain = m.install(&vx_horizon::Span::whole(&task)).unwrap();
-    assert!(chain.mingw_bin().join("gcc.exe").is_file() && m.installed().is_some());
-    std::fs::remove_file(chain.mingw_bin().join("gcc.exe")).unwrap();
-    assert!(m.installed().is_none());
-    m.mingw_sha256 = "0".repeat(64);
-    let again = ToolchainManager {
-        root: t.join("rust3"),
-        ..m
-    };
-    assert!(again.install(&vx_horizon::Span::whole(&task)).is_err());
 }
 
 #[test]

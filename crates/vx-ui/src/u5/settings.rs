@@ -235,27 +235,6 @@ pub fn preset_options(ui: &Value, instance_id: &str) -> (Vec<(String, String)>, 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::{js, js_calls};
-
-    #[test]
-    fn limits_match_the_js() {
-        let src = js("pages/instance/settings.js");
-        for (name, v) in [
-            ("WINDOW_MAX", WINDOW_MAX),
-            ("MEMORY_MIN", MEMORY_MIN),
-            ("MEMORY_STEP", MEMORY_STEP),
-            ("MEMORY_MAX", MEMORY_MAX),
-        ] {
-            let n = format!("{}", v as i64);
-            let want = if n.len() > 4 && v >= 1_000_000.0 {
-                "1048576".into()
-            } else {
-                n
-            };
-            assert!(src.contains(&format!("{name} = {want}")), "{name}");
-        }
-        assert!(js_calls("pages/instance/settings.js", "update_instance"));
-    }
 
     #[test]
     fn confirm_flow() {

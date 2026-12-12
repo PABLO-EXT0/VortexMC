@@ -477,23 +477,6 @@ mod tests {
     }
 
     #[test]
-    fn calls_match_the_js() {
-        for (f, n) in [
-            ("pages/security.js", "get_security_status"),
-            ("pages/security/audit.js", "list_audit_log"),
-            ("pages/security/audit.js", "clear_audit_log"),
-            ("pages/security/data.js", "preview_diagnostics"),
-            ("pages/security/data.js", "save_diagnostics"),
-            ("pages/security/data.js", "clear_caches"),
-            ("pages/security/data.js", "clear_stored_tokens"),
-            ("pages/security/data.js", "open_folder"),
-        ] {
-            assert!(crate::u7::testing::js_calls(f, n), "{f} {n}");
-        }
-        assert_eq!(audit_call().args, vec![json!(200)]);
-    }
-
-    #[test]
     fn a_token_never_reaches_a_row() {
         // the page only shows what the backend sent in `stats` (a count), never a token value
         let st = State {

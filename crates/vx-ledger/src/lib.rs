@@ -1,6 +1,6 @@
 //! The Feature Ledger (docs/rust-rewrite/ledger/*.json): what "nothing lost" means, checked by machine.
 //!
-//! Rows come from `tools/rust_ledger/gen_ledger.py`. A row moves `todo -> done` when Rust code and a test exist,
+//! Rows come from the original generator (branch `python-archive`). A row moves `todo -> done` when Rust code and a test exist,
 //! `done -> verified` when that test passes in CI. `n/a` needs a reason in `notes`; `disputed` stops the gate until a
 //! human decides.
 

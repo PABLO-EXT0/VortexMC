@@ -1,8 +1,7 @@
-//! Every health rule's findings, compared with Python's on fixtures (tools/rust_ledger/py_oracle.py `health`), plus the
-//! range matcher on a table of cases. One fixture per rule at least; a few combine rules.
+//! The health rules' range matcher and ignore handling on a table of cases (the comparison with Python's findings was
+//! dropped when the Python tree was archived). One fixture per rule at least; a few combine rules.
 
 use serde_json::{json, Value};
-use vx_core::testing::Oracle;
 use vx_health::{run_all, Ctx};
 
 fn fabric(id: &str, version: &str, needs: Value, extra: Value) -> Value {
@@ -213,29 +212,6 @@ fn fixtures() -> Vec<(&'static str, Value)> {
 }
 
 #[test]
-fn every_rule_gives_the_same_findings_as_python() {
-    let Some(mut o) = Oracle::start() else { return };
-    for (name, c) in fixtures() {
-        let want = o.call(json!({"op": "health", "ctx": c}));
-        let mut rc = Ctx::from_json(&c);
-        for m in rc.mods.clone().iter().filter(|m| m.enabled) {
-            rc.per_mod.insert(
-                m.path.clone(),
-                vx_health::rules::per_mod_check(
-                    m,
-                    &rc.mc,
-                    &rc.loader,
-                    &rc.loader_version,
-                    &rc.accepted(),
-                ),
-            );
-        }
-        let got = Value::Array(run_all(&rc));
-        assert_eq!(got, want, "fixture {name}\n got  {got}\n want {want}");
-    }
-}
-
-#[test]
 fn clean_fixture_has_no_findings_and_each_other_fixture_has_some() {
     for (name, c) in fixtures() {
         let mut rc = Ctx::from_json(&c);
@@ -258,77 +234,6 @@ fn clean_fixture_has_no_findings_and_each_other_fixture_has_some() {
             assert!(n > 0, "{name} found nothing")
         }
     }
-}
-
-#[test]
-fn version_ranges_match_python() {
-    let Some(mut o) = Oracle::start() else { return };
-    let mut cases: Vec<Value> = vec![];
-    for (spec, vers) in [
-        (json!(">=0.15.0"), vec!["0.15.0", "0.14.9", "1.0", "24w14a"]),
-        (json!("~1.21"), vec!["1.21.1", "1.22", "1.20.9"]),
-        (json!("1.20.x"), vec!["1.20.4", "1.21"]),
-        (json!("^2"), vec!["2.5", "3.0", "1.9"]),
-        (json!(">=1.2 <2"), vec!["1.5", "2.0", "1.1"]),
-        (json!(["1.0", ">=3"]), vec!["1.0", "3.1", "2.0"]),
-        (json!("*"), vec!["1", "x"]),
-        (json!(">1.0-"), vec!["1.0.1"]),
-        (json!("=1.20.1"), vec!["1.20.1", "1.20"]),
-        (json!("<=1.20.1"), vec!["1.20.1"]),
-        (json!(">=${version}"), vec!["1.0"]),
-    ] {
-        for v in vers {
-            cases.push(json!(["match", spec, v, "fabric"]))
-        }
-    }
-    for (spec, vers) in [
-        (json!("[47,)"), vec!["47.2.0", "46.9", "48"]),
-        (json!("[1.20.1,1.21)"), vec!["1.20.1", "1.21", "1.20.5"]),
-        (json!("[1.2.3]"), vec!["1.2.3", "1.2.4"]),
-        (json!("(,2.0]"), vec!["2.0", "2.0.1", "0.1"]),
-        (json!("[1,2),[4,5)"), vec!["4.5", "3", "1.5"]),
-        (json!("1.2"), vec!["1.3", "1.1"]),
-        (json!(""), vec!["1"]),
-        (json!("[x,)"), vec!["1"]),
-    ] {
-        for v in vers {
-            cases.push(json!(["match", spec, v, "forge"]))
-        }
-    }
-    for t in [
-        "1.21.1",
-        "v1.2",
-        "1.21-pre1",
-        "1.20.1-2.3.4",
-        "24w14a",
-        "${version}",
-        "1.2+build.5",
-        "",
-        "1..2",
-    ] {
-        cases.push(json!(["parse", null, t, "fabric"]));
-        cases.push(json!(["parse", null, t, "maven"]))
-    }
-    let want = o.call(json!({"op": "ranges", "cases": cases}));
-    let got: Vec<Value> = cases
-        .iter()
-        .map(|c| {
-            let (kind, spec, ver, loader) =
-                (c[0].as_str().unwrap(), &c[1], &c[2], c[3].as_str().unwrap());
-            if kind == "parse" {
-                match vx_health::ranges::parse(ver, loader == "maven") {
-                    None => Value::Null,
-                    Some((n, p)) => json!([n, p]),
-                }
-            } else {
-                match vx_health::ranges::matches(loader, spec, ver) {
-                    None => Value::Null,
-                    Some(b) => json!(b),
-                }
-            }
-        })
-        .collect();
-    assert_eq!(Value::Array(got), want);
 }
 
 #[test]

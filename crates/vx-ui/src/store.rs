@@ -135,7 +135,7 @@ pub type AppStore = Arc<Store<AppState>>;
 mod tests {
     use super::*;
 
-    // Port of tests/test_js_store.py::test_store_behaviour.
+    // Port of test_js_store.py::test_store_behaviour.
     #[test]
     fn store_behaviour() {
         #[derive(Clone)]

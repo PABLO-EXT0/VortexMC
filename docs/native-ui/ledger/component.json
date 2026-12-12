@@ -1614,10 +1614,10 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/safemode.js",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u5/health.rs",
-  "test": "cargo test -p vx-ui u5::health::tests::safe_mode_copy",
-  "notes": "the confirmation and the call are U5's (u5/health.rs, pages_u5/dialogs.rs); the same wording serves every caller"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the confirmation and the call are U5's (u5/health.rs, pages_u5/dialogs.rs); the same wording serves every caller"
  },
  {
   "id": "component/components/select.js",
@@ -2194,10 +2194,10 @@
   "kind": "component",
   "source": "vortexmc/ui/js/alive/index.js",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/chrome_parts.rs",
-  "test": "cargo test -p vx-ui chrome_parts::tests::alive_switch_and_rail_redraw_rule",
-  "notes": "headless model of the piece (rules, geometry, labels); the shell draws it"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: headless model of the piece (rules, geometry, labels); the shell draws it"
  },
  {
   "id": "component/hero/accent.js",

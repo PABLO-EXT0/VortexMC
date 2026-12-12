@@ -44,15 +44,12 @@ pub fn registered_methods() -> &'static [&'static str] {
     })
 }
 
-/// Where the UI files are: `VORTEXMC_UI_DIR`, then `ui/` next to the executable (a shipped build), then the source
-/// checkout's `vortexmc/ui` (a development build).
-pub fn ui_dir() -> std::path::PathBuf {
-    if let Ok(d) = std::env::var("VORTEXMC_UI_DIR") {
-        return d.into();
-    }
-    let beside = vx_core::context::project_root().join("ui");
-    if beside.join("index.html").is_file() {
+/// Where the window icons are: `assets/` next to the executable (a shipped build), then the source checkout's
+/// `packaging/icons` (a development build).
+pub fn icon_dir() -> std::path::PathBuf {
+    let beside = vx_core::context::project_root().join("assets");
+    if beside.join("vortexmc.ico").is_file() {
         return beside;
     }
-    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../vortexmc/ui")
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../packaging/icons")
 }

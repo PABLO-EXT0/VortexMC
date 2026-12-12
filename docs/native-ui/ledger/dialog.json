@@ -124,10 +124,10 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/components/safemode.js:9",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u5/health.rs",
-  "test": "cargo test -p vx-ui u5::health::tests::safe_mode_copy",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "dialog/shortcuts/shortcuts.keyboard_shortcuts",
@@ -194,20 +194,20 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:128",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
-  "test": "cargo test -p vx-ui layout_dialogs::tests::java_and_offline_dialogs_make_the_js_calls",
-  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/gpages/prismlayout.offline_title",
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:199",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
-  "test": "cargo test -p vx-ui layout_dialogs::tests::java_and_offline_dialogs_make_the_js_calls",
-  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/index/prismlayout.about_layout",

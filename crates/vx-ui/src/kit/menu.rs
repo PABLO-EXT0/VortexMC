@@ -58,19 +58,6 @@ pub enum Role {
     Listbox,
 }
 
-/// ARIA-equivalent role of a row (accessible role name for the widget).
-pub fn role_of(it: &Item, list: Role) -> &'static str {
-    if list == Role::Listbox {
-        "option"
-    } else if it.radio {
-        "menuitemradio"
-    } else if it.checked.is_some() {
-        "menuitemcheckbox"
-    } else {
-        "menuitem"
-    }
-}
-
 /// Text split around the first case-insensitive match of `query`: (before, hit, after). No match: whole text.
 pub fn marked(text: &str, query: &str) -> (String, String, String) {
     if query.is_empty() {
@@ -504,34 +491,6 @@ impl Menu {
     }
 }
 
-/// select.js: typing on the CLOSED face picks the next option starting with that letter (wrapping, skipping disabled).
-pub fn select_type_next(labels: &[(&str, bool)], selected: usize, ch: &str) -> Option<usize> {
-    let enabled: Vec<usize> = (0..labels.len()).filter(|&i| !labels[i].1).collect();
-    let at = enabled
-        .iter()
-        .position(|&i| i == selected)
-        .map_or(0, |p| p + 1);
-    let ch = ch.to_lowercase();
-    (0..enabled.len())
-        .map(|k| enabled[(at + k) % enabled.len()])
-        .find(|&i| labels[i].0.to_lowercase().starts_with(&ch))
-}
-
-/// Keys that open a closed select / listbox / menu button: Arrow keys (+ Enter and Space for a select face).
-pub fn opens_closed(key: &str, face_accepts_enter: bool) -> bool {
-    matches!(key, "ArrowDown" | "ArrowUp") || (face_accepts_enter && matches!(key, "Enter" | " "))
-}
-
-/// Context-menu triggers: the context-menu key or Shift+F10.
-pub fn is_context_key(k: &Key) -> bool {
-    k.key == "ContextMenu" || (k.key == "F10" && k.shift)
-}
-
-/// Where the context menu opens for the keyboard: x offset is the middle of the target up to 48 px, y its middle.
-pub fn context_anchor(left: f32, top: f32, w: f32, h: f32) -> (f32, f32) {
-    (left + (w / 2.0).min(48.0), top + h / 2.0)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -759,17 +718,6 @@ mod tests {
     }
 
     #[test]
-    fn roles() {
-        let mut it = Item::new("a", "a");
-        assert_eq!(role_of(&it, Role::Menu), "menuitem");
-        it.checked = Some(false);
-        assert_eq!(role_of(&it, Role::Menu), "menuitemcheckbox");
-        it.radio = true;
-        assert_eq!(role_of(&it, Role::Menu), "menuitemradio");
-        assert_eq!(role_of(&it, Role::Listbox), "option");
-    }
-
-    #[test]
     fn disabled_row_cannot_be_chosen_and_stagger_caps_at_eight() {
         let mut it = Item::new("a", "a");
         it.disabled = true;
@@ -777,34 +725,5 @@ mod tests {
         assert_eq!(m.choose(0), Outcome::None);
         assert_eq!(m.stagger(7), Some(7));
         assert_eq!(m.stagger(8), None);
-    }
-
-    #[test]
-    fn select_face_typeahead_wraps_and_skips_disabled() {
-        let l = [
-            ("Alpha", false),
-            ("Beta", true),
-            ("Bravo", false),
-            ("Alto", false),
-        ];
-        assert_eq!(select_type_next(&l, 0, "b"), Some(2));
-        assert_eq!(select_type_next(&l, 2, "a"), Some(3));
-        assert_eq!(select_type_next(&l, 3, "a"), Some(0));
-        assert_eq!(select_type_next(&l, 0, "q"), None);
-        assert!(opens_closed("Enter", true) && !opens_closed("Enter", false));
-        assert!(opens_closed("ArrowDown", false));
-    }
-
-    #[test]
-    fn context_keys() {
-        assert!(is_context_key(&k("ContextMenu")));
-        assert!(is_context_key(&Key {
-            key: "F10",
-            shift: true,
-            ..Default::default()
-        }));
-        assert!(!is_context_key(&k("F10")));
-        assert_eq!(context_anchor(10.0, 20.0, 200.0, 40.0), (58.0, 40.0));
-        assert_eq!(context_anchor(10.0, 20.0, 40.0, 40.0), (30.0, 40.0));
     }
 }

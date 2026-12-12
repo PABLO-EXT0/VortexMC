@@ -158,14 +158,6 @@ pub enum Scroll {
     Wait,
 }
 
-pub fn restore_step(y: f64, elapsed_ms: u64, max_scroll: f64) -> Scroll {
-    if max_scroll >= y || elapsed_ms > SCROLL_WAIT_MS {
-        Scroll::Apply(y)
-    } else {
-        Scroll::Wait
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -251,12 +243,5 @@ mod tests {
         assert_eq!(scroll_to_restore(&cfg, "/instance"), Some(40.0));
         assert_eq!(scroll_to_restore(&cfg, "/home"), None);
         assert_eq!(scroll_to_restore(&home, "/instance"), None);
-    }
-
-    #[test]
-    fn scroll_waits_for_content_then_gives_up() {
-        assert_eq!(restore_step(500.0, 100, 200.0), Scroll::Wait);
-        assert_eq!(restore_step(500.0, 100, 600.0), Scroll::Apply(500.0));
-        assert_eq!(restore_step(500.0, 2001, 200.0), Scroll::Apply(500.0));
     }
 }

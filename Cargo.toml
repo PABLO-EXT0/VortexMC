@@ -37,7 +37,7 @@ strip = true
 [profile.release.package.vx-ui]
 opt-level = 2
 
-# Fast iteration build (xtask uishot, headless render tests): `cargo build --profile fastrel -p vx-shell`, binary in target/fastrel/.
+# Fast iteration build (headless render tests): `cargo build --profile fastrel -p vx-shell`, binary in target/fastrel/.
 # Real --release stays for shipping and the final RAM measurement.
 [profile.fastrel]
 inherits = "release"

@@ -27,22 +27,22 @@
   "rust": "crates/vx-health/tests/gaps.rs::fast_mode_slugs_are_an_allowlist"
  },
  "test_catalog_marks_available_and_missing": {
-  "rust": "crates/vx-health/tests/fast_mode.rs::catalog_marks_available_and_missing_and_hides_other_versions"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_catalog_hides_builds_for_other_minecraft_versions": {
-  "rust": "crates/vx-health/tests/fast_mode.rs::catalog_marks_available_and_missing_and_hides_other_versions"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_install_adds_available_mods_and_reports_the_rest": {
-  "rust": "crates/vx-health/tests/fast_mode.rs::install_adds_available_mods_reports_the_rest_and_does_nothing_twice"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_install_only_what_was_chosen": {
-  "rust": "crates/vx-health/tests/fast_mode.rs::install_adds_available_mods_reports_the_rest_and_does_nothing_twice"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_install_refuses_wrong_instances": {
-  "rust": "crates/vx-health/tests/fast_mode.rs::install_refuses_wrong_instances_and_a_hash_mismatch_installs_nothing"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_hash_mismatch_installs_nothing": {
-  "rust": "crates/vx-health/tests/fast_mode.rs::install_refuses_wrong_instances_and_a_hash_mismatch_installs_nothing"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_bridge_methods_validate": {
   "rust": "crates/vx-shell/tests/app_api.rs::fast_instances_are_created_tuned_and_bad_requests_refused"

@@ -94,50 +94,50 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/datafolder.js:25",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/datafolder.rs",
-  "test": "cargo test -p vx-ui u7::datafolder::tests::calls_match_the_js",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/components/datafolder:choose_data_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/datafolder.js:38",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/datafolder.rs",
-  "test": "cargo test -p vx-ui u7::datafolder::tests::calls_match_the_js",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/components/datafolder:open_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/datafolder.js:39",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/datafolder.rs",
-  "test": "cargo test -p vx-ui u7::datafolder::tests::calls_match_the_js",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/components/datafolder:reset_data_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/datafolder.js:40",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/datafolder.rs",
-  "test": "cargo test -p vx-ui u7::datafolder::tests::calls_match_the_js",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/components/datafolder:get_data_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/datafolder.js:48",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/datafolder.rs",
-  "test": "cargo test -p vx-ui u7::datafolder::tests::calls_match_the_js",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/components/downloads:resume_downloads",
@@ -664,20 +664,20 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/titlebar.js:20",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: OBSOLETE in the native window: the OS resizes it (winit drag_resize_window, shell.rs on_begin_resize), so the grips never send window_resize. layout_calls::window_resize builds the call (minimum 900x600) and is tested, for a platform that cannot resize"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: OBSOLETE in the native window: the OS resizes it (winit drag_resize_window, shell.rs on_begin_resize), so the grips never send window_resize. layout_calls::window_resize builds the call (minimum 900x600) and is tested, for a platform that cannot resize"
  },
  {
   "id": "bridge_call/components/titlebar:window_action",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/titlebar.js:51",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
-  "notes": "fired by the title bar buttons in shell.rs (on_window_action); the test pins the call"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: fired by the title bar buttons in shell.rs (on_window_action); the test pins the call"
  },
  {
   "id": "bridge_call/components/transfer_sheet:undo_world_transfer",
@@ -894,1010 +894,1010 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/accounts.js:52",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/accounts:set_active_account",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/accounts.js:71",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/addons_modal:list_mods",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/addons_modal.js:23",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/addons_modal:packs_view",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/addons_modal.js:24",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/addons_modal:switch_mod_version",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/addons_modal.js:63",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/addons_modal:switch_pack_version",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/addons_modal.js:63",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/addons_modal:list_content_versions",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/addons_modal.js:71",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/home:list_instances",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/home.js:43",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/import:list_import_sources",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/import.js:31",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/import:pick_import_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/import.js:36",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/instances:open_instance_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/instances.js:34",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/instances:list_instances",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/instances.js:86",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/rail:list_instances",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/rail.js:57",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/servers:horizon_status",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/servers.js:9",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/servers:horizon_server_status",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/servers.js:10",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/skins:get_skin_profile",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/skins.js:18",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/skins:set_offline_cape",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/skins.js:33",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/skins:set_cape",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/skins.js:33",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/skins:upload_skin",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/skins.js:34",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/leatherlayout/home:list_instances",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/leatherlayout/home.js:22",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/leatherlayout/horizon:list_instances",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/leatherlayout/horizon.js:11",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/addinstance:list_loader_versions",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:67",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_browse_and_new_instance_calls",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/addinstance:list_versions",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:78",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_browse_and_new_instance_calls",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/addinstance:list_loader_games",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:87",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_browse_and_new_instance_calls",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/addinstance:create_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:182",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_browse_and_new_instance_calls",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/browse:list_content_versions",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/browse.js:61",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_browse_and_new_instance_calls",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/browse:search_content",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/browse.js:79",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_browse_and_new_instance_calls",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/gpages:set_config",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:19",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/gpages:get_paths",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:34",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/gpages:open_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:90",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/gpages:list_java",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:124",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/gpages:install_java",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:129",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/gpages:remove_java",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:133",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/gpages:set_active_account",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:163",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/gpages:add_offline_account",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:196",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/index:open_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/index.js:42",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/index:get_release_notes",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/index.js:76",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/index:set_active_account",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/index.js:122",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/instance:get_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:76",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/instance:stop_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:134",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/isettings:update_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/isettings.js:21",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/logpage:export_console",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/logpage.js:67",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/main:list_instances",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:37",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/main:stop_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:53",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/main:update_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:58",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/main:set_active_account",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:76",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/main:open_instance_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:107",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:set_instance_loader",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:41",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:get_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:41",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:open_instance_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:55",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:list_screenshots",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:90",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:restore_trash",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:97",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:delete_screenshot",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:100",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:delete_screenshots",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:100",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:set_background",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:116",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:save_screenshot_as",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:120",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:open_screenshots_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:122",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:export_screenshots",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:134",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:pack_thumbnail",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:32",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:list_mods",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:78",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:packs_view",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:78",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:set_active_shader",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:93",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:set_mod_enabled",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:94",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:set_pack_enabled",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:94",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:remove_mod",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:98",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:remove_pack",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:98",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:check_mod_updates",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:104",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:check_pack_updates",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:104",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:update_mods",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:114",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:update_packs",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:114",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:switch_mod_version",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:121",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:switch_pack_version",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:121",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:reorder_packs",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:136",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:apply_shader_preset",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:139",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:save_shader_preset",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:141",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:restore_shader_preset",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:142",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:delete_shader_preset",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:143",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:add_pack_file",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:151",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:open_instance_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:162",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:install_shader_engine",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:171",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:add_pack_dropped",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:190",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:list_worlds",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:36",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:open_world_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:52",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:backup_world",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:59",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:backup_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:61",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:open_backups_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:63",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:list_backups",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:87",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:restore_backup",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:90",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:delete_backup",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:95",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:list_servers",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:135",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:ping_servers",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:141",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:update_server",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:149",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:add_server",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:156",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:remove_server",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:160",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/xmcllayout/index:list_instances",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/xmcllayout/index.js:96",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/xmcllayout/instance:list_mods",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js:40",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/xmcllayout/instance:packs_view",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js:41",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/xmcllayout/instance:list_worlds",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js:42",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/xmcllayout/instance:list_screenshots",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js:43",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/xmcllayout/instance:get_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js:129",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/xmcllayout/instance:open_instance_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js:154",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
-  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/pages/accounts/dev:app_info",
@@ -3864,410 +3864,410 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/security/audit.js:23",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/security.rs",
-  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/security/audit:clear_audit_log",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/security/audit.js:26",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/security.rs",
-  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/security/data:preview_diagnostics",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/security/data.js:15",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/security.rs",
-  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/security/data:save_diagnostics",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/security/data.js:21",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/security.rs",
-  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/security/data:open_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/security/data.js:23",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/security.rs",
-  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/security/data:clear_caches",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/security/data.js:37",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/security.rs",
-  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/security/data:clear_stored_tokens",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/security/data.js:41",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/security.rs",
-  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/security:get_security_status",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/security.js:36",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/security.rs",
-  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/about:get_paths",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/about.js:17",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/about:open_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/about.js:20",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/about:get_log_tail",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/about.js:31",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/about:start_demo_task",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/about.js:38",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/background:set_background",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/background.js:27",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/background:clear_background",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/background.js:30",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/java:list_java",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/java.js:19",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/java:remove_java",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/java.js:23",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/java:install_java",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/java.js:33",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/java:set_config",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/java.js:45",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/launcher:set_config",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/launcher.js:22",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/launcher:get_integrations",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/launcher.js:53",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/layout:set_config",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/layout.js:58",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/presets:export_preset",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/presets.js:53",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/presets:import_preset",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/presets.js:70",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/sections:reset_appearance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/sections.js:48",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/setup:restart_onboarding",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/setup.js:15",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/skin_source:set_custom_skin",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/skin_source.js:31",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/skin_source:clear_custom_skin",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/skin_source.js:32",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/skin_source:get_cursor_support",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/skin_source.js:74",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/storage:list_trash",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/storage.js:18",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/storage:set_config",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/storage.js:19",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/storage:list_world_trash",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/storage.js:38",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/storage_usage:get_storage_usage",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/storage_usage.js:75",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/theme:export_theme",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/theme.js:99",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/theme:open_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/theme.js:101",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/theme:import_theme",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/theme.js:118",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/updates:check_for_updates",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/updates.js:27",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/updates.rs",
-  "test": "cargo test -p vx-ui u7::updates::tests::calls_match_the_js",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/updates:install_update",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/updates.js:37",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/updates.rs",
-  "test": "cargo test -p vx-ui u7::updates::tests::calls_match_the_js",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/updates:open_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/updates.js:45",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/updates.rs",
-  "test": "cargo test -p vx-ui u7::updates::tests::calls_match_the_js",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/updates:quit_app",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/updates.js:46",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/updates.rs",
-  "test": "cargo test -p vx-ui u7::updates::tests::calls_match_the_js",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/updates:set_config",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/updates.js:74",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/updates.rs",
-  "test": "cargo test -p vx-ui u7::updates::tests::calls_match_the_js",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/settings/updates:get_integrations",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/updates.js:82",
   "phase": "U7",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u7/updates.rs",
-  "test": "cargo test -p vx-ui u7::updates::tests::calls_match_the_js",
-  "notes": ""
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive)."
  },
  {
   "id": "bridge_call/pages/skin:get_skin_profile",

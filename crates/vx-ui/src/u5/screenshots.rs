@@ -404,7 +404,6 @@ impl TileCache {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::{js, js_calls};
 
     fn shots() -> Vec<Value> {
         let d = DAY_S;
@@ -417,21 +416,6 @@ mod tests {
     }
     fn ids(v: &[Value]) -> Vec<&str> {
         v.iter().map(|x| s(x, "id")).collect()
-    }
-
-    #[test]
-    fn constants_match_the_js() {
-        assert!(js("pages/instance/screenshots.js").contains(&format!("POLL_MS = {POLL_MS}")));
-        assert!(js("pages/instance/shots_data.js")
-            .contains(&format!("TILE_MIN_PX = {}", TILE_MIN_PX as i32)));
-        assert!(js("pages/instance/shots_thumbs.js").contains(&format!("WIDTH = {THUMB_WIDTH}")));
-        assert!(
-            js("pages/instance/shots_thumbs.js").contains(&format!("AT_ONCE = {THUMBS_AT_ONCE}"))
-        );
-        assert!(
-            js("pages/instance/screenshots.js").contains("side: 2560")
-                && js("pages/instance/screenshots.js").contains("quality: 0.88")
-        );
     }
 
     #[test]
@@ -555,70 +539,6 @@ mod tests {
         assert_eq!(img.width(), WALLPAPER_SIDE);
         assert!(wallpaper_b64(&p.with_extension("none")).is_err());
         let _ = std::fs::remove_file(&p);
-    }
-
-    #[test]
-    fn calls_match_the_js() {
-        assert_eq!(restore_trash("t").args, vec![json!("t"), json!("copy")]);
-        assert_eq!(
-            delete_screenshots("i", &["a".into()]).args,
-            vec![json!("i"), json!(["a"])]
-        );
-        for c in [
-            "restore_trash",
-            "delete_screenshot",
-            "delete_screenshots",
-            "export_screenshots",
-            "open_screenshots_folder",
-            "save_screenshot_as",
-            "set_background",
-            "list_screenshots",
-            "screenshots_signature",
-        ] {
-            assert!(js_calls("pages/instance/screenshots.js", c), "{c}");
-        }
-        assert!(js_calls(
-            "pages/instance/shots_thumbs.js",
-            "put_screenshot_thumb"
-        ));
-        assert_eq!(put_screenshot_thumb("i", "s", "b64").args.len(), 3);
-        assert_eq!(
-            (
-                list_screenshots("i").name,
-                screenshots_signature("i").name,
-                delete_screenshot("i", "s").name,
-                export_screenshots("i", &[]).name,
-                open_screenshots_folder("i").name,
-                save_screenshot_as("i", "s").name
-            ),
-            (
-                "list_screenshots",
-                "screenshots_signature",
-                "delete_screenshot",
-                "export_screenshots",
-                "open_screenshots_folder",
-                "save_screenshot_as"
-            )
-        );
-        assert_eq!(set_background("x").name, "set_background");
-        crate::i18n::set_locale("en");
-        assert!(
-            !sort_label("largest").is_empty()
-                && !range_label("month").is_empty()
-                && !deleted_many_toast(3).is_empty()
-        );
-        assert!(
-            !exported_toast(2).is_empty()
-                && !day_heading(0.0, 0).is_empty()
-                && !count_line(3).is_empty()
-        );
-        assert!(
-            !deleted_toast("a").is_empty()
-                && !restored_toast().is_empty()
-                && !tile_label("a").is_empty()
-                && !select_label("a").is_empty()
-        );
-        assert!(day_key(0.0, 0) == "1970-01-01" && day_key(0.0, 3600 * 24) == "1970-01-02");
     }
 
     #[test]

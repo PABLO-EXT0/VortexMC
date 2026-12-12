@@ -279,25 +279,6 @@ mod tests {
     }
 
     #[test]
-    fn calls_match_the_js() {
-        for n in [
-            "check_for_updates",
-            "install_update",
-            "open_folder",
-            "quit_app",
-            "set_config",
-            "get_integrations",
-        ] {
-            assert!(
-                crate::u7::testing::js_calls("pages/settings/updates.js", n),
-                "{n}"
-            );
-        }
-        assert_eq!(check_call().name, "check_for_updates");
-        assert_eq!(TASK_NAME, "Updating VortexMC");
-    }
-
-    #[test]
     fn a_flatpak_copy_offers_no_check_or_install() {
         let r = rows(&env(
             json!({"state": "managed", "message": "Update it with Flatpak."}),

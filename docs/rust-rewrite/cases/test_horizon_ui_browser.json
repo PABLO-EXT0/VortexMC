@@ -11,10 +11,7 @@
   "rust": "crates/vx-ui/src/u5/screenshots.rs::a_new_picture_reloads_and_the_empty_page_says_how"
  },
  "test_bulk_select_delete_and_undo": {
-  "rust": [
-   "crates/vx-ui/src/u5/screenshots.rs::selection_survives_reloads_only_for_existing_shots",
-   "crates/vx-ui/src/u5/screenshots.rs::calls_match_the_js"
-  ]
+  "rust": "crates/vx-ui/src/u5/screenshots.rs::selection_survives_reloads_only_for_existing_shots"
  },
  "test_empty_state_says_how": {
   "rust": "crates/vx-ui/src/u5/screenshots.rs::a_new_picture_reloads_and_the_empty_page_says_how"
@@ -27,10 +24,7 @@
   ]
  },
  "test_a_dropped_jar_is_explained": {
-  "rust": [
-   "crates/vx-shell/tests/horizon_mods_safety.rs::a_dropped_jar_explains_itself",
-   "crates/vx-ui/src/pages/hz/mods.rs::adding_a_file_a_folder_or_a_drop_follows_the_js"
-  ]
+  "rust": "crates/vx-ui/src/pages/hz/mods.rs::adding_a_file_a_folder_or_a_drop_follows_the_js"
  },
  "test_registry_filters_detail_and_prepare_note": {
   "rust": [

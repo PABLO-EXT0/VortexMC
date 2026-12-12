@@ -517,7 +517,7 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
             .collect::<Vec<_>>(),
     )));
     g.set_brand_mark(
-        Image::load_from_svg_data(include_str!("../../../vortexmc/ui/assets/mark.svg").as_bytes())
+        Image::load_from_svg_data(include_str!("../assets/web/assets/mark.svg").as_bytes())
             .unwrap_or_default(),
     );
     g.set_bg(color(t, "--bg", d));

@@ -402,7 +402,6 @@ mod find_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::{js, js_calls};
 
     fn l(seq: i64, level: &str, text: &str) -> Line {
         Line {
@@ -413,13 +412,6 @@ mod tests {
     }
     fn many(a: i64, b: i64) -> Vec<Line> {
         (a..=b).map(|i| l(i, "INFO", &format!("l{i}"))).collect()
-    }
-
-    #[test]
-    fn keep_matches_the_js() {
-        assert!(js("console_feed.js").contains(&format!("KEEP = {KEEP}")));
-        assert!(js("console_feed.js").contains(&format!("RESYNC_MS = {RESYNC_MS}")));
-        assert!(js("pages/instance/console.js").contains(&format!("LINE_PX = {}", LINE_PX as i32)));
     }
 
     #[test]
@@ -571,22 +563,5 @@ mod tests {
         assert_eq!(rank("FATAL"), 3);
         assert_eq!(rank("whatever"), 1);
         assert_eq!(level_class("WARN"), "lv-warn");
-    }
-
-    #[test]
-    fn crash_banner_and_calls() {
-        crate::i18n::set_locale("en");
-        assert!(crash_banner("java", "crashed").is_some());
-        assert!(crash_banner("horizon", "crashed").is_none());
-        assert!(crash_banner("java", "running").is_none());
-        assert_eq!(get_console("i", 7).args, vec![json!("i"), json!(7)]);
-        assert_eq!(export_console("i").name, "export_console");
-        assert!(
-            js_calls("console_store.js", "get_console")
-                && js_calls("pages/instance/console.js", "export_console")
-        );
-        assert!(saved_toast("/x").contains("/x"));
-        assert!(is_live("running") && !is_live("crashed"));
-        assert_eq!(levels().len(), 3);
     }
 }

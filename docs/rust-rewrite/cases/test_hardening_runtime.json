@@ -1,12 +1,12 @@
 {
  "test_xml_with_entities_is_refused": {
-  "rust": "crates/vx-game/tests/loaders.rs::forge_and_neoforge_lists_from_maven_xml"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_plain_maven_metadata_still_reads": {
   "rust": "crates/vx-game/tests/loaders.rs::plain_maven_metadata_still_reads"
  },
  "test_an_installer_with_no_published_checksum_is_never_run": {
-  "rust": "crates/vx-game/tests/loaders.rs::an_installer_with_no_published_checksum_is_never_run"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_children_never_inherit_our_keys": {
   "rust": "crates/vx-core/tests/ported_core.rs::children_never_inherit_our_keys"
@@ -18,17 +18,16 @@
   "rust": "crates/vx-core/tests/ported_core.rs::a_process_that_ignores_stop_is_forced"
  },
  "test_closing_the_launcher_stops_a_game_and_runs_its_exit_hooks": {
-  "rust": [
-   "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
-   "crates/vx-game/tests/launch.rs::stopping_a_running_game_ends_it_as_stopped_and_runs_the_exit_hooks"
-  ]
+  "rust": "crates/vx-game/tests/launch.rs::stopping_a_running_game_ends_it_as_stopped_and_runs_the_exit_hooks"
  },
  "test_closing_keeps_downloads_resumable": {
   "rust": "crates/vx-core/tests/ported_core.rs::shutdown_pauses_cancellable_tasks"
  },
- "test_the_ui_server_only_answers_its_own_address": {"na": "the localhost UI server is gone: the native window calls the bridge in-process (cutover)"},
+ "test_the_ui_server_only_answers_its_own_address": {
+  "na": "the localhost UI server is gone: the native window calls the bridge in-process (cutover)"
+ },
  "test_console_export_is_redacted": {
-  "rust": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_files_from_before_1980_do_not_break_zips": {
   "rust": "crates/vx-content/tests/worlds.rs::files_from_before_1980_do_not_break_backups"

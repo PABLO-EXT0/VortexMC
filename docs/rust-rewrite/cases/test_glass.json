@@ -6,7 +6,7 @@
   "rust": "crates/vx-shell/tests/appearance_api.rs::glass_values_roundtrip_and_the_accessibility_choice_is_never_imported"
  },
  "test_boot_query_and_window_bg_cover_glass": {
-  "rust": "crates/vx-shell/tests/shell.rs::boot_query_and_window_bg_match_python"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_glass_text_readable_over_any_backdrop": {
   "rust": "crates/vx-ui/src/colorcore.rs::glass_text_is_readable_over_any_backdrop_and_so_is_the_solid_fallback"

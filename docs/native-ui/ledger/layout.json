@@ -76,7 +76,7 @@
   "phase": "U3",
   "status": "verified",
   "rust_path": "crates/vx-ui/src/layouts.rs",
-  "test": "cargo test -p vx-ui layouts::tests::registry_matches_the_js_source",
+  "test": "cargo test -p vx-ui layouts::tests::registry_is_valid_and_has_the_five_layouts_in_order",
   "notes": "the entry record is in data/layout_registry.json"
  },
  {
@@ -134,10 +134,10 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/kit.js",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests::segmented_wraps_both_ways ; cargo test -p vx-ui layout_pages::tests::side_tip_goes_right_then_left_never_below",
-  "notes": "segmented control keys (seg_step, the kit's Segmented control) and the side-tooltip placement maths (side_tip); button and icon-button are the kit's."
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: segmented control keys (seg_step, the kit's Segmented control) and the side-tooltip placement maths (side_tip); button and icon-button are the kit's."
  },
  {
   "id": "layout/critlayout/modalroutes",
@@ -246,7 +246,7 @@
   "phase": "U3",
   "status": "verified",
   "rust_path": "crates/vx-ui/src/layouts.rs",
-  "test": "cargo test -p vx-ui layouts::tests::registry_matches_the_js_source",
+  "test": "cargo test -p vx-ui layouts::tests::registry_is_valid_and_has_the_five_layouts_in_order",
   "notes": "the entry record is in data/layout_registry.json"
  },
  {
@@ -346,7 +346,7 @@
   "phase": "U3",
   "status": "verified",
   "rust_path": "crates/vx-ui/src/layouts.rs",
-  "test": "cargo test -p vx-ui layouts::tests::registry_matches_the_js_source",
+  "test": "cargo test -p vx-ui layouts::tests::registry_is_valid_and_has_the_five_layouts_in_order",
   "notes": "the entry record is in data/layout_registry.json"
  },
  {
@@ -506,7 +506,7 @@
   "phase": "U3",
   "status": "verified",
   "rust_path": "crates/vx-ui/src/layouts.rs",
-  "test": "cargo test -p vx-ui layouts::tests::registry_matches_the_js_source",
+  "test": "cargo test -p vx-ui layouts::tests::registry_is_valid_and_has_the_five_layouts_in_order",
   "notes": "the entry record is in data/layout_registry.json"
  },
  {

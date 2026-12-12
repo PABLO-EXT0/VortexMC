@@ -3,7 +3,6 @@
 //! removable chips, page header, progress bar / ring maths (value 0..1 or indeterminate), skeleton lines.
 
 use super::format::format_percent;
-use crate::i18n::t_with;
 
 pub const SUCCESS_MS: u64 = 1400;
 pub const RING_R: f64 = 16.0;
@@ -166,10 +165,6 @@ pub fn badge_class(kind: &str, dot: bool, live: bool, count: bool) -> String {
     )
 }
 
-pub fn chip_remove_label(label: &str) -> String {
-    t_with("ui.remove_label", &[("label", label)])
-}
-
 /// progressBar / ring value: None = indeterminate (ring shows a quarter arc), else clamped 0..1.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Progress {
@@ -194,11 +189,6 @@ pub fn progress(value: Option<f64>, show_value: bool) -> Progress {
             String::new()
         },
     }
-}
-
-/// skeletonLines: the last line is short.
-pub fn skeleton_lines(n: usize) -> Vec<bool> {
-    (0..n).map(|i| i + 1 == n).collect()
 }
 
 #[cfg(test)]
@@ -276,12 +266,6 @@ mod tests {
     }
 
     #[test]
-    fn chip_label() {
-        crate::i18n::set_locale("en");
-        assert!(chip_remove_label("Fabric").contains("Fabric"));
-    }
-
-    #[test]
     fn progress_maths() {
         crate::i18n::set_locale("en");
         let p = progress(Some(0.5), true);
@@ -291,11 +275,5 @@ mod tests {
         assert!(i.indeterminate && i.now.is_none() && i.label.is_empty() && i.p == 0.25);
         assert_eq!(progress(Some(9.0), false).now, Some(100));
         assert_eq!(progress(Some(-1.0), false).p, 0.0);
-    }
-
-    #[test]
-    fn skeleton() {
-        assert_eq!(skeleton_lines(3), [false, false, true]);
-        assert!(skeleton_lines(0).is_empty());
     }
 }

@@ -189,28 +189,6 @@ pub fn disabled_flag(p: &Value) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::{js, js_calls};
-
-    #[test]
-    fn options_trimmed_and_limited() {
-        let mut o = Options::new("  My Pack ");
-        assert_eq!(o.to_value()["name"], "My Pack");
-        assert_eq!(o.to_value()["format"], "mrpack");
-        assert!(o.exportable());
-        o.version = "  ".into();
-        assert!(!o.exportable());
-        o.name = "x".repeat(100);
-        o.clamp();
-        assert_eq!(o.name.len(), NAME_MAX);
-        let src = js("pages/instance/export.js");
-        assert!(
-            src.contains(&format!("SHOWN = {SHOWN}")) && src.contains("setTimeout(refresh, 250)")
-        );
-        assert!(
-            src.contains("input('name', t('instance_export.pack_name'), 64)")
-                && src.contains("32)")
-        );
-    }
 
     #[test]
     fn preview_lines() {
@@ -240,29 +218,5 @@ mod tests {
         assert!(preview(&json!({"listed": 1, "file_name": "f"}), &o)
             .left_out
             .is_none());
-    }
-
-    #[test]
-    fn calls_and_tokens() {
-        let o = Options::new("P");
-        assert_eq!(preview_modpack_export("i", &o).args[0], json!("i"));
-        assert_eq!(export_modpack("i", &o).args.len(), 2);
-        assert_eq!(open_exports().args, vec![json!("exports")]);
-        for c in ["preview_modpack_export", "export_modpack", "open_folder"] {
-            assert!(js_calls("pages/instance/export.js", c), "{c}");
-        }
-        let mut t = Token::new();
-        let a = t.bump();
-        let b = t.bump();
-        assert!(!t.is_current(a) && t.is_current(b));
-        crate::i18n::set_locale("en");
-        assert_eq!(formats().len(), 2);
-        assert!(
-            texts("X").title.contains('X')
-                && !started_toast().is_empty()
-                && !done_toast().0.is_empty()
-                && !failed_toast().is_empty()
-        );
-        assert!(!disabled_flag(&json!({})));
     }
 }

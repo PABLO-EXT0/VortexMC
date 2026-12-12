@@ -7,14 +7,14 @@ Everything here is a script you run; nothing signs, uploads or publishes by itse
 1. **Update signing key** (Ed25519). The launcher only installs updates signed by this key.
    `cargo run -p vx-home --bin vx-make-update -- keygen --out ~/secrets/vortexmc-update.key`
    Back the file up and never commit it. Put the printed public key in `crates/vx-core/src/release_info.rs` as `UPDATE_PUBLIC_KEY`
-   (and `vortexmc/release_info.py` while the Python tree exists), and your GitHub repository as `UPDATE_REPO` (`owner/name`).
+   and your GitHub repository as `UPDATE_REPO` (`owner/name`).
    Until both are set the Updates card says "not set up".
    If the private key is lost or leaked, ship a new launcher with a new public key by hand: old builds cannot learn it.
 2. **Discord** (optional): at <https://discord.com/developers/applications> create an application, copy its *Application ID*
    into `VORTEX_DISCORD_CLIENT_ID` (`.env` or `config.local.json` key `discord_client_id`). Under *Rich Presence > Art Assets*
    upload `packaging/icons/vortexmc.png` with the key `vortexmc`. The ID is public, but yours to register.
 3. **Identity**: `UPDATE_REPO` also names the project in the User-Agent the sites see, so set it before any public build.
-4. Tools: Rust (see `rust-version` in `Cargo.toml`), Python 3 (`sync_whatsnew.py`, and the oracle the tests compare against).
+4. Tools: Rust (see `rust-version` in `Cargo.toml`), nothing else (the Home card's notes are made from `CHANGELOG.md` by `cargo xtask whatsnew`, which `cargo xtask package` runs).
    Linux: `libxkbcommon-dev libfontconfig1-dev libwayland-dev libx11-dev libxcb1-dev` (see `.github/workflows/build.yml`), and
    `appimagetool` on PATH for the AppImage. Windows: Inno Setup 6 for the installer. No Node, no WebKitGTK, no WebView2.
 
@@ -22,8 +22,7 @@ Everything here is a script you run; nothing signs, uploads or publishes by itse
 
 Automatic, from `.github/workflows/build.yml`:
 
-1. In **one commit** on `main`: bump `version` under `[workspace.package]` in `Cargo.toml` (and `__version__` in
-   `vortexmc/__init__.py` while the Python tree exists; plain `1.2.3`; `1.2.3-rc1` counts as older than `1.2.3`) and add a
+1. In **one commit** on `main`: bump `version` under `[workspace.package]` in `Cargo.toml` (plain `1.2.3`; `1.2.3-rc1` counts as older than `1.2.3`) and add a
    `## [1.2.3] - <date>` section with notes to `CHANGELOG.md`.
 2. Push. The `check` job (fmt, clippy, tests, ledger gate; Linux and Windows) must pass first. The workflow then sees a
    version newer than the latest release, builds Windows and Linux, signs `update.json` with
@@ -65,15 +64,19 @@ keeps the built-in one. The launcher holds no CurseForge key.
 - **Linux**: `VortexMC-<v>-x86_64.AppImage` and `-linux-x64-portable.tar.gz`. The window talks to Wayland or X11 and
   the system fonts directly, so the AppImage needs no GTK or WebKit. `packaging/linux/vortexmc.desktop` is the menu entry.
 - **Icons**: `packaging/icons/vortexmc.ico` and `.png` are committed and used by the installer, the tray, the window and the
-  AppImage; regenerate them from `tools/icon_source.png` with `python tools/make_icon.py` (dev tool, needs Pillow). The `.exe`
+  AppImage; the source picture is `packaging/icons/icon_source.png` (the old Pillow script that made them is on branch `python-archive`). The `.exe`
   file itself carries no embedded icon: shortcuts get it from the installer (`IconFilename`).
 
 ## Third-party licenses
 
-`cargo xtask licenses` writes the license text of every crate that `vx-shell` links into `THIRD_PARTY_LICENSES/rust/` and an
-`INDEX.md` there, the same layout as `python/`. Run it before each release and commit the result. It lists the crates for all
-targets (a superset per platform) and reports crates whose package ships no license file (MIT/Apache crates that only name
-the license in `Cargo.toml`); `INDEX.md` still gives their license.
+Rust dependency licenses are one generated file, `THIRD_PARTY_LICENSES.md` (the font, icon and other asset notices stay in
+`THIRD_PARTY_LICENSES/`). Regenerate it before each release and commit the result:
+
+    cargo install cargo-about --locked --features cli   # once
+    cargo about generate --config about.toml --fail --manifest-path crates/vx-shell/Cargo.toml -o THIRD_PARTY_LICENSES.md about.hbs
+
+`about.toml` lists the accepted licenses (keep it in step with `deny.toml`); `about.hbs` is the template. `--fail` makes a
+dependency with an unaccepted license an error.
 
 ## Checks
 

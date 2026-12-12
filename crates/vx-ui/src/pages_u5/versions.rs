@@ -110,7 +110,7 @@ impl Ctl {
             })
         });
         self.versions_render();
-        // dev hook (xtask uishot): the builds come from a JSON file, so the view can be shot offline
+        // dev hook (headless render tests): the builds come from a JSON file, so the view can be shot offline
         if let Some(list) = std::env::var("VORTEXMC_UI_FIXTURE_VERSIONS")
             .ok()
             .and_then(|f| std::fs::read_to_string(f).ok())

@@ -2,9 +2,6 @@
 //! crumb and hairline, the rail's compact slide and tooltips, the look chip, the alive layer's switch and the rail's
 //! redraw rule for game and task events. Plain data and rules; the Slint shell only draws what these say.
 
-use crate::motion::{alive_flags, AliveFlags};
-use serde_json::Value;
-
 // ---- skyline.js: an instance's own shape, from its id ----
 
 pub const SKY_WIDTH: i32 = 480;
@@ -136,20 +133,6 @@ impl GripSender {
     pub fn done(&mut self) -> Option<(f64, f64)> {
         self.busy = false;
         self.send()
-    }
-}
-
-/// The title bar is drawn only when `ui.title_bar` is on (the window opens frameless, so it applies on restart).
-pub fn titlebar_on(ui: &Value) -> bool {
-    ui["title_bar"].as_bool().unwrap_or(false)
-}
-
-/// (aria-label key, icon) of the maximize button.
-pub fn max_button(maximized: bool) -> (&'static str, &'static str) {
-    if maximized {
-        ("shell.restore_window", "copy")
-    } else {
-        ("shell.maximize_window", "square")
     }
 }
 
@@ -314,34 +297,9 @@ pub fn chip_menu(presets: &[(&str, &str)], preset_id: &str, bound: bool) -> (Vec
 /// "Manage presets" goes here.
 pub const MANAGE_PRESETS: &str = "#/settings?focus=presets";
 
-// ---- alive/index.js ----
-
-/// `html[data-fx]` after a settings or media change.
-pub fn fx_attr(
-    ui: &Value,
-    os_reduced_motion: bool,
-    fine_pointer: bool,
-) -> (&'static str, AliveFlags) {
-    let f = alive_flags(ui, os_reduced_motion, fine_pointer);
-    (if f.fx { "on" } else { "off" }, f)
-}
-
-// ---- critlayout/rail.js and xmcllayout/index.js: when the instance list redraws ----
-
-/// The `game` event always redraws the rail's instance list; a `task` event only when it finished
-/// (`state` or `status` is "done"), because that is when an instance appears, is deleted or was played.
-pub fn rail_redraws_on_game() -> bool {
-    true
-}
-
-pub fn rail_redraws_on_task(task: &Value) -> bool {
-    task["state"] == "done" || task["status"] == "done"
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
 
     #[test]
     fn skyline_is_stable_per_id_and_differs_between_ids() {
@@ -377,14 +335,6 @@ mod tests {
         assert_eq!(s.want((3.0, 3.0)), None);
         assert_eq!(s.done(), Some((3.0, 3.0)));
         assert_eq!(s.done(), None);
-    }
-
-    #[test]
-    fn titlebar_switch_and_buttons() {
-        assert!(titlebar_on(&json!({"title_bar": true})) && !titlebar_on(&json!({})));
-        assert_eq!(max_button(true), ("shell.restore_window", "copy"));
-        assert_eq!(max_button(false).1, "square");
-        assert_eq!(WINDOW_ACTIONS, ["minimize", "maximize", "close"]);
     }
 
     #[test]
@@ -456,19 +406,5 @@ mod tests {
         let ten: Vec<(String, String)> = (0..10).map(|i| (i.to_string(), i.to_string())).collect();
         let refs: Vec<(&str, &str)> = ten.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
         assert_eq!(chip_menu(&refs, "", false).0[9].hint, None);
-    }
-
-    #[test]
-    fn alive_switch_and_rail_redraw_rule() {
-        assert_eq!(fx_attr(&json!({}), false, true).0, "on");
-        assert_eq!(fx_attr(&json!({"lite": true}), false, true).0, "off");
-        assert_eq!(fx_attr(&json!({}), true, true).0, "off");
-        assert_eq!(fx_attr(&json!({}), false, false).0, "off");
-        assert!(rail_redraws_on_game());
-        assert!(
-            rail_redraws_on_task(&json!({"state": "done"}))
-                && rail_redraws_on_task(&json!({"status": "done"}))
-        );
-        assert!(!rail_redraws_on_task(&json!({"state": "running"})));
     }
 }

@@ -65,7 +65,6 @@ pub fn failed_toast(error: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::js_calls;
     use serde_json::json;
 
     #[test]
@@ -77,35 +76,5 @@ mod tests {
             &json!({"mods":[{"available":true,"installed":true},{"available":false}]})
         ));
         assert!(!usable(&json!({})));
-    }
-
-    #[test]
-    fn install_call_and_gate() {
-        let mut p = BTreeSet::new();
-        assert!(!can_install(&p));
-        p.insert("sodium".to_string());
-        p.insert("lithium".to_string());
-        assert!(can_install(&p));
-        assert_eq!(
-            install("i", &p).args,
-            vec![json!("i"), json!(["lithium", "sodium"])]
-        );
-        assert_eq!(catalog("1.21", "i").args, vec![json!("1.21"), json!("i")]);
-        assert!(
-            js_calls("pages/instance/fastmods.js", "fast_mode_catalog")
-                && js_calls("pages/instance/fastmods.js", "install_fast_mods")
-        );
-        crate::i18n::set_locale("en");
-        assert!(intro("1.21").contains("1.21") && !texts().go.is_empty());
-        assert_eq!(added_toast("3 added"), "3 added");
-        assert_eq!(
-            added_toast(""),
-            t("instance_fastmods.performance_mods_added")
-        );
-        assert_eq!(
-            failed_toast(""),
-            t("instance_fastmods.could_not_add_the_mods")
-        );
-        assert_eq!(failed_toast("x"), "x");
     }
 }

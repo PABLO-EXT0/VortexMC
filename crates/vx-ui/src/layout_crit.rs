@@ -35,8 +35,8 @@ pub fn new_loader(horizon: bool, loader: &str) -> i32 {
 /// The create card's marker key in `IData.card_rows`.
 pub const CREATE_KEY: &str = "__create";
 
-const PATTERN: &str = include_str!("../../../vortexmc/ui/assets/critlayout/pattern.svg");
-const ART: &[u8] = include_bytes!("../../../vortexmc/ui/assets/critlayout/home-bg.webp");
+const PATTERN: &str = include_str!("../assets/web/assets/critlayout/pattern.svg");
+const ART: &[u8] = include_bytes!("../assets/web/assets/critlayout/home-bg.webp");
 
 thread_local! {
     static PATTERN_IMG: RefCell<Option<Image>> = const { RefCell::new(None) };

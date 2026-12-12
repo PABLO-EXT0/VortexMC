@@ -176,7 +176,6 @@ pub fn dirty(view: &Value) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::js_calls;
 
     fn view() -> Value {
         json!({"memory_mb": 4096, "max_mb": 16384, "recommended_mb": 6144, "mod_count": 120, "system_mb": 32768, "preset": "aikar", "recommended_preset": "g1",
@@ -249,22 +248,5 @@ mod tests {
         assert!(fast("fabric").enabled_for && !fast("forge").enabled_for && !fast("").enabled_for);
         assert_ne!(fast("fabric").note, fast("forge").note);
         assert!(locked(true, false) && locked(false, true) && !locked(false, false));
-    }
-
-    #[test]
-    fn calls_match_the_js() {
-        assert_eq!(
-            set_memory("i", 4096).args,
-            vec![json!("i"), json!({"memory_mb": 4096})]
-        );
-        assert_eq!(
-            apply_jvm_preset("i", "g1").args,
-            vec![json!("i"), json!("g1")]
-        );
-        for c in ["update_instance", "get_performance", "apply_jvm_preset"] {
-            assert!(js_calls("pages/instance/performance.js", c));
-        }
-        assert_eq!(get_performance("i").name, "get_performance");
-        assert!(!head().0.is_empty() && !recommended_badge().is_empty());
     }
 }

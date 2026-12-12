@@ -231,34 +231,6 @@ pub fn not_finished() -> String {
     t("instance_worlds.that_did_not_finish")
 }
 
-/// The other instances as drop targets: not this one; Horizon instances count like any other.
-pub fn shelf_targets(instances: &[Value], this: &str) -> Vec<(String, String, &'static str)> {
-    instances
-        .iter()
-        .filter(|i| s(i, "id") != this)
-        .map(|i| {
-            (
-                s(i, "id").to_string(),
-                s(i, "name").to_string(),
-                if s(i, "type") == "horizon" {
-                    "zap"
-                } else {
-                    "box"
-                },
-            )
-        })
-        .collect()
-}
-
-/// A drop opens the Transfer sheet: Shift = move, otherwise copy.
-pub fn drop_mode(shift: bool) -> &'static str {
-    if shift {
-        "move"
-    } else {
-        "copy"
-    }
-}
-
 pub fn shelf_hint() -> String {
     t("worlds_move.drop_on_an_instance")
 }
@@ -269,7 +241,6 @@ pub fn no_other_instances() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::{js, js_calls};
     use serde_json::json;
 
     fn worlds() -> Vec<Value> {
@@ -343,45 +314,5 @@ mod tests {
         let t = selection_bar(2, false, true).unwrap();
         assert!(!t.copy_disabled && t.move_disabled && t.trash_disabled);
         assert_eq!(t.count, "2 selected");
-    }
-
-    #[test]
-    fn shelf_and_drop_mode() {
-        let inst = vec![
-            json!({"id":"a","name":"A"}),
-            json!({"id":"b","name":"B","type":"horizon"}),
-        ];
-        let t = shelf_targets(&inst, "a");
-        assert_eq!(t, vec![("b".to_string(), "B".to_string(), "zap")]);
-        assert_eq!(drop_mode(true), "move");
-        assert_eq!(drop_mode(false), "copy");
-    }
-
-    #[test]
-    fn calls_match_the_js() {
-        assert_eq!(backup_world("i", "w").args, vec![json!("i"), json!("w")]);
-        assert_eq!(
-            open_world_folder("i", "w").args,
-            vec![json!("i"), json!("w")]
-        );
-        for (c, f) in [
-            (backup_instance("i"), "worlds.js"),
-            (open_backups_folder("i"), "worlds.js"),
-            (backup_world("i", "w"), "worlds.js"),
-            (open_world_folder("i", "w"), "worlds.js"),
-            (list_worlds("i"), "worlds.js"),
-            (list_backups("i"), "worlds.js"),
-            (list_instances(), "worlds_tools.js"),
-        ] {
-            assert!(
-                js_calls(&format!("pages/instance/{f}"), c.name),
-                "{}",
-                c.name
-            );
-        }
-        assert!(
-            js("pages/instance/worlds_tools.js").contains("'copy', 'move'")
-                || js("pages/instance/worlds_tools.js").contains("e.shiftKey ? 'move' : 'copy'")
-        );
     }
 }

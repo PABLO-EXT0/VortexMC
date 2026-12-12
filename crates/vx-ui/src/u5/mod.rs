@@ -63,23 +63,6 @@ pub(crate) fn fixed1(v: f64) -> String {
 }
 
 #[cfg(test)]
-pub(crate) mod testing {
-    use std::path::Path;
-    pub fn js(rel: &str) -> String {
-        std::fs::read_to_string(
-            Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../../vortexmc/ui/js")
-                .join(rel),
-        )
-        .unwrap()
-    }
-    /// `api.<name>(` appears in the JS file.
-    pub fn js_calls(rel: &str, name: &str) -> bool {
-        js(rel).contains(&format!("api.{name}("))
-    }
-}
-
-#[cfg(test)]
 mod tests {
     #[test]
     fn one_decimal_always() {

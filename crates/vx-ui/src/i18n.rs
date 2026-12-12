@@ -1,4 +1,4 @@
-//! i18n.js: every user-facing string lives in `vortexmc/ui/js/i18n/<locale>.json` (embedded at build time, all
+//! i18n.js: every user-facing string lives in `assets/web/i18n/<locale>.json` (embedded at build time, all
 //! locales). `t("area.key")` fills `{name}`; with a numeric `count` the key may have `.zero/.one/.two/.few/.many/.other`
 //! forms. English is the fallback for any key a locale lacks, a missing key shows itself, and the locale can change
 //! at run time (`set_locale`; `generation()` tells views to re-render).

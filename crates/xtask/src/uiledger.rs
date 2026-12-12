@@ -1,5 +1,5 @@
 //! `cargo xtask uiledger {report,check [--upto Un],mark}`: the native-UI ledger (docs/native-ui/ledger/*.json, made by
-//! tools/rust_ledger/gen_ui_ledger.py). Same row format and `mark` as the backend ledger; phases are U0..U10.
+//! the original generator on branch `python-archive`). Same row format and `mark` as the backend ledger; phases are U0..U10.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;

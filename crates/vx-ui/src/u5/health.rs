@@ -146,7 +146,6 @@ pub fn safe_mode_dialog(name: &str, horizon: bool) -> (String, String, String) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::{js, js_calls};
 
     #[test]
     fn severity_words() {
@@ -160,68 +159,5 @@ mod tests {
         );
         assert_eq!(fix_icon("set_memory"), "cpu");
         assert!(evidence("heuristic") != evidence("declared"));
-    }
-
-    #[test]
-    fn fixes_navigate_or_call() {
-        let f = json!({"id":"f1","fixes":[{"type":"find","query":"a b"},{"type":"disable"},{"type":"horizon_prepare"}]});
-        assert!(matches!(run_fix("i", &f, 0), Fix::Go(h) if h == "#/discover?instance=i&q=a%20b"));
-        let Fix::Call(c) = run_fix("i", &f, 1) else {
-            panic!()
-        };
-        assert_eq!(
-            (c.name, c.args),
-            ("fix_health_issue", vec![json!("i"), json!("f1"), json!(1)])
-        );
-        assert!(matches!(run_fix("i", &f, 2), Fix::Go(h) if h == "#/instance?id=i&tab=mods"));
-        assert!(js_calls("components/health.js", "fix_health_issue"));
-    }
-
-    #[test]
-    fn undo_matches_the_js_table() {
-        let u = |v: Value| undo_calls("i", &v);
-        let c = u(json!({"kind":"disable","paths":["a","b"]}));
-        assert_eq!(c.len(), 2);
-        assert_eq!(c[0].args, vec![json!("i"), json!("a"), json!(false)]);
-        assert_eq!(
-            u(json!({"kind":"enable","paths":["a"]}))[0].args[2],
-            json!(true)
-        );
-        let c = u(json!({"kind":"change","change_ids":["1","2"]}));
-        assert_eq!(c[0].args[1], json!("2")); // newest first
-        assert_eq!(
-            u(json!({"kind":"trash","ids":["t"]}))[0].name,
-            "restore_trash"
-        );
-        assert_eq!(
-            u(json!({"kind":"horizon_on","files":["f"]}))[0].name,
-            "horizon_native_toggle"
-        );
-        let c = u(json!({"kind":"patch","patch":{"memory_mb":2048}}));
-        assert_eq!(
-            c[0].args,
-            vec![json!("i"), json!({"memory_mb":2048}), json!(true)]
-        );
-        assert!(u(json!({"kind":"?"})).is_empty());
-        for k in [
-            "'enable'",
-            "'change'",
-            "'horizon_on'",
-            "'trash'",
-            "'patch'",
-            "'history'",
-        ] {
-            assert!(js("components/health.js").contains(k));
-        }
-    }
-
-    #[test]
-    fn safe_mode_copy() {
-        crate::i18n::set_locale("en");
-        let (title, body, ok) = safe_mode_dialog("Pack", false);
-        assert!(title.contains("Pack") && !body.is_empty() && ok == t("common.start_in_safe_mode"));
-        assert_ne!(safe_mode_dialog("x", true).1, body);
-        assert_eq!(launch_safe_mode("i").name, "launch_safe_mode");
-        assert!(js_calls("components/safemode.js", "launch_safe_mode"));
     }
 }

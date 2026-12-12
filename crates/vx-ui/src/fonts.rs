@@ -1,5 +1,5 @@
 //! fonts.css as data: which family each bundled file serves, its weight range and the unicode ranges that pick
-//! the Latin or Latin-extended subset. The woff2 files are converted to TrueType (tools/native_ui/build_fonts.py)
+//! the Latin or Latin-extended subset. The woff2 files are converted to TrueType (by a script kept on branch `python-archive`)
 //! because Slint loads TTF/OTF; ui/shell.slint imports each one, which embeds and registers it. The icon font is kept for the
 //! XMCL layout's ligature glyphs (U3).
 
@@ -130,7 +130,7 @@ mod tests {
     use super::*;
 
     fn face_blocks() -> Vec<String> {
-        let css = include_str!("../../../vortexmc/ui/css/fonts.css");
+        let css = include_str!("../assets/web/css/fonts.css");
         css.split("@font-face")
             .skip(1)
             .map(|b| b.split('}').next().unwrap_or("").to_string())
@@ -166,8 +166,7 @@ mod tests {
 
     #[test]
     fn every_woff2_has_a_face_and_a_ttf() {
-        let dir =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vortexmc/ui/assets/fonts");
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/web/assets/fonts");
         let mut files: Vec<String> = std::fs::read_dir(dir)
             .unwrap()
             .filter_map(|e| {

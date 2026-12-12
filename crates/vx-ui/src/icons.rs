@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-pub static SPRITE: &str = include_str!("../../../vortexmc/ui/assets/icons.svg");
+pub static SPRITE: &str = include_str!("../assets/web/assets/icons.svg");
 
 struct Symbol {
     view_box: String,
@@ -140,7 +140,7 @@ pub fn block_svg(key: &str, size: u32) -> Option<String> {
     Some(s)
 }
 
-/// The VortexMC layout's tiles (`tools/preview/icon_art.py`).
+/// The VortexMC layout's tiles (drawn by a script kept on branch `python-archive`).
 fn tile_png(key: &str) -> Option<&'static [u8]> {
     macro_rules! tiles {
         ($($k:literal),*) => {
@@ -349,7 +349,8 @@ mod tests {
     #[test]
     fn the_sprite_is_the_icon_list_and_holds_every_icon_the_ui_names() {
         let root = format!("{}/../..", env!("CARGO_MANIFEST_DIR"));
-        let list = std::fs::read_to_string(format!("{root}/tools/icons.txt")).unwrap();
+        let list =
+            std::fs::read_to_string(format!("{root}/crates/vx-ui/assets/web/icons.txt")).unwrap();
         let mut want: Vec<&str> = list
             .lines()
             .map(str::trim)

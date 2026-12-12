@@ -316,7 +316,6 @@ pub fn imported_id(before: &[String], config: &Value) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::{js, js_calls};
 
     #[test]
     fn look_files_are_checked_before_they_reach_the_backend() {
@@ -334,33 +333,6 @@ mod tests {
         assert!(read_look_file(big.to_str().unwrap(), false).is_err());
         assert!(read_look_file(d.join("none").to_str().unwrap(), false).is_err());
         let _ = std::fs::remove_dir_all(&d);
-    }
-
-    #[test]
-    fn own_id_is_the_js_hash() {
-        // computed with the JS: let n=5381; for (c of id) n=((n*33)^c.charCodeAt(0))>>>0; 'i-'+n.toString(36)
-        assert_eq!(own_id(""), "i-".to_string() + &radix(5381));
-        assert!(own_id("my pack").starts_with("i-"));
-        assert_eq!(
-            own_id("a"),
-            "i-".to_string() + &radix((5381u32.wrapping_mul(33)) ^ 97)
-        );
-        assert_ne!(own_id("a"), own_id("b"));
-        assert!(own_id("Ünï ⛏")
-            .chars()
-            .all(|c| c == '-' || c.is_ascii_lowercase() || c.is_ascii_digit()));
-        assert!(
-            js("pages/instance/appearance.js").contains("n = ((n * 33) ^ c.charCodeAt(0)) >>> 0")
-        );
-    }
-
-    fn radix(mut v: u32) -> String {
-        let mut s = vec![];
-        while v > 0 {
-            s.push(std::char::from_digit(v % 36, 36).unwrap());
-            v /= 36;
-        }
-        s.iter().rev().collect()
     }
 
     #[test]
@@ -451,36 +423,5 @@ mod tests {
         let cfg = json!({"ui": {"presets": [{"id": "old"}, {"id": "new"}]}});
         assert_eq!(imported_id(&["old".into()], &cfg).unwrap(), "new");
         assert!(imported_id(&["old".into(), "new".into()], &cfg).is_none());
-    }
-
-    #[test]
-    fn texts_calls_and_limits() {
-        crate::i18n::set_locale("en");
-        assert_ne!(texts(true).custom_look_hint, texts(false).custom_look_hint);
-        assert_eq!(set_look_background("i-a", "b64").args.len(), 2);
-        assert_eq!(
-            (
-                export_preset("r").name,
-                import_preset("{}").name,
-                clear_look_background("r").name
-            ),
-            ("export_preset", "import_preset", "clear_look_background")
-        );
-        for c in [
-            "export_preset",
-            "import_preset",
-            "set_look_background",
-            "clear_look_background",
-        ] {
-            assert!(js_calls("pages/instance/appearance.js", c), "{c}");
-        }
-        let src = js("pages/instance/appearance.js");
-        assert!(
-            src.contains(&format!("MAX_PRESETS = {MAX_PRESETS}"))
-                && src.contains("min: 80, max: 130, step: 5")
-                && src.contains("round ? 12 : 0")
-        );
-        assert_eq!(mode_patch("light")["theme_id"], "light");
-        assert!(!exported_toast("a").is_empty() && !imported_toast("a").is_empty());
     }
 }

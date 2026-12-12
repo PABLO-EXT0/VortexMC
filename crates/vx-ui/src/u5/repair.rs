@@ -204,7 +204,6 @@ pub fn head() -> (String, String) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::js_calls;
     use serde_json::json;
 
     fn report(ok: bool) -> Value {
@@ -282,38 +281,6 @@ mod tests {
                 && !config_reset_toast().is_empty()
                 && !config_restored_toast().is_empty()
                 && !head().0.is_empty()
-        );
-    }
-
-    #[test]
-    fn calls_match_the_js() {
-        for c in [
-            "get_verify_report",
-            "verify_instance_files",
-            "reset_instance_config",
-            "restore_instance_config",
-            "repair_instance",
-            "reinstall_loader",
-        ] {
-            assert!(js_calls("pages/instance/repair.js", c), "{c}");
-        }
-        let b = json!({"id": "bk"});
-        assert_eq!(restore_instance_config("i", &b).args, vec![json!("i"), b]);
-        assert_eq!(
-            (
-                get_verify_report("i").name,
-                verify_instance_files("i").name,
-                repair_instance("i").name,
-                reinstall_loader("i").name,
-                reset_instance_config("i").name
-            ),
-            (
-                "get_verify_report",
-                "verify_instance_files",
-                "repair_instance",
-                "reinstall_loader",
-                "reset_instance_config"
-            )
         );
     }
 }

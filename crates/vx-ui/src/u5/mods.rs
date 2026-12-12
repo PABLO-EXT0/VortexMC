@@ -430,7 +430,6 @@ pub fn undo_offer(st: &State) -> Option<(String, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::js_calls;
 
     fn mods() -> Vec<Value> {
         vec![
@@ -538,35 +537,6 @@ mod tests {
         assert!(aria.ends_with("Needs X. Old"));
         let d = row(&m[3], None);
         assert!(d.damaged.is_some() && d.problem.is_none());
-    }
-
-    #[test]
-    fn calls_have_the_js_order() {
-        assert_eq!(
-            set_mod_enabled("i", "p", true).args,
-            vec![json!("i"), json!("p"), json!(true)]
-        );
-        assert_eq!(update_mods("i", &[]).args, vec![json!("i"), json!([])]);
-        assert_eq!(
-            update_mods("i", &["p"]).args,
-            vec![json!("i"), json!(["p"])]
-        );
-        assert_eq!(switch_mod_version("i", "p", "v", true).args.len(), 4);
-        assert_eq!(undo_mod_change("i", "c").args, vec![json!("i"), json!("c")]);
-        for (c, js) in [
-            (list_mods("i"), "pages/instance/mods.js"),
-            (set_mod_enabled("i", "p", true), "pages/instance/mods.js"),
-            (remove_mod("i", "p"), "pages/instance/mods.js"),
-            (update_mods("i", &[]), "pages/instance/mods.js"),
-            (check_mod_updates("i"), "pages/instance/mods.js"),
-            (undo_mod_change("i", "c"), "pages/instance/mods.js"),
-            (
-                switch_mod_version("i", "p", "v", false),
-                "pages/instance/mods.js",
-            ),
-        ] {
-            assert!(js_calls(js, c.name), "{}", c.name);
-        }
     }
 
     #[test]

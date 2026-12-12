@@ -1,11 +1,11 @@
-//! The cutover golden diff (CUTOVER.md section 2), run by hand: every recorded Python reply is asked of the Rust app in
-//! the same order on a fresh data folder, and each difference is listed. Record fresh replies first, then run with no
-//! network so nothing can leave the machine:
+//! The golden diff, run by hand: every recorded Python reply is asked of the Rust app in
+//! the same order on a fresh data folder, and each difference is listed. Run with no network so nothing can leave
+//! the machine:
 //!
-//!   python tools/rust_ledger/record_golden.py --out <dir>
 //!   VX_GOLDEN_DIR=<dir> unshare -rn cargo test -p vx-shell --no-default-features --test golden_diff -- --ignored --nocapture
 //!
-//! Without `VX_GOLDEN_DIR` the stored recordings in tests/golden_bridge are used.
+//! Without `VX_GOLDEN_DIR` the stored recordings in tests/golden_bridge are used. Fresh recordings need the Python
+//! original: its recorder is on branch `python-archive`.
 
 use serde_json::{json, Value};
 

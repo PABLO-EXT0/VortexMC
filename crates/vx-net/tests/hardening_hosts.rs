@@ -54,29 +54,6 @@ fn loopback_exception_cannot_be_turned_on_from_outside() {
     assert!(!url_allowed("http://127.0.0.1:1/x"));
 }
 
-#[test]
-fn the_lists_agree_with_python() {
-    let Some(mut o) = vx_core::testing::Oracle::start() else {
-        return;
-    };
-    let mut urls: Vec<&str> = TRUSTED.to_vec();
-    urls.extend(REFUSED);
-    urls.extend([
-        "http://files.minecraftforge.net/maven/x.jar",
-        "http://evil.io/x.jar",
-        "http://127.0.0.1:1/x",
-    ]);
-    let py = o.call(serde_json::json!({"op": "url_checks", "urls": urls}));
-    for (u, want) in urls.iter().zip(py.as_array().unwrap()) {
-        let res = match trusted_url(u) {
-            Ok(v) => serde_json::json!({"ok": v}),
-            Err(e) => serde_json::json!({"err": e.message}),
-        };
-        assert_eq!(res, want["trusted_url"], "{u}");
-        assert_eq!(url_allowed(u), want["allowed"], "{u}");
-    }
-}
-
 /// test_hardening_runtime.py::test_the_user_agent_names_the_project_when_a_repo_is_set
 #[test]
 fn the_user_agent_names_the_project_when_a_repo_is_set() {

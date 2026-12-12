@@ -292,52 +292,6 @@ pub fn reveal(scroll: f32, view_w: f32, tab_left: f32, tab_w: f32) -> f32 {
     }
 }
 
-/// Radio group (segmented / radioGroup / choiceCards): arrows move over enabled options and choose, wrapping.
-pub fn radio_next(options: &[(&str, bool)], current: &str, key: &str) -> Option<String> {
-    let dir: isize = match key {
-        "ArrowRight" | "ArrowDown" => 1,
-        "ArrowLeft" | "ArrowUp" => -1,
-        _ => return None,
-    };
-    let enabled: Vec<&str> = options.iter().filter(|o| !o.1).map(|o| o.0).collect();
-    if enabled.is_empty() {
-        return None;
-    }
-    let at = enabled
-        .iter()
-        .position(|v| *v == current)
-        .map_or(if dir > 0 { -1 } else { 0 }, |p| p as isize);
-    Some(enabled[(at + dir).rem_euclid(enabled.len() as isize) as usize].to_owned())
-}
-
-/// Slider: fraction of the track for the fill (0..1), and the value from a pointer fraction snapped to `step`.
-pub fn slider_fraction(v: f64, min: f64, max: f64) -> f64 {
-    if max <= min {
-        0.0
-    } else {
-        ((v - min) / (max - min)).clamp(0.0, 1.0)
-    }
-}
-
-pub fn slider_value(frac: f64, min: f64, max: f64, step: f64) -> f64 {
-    let raw = min + frac.clamp(0.0, 1.0) * (max - min);
-    round6(((raw - min) / step).round() * step + min).clamp(min, max)
-}
-
-/// Keyboard on a slider (what a native range does): arrows ±step, PageUp/Down ±10 steps, Home/End.
-pub fn slider_key(key: &str, v: f64, min: f64, max: f64, step: f64) -> Option<f64> {
-    let n = match key {
-        "ArrowRight" | "ArrowUp" => v + step,
-        "ArrowLeft" | "ArrowDown" => v - step,
-        "PageUp" => v + step * 10.0,
-        "PageDown" => v - step * 10.0,
-        "Home" => min,
-        "End" => max,
-        _ => return None,
-    };
-    Some(round6(n).clamp(min, max))
-}
-
 /// formField: error beats ok beats hint; an error also marks the control invalid.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Note<'a> {
@@ -345,18 +299,6 @@ pub enum Note<'a> {
     Ok(&'a str),
     Hint(&'a str),
     None,
-}
-
-pub fn field_note<'a>(hint: &'a str, error: &'a str, ok: &'a str) -> Note<'a> {
-    if !error.is_empty() {
-        Note::Error(error)
-    } else if !ok.is_empty() {
-        Note::Ok(ok)
-    } else if !hint.is_empty() {
-        Note::Hint(hint)
-    } else {
-        Note::None
-    }
 }
 
 /// glide: geometry of the light under the chosen item relative to its host.
@@ -577,36 +519,6 @@ mod tests {
         assert_eq!(reveal(0.0, 300.0, 10.0, 50.0), 0.0);
         assert_eq!(reveal(100.0, 300.0, 40.0, 50.0), 40.0);
         assert_eq!(reveal(0.0, 300.0, 280.0, 60.0), 40.0);
-    }
-
-    #[test]
-    fn radio_arrows_choose_and_wrap() {
-        let o = [("a", false), ("b", true), ("c", false)];
-        assert_eq!(radio_next(&o, "a", "ArrowRight").as_deref(), Some("c"));
-        assert_eq!(radio_next(&o, "c", "ArrowDown").as_deref(), Some("a"));
-        assert_eq!(radio_next(&o, "a", "ArrowUp").as_deref(), Some("c"));
-        assert_eq!(radio_next(&o, "zz", "ArrowRight").as_deref(), Some("a"));
-        assert_eq!(radio_next(&o, "a", "Enter"), None);
-    }
-
-    #[test]
-    fn slider_maths_and_keys() {
-        assert_eq!(slider_fraction(5.0, 0.0, 10.0), 0.5);
-        assert_eq!(slider_fraction(5.0, 5.0, 5.0), 0.0);
-        assert_eq!(slider_value(0.33, 0.0, 100.0, 5.0), 35.0);
-        assert_eq!(slider_value(2.0, 0.0, 10.0, 1.0), 10.0);
-        assert_eq!(slider_key("PageUp", 5.0, 0.0, 100.0, 1.0), Some(15.0));
-        assert_eq!(slider_key("ArrowLeft", 0.0, 0.0, 100.0, 1.0), Some(0.0));
-        assert_eq!(slider_key("End", 5.0, 0.0, 64.0, 1.0), Some(64.0));
-        assert_eq!(slider_key("a", 5.0, 0.0, 64.0, 1.0), None);
-    }
-
-    #[test]
-    fn field_note_precedence() {
-        assert_eq!(field_note("h", "e", "o"), Note::Error("e"));
-        assert_eq!(field_note("h", "", "o"), Note::Ok("o"));
-        assert_eq!(field_note("h", "", ""), Note::Hint("h"));
-        assert_eq!(field_note("", "", ""), Note::None);
     }
 
     #[test]

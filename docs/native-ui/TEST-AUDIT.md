@@ -1,5 +1,10 @@
 # Test audit (2026-11-27)
 
+> **Update 2026-12-12.** The Python tree (and with it the oracle tests, the Python fake servers, `tools/rust_ledger/`, the
+> web UI `vortexmc/ui` and the node tests) was removed; it lives on branch `python-archive` (see `docs/ARCHIVE.md`). Each
+> finding in section 1 now carries its status. Sections 2 to 3f and the appendices describe the tree as it was on
+> 2026-11-27 and are kept as a record; most of their items are gone or moot.
+
 Worktree `ui-revamp-7e3949`, branch `claude/test-audit-e55074`, commit `0c33152`. Read-only: nothing was deleted, edited
 (except this new, uncommitted file), compiled or run, apart from `tools/rust_ledger/check_cases.py` (passes) and
 scratch Python scripts that parse the sources.
@@ -13,7 +18,7 @@ scratch Python scripts that parse the sources.
   the code in. This is a product decision, not a test cleanup.
 - **Python: 139 files, 1560 tests, none run by CI or by any Rust test.** Deleting them saves no CI time. 37 files
   (545 tests) are pinned by a CI gate; 8 helper modules are needed by the Rust tests.
-- **Separate problem:** the CI step `cargo xtask ledger check --upto 8` would fail on this tree (13 `todo` rows).
+- **Separate problem:** the CI step `cargo xtask ledger check --upto 8` would fail on this tree (13 `todo` rows). *Resolved 2026-12-12: no `todo` rows remain.*
 
 ## 1. Gates found on the way (read before removing anything)
 
@@ -24,16 +29,27 @@ scratch Python scripts that parse the sources.
 | `xtask uiledger check` | **no** | row status, `rust_path` exists | does not check test names |
 | `vx-ui/tests/u9.rs::every_done_or_verified_row_names_a_test_that_exists` | yes (cargo test) | cited UI-ledger tests exist | loose: text search for the last `::` segment, so `mod::tests` always passes; a `--test X` ref needs the file |
 
-Findings:
-1. **Ledger gate red (certain from the data; not run).** `docs/rust-rewrite/ledger/test.json` has 13 `todo` rows in
-   phases 2, 4a, 4b, 6 and 7, all inside `--upto 8`. This matches the stage 0 note. The branch is not pushed. I did not
-   check the gate's other conditions.
-2. **Stale proof (certain).** 141 backend-ledger rows cite `tests/test_ui_bundle.py` and 1 cites
-   `crates/vx-shell/tests/webview_smoke.rs`; neither exists (removed with the webview shell, `cda4539`). No gate notices.
-3. **Silent passes (certain).** Without Python, oracle and fake-server tests return early and pass unless
-   `VX_REQUIRE_ORACLE=1` (CI sets it). The node tests (`layouts.rs`, `ui_contract.rs`, `ui_wiring.rs::js_parses`) skip
-   without node even with that variable; the workflow does not set node up and relies on the runner image.
-4. `docs/native-ui/CUTOVER.md` still says the webview shell and `vortexmc/ui` are "not removed". The shell is gone.
+Findings (status as of 2026-12-12):
+1. **Ledger gate red.** *Resolved 2026-12-12 (it was already 0 `todo` rows when rechecked).* The backend ledger now has no
+   `todo` rows; `cargo xtask ledger check --upto 8` is the only gate left (`check_cases.py` went with `tools/`).
+2. **Stale proof.** *Resolved 2026-12-12.* The 140 `route` rows and the `test/test_ui_bundle` row cited
+   `tests/test_ui_bundle.py`; `test/test_webview_smoke` cited `webview_smoke.rs`. All are now `n/a` with a "Retired
+   2026-12-12" note that points to branch `python-archive`. So are 71 `test` rows in all (those two included) whose Python test or Rust port
+   was removed; 10 more rows lost only the removed file from their `test` text. 320 case-map entries
+   (`docs/rust-rewrite/cases/`) whose Rust test no longer exists became `na` with the same note. The ledger check
+   still does not verify that a cited test exists; nothing replaced `check_cases.py`.
+3. **Silent passes.** *Changed 2026-12-12: moot.* The oracle and fake-server tests that returned early without Python were
+   removed with the Python tree, and `VX_REQUIRE_ORACLE` no longer appears in code or the workflow (it remains only in the
+   dated log entries of `Decisions.md`). The node tests (`layouts.rs`, `ui_contract.rs`, `ui_wiring.rs`) no longer exist
+   either, so there is no `node` skip to harden and no need for `actions/setup-node` or `VX_REQUIRE_NODE`. No Rust test
+   starts Python or node now.
+4. The cutover checklist no longer exists; it said the webview shell and the webview UI were "not removed". Both are gone
+   (the Python tree is archived, see `docs/ARCHIVE.md`). *Resolved.*
+5. **Over-deletion repaired 2026-12-12.** The removal also took tests that need neither Python nor the old UI. Restored:
+   `shell.rs::golden_recordings_match_for_core_methods` and `golden_validation_cases_match_for_phase5_and_6_methods`
+   (they read `tests/golden_bridge/*.json`, which is kept), and in `shell_settings.rs`
+   `old_settings_upgrade_without_changing_the_window`, `palette_recent_refuses_anything_but_short_ids`,
+   `palette_recent_keeps_good_ids`. The three static-UI tests of that file stay removed (they read `vortexmc/ui`).
 
 ## 2. Safe to remove now
 

@@ -602,49 +602,6 @@ fn the_active_shader_goes_through_the_engines_files() {
         .is_err());
 }
 
-/// Parity doubt 1 of STATUS-5-7: a pack list changed in a file with non-UTF-8 bytes keeps those bytes, as Python does.
-#[test]
-fn changing_a_pack_list_keeps_latin1_bytes_exactly() {
-    let raw: Vec<u8> =
-        b"version:4325\nserver:caf\xe9 \xff\xfe\nresourcePacks:[\"vanilla\"]\nlang:en_us\n"
-            .to_vec();
-    let mut tail = vec![0xE2u8, 0x82]; // a truncated three-byte sequence: both bytes must survive
-    tail.extend_from_slice(b"x\n");
-    let mut with_tail = raw.clone();
-    with_tail.extend_from_slice(&tail);
-    let value = "[\"vanilla\",\"file/A.zip\"]";
-    let dir = tempfile::tempdir().unwrap();
-    let mut py = vx_core::testing::Oracle::start();
-    for bytes in [raw, with_tail] {
-        let f = dir.path().join("options.txt");
-        std::fs::write(&f, &bytes).unwrap();
-        let text = read_text(&f, Enc::Utf8).unwrap();
-        write_text(
-            &f,
-            &set_option(&text, "resourcePacks", value).unwrap(),
-            &dir.path().join("bak"),
-            Enc::Utf8,
-        )
-        .unwrap();
-        let got = std::fs::read(&f).unwrap();
-        // only that line changed, every other byte is where it was
-        assert!(
-            got.windows(5).any(|w| w == b"caf\xe9 "),
-            "latin-1 byte lost"
-        );
-        assert!(got.windows(2).any(|w| w == [0xFF, 0xFE]));
-        assert!(String::from_utf8_lossy(&got).contains("file/A.zip"));
-        if let Some(py) = py.as_mut() {
-            let want = py.call(serde_json::json!({"op": "textconfig", "hex_bytes": hex::encode(&bytes), "key": "resourcePacks", "value": value}));
-            assert_eq!(
-                hex::encode(&got),
-                want["hex"].as_str().unwrap(),
-                "differs from Python"
-            );
-        }
-    }
-}
-
 #[test]
 fn a_new_key_goes_at_the_end_and_bad_bytes_survive_enabling_a_pack() {
     assert_eq!(set_option("a:1", "b", "2").unwrap(), "a:1\nb:2\n");

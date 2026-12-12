@@ -1,5 +1,5 @@
 //! health_rules/*: one small rule per concern. Each is a port of the Python module of the same name; the findings must
-//! be identical (checked against Python on fixtures in tests/rules_oracle.rs).
+//! be identical (they were checked against the Python original before it was archived).
 
 #![allow(clippy::type_complexity)]
 use crate::base::*;

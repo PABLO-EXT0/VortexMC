@@ -1,26 +1,26 @@
 {
  "test_resource_pack_and_hshader_go_where_the_docs_say": {
-  "rust": "crates/vx-shell/tests/packs_horizon.rs::resource_pack_and_hshader_go_where_the_docs_say"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_the_pick_is_written_to_horizon_graphics_and_nothing_else_changes": {
-  "rust": "crates/vx-shell/tests/packs_horizon.rs::the_pick_is_written_to_horizon_graphics_and_nothing_else_changes"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_nightly_instance_has_packs_too": {
-  "rust": "crates/vx-shell/tests/packs_horizon.rs::a_nightly_instance_has_packs_too"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_shader_zip_and_java_mods_are_refused": {
-  "rust": "crates/vx-shell/tests/packs_horizon.rs::shader_zip_and_java_mods_are_refused"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_removing_the_active_hshader_clears_the_pick_and_undo_restores_it": {
-  "rust": "crates/vx-shell/tests/packs_horizon.rs::removing_the_active_hshader_clears_the_pick_and_undo_restores_it"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_registry_resource_pack_install_update_and_rollback": {
-  "rust": "crates/vx-shell/tests/packs_horizon.rs::registry_resource_pack_install_update_and_rollback"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_tampered_registry_pack_is_refused_before_it_moves": {
-  "rust": "crates/vx-shell/tests/packs_horizon.rs::a_tampered_registry_pack_is_refused_before_it_moves"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_the_store_lists_only_its_own_kinds": {
-  "rust": "crates/vx-shell/tests/packs_horizon.rs::the_store_lists_only_its_own_kinds"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  }
 }

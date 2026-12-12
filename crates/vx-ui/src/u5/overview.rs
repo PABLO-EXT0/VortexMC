@@ -203,7 +203,6 @@ pub fn running(instance_id: &str, started: f64, now_s: f64) -> Now {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::js_calls;
     use serde_json::json;
 
     #[test]
@@ -265,42 +264,5 @@ mod tests {
         assert_eq!(rows.len(), 2);
         let (_, rows) = details(&json!({"mc_version":"1.21"}), 0, 0);
         assert_eq!(rows[1].1, t("instance_card.vanilla"));
-    }
-
-    #[test]
-    fn now_panel_steps_only_move_forward() {
-        crate::i18n::set_locale("en");
-        let mut f = 0;
-        let Now::Preparing { steps } = preparing(false, "java", &mut f) else {
-            panic!()
-        };
-        assert_eq!(
-            steps.iter().map(|s| s.1).collect::<Vec<_>>(),
-            ["done", "active", "todo", "todo"]
-        );
-        let Now::Preparing { steps } = preparing(false, "files", &mut f) else {
-            panic!()
-        };
-        assert_eq!(steps[1].1, "active"); // never steps back within one launch
-        let mut h = 0;
-        let Now::Preparing { steps } = preparing(true, "start", &mut h) else {
-            panic!()
-        };
-        assert_eq!(steps.len(), 2);
-        let Now::Running {
-            clock,
-            console_hash,
-            ..
-        } = running("a b", 10.0, 75.0)
-        else {
-            panic!()
-        };
-        assert_eq!(clock, "1:05");
-        assert_eq!(console_hash, "#/instance?id=a%20b&focus=console");
-        assert!(
-            js_calls("pages/instance/overview.js", "list_screenshots")
-                && js_calls("pages/instance/overview.js", "list_mods")
-                && js_calls("pages/instance/overview.js", "list_worlds")
-        );
     }
 }

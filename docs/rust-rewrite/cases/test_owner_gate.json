@@ -1,38 +1,38 @@
 {
  "test_refused_token_is_renewed_once_for_the_gate": {
-  "rust": "crates/vx-game/tests/accounts.rs::a_revoked_sign_in_a_wrong_profile_and_due_tokens"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_revoked_sign_in_plays_offline_on_the_last_answer_and_asks_to_sign_in": {
-  "rust": "crates/vx-game/tests/accounts.rs::a_revoked_sign_in_a_wrong_profile_and_due_tokens"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_signed_out_owner_no_longer_passes": {
-  "rust": "crates/vx-game/tests/accounts.rs::a_revoked_sign_in_a_wrong_profile_and_due_tokens"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_offline_name_plays_behind_the_owner_without_its_session": {
-  "rust": "crates/vx-game/tests/accounts.rs::an_offline_name_and_a_non_owner_play_behind_the_owner_without_its_session"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_selected_non_owner_plays_offline_and_never_borrows_a_session": {
-  "rust": "crates/vx-game/tests/accounts.rs::an_offline_name_and_a_non_owner_play_behind_the_owner_without_its_session"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_token_for_another_profile_is_refused": {
-  "rust": "crates/vx-game/tests/accounts.rs::an_offline_name_and_a_non_owner_play_behind_the_owner_without_its_session"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_due_tokens_renew_quietly_and_fresh_ones_are_left_alone": {
-  "rust": "crates/vx-game/tests/accounts.rs::a_revoked_sign_in_a_wrong_profile_and_due_tokens"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_no_account_locks_nothing": {
-  "rust": "crates/vx-game/tests/accounts.rs::with_the_lock_wall_off_nothing_is_locked"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_failed_login_locks_nothing": {
-  "rust": "crates/vx-game/tests/accounts.rs::with_the_lock_wall_off_nothing_is_locked"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_non_owner_and_signed_out_play_offline": {
-  "rust": "crates/vx-game/tests/accounts.rs::with_the_lock_wall_off_nothing_is_locked"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_owner_still_gets_a_session": {
-  "rust": "crates/vx-game/tests/accounts.rs::with_the_lock_wall_off_nothing_is_locked"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_expired_sign_in_starts_java_offline": {
-  "rust": "crates/vx-game/tests/accounts.rs::with_the_lock_wall_off_nothing_is_locked"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  }
 }

@@ -1,11 +1,10 @@
-//! `cargo xtask package [--app-only]`, `cargo xtask licenses`, `cargo xtask ledger check [--upto PHASE]`, `cargo xtask ledger report`,
+//! `cargo xtask package [--app-only]`, `cargo xtask whatsnew [--check]`, `cargo xtask ledger check [--upto PHASE]`, `cargo xtask ledger report`,
 //! `cargo xtask ledger mark --status S [--rust-path P] [--test T] ID...`.
 
-mod licenses;
 mod package;
 mod uiledger;
 mod uiram;
-mod uishot;
+mod whatsnew;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -20,7 +19,7 @@ fn main() -> ExitCode {
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     match words.as_slice() {
         ["package", rest @ ..] => finish(package::package(&root(), rest.contains(&"--app-only"))),
-        ["licenses"] => finish(licenses::collect(&root())),
+        ["whatsnew", rest @ ..] => finish(whatsnew::run(&root(), rest.contains(&"--check"))),
         ["ledger", "report", ..] => match vx_ledger::load(&dir) {
             Ok(l) => {
                 print!("{}", vx_ledger::report(&l));
@@ -133,12 +132,11 @@ fn main() -> ExitCode {
                 _ => fail("usage: cargo xtask uiledger report | check [--upto Un] | mark --status S [--rust-path P] [--test T] [--notes TEXT] ID..."),
             }
         }
-        ["uishot", rest @ ..] => uishot::run(&root(), rest),
         ["uiram", rest @ ..] => {
             let num = |name: &str, d: u64| flag(rest, name).and_then(|v| v.parse().ok()).unwrap_or(d);
             uiram::run(&root(), flag(rest, "--bin"), num("--secs", 12), num("--budget-mb", 120), num("--soak-minutes", 0))
         }
-        _ => fail("usage: cargo xtask package [--app-only] [--native: ignored], uiram, licenses, or ledger (check [--upto PHASE] | report | mark --status S [--rust-path P] [--test T] [--notes TEXT] ID...)"),
+        _ => fail("usage: cargo xtask package [--app-only] [--native: ignored], uiram, whatsnew [--check], or ledger (check [--upto PHASE] | report | mark --status S [--rust-path P] [--test T] [--notes TEXT] ID...)"),
     }
 }
 

@@ -21,40 +21,40 @@
   "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::how_it_was_asked_is_in_the_fingerprint"
  },
  "test_each_profile_compiles_its_own_way": {
-  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::each_profile_compiles_its_own_way"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_picking_a_profile_asks_for_a_rebuild_and_back_again_needs_none": {
-  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::picking_a_profile_asks_for_a_rebuild_and_back_again_needs_none"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_set_profile_is_checked": {
-  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::set_profile_is_checked"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_review_for_one_profile_does_not_start_another": {
-  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::a_review_for_one_profile_does_not_start_another"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_mismatch_is_still_refused_by_default": {
-  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::mismatch_is_still_refused_by_default"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_try_anyway_builds_every_mod_on_the_newest_commit": {
-  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::try_anyway_builds_every_mod_on_the_newest_commit"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_the_yes_is_for_that_strategy_only": {
-  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::the_yes_is_for_that_strategy_only"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_base_strategy_builds_on_the_instances_horizon": {
-  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::base_strategy_builds_on_the_instances_horizon"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_mod_that_stops_the_build_is_left_out": {
-  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::a_mod_that_stops_the_build_is_left_out"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_without_the_option_a_failure_is_just_a_failure": {
-  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::without_the_option_a_failure_is_just_a_failure"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_named_mod_is_left_out_even_on_one_commit": {
-  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::a_named_mod_is_left_out_even_on_one_commit"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_when_nothing_is_left_the_build_fails": {
-  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::when_nothing_is_left_the_build_fails"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_pin_options_are_checked": {
   "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::pin_options_are_checked"
@@ -63,9 +63,9 @@
   "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::pin_picks_one_of_the_pins_without_dates"
  },
  "test_building_on_a_group_needs_no_github": {
-  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::building_on_a_group_needs_no_github"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_busy_github_is_retried_then_explained": {
-  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::a_busy_github_is_retried_then_explained"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  }
 }

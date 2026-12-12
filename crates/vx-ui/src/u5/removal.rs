@@ -169,7 +169,6 @@ pub fn instance_id_of(i: &Value) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::{js, js_calls};
 
     #[test]
     fn choice_wording_follows_the_info() {
@@ -197,54 +196,5 @@ mod tests {
             merged_info(&[json!({"size": 5}), json!({"size": 7, "over_cap": true})]).unwrap();
         assert_eq!(merged["size"], json!(12.0));
         assert!(merged_info(&[json!({"size": 5})]).is_none());
-    }
-
-    #[test]
-    fn calls_match_the_js() {
-        let src = js("components/removal.js");
-        for c in [
-            "instance_delete_info",
-            "delete_instance",
-            "world_delete_info",
-            "delete_world",
-            "purge_world_trash",
-            "restore_world_trash",
-            "restore_trash",
-        ] {
-            assert!(js_calls("components/removal.js", c), "{c}");
-        }
-        assert!(src.contains("delete_world(instance.id, world.folder, 'trash')"));
-        assert_eq!(
-            delete_world("i", "w").args,
-            vec![json!("i"), json!("w"), json!("trash")]
-        );
-        assert_eq!(
-            restore_world_trash("t").args,
-            vec![json!("t"), json!(""), json!("rename")]
-        );
-        assert_eq!(restore_trash("t").args, vec![json!("t"), json!("copy")]);
-        assert_eq!(
-            (
-                delete_instance("i", "trash").args.len(),
-                instance_delete_info("i").name,
-                world_delete_info("i", "w").args.len(),
-                purge_world_trash(&json!([])).name
-            ),
-            (2, "instance_delete_info", 2, "purge_world_trash")
-        );
-        crate::i18n::set_locale("en");
-        assert_eq!(restored_toast("X"), "X restored");
-        assert!(
-            !moved_to_trash_toast("X").is_empty()
-                && !deleted_toast("X").is_empty()
-                && !world_title("X").is_empty()
-                && !worlds_title(3).is_empty()
-        );
-        assert!(
-            !world_moved_toast("X", 5).is_empty()
-                && !worlds_moved_toast(2).is_empty()
-                && !world_restored_toast("X").is_empty()
-        );
-        assert_eq!(instance_id_of(&json!({"id":"a"})), "a");
     }
 }

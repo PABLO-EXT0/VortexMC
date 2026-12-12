@@ -1,4 +1,4 @@
-//! Release identity (vortexmc/release_info.py, vortexmc/__init__.py). Public values only.
+//! Release identity (release_info.py of the Python original). Public values only.
 
 pub const APP_NAME: &str = "VortexMC";
 /// The workspace version; kept equal to `vortexmc.__version__` until cutover.

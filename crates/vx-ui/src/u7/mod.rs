@@ -381,9 +381,40 @@ pub fn diff(before: &Value, after: &Value) -> Map<String, Value> {
         .collect()
 }
 
-#[cfg(test)]
-pub(crate) mod testing {
-    pub use crate::u5::testing::js_calls;
+/// `color-mix(in srgb, #aaa 90%, #bbb)` (or `white`/`black`) as a plain hex colour; a straight sRGB mix stands in for the
+/// browser's own space, which is close enough for a swatch.
+fn mix_colour(v: &str) -> Option<String> {
+    let inner = v.trim().strip_prefix("color-mix(")?.strip_suffix(')')?;
+    let mut parts = inner.split(',').skip(1);
+    let rgb = |t: &str| -> Option<(f64, f64)> {
+        let mut it = t.split_whitespace();
+        let c = it.next()?;
+        let pct = it
+            .next()
+            .and_then(|p| p.trim_end_matches('%').parse::<f64>().ok());
+        let v = match c {
+            "white" => 0xffffff,
+            "black" => 0,
+            h if h.starts_with('#') && h.len() == 7 => u32::from_str_radix(&h[1..], 16).ok()?,
+            _ => return None,
+        };
+        Some((f64::from(v), pct.unwrap_or(f64::NAN)))
+    };
+    let (a, pa) = rgb(parts.next()?)?;
+    let (b, pb) = rgb(parts.next()?)?;
+    let w = match (pa.is_nan(), pb.is_nan()) {
+        (false, _) => pa / 100.0,
+        (true, false) => 1.0 - pb / 100.0,
+        _ => 0.5,
+    };
+    let ch = |sh: u32| {
+        let (x, y) = (
+            f64::from((a as u32 >> sh) & 255),
+            f64::from((b as u32 >> sh) & 255),
+        );
+        (x * w + y * (1.0 - w)).round() as u32
+    };
+    Some(format!("#{:02x}{:02x}{:02x}", ch(16), ch(8), ch(0)))
 }
 
 #[cfg(test)]
@@ -498,40 +529,4 @@ mod tests {
         assert_eq!(d.len(), 2);
         assert_eq!(d["b"], json!(3));
     }
-}
-
-/// `color-mix(in srgb, #aaa 90%, #bbb)` (or `white`/`black`) as a plain hex colour; a straight sRGB mix stands in for the
-/// browser's own space, which is close enough for a swatch.
-fn mix_colour(v: &str) -> Option<String> {
-    let inner = v.trim().strip_prefix("color-mix(")?.strip_suffix(')')?;
-    let mut parts = inner.split(',').skip(1);
-    let rgb = |t: &str| -> Option<(f64, f64)> {
-        let mut it = t.split_whitespace();
-        let c = it.next()?;
-        let pct = it
-            .next()
-            .and_then(|p| p.trim_end_matches('%').parse::<f64>().ok());
-        let v = match c {
-            "white" => 0xffffff,
-            "black" => 0,
-            h if h.starts_with('#') && h.len() == 7 => u32::from_str_radix(&h[1..], 16).ok()?,
-            _ => return None,
-        };
-        Some((f64::from(v), pct.unwrap_or(f64::NAN)))
-    };
-    let (a, pa) = rgb(parts.next()?)?;
-    let (b, pb) = rgb(parts.next()?)?;
-    let w = match (pa.is_nan(), pb.is_nan()) {
-        (false, _) => pa / 100.0,
-        (true, false) => 1.0 - pb / 100.0,
-        _ => 0.5,
-    };
-    let ch = |sh: u32| {
-        let (x, y) = (
-            f64::from((a as u32 >> sh) & 255),
-            f64::from((b as u32 >> sh) & 255),
-        );
-        (x * w + y * (1.0 - w)).round() as u32
-    };
-    Some(format!("#{:02x}{:02x}{:02x}", ch(16), ch(8), ch(0)))
 }

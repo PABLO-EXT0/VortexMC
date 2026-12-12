@@ -21,7 +21,7 @@
   "rust": "crates/vx-health/tests/health_cases.rs::maven"
  },
  "test_crash_parse_finds_suspects_and_java_hint": {
-  "rust": "crates/vx-health/tests/gaps.rs::crash_parse_equals_python"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_local_state_is_quiet_when_nothing_is_installed": {
   "rust": "crates/vx-health/tests/gaps.rs::local_state_is_quiet_when_nothing_is_installed"
@@ -30,9 +30,9 @@
   "rust": "crates/vx-health/tests/gaps.rs::reset_config_backs_up_and_restore_brings_it_back"
  },
  "test_repair_downloads_only_the_bad_files": {
-  "rust": "crates/vx-health/tests/gaps.rs::repair_downloads_only_the_bad_files_and_refuses_while_running"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_repair_refuses_while_running": {
-  "rust": "crates/vx-health/tests/gaps.rs::repair_downloads_only_the_bad_files_and_refuses_while_running"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  }
 }

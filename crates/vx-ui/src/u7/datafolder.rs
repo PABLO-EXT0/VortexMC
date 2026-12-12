@@ -124,29 +124,4 @@ mod tests {
         assert!(!r.iter().any(|f| f.key == "folder-choose"));
         assert!(!r.iter().any(|f| f.key == "folder-reset"));
     }
-
-    #[test]
-    fn calls_match_the_js() {
-        assert!(
-            matches!(&on_event("folder-choose", &Ev::Press)[0], Act::Folder(c) if c.name == "choose_data_folder")
-        );
-        assert!(
-            matches!(&on_event("folder-keep", &Ev::Press)[0], Act::Folder(c) if c.name == "reset_data_folder")
-        );
-        assert!(
-            matches!(&on_event("folder-restart", &Ev::Press)[0], Act::Run(c) if c.name == "restart_app")
-        );
-        for n in [
-            "choose_data_folder",
-            "reset_data_folder",
-            "get_data_folder",
-            "restart_app",
-            "open_folder",
-        ] {
-            assert!(
-                crate::u7::testing::js_calls("components/datafolder.js", n),
-                "{n}"
-            );
-        }
-    }
 }

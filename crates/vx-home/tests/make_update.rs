@@ -1,4 +1,4 @@
-//! The maintainer tool (packaging/make_update.py): keygen, pubkey, manifest, and that the launcher's own check accepts it.
+//! The maintainer tool (vx-make-update): keygen, pubkey, manifest, and that the launcher's own check accepts it.
 use std::process::Command;
 use vx_home::manifest::parse_manifest;
 
@@ -85,12 +85,11 @@ fn keygen_pubkey_and_manifest_round_trip_through_the_launchers_check() {
     assert!(parse_manifest(&forged, &public, &sig).is_err());
 }
 
-/// test_packaging.py::test_build_files_exist_and_use_no_shell
+/// The packaging files the release build needs exist, and the installer asks for no admin rights.
 #[test]
 fn the_build_files_exist_and_the_installer_needs_no_admin() {
     let root = vx_core::testing::repo_root();
     for rel in [
-        "packaging/make_update.py",
         "packaging/windows/vortexmc.iss",
         "packaging/linux/build_appimage.sh",
         "packaging/linux/vortexmc.desktop",
@@ -99,16 +98,6 @@ fn the_build_files_exist_and_the_installer_needs_no_admin() {
         "packaging/icons/vortexmc.png",
     ] {
         assert!(root.join(rel).is_file(), "{rel}");
-    }
-    for f in std::fs::read_dir(root.join("packaging")).unwrap().flatten() {
-        if f.path().extension().is_some_and(|e| e == "py") {
-            let text = std::fs::read_to_string(f.path()).unwrap();
-            assert!(
-                !text.contains("shell=True") && !text.contains("os.system"),
-                "{:?}",
-                f.path()
-            );
-        }
     }
     let iss = std::fs::read_to_string(root.join("packaging/windows/vortexmc.iss")).unwrap();
     assert!(iss.contains("PrivilegesRequired=lowest") && iss.contains("AppId="));

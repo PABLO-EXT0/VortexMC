@@ -1,5 +1,5 @@
 //! Ports of the backend halves of test_appearance.py and test_theme_system.py: themes, presets, backgrounds and the
-//! settings rules, through the bridge. (The node/CSS/JS halves read only vortexmc/ui and stay Python tests.)
+//! settings rules, through the bridge.
 
 use base64::Engine;
 use serde_json::{json, Value};
@@ -673,27 +673,6 @@ fn boot_query_carries_only_changed_look_values() {
     assert!(vx_shell::boot::BOOT_LOOK
         .iter()
         .all(|(k, _)| defaults.get(*k).is_some()));
-}
-
-#[test]
-fn preboot_reads_every_boot_value() {
-    let ui = vx_core::testing::repo_root().join("vortexmc/ui");
-    let text = std::fs::read_to_string(ui.join("js/preboot.js")).unwrap();
-    for (_, name) in vx_shell::boot::BOOT_LOOK {
-        assert!(text.contains(&format!("q.get('{name}')")), "{name}");
-    }
-    // sources, then the bundled page: color_core.js, then preboot.js, then the first stylesheet
-    for (page, first_style) in [
-        ("index.dev.html", "css/tokens.css"),
-        ("index.html", "dist/app.css"),
-    ] {
-        let html = std::fs::read_to_string(ui.join(page)).unwrap();
-        let at = |s: &str| html.find(s).unwrap_or_else(|| panic!("{s} in {page}"));
-        assert!(
-            at("color_core.js") < at("preboot.js") && at("preboot.js") < at(first_style),
-            "{page}"
-        );
-    }
 }
 
 /// test_glass.py::test_glass_values_roundtrip_through_theme_export

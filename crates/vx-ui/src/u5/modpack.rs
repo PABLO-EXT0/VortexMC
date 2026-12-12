@@ -142,7 +142,6 @@ pub fn undone_toast() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::js_calls;
     use serde_json::json;
 
     #[test]
@@ -182,36 +181,5 @@ mod tests {
                 && !should_check(Some(&info), Some(&up))
                 && !should_check(None, None)
         );
-    }
-
-    #[test]
-    fn calls_and_toasts() {
-        crate::i18n::set_locale("en");
-        assert_eq!(update_modpack("i", "v").args, vec![json!("i"), json!("v")]);
-        for c in [
-            "check_modpack_update",
-            "get_modpack_info",
-            "update_modpack",
-            "list_mods",
-            "undo_mod_change",
-        ] {
-            assert!(js_calls("pages/instance/modpack.js", c), "{c}");
-        }
-        assert_eq!(
-            (get_modpack_info("i").name, check_modpack_update("i").name),
-            ("get_modpack_info", "check_modpack_update")
-        );
-        assert!(done_toast("P", &json!({"name":"Two"})).contains("Two"));
-        assert!(
-            done_toast("P", &json!({"number":"2","name":"Two"})).contains(" 2")
-                || done_toast("P", &json!({"number":"2"})).contains('2')
-        );
-        assert!(
-            !up_to_date_toast().is_empty()
-                && !updating_toast("P").is_empty()
-                && !failed_toast().is_empty()
-                && !undone_toast().is_empty()
-        );
-        assert_eq!(browse_hash(), "#/discover?kind=modpack");
     }
 }

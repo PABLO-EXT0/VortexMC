@@ -216,42 +216,6 @@ pub fn check_enabled(checking: bool, count: usize) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::{js, js_calls};
-
-    #[test]
-    fn calls_have_the_js_order() {
-        assert_eq!(ping_servers("i", None).args, vec![json!("i"), Value::Null]);
-        assert_eq!(
-            ping_servers("i", Some(&[2])).args,
-            vec![json!("i"), json!([2])]
-        );
-        assert_eq!(
-            add_server("i", "n", "a").args,
-            vec![json!("i"), json!("n"), json!("a")]
-        );
-        assert_eq!(
-            update_server("i", 3, "n", "a").args,
-            vec![json!("i"), json!(3), json!("n"), json!("a")]
-        );
-        assert_eq!(remove_server("i", 1).args, vec![json!("i"), json!(1)]);
-        let e = json!({"index": 4});
-        assert_eq!(save_call("i", Some(&e), "n", "a").name, "update_server");
-        assert_eq!(save_call("i", None, "n", "a").name, "add_server");
-        for c in [
-            "update_server",
-            "add_server",
-            "ping_servers",
-            "remove_server",
-            "list_servers",
-        ] {
-            assert!(js_calls("pages/instance/servers.js", c));
-        }
-        let src = js("pages/instance/servers.js");
-        assert!(
-            src.contains(&format!("maxlength: {NAME_MAX}"))
-                && src.contains(&format!("maxlength: {ADDRESS_MAX}"))
-        );
-    }
 
     #[test]
     fn status_wording() {

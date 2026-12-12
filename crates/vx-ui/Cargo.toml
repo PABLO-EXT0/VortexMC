@@ -9,7 +9,7 @@ license-file.workspace = true
 default = ["gui"]
 # The Slint window. Off for headless logic tests.
 gui = ["dep:slint", "dep:slint-build"]
-# dev only: element geometry walks (`cargo xtask uishot check`, tests/layout.rs); build.rs then keeps the element names
+# dev only: element geometry walks (tests/layout.rs); build.rs then keeps the element names
 uicheck = ["gui", "dep:i-slint-backend-testing"]
 
 [dependencies]

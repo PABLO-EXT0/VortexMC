@@ -244,7 +244,6 @@ pub fn count_with(vars: &[(&str, &str)]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::{js, js_calls};
     use serde_json::json;
 
     fn list() -> Vec<Value> {
@@ -319,18 +318,5 @@ mod tests {
             (Some("a"), Some("c"))
         );
         assert!(twin(&list(), &list()[0]) && !twin(&list(), &list()[2]));
-    }
-
-    #[test]
-    fn page_calls_and_constants_match_the_js() {
-        assert_eq!(list_instances().name, "list_instances");
-        assert!(js_calls("pages/instances.js", "list_instances"));
-        let src = js("pages/instances.js");
-        assert!(src.contains(&format!("SEARCH_MS = {SEARCH_MS}")));
-        assert!(src.contains(&format!("FLIP_LIMIT = {FLIP_LIMIT}")));
-        assert!(src.contains(&format!("TOOLS_FROM = {TOOLS_FROM}")));
-        assert!(many(3) && !many(2));
-        assert_eq!(import_menu().len(), 3);
-        assert_eq!(sort_options().len(), 3);
     }
 }

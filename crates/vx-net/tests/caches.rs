@@ -1,7 +1,5 @@
-//! Ports of tests/test_icon_cache.py and test_prefetch.py (the parts that do not need the content services), plus
+//! Ports of test_icon_cache.py and test_prefetch.py (the parts that do not need the content services), plus
 //! WebApi ETag revalidation and old API-cache databases.
-
-mod fake;
 
 use serde_json::{json, Map, Value};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -230,117 +228,6 @@ fn bad_requests_are_refused() {
             "{kind} {rf}"
         );
     }
-}
-
-#[test]
-fn etag_revalidation_sends_if_none_match_and_keeps_the_cached_body() {
-    let s = server!();
-    s.file("/v2/project/AAA/version", br#"[{"id": "a1"}]"#);
-    s.etag("/v2/project/AAA/version", "\"abc\"");
-    let t = tempfile::tempdir().unwrap();
-    let api = vx_net::webapi::WebApi::new(
-        "Modrinth",
-        &format!("{}/v2", s.base),
-        Arc::new(ApiCache::new(t.path().join("etag.sqlite"))),
-        None,
-    );
-    let params: Map<String, Value> = json!({"loaders": ""}).as_object().unwrap().clone();
-    api.get("project/AAA/version", Some(&params), 0.05).unwrap();
-    std::thread::sleep(Duration::from_millis(100));
-    let (data, stale) = api.get("project/AAA/version", Some(&params), 0.05).unwrap();
-    let seen: Vec<Value> = s.state()["seen"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|x| {
-            x[0].as_str()
-                .unwrap()
-                .starts_with("/v2/project/AAA/version")
-        })
-        .cloned()
-        .collect();
-    assert_eq!(seen.len(), 2);
-    assert_eq!(seen[1][1]["if-none-match"], "\"abc\"");
-    assert!(!stale && data.is_array());
-    api.get("project/AAA/version", Some(&params), 60.0).unwrap();
-    let n = s.state()["seen"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|x| {
-            x[0].as_str()
-                .unwrap()
-                .starts_with("/v2/project/AAA/version")
-        })
-        .count();
-    assert_eq!(n, 2);
-    // Python and Rust build the same cache key
-    assert_eq!(
-        api.key(
-            "project/AAA/version",
-            &json!({"b": 1, "a": "x"}).as_object().unwrap().clone()
-        ),
-        "Modrinth|project/AAA/version|{\"a\": \"x\", \"b\": 1}"
-    );
-}
-
-#[test]
-fn webapi_errors_and_stale_answers() {
-    let s = server!();
-    let t = tempfile::tempdir().unwrap();
-    let api = vx_net::webapi::WebApi::new(
-        "Modrinth",
-        &format!("{}/v2", s.base),
-        Arc::new(ApiCache::new(t.path().join("c.sqlite"))),
-        None,
-    );
-    assert_eq!(
-        api.get("missing", None, 0.0).unwrap_err().message,
-        "Modrinth has no such item"
-    );
-    s.file("/v2/x", b"{\"v\": 1}");
-    assert_eq!(api.get("x", None, 0.01).unwrap().0["v"], 1);
-    std::thread::sleep(Duration::from_millis(30));
-    s.faults("/v2/x", json!([503]));
-    let (v, stale) = api.get("x", None, 0.01).unwrap();
-    assert!(stale && v["v"] == 1);
-    s.faults("/v2/y", json!([401]));
-    assert!(api
-        .get("y", None, 0.0)
-        .unwrap_err()
-        .message
-        .contains("refused the request (error 401)"));
-}
-
-#[test]
-fn a_429_is_retried_once_when_the_client_allows_it_and_never_looped() {
-    let s = server!();
-    let t = tempfile::tempdir().unwrap();
-    let mut api = vx_net::webapi::WebApi::new(
-        "CurseForge",
-        &format!("{}/v1", s.base),
-        Arc::new(ApiCache::new(t.path().join("c.sqlite"))),
-        None,
-    );
-    s.file("/v1/a", b"{\"v\": 1}");
-    s.faults("/v1/a", json!([429]));
-    // default client: a 429 without Retry-After is not retried
-    assert!(api
-        .get("a", None, 0.0)
-        .unwrap_err()
-        .message
-        .contains("rate limiting"));
-    // proxy-style client: wait (0 s here) and retry once
-    api.retry_after_default = Some(0.0);
-    s.faults("/v1/a", json!([429]));
-    assert_eq!(api.get("a", None, 0.0).unwrap().0["v"], 1);
-    // a second 429 is an error, not a loop
-    s.faults("/v1/a", json!([429, 429]));
-    assert!(api
-        .get("a", None, 0.0)
-        .unwrap_err()
-        .message
-        .contains("rate limiting"));
 }
 
 #[test]

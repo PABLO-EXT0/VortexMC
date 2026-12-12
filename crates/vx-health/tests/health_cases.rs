@@ -1,5 +1,5 @@
 //! test_health.py, the compatibility rules and the cache/gate cases on real jars in a real instance folder, with the
-//! Python test's own jars. (The all-rules comparison with Python on 19 fixtures is rules_oracle.rs; ignore, gate and
+//! Python test's own jars. (The all-rules comparison with Python is gone; ignore, gate and
 //! badge are also in engine.rs.)
 
 use serde_json::{json, Map, Value};

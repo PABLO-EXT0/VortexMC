@@ -4,8 +4,7 @@
    "crates/vx-ui/src/u5/console.rs::appends_in_order_and_flags_a_hole",
    "crates/vx-ui/src/u5/console.rs::restart_clears_and_replay_does_not",
    "crates/vx-ui/src/u5/console.rs::late_history_merges_by_seq_and_never_drops",
-   "crates/vx-ui/src/u5/console.rs::buffer_is_bounded",
-   "crates/vx-ui/src/u5/console.rs::keep_matches_the_js"
+   "crates/vx-ui/src/u5/console.rs::buffer_is_bounded"
   ]
  },
  "test_lines_survive_the_page_closing": {

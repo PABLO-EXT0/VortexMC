@@ -124,17 +124,4 @@ mod tests {
             "Alpha is named, Beta alerts; a tip does not count; an empty name matches nothing"
         );
     }
-
-    #[test]
-    fn calls_match_the_js() {
-        for n in ["list_instances", "check_health", "health_summaries"] {
-            assert!(
-                crate::u7::testing::js_calls("components/health.js", n),
-                "{n}"
-            );
-        }
-        assert_eq!(check_call("x").args, vec![json!("x")]);
-        assert_eq!(summaries_call(&["a".into()]).args, vec![json!(["a"])]);
-        assert_eq!(list_call().name, "list_instances");
-    }
 }

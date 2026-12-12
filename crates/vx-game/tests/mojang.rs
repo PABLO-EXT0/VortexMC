@@ -1,11 +1,7 @@
-//! Port of tests/test_mojang.py, case by case with the Python fixtures: rules, maven paths, library resolution, native
+//! Port of test_mojang.py, case by case with the Python fixtures: rules, maven paths, library resolution, native
 //! extraction, and the manifest / version meta cache against the Python fake server.
 
-#[path = "../../vx-net/tests/fake/mod.rs"]
-mod netfake;
-
 use serde_json::{json, Map, Value};
-use sha1::Digest;
 use std::sync::Arc;
 use vx_core::paths::Paths;
 use vx_game::launch::mojang::{maven_path, Mojang};
@@ -216,86 +212,4 @@ fn natives_extraction_skips_excluded_and_unsafe() {
     zip_of(&jar, &[("../evil.so", "x")]);
     let e = m.extract_natives("1.9", &[(jar, vec![])]).unwrap_err();
     assert_eq!(e.code, "validation");
-}
-
-fn publish_manifest(s: &netfake::FakeServer, versions: Value) {
-    let body = json!({"latest": {"release": "1"}, "versions": versions});
-    s.file("/manifest.json", body.to_string().as_bytes());
-}
-
-#[test]
-fn the_manifest_is_cached_and_an_outage_falls_back_to_it() {
-    let Some(s) = netfake::FakeServer::start() else {
-        return;
-    };
-    let d = tempfile::tempdir().unwrap();
-    publish_manifest(
-        &s,
-        json!([{"id": "1", "type": "release", "url": "http://x", "releaseTime": "t"}]),
-    );
-    let m = make(d.path(), Some(&s.base));
-    assert_eq!(m.list_versions(false).unwrap()["versions"][0]["id"], "1");
-    m.list_versions(false).unwrap();
-    assert_eq!(s.hits("/manifest.json"), 1);
-    s.file("/manifest.json", b""); // the fake has no delete: an empty body is not a manifest, like a dead server
-    s.faults(
-        "/manifest.json",
-        json!([500, 500, 500, 500, 500, 500, 500, 500]),
-    );
-    let out = m.list_versions(true).unwrap();
-    assert_eq!(out["stale"], true);
-    assert!(!out["versions"].as_array().unwrap().is_empty());
-}
-
-#[test]
-fn no_manifest_at_all_is_readable() {
-    let Some(s) = netfake::FakeServer::start() else {
-        return;
-    };
-    let d = tempfile::tempdir().unwrap();
-    let mut m = make(d.path(), Some(&s.base));
-    m.manifest_url = format!("{}/nope", s.base);
-    let e = m.list_versions(false).unwrap_err();
-    assert!(e.message.contains("Could not reach"), "{}", e.message);
-}
-
-#[test]
-fn a_bad_manifest_is_readable() {
-    let Some(s) = netfake::FakeServer::start() else {
-        return;
-    };
-    let d = tempfile::tempdir().unwrap();
-    s.file("/manifest.json", b"<html>");
-    let e = make(d.path(), Some(&s.base))
-        .list_versions(false)
-        .unwrap_err();
-    assert!(e.message.contains("invalid data"), "{}", e.message);
-}
-
-#[test]
-fn the_version_meta_hash_is_checked_and_a_tampered_copy_is_downloaded_again() {
-    let Some(s) = netfake::FakeServer::start() else {
-        return;
-    };
-    let d = tempfile::tempdir().unwrap();
-    let body = json!({"id": "1", "mainClass": "M"})
-        .to_string()
-        .into_bytes();
-    s.file("/1.json", &body);
-    publish_manifest(
-        &s,
-        json!([{"id": "1", "url": format!("{}/1.json", s.base), "sha1": hex::encode(sha1::Sha1::digest(&body))}]),
-    );
-    let m = make(d.path(), Some(&s.base));
-    assert_eq!(m.meta("1").unwrap()["mainClass"], "M");
-    m.meta("1").unwrap();
-    assert_eq!(s.hits("/1.json"), 1);
-    std::fs::write(
-        m.version_dir("1").unwrap().join("1.json"),
-        r#"{"id":"tampered"}"#,
-    )
-    .unwrap();
-    assert_eq!(m.meta("1").unwrap()["mainClass"], "M");
-    assert_eq!(s.hits("/1.json"), 2);
-    assert_eq!(m.meta("2").unwrap_err().code, "not_found");
 }

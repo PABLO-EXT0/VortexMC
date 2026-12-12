@@ -1,4 +1,4 @@
-//! The Home changelog card's notes from the GitHub Releases feed (tests/test_release_notes_feed.py, test_release_notes.py).
+//! The Home changelog card's notes from the GitHub Releases feed (test_release_notes_feed.py, test_release_notes.py).
 mod common;
 use common::Site;
 use serde_json::json;
@@ -312,7 +312,7 @@ fn saved_notes_outlive_the_feed_and_an_app_update_refetches() {
     assert!(n.get("1.0.9").is_some() && site.hits().len() == 3);
 }
 
-// --- packaging/release_notes.py: the CI release reads the current version's CHANGELOG section ---
+// --- the CI release reads the current version's CHANGELOG section ---
 const LOG: &str = "# Changelog\n\n## [Unreleased]\n\n## [1.0.10] - 2026-12-01\n### Fixed\n- Ten.\n\n## [1.0.1] - 2026-11-06\n### Changed\n- One.\n\n## [1.0.0] - 2026-11-06\n";
 
 #[test]

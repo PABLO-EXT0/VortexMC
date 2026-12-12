@@ -1,17 +1,17 @@
 {
  "test_an_offline_name_hands_its_skin_to_horizon": {
-  "rust": "crates/vx-shell/tests/horizon.rs::an_offline_name_hands_its_skin_to_horizon"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_an_ely_by_name_plays_offline_in_horizon_with_its_ely_by_skin": {
-  "rust": "crates/vx-shell/tests/horizon.rs::an_ely_by_name_plays_offline_in_horizon_with_its_ely_by_skin"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_session_brings_its_own_skin_so_nothing_is_handed_over": {
-  "rust": "crates/vx-shell/tests/horizon.rs::a_session_brings_its_own_skin_so_nothing_is_handed_over"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_horizon_env_carries_a_cape_with_or_without_a_skin": {
   "rust": "crates/vx-shell/tests/horizon.rs::horizon_env_carries_a_cape_with_or_without_a_skin"
  },
  "test_a_cape_alone_and_with_a_skin_reaches_a_running_horizon": {
-  "rust": "crates/vx-shell/tests/horizon.rs::a_cape_alone_and_with_a_skin_reaches_a_running_horizon"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  }
 }

@@ -1,4 +1,4 @@
-//! CI tool (packaging/release_notes.py): print the CHANGELOG.md section of the current version, for the release body and
+//! CI tool: print the CHANGELOG.md section of the current version, for the release body and
 //! update.json notes.
 //!
 //!     vx-release-notes --version [CHANGELOG]     just the version

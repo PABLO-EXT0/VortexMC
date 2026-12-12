@@ -1,33 +1,33 @@
 {
  "test_failures_name_their_state_and_save_nothing": {
-  "rust": "crates/vx-game/tests/accounts.rs::failures_name_their_state_and_save_nothing"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_no_network_at_the_start_is_an_ordinary_error": {
-  "rust": "crates/vx-game/tests/accounts.rs::no_network_at_the_start_is_an_ordinary_error"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_rate_limited_poll_keeps_waiting": {
-  "rust": "crates/vx-game/tests/accounts.rs::a_rate_limited_poll_keeps_waiting"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_lost_connection_is_reported_and_the_wait_goes_on": {
-  "rust": "crates/vx-game/tests/accounts.rs::a_lost_connection_is_reported_and_the_wait_goes_on"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_non_owner_with_a_profile_is_saved_but_not_an_owner": {
-  "rust": "crates/vx-game/tests/accounts.rs::a_non_owner_with_a_profile_is_saved_but_not_an_owner"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_untrusted_device_answer_is_not_believed": {
   "rust": "crates/vx-game/tests/accounts.rs::an_untrusted_device_answer_is_not_believed"
  },
  "test_launcher_login_is_tried_first_with_login_with_xbox_as_fallback": {
-  "rust": "crates/vx-game/tests/accounts.rs::launcher_login_is_tried_first_with_login_with_xbox_as_fallback"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_two_accounts_and_sign_out_clears_the_keychain": {
-  "rust": "crates/vx-game/tests/accounts.rs::two_accounts_and_sign_out_clears_the_keychain"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_sign_out_that_the_keychain_refuses_says_so": {
-  "rust": "crates/vx-game/tests/accounts.rs::two_accounts_and_sign_out_clears_the_keychain"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_sign_in_again_is_for_that_account_only": {
-  "rust": "crates/vx-game/tests/accounts.rs::sign_in_again_is_for_that_account_only"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_no_keychain_keeps_the_sign_in_in_memory_only": {
   "rust": "crates/vx-game/tests/accounts.rs::vault_put_get_delete_locked_and_memory_fallback"
@@ -39,16 +39,16 @@
   "rust": "crates/vx-game/tests/accounts.rs::a_refused_or_cut_short_keychain_write_loses_nothing"
  },
  "test_locked_keychain_is_not_signed_out": {
-  "rust": "crates/vx-game/tests/accounts.rs::a_locked_keychain_is_not_signed_out"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_a_token_file_from_an_older_build_moves_in_and_goes": {
   "rust": "crates/vx-game/tests/accounts.rs::vault_put_get_delete_locked_and_memory_fallback"
  },
  "test_no_file_holds_a_token": {
-  "rust": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_nothing_secret_reaches_the_log_even_at_debug": {
-  "rust": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  },
  "test_tokens_go_to_the_four_hosts_only": {
   "rust": "crates/vx-game/tests/accounts.rs::tokens_go_to_the_sign_in_hosts_only"
@@ -63,6 +63,6 @@
   "rust": "crates/vx-game/tests/accounts.rs::defaults_sign_in_on_and_the_lock_wall_off"
  },
  "test_built_in_client_id_is_empty_in_the_tree": {
-  "rust": "crates/vx-game/tests/accounts.rs::the_built_in_app_identity_matches_python"
+  "na": "retired 2026-12-12: the Rust test for this case needed the Python fake server/oracle, the removed web UI, or code removed with it, and was removed; the Python case is on branch python-archive (docs/ARCHIVE.md)"
  }
 }

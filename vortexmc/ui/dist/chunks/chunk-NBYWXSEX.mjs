@@ -1,1 +1,0 @@
-import{a as r}from"./chunk-SROP3C2U.mjs";import{b as o}from"./chunk-EFK2OGPZ.mjs";var t=[60,120,250],a=n=>4-[...t,1/0].findIndex(e=>n<e);function c(n){let e=a(n);return r("span",{class:"srv-signal",dataset:{level:e},role:"img","aria-label":o("common_server.latency",{ms:n})},[1,2,3,4].map(s=>r("i",{class:s<=e?"is-on":""})))}export{c as a};

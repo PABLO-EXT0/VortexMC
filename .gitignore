@@ -3,20 +3,11 @@
 config.local.json
 secrets.json
 notes.txt
-vortexmc/_build_keys.py
-
-# Python
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-*.egg-info/
 
 # Build output
 build/
 dist/
 docs/layouts/
-!vortexmc/ui/dist/
 *.spec
 !packaging/VortexMC.spec
 *.AppImage
@@ -36,17 +27,11 @@ graphify-out/
 screenshots/
 ui_qa_out/
 docs/native-ui/shots/
-.pytest_cache/
-.ruff_cache/
-.mypy_cache/
-.coverage
-htmlcov/
 
 # Bundler (if esbuild gets added)
 node_modules/
 /target/
 spikes/**/target/
-tools/preview/.cache/
 .dev.vars
 .wrangler/
 .mcp.json
