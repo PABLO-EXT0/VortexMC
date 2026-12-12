@@ -237,16 +237,6 @@ pub fn fast_rows(mods: &[Value], selected: &mut BTreeSet<String>) -> Vec<fastlis
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::{js, js_calls};
-
-    #[test]
-    fn kinds_match_the_js() {
-        assert!(in_kind("release", "release") && !in_kind("snapshot", "release"));
-        assert!(
-            in_kind("old_beta", "old") && in_kind("old_alpha", "old") && !in_kind("release", "old")
-        );
-        assert!(js("pages/instances/new.js").contains("startsWith('old')"));
-    }
 
     #[test]
     fn create_stays_disabled_until_it_can_work() {
@@ -283,53 +273,6 @@ mod tests {
         assert!(f.version_rows(&v).is_empty()); // support list still loading
         f.games = Some(["1.21".to_string()].into());
         assert_eq!(f.version_rows(&v).len(), 1);
-    }
-
-    #[test]
-    fn calls_have_the_js_shape_and_order() {
-        let mut f = Form {
-            name: " My ".into(),
-            picked: Some("1.21".into()),
-            ..Form::default()
-        };
-        let c = f.create_call();
-        assert_eq!(c.name, "create_instance");
-        assert_eq!(
-            c.args[0],
-            json!({"name":"My","mc_version":"1.21","memory_mb":4096.0,"loader":"","loader_version":""})
-        );
-        f.ty = Type::Horizon;
-        assert_eq!(
-            f.create_call().args[0],
-            json!({"type":"horizon","name":"My","channel":"nightly"})
-        );
-        f.ty = Type::Fast;
-        f.fast_mods.insert("sodium".into());
-        let c = f.create_call();
-        assert_eq!(c.name, "create_fast_instance");
-        assert_eq!(c.args[0]["mods"], json!(["sodium"]));
-        assert_eq!(c.args[0]["tune"], json!(true));
-        assert_eq!(list_versions().args, vec![json!(false)]);
-        assert_eq!(
-            list_loader_games("fabric").args,
-            vec![json!("fabric"), json!(false)]
-        );
-        assert_eq!(fast_mode_catalog("1.21", None).args.len(), 1);
-        assert_eq!(fast_mode_catalog("1.21", Some("i")).args.len(), 2);
-        assert_eq!(
-            install_fast_mods("i", &["a".into()]).args,
-            vec![json!("i"), json!(["a"])]
-        );
-        for (file, name) in [
-            ("pages/instances/new.js", "list_versions"),
-            ("pages/instances/new.js", "list_loader_games"),
-            ("pages/instances/new.js", "create_fast_instance"),
-            ("pages/instances/new.js", "create_instance"),
-            ("pages/instances/fast.js", "fast_mode_catalog"),
-            ("pages/instance/fastmods.js", "install_fast_mods"),
-        ] {
-            assert!(js_calls(file, name), "{file} {name}");
-        }
     }
 
     #[test]

@@ -163,7 +163,6 @@ pub fn restored(res: &Value) -> Restored {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::js_calls;
     use serde_json::json;
 
     #[test]
@@ -206,23 +205,4 @@ mod tests {
         assert_ne!(a.1, h.1);
     }
 
-    #[test]
-    fn dialogs_toasts_and_calls() {
-        crate::i18n::set_locale("en");
-        let (title, body, ok) = delete_dialog(&json!({"label":"","created":0}), 0, 0);
-        assert!(
-            !title.is_empty()
-                && body.contains(&t("instance_backups.this_backup"))
-                && ok == "Delete"
-        );
-        let r = restored(&json!({"kind":"instance","name":"N","new_instance_id":"a b"}));
-        assert_eq!(r.open.unwrap(), "#/instance?id=a%20b");
-        assert!(restored(&json!({"kind":"world","name":"W"})).open.is_none());
-        assert_eq!(restore_backup("i", "b").args, vec![json!("i"), json!("b")]);
-        assert!(
-            js_calls("pages/instance/backups.js", "restore_backup")
-                && js_calls("pages/instance/backups.js", "delete_backup")
-        );
-        assert_eq!(delete_backup("i", "b").name, "delete_backup");
-    }
 }

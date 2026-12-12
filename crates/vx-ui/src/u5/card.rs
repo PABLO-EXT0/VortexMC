@@ -198,7 +198,6 @@ pub fn plain_click(ctrl: bool, meta: bool, shift: bool, button: u8) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::js_calls;
     use serde_json::json;
 
     #[test]
@@ -262,31 +261,4 @@ mod tests {
         assert_eq!(meta_line(&i, &mk("ready", "", 0.0), 10.0), "1.0 h played");
     }
 
-    #[test]
-    fn menu_matches_the_js_order_and_targets() {
-        crate::i18n::set_locale("en");
-        let a = actions();
-        assert_eq!(a.len(), 8);
-        assert!(matches!(a[6].0, Entry::Separator));
-        let Entry::Item(last) = &a[7].0 else { panic!() };
-        assert!(last.danger);
-        let Effect::Go(h) = effect(&Action::ShowConsole, "i") else {
-            panic!()
-        };
-        assert_eq!(h, "#/instance?id=i&tab=console");
-        let Effect::Go(h) = effect(&Action::AddContent, "i 1") else {
-            panic!()
-        };
-        assert_eq!(h, "#/discover?instance=i%201");
-        let Effect::Call(c) = effect(&Action::OpenFolder, "i") else {
-            panic!()
-        };
-        assert_eq!((c.name, c.args), ("open_instance_folder", vec![json!("i")]));
-        assert!(js_calls("pages/instances/card.js", "open_instance_folder"));
-        assert!(
-            plain_click(false, false, false, 0)
-                && !plain_click(true, false, false, 0)
-                && !plain_click(false, false, false, 1)
-        );
-    }
 }

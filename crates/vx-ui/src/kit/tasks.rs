@@ -82,15 +82,6 @@ pub fn visible(tasks: &[Task], cleared: &HashSet<String>, now_ms: u64) -> Vec<Ta
     v
 }
 
-/// The earliest time a finished row leaves (ms), so the panel re-renders then (min 250 ms ahead, +50 ms slack).
-pub fn next_render_in(tasks: &[Task], now_ms: u64) -> Option<u64> {
-    tasks
-        .iter()
-        .filter_map(|t| t.finished.map(|f| (f * 1000.0) as u64 + t.linger_ms()))
-        .min()
-        .map(|at| (at + 50).saturating_sub(now_ms).max(250))
-}
-
 /// Mean progress of the running tasks that know theirs.
 pub fn share(running: &[&Task]) -> Option<f64> {
     let known: Vec<f64> = running.iter().filter_map(|t| t.progress).collect();
@@ -441,15 +432,6 @@ mod tests {
             ids(visible(&all, &["c".to_string()].into(), 100_000)),
             ["a", "b"]
         );
-    }
-
-    #[test]
-    fn rerender_timer_is_the_earliest_exit_with_a_floor() {
-        let mut d = task("a", "done", None);
-        d.finished = Some(100.0);
-        assert_eq!(next_render_in(&[d.clone()], 100_000), Some(8_050));
-        assert_eq!(next_render_in(&[d], 108_040), Some(250));
-        assert_eq!(next_render_in(&[task("r", "running", None)], 0), None);
     }
 
     #[test]

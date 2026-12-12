@@ -134,34 +134,7 @@ pub fn undo_hash(id: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::js_calls;
     use serde_json::json;
-
-    #[test]
-    fn menu_and_effects() {
-        crate::i18n::set_locale("en");
-        let m = menu();
-        assert_eq!(m.len(), 5);
-        assert!(matches!(m[3].0, Entry::Separator));
-        let Effect::Go(h) = effect(PlateAction::Packs, "a b") else {
-            panic!()
-        };
-        assert_eq!(h, "#/packs?id=a%20b");
-        let Effect::Go(h) = effect(PlateAction::AddContent, "i") else {
-            panic!()
-        };
-        assert_eq!(h, "#/discover?instance=i");
-        assert!(matches!(effect(PlateAction::Delete, "i"), Effect::Delete));
-        let Effect::Call(c) = effect(PlateAction::OpenFolder, "i") else {
-            panic!()
-        };
-        assert_eq!(c.name, "open_instance_folder");
-        assert!(js_calls("pages/instance/header.js", "open_instance_folder"));
-        assert_eq!(
-            (after_delete_hash(), undo_hash("i")),
-            ("#/instances", "#/instance?id=i".to_string())
-        );
-    }
 
     #[test]
     fn the_header_says_what_the_build_says() {

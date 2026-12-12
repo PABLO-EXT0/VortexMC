@@ -382,11 +382,6 @@ pub fn diff(before: &Value, after: &Value) -> Map<String, Value> {
 }
 
 #[cfg(test)]
-pub(crate) mod testing {
-    pub use crate::u5::testing::js_calls;
-}
-
-#[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;

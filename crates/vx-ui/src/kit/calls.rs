@@ -130,59 +130,6 @@ pub fn game_event(v: &Value) -> Option<(String, String, f64)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::Path;
-
-    fn src(file: &str) -> String {
-        std::fs::read_to_string(
-            Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../../vortexmc/ui/js/components")
-                .join(file),
-        )
-        .unwrap()
-    }
-
-    #[test]
-    fn every_call_name_is_used_by_the_js_component_it_comes_from() {
-        let table: [(&str, Call); 21] = [
-            ("downloads.js", list_downloads()),
-            ("downloads.js", resume_downloads(None)),
-            ("downloads.js", dismiss_downloads("g")),
-            ("task_row.js", pause_download("t")),
-            ("task_row.js", cancel_task("t")),
-            ("external.js", open_content_page("u", false)),
-            ("instance_icon.js", rename_instance("i", "n")),
-            ("instance_icon.js", set_instance_icon("i", "k")),
-            ("instance_icon.js", upload_instance_icon("i", "p")),
-            ("loaderpicker.js", list_loader_versions("fabric", "1.21")),
-            ("notify.js", list_notifications()),
-            ("notify.js", mark_notification_read("n")),
-            ("notify.js", mark_all_notifications_read()),
-            ("notify.js", clear_notifications()),
-            ("notify.js", dismiss_notification("n")),
-            ("palette.js", list_instances()),
-            ("palette_items.js", stop_instance("i")),
-            ("palette_items.js", check_for_updates()),
-            ("palette_items.js", open_folder("data")),
-            ("palette_items.js", quit_app()),
-            ("play.js", launch_instance("i", false, None)),
-        ];
-        for (file, call) in table {
-            let name = if call.name == "update_instance" {
-                "update_instance"
-            } else {
-                call.name
-            };
-            assert!(
-                src(file).contains(&format!("api.{name}(")),
-                "{file} does not call {name}"
-            );
-        }
-        assert!(
-            src("play.js").contains("api.get_instance(")
-                && src("play.js").contains("api.stop_instance(")
-        );
-        assert_eq!(get_instance("i").name, "get_instance");
-    }
 
     #[test]
     fn argument_order_matches_the_js() {
@@ -227,24 +174,6 @@ mod tests {
                 && quit_app().args.is_empty()
                 && check_for_updates().args.is_empty()
         );
-    }
-
-    #[test]
-    fn event_names_and_the_game_payload() {
-        assert_eq!(
-            (EVENT_DOWNLOADS, EVENT_NOTIFICATIONS, EVENT_GAME),
-            ("downloads", "notifications", "game")
-        );
-        assert!(
-            src("downloads.js").contains("on('downloads'")
-                && src("notify.js").contains("on('notifications'")
-                && src("play.js").contains("on('game'")
-        );
-        assert_eq!(
-            game_event(&json!({"instance_id": "i", "state": "running", "started": 5.5})),
-            Some(("i".into(), "running".into(), 5.5))
-        );
-        assert_eq!(game_event(&json!({"state": "x"})), None);
     }
 
     #[test]

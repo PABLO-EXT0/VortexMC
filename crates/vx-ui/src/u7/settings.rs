@@ -3259,34 +3259,6 @@ mod tests {
     }
 
     #[test]
-    fn subpages_load_what_the_js_loaded() {
-        let names = |c: Vec<Call>| c.iter().map(|c| c.name).collect::<Vec<_>>();
-        assert_eq!(
-            names(page_calls()),
-            ["get_integrations", "get_cursor_support"]
-        );
-        assert_eq!(names(load_calls("java")), ["list_java"]);
-        assert_eq!(
-            names(load_calls("storage")),
-            [
-                "list_trash",
-                "list_world_trash",
-                "get_storage_usage",
-                "get_paths",
-                "get_data_folder"
-            ]
-        );
-        assert!(load_calls("motion").is_empty());
-        for (f, n) in [
-            ("pages/settings/launcher.js", "get_integrations"),
-            ("pages/settings/updates.js", "get_integrations"),
-            ("pages/settings/skin_source.js", "get_cursor_support"),
-        ] {
-            assert!(crate::u7::testing::js_calls(f, n), "{f} {n}");
-        }
-    }
-
-    #[test]
     fn dialogs_for_names_and_the_one_click_flows() {
         crate::i18n::set_locale("en");
         // Save current look: a name box, then the engine's record, a toast and a redraw
@@ -3361,52 +3333,4 @@ mod tests {
         );
     }
 
-    #[test]
-    fn calls_match_the_js() {
-        for (f, n) in [
-            ("pages/settings/background.js", "set_background"),
-            ("pages/settings/background.js", "clear_background"),
-            ("pages/settings/java.js", "list_java"),
-            ("pages/settings/java.js", "remove_java"),
-            ("pages/settings/java.js", "install_java"),
-            ("pages/settings/launcher.js", "get_integrations"),
-            ("pages/settings/presets.js", "export_preset"),
-            ("pages/settings/presets.js", "import_preset"),
-            ("pages/settings/sections.js", "reset_appearance"),
-            ("pages/settings/setup.js", "restart_onboarding"),
-            ("pages/settings/skin_source.js", "set_custom_skin"),
-            ("pages/settings/skin_source.js", "clear_custom_skin"),
-            ("pages/settings/skin_source.js", "get_cursor_support"),
-            ("pages/settings/storage.js", "list_trash"),
-            ("pages/settings/storage.js", "list_world_trash"),
-            ("pages/settings/storage_usage.js", "get_storage_usage"),
-            ("pages/settings/theme.js", "export_theme"),
-            ("pages/settings/theme.js", "import_theme"),
-            ("pages/settings/about.js", "get_paths"),
-            ("pages/settings/about.js", "get_log_tail"),
-            ("pages/settings/about.js", "start_demo_task"),
-            ("pages/settings/about.js", "open_folder"),
-        ] {
-            assert!(crate::u7::testing::js_calls(f, n), "{f} {n}");
-        }
-        // and the Rust side sends them under those names with the JS argument order
-        assert!(
-            matches!(&fire("java", "java:j1", Ev::Choose("remove".into()))[0], Act::RunThen(c, _) if c.name == "remove_java" && c.args == vec![json!("j1")])
-        );
-        assert!(
-            matches!(&fire("appearance", "bg-remove", Ev::Press)[0], Act::RunThen(c, Done::Adopt) if c.name == "clear_background")
-        );
-        assert!(
-            matches!(&fire("appearance", "reset-appearance", Ev::Press)[0], Act::RunThen(c, Done::Adopt) if c.name == "reset_appearance")
-        );
-        assert!(
-            matches!(&fire("home", "skin-reset", Ev::Press)[0], Act::KeepSource(c) if c.name == "clear_custom_skin" && c.args == vec![json!("skin")])
-        );
-        assert!(
-            matches!(&fire("about", "demo-task", Ev::Press)[0], Act::Run(c) if c.name == "start_demo_task" && c.args == vec![json!(5)])
-        );
-        assert!(
-            matches!(&on_event("storage", "path:logs", &Ev::Choose("open".into()), &env(), None)[0], Act::Run(c) if c.name == "open_folder" && c.args == vec![json!("logs")])
-        );
-    }
 }

@@ -199,27 +199,6 @@ impl Layers {
     }
 }
 
-/// popover.js: which reasons give focus back to the anchor.
-pub fn popover_restores_focus(reason: &str) -> bool {
-    reason == "escape" || reason == "done"
-}
-
-/// popover.js (dismissable/menuKeys in popover.js of the old build): Tab wraps in a panel of `n` focusable items.
-pub fn menu_keys_next(key: &str, n: usize, at: Option<usize>) -> Option<usize> {
-    if n == 0 {
-        return None;
-    }
-    let at = at.map_or(-1, |a| a as isize);
-    let n = n as isize;
-    Some(match key {
-        "ArrowDown" => (at + 1).rem_euclid(n),
-        "ArrowUp" => (at - 1).rem_euclid(n),
-        "Home" => 0,
-        "End" => n - 1,
-        _ => return None,
-    } as usize)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -361,16 +340,5 @@ mod tests {
             Rect::new(0.0, 0.0, 30.0, 30.0),
         ]);
         assert!(l.press(10.0, 10.0).is_empty());
-    }
-
-    #[test]
-    fn popover_focus_and_menu_keys() {
-        assert!(popover_restores_focus("escape") && popover_restores_focus("done"));
-        assert!(!popover_restores_focus("outside"));
-        assert_eq!(menu_keys_next("ArrowDown", 3, Some(2)), Some(0));
-        assert_eq!(menu_keys_next("ArrowUp", 3, Some(0)), Some(2));
-        assert_eq!(menu_keys_next("End", 3, None), Some(2));
-        assert_eq!(menu_keys_next("x", 3, None), None);
-        assert_eq!(menu_keys_next("Home", 0, None), None);
     }
 }

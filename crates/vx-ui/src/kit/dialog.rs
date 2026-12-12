@@ -4,7 +4,6 @@
 
 use crate::bridge::ApiError;
 use crate::i18n::{t, t_with};
-use crate::overlay::tab_wrap;
 
 /// What kind of focusable a dialog contains, in document order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,14 +41,6 @@ pub enum Trap {
     Focus(usize),
     /// Let focus move on its own (it stays inside).
     Pass,
-}
-
-/// Tab inside a dialog. `visible` counts focusables on screen. Shift+Tab from outside the dialog also lands on the last.
-pub fn trap_tab(visible: usize, current: Option<usize>, shift: bool) -> Trap {
-    if visible == 0 {
-        return Trap::Swallow;
-    }
-    tab_wrap(visible, current, shift).map_or(Trap::Pass, Trap::Focus)
 }
 
 /// Esc with layers (menus, popovers) over dialogs: the top floating layer closes first, then the top dialog.
@@ -235,16 +226,6 @@ mod tests {
             initial_focus(&[f(Focus::Field, true), f(Focus::Primary, false)]),
             Some(1)
         );
-    }
-
-    #[test]
-    fn tab_is_trapped_both_ways() {
-        assert_eq!(trap_tab(3, Some(2), false), Trap::Focus(0));
-        assert_eq!(trap_tab(3, Some(0), true), Trap::Focus(2));
-        assert_eq!(trap_tab(3, None, true), Trap::Focus(2));
-        assert_eq!(trap_tab(3, Some(1), false), Trap::Pass);
-        assert_eq!(trap_tab(3, Some(1), true), Trap::Pass);
-        assert_eq!(trap_tab(0, None, false), Trap::Swallow);
     }
 
     #[test]

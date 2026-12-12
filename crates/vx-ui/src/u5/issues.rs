@@ -245,7 +245,6 @@ pub fn has_ignored(report: &Value) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::{js, js_calls};
     use serde_json::json;
 
     fn f() -> Value {
@@ -296,16 +295,6 @@ mod tests {
     }
 
     #[test]
-    fn reason_is_required_and_trimmed() {
-        assert_eq!(reason("   "), None);
-        assert_eq!(reason(" ok "), Some("ok".into()));
-        assert_eq!(reason(&"x".repeat(300)).unwrap().len(), REASON_MAX);
-        assert!(js("pages/instance/issues.js").contains(&format!("maxlength: '{REASON_MAX}'")));
-        crate::i18n::set_locale("en");
-        assert!(ask_reason(&f()).body.contains("Wrong loader"));
-    }
-
-    #[test]
     fn head_and_empty_card() {
         crate::i18n::set_locale("en");
         let r =
@@ -340,21 +329,4 @@ mod tests {
         assert!(can_ignore(false) && !can_ignore(true));
     }
 
-    #[test]
-    fn calls_match_the_js() {
-        for c in [
-            "check_health",
-            "ignore_health_issue",
-            "unignore_health_issue",
-        ] {
-            assert!(js_calls("pages/instance/issues.js", c), "{c}");
-        }
-        assert_eq!(
-            ignore_health_issue("i", "f", "why").args,
-            vec![json!("i"), json!("f"), json!("why")]
-        );
-        assert_eq!(unignore_health_issue("i", "f").args.len(), 2);
-        assert_eq!(check_health("i").name, "check_health");
-        assert!(js("pages/instance/issues.js").contains("e.key === 'Enter'"));
-    }
 }

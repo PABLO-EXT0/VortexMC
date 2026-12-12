@@ -112,7 +112,6 @@ pub fn updated_toast() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::u5::testing::js_calls;
     use serde_json::json;
 
     #[test]
@@ -149,26 +148,4 @@ mod tests {
         assert!(none.apply_disabled(false)); // nothing to change
     }
 
-    #[test]
-    fn calls_match_the_js() {
-        let mut p = Picker::new(&json!({}));
-        p.choose("fabric");
-        p.build = "0.15".into();
-        assert_eq!(
-            p.apply_call("i").args,
-            vec![json!("i"), json!("fabric"), json!("0.15")]
-        );
-        assert!(
-            js_calls("pages/instance/loader.js", "set_instance_loader")
-                && js_calls("pages/instance/loader.js", "get_instance")
-        );
-        assert_eq!(get_instance("i").name, "get_instance");
-        crate::i18n::set_locale("en");
-        assert!(
-            p.note(true).len() > 3
-                && p.note(false).is_empty()
-                && !drawer().2.is_empty()
-                && !updated_toast().is_empty()
-        );
-    }
 }

@@ -177,26 +177,11 @@ pub fn confirm_download(lines: &[(&str, &str)]) -> (Vec<String>, impl Fn(usize) 
 
 pub const JAVA_MAJORS: [u32; 5] = [25, 21, 17, 16, 8];
 
-/// OK closes and calls `install_java(major)`; a failure is the page's toast.
-pub fn java_download(major: Option<u32>) -> Call {
-    call("install_java", vec![json!(major.unwrap_or(JAVA_MAJORS[0]))])
-}
-
 #[derive(Debug, PartialEq)]
 pub enum OfflineAnswer {
     /// Empty name: focus the field, no call.
     Focus,
     Call(Call),
-}
-
-/// Offline account: the backend checks the name; its message replaces the note on failure.
-pub fn offline_ok(name: &str) -> OfflineAnswer {
-    let v = name.trim();
-    if v.is_empty() {
-        OfflineAnswer::Focus
-    } else {
-        OfflineAnswer::Call(call("add_offline_account", vec![json!(v)]))
-    }
 }
 
 pub fn offline_name_max() -> usize {
@@ -513,17 +498,6 @@ mod tests {
         let (rows, answer) = confirm_download(&[("Sodium", "1.0")]);
         assert_eq!(rows, vec!["Sodium 1.0"]);
         assert!(answer(0) && !answer(1));
-    }
-
-    #[test]
-    fn java_and_offline_dialogs_make_the_js_calls() {
-        assert_eq!(java_download(None).args, vec![json!(25)]);
-        assert_eq!(java_download(Some(8)).method, "install_java");
-        assert_eq!(offline_ok("  "), OfflineAnswer::Focus);
-        assert_eq!(
-            offline_ok(" Steve "),
-            OfflineAnswer::Call(call("add_offline_account", vec![json!("Steve")]))
-        );
     }
 
     #[test]
