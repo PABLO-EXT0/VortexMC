@@ -564,10 +564,10 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/critlayout/kit.js:55",
   "phase": "U3",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests::segmented_wraps_both_ways",
-  "notes": "Left/Right in Crit's segmented control (the kit's Segmented control; wrap-around in keys::seg_step)."
+  "test": null,
+  "notes": "Retired 2026-12-12: its test went with the dead code / JS UI retired (the JS source is gone; see branch python-archive). Earlier note: Left/Right in Crit's segmented control (the kit's Segmented control; wrap-around in keys::seg_step)."
  },
  {
   "id": "shortcut/key/rail/skins",
