@@ -44,7 +44,7 @@ tempfile = "3"
 sha2 = "0.10"
 sha1 = "0.10"
 hex = "0.4"
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [build-dependencies]
 serde_json.workspace = true

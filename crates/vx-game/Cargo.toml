@@ -24,7 +24,7 @@ base64 = "0.22"
 time = { version = "0.3", features = ["local-offset"] }
 rand = "0.8"
 url = "2"
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 # the OS keychain under the same service/account names the Python app used (Secret Service, Credential Manager,
 # Keychain). Interop with items Python's `keyring` wrote is covered by its attribute scheme; see accounts/vault.rs.
 keyring = { version = "3", features = ["sync-secret-service", "crypto-rust", "windows-native", "apple-native"] }

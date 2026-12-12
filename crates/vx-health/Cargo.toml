@@ -18,11 +18,11 @@ sha1 = "0.10"
 hex = "0.4"
 uuid = { version = "1", features = ["v4"] }
 time = { version = "0.3", features = ["local-offset"] }
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 
 [dev-dependencies]
 tempfile = "3"
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 sha1 = "0.10"
 base64 = "0.22"
