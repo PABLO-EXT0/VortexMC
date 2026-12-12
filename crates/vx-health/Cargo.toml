@@ -14,7 +14,7 @@ serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
 regex = "1"
-sha1 = "0.10"
+sha1 = "0.11"
 hex = "0.4"
 uuid = { version = "1", features = ["v4"] }
 time = { version = "0.3", features = ["local-offset"] }
@@ -24,5 +24,5 @@ rusqlite = { version = "0.32", features = ["bundled"] }
 [dev-dependencies]
 tempfile = "3"
 zip = { version = "2", default-features = false, features = ["deflate"] }
-sha1 = "0.10"
+sha1 = "0.11"
 base64 = "0.22"
