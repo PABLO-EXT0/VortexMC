@@ -1,0 +1,76 @@
+# cargo-about config: generates THIRD_PARTY_LICENSES.md for the Rust crates that ship in vx-shell.
+# Regenerate with: cargo about generate --config about.toml --fail -o THIRD_PARTY_LICENSES.md about.hbs
+# (see the "Third-party licenses" section of packaging/README.md). Keep `accepted` in step with deny.toml.
+accepted = [
+    "0BSD", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-1-Clause", "BSD-2-Clause", "BSD-3-Clause",
+    "BSL-1.0", "CC0-1.0", "CDLA-Permissive-2.0", "ISC", "MIT", "Unicode-3.0", "Unlicense", "Zlib",
+    "LicenseRef-Slint-Royalty-free-2.0",
+    "LicenseRef-VortexMC-Proprietary",
+]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+workarounds = ["ring"]
+
+# Workspace crates (license-file = "LICENSE", all rights reserved) have no SPDX id; give them one so they resolve.
+
+# Workspace crates (license-file = "LICENSE", all rights reserved) have no SPDX id; clarify them so they resolve.
+
+[vx-core.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-core.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-game.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-game.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-health.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-health.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-home.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-home.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-horizon.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-horizon.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-import.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-import.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-net.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-net.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-shell.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-shell.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-ui.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-ui.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-content.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-content.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
