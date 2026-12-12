@@ -64,7 +64,10 @@ fn keygen(out: &Path) -> Result<(), String> {
         "Private key written to {} (owner-only). Back it up somewhere safe and never commit it.",
         out.display()
     );
-    println!("Put this in vx-core's release_info.rs as UPDATE_PUBLIC_KEY:\n\n    {}", public_b64(&key));
+    println!(
+        "Put this in vx-core's release_info.rs as UPDATE_PUBLIC_KEY:\n\n    {}",
+        public_b64(&key)
+    );
     Ok(())
 }
 

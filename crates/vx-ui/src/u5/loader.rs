@@ -147,5 +147,4 @@ mod tests {
         let none = Picker::new(&json!({}));
         assert!(none.apply_disabled(false)); // nothing to change
     }
-
 }

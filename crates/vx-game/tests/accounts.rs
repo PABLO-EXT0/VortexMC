@@ -411,8 +411,7 @@ impl Ring for MoodyRing {
     }
 }
 
-impl MoodyRing {
-}
+impl MoodyRing {}
 
 #[test]
 fn a_refused_or_cut_short_keychain_write_loses_nothing() {
@@ -533,4 +532,3 @@ fn defaults_sign_in_on_and_the_lock_wall_off() {
     assert!(!vx_core::config::owner_gate_enabled());
     std::env::set_var("VORTEX_MS_LOGIN", "1");
 }
-

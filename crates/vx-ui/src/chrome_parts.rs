@@ -2,7 +2,6 @@
 //! crumb and hairline, the rail's compact slide and tooltips, the look chip, the alive layer's switch and the rail's
 //! redraw rule for game and task events. Plain data and rules; the Slint shell only draws what these say.
 
-
 // ---- skyline.js: an instance's own shape, from its id ----
 
 pub const SKY_WIDTH: i32 = 480;

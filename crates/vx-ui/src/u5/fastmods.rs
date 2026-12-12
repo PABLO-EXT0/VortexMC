@@ -77,5 +77,4 @@ mod tests {
         ));
         assert!(!usable(&json!({})));
     }
-
 }

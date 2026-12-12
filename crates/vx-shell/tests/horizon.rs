@@ -93,4 +93,3 @@ fn horizon_env_carries_a_cape_with_or_without_a_skin() {
     );
     assert!(offline_skin_env(&json!({})).is_empty() && offline_skin_env(&Value::Null).is_empty());
 }
-

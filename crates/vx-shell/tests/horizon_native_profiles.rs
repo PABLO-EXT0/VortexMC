@@ -202,4 +202,3 @@ fn pin_picks_one_of_the_pins_without_dates() {
             .contains("not one the mods pin"));
     }
 }
-

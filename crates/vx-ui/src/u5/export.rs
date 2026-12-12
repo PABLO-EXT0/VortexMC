@@ -219,5 +219,4 @@ mod tests {
             .left_out
             .is_none());
     }
-
 }

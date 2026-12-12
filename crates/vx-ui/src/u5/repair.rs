@@ -283,5 +283,4 @@ mod tests {
                 && !head().0.is_empty()
         );
     }
-
 }

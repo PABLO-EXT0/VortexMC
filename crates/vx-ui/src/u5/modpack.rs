@@ -182,5 +182,4 @@ mod tests {
                 && !should_check(None, None)
         );
     }
-
 }

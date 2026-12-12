@@ -703,7 +703,7 @@
   "phase": "7",
   "status": "verified",
   "rust_path": null,
-  "test": "",
+  "test": "crates/vx-core/tests/ported_core.rs; crates/vx-game/tests/instances.rs; crates/vx-net/tests/caches.rs; crates/vx-net/tests/hardening_hosts.rs",
   "notes": "Every Python case is mapped to a Rust test (or an N/A with a reason) in docs/rust-rewrite/cases/test_hardening.json, (the case map is kept as a record; tools/rust_ledger/check_cases.py and the VX_REQUIRE_ORACLE gate were removed with the Python tree on 2026-12-12). (2026-12-12: the oracle/fake-server test file(s) named earlier were removed with the Python tree, branch python-archive (docs/ARCHIVE.md).)",
   "shape": {
    "functions": [
@@ -748,7 +748,7 @@
   "phase": "7",
   "status": "verified",
   "rust_path": null,
-  "test": "",
+  "test": "crates/vx-content/src/modpack/export.rs; crates/vx-content/tests/content.rs; crates/vx-content/tests/worlds.rs; crates/vx-core/tests/ported_core.rs; crates/vx-game/tests/launch.rs; crates/vx-game/tests/loaders.rs; crates/vx-net/tests/hardening_hosts.rs; crates/vx-shell/tests/shell.rs",
   "notes": "Every Python case is mapped to a Rust test (or an N/A with a reason) in docs/rust-rewrite/cases/test_hardening_runtime.json, (the case map is kept as a record; tools/rust_ledger/check_cases.py and the VX_REQUIRE_ORACLE gate were removed with the Python tree on 2026-12-12). (2026-12-12: the oracle/fake-server test file(s) named earlier were removed with the Python tree, branch python-archive (docs/ARCHIVE.md).)",
   "shape": {
    "functions": [
@@ -779,7 +779,7 @@
   "phase": "7",
   "status": "verified",
   "rust_path": null,
-  "test": "",
+  "test": "crates/vx-health/tests/engine.rs; crates/vx-health/tests/health_cases.rs; crates/vx-health/tests/perf_fixes.rs",
   "notes": "Every Python case is mapped to a Rust test (or an N/A with a reason) in docs/rust-rewrite/cases/test_health.json, (the case map is kept as a record; tools/rust_ledger/check_cases.py and the VX_REQUIRE_ORACLE gate were removed with the Python tree on 2026-12-12). (2026-12-12: the oracle/fake-server test file(s) named earlier were removed with the Python tree, branch python-archive (docs/ARCHIVE.md).)",
   "shape": {
    "functions": [
@@ -1634,7 +1634,7 @@
   "phase": "4b",
   "status": "verified",
   "rust_path": "crates/vx-game/tests/launch.rs",
-  "test": "",
+  "test": "crates/vx-content/tests/delete_guard.rs; crates/vx-game/tests/launch.rs",
   "notes": "Every Python case is mapped to a Rust test (or an N/A with a reason) in docs/rust-rewrite/cases/test_launch.json, (the case map is kept as a record; tools/rust_ledger/check_cases.py and the VX_REQUIRE_ORACLE gate were removed with the Python tree on 2026-12-12). (2026-12-12: the oracle/fake-server test file(s) named earlier were removed with the Python tree, branch python-archive (docs/ARCHIVE.md).)",
   "shape": {
    "functions": [
@@ -2021,7 +2021,7 @@
   "phase": "4b",
   "status": "verified",
   "rust_path": "crates/vx-game/tests/launch.rs",
-  "test": "",
+  "test": "crates/vx-game/tests/mojang.rs",
   "notes": "Every Python case is mapped to a Rust test (or an N/A with a reason) in docs/rust-rewrite/cases/test_mojang.json, (the case map is kept as a record; tools/rust_ledger/check_cases.py and the VX_REQUIRE_ORACLE gate were removed with the Python tree on 2026-12-12). (2026-12-12: the oracle/fake-server test file(s) named earlier were removed with the Python tree, branch python-archive (docs/ARCHIVE.md).)",
   "shape": {
    "functions": [

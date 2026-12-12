@@ -265,5 +265,4 @@ mod tests {
         let (_, rows) = details(&json!({"mc_version":"1.21"}), 0, 0);
         assert_eq!(rows[1].1, t("instance_card.vanilla"));
     }
-
 }

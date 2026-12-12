@@ -90,4 +90,3 @@ fn a_project_with_code_is_shown_but_not_offered() {
 // --- updates and rollback ---
 
 // --- sets ---
-

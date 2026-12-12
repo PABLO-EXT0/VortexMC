@@ -90,4 +90,3 @@ fn no_bridge_method_can_set_trust() {
         .collect();
     assert!(names.is_empty(), "{names:?}");
 }
-

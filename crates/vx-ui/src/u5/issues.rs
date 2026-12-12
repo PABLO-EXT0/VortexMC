@@ -328,5 +328,4 @@ mod tests {
         );
         assert!(can_ignore(false) && !can_ignore(true));
     }
-
 }

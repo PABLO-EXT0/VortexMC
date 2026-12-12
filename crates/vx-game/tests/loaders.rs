@@ -177,4 +177,3 @@ fn plain_maven_metadata_still_reads() {
         ["1.2.3"]
     );
 }
-

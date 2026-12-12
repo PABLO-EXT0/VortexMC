@@ -265,4 +265,3 @@ pub fn window_action(action: &str) -> Call {
 pub fn window_resize(w: i64, h: i64) -> Call {
     call("window_resize", vec![w.max(900).into(), h.max(600).into()])
 }
-

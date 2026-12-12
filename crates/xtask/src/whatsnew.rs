@@ -64,7 +64,10 @@ fn entries(text: &str) -> Vec<Entry> {
         } else if open && line.starts_with("- ") {
             let cur = out.last_mut().expect("an open entry");
             if cur.items.len() < MAX_ITEMS {
-                let s: String = line[2..].chars().filter(|c| !matches!(c, '`' | '*')).collect();
+                let s: String = line[2..]
+                    .chars()
+                    .filter(|c| !matches!(c, '`' | '*'))
+                    .collect();
                 let s = s.trim();
                 cur.items.push(if s.chars().count() <= MAX_CHARS {
                     s.to_string()
@@ -114,7 +117,9 @@ pub fn run(root: &Path, check: bool) -> Result<(), String> {
         return if have == want {
             Ok(())
         } else {
-            Err(format!("{OUT} is out of step with CHANGELOG.md: run `cargo xtask whatsnew`"))
+            Err(format!(
+                "{OUT} is out of step with CHANGELOG.md: run `cargo xtask whatsnew`"
+            ))
         };
     }
     std::fs::write(&out, want).map_err(|e| format!("{OUT}: {e}"))
@@ -145,7 +150,10 @@ mod tests {
         );
         let e = entries(&log);
         assert_eq!(e.len(), 2);
-        assert_eq!((e[0].version.as_str(), e[0].date.as_str()), ("1.2.0", "2026-01-02"));
+        assert_eq!(
+            (e[0].version.as_str(), e[0].date.as_str()),
+            ("1.2.0", "2026-01-02")
+        );
         assert_eq!(e[0].items, ["one two", "b", "c", "d"]);
         assert_eq!(e[1].date, "");
         assert_eq!(e[1].items[0].chars().count(), MAX_CHARS);

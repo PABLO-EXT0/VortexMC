@@ -319,5 +319,4 @@ mod tests {
         );
         assert!(twin(&list(), &list()[0]) && !twin(&list(), &list()[2]));
     }
-
 }

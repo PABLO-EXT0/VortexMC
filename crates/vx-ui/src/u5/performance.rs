@@ -249,5 +249,4 @@ mod tests {
         assert_ne!(fast("fabric").note, fast("forge").note);
         assert!(locked(true, false) && locked(false, true) && !locked(false, false));
     }
-
 }

@@ -564,5 +564,4 @@ mod tests {
         assert_eq!(rank("whatever"), 1);
         assert_eq!(level_class("WARN"), "lv-warn");
     }
-
 }

@@ -213,4 +213,3 @@ fn natives_extraction_skips_excluded_and_unsafe() {
     let e = m.extract_natives("1.9", &[(jar, vec![])]).unwrap_err();
     assert_eq!(e.code, "validation");
 }
-

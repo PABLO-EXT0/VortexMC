@@ -47,4 +47,3 @@ fn codes_are_cleaned_and_odd_ones_refused() {
         );
     }
 }
-

@@ -260,5 +260,4 @@ mod tests {
         assert_eq!(meta_line(&i, &mk("running", "", 100.0), 165.0), "1:05");
         assert_eq!(meta_line(&i, &mk("ready", "", 0.0), 10.0), "1.0 h played");
     }
-
 }

@@ -160,5 +160,4 @@ mod tests {
         assert_eq!(fix_icon("set_memory"), "cpu");
         assert!(evidence("heuristic") != evidence("declared"));
     }
-
 }

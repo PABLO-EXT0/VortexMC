@@ -3332,5 +3332,4 @@ mod tests {
             vec![Act::Editor(None)]
         );
     }
-
 }

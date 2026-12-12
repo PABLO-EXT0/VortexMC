@@ -349,7 +349,8 @@ mod tests {
     #[test]
     fn the_sprite_is_the_icon_list_and_holds_every_icon_the_ui_names() {
         let root = format!("{}/../..", env!("CARGO_MANIFEST_DIR"));
-        let list = std::fs::read_to_string(format!("{root}/crates/vx-ui/assets/web/icons.txt")).unwrap();
+        let list =
+            std::fs::read_to_string(format!("{root}/crates/vx-ui/assets/web/icons.txt")).unwrap();
         let mut want: Vec<&str> = list
             .lines()
             .map(str::trim)

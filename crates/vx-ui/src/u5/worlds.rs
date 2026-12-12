@@ -315,5 +315,4 @@ mod tests {
         assert!(!t.copy_disabled && t.move_disabled && t.trash_disabled);
         assert_eq!(t.count, "2 selected");
     }
-
 }

@@ -79,7 +79,6 @@ impl Proc {
             center,
         }
     }
-
 }
 
 /// The part of `kill_and_resume` that runs in a child process (re-executing this test binary), so it can be killed.
@@ -107,4 +106,3 @@ fn child_download_for_kill_test() {
 fn big() -> Vec<u8> {
     (0..16 * 1024 * 1024u32).map(|i| (i % 251) as u8).collect()
 }
-

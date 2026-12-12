@@ -124,5 +124,4 @@ mod tests {
         assert!(!r.iter().any(|f| f.key == "folder-choose"));
         assert!(!r.iter().any(|f| f.key == "folder-reset"));
     }
-
 }

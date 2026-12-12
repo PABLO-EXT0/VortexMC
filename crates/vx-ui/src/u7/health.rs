@@ -124,5 +124,4 @@ mod tests {
             "Alpha is named, Beta alerts; a tip does not count; an empty name matches nothing"
         );
     }
-
 }

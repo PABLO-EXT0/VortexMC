@@ -141,4 +141,3 @@ fn a_refused_post_is_answered_not_reset() {
     s.read_to_string(&mut answer).unwrap();
     assert!(answer.starts_with("HTTP/1.0 501 "), "{answer}");
 }
-

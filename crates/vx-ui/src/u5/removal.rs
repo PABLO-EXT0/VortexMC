@@ -197,5 +197,4 @@ mod tests {
         assert_eq!(merged["size"], json!(12.0));
         assert!(merged_info(&[json!({"size": 5})]).is_none());
     }
-
 }

@@ -335,7 +335,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-
     #[test]
     fn names_are_plain_text() {
         crate::i18n::set_locale("en");
@@ -425,5 +424,4 @@ mod tests {
         assert_eq!(imported_id(&["old".into()], &cfg).unwrap(), "new");
         assert!(imported_id(&["old".into(), "new".into()], &cfg).is_none());
     }
-
 }

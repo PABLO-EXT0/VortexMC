@@ -3,7 +3,6 @@
 
 mod hz;
 
-
 // --- mismatches ---
 
 // --- building ---
@@ -40,4 +39,3 @@ fn prepare_progress_lines() {
     .unwrap_err();
     assert!(e.message.contains("pin mismatch"));
 }
-

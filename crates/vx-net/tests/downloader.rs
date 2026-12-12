@@ -1,6 +1,5 @@
 //! Port of test_downloader.py.
 
-
 // --- test_hardening.py: downloads -----------------------------------------------------------------------------------
 
 #[test]
@@ -47,4 +46,3 @@ fn trusted_sites_and_refusals() {
             && !sign_in_page("https://u@live.com/")
     );
 }
-

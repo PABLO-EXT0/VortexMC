@@ -121,4 +121,3 @@ fn redact_hides_tokens() {
 }
 
 // --- test_elyby_launch.py: an Ely.by account through the Launcher (the fake Java records what a JVM would get) -----
-

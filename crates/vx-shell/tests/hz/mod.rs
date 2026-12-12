@@ -63,4 +63,3 @@ pub const MIX: &str = "cccccccccccccccccccccccccccccccccccccccc";
 pub fn url(mod_id: &str, version: &str) -> String {
     format!("https://github.com/horizon-rust/horizon-mods/releases/download/{mod_id}-{version}/{mod_id}-{version}.hnmod")
 }
-

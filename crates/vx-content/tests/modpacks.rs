@@ -1,5 +1,5 @@
 //! Port of test_modpacks.py: parsing, safety, resolving, install, update planning and update/undo, export, all
-//! against the Python fake sites. 
+//! against the Python fake sites.
 mod contentfx;
 use contentfx::*;
 use serde_json::{json, Value};
@@ -378,4 +378,3 @@ fn plan_follows_renamed_files_of_the_same_project() {
 
 #[allow(dead_code)]
 fn unused(_: Mutex<()>) {}
-

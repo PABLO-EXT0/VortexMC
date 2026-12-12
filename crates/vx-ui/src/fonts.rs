@@ -166,8 +166,7 @@ mod tests {
 
     #[test]
     fn every_woff2_has_a_face_and_a_ttf() {
-        let dir =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/web/assets/fonts");
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/web/assets/fonts");
         let mut files: Vec<String> = std::fs::read_dir(dir)
             .unwrap()
             .filter_map(|e| {
