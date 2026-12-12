@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Flatpak, the runtime, the SDK and the builder
         run: |
           sudo apt-get update && sudo apt-get install -y flatpak dbus
@@ -38,13 +38,13 @@ jobs:
           ! grep -q 'not found' <<<"$out"
       - name: Pack the repository
         run: tar -C dist/flatpak -cf dist/flatpak/VortexMC-flatpak-repo.tar repo && ls -l dist/flatpak && df -h /
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: VortexMC-flatpak-bundle
           path: dist/flatpak/*.flatpak
           if-no-files-found: error
           compression-level: 0
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: VortexMC-flatpak-repo
           path: dist/flatpak/VortexMC-flatpak-repo.tar
@@ -59,7 +59,7 @@ jobs:
       group: flatpak-publish
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check the secrets
         env:
           FLATPAK_GPG_KEY: ${{ secrets.FLATPAK_GPG_KEY }}
@@ -71,7 +71,7 @@ jobs:
           [ -z "$missing" ] || { echo "::error::Flatpak not published, missing secrets in the release environment:$missing (packaging/flatpak/README.md)"; exit 1; }
       - name: Install Flatpak and OSTree
         run: sudo apt-get update && sudo apt-get install -y flatpak ostree
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: VortexMC-flatpak-repo
           path: dist/flatpak
