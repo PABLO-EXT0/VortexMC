@@ -1,0 +1,39 @@
+# Weekly dependency security checks (RustSec advisories, licences, bans, sources). Deliberately not run on push/PR so
+# build.yml stays fast; a new advisory can appear without any code change, hence the schedule.
+name: Audit
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"   # Mondays 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # Pinned, locked installs of the two tools (compiled from crates.io; no third-party action involved).
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin
+          key: audit-tools-${{ runner.os }}-deny-0.22.3-audit-0.23.0
+      - name: Install cargo-deny and cargo-audit
+        run: |
+          command -v cargo-deny  >/dev/null || cargo install --locked cargo-deny@0.22.3
+          command -v cargo-audit >/dev/null || cargo install --locked cargo-audit@0.23.0
+      - name: cargo audit
+        run: cargo audit
+      - name: cargo deny check
+        run: cargo deny check
