@@ -353,3 +353,27 @@ fn official_and_page_come_from_the_index_with_checks() {
         vx_horizon::registry::PROJECT_URL
     );
 }
+
+#[test]
+fn a_native_mod_file_named_hmod_passes_the_name_checks() {
+    let t = t!();
+    let (_, mut project) = t.entry(None, json!({}));
+    project["kind"] = json!("native-mod");
+    let url = URL.replace(".hnmod", ".hmod");
+    project["versions"][0]["file"]["name"] = json!("zoom-1.0.0.hmod");
+    project["versions"][0]["file"]["url"] = json!(url);
+    let r = t.reg(json!([project]), json!([]));
+    t.serve_from_fake(&r);
+    // it may fail later (the bundle format), but not on the name or address
+    if let Err(e) = t.install(&r, "zoom") {
+        assert!(!e.message.contains("unsafe name") && !e.message.contains("address"), "{}", e.message);
+    }
+}
+
+#[test]
+fn an_unknown_kind_is_an_error_not_a_panic() {
+    for kind in ["shaderpack", "datapack", "future-kind"] {
+        let e = vx_horizon::store::folder_of(kind).unwrap_err();
+        assert!(e.message.contains("not supported yet"), "{kind}");
+    }
+}

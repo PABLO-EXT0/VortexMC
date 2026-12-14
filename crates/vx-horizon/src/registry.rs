@@ -374,7 +374,11 @@ impl Registry {
         let size = info["size"].as_u64().filter(|_| !info["size"].is_boolean());
         let ext = ext_of(&project["kind"]);
         let Some(name) =
-            name.filter(|n| ext.is_some_and(|e| FILE_NAME.is_match(n) && n.ends_with(e)))
+            name.filter(|n| {
+            // the live index ships native-mods as .hmod; .hnmod stays accepted
+            let native_hmod = project["kind"] == "native-mod" && n.ends_with(".hmod");
+            ext.is_some_and(|e| FILE_NAME.is_match(n) && (n.ends_with(e) || native_hmod))
+        })
         else {
             return Err(VxError::validation(
                 "The registry lists a file with an unsafe name, so it was not downloaded",

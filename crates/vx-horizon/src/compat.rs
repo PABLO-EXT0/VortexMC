@@ -91,6 +91,9 @@ pub fn check(row: &Value, game: &str, base_commit: &str, mismatch: bool) -> Valu
                     "Holds code, which content mods can no longer run".into(),
                 );
             }
+            if row["wasm"] == true {
+                return chip("warn", "Runs code in the game".into());
+            }
             if !api.is_empty() && !CONTENT_APIS.contains(&api.as_str()) {
                 return chip(
                     "warn",

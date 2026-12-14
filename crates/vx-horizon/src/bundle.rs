@@ -18,6 +18,10 @@ pub const SHADER: &str = "horizon-shaders.toml";
 pub static ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z0-9_]{1,64}$").unwrap());
 static REVISION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9a-f]{40}$").unwrap());
 static SHA256: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9a-f]{64}$").unwrap());
+pub const NEW_FORMAT: &str =
+    "This mod uses Horizon's new format, which VortexMC can't install yet";
+/// what a WebAssembly mod may carry besides its content: the module, and the source and notes it was built from
+const WASM_EXTRA: &[&str] = &["mod.wasm", "Cargo.toml", "Cargo.lock", "LICENSE", "README.md", "icon.png", "uses.json", "src/lib.rs"];
 pub const MAX_FILE: u64 = 64 * 1024 * 1024;
 pub const MAX_NATIVE_ENTRIES: usize = 512;
 pub const MAX_TOML: u64 = 1024 * 1024;
@@ -439,9 +443,7 @@ pub fn read_file(path: &Path) -> VxResult<Info> {
     )
     .map_err(unreadable)?;
     if files.iter().any(|e| e.name == MANIFEST) {
-        return Err(bad(
-            "A .hmod with native code is not supported yet. Use the mod's .hnmod file.",
-        ));
+        return Err(bad(NEW_FORMAT));
     }
     let r = match kind {
         "content" => content(&mut z, &files),
@@ -490,9 +492,29 @@ fn info(kind: &str, id: String, name: String, version: String, manifest: Value) 
 fn content(z: &mut Zip, files: &[Entry]) -> VxResult<Info> {
     let data = manifest(z, files, CONTENT)?;
     let (id, version) = id_version(&data, CONTENT)?;
+    if data.get("native").is_some() {
+        return Err(bad(NEW_FORMAT));
+    }
+    let wasm = data.get("wasm").is_some_and(Value::is_object);
+    if wasm {
+        let Some(m) = files.iter().find(|e| e.name == "mod.wasm") else {
+            return Err(bad("The mod declares [wasm] but has no mod.wasm"));
+        };
+        if let Some(want) = data["wasm"]["sha512"].as_str() {
+            use sha2::{Digest, Sha512};
+            let got = Sha512::digest(read(z, &m.clone(), MAX_CONTENT_ENTRY)?)
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect::<String>();
+            if !got.eq_ignore_ascii_case(want) {
+                return Err(bad("mod.wasm does not match the sha512 in horizon-mod.toml"));
+            }
+        }
+    }
     for e in files {
         let top = e.name.split('/').next().unwrap_or("");
-        if e.name != CONTENT && top != "assets" && top != "data" {
+        let extra = wasm && WASM_EXTRA.contains(&e.name.as_str());
+        if e.name != CONTENT && top != "assets" && top != "data" && !extra {
             return Err(bad(format!(
                 "The mod holds an unexpected file: {}",
                 short(&e.name)

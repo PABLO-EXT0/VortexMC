@@ -58,8 +58,14 @@ pub fn strings(value: &Value, count: usize, limit: usize) -> Vec<Value> {
 
 /// Why this version cannot be installed here, or "".
 pub fn blocked(project: &Value, version: &Value) -> String {
+    if project["kind"] == "native-mod" {
+        return format!("{}.", crate::bundle::NEW_FORMAT);
+    }
     if ext_of(&project["kind"]).is_none() {
-        return "VortexMC cannot install this kind of project yet.".into();
+        return format!(
+            "VortexMC can't install {} files yet.",
+            clean(&project["kind"], 32)
+        );
     }
     if project["kind"] == "mod"
         && version["capabilities"]

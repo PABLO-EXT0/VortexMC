@@ -31,9 +31,11 @@ pub const FOLDERS: &[(&str, &str, &str)] = &[
 ];
 pub const TOGGLES: &[&str] = &["native", "content"];
 
-pub fn folder_of(kind: &str) -> (&'static str, &'static str) {
-    let f = FOLDERS.iter().find(|f| f.0 == kind).expect("known kind");
-    (f.1, f.2)
+pub fn folder_of(kind: &str) -> VxResult<(&'static str, &'static str)> {
+    let f = FOLDERS.iter().find(|f| f.0 == kind).ok_or_else(|| {
+        VxError::validation(format!("A {kind} file is not supported yet, so it was not installed"))
+    })?;
+    Ok((f.1, f.2))
 }
 
 /// Text written the way Python's `write_text` writes it (newlines become CRLF on Windows).
@@ -81,6 +83,7 @@ fn manifest_facts(data: &Value) -> Map<String, Value> {
     m.insert("author".into(), json!(author));
     m.insert("description".into(), json!(text("description", 600)));
     m.insert("capabilities".into(), Value::Array(caps));
+    m.insert("wasm".into(), json!(data["wasm"].is_object()));
     m.insert("side".into(), json!(text("side", 16)));
     m.insert("api".into(), json!(text("api", 16)));
     m.insert("game".into(), json!(text("game", 16)));
@@ -355,7 +358,7 @@ impl ModStore {
                 ));
             }
         }
-        let (folder, suf) = folder_of(&info.kind);
+        let (folder, suf) = folder_of(&info.kind)?;
         let relative = format!("{folder}/{}{suf}", info.id);
         let target = safe_join(&self.game_dir, &relative)?;
         if target.exists()
