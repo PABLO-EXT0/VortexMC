@@ -461,7 +461,7 @@ fn the_play_label_slides_to_preparing_only_with_rich_motion() {
         u.set_launch_step("Preparing".into());
         let mut frames = vec![h.frame().data];
         for _ in 0..8 {
-            h.advance(30);
+            h.advance(10); // the slide is 150ms on a fast-out curve: 30ms steps leave only ~2 visibly different pictures
             frames.push(h.frame().data);
         }
         let mut distinct: Vec<usize> = (1..frames.len())

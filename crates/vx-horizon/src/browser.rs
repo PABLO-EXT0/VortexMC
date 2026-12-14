@@ -58,7 +58,12 @@ pub fn strings(value: &Value, count: usize, limit: usize) -> Vec<Value> {
 
 /// Why this version cannot be installed here, or "".
 pub fn blocked(project: &Value, version: &Value) -> String {
-    if project["kind"] == "native-mod" {
+    // only the new Rust source bundle (.hmod); .hnmod native mods install as before
+    if project["kind"] == "native-mod"
+        && version["file"]["name"]
+            .as_str()
+            .is_some_and(|n| n.ends_with(".hmod"))
+    {
         return format!("{}.", crate::bundle::NEW_FORMAT);
     }
     if ext_of(&project["kind"]).is_none() {

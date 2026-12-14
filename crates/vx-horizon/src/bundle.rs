@@ -443,7 +443,9 @@ pub fn read_file(path: &Path) -> VxResult<Info> {
     )
     .map_err(unreadable)?;
     if files.iter().any(|e| e.name == MANIFEST) {
-        return Err(bad(NEW_FORMAT));
+        return Err(bad(
+            "A .hmod with native code is not supported yet. Use the mod's .hnmod file.",
+        ));
     }
     let r = match kind {
         "content" => content(&mut z, &files),
