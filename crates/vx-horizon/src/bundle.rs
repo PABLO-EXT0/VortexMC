@@ -18,10 +18,18 @@ pub const SHADER: &str = "horizon-shaders.toml";
 pub static ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z0-9_]{1,64}$").unwrap());
 static REVISION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9a-f]{40}$").unwrap());
 static SHA256: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9a-f]{64}$").unwrap());
-pub const NEW_FORMAT: &str =
-    "This mod uses Horizon's new format, which VortexMC can't install yet";
+pub const NEW_FORMAT: &str = "This mod uses Horizon's new format, which VortexMC can't install yet";
 /// what a WebAssembly mod may carry besides its content: the module, and the source and notes it was built from
-const WASM_EXTRA: &[&str] = &["mod.wasm", "Cargo.toml", "Cargo.lock", "LICENSE", "README.md", "icon.png", "uses.json", "src/lib.rs"];
+const WASM_EXTRA: &[&str] = &[
+    "mod.wasm",
+    "Cargo.toml",
+    "Cargo.lock",
+    "LICENSE",
+    "README.md",
+    "icon.png",
+    "uses.json",
+    "src/lib.rs",
+];
 pub const MAX_FILE: u64 = 64 * 1024 * 1024;
 pub const MAX_NATIVE_ENTRIES: usize = 512;
 pub const MAX_TOML: u64 = 1024 * 1024;
@@ -512,7 +520,9 @@ fn content(z: &mut Zip, files: &[Entry]) -> VxResult<Info> {
             .map(|b| format!("{b:02x}"))
             .collect::<String>();
         if !got.eq_ignore_ascii_case(want) {
-            return Err(bad("mod.wasm does not match the sha512 in horizon-mod.toml"));
+            return Err(bad(
+                "mod.wasm does not match the sha512 in horizon-mod.toml",
+            ));
         }
     }
     for e in files {

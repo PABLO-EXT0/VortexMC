@@ -578,7 +578,9 @@ pub fn install_fullscreen(win: &AppWindow) {
         let done = w.with_winit_window(|ww| {
             if on {
                 was_max.set(ww.is_maximized());
-                ww.set_fullscreen(Some(winit::window::Fullscreen::Borderless(ww.current_monitor())));
+                ww.set_fullscreen(Some(winit::window::Fullscreen::Borderless(
+                    ww.current_monitor(),
+                )));
             } else {
                 ww.set_fullscreen(None);
                 ww.set_maximized(was_max.get());

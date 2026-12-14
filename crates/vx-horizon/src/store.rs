@@ -33,7 +33,9 @@ pub const TOGGLES: &[&str] = &["native", "content"];
 
 pub fn folder_of(kind: &str) -> VxResult<(&'static str, &'static str)> {
     let f = FOLDERS.iter().find(|f| f.0 == kind).ok_or_else(|| {
-        VxError::validation(format!("A {kind} file is not supported yet, so it was not installed"))
+        VxError::validation(format!(
+            "A {kind} file is not supported yet, so it was not installed"
+        ))
     })?;
     Ok((f.1, f.2))
 }

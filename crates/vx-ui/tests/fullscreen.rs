@@ -51,7 +51,13 @@ fn toggle_on_then_off_restores_the_bar() {
     h.show(&json!({"theme": "dark", "theme_id": "dark"}), "home");
     assert!(!win.window().is_fullscreen());
     win.invoke_set_full(true);
-    assert!(win.window().is_fullscreen(), "the property follows the window");
+    assert!(
+        win.window().is_fullscreen(),
+        "the property follows the window"
+    );
     win.invoke_set_full(false);
-    assert!(!win.window().is_fullscreen(), "off returns to windowed, so the title bar is drawn again");
+    assert!(
+        !win.window().is_fullscreen(),
+        "off returns to windowed, so the title bar is drawn again"
+    );
 }

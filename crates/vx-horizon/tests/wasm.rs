@@ -20,7 +20,10 @@ fn zip(path: &Path, entries: &[(&str, &[u8])]) -> PathBuf {
 const WASM: &[u8] = b"\0asm\x01\0\0\0";
 
 fn sha(b: &[u8]) -> String {
-    Sha512::digest(b).iter().map(|x| format!("{x:02x}")).collect()
+    Sha512::digest(b)
+        .iter()
+        .map(|x| format!("{x:02x}"))
+        .collect()
 }
 
 fn wasm_mod(dir: &Path, sha512: &str) -> PathBuf {
@@ -57,8 +60,12 @@ fn a_wasm_mod_with_the_wrong_sha512_is_refused() {
 }
 
 fn wasm_toml(dir: &Path, wasm_table: &str) -> PathBuf {
-    let toml = format!("id = \"zoom\"\nversion = \"3.0.3\"\n[wasm]\n{wasm_table}toolchain = \"1\"\n");
-    zip(&dir.join("z.hmod"), &[("horizon-mod.toml", toml.as_bytes()), ("mod.wasm", WASM)])
+    let toml =
+        format!("id = \"zoom\"\nversion = \"3.0.3\"\n[wasm]\n{wasm_table}toolchain = \"1\"\n");
+    zip(
+        &dir.join("z.hmod"),
+        &[("horizon-mod.toml", toml.as_bytes()), ("mod.wasm", WASM)],
+    )
 }
 
 #[test]
@@ -76,7 +83,10 @@ fn a_native_source_bundle_gets_the_new_format_message() {
     let f = zip(
         &d.path().join("n.hmod"),
         &[
-            ("horizon-mod.toml", b"id = \"n\"\nversion = \"1\"\n[native]\nx = 1\n"),
+            (
+                "horizon-mod.toml",
+                b"id = \"n\"\nversion = \"1\"\n[native]\nx = 1\n",
+            ),
             ("Cargo.toml", b"[package]"),
             ("src/lib.rs", b""),
         ],
@@ -89,9 +99,15 @@ fn a_native_source_bundle_gets_the_new_format_message() {
 fn code_without_a_wasm_table_and_content_only_mods_keep_their_rules() {
     let d = tempfile::tempdir().unwrap();
     let toml: &[u8] = b"id = \"c\"\nversion = \"1\"\n";
-    let code = zip(&d.path().join("c.hmod"), &[("horizon-mod.toml", toml), ("mod.wasm", WASM)]);
+    let code = zip(
+        &d.path().join("c.hmod"),
+        &[("horizon-mod.toml", toml), ("mod.wasm", WASM)],
+    );
     let e = vx_horizon::bundle::read_file(&code).unwrap_err();
     assert!(e.message.contains("unexpected"), "{}", e.message);
-    let ok = zip(&d.path().join("ok.hmod"), &[("horizon-mod.toml", toml), ("assets/a.json", b"{}")]);
+    let ok = zip(
+        &d.path().join("ok.hmod"),
+        &[("horizon-mod.toml", toml), ("assets/a.json", b"{}")],
+    );
     assert_eq!(vx_horizon::bundle::read_file(&ok).unwrap().id, "c");
 }

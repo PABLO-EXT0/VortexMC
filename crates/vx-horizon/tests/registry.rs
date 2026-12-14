@@ -366,7 +366,11 @@ fn a_native_mod_file_named_hmod_passes_the_name_checks() {
     t.serve_from_fake(&r);
     // it may fail later (the bundle format), but not on the name or address
     if let Err(e) = t.install(&r, "zoom") {
-        assert!(!e.message.contains("unsafe name") && !e.message.contains("address"), "{}", e.message);
+        assert!(
+            !e.message.contains("unsafe name") && !e.message.contains("address"),
+            "{}",
+            e.message
+        );
     }
 }
 
