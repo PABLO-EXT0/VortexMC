@@ -226,14 +226,30 @@ pub const LOG_H: f32 = 16.0;
 pub const LOG_BOX: f32 = 280.0;
 pub const BTN_H: f32 = 28.0;
 
-/// Lines `text` takes in `width` px at `px` font size (average glyph 0.56 em; a long word may break early).
+/// Lines `text` takes in `width` px at `px` font size: each '\n' line wraps by words at a
+/// generous 0.6 em average glyph (errs tall); an empty line is 1; an overlong word breaks across lines.
 pub fn text_lines(text: &str, width: f32, px: f32) -> f32 {
     if text.is_empty() {
         return 0.0;
     }
-    let per = (width / (px * 0.56)).floor().max(8.0) as usize;
+    let per = (width / (px * 0.6)).floor().max(8.0) as usize;
     text.split('\n')
-        .map(|l| l.chars().count().div_ceil(per).max(1))
+        .map(|l| {
+            let (mut lines, mut cur) = (1, 0);
+            for w in l.split_whitespace() {
+                let n = w.chars().count();
+                if cur > 0 && cur + 1 + n <= per {
+                    cur += 1 + n;
+                } else {
+                    if cur > 0 {
+                        lines += 1;
+                    }
+                    lines += (n.max(1) - 1) / per;
+                    cur = (n - 1) % per + 1;
+                }
+            }
+            lines
+        })
         .sum::<usize>() as f32
 }
 
@@ -1294,6 +1310,15 @@ pub fn trash_snap(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn text_lines_wraps_paragraphs_and_words() {
+        let about = "Horizon's own zoom, formerly an extra in Options > Horizon Extras.\n\n• Hold the key (Z by default) to zoom in at the starting zoom; let go and the view comes back.\n• While you hold it, the mouse wheel zooms further in or out (up to 10x) and the hotbar stays put.\n• Smooth zoom eases in and out like the spyglass; slower turning keeps aiming steady.\n\nNow a WebAssembly mod (2.0.0): install it on the launcher's Mods page, with nothing to build. Your settings and keys carry over.";
+        assert!(text_lines(about, 1830.0, 13.0) >= 6.0);
+        let flat = "word ".repeat(100);
+        let old = (flat.trim().chars().count() as f32 / (300.0f32 / (13.0 * 0.56)).floor()).ceil();
+        assert!(text_lines(&flat, 300.0, 13.0) >= old);
+    }
     use crate::pages::discover::{Memory, Mount, Route};
     use crate::pages::port::testkit::*;
     use std::sync::Arc;

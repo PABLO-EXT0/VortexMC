@@ -177,7 +177,11 @@ impl Project {
             state: "ready".into(),
             ..Snap::default()
         };
-        sn.back_sub = self.back_hash();
+        sn.back_sub = self
+            .instance
+            .as_ref()
+            .map(|i| crate::kit::play::instance_label(&crate::kit::play::Inst::from_value(i)))
+            .unwrap_or_default();
         let (Some(inst), Some(p)) = (&self.instance, &self.project) else {
             sn.state = if self.error.is_some() {
                 "error".into()
