@@ -500,15 +500,17 @@ fn content(z: &mut Zip, files: &[Entry]) -> VxResult<Info> {
         let Some(m) = files.iter().find(|e| e.name == "mod.wasm") else {
             return Err(bad("The mod declares [wasm] but has no mod.wasm"));
         };
-        if let Some(want) = data["wasm"]["sha512"].as_str() {
-            use sha2::{Digest, Sha512};
-            let got = Sha512::digest(read(z, &m.clone(), MAX_CONTENT_ENTRY)?)
-                .iter()
-                .map(|b| format!("{b:02x}"))
-                .collect::<String>();
-            if !got.eq_ignore_ascii_case(want) {
-                return Err(bad("mod.wasm does not match the sha512 in horizon-mod.toml"));
-            }
+        let want = data["wasm"]["sha512"]
+            .as_str()
+            .filter(|s| s.len() == 128 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+            .ok_or_else(|| bad("[wasm] needs a sha512 (128 hex characters) in horizon-mod.toml"))?;
+        use sha2::{Digest, Sha512};
+        let got = Sha512::digest(read(z, m, MAX_CONTENT_ENTRY)?)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>();
+        if !got.eq_ignore_ascii_case(want) {
+            return Err(bad("mod.wasm does not match the sha512 in horizon-mod.toml"));
         }
     }
     for e in files {

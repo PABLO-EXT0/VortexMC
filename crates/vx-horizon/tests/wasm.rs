@@ -56,6 +56,20 @@ fn a_wasm_mod_with_the_wrong_sha512_is_refused() {
     assert!(e.message.contains("sha512"), "{}", e.message);
 }
 
+fn wasm_toml(dir: &Path, wasm_table: &str) -> PathBuf {
+    let toml = format!("id = \"zoom\"\nversion = \"3.0.3\"\n[wasm]\n{wasm_table}toolchain = \"1\"\n");
+    zip(&dir.join("z.hmod"), &[("horizon-mod.toml", toml.as_bytes()), ("mod.wasm", WASM)])
+}
+
+#[test]
+fn a_wasm_mod_without_a_string_sha512_is_refused() {
+    let d = tempfile::tempdir().unwrap();
+    for table in ["", "sha512 = 1\n", "sha512 = \"abc\"\n"] {
+        let e = vx_horizon::bundle::read_file(&wasm_toml(d.path(), table)).unwrap_err();
+        assert!(e.message.contains("sha512"), "{table}: {}", e.message);
+    }
+}
+
 #[test]
 fn a_native_source_bundle_gets_the_new_format_message() {
     let d = tempfile::tempdir().unwrap();
