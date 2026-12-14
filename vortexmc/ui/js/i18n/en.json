@@ -2296,6 +2296,7 @@
  "shell.close_window": "Close",
  "shell.collapse_the_rail": "Collapse the sidebar",
  "shell.expand_the_rail": "Expand the sidebar",
+ "shell.fullscreen_window": "Full screen (F11)",
  "shell.main_nav": "Main",
  "shell.maximize_window": "Maximize",
  "shell.minimize_window": "Minimize",

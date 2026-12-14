@@ -527,6 +527,15 @@ fn covers_screen(w: &slint::Window) -> bool {
     w.with_winit_window(|w| w.fullscreen().is_some()) == Some(true)
 }
 
+/// Slint's `full-screen` (which hides the title bar and grips) follows the real window, so the bar cannot stay hidden.
+fn sync_fullscreen(w: &slint::Window) {
+    if let Some(real) = w.with_winit_window(|w| w.fullscreen().is_some()) {
+        if w.is_fullscreen() != real {
+            w.set_fullscreen(real);
+        }
+    }
+}
+
 /// The monitor's own scale (`SLINT_SCALE_FACTOR` wins, as in Slint's backend). `None` before the window exists.
 fn os_scale(w: &slint::Window) -> Option<f32> {
     let winit = w.with_winit_window(|w| w.scale_factor() as f32)?;
@@ -561,12 +570,27 @@ fn apply_zoom(w: &slint::Window, t: &TokenTheme, os: f32, size: slint::PhysicalS
 /// What the window's `set-full` asks for (F11, Escape).
 pub fn install_fullscreen(win: &AppWindow) {
     let weak = win.as_weak();
+    let was_max = std::cell::Cell::new(false); // maximized before fullscreen, restored after
     win.on_set_full(move |on| {
         let Some(win) = weak.upgrade() else { return };
-        win.window().set_fullscreen(on);
-        // Slint 1.18 sets the decorations before it leaves fullscreen, which gives a frameless window the system frame
-        if !on && win.get_frameless() {
-            win.window().with_winit_window(|w| w.set_decorations(false));
+        let w = win.window();
+        // winit directly (Slint's own path leaves a frameless Windows window as it was); None = no winit window (headless)
+        let done = w.with_winit_window(|ww| {
+            if on {
+                was_max.set(ww.is_maximized());
+                ww.set_fullscreen(Some(winit::window::Fullscreen::Borderless(ww.current_monitor())));
+            } else {
+                ww.set_fullscreen(None);
+                ww.set_maximized(was_max.get());
+                if win.get_frameless() {
+                    ww.set_decorations(false);
+                }
+            }
+        });
+        if done.is_none() {
+            w.set_fullscreen(on);
+        } else {
+            sync_fullscreen(w);
         }
     });
 }
@@ -664,6 +688,8 @@ pub fn run(host: NativeHost) -> Result<(), String> {
     win.set_window_controls_label(t("shell.window_controls").into());
     win.set_minimize_label(t("shell.minimize_window").into());
     win.set_close_label(t("shell.close_window").into());
+    win.set_fullscreen_label(t("shell.fullscreen_window").into());
+    win.set_icon_fullscreen(svg_image(crate::icons::svg("monitor", 16, "#b1bcc4")));
     win.set_brand(svg_image(Some(MARK.to_string())));
     let arc = |d: &str| {
         svg_image(Some(format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 72 72\"><path d=\"{d}\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\"/></svg>")))
@@ -918,6 +944,7 @@ pub fn run(host: NativeHost) -> Result<(), String> {
                         })
                         .unwrap_or((1.0, false, false));
                     let l = size.to_logical::<f64>(scale);
+                    sync_fullscreen(window);
                     if !covers_screen(window) {
                         (hp.on_event)(WindowEvent::Resized {
                             width: l.width,

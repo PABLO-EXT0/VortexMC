@@ -41,3 +41,17 @@ fn f11_toggles_fullscreen_and_escape_leaves_it_last() {
     press(Key::Escape);
     assert!(!full(), "nothing else took Escape");
 }
+
+// Headless has no winit window, so this covers the fallback path: the property and the bar's state stay in step.
+#[test]
+fn toggle_on_then_off_restores_the_bar() {
+    let h = Headless::new(1100, 800).unwrap();
+    let win = h.window();
+    vx_ui::shell::install_fullscreen(win);
+    h.show(&json!({"theme": "dark", "theme_id": "dark"}), "home");
+    assert!(!win.window().is_fullscreen());
+    win.invoke_set_full(true);
+    assert!(win.window().is_fullscreen(), "the property follows the window");
+    win.invoke_set_full(false);
+    assert!(!win.window().is_fullscreen(), "off returns to windowed, so the title bar is drawn again");
+}
