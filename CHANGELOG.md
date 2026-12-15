@@ -4,6 +4,15 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-15
+
+### Changed
+- **Default Vortex layout revamp:** Added 3-tier surface depth with subtle top-edge light highlights, ambient atmospheric glow on Home and Instance Detail, grounded 3D skin pedestal lighting, uppercase eyebrow typography, and unified active pill/tab/sidebar indicators across the launcher.
+- **Living Launchpad Home:** Surfaced the active instance health pill and launch progress strip directly on the Home hero, made the full 6-tile grid responsive at compact sizes (`860×620`), prevented premature `Recent` tile title truncation, and refined Light theme hero controls and `What's new` contrast.
+- **Instance Detail & Instances:** Switched `CinemaCard` artwork to `image-fit: cover` with rounded clipping and a smooth footer gradient fade, consolidated Instance Detail's stacked group/sub-tab bars into a single-tier navigation strip on wide windows, added a protective hero gradient scrim, and balanced the Overview bento layout.
+- **Discover storefront:** Streamlined header and filter chrome so up to 9 cards fit above the fold, and rebalanced card headers so author and download counts display without premature truncation.
+- **Accounts, Skin & Settings:** Balanced two-column layouts, unified disabled primary button styling (e.g. `Apply` on Skin), and replaced floating text actions with consistent button chrome.
+
 ## [1.2.4] - 2026-12-11
 
 ### Changed
