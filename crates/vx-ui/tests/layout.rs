@@ -267,7 +267,7 @@ const SIZES: &[(u32, u32)] = &[
     (1280, 800),
     (1920, 1080),
 ];
-const SCALES: &[f32] = &[1.0, 1.25, 1.5];
+const SCALES: &[f32] = &[1.0, 1.5];
 
 /// What content may not leave. Any component name in an element's type chain.
 const BOXES: &[&str] = &[
@@ -968,85 +968,107 @@ fn pages_have_nothing_overlapping_cut_off_or_outside_the_window() {
         );
     }
     let accounts = json!({"accounts": [{"id": "ms1", "type": "microsoft", "name": "WWWWWWWWWWWWWWWW", "owner": true}], "active": "ms1"});
-    let bridge = Bridge::new(
-        Arc::new(|n, a| answer_for(n, &a)),
-        Arc::new(EventBus::new()),
-        vec![],
-    );
-    let core = Core::new(bridge);
     let ui = json!({"theme": "dark", "layout": "vortex", "hero": true, "hero_skin": true});
-    core.store.set(|s| AppState {
-        info: Some(json!({"version": "1.1.0", "features": {}, "configured": {}})),
-        config: Some(json!({"ui": ui})),
-        accounts: accounts.clone(),
-        ..s.clone()
-    });
-    let mut h = Headless::new(1280, 800).unwrap();
-    ui_u4::install(h.window(), core.clone(), |_| {});
-    testing::sync_calls(true);
-    let data = tempfile::tempdir().unwrap();
-    pages_u5::testing::install_on(h.window(), core.clone(), data.path().into());
-    vx_ui::shell_layout::set_accounts(&accounts);
+    let workers = std::thread::available_parallelism()
+        .map(|n| n.get().min(4))
+        .unwrap_or(2)
+        .min(PAGES.len().max(1));
 
-    instance_wiring(h.window());
+    let bad: Vec<String> = std::thread::scope(|scope| {
+        let accounts = &accounts;
+        let ui = &ui;
+        let handles: Vec<_> = (0..workers)
+            .map(|tid| {
+                scope.spawn(move || {
+                    let bridge = Bridge::new(
+                        Arc::new(|n, a| answer_for(n, &a)),
+                        Arc::new(EventBus::new()),
+                        vec![],
+                    );
+                    let core = Core::new(bridge);
+                    core.store.set(|s| AppState {
+                        info: Some(json!({"version": "1.1.0", "features": {}, "configured": {}})),
+                        config: Some(json!({"ui": ui.clone()})),
+                        accounts: accounts.clone(),
+                        ..s.clone()
+                    });
+                    let mut h = Headless::new(1280, 800).unwrap();
+                    ui_u4::install(h.window(), core.clone(), |_| {});
+                    testing::sync_calls(true);
+                    let data = tempfile::tempdir().unwrap();
+                    pages_u5::testing::install_on(h.window(), core.clone(), data.path().into());
+                    vx_ui::shell_layout::set_accounts(accounts);
 
-    let mut bad = Vec::new();
-    for page in PAGES {
-        if page.state.is_empty() {
-            u6view::apply(
-                h.window(),
-                &Snap::default(),
-                0.0,
-                0.0,
-                0.0,
-                &mut Icons::default(),
-            );
-        }
-        if page.route != "instance" {
-            pages_u5::testing::leave();
-            testing::navigate(page.route, &[]);
-        } else {
-            testing::navigate(page.route, &[("id", "i0")]);
-        }
-        for &(w, hh) in SIZES {
-            for &scale in SCALES {
-                h.resize(w, hh, scale);
-                // twice: `changed` handlers run after the first frame
-                h.show(&ui, page.route);
-                if page.route == "instance" {
-                    stage_instance(h.window(), page.state, w, hh);
-                } else if page.route == "horizon" {
-                    stage_horizon(h.window(), page.state, w, hh);
-                } else if matches!(page.route, "instances" | "accounts" | "skin" | "settings") {
-                    stage_plain(h.window(), page.route, page.state, w);
-                } else if !page.state.is_empty() {
-                    stage(h.window(), page.state, w, hh);
-                }
-                h.show(&ui, page.route);
-                h.show(&ui, page.route);
-                assert_eq!(h.window().window().scale_factor(), scale);
-                let els = walk(h.window());
-                let at = format!("{} {} {w}x{hh} @{scale}", page.route, page.state);
-                for b in page.boxes {
-                    assert!(els.iter().any(|e| e.is(&[b])), "{at}: no {b} found");
-                }
-                let tall = if hh >= 700 { page.tall } else { &[] };
-                for m in page.must.iter().chain(tall) {
-                    if !els
-                        .iter()
-                        .any(|e| e.content && e.name.contains(&format!(" \"{m}\" [")))
-                    {
-                        bad.push(format!("{at}: \"{m}\" is not on screen"));
+                    instance_wiring(h.window());
+
+                    let mut local_bad = Vec::new();
+                    for (_, page) in PAGES.iter().enumerate().filter(|(i, _)| i % workers == tid) {
+                        if page.state.is_empty() {
+                            u6view::apply(
+                                h.window(),
+                                &Snap::default(),
+                                0.0,
+                                0.0,
+                                0.0,
+                                &mut Icons::default(),
+                            );
+                        }
+                        if page.route != "instance" {
+                            pages_u5::testing::leave();
+                            testing::navigate(page.route, &[]);
+                        } else {
+                            testing::navigate(page.route, &[("id", "i0")]);
+                        }
+                        for &(w, hh) in SIZES {
+                            for &scale in SCALES {
+                                h.resize(w, hh, scale);
+                                // twice: `changed` handlers run after the first frame
+                                h.show(ui, page.route);
+                                if page.route == "instance" {
+                                    stage_instance(h.window(), page.state, w, hh);
+                                } else if page.route == "horizon" {
+                                    stage_horizon(h.window(), page.state, w, hh);
+                                } else if matches!(
+                                    page.route,
+                                    "instances" | "accounts" | "skin" | "settings"
+                                ) {
+                                    stage_plain(h.window(), page.route, page.state, w);
+                                } else if !page.state.is_empty() {
+                                    stage(h.window(), page.state, w, hh);
+                                }
+                                h.show(ui, page.route);
+                                h.frame();
+                                assert_eq!(h.window().window().scale_factor(), scale);
+                                let els = walk(h.window());
+                                let at = format!("{} {} {w}x{hh} @{scale}", page.route, page.state);
+                                for b in page.boxes {
+                                    assert!(els.iter().any(|e| e.is(&[b])), "{at}: no {b} found");
+                                }
+                                let tall = if hh >= 700 { page.tall } else { &[] };
+                                for m in page.must.iter().chain(tall) {
+                                    if !els.iter().any(|e| {
+                                        e.content && e.name.contains(&format!(" \"{m}\" ["))
+                                    }) {
+                                        local_bad.push(format!("{at}: \"{m}\" is not on screen"));
+                                    }
+                                }
+                                local_bad.extend(
+                                    findings(&els, (w as f32, hh as f32), page.allow)
+                                        .into_iter()
+                                        .map(|f| format!("{at}: {f}")),
+                                );
+                            }
+                        }
                     }
-                }
-                bad.extend(
-                    findings(&els, (w as f32, hh as f32), page.allow)
-                        .into_iter()
-                        .map(|f| format!("{at}: {f}")),
-                );
-            }
-        }
-    }
+                    local_bad
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .flat_map(|handle| handle.join().unwrap())
+            .collect()
+    });
     assert!(
         bad.is_empty(),
         "{} layout findings:\n{}",

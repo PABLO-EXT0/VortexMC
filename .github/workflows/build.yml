@@ -34,14 +34,30 @@ env:
 
 jobs:
   check:
-    # fmt, clippy, tests and the Feature Ledger gate. Windows runs the platform tests only (the tray, the taskbar and the
-    # Discord named pipe exist only there); Linux runs everything.
+    # fmt, clippy, tests and the Feature Ledger gate, split across parallel runners for speed.
+    # Windows runs the platform tests only (the tray, the taskbar and the Discord named pipe exist only there).
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-24.04, test: "--workspace" }
-          - { os: windows-latest, test: "-p vx-shell -p vx-core -p vx-game" }
+          - name: linux-core
+            os: ubuntu-24.04
+            fmt: true
+            clippy: "--workspace"
+            test: "--workspace --exclude vx-ui"
+            ledger: true
+          - name: linux-ui
+            os: ubuntu-24.04
+            fmt: false
+            clippy: ""
+            test: "-p vx-ui"
+            ledger: false
+          - name: windows-core
+            os: windows-latest
+            fmt: false
+            clippy: "-p vx-shell -p vx-core -p vx-game"
+            test: "-p vx-shell -p vx-core -p vx-game"
+            ledger: false
     runs-on: ${{ matrix.os }}
     steps:
       - if: runner.os == 'Linux'
@@ -70,17 +86,19 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libfontconfig1-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev liblzma-dev lld
       - uses: Swatinem/rust-cache@v2
         with:
-          key: check-${{ matrix.os }}
+          key: check-${{ matrix.name }}
           save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name == 'workflow_dispatch' }}   # feature branches read the cache, only the default branch and manual runs write it
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
-      - run: cargo fmt --all -- --check
+      - if: ${{ matrix.fmt }}
+        run: cargo fmt --all -- --check
       # --keep-going / --no-fail-fast: one run reports every failure, not only the first target's
-      - run: cargo clippy --workspace --all-targets --locked --keep-going -- -D warnings
+      - if: ${{ matrix.clippy != '' }}
+        run: cargo clippy ${{ matrix.clippy }} --all-targets --locked --keep-going -- -D warnings
       # !cancelled(): the tests and gates run even after a failed step; the job still fails
       - run: cargo test ${{ matrix.test }} --locked --no-fail-fast
         if: ${{ !cancelled() }}
-      - run: cargo xtask ledger check --upto 8
-        if: ${{ !cancelled() }}
+      - if: ${{ !cancelled() && matrix.ledger }}
+        run: cargo xtask ledger check --upto 8
 
   plan:
     needs: check
