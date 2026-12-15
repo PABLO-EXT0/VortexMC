@@ -83,28 +83,44 @@ pub fn track(status: &Value) -> Vec<Step> {
 
 /// The buttons of the plate (`plate(status)`).
 pub fn plate_acts(status: &Value, busy: bool) -> Vec<ActSpec> {
-    let fresh = st(status, "step") != "ready";
+    let ready = st(status, "step") == "ready";
+    let has_build = !al(status, "builds").is_empty();
     let owner = bo(status, "owner");
     let mut v = vec![];
     if bo(status, "supported") {
-        let mut a = ActSpec::new(
-            "update",
-            &tr(if fresh {
-                "horizon.install_horizon"
-            } else {
-                "horizon.check_for_a_new_build"
-            }),
-            if fresh && owner {
-                "primary"
-            } else {
-                "secondary"
-            },
-        );
-        a.enabled = owner && !busy;
-        a.busy = busy;
-        v.push(a);
+        if has_build && !ready {
+            let mut prep = ActSpec::new(
+                "prepare",
+                &tr("horizon_native.prepare"),
+                if owner { "primary" } else { "secondary" },
+            );
+            prep.enabled = owner && !busy;
+            prep.busy = busy;
+            v.push(prep);
+            let mut check =
+                ActSpec::new("update", &tr("horizon.check_for_a_new_build"), "secondary");
+            check.enabled = owner && !busy;
+            v.push(check);
+        } else {
+            let mut a = ActSpec::new(
+                "update",
+                &tr(if !has_build {
+                    "horizon.install_horizon"
+                } else {
+                    "horizon.check_for_a_new_build"
+                }),
+                if !has_build && owner {
+                    "primary"
+                } else {
+                    "secondary"
+                },
+            );
+            a.enabled = owner && !busy;
+            a.busy = busy;
+            v.push(a);
+        }
     }
-    if !fresh {
+    if ready {
         let mut a = ActSpec::new("prepare", &tr("horizon.prepare_again"), "ghost");
         a.enabled = owner && !busy;
         v.push(a);
@@ -420,6 +436,20 @@ mod tests {
             ("Install Horizon", "primary", true)
         );
         assert_eq!(fresh.len(), 1);
+        let unprepared = plate_acts(&status("prepare", true, json!([{"id": "b1"}])), false);
+        assert_eq!(
+            unprepared.iter().map(|a| a.id.as_str()).collect::<Vec<_>>(),
+            ["prepare", "update"]
+        );
+        assert_eq!(
+            (
+                unprepared[0].label.as_str(),
+                unprepared[0].kind.as_str(),
+                unprepared[0].enabled
+            ),
+            ("Prepare", "primary", true)
+        );
+        assert_eq!(unprepared[1].kind, "secondary");
         let ready = plate_acts(&status("ready", true, json!([{"id": "a"}])), false);
         assert_eq!(
             ready.iter().map(|a| a.id.as_str()).collect::<Vec<_>>(),

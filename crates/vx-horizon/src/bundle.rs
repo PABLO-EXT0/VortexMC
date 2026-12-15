@@ -234,7 +234,9 @@ fn read(z: &mut Zip, e: &Entry, limit: u64) -> VxResult<Vec<u8>> {
 
 /// TOML text as JSON (tomllib.loads); dates become their text.
 pub fn toml_value(raw: &[u8], name: &str) -> VxResult<Value> {
-    let text = std::str::from_utf8(raw).map_err(|e| bad(format!("{name} is not valid: {e}")))?;
+    let text = std::str::from_utf8(raw)
+        .map_err(|e| bad(format!("{name} is not valid: {e}")))?
+        .trim_start_matches('\u{feff}');
     let parsed: toml::Table = text
         .parse()
         .map_err(|e: toml::de::Error| bad(format!("{name} is not valid: {}", e.message())))?;
@@ -489,6 +491,18 @@ fn info(kind: &str, id: String, name: String, version: String, manifest: Value) 
     }
 }
 
+fn is_root_doc(name: &str) -> bool {
+    let ext_ok = !name.contains('.') || name.ends_with(".md") || name.ends_with(".txt");
+    if !ext_ok {
+        return false;
+    }
+    let upper = name.to_ascii_uppercase();
+    TEXT_NAMES
+        .iter()
+        .any(|t| upper.starts_with(t) || upper.contains(t))
+        || upper.starts_with("CHANGELOG")
+}
+
 /// Allowed entries inside a `.hmod` package: manifest, resources, WASM binary, Cargo/metadata files, docs, and `src/`.
 fn content_allowed(name: &str) -> bool {
     if name == CONTENT {
@@ -501,9 +515,8 @@ fn content_allowed(name: &str) -> bool {
     if !name.contains('/') {
         return matches!(
             name,
-            "mod.wasm" | "Cargo.toml" | "Cargo.lock" | "uses.json" | ".gitignore"
-        ) || TEXT_NAMES.iter().any(|t| name.starts_with(t))
-            || name.starts_with("CHANGELOG");
+            "mod.wasm" | "Cargo.toml" | "Cargo.lock" | "uses.json" | ".gitignore" | "icon.png"
+        ) || is_root_doc(name);
     }
     if top == "src" {
         return [".rs", ".toml", ".json", ".wgsl", ".glsl", ".txt", ".md"]
@@ -823,8 +836,10 @@ name = "Jade for Horizon"
                 ("src/lib.rs", b"pub fn init() {}\n"),
                 ("uses.json", b"{}"),
                 ("LICENSE", b"MIT"),
+                ("ARTWORK_LICENSE.md", b"CC-BY-4.0"),
                 ("NOTICE.md", b"notice"),
                 ("README.md", b"# Jade"),
+                ("icon.png", b"\x89PNG\r\n\x1a\n"),
                 ("assets/jade_horizon/lang/en_us.json", b"{}"),
             ],
         );

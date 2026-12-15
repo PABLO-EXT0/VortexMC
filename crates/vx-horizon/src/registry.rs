@@ -27,7 +27,9 @@ pub const KIND_EXT: &[(&str, &str)] = &[
     ("native-mod", ".hnmod"),
     ("modpack", ".hpack"),
     ("shader", ".hshader"),
+    ("shaderpack", ".zip"),
     ("resourcepack", ".zip"),
+    ("datapack", ".zip"),
 ];
 const ASSET: &str = r"[A-Za-z0-9._+-]+";
 static URLS: LazyLock<[Regex; 2]> = LazyLock::new(|| {
@@ -53,6 +55,15 @@ pub fn ext_of(kind: &Value) -> Option<&'static str> {
     KIND_EXT.iter().find(|(n, _)| *n == k).map(|(_, e)| *e)
 }
 
+/// Whether `name` has an allowed archive extension for `kind` (modern `native-mod`s use `.hmod` as well as `.hnmod`).
+pub fn ext_matches(kind: &Value, name: &str) -> bool {
+    match kind.as_str() {
+        Some("native-mod") => name.ends_with(".hnmod") || name.ends_with(".hmod"),
+        Some("shader") => name.ends_with(".hshader") || name.ends_with(".zip"),
+        _ => ext_of(kind).is_some_and(|e| name.ends_with(e)),
+    }
+}
+
 pub fn permission(kind: &str) -> &'static str {
     match kind {
         "native-mod" => {
@@ -60,7 +71,10 @@ pub fn permission(kind: &str) -> &'static str {
         }
         "mod" => "May add blocks, items, mob effects and entity types to your worlds.",
         "modpack" => "Installs the registry mods it lists into this instance.",
-        "shader" => "Changes how the game draws. Shader packs run on your graphics card.",
+        "shader" | "shaderpack" => {
+            "Changes how the game draws. Shader packs run on your graphics card."
+        }
+        "datapack" => "Adds recipes, loot tables, advancements and world rules.",
         _ => "Changes textures and sounds. Resource packs hold only data.",
     }
 }
@@ -372,9 +386,7 @@ impl Registry {
             info["sha256"].as_str(),
         );
         let size = info["size"].as_u64().filter(|_| !info["size"].is_boolean());
-        let ext = ext_of(&project["kind"]);
-        let Some(name) =
-            name.filter(|n| ext.is_some_and(|e| FILE_NAME.is_match(n) && n.ends_with(e)))
+        let Some(name) = name.filter(|n| FILE_NAME.is_match(n) && ext_matches(&project["kind"], n))
         else {
             return Err(VxError::validation(
                 "The registry lists a file with an unsafe name, so it was not downloaded",
@@ -556,5 +568,26 @@ impl Registry {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn ext_matches_accepts_modern_native_hmod_and_zip_packs() {
+        assert!(ext_matches(
+            &json!("native-mod"),
+            "appleskin_hzn-0.2.1.hmod"
+        ));
+        assert!(ext_matches(&json!("native-mod"), "legacy.hnmod"));
+        assert!(ext_matches(&json!("mod"), "jade.hmod"));
+        assert!(ext_matches(&json!("shader"), "bliss.hshader"));
+        assert!(ext_matches(&json!("shaderpack"), "pack.zip"));
+        assert!(ext_matches(&json!("datapack"), "pack.zip"));
+        assert!(!ext_matches(&json!("native-mod"), "bad.exe"));
+        assert!(!ext_matches(&json!("mod"), "bad.zip"));
     }
 }
