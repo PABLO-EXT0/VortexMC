@@ -1,5 +1,13 @@
 [
  {
+  "version": "1.3.1",
+  "date": "2026-12-15",
+  "items": [
+   "Horizon mod bundles: Allowed Cargo.lock, Cargo.toml, mod.wasm, uses.json, docs, and src/ source files inside modern Horizon .hmod and .hnmod packages so registry mods no longer fail with \"The mod holds an unexpected fil…",
+   "Horizon release fallback: Kept horizon-rust/horizon as primary and dl.playhorizon.dev as mirror, and added PABLO-EXT0/horizon-backup as a final signed fallback."
+  ]
+ },
+ {
   "version": "1.3.0",
   "date": "2026-12-15",
   "items": [

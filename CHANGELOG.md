@@ -4,6 +4,14 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-15
+
+### Fixed
+- **Horizon mod bundles:** Allowed `Cargo.lock`, `Cargo.toml`, `mod.wasm`, `uses.json`, docs, and `src/` source files inside modern Horizon `.hmod` and `.hnmod` packages so registry mods no longer fail with `"The mod holds an unexpected file: Cargo.lock"`.
+
+### Changed
+- **Horizon release fallback:** Kept `horizon-rust/horizon` as primary and `dl.playhorizon.dev` as mirror, and added `PABLO-EXT0/horizon-backup` as a final signed fallback.
+
 ## [1.3.0] - 2026-12-15
 
 ### Changed
