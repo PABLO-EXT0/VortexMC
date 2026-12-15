@@ -447,7 +447,7 @@ mod tests {
                 unprepared[0].kind.as_str(),
                 unprepared[0].enabled
             ),
-            ("Prepare", "primary", true)
+            ("Prepare modded game", "primary", true)
         );
         assert_eq!(unprepared[1].kind, "secondary");
         let ready = plate_acts(&status("ready", true, json!([{"id": "a"}])), false);
