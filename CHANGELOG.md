@@ -4,6 +4,13 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-15
+
+### Fixed
+- **Horizon mod bundles:** Allowed `icon.png`, root license/doc files (`README*`, `LICENSE*`, `ARTWORK_LICENSE.md`, etc.), and UTF-8 BOM in `horizon-mod.toml` inside `.hmod` bundles.
+- **Horizon registry compatibility:** Accepted `.hmod` files for `native-mod` entries and `.zip` for `shaderpack` and `datapack` in Horizon registry downloads.
+- **Horizon Overview:** Shown `Prepare` + `Check for a new build` buttons on the Horizon Overview card when a newer build is installed but not yet prepared.
+
 ## [1.3.1] - 2026-12-15
 
 ### Fixed
