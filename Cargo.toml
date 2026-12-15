@@ -28,8 +28,8 @@ vx-shell = { path = "crates/vx-shell", default-features = false }
 vx-ui = { path = "crates/vx-ui", default-features = false }
 
 [profile.release]
-lto = "fat"
-codegen-units = 1
+lto = "thin"
+codegen-units = 4
 strip = true
 
 # vx-ui holds the Slint-generated item tree and bindings (run on every scrolled frame) and the skin figure rasteriser: not size-optimised.
