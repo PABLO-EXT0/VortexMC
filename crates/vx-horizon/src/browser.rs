@@ -58,7 +58,13 @@ pub fn strings(value: &Value, count: usize, limit: usize) -> Vec<Value> {
 
 /// Why this version cannot be installed here, or "".
 pub fn blocked(project: &Value, version: &Value) -> String {
-    if ext_of(&project["kind"]).is_none() {
+    // Registry file-format support is broader than the kinds currently offered in Discover.
+    // Datapacks can be fetched as ZIPs, but Horizon instances cannot install them yet.
+    let supported = ["native-mod", "mod", "modpack", "shader", "resourcepack"];
+    if !project["kind"]
+        .as_str()
+        .is_some_and(|kind| supported.contains(&kind))
+    {
         return "VortexMC cannot install this kind of project yet.".into();
     }
     if project["kind"] == "mod"
