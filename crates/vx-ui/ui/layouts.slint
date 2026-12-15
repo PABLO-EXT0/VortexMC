@@ -115,7 +115,9 @@ component ToolButton inherits Rectangle {
     height: 36px;
     border-radius: 18px;
     background: area.has-hover ? LayoutTheme.surface-3 : (root.active ? LayoutTheme.surface-2 : transparent);
-    animate background { duration: LayoutTheme.dur-2; }
+    border-width: 1phx;
+    border-color: root.active ? LayoutTheme.border : area.has-hover ? LayoutTheme.border.with-alpha(0.7) : transparent;
+    animate background, border-color { duration: LayoutTheme.dur-2; }
     accessible-role: button;
     accessible-label: root.label;
     accessible-action-default => { root.clicked(); }
@@ -155,9 +157,9 @@ component SearchPill inherits Rectangle {
     height: 36px;
     border-radius: 18px;
     background: sp.has-hover ? LayoutTheme.surface-3 : LayoutTheme.surface-1;
-    animate background { duration: LayoutTheme.dur-2; }
-    border-width: 1px;
-    border-color: LayoutTheme.border;
+    animate background, border-color { duration: LayoutTheme.dur-2; }
+    border-width: 1phx;
+    border-color: sp.has-hover ? LayoutTheme.text-3.with-alpha(0.6) : LayoutTheme.border;
     accessible-role: button;
     accessible-label: LayoutTheme.search-label;
     accessible-action-default => { Bodies.bar-act("search"); }
@@ -186,7 +188,9 @@ component PresetChip inherits Rectangle {
     height: 36px;
     border-radius: 18px;
     background: parea.has-hover ? LayoutTheme.surface-3 : transparent;
-    animate background { duration: LayoutTheme.dur-2; }
+    border-width: 1phx;
+    border-color: parea.has-hover ? LayoutTheme.border.with-alpha(0.7) : transparent;
+    animate background, border-color { duration: LayoutTheme.dur-2; }
     accessible-role: button;
     accessible-label: LayoutTheme.preset-label;
     accessible-action-default => { LayoutTheme.preset-menu(parea.absolute-position.x, parea.absolute-position.y, parea.width, parea.height); }
@@ -245,9 +249,9 @@ component ProfileChip inherits Rectangle {
     height: 36px;
     border-radius: 18px;
     background: area.has-hover ? LayoutTheme.surface-3 : LayoutTheme.surface-1;
-    animate background { duration: LayoutTheme.dur-2; }
-    border-width: 1px;
-    border-color: LayoutTheme.border;
+    animate background, border-color { duration: LayoutTheme.dur-2; }
+    border-width: 1phx;
+    border-color: area.has-hover ? LayoutTheme.text-3.with-alpha(0.6) : LayoutTheme.border;
     accessible-role: button;
     accessible-label: LayoutTheme.chip-label;
     accessible-action-default => { LayoutTheme.navigate("accounts"); }
@@ -407,14 +411,6 @@ component Brand inherits HorizontalLayout {
 
 // The VortexMC layout's one top bar (the redesign): brand, pages, search, look, notifications, downloads, settings and
 // the profile, on every page. Narrow windows drop the wordmark, then the search pill and the profile's name.
-// the accent line under the chosen tab; whoever draws it centres it, 7 px up
-component TabLine inherits Rectangle {
-    width: 22px;
-    height: 3px;
-    border-radius: 1.5px;
-    background: LayoutTheme.accent;
-}
-
 component VTab inherits Rectangle {
     in property <NavEntry> entry;
     // the bar draws one gliding highlight in place of this tab's own
@@ -434,7 +430,16 @@ component VTab inherits Rectangle {
         height: 36px;
         border-radius: 18px;
         background: root.entry.selected ? (root.gliding ? transparent : LayoutTheme.surface-2) : (area.has-hover ? LayoutTheme.surface-1 : transparent);
+        border-width: 1phx;
+        border-color: root.entry.selected ? (root.gliding ? transparent : LayoutTheme.border) : (area.has-hover ? LayoutTheme.border.with-alpha(0.6) : transparent);
         animate background { duration: LayoutTheme.dur-2; }
+        if root.entry.selected && !root.gliding: Rectangle {
+            x: 18px;
+            y: 1px;
+            width: max(0px, parent.width - 36px);
+            height: 1px;
+            background: #ffffff12;
+        }
     }
     tl := HorizontalLayout {
         padding-left: 14px;
@@ -449,7 +454,6 @@ component VTab inherits Rectangle {
             overflow: elide;
         }
     }
-    if root.entry.selected && !root.gliding: TabLine { x: (parent.width - self.width) / 2; y: parent.height - 7px; }
     if root.entry.selected && Motion.rich: Mark { from: root.from; moved(s) => { root.marked(s); } }
     area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
@@ -475,8 +479,21 @@ component VortexBar inherits Panel {
             horizontal-stretch: 1;
             if root.gliding: Slider {
                 to: root.spot;
-                Rectangle { y: (parent.height - self.height) / 2; height: 36px; border-radius: 18px; background: LayoutTheme.surface-2; }
-                TabLine { x: (parent.width - self.width) / 2; y: parent.height - 7px; }
+                Rectangle {
+                    y: (parent.height - self.height) / 2;
+                    height: 36px;
+                    border-radius: 18px;
+                    background: LayoutTheme.surface-2;
+                    border-width: 1phx;
+                    border-color: LayoutTheme.border;
+                    Rectangle {
+                        x: 18px;
+                        y: 1px;
+                        width: max(0px, parent.width - 36px);
+                        height: 1px;
+                        background: #ffffff12;
+                    }
+                }
             }
             HorizontalLayout {
                 spacing: 2px;

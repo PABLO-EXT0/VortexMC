@@ -449,10 +449,11 @@ fn pressing_play_fades_in_the_running_panel_only_with_rich_motion() {
 #[test]
 fn the_play_label_slides_to_preparing_only_with_rich_motion() {
     let h = Headless::new(1100, 800).unwrap();
+    h.freeze();
     let w = h.window();
     let press = |ui: serde_json::Value| {
         let u = w.global::<U4>();
-        h.show(&ui, "home");
+        go(&h, &ui, "home");
         w.global::<Motion>().set_enter(true);
         u.set_home_has_instance(true);
         u.set_launch_phase("idle".into());

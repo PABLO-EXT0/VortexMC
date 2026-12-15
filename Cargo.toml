@@ -51,3 +51,12 @@ strip = false
 # The Slint-generated vx-ui crate is one huge compile (10 GB, ~10 min at opt 2); opt 1 trades some render speed for a faster, lighter build.
 [profile.fastrel.package.vx-ui]
 opt-level = 1
+
+# Headless render tests (layout.rs, golden.rs, motion_mode.rs) draw thousands of frames in software;
+# optimising just the rasteriser crates keeps dev/test builds fast while cutting test runtime dramatically.
+[profile.dev.package.i-slint-renderer-software]
+opt-level = 3
+[profile.dev.package.tiny-skia]
+opt-level = 3
+[profile.dev.package.swash]
+opt-level = 3

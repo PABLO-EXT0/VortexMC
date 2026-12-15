@@ -10,12 +10,13 @@ import { U6Data, U6Host, Pills } from "u6.slint";
 
 // The tabs of the group on screen: text with its count, the chosen one underlined.
 component SubTabs inherits Rectangle {
-    height: 36px;
+    in property <bool> inline: false;
+    height: 32px;
     accessible-role: tab-list;
     accessible-label: IData.tabs-label;
     property <Spot> spot;
     property <bool> gliding: Motion.rich && root.spot.w > 0px;
-    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
+    if !root.inline: Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
     if root.gliding: Slider { to: root.spot; Rectangle { y: parent.height - 2px; height: 2px; background: Theme.accent; } }
     HorizontalLayout {
         alignment: start;
@@ -71,36 +72,41 @@ component Hero inherits Rectangle {
     in property <bool> short;
     // a 600 px high window (about 540 px under the top bar) keeps its height for the tab below
     in property <bool> tiny;
-    height: root.tiny ? 88px : root.short ? 112px : 148px;
+    height: root.tiny ? 84px : root.short ? 102px : 124px;
     border-radius: 14px;
     clip: true;
     Image { source: IData.banner; width: 100%; height: 100%; image-fit: cover; }
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: @linear-gradient(0deg, #080c12d8 0%, #080c1266 55%, transparent 100%);
+    }
     HorizontalLayout {
-        padding: root.tiny ? Theme.space-2 : Theme.space-4;
+        padding: root.tiny ? Theme.space-2 : Theme.space-3;
         spacing: Theme.space-4;
         VerticalLayout {
             alignment: end;
             Rectangle {
-                property <length> s: root.tiny ? 64px : 80px;
+                property <length> s: root.tiny ? 60px : root.short ? 68px : 74px;
                 width: self.s;
                 height: self.s;
-                border-radius: 18px;
+                border-radius: 16px;
                 background: IData.icon-block != "" && !IData.icon-has-pic ? transparent : #171b24;
                 clip: true;
                 if IData.icon-has-pic: Image { source: IData.icon-pic; width: 100%; height: 100%; image-fit: cover; image-rendering: pixelated; }
                 if !IData.icon-has-pic && IData.icon-block != "": Image { source: IconSet.block(IData.icon-block, parent.s); width: 100%; height: 100%; }
-                if !IData.icon-has-pic && IData.icon-block == "": Icon { name: IData.icon-glyph == "" ? "box" : IData.icon-glyph; size: 40px; tint: #f3f5f9; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                if !IData.icon-has-pic && IData.icon-block == "": Icon { name: IData.icon-glyph == "" ? "box" : IData.icon-glyph; size: 36px; tint: #f3f5f9; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
             }
         }
         VerticalLayout {
             horizontal-stretch: 1;
             min-width: 0px;
             alignment: end;
-            spacing: root.tiny ? 0px : Theme.space-1;
+            spacing: root.tiny ? 0px : 2px;
             HorizontalLayout {
                 spacing: Theme.space-2;
                 alignment: start;
-                Text { text: IData.name; color: #ffffff; font-family: Theme.font-display; font-size: root.tiny ? 20px : 28px; font-weight: 700; overflow: elide; vertical-alignment: center; accessible-role: text; }
+                Text { text: IData.name; color: #ffffff; font-family: Theme.font-display; font-size: root.tiny ? 20px : root.short ? 24px : 26px; font-weight: 700; overflow: elide; vertical-alignment: center; accessible-role: text; }
                 if IData.channel != "": OnPicture { text: IData.channel; kind: "accent"; y: (parent.height - self.height) / 2; }
             }
             Text { text: IData.subtitle; color: #d5dae6; font-size: Theme.fs-sm; overflow: elide; }
@@ -120,6 +126,8 @@ component Hero inherits Rectangle {
             }
         }
     }
+    Rectangle { x: 12px; y: 1px; width: parent.width - 24px; height: 1px; background: #ffffff16; }
+    Rectangle { width: parent.width; height: parent.height; border-radius: 14px; border-width: 1phx; border-color: Theme.border; }
 }
 
 component DataPacksTab inherits Flickable {
@@ -154,6 +162,7 @@ export component VortexInstance inherits Rectangle {
     changed width => { IData.resized("instance", self.width); }
     init => { IData.resized("instance", self.width); }
     property <bool> embedded: U6Data.embedded && (IData.tab == "resourcepacks" || IData.tab == "shaderpacks" || (IData.horizon && IData.tab == "mods"));
+    property <bool> single-tier: root.width >= 940px;
     if IData.not-found-title != "": VerticalLayout {
         alignment: center;
         padding-left: max(24px, (root.width - 640px) / 2);
@@ -162,20 +171,36 @@ export component VortexInstance inherits Rectangle {
         EmptyCard { icon: "box"; title: IData.not-found-title; body: IData.not-found-body; danger: true; }
         HorizontalLayout { alignment: center; Btn { label: IData.not-found-link; variant: "primary"; clicked => { IData.open-link("#/instances"); } } }
     }
+    if IData.not-found-title == "": Rectangle {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: 220px;
+        background: @linear-gradient(180deg, Theme.accent.with-alpha(0.06) 0%, transparent 100%);
+    }
     if IData.not-found-title == "": VerticalLayout {
         // the top bar's 24 px line
         padding-left: 24px;
         padding-right: 24px;
-        padding-top: Theme.space-3;
-        padding-bottom: Theme.space-4;
-        spacing: Theme.space-3;
+        padding-top: Theme.space-2;
+        padding-bottom: Theme.space-3;
+        spacing: 10px;
         Hero { short: root.height < 620px; tiny: root.height < 560px; }
         HorizontalLayout {
-            height: 40px;
+            spacing: Theme.space-3;
             alignment: start;
             Pills { items: IData.groups; current: IData.group; label: IData.tabs-label; chose(id) => { if id != IData.group { IData.tab-chose(id); } } }
+            if root.single-tier && IData.subs.length > 0: VerticalLayout {
+                alignment: center;
+                Rectangle { width: 1px; height: 22px; background: Theme.border; }
+            }
+            if root.single-tier && IData.subs.length > 0: VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                SubTabs { inline: true; }
+            }
         }
-        if IData.subs.length > 0: SubTabs { }
+        if !root.single-tier && IData.subs.length > 0: SubTabs { inline: false; }
         Rectangle {
             vertical-stretch: 1;
             if IData.tab == "overview": OverviewTab { }

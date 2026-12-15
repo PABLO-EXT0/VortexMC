@@ -3,7 +3,7 @@
 // most of it: RowList (a virtual list of rows with badges and action buttons), FormList (label + hint + control sheet rows)
 // and ConsoleView (virtual, bounded). Colours, lengths and fonts come from the Theme global.
 
-import { Motion, Appear } from "motion.slint";
+import { Motion, Appear, Mark, Slider, Spot } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
 import { PrismTiles, SideTabs, SelList, Bodies } from "bodies.slint";
 import { PrismMain, PrismWinTitle, PrismWinButtons, PrismTablePage, PrismNotes, PrismToolbar, PrismData, WinButton } from "layout_prism.slint";
@@ -1289,31 +1289,47 @@ component ShotGrid inherits Rectangle {
 // stat.js statTile: name and icon on top, the number big underneath; leads to the tab that owns it.
 component Tile inherits Rectangle {
     in property <ITile> t;
-    height: col.preferred-height;
+    height: max(116px, col.preferred-height);
     border-radius: Skin.card-r;
     background: Theme.surface-1;
-    border-width: 1phx;
-    border-color: Skin.rule;
+    clip: true;
     accessible-role: button;
     accessible-label: root.t.label + ": " + root.t.value;
     ta := TouchArea { mouse-cursor: pointer; clicked => { IData.tab-chose(root.t.tab); } }
-    Rectangle { border-radius: parent.border-radius; background: Theme.text-1; opacity: ta.pressed ? 0.12 : ta.has-hover ? 0.06 : 0; animate opacity { duration: ta.pressed ? 0ms : Theme.dur-2; } }
+    Rectangle { border-radius: parent.border-radius; background: Theme.text-1; opacity: ta.pressed ? 0.12 : ta.has-hover ? 0.05 : 0; animate opacity { duration: ta.pressed ? 0ms : Theme.dur-2; } }
     col := VerticalLayout {
         padding: Theme.space-4;
-        spacing: Theme.space-1;
+        spacing: Theme.space-2;
+        alignment: space-between;
         HorizontalLayout {
             spacing: Theme.space-2;
             Text { text: root.t.label; color: Theme.text-2; font-size: Theme.fs-sm; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
-            Icon { name: root.t.icon; size: 16px; tint: Theme.text-3; }
+            Rectangle {
+                width: 28px;
+                height: 28px;
+                border-radius: Theme.radius-sm;
+                background: ta.has-hover ? Theme.accent-soft : Theme.surface-2;
+                animate background { duration: Theme.dur-2; }
+                Icon { name: root.t.icon; size: 15px; tint: ta.has-hover ? Theme.accent-text : Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+            }
         }
         Text { text: root.t.loading ? "…" : root.t.value; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-2xl; font-weight: 600; }
     }
+    Rectangle { x: 10px; y: 1px; width: parent.width - 20px; height: 1px; background: ta.has-hover ? #ffffff24 : #ffffff12; animate background { duration: Theme.dur-2; } }
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: Skin.card-r;
+        border-width: 1phx;
+        border-color: ta.has-hover ? Theme.border.brighter(0.5) : Skin.rule;
+        animate border-color { duration: Theme.dur-2; }
+    }
 }
 
-// .inst-tiles: exactly five tiles are one row, else three over two, else two, two and one; other counts fill rows of equal tiles.
+// .inst-tiles: five tiles sit 3-over-2 in medium columns or one row when wide; other counts fill rows of equal tiles.
 component TileGrid inherits VerticalLayout {
     property <int> n: IData.tiles.length;
-    property <int> per: n == 5 ? (root.width > 707px ? 5 : root.width > 419px ? 3 : 2) : max(1, ((root.width + Theme.space-3) / (144px + Theme.space-3)));
+    property <int> per: n == 5 ? (root.width > 840px ? 5 : root.width > 419px ? 3 : 2) : max(1, ((root.width + Theme.space-3) / (144px + Theme.space-3)));
     spacing: Theme.space-3;
     for r in (n + per - 1) / per: HorizontalLayout {
         property <int> cnt: min(per, n - r * per);
@@ -1387,10 +1403,12 @@ export component OverviewMain inherits VerticalLayout {
     }
     TileGrid { }
     Panel {
-        height: hl.preferred-height;
+        height: max(104px, hl.preferred-height);
+        clip: true;
         hl := HorizontalLayout {
-            padding: Theme.space-4;
+            padding: Theme.space-5;
             spacing: Theme.space-3;
+            alignment: stretch;
             Rectangle {
                 width: 44px;
                 height: 44px;
@@ -1399,35 +1417,43 @@ export component OverviewMain inherits VerticalLayout {
                 background: IData.health-kind == "red" ? Theme.danger-soft : IData.health-kind == "amber" ? Theme.warn-soft : IData.health-kind == "blue" ? Theme.info-soft : Theme.ok-soft;
                 Icon { name: IData.health-icon; size: 20px; tint: IData.health-kind == "red" ? Theme.danger : IData.health-kind == "amber" ? Theme.warn : IData.health-kind == "blue" ? Theme.info : Theme.ok; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
             }
-            VerticalLayout { horizontal-stretch: 1; alignment: center; spacing: 2px; Text { text: IData.health-title; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: IData.health-sub; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; } }
+            VerticalLayout { horizontal-stretch: 1; alignment: center; spacing: 3px; Text { text: IData.health-title; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: IData.health-sub; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; } }
             VerticalLayout { alignment: center; Btn { label: IData.health-button; size: "sm"; variant: IData.health-kind == "" || IData.health-kind == "ok" ? "ghost" : "secondary"; clicked => { IData.tab-chose("health"); } } }
         }
+        Rectangle { x: 10px; y: 1px; width: parent.width - 20px; height: 1px; background: #ffffff12; }
     }
 }
 
 // .kv-wide: label (text-1, medium) and value (text-2) in 2fr / 3fr columns, a hairline above every row but the first.
-export component DetailsCard inherits Section {
-    VerticalLayout {
+export component DetailsCard inherits Panel {
+    in property <length> min-h: 0px;
+    in property <bool> compact: false;
+    height: max(root.min-h, dlay.preferred-height);
+    clip: true;
+    dlay := VerticalLayout {
+        padding: Theme.space-4;
         spacing: 0px;
+        alignment: start;
         Text { text: IData.details-title; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-lg; font-weight: 600; accessible-role: text; }
-        Rectangle { height: Theme.space-2; }
+        Rectangle { height: root.compact ? Theme.space-1 : Theme.space-2; }
         for d[i] in IData.details: VerticalLayout {
             if i > 0: Rectangle { height: 1px; background: Skin.rule; }
             HorizontalLayout {
-                padding-top: Theme.space-2;
-                padding-bottom: Theme.space-2;
+                padding-top: root.compact ? 8px : 15px;
+                padding-bottom: root.compact ? 8px : 15px;
                 spacing: Theme.space-4;
                 Text { text: d.label; color: Theme.text-1; font-size: Theme.fs-sm; font-weight: 500; width: (parent.width - Theme.space-4) * 0.4; overflow: elide; }
                 Text { text: d.value; color: Theme.text-2; font-size: Theme.fs-sm; horizontal-stretch: 1; overflow: elide; }
             }
         }
     }
+    Rectangle { x: 10px; y: 1px; width: parent.width - 20px; height: 1px; background: #ffffff12; }
 }
 
 // .inst-split: from 820 px of panel width the page is a main column and a 312 px side column.
 export component OverviewTab inherits Flickable {
     property <bool> split: root.width >= 820px;
-    content-height: max(mainc.preferred-height, asidec.preferred-height) + Theme.space-4;
+    content-height: (root.split ? max(mainc.preferred-height, asidec.preferred-height) : mainc.preferred-height + Theme.space-4 + asidec.preferred-height) + Theme.space-4;
     mainc := OverviewMain { x: 0; y: 0; width: root.split ? root.width - 312px - Theme.space-4 : root.width; }
     asidec := VerticalLayout {
         x: root.split ? root.width - 312px : 0px;
@@ -1435,7 +1461,45 @@ export component OverviewTab inherits Flickable {
         width: root.split ? 312px : root.width;
         spacing: Theme.space-4;
         alignment: start;
-        DetailsCard { }
+        DetailsCard { min-h: root.split ? mainc.preferred-height : 0px; compact: !root.split; }
+    }
+}
+
+component ModFilterPills inherits Rectangle {
+    height: Theme.control-h;
+    width: row.preferred-width;
+    border-radius: self.height / 2;
+    background: Theme.surface-1;
+    border-width: 1phx;
+    border-color: Theme.border;
+    accessible-role: groupbox;
+    accessible-label: IData.mods-filter-label;
+    property <Spot> spot;
+    property <bool> gliding: Motion.rich && root.spot.w > 0px;
+    if root.gliding: Slider { to: root.spot; border-radius: self.height / 2; background: Theme.surface-3; border-width: 1phx; border-color: Theme.border; }
+    row := HorizontalLayout {
+        padding: 3px;
+        spacing: 2px;
+        for c in IData.mod-chips: pill := Rectangle {
+            width: pt.preferred-width + 24px;
+            border-radius: self.height / 2;
+            background: c.on ? (root.gliding ? transparent : Theme.surface-3) : ta.has-hover ? Theme.surface-2 : transparent;
+            border-width: c.on && !root.gliding ? 1phx : 0px;
+            border-color: Theme.border;
+            accessible-role: button;
+            accessible-label: c.label;
+            accessible-checkable: true;
+            accessible-checked: c.on;
+            accessible-action-default => { IData.chip("mods", c.id); }
+            pt := Text { text: c.label; color: c.on || ta.has-hover ? Theme.text-1 : Theme.text-2; animate color { duration: Motion.rich ? Theme.dur-3 : 0ms; } font-weight: 600; font-size: Theme.fs-sm; horizontal-alignment: center; vertical-alignment: center; width: parent.width; height: parent.height; }
+            ta := TouchArea { mouse-cursor: pointer; clicked => { Sfx.cue("click"); IData.chip("mods", c.id); } }
+            fs := FocusScope {
+                focus-on-click: false;
+                key-pressed(e) => { if e.text == Key.Return || e.text == " " { IData.chip("mods", c.id); return accept; } reject }
+            }
+            if c.on && Motion.rich: Mark { from: root.absolute-position; moved(s) => { root.spot = s; } }
+            if fs.has-focus: Rectangle { border-width: 2px; border-color: Theme.accent; border-radius: parent.border-radius; }
+        }
     }
 }
 
@@ -1460,7 +1524,7 @@ component ModsCard inherits Panel {
         if IData.mods-filter-visible: HorizontalLayout {
             spacing: Theme.space-3;
             Field { placeholder: IData.mods-filter-label; label: IData.mods-filter-label; icon: "search"; clearable: true; horizontal-stretch: 1; edited(v) => { IData.text-edited("mods", v); } }
-            HorizontalLayout { spacing: Theme.space-2; for c in IData.mod-chips: Chip { label: c.label; pressed: c.on; clicked => { IData.chip("mods", c.id); } } }
+            ModFilterPills { }
         }
         if IData.mod-rows.length == 0: EmptyCard { icon: "puzzle"; title: IData.mods-empty-title; body: IData.mods-empty-body; flat: true; vertical-stretch: 1; }
         if IData.mod-rows.length > 0: RowList { rows: IData.mod-rows; total: IData.mod-total; scope: "mods"; label: IData.mods-title; vertical-stretch: 1; }
@@ -1708,7 +1772,7 @@ component RepairCard inherits Panel {
 
 export component HealthTab inherits Flickable {
     property <bool> split: root.width >= 820px;
-    content-height: max(hm.preferred-height, hside.preferred-height) + Theme.space-4;
+    content-height: (root.split || IData.repair-title == "" ? max(hm.preferred-height, IData.repair-title != "" ? hside.preferred-height : 0px) : hm.preferred-height + Theme.space-4 + hside.preferred-height) + Theme.space-4;
     hm := HealthMain { x: 0px; y: 0px; width: root.split || IData.repair-title == "" ? (IData.repair-title == "" ? root.width : root.width - 312px - Theme.space-4) : root.width; }
     hside := VerticalLayout {
         visible: IData.repair-title != "";

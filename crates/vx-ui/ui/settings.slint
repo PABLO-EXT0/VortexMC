@@ -89,11 +89,14 @@ component NavButton inherits Rectangle {
     in property <bool> gliding;
     in property <Point> from;
     callback marked(Spot);
-    min-height: Skin.prism ? 28px : Skin.xmcl ? 40px : 28px;
-    preferred-height: max(Skin.prism ? 28px : Skin.xmcl ? 40px : 28px, nl.preferred-height);
+    property <bool> vortex-style: !Skin.prism && !Skin.xmcl;
+    min-height: Skin.prism ? 28px : Skin.xmcl ? 40px : 32px;
+    preferred-height: max(Skin.prism ? 28px : Skin.xmcl ? 40px : 32px, nl.preferred-height);
     border-radius: Skin.prism ? 0px : Theme.radius-sm;
     // Prism's page list: the current row is filled with the highlight (reference Settings.png)
-    background: root.n.on ? (root.gliding ? transparent : Skin.prism ? Theme.accent : Theme.accent.with-alpha(Skin.xmcl ? 0.2 : 0.14)) : ta.has-hover ? Theme.text-1.with-alpha(0.06) : transparent;
+    background: root.n.on ? (root.gliding ? transparent : Skin.prism ? Theme.accent : Skin.xmcl ? Theme.accent.with-alpha(0.2) : Theme.surface-2) : ta.has-hover ? Theme.text-1.with-alpha(0.06) : transparent;
+    border-width: ((root.n.on && !root.gliding) || ta.has-hover) && root.vortex-style ? 1phx : 0px;
+    border-color: root.n.on && !root.gliding && root.vortex-style ? Theme.border : ta.has-hover && root.vortex-style ? Theme.border.with-alpha(0.6) : transparent;
     animate background { duration: Theme.dur-1; }
     accessible-role: button;
     accessible-label: root.n.label;
@@ -102,6 +105,21 @@ component NavButton inherits Rectangle {
     accessible-action-default => { SData.nav-chose(root.n.id); }
     ta := TouchArea { mouse-cursor: pointer; clicked => { SData.nav-chose(root.n.id); } }
     if root.n.on && Motion.rich: Mark { from: root.from; moved(s) => { root.marked(s); } }
+    if root.n.on && !root.gliding && root.vortex-style: Rectangle {
+        x: Theme.radius-sm;
+        y: 1px;
+        width: max(0px, parent.width - Theme.radius-sm * 2);
+        height: 1px;
+        background: #ffffff12;
+    }
+    if root.n.on && !root.gliding && root.vortex-style: Rectangle {
+        x: 1px;
+        y: (parent.height - self.height) / 2;
+        width: 3px;
+        height: max(14px, parent.height - 12px);
+        border-radius: 1.5px;
+        background: Theme.accent;
+    }
     nl := HorizontalLayout {
         padding-left: Skin.prism ? 4px : Skin.xmcl ? 6px : Theme.space-3;
         padding-right: Theme.space-3;
@@ -109,7 +127,7 @@ component NavButton inherits Rectangle {
         padding-bottom: Skin.prism ? 1px : Theme.space-1;
         spacing: Skin.prism ? 6px : Skin.xmcl ? 30px : Theme.space-2;
         VerticalLayout { alignment: center; Icon { name: root.n.icon; size: Skin.xmcl ? 24px : Skin.prism ? 20px : 16px; tint: root.n.on ? (Skin.prism ? Theme.on-accent : Theme.accent-text) : Skin.prism ? Theme.accent-text : Theme.text-2; } }
-        VerticalLayout { alignment: center; horizontal-stretch: 1; WrapText { text: root.n.label; ink: root.n.on ? (Skin.prism ? Theme.on-accent : Skin.xmcl ? Theme.accent-text : Theme.text-1) : Skin.prism ? Theme.text-1 : Theme.text-2; font-size: Skin.prism || Skin.xmcl ? 12px : Theme.fs-sm; font-weight: Skin.xmcl ? 700 : root.n.on ? 500 : 400; } }
+        VerticalLayout { alignment: center; horizontal-stretch: 1; WrapText { text: root.n.label; ink: root.n.on ? (Skin.prism ? Theme.on-accent : Skin.xmcl ? Theme.accent-text : Theme.text-1) : Skin.prism ? Theme.text-1 : Theme.text-2; font-size: Skin.prism || Skin.xmcl ? 12px : Theme.fs-sm; font-weight: Skin.xmcl ? 700 : root.n.on ? 600 : 400; } }
     }
 }
 
@@ -118,7 +136,28 @@ component NavList inherits Flickable {
     property <Spot> spot;
     property <bool> gliding: Motion.rich && SData.nav.length > 0 && root.spot.w > 0px;
     // VortexMC's colour: `Motion.rich` is only ever on in that layout
-    if root.gliding: Slider { to: root.spot; border-radius: Theme.radius-sm; background: Theme.accent.with-alpha(0.14); }
+    if root.gliding: Slider {
+        to: root.spot;
+        border-radius: Theme.radius-sm;
+        background: Theme.surface-2;
+        border-width: 1phx;
+        border-color: Theme.border;
+        Rectangle {
+            x: Theme.radius-sm;
+            y: 1px;
+            width: max(0px, parent.width - Theme.radius-sm * 2);
+            height: 1px;
+            background: #ffffff12;
+        }
+        Rectangle {
+            x: 1px;
+            y: (parent.height - self.height) / 2;
+            width: 3px;
+            height: max(14px, parent.height - 12px);
+            border-radius: 1.5px;
+            background: Theme.accent;
+        }
+    }
     navcol := VerticalLayout {
         spacing: Skin.xmcl ? 4px : 2px;
         accessible-role: list;
@@ -223,6 +262,8 @@ export component U7Page inherits Rectangle {
                         height: 52px;
                         border-radius: Theme.radius-sm;
                         background: hta.has-hover ? Theme.surface-2 : Theme.surface-1;
+                        border-width: 1phx;
+                        border-color: Theme.border;
                         animate background { duration: Theme.dur-1; }
                         accessible-role: button;
                         accessible-label: h.title + " " + h.line;
