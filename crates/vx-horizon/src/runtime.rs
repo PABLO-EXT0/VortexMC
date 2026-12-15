@@ -3,7 +3,10 @@
 //! Follows Horizon's Launch API: each build is asked what it takes and only listed options are passed. Game files go
 //! through the normal Mojang pipeline into the shared cache. The version JSON is the exact one the build pins.
 
-use crate::release::{read_mirror, read_release, Release, MIRROR_URL, RELEASE_KEYS, RELEASE_URL};
+use crate::release::{
+    read_backup_releases, read_mirror, read_release, Release, BACKUP_RELEASES_URL, MIRROR_URL,
+    RELEASE_KEYS, RELEASE_URL,
+};
 use crate::{list_dir, name_of, now, run_capture, Span, EXE};
 use regex::Regex;
 use serde_json::{json, Value};
@@ -127,6 +130,7 @@ pub struct Horizon {
     pub java: Arc<JavaManager>,
     pub release_url: Mutex<String>,
     pub mirror_url: Mutex<String>,
+    pub backup_url: Mutex<String>,
     pub pinned_json: Mutex<String>,
     pub asset: Mutex<Option<String>>,
     /// Horizon's release keys (tests sign with their own)
@@ -169,6 +173,7 @@ impl Horizon {
             java,
             release_url: Mutex::new(RELEASE_URL.into()),
             mirror_url: Mutex::new(MIRROR_URL.into()),
+            backup_url: Mutex::new(BACKUP_RELEASES_URL.into()),
             pinned_json: Mutex::new(PINNED_JSON.into()),
             asset: Mutex::new(crate::release::host_asset().map(String::from)),
             keys: Mutex::new(RELEASE_KEYS.iter().map(|k| k.to_string()).collect()),
@@ -265,6 +270,16 @@ impl Horizon {
         vx_net::net::fetch_bytes(url, 2, vx_net::net::MAX_BYTES)
     }
 
+    fn fetch_backup_bytes(&self, url: &str) -> VxResult<Vec<u8>> {
+        if let Some(f) = self.fetch.lock().unwrap().as_ref() {
+            return f(url);
+        }
+        let token = std::env::var("VORTEX_HORIZON_BACKUP_TOKEN")
+            .ok()
+            .filter(|s| !s.trim().is_empty());
+        vx_net::net::fetch_bytes_with_bearer(url, 2, vx_net::net::MAX_BYTES, token.as_deref())
+    }
+
     pub fn latest(&self) -> VxResult<Release> {
         if let Some(f) = self.latest_hook.lock().unwrap().as_ref() {
             return f();
@@ -274,15 +289,23 @@ impl Horizon {
                 "Horizon publishes no build for this computer",
             ));
         };
-        // asked every time, so GitHub takes over again by itself once it answers
+        // asked every time, so GitHub (horizon-rust/horizon) takes over again by itself once it answers
         self.github_release(&asset)
-            .or_else(|first| match self.mirror_release(&asset) {
-                // an unreachable or outdated mirror says nothing new; a refused one does
-                Err(e) if !e.is_network() => Err(e),
-                Err(_) => Err(first),
-                Ok(r) if self.outdated(&r) => Err(first),
-                Ok(r) => Ok(r),
-            })
+            .or_else(|first| self.fallback_release(&asset, first))
+    }
+
+    fn fallback_release(&self, asset: &str, first: VxError) -> VxResult<Release> {
+        // an unreachable or outdated mirror/backup says nothing new; a refused signature does
+        match self.mirror_release(asset) {
+            Ok(r) if !self.outdated(&r) => return Ok(r),
+            Err(e) if !e.is_network() => return Err(e),
+            _ => {}
+        }
+        match self.backup_release(asset) {
+            Ok(r) if !self.outdated(&r) => Ok(r),
+            Err(e) if !e.is_network() => Err(e),
+            _ => Err(first),
+        }
     }
 
     fn github_release(&self, asset: &str) -> VxResult<Release> {
@@ -299,6 +322,17 @@ impl Horizon {
         let base = self.mirror_url.lock().unwrap().clone();
         let keys = self.keys.lock().unwrap().clone();
         read_mirror(&base, asset, &|u| self.fetch_bytes(u), &keys)
+    }
+
+    fn backup_release(&self, asset: &str) -> VxResult<Release> {
+        let url = self.backup_url.lock().unwrap().clone();
+        let data: Value =
+            serde_json::from_slice(&self.fetch_backup_bytes(&url)?).map_err(|_| {
+                VxError::network(format!("{} sent invalid data", host_label(&url)))
+                    .with_details(json!({"url": url}))
+            })?;
+        let keys = self.keys.lock().unwrap().clone();
+        read_backup_releases(&data, asset, &|u| self.fetch_backup_bytes(u), &keys)
     }
 
     /// The mirror can lag behind GitHub: it must not put a build older than an installed one in front of it.
@@ -894,4 +928,110 @@ pub fn copy_tree(src: &Path, dst: &Path, links: bool) -> VxResult<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use base64::Engine;
+    use ed25519_dalek::{Signer, SigningKey};
+
+    fn signed_fixture(
+        key: &SigningKey,
+        asset: &str,
+        sha: &str,
+        sums_url: &str,
+        sig_url: &str,
+    ) -> (Value, Vec<u8>, Vec<u8>) {
+        let sums = format!("{sha}  {asset}\n").into_bytes();
+        let mut msg = crate::release::NIGHTLY_MESSAGE.to_vec();
+        msg.extend_from_slice(&sums);
+        let sig = base64::engine::general_purpose::STANDARD
+            .encode(key.sign(&msg).to_bytes())
+            .into_bytes();
+        let rel = json!({
+            "name": "Nightly 2026-12-15 · abc1234",
+            "tag_name": "nightly-2026-12-15-abc1234",
+            "draft": false,
+            "assets": [
+                {"name": asset, "size": 123, "browser_download_url": "https://example.invalid/asset"},
+                {"name": crate::release::SUMS, "size": sums.len(), "browser_download_url": sums_url},
+                {"name": crate::release::SIGNATURE, "size": sig.len(), "browser_download_url": sig_url},
+            ]
+        });
+        (rel, sums, sig)
+    }
+
+    fn test_horizon(dir: &Path, key: &SigningKey) -> Arc<Horizon> {
+        let paths = vx_core::paths::Paths::new(dir.to_path_buf());
+        let dl = Arc::new(Downloader::new(Arc::new(|| 1), None, None));
+        let mojang = Arc::new(Mojang::new(paths.clone(), dl.clone(), None));
+        let java = Arc::new(JavaManager::new(paths.clone(), dl.clone()));
+        let h = Horizon::new(&paths, dl, mojang, java);
+        let pub_b64 =
+            base64::engine::general_purpose::STANDARD.encode(key.verifying_key().to_bytes());
+        *h.keys.lock().unwrap() = vec![pub_b64];
+        *h.asset.lock().unwrap() = Some("horizon-linux-x86_64.tar.gz".into());
+        h
+    }
+
+    #[test]
+    fn latest_prefers_primary_then_falls_back_to_backup_repo() {
+        let dir = tempfile::tempdir().unwrap();
+        let key = SigningKey::from_bytes(&[7u8; 32]);
+        let asset = "horizon-linux-x86_64.tar.gz";
+        let main_sha = "1".repeat(64);
+        let backup_sha = "2".repeat(64);
+        let (main_rel, main_sums, main_sig) = signed_fixture(
+            &key,
+            asset,
+            &main_sha,
+            "https://main.invalid/SHA256SUMS",
+            "https://main.invalid/SHA256SUMS.sig",
+        );
+        let (backup_rel, backup_sums, backup_sig) = signed_fixture(
+            &key,
+            asset,
+            &backup_sha,
+            "https://backup.invalid/SHA256SUMS",
+            "https://backup.invalid/SHA256SUMS.sig",
+        );
+
+        // 1. Primary (horizon-rust/horizon) succeeds -> used directly.
+        let h = test_horizon(dir.path(), &key);
+        let m_rel = main_rel.clone();
+        let m_sums = main_sums.clone();
+        let m_sig = main_sig.clone();
+        let b_rel = backup_rel.clone();
+        let b_sums = backup_sums.clone();
+        let b_sig = backup_sig.clone();
+        *h.fetch.lock().unwrap() = Some(Box::new(move |url| match url {
+            u if u == RELEASE_URL => Ok(serde_json::to_vec(&m_rel).unwrap()),
+            "https://main.invalid/SHA256SUMS" => Ok(m_sums.clone()),
+            "https://main.invalid/SHA256SUMS.sig" => Ok(m_sig.clone()),
+            u if u == BACKUP_RELEASES_URL => Ok(serde_json::to_vec(&json!([b_rel])).unwrap()),
+            "https://backup.invalid/SHA256SUMS" => Ok(b_sums.clone()),
+            "https://backup.invalid/SHA256SUMS.sig" => Ok(b_sig.clone()),
+            other => Err(VxError::network(format!("down: {other}"))),
+        }));
+        let primary = h.latest().unwrap();
+        assert_eq!(primary.sha256, main_sha);
+
+        // 2. Primary + mirror unreachable -> backup repo (PABLO-EXT0/horizon-backup) serves nightly-*.
+        let b_rel = backup_rel;
+        let b_sums = backup_sums;
+        let b_sig = backup_sig;
+        *h.fetch.lock().unwrap() = Some(Box::new(move |url| match url {
+            u if u == BACKUP_RELEASES_URL => Ok(serde_json::to_vec(&json!([
+                {"tag_name": "source-horizon-2026-12-horizon-rust", "draft": false, "assets": []},
+                b_rel
+            ]))
+            .unwrap()),
+            "https://backup.invalid/SHA256SUMS" => Ok(b_sums.clone()),
+            "https://backup.invalid/SHA256SUMS.sig" => Ok(b_sig.clone()),
+            other => Err(VxError::network(format!("unreachable: {other}"))),
+        }));
+        let fallback = h.latest().unwrap();
+        assert_eq!(fallback.sha256, backup_sha);
+    }
 }

@@ -12,6 +12,9 @@ pub const RELEASE_URL: &str =
     "https://api.github.com/repos/horizon-rust/horizon/releases/tags/nightly";
 /// Tried only after [`RELEASE_URL`] fails. Signed with the same key.
 pub const MIRROR_URL: &str = "https://dl.playhorizon.dev/nightly";
+/// Final fallback: backup releases repository, checked against the same signed checksums.
+pub const BACKUP_RELEASES_URL: &str =
+    "https://api.github.com/repos/PABLO-EXT0/horizon-backup/releases";
 /// crates/horizon-release-sign/release-keys.txt; public by nature. Rotation adds a line there first.
 pub const RELEASE_KEYS: &[&str] = &["MU4oiIQcCxkZvbwSjjXs7SySCuM6ywRQ3nGaJYZG0gw="];
 pub const SUMS: &str = "SHA256SUMS";
@@ -229,4 +232,25 @@ pub fn read_mirror(
         size: 0,
         sha256,
     })
+}
+
+/// Newest non-draft `nightly-*` release from a GitHub releases list (used by the backup repository).
+pub fn read_backup_releases(
+    data: &Value,
+    asset: &str,
+    fetch: &dyn Fn(&str) -> VxResult<Vec<u8>>,
+    keys: &[String],
+) -> VxResult<Release> {
+    let Some(list) = data.as_array() else {
+        return Err(unexpected());
+    };
+    let Some(rel) = list.iter().find(|r| {
+        !r["draft"].as_bool().unwrap_or(false)
+            && r["tag_name"]
+                .as_str()
+                .is_some_and(|t| t.starts_with("nightly-"))
+    }) else {
+        return Err(VxError::network("Horizon backup has no nightly release"));
+    };
+    read_release(rel, asset, fetch, keys)
 }

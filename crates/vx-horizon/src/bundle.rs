@@ -265,7 +265,9 @@ fn allowed(rest: &str) -> bool {
         return true;
     }
     let last = parts[parts.len() - 1];
-    parts.len() <= 2 && (TEXT_NAMES.iter().any(|t| last.starts_with(t)) || last == ".gitignore")
+    parts.len() <= 2
+        && (TEXT_NAMES.iter().any(|t| last.starts_with(t))
+            || matches!(last, ".gitignore" | "Cargo.lock" | "uses.json"))
 }
 
 /// `isinstance(v, int) and not isinstance(v, bool)`
@@ -487,12 +489,35 @@ fn info(kind: &str, id: String, name: String, version: String, manifest: Value) 
     }
 }
 
+/// Allowed entries inside a `.hmod` package: manifest, resources, WASM binary, Cargo/metadata files, docs, and `src/`.
+fn content_allowed(name: &str) -> bool {
+    if name == CONTENT {
+        return true;
+    }
+    let top = name.split('/').next().unwrap_or("");
+    if matches!(top, "assets" | "data") {
+        return true;
+    }
+    if !name.contains('/') {
+        return matches!(
+            name,
+            "mod.wasm" | "Cargo.toml" | "Cargo.lock" | "uses.json" | ".gitignore"
+        ) || TEXT_NAMES.iter().any(|t| name.starts_with(t))
+            || name.starts_with("CHANGELOG");
+    }
+    if top == "src" {
+        return [".rs", ".toml", ".json", ".wgsl", ".glsl", ".txt", ".md"]
+            .iter()
+            .any(|ext| name.ends_with(ext));
+    }
+    false
+}
+
 fn content(z: &mut Zip, files: &[Entry]) -> VxResult<Info> {
     let data = manifest(z, files, CONTENT)?;
     let (id, version) = id_version(&data, CONTENT)?;
     for e in files {
-        let top = e.name.split('/').next().unwrap_or("");
-        if e.name != CONTENT && top != "assets" && top != "data" {
+        if !content_allowed(&e.name) {
             return Err(bad(format!(
                 "The mod holds an unexpected file: {}",
                 short(&e.name)
@@ -759,4 +784,69 @@ fn from_source(
 
 pub fn hooks_needed(mods: &[Native]) -> i64 {
     mods.iter().map(|m| m.hooks.unwrap_or(0)).max().unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn write_hmod(path: &Path, entries: &[(&str, &[u8])]) {
+        let mut buf = std::io::Cursor::new(Vec::new());
+        {
+            let mut w = zip::ZipWriter::new(&mut buf);
+            let opts = zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Deflated);
+            for (name, body) in entries {
+                w.start_file(*name, opts).unwrap();
+                w.write_all(body).unwrap();
+            }
+            w.finish().unwrap();
+        }
+        std::fs::write(path, buf.into_inner()).unwrap();
+    }
+
+    #[test]
+    fn hmod_allows_cargo_lock_wasm_and_sources() {
+        let dir = tempfile::tempdir().unwrap();
+        let mod_path = dir.path().join("jade_horizon.hmod");
+        let manifest = br#"id = "jade_horizon"
+version = "0.1.2"
+name = "Jade for Horizon"
+"#;
+        write_hmod(
+            &mod_path,
+            &[
+                ("horizon-mod.toml", manifest),
+                ("Cargo.lock", b"# lockfile\n"),
+                ("Cargo.toml", b"[package]\nname = \"jade\"\n"),
+                ("mod.wasm", b"\0asm\x01\0\0\0"),
+                ("src/lib.rs", b"pub fn init() {}\n"),
+                ("uses.json", b"{}"),
+                ("LICENSE", b"MIT"),
+                ("NOTICE.md", b"notice"),
+                ("README.md", b"# Jade"),
+                ("assets/jade_horizon/lang/en_us.json", b"{}"),
+            ],
+        );
+        let info = read_file(&mod_path).expect("modern .hmod with Cargo.lock should load");
+        assert_eq!(info.kind, "content");
+        assert_eq!(info.id, "jade_horizon");
+        assert_eq!(info.version, "0.1.2");
+    }
+
+    #[test]
+    fn hmod_still_refuses_unexpected_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let mod_path = dir.path().join("bad.hmod");
+        write_hmod(
+            &mod_path,
+            &[
+                ("horizon-mod.toml", b"id = \"bad\"\nversion = \"1.0.0\"\n"),
+                ("evil.exe", b"MZ"),
+            ],
+        );
+        let err = read_file(&mod_path).unwrap_err();
+        assert_eq!(err.code, "bad_mod_file");
+        assert!(err.message.contains("unexpected file: evil.exe"), "{err:?}");
+    }
 }

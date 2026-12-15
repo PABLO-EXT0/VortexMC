@@ -144,11 +144,25 @@ pub fn api_call(
     })
 }
 
-async fn get_once(c: &reqwest::Client, start: &str, limit: usize) -> Result<Vec<u8>, Failure> {
+async fn get_once(
+    c: &reqwest::Client,
+    start: &str,
+    limit: usize,
+    bearer: Option<&str>,
+) -> Result<Vec<u8>, Failure> {
     let mut url = start.to_string();
     for _ in 0..=MAX_REDIRECTS {
         url = trusted_url(&url).map_err(Failure::Vx)?;
-        let mut res = c.get(&url).send().await.map_err(Failure::Http)?;
+        let mut req = c.get(&url);
+        if let Some(token) = bearer {
+            let host = url::Url::parse(&url)
+                .ok()
+                .and_then(|u| u.host_str().map(str::to_string));
+            if matches!(host.as_deref(), Some("api.github.com" | "github.com")) {
+                req = req.header("Authorization", format!("Bearer {token}"));
+            }
+        }
+        let mut res = req.send().await.map_err(Failure::Http)?;
         if res.status().is_redirection() && res.headers().contains_key("location") {
             let loc = res
                 .headers()
@@ -192,6 +206,16 @@ enum Failure {
 
 /// A small file from a trusted site. Every redirect hop is checked; outages are retried with a growing pause.
 pub fn fetch_bytes(url: &str, attempts: u32, limit: usize) -> VxResult<Vec<u8>> {
+    fetch_bytes_with_bearer(url, attempts, limit, None)
+}
+
+/// Like [`fetch_bytes`], optionally attaching a bearer token on GitHub API/web hops only.
+pub fn fetch_bytes_with_bearer(
+    url: &str,
+    attempts: u32,
+    limit: usize,
+    bearer: Option<&str>,
+) -> VxResult<Vec<u8>> {
     let host = host_label(url);
     let attempts = if NO_RETRY.load(std::sync::atomic::Ordering::SeqCst) {
         1
@@ -205,7 +229,7 @@ pub fn fetch_bytes(url: &str, attempts: u32, limit: usize) -> VxResult<Vec<u8>> 
             if attempt > 0 {
                 tokio::time::sleep(BACKOFF * 2u32.pow(attempt - 1)).await;
             }
-            match get_once(&c, url, limit).await {
+            match get_once(&c, url, limit, bearer).await {
                 Ok(b) => return Ok(b),
                 Err(Failure::Vx(e)) => return Err(e), // a refusal or an oversized answer is final, as in Python
                 Err(Failure::Status(s)) => {
