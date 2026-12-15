@@ -71,7 +71,7 @@ fn text_and_urls_are_cleaned() {
 }
 
 #[test]
-fn a_project_with_code_is_shown_but_not_offered() {
+fn only_supported_project_kinds_are_offered() {
     assert!(!blocked(
         &json!({"kind": "mod"}),
         &json!({"capabilities": ["game-read", "chat"]})
@@ -83,6 +83,14 @@ fn a_project_with_code_is_shown_but_not_offered() {
     )
     .is_empty());
     assert!(!blocked(&json!({"kind": "datapack"}), &json!({})).is_empty());
+
+    for kind in ["native-mod", "modpack", "shader", "resourcepack"] {
+        assert!(
+            blocked(&json!({"kind": kind}), &json!({})).is_empty(),
+            "{kind} should remain available"
+        );
+    }
+    assert!(!blocked(&json!({"kind": "unknown"}), &json!({})).is_empty());
 }
 
 // --- installs and the one prepare run ---
