@@ -5,6 +5,7 @@
 
 import { Motion, Appear, Press, Nudge, StateLayer, Spinner, Mark, Slider, Spot } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
+import { LayoutTheme } from "glass.slint";
 
 export global IconSet {
     // Lucide sprite glyph, block icon, project glyph and the progress ring are drawn by Rust (icons.rs) as SVG.
@@ -159,7 +160,7 @@ export component Btn inherits Rectangle {
     animate sw { duration: root.snap ? 0ms : Theme.dur-2; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
     changed swap => { if Motion.rich && root.swap != "" { root.snap = true; root.sw = 0; root.snap = false; root.sw = 1; } }
     property <bool> muted-primary: root.disabled && !root.busy && root.progress < 0 && root.variant == "primary";
-    property <color> bg: root.muted-primary ? Theme.surface-2 : root.variant == "primary" ? Theme.accent : root.variant == "danger" ? Theme.danger : root.variant == "secondary" ? Theme.surface-2 : transparent;
+    property <color> bg: root.muted-primary ? (LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-2) : root.variant == "primary" ? Theme.accent : root.variant == "danger" ? Theme.danger : root.variant == "secondary" ? (LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-2) : transparent;
     property <color> ink: root.muted-primary ? Theme.text-3 : root.variant == "primary" ? Theme.on-accent : root.variant == "danger" ? Theme.on-danger : root.variant == "danger-quiet" ? Theme.danger : Theme.text-1;
     property <bool> live: !root.disabled && !root.busy && root.progress < 0;
     height: root.size == "sm" ? Theme.control-h-sm : root.size == "xl" ? 60px : root.size == "lg" ? Theme.control-h-lg : Theme.control-h;
@@ -167,7 +168,7 @@ export component Btn inherits Rectangle {
     // XMCL (Vuetify): buttons and their hover, pressed and focus layers are pills
     border-radius: Skin.xmcl ? self.height / 2 : Skin.btn-r;
     // with Motion.rich the face below draws these instead, so it can move while the clickable area stays still
-    property <color> edge: root.muted-primary ? Theme.border : root.variant == "secondary" ? (root.live && (area.pressed || root.force == "active") ? Theme.accent.with-alpha(0.7) : root.live && (area.has-hover || root.force == "hover") ? Theme.text-2.with-alpha(0.5) : Theme.border) : root.variant == "danger-quiet" ? Theme.danger : transparent;
+    property <color> edge: root.muted-primary ? (LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border) : root.variant == "secondary" ? (root.live && (area.pressed || root.force == "active") ? Theme.accent.with-alpha(0.7) : root.live && (area.has-hover || root.force == "hover") ? Theme.text-2.with-alpha(0.5) : LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border) : root.variant == "danger-quiet" ? Theme.danger : transparent;
     background: Motion.rich ? transparent : root.bg;
     border-width: 1phx;
     border-color: Motion.rich ? transparent : root.edge;
@@ -287,9 +288,9 @@ export component ToggleBtn inherits Rectangle {
     callback toggled(bool);
     height: Theme.control-h;
     border-radius: Theme.radius-sm;
-    background: root.pressed ? Theme.accent-soft : Theme.surface-2;
+    background: root.pressed ? Theme.accent-soft : (LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-2);
     border-width: 1phx;
-    border-color: root.pressed ? Theme.accent : ta.has-hover ? Theme.text-2.with-alpha(0.5) : Theme.border;
+    border-color: root.pressed ? Theme.accent : ta.has-hover ? Theme.text-2.with-alpha(0.5) : (LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border);
     animate background, border-color { duration: Theme.dur-2; }
     accessible-role: checkbox;
     accessible-label: root.label;
@@ -363,9 +364,9 @@ export component Chip inherits Rectangle {
     height: Theme.control-h-sm;
     min-width: cl.preferred-width;
     border-radius: Skin.prism ? 0px : Theme.control-h-sm / 2;
-    background: root.pressed ? Theme.accent-soft : Theme.surface-2;
+    background: root.pressed ? Theme.accent-soft : (LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-2);
     border-width: 1phx;
-    border-color: root.pressed ? Theme.accent : !root.removable && ta.has-hover ? Theme.text-2.with-alpha(0.5) : Theme.border;
+    border-color: root.pressed ? Theme.accent : !root.removable && ta.has-hover ? Theme.text-2.with-alpha(0.5) : (LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border);
     animate background, border-color { duration: Theme.dur-2; }
     accessible-role: AccessibleRole.button;
     accessible-label: root.label;
@@ -395,7 +396,7 @@ export component Banner inherits Rectangle {
     callback dismissed;
     property <color> ink: root.kind == "success" ? Theme.ok : root.kind == "warning" ? Theme.warn : root.kind == "danger" ? Theme.danger : root.kind == "offline" ? Theme.warn : Theme.info;
     background: root.kind == "success" ? Theme.ok-soft : root.kind == "warning" || root.kind == "offline" ? Theme.warn-soft : root.kind == "danger" ? Theme.danger-soft : Theme.info-soft;
-    border-radius: Skin.prism ? 0px : Theme.radius-sm;
+    border-radius: Skin.prism ? 0px : (LayoutTheme.vortex-glass ? Theme.radius : Theme.radius-sm);
     border-width: 1phx;
     border-color: root.ink.with-alpha(0.4);
     accessible-role: groupbox;
@@ -432,7 +433,7 @@ export component ProgressBar inherits Rectangle {
     in property <string> label: "Progress";
     height: 6px;
     border-radius: 3px;
-    background: Theme.surface-3;
+    background: LayoutTheme.vortex-glass ? Theme.vortex-fill-hover : Theme.surface-3;
     clip: true;
     accessible-role: progress-indicator;
     accessible-label: root.label;
@@ -469,7 +470,7 @@ export component Skeleton inherits Rectangle {
     height: 12px;
     width: root.short ? 60% : 100%;
     border-radius: 6px;
-    background: Theme.surface-3;
+    background: LayoutTheme.vortex-glass ? Theme.vortex-fill-hover : Theme.surface-3;
     property <float> glow: 0;
     opacity: 0.55 + root.glow * 0.45;
     animate glow { duration: 1100ms; iteration-count: -1; easing: ease-in-out; }
@@ -494,9 +495,9 @@ export component Field inherits Rectangle {
     callback committed(string);
     height: Theme.control-h;
     border-radius: Theme.radius-sm;
-    background: Skin.prism ? Theme.bg : Theme.surface-1;
+    background: Skin.prism ? Theme.bg : (LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-1);
     border-width: 1phx;
-    border-color: root.invalid ? Theme.danger : ti.has-focus ? Theme.accent : Theme.border;
+    border-color: root.invalid ? Theme.danger : ti.has-focus ? Theme.accent : (LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border);
     animate border-color { duration: Theme.dur-2; }
     opacity: root.disabled ? 0.45 : 1;
     HorizontalLayout {
@@ -562,9 +563,9 @@ export component Stepper inherits Rectangle {
     callback key(string);
     height: Theme.control-h;
     border-radius: Theme.radius-sm;
-    background: Skin.prism ? Theme.bg : Theme.surface-1;
+    background: Skin.prism ? Theme.bg : (LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-1);
     border-width: 1phx;
-    border-color: root.invalid ? Theme.danger : Theme.border;
+    border-color: root.invalid ? Theme.danger : (LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border);
     HorizontalLayout {
         padding: 2px;
         spacing: 2px;
@@ -632,8 +633,8 @@ export component TabsRow inherits Rectangle {
     accessible-label: root.label;
     property <Spot> spot;
     property <bool> gliding: Motion.rich && root.spot.w > 0px;
-    Rectangle { y: parent.height - 1px; height: 1phx; background: Theme.border; }
-    if root.gliding: Slider { to: root.spot; Rectangle { y: parent.height - 2px; height: 2px; background: Theme.accent; } }
+    Rectangle { y: parent.height - 1px; height: 1phx; background: LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border; }
+    if root.gliding: Slider { to: root.spot; Rectangle { y: parent.height - 2px; height: 2px; background: LayoutTheme.vortex-glass ? Theme.vortex-text-1 : Theme.accent; } }
     HorizontalLayout {
         spacing: Theme.space-1;
         alignment: start;
@@ -651,12 +652,12 @@ export component TabsRow inherits Rectangle {
                 lab := Text { text: t.text; color: tab.on ? Theme.accent-text : Theme.text-2; font-weight: tab.on ? 600 : 500; vertical-alignment: center; }
                 if t.count > 0: Rectangle {
                     width: 20px; height: 18px; y: (parent.height - self.height) / 2; border-radius: 9px;
-                    background: t.alert ? Theme.danger : Theme.surface-3;
+                    background: t.alert ? Theme.danger : (LayoutTheme.vortex-glass ? Theme.vortex-fill-hover : Theme.surface-3);
                     Text { text: t.count; color: t.alert ? Theme.on-danger : Theme.text-2; font-size: Theme.fs-xs; }
                 }
             }
             // the underline grows out from the middle of the chosen tab
-            Rectangle { y: parent.height - 2px; height: 2px; width: tab.on && !root.gliding ? parent.width : 0px; x: (parent.width - self.width) / 2; background: Theme.accent; animate width, x { duration: Theme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); } }
+            Rectangle { y: parent.height - 2px; height: 2px; width: tab.on && !root.gliding ? parent.width : 0px; x: (parent.width - self.width) / 2; background: LayoutTheme.vortex-glass ? Theme.vortex-text-1 : Theme.accent; animate width, x { duration: Theme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); } }
             StateLayer { height: parent.height - 3px; y: 0px; border-radius: Theme.radius-sm; hovered: tba.has-hover && !tab.on; down: tba.pressed; }
             tba := TouchArea { enabled: !t.disabled; mouse-cursor: pointer; clicked => { Sfx.cue("click"); root.chose(t.id); } }
             fs := FocusScope { focus-on-click: false;
@@ -687,9 +688,9 @@ export component Segmented inherits Rectangle {
     callback chose(int);
     height: Theme.control-h;
     border-radius: Theme.radius-sm;
-    background: Skin.prism ? Theme.surface-1 : Theme.bg;
+    background: Skin.prism ? Theme.surface-1 : (LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.bg);
     border-width: 1phx;
-    border-color: Theme.border;
+    border-color: LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border;
     accessible-role: groupbox;
     accessible-label: root.label;
     HorizontalLayout {
@@ -697,9 +698,9 @@ export component Segmented inherits Rectangle {
         spacing: 2px;
         for o[i] in root.options: Rectangle {
             border-radius: Theme.radius-sm - 2px;
-            background: i == root.current ? Theme.surface-3 : seg-ta.has-hover ? Theme.surface-1 : transparent;
+            background: i == root.current ? (LayoutTheme.vortex-glass ? Theme.vortex-fill-hover : Theme.surface-3) : seg-ta.has-hover ? (LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-1) : transparent;
             border-width: 1phx;
-            border-color: i == root.current ? Theme.border : seg-ta.has-hover ? Theme.border.with-alpha(0.5) : transparent;
+            border-color: i == root.current ? (LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border) : seg-ta.has-hover ? Theme.border.with-alpha(0.5) : transparent;
             animate background, border-color { duration: Theme.dur-2; }
             accessible-role: radio-button;
             accessible-label: o;
@@ -756,7 +757,7 @@ export component Check inherits Rectangle {
             border-width: Skin.prism && root.radio ? 0phx : root.modern && !root.radio ? 1.5px : 1phx;
             // an empty box of the VortexMC layout needs a rim that can be seen on a card (WCAG 3:1)
             border-color: Skin.prism ? Theme.border : (root.checked || root.indeterminate) ? Theme.accent : Skin.xmcl || Skin.crit || Skin.leather ? Theme.border : Theme.text-3;
-            background: Skin.prism ? Theme.bg : (root.checked || root.indeterminate) && !root.radio ? Theme.accent : Theme.surface-1;
+            background: Skin.prism ? Theme.bg : (root.checked || root.indeterminate) && !root.radio ? Theme.accent : (LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-1);
             if root.checked && !root.radio: Icon { name: "check"; plain: true; size: Skin.prism ? 11px : 14px; tint: Skin.prism ? Theme.text-1 : Theme.on-accent; x: root.modern ? (parent.width - self.width) / 2 : 1px; y: root.modern ? (parent.height - self.height) / 2 : 1px; }
             if root.indeterminate && !root.checked: Rectangle { width: 10px; height: 2px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; background: Skin.prism ? Theme.text-1 : Theme.on-accent; }
             if root.radio && root.checked: Rectangle { width: Skin.prism ? 5px : 8px; height: Skin.prism ? 5px : 8px; border-radius: self.height / 2; background: Skin.prism ? Theme.text-2 : Theme.accent; }
@@ -788,7 +789,7 @@ export component Radio inherits Rectangle {
         Rectangle {
             width: 18px; height: 18px; y: 1px; border-radius: 9px; border-width: 1phx;
             border-color: root.checked ? Theme.accent : Theme.border;
-            background: Theme.surface-1;
+            background: LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-1;
             if root.checked: Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.accent; }
         }
         WrapText { text: root.label; ink: Theme.text-1; }
@@ -808,9 +809,9 @@ export component Switch inherits Rectangle {
     width: Skin.prism ? 13px : Skin.xmcl ? 52px : 40px;
     height: Skin.prism ? 13px : Skin.xmcl ? 32px : 22px;
     border-radius: Skin.prism ? 0px : self.height / 2;
-    border-width: Skin.prism ? 1phx : 0phx;
-    border-color: Skin.prism ? Theme.border : root.checked ? Theme.accent : Theme.border;
-    background: Skin.prism ? Theme.bg : root.checked ? (Skin.xmcl ? Theme.accent.darker(0.35) : Theme.accent) : (Skin.xmcl ? #6b6b6b : Theme.surface-3);
+    border-width: Skin.prism || LayoutTheme.vortex-glass ? 1phx : 0phx;
+    border-color: Skin.prism ? Theme.border : root.checked ? Theme.accent : (LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border);
+    background: Skin.prism ? Theme.bg : root.checked ? (Skin.xmcl ? Theme.accent.darker(0.35) : Theme.accent) : (Skin.xmcl ? #6b6b6b : LayoutTheme.vortex-glass ? Theme.vortex-fill-hover : Theme.surface-3);
     opacity: root.disabled ? 0.45 : 1;
     animate background { duration: Theme.dur-2; }
     accessible-role: switch;
@@ -918,7 +919,7 @@ export component MenuView inherits Rectangle {
     in property <bool> inert: false;       // takes no more input
     changed inert => { if !self.inert { fs.focus(); } }
     min-width: Skin.prism ? 120px : 200px;
-    background: Theme.surface-2;
+    background: LayoutTheme.vortex-glass ? LayoutTheme.glass-tint : Theme.surface-2;
     border-radius: Skin.prism ? 0px : Theme.radius;
     border-width: 1phx;
     border-color: Theme.border;
@@ -1037,9 +1038,9 @@ export component SelectFace inherits Rectangle {
     callback open(bool);
     height: Theme.control-h;
     border-radius: Theme.radius-sm;
-    background: Theme.surface-1;
+    background: LayoutTheme.vortex-glass ? ((!root.disabled && (face.pressed || root.force == "active")) ? Theme.vortex-fill-down : (!root.disabled && (face.has-hover || root.force == "hover")) ? Theme.vortex-fill-hover : Theme.vortex-fill) : Theme.surface-1;
     border-width: 1phx;
-    border-color: root.invalid ? Theme.danger : (root.expanded || fs.has-focus) ? Theme.accent : (!root.disabled && (face.has-hover || root.force == "hover")) ? Theme.text-2.with-alpha(0.5) : Theme.border;
+    border-color: root.invalid ? Theme.danger : (root.expanded || fs.has-focus) ? Theme.accent : (!root.disabled && (face.has-hover || root.force == "hover")) ? Theme.text-2.with-alpha(0.5) : (LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border);
     animate border-color { duration: Theme.dur-2; }
     opacity: root.disabled ? 0.45 : 1;
     accessible-role: combobox;
@@ -1244,10 +1245,10 @@ export component ToastView inherits Rectangle {
 
 export component TooltipView inherits Rectangle {
     in property <string> text;
-    background: Theme.surface-3;
-    border-radius: Theme.radius-sm;
+    background: LayoutTheme.vortex-glass ? LayoutTheme.glass-tint : Theme.surface-3;
+    border-radius: LayoutTheme.vortex-glass ? Theme.radius : Theme.radius-sm;
     border-width: 1phx;
-    border-color: Theme.border;
+    border-color: LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border;
     accessible-role: AccessibleRole.text;
     accessible-label: root.text;
     width: t.preferred-width + 16px;
@@ -1329,10 +1330,10 @@ export component EmptyCard inherits Rectangle {
     in property <bool> danger: false;
     in property <bool> flat: false;
     max-height: root.flat ? 100000px : 320px;
-    background: root.flat ? transparent : Theme.surface-1;
-    border-radius: Theme.radius;
+    background: root.flat ? transparent : (LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-1);
+    border-radius: LayoutTheme.vortex-glass ? Theme.radius-card : Theme.radius;
     border-width: root.flat ? 0px : 1phx;
-    border-color: Theme.border;
+    border-color: LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border;
     accessible-role: groupbox;
     accessible-label: root.title + ". " + root.body;
     if !root.flat && !Skin.prism: Rectangle { x: Theme.radius; y: 1px; width: max(0px, parent.width - Theme.radius * 2); height: 1px; background: #ffffff12; }
