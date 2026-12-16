@@ -568,7 +568,7 @@ mod tests {
         );
         assert_eq!(pick("leatherlayout")["accent"], "#e8e8ea");
         assert_eq!(pick("xmcllayout")["accent"], "#4caf50");
-        assert_eq!(pick("vortex")["accent"], "#f7a830");
+        assert_eq!(pick("vortex")["accent"], "#cf9aff");
     }
 
     fn chrome_for(ui: Value) -> Chrome {

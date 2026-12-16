@@ -2234,10 +2234,10 @@ export component PagesU4 inherits Rectangle {
     in property <bool> show-pages: U4.route == "home" || U4.route == "accounts" || U4.route == "skin" || U4.route == "servers";
     // a layout that draws its own Home, Accounts and Skins (Crit)
     in property <bool> home-custom: false;
-    if U4.route == "home" && !root.home-custom: Slide { HomePage { width: parent.width; height: parent.height; } }
-    if U4.route == "accounts" && !Skin.prism && !Skin.leather && !root.home-custom: Slide { AccountsPage { width: parent.width; height: parent.height; } }
-    if U4.route == "servers" && !root.home-custom: Slide { ServersPage { width: parent.width; height: parent.height; } }
-    if U4.route == "skin" && !root.home-custom: Slide { SkinPage { width: parent.width; height: parent.height; } }
+    if U4.route == "home" && !root.home-custom: Slide { fade: LayoutTheme.vortex-glass; HomePage { width: parent.width; height: parent.height; } }
+    if U4.route == "accounts" && !Skin.prism && !Skin.leather && !root.home-custom: Slide { fade: LayoutTheme.vortex-glass; AccountsPage { width: parent.width; height: parent.height; } }
+    if U4.route == "servers" && !root.home-custom: Slide { fade: LayoutTheme.vortex-glass; ServersPage { width: parent.width; height: parent.height; } }
+    if U4.route == "skin" && !root.home-custom: Slide { fade: LayoutTheme.vortex-glass; SkinPage { width: parent.width; height: parent.height; } }
     // the launch menu: instance switch, launch profile, start straight into a world or server; arrows move, Enter chooses, Esc closes
     if U4.launch-menu-open && U4.route == "home" && !Skin.leather: Rectangle {
         TouchArea { clicked => { U4.launch-menu-close(); } }
