@@ -20,6 +20,8 @@ pub(super) struct RuntimeCtl {
     entries: Option<Vec<overview::Entry>>,
     disk: Option<Value>,
     unreachable: Option<String>,
+    /// Discards results from an earlier overview reload.
+    revision: u64,
 }
 
 pub(super) struct ModsCtl {
@@ -31,6 +33,8 @@ pub(super) struct ModsCtl {
     configs: Vec<Value>,
     /// The running build's task id (the flow blocks on its own copy of the panel).
     task: Option<String>,
+    check_revision: u64,
+    force_check: bool,
 }
 
 pub(super) struct DiscoverCtl {
@@ -38,6 +42,7 @@ pub(super) struct DiscoverCtl {
     note: Option<crate::pages::snap::NoticeSpec>,
 }
 
+#[derive(Clone)]
 pub(super) enum Hz {
     Runtime(Arc<Mutex<RuntimeCtl>>),
     Project(Arc<Mutex<project::Project>>),
@@ -47,9 +52,9 @@ pub(super) enum Hz {
 
 impl ModsCtl {
     /// Ask for everything the page shows.
-    fn load(&mut self, a: &dyn Api, ui: &dyn Ui) {
+    fn load(&mut self, a: &dyn Api, ui: &dyn Ui) -> bool {
         let id = s(&self.instance, "id").to_string();
-        self.card.load(a, ui, false);
+        let loaded = self.card.load_local(a, ui);
         if !self.card.nightly() {
             let _ = self.mods.load(a, &id);
             self.panel.view = self.mods.view.clone().unwrap_or(Value::Null);
@@ -57,6 +62,7 @@ impl ModsCtl {
             self.sets = sets::load(a, ui, &id);
             self.configs = config::list(a, ui, &id).unwrap_or_default();
         }
+        loaded
     }
 
     /// How many mods the instance holds; None until the list has arrived.
@@ -70,14 +76,10 @@ fn tasks_of(h: &Host) -> BTreeMap<String, Value> {
 }
 
 impl Host {
-    pub(super) fn hz_ctl(&self) -> Option<Hz> {
-        match &self.st.lock().unwrap().page {
-            PageCtl::Hz(h) => Some(match h {
-                Hz::Runtime(x) => Hz::Runtime(x.clone()),
-                Hz::Project(x) => Hz::Project(x.clone()),
-                Hz::Discover(x) => Hz::Discover(x.clone()),
-                Hz::Mods(x) => Hz::Mods(x.clone()),
-            }),
+    fn hz_ctl_at(&self, gen: u64) -> Option<Hz> {
+        let st = self.st.lock().unwrap();
+        match &st.page {
+            PageCtl::Hz(h) if st.gen == gen => Some(h.clone()),
             _ => None,
         }
     }
@@ -94,6 +96,7 @@ impl Host {
             entries: None,
             disk: None,
             unreachable: None,
+            revision: 0,
         }));
         self.st.lock().unwrap().page = PageCtl::Hz(Hz::Runtime(ctl));
         self.refresh_hz(gen, true);
@@ -149,6 +152,8 @@ impl Host {
             sets: None,
             configs: vec![],
             task: None,
+            check_revision: 0,
+            force_check: false,
         }));
         self.st.lock().unwrap().page = PageCtl::Hz(Hz::Mods(ctl));
         self.refresh_hz(gen, true);
@@ -176,7 +181,7 @@ impl Host {
                 );
                 if last.as_ref().is_some_and(|l| l != &key) {
                     me.refresh_hz(gen, true);
-                } else if let Some(Hz::Runtime(c)) = me.hz_ctl() {
+                } else if let Some(Hz::Runtime(c)) = me.hz_ctl_at(gen) {
                     let poll = {
                         let g = c.lock().unwrap();
                         g.rt.tab == "server"
@@ -184,17 +189,56 @@ impl Host {
                             && n.is_multiple_of(server::POLL_MS / 1000)
                     };
                     if poll {
-                        c.lock().unwrap().server.poll_logs(me.api.as_ref());
-                        me.refresh_hz(gen, false);
+                        let mut server = c.lock().unwrap().server.clone();
+                        let previous = server.logs.clone();
+                        server.poll_logs(me.api.as_ref());
+                        let changed = {
+                            let mut g = c.lock().unwrap();
+                            if g.rt.tab == "server"
+                                && g.server.running()
+                                && g.server.status == server.status
+                                && g.server.logs == previous
+                                && g.server.logs != server.logs
+                            {
+                                g.server.logs = server.logs;
+                                true
+                            } else {
+                                false
+                            }
+                        };
+                        if changed {
+                            me.refresh_hz(gen, false);
+                        }
                     }
-                } else if let Some(Hz::Mods(c)) = me.hz_ctl() {
-                    let building = c.lock().unwrap().task.is_some();
-                    if building {
-                        let id = s(&c.lock().unwrap().instance, "id").to_string();
-                        let mut p = c.lock().unwrap().panel.clone();
+                } else if let Some(Hz::Mods(c)) = me.hz_ctl_at(gen) {
+                    let pending = {
+                        let g = c.lock().unwrap();
+                        g.task.as_ref().map(|task| {
+                            (
+                                task.clone(),
+                                s(&g.instance, "id").to_string(),
+                                g.panel.clone(),
+                            )
+                        })
+                    };
+                    if let Some((task, id, mut p)) = pending {
+                        let previous = p.log.clone();
                         p.read_log(me.api.as_ref(), &id);
-                        c.lock().unwrap().panel.log = p.log;
-                        me.refresh_hz(gen, false);
+                        let changed = {
+                            let mut g = c.lock().unwrap();
+                            if g.task.as_ref() == Some(&task)
+                                && g.panel.log == previous
+                                && g.panel.log != p.log
+                            {
+                                g.panel.log = p.log;
+                                true
+                            } else {
+                                false
+                            }
+                        };
+                        if changed {
+                            me.refresh_hz(gen, false);
+                        }
                     }
                 }
                 last = Some(key);
@@ -237,7 +281,9 @@ impl Host {
     }
 
     pub(super) fn refresh_hz(self: &Arc<Self>, gen: u64, load: bool) {
-        let Some(ctl) = self.hz_ctl() else { return };
+        let Some(ctl) = self.hz_ctl_at(gen) else {
+            return;
+        };
         let ui = self.ui_seam();
         let st = self.store.get();
         let info = st.info.clone().unwrap_or(Value::Null);
@@ -255,6 +301,7 @@ impl Host {
                 };
                 let mut g = c.lock().unwrap();
                 if load {
+                    g.revision += 1;
                     if let Err(e) = g.rt.load(self.api.as_ref()) {
                         return self.set_snap(gen, error_snap("horizon", &e));
                     }
@@ -265,20 +312,80 @@ impl Host {
                     }
                 }
                 if load && unified && g.rt.tab != "server" {
-                    // reading the instances and measuring the disk take a while: neither holds the page's lock
-                    drop(g);
-                    let list = overview::gather(self.api.as_ref())
-                        .map_err(|e| hz::fail(ui.as_ref(), &e))
-                        .unwrap_or_default();
-                    g = c.lock().unwrap();
-                    g.entries = Some(list);
+                    // Publish the local list before checking each instance or measuring disk use.
+                    let revision = g.revision;
                     self.set_snap(gen, draw(&g));
                     drop(g);
-                    let disk = self.api.call("get_storage_usage", vec![]).ok();
+                    let list = overview::gather(self.api.as_ref());
                     g = c.lock().unwrap();
-                    g.disk = disk;
+                    if g.revision != revision {
+                        return;
+                    }
+                    let list = match list {
+                        Ok(list) => list,
+                        Err(e) => return self.set_snap(gen, error_snap("horizon", &e)),
+                    };
+                    g.entries = Some(list);
+                    g.disk = None;
+                    self.set_snap(gen, draw(&g));
+                    drop(g);
+                    let me = self.clone();
+                    let details = c.clone();
+                    std::thread::spawn(move || {
+                        let count = {
+                            let g = details.lock().unwrap();
+                            if g.revision != revision {
+                                return;
+                            }
+                            g.entries.as_ref().map_or(0, Vec::len)
+                        };
+                        for index in 0..count {
+                            if me.st.lock().unwrap().gen != gen {
+                                return;
+                            }
+                            let mut entry = {
+                                let g = details.lock().unwrap();
+                                if g.revision != revision {
+                                    return;
+                                }
+                                g.entries.as_ref().unwrap()[index].clone()
+                            };
+                            overview::enrich(me.api.as_ref(), &mut entry);
+                            {
+                                let mut g = details.lock().unwrap();
+                                if g.revision != revision {
+                                    return;
+                                }
+                                g.entries.as_mut().unwrap()[index] = entry;
+                            }
+                            me.refresh_hz(gen, false);
+                        }
+                    });
+                    let me = self.clone();
+                    std::thread::spawn(move || {
+                        if me.st.lock().unwrap().gen != gen {
+                            return;
+                        }
+                        if c.lock().unwrap().revision != revision {
+                            return;
+                        }
+                        let disk = me.api.call("get_storage_usage", vec![]).ok();
+                        if me.st.lock().unwrap().gen != gen {
+                            return;
+                        }
+                        {
+                            let mut g = c.lock().unwrap();
+                            if g.revision != revision {
+                                return;
+                            }
+                            g.disk = disk;
+                        }
+                        me.refresh_hz(gen, false);
+                    });
+                    return;
                 }
-                draw(&g)
+                // Keep publication ordered with the detail and disk workers.
+                return self.set_snap(gen, draw(&g));
             }
             Hz::Project(c) => c.lock().unwrap().snap(),
             Hz::Discover(c) => {
@@ -297,7 +404,13 @@ impl Host {
             Hz::Mods(c) => {
                 let mut g = c.lock().unwrap();
                 if load {
-                    g.load(self.api.as_ref(), ui.as_ref());
+                    g.check_revision += 1;
+                    g.card.checking = false;
+                    let loaded = g.load(self.api.as_ref(), ui.as_ref());
+                    let force = std::mem::take(&mut g.force_check);
+                    if loaded && g.card.nightly() {
+                        self.check_nightly(c.clone(), &mut g, gen, force);
+                    }
                 }
                 // the instance header above says the same as this panel's badge
                 let id = s(&g.instance, "id").to_string();
@@ -305,17 +418,69 @@ impl Host {
                 self.post(move |_, _| {
                     crate::pages_u5::with_ctl(|c| c.set_build_state(&id, &build));
                 });
-                mods_snap(&g, &tasks, self.tasks.as_ref())
+                // Publish while holding the controller lock, as with the status worker.
+                return self.set_snap(gen, mods_snap(&g, &tasks, self.tasks.as_ref()));
             }
         };
         self.set_snap(gen, sn);
     }
 
+    /// Fetch release information after the local card is available. A newer
+    /// check or reload supersedes this result, and navigation discards it.
+    fn check_nightly(
+        self: &Arc<Self>,
+        c: Arc<Mutex<ModsCtl>>,
+        g: &mut ModsCtl,
+        gen: u64,
+        force: bool,
+    ) {
+        g.check_revision += 1;
+        let revision = g.check_revision;
+        g.card.checking = true;
+        let card = g.card.clone();
+        let me = self.clone();
+        std::thread::spawn(move || {
+            if me.st.lock().unwrap().gen != gen {
+                return;
+            }
+            if c.lock().unwrap().check_revision != revision {
+                return;
+            }
+            let result = card.check_status(me.api.as_ref(), force);
+            if me.st.lock().unwrap().gen != gen {
+                return;
+            }
+            let error = {
+                let mut g = c.lock().unwrap();
+                if g.check_revision != revision {
+                    return;
+                }
+                g.card.checking = false;
+                match result {
+                    Ok(status) => {
+                        g.card.status = Some(status);
+                        None
+                    }
+                    Err(error) => {
+                        g.card.status = Some(json!({"error": error.message.clone()}));
+                        Some(error)
+                    }
+                }
+            };
+            if let Some(error) = error {
+                hz::fail(me.ui_seam().as_ref(), &error);
+            }
+            me.refresh_hz(gen, false);
+        });
+    }
+
     // ---- events ----
 
     pub(super) fn hz_event(self: &Arc<Self>, area: &str, id: &str, arg: &str) {
-        let Some(ctl) = self.hz_ctl() else { return };
         let gen = self.st.lock().unwrap().gen;
+        let Some(ctl) = self.hz_ctl_at(gen) else {
+            return;
+        };
         let ui = self.ui_seam();
         let api = self.api.clone();
         let mut load = false;
@@ -464,7 +629,7 @@ impl Host {
                     // nothing to fetch: draw again
                 }
             }
-            Hz::Mods(c) => load = self.hz_mods_event(&c, area, id, arg),
+            Hz::Mods(c) => load = self.hz_mods_event(&c, gen, area, id, arg),
         }
         self.refresh_hz(gen, load);
     }
@@ -563,6 +728,7 @@ impl Host {
     fn hz_mods_event(
         self: &Arc<Self>,
         c: &Arc<Mutex<ModsCtl>>,
+        gen: u64,
         area: &str,
         id: &str,
         _arg: &str,
@@ -619,10 +785,10 @@ impl Host {
             "toggle" => {
                 let (r, on) = row.split_once('|').unwrap_or((row, "0"));
                 if r == "channel-update" {
-                    c.lock()
-                        .unwrap()
-                        .card
-                        .set_auto(api.as_ref(), ui.as_ref(), on == "1");
+                    let mut g = c.lock().unwrap();
+                    g.check_revision += 1;
+                    g.card.checking = false;
+                    g.card.set_auto(api.as_ref(), ui.as_ref(), on == "1");
                 } else if r.starts_with("try-") {
                     c.lock().unwrap().panel.isolate = on == "1";
                     return false;
@@ -633,22 +799,28 @@ impl Host {
             }
             "choose" => {
                 let v = row.strip_prefix("build:").unwrap_or("");
-                c.lock()
-                    .unwrap()
-                    .card
-                    .choose_build(api.as_ref(), ui.as_ref(), v);
-                false
+                let mut g = c.lock().unwrap();
+                g.check_revision += 1;
+                g.card.checking = false;
+                g.card.choose_build_only(api.as_ref(), ui.as_ref(), v);
+                true
             }
             "update" if row == "channel-update" => {
-                let mut card = c.lock().unwrap().card.clone();
-                card.run_update(api.as_ref(), ui.as_ref(), self.tasks.as_ref());
-                c.lock().unwrap().card = card;
+                let mut card = {
+                    let mut g = c.lock().unwrap();
+                    g.check_revision += 1;
+                    g.card.checking = false;
+                    g.card.clone()
+                };
+                card.run_update_only(api.as_ref(), ui.as_ref(), self.tasks.as_ref());
+                c.lock().unwrap().force_check = true;
                 true
             }
             "check" => {
-                let mut card = c.lock().unwrap().card.clone();
-                card.load(api.as_ref(), ui.as_ref(), true);
-                c.lock().unwrap().card = card;
+                let mut g = c.lock().unwrap();
+                if g.card.nightly() {
+                    self.check_nightly(c.clone(), &mut g, gen, true);
+                }
                 false
             }
             "setup" => {
@@ -827,8 +999,12 @@ pub(super) fn mods_snap_of(
         sets: None,
         configs: vec![],
         task: None,
+        check_revision: 0,
+        force_check: false,
     };
-    g.load(api, ui);
+    if g.load(api, ui) && g.card.nightly() {
+        g.card.status = g.card.check_status(api, false).ok();
+    }
     mods_snap(&g, &BTreeMap::new(), tasks)
 }
 
@@ -865,9 +1041,13 @@ pub(super) fn page_snap_of(
     let mut g = RuntimeCtl {
         rt: runtime::Runtime::new(tab),
         server: server::Server::default(),
-        entries: overview::gather(api).ok(),
+        entries: overview::gather(api).ok().map(|mut list| {
+            list.iter_mut().for_each(|e| overview::enrich(api, e));
+            list
+        }),
         disk: api.call("get_storage_usage", vec![]).ok(),
         unreachable: unreachable.map(String::from),
+        revision: 0,
     };
     g.rt.load(api).expect("horizon_status");
     g.server.ready = true;

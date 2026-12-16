@@ -2,7 +2,7 @@
 //! "switch layout live" is. Also the glass textures (`glass.rs`) and a headless renderer for the golden screenshots.
 //! Nothing here is per frame: `paint_chrome` runs when the look, the layout, the page or the window size changes.
 
-use crate::glass::{self, Pixels, Textures};
+use crate::glass::{self, Pixels};
 use crate::layouts::{self, Chrome, NavItem};
 use crate::shell::ui::{AppWindow, LayoutTheme, NavEntry};
 use crate::theme::Theme;
@@ -23,7 +23,7 @@ struct State {
     layout: String,
     /// (look key, size) the textures were made for.
     tex_key: String,
-    tex: Option<Textures>,
+    tex: Option<(Image, Image, i32)>,
     /// A decoded wallpaper, when the player chose one (set by the host after loading `bg_image`).
     wallpaper: Option<Pixels>,
     wallpaper_gen: u64,
@@ -249,13 +249,17 @@ fn load_wallpaper(dir: &std::path::Path, name: &str) -> Option<Pixels> {
 
 /// The picture of `ui.bg_image` follows the setting: loaded when it changes, dropped when it is cleared.
 fn sync_wallpaper(ui: &Value) {
-    let name = ui["bg_image"].as_str().unwrap_or("").to_string();
+    let scene = crate::scenes::selected(ui, vx_core::config::local_day());
+    let name = scene
+        .map(|i| format!("builtin:{i}"))
+        .unwrap_or_else(|| ui["bg_image"].as_str().unwrap_or("").to_string());
     STATE.with(|s| {
         let mut s = s.borrow_mut();
         if s.wallpaper_name == name {
             return;
         }
         s.wallpaper = match (&s.backgrounds_dir, name.is_empty()) {
+            _ if scene.is_some() => scene.and_then(crate::scenes::decode),
             (Some(dir), false) => load_wallpaper(dir, &name),
             _ => None,
         };
@@ -314,7 +318,7 @@ fn hex(c: slint::Color) -> String {
 }
 
 /// Make (or reuse) the glass textures for this look and size.
-fn textures(win_w: usize, win_h: usize, ui: &Value) -> Option<Textures> {
+fn textures(win_w: usize, win_h: usize, ui: &Value) -> Option<(Image, Image, i32)> {
     STATE.with(|s| {
         let mut s = s.borrow_mut();
         let key = format!(
@@ -345,12 +349,18 @@ fn textures(win_w: usize, win_h: usize, ui: &Value) -> Option<Textures> {
             .join(",")
         );
         if s.tex_key != key {
-            s.tex = Some(glass::render(
+            let tex = glass::render(
                 ui,
                 win_w,
                 win_h,
                 s.wallpaper.as_ref(),
                 s.os_reduced_transparency,
+            );
+            // Clone Slint handles on page changes, never the underlying pixel arrays.
+            s.tex = Some((
+                image_of(&tex.backdrop),
+                tex.glass.as_ref().map(image_of).unwrap_or_default(),
+                tex.scale as i32,
             ));
             s.tex_key = key;
         }
@@ -419,6 +429,7 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
     all.extend(ch.foot.clone());
     let sel_all = entries(&all, &route, &text2, &on);
     g.set_has_tab(sel_all[..ch.items.len()].iter().any(|e| e.selected));
+    g.set_account_in_tabs(ch.items.iter().any(|item| item.id == "accounts"));
     g.set_items(ModelRc::new(VecModel::from(
         sel_all[..ch.items.len()].to_vec(),
     )));
@@ -572,13 +583,10 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
         ));
     }
     if backdrop_on {
-        if let Some(tex) = textures(w, h, ui) {
-            g.set_tex_scale(tex.scale as i32);
-            g.set_backdrop(image_of(&tex.backdrop));
-            match (&tex.glass, glass_on) {
-                (Some(gl), true) => g.set_glass(image_of(gl)),
-                _ => g.set_glass(Image::default()),
-            }
+        if let Some((backdrop, glass, scale)) = textures(w, h, ui) {
+            g.set_tex_scale(scale);
+            g.set_backdrop(backdrop);
+            g.set_glass(if glass_on { glass } else { Image::default() });
         }
     } else {
         // free both buffers: a solid look with no picture costs nothing

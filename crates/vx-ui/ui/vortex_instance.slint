@@ -4,8 +4,9 @@
 
 import { Appear, Motion, Mark, Slider, Spot } from "motion.slint";
 import { Theme } from "theme.slint";
+import { Panel, LayoutTheme } from "glass.slint";
 import { Btn, Icon, StatusChip, EmptyCard, TabInfo, IconSet, Sfx } from "kit.slint";
-import { IData, OverviewTab, ModsTab, WorldsTab, ServersCard, ShotsTabHost, ConsoleTabHost, HealthTab, SheetTab, Panel, StaticRows } from "instances.slint";
+import { IData, OverviewTab, ModsTab, WorldsTab, ServersCard, ShotsTabHost, ConsoleTabHost, HealthTab, SheetTab, StaticRows } from "instances.slint";
 import { U6Data, U6Host, Pills } from "u6.slint";
 
 // The tabs of the group on screen: text with its count, the chosen one underlined.
@@ -127,12 +128,14 @@ component Hero inherits Rectangle {
         }
     }
     Rectangle { x: 12px; y: 1px; width: parent.width - 24px; height: 1px; background: #ffffff16; }
-    Rectangle { width: parent.width; height: parent.height; border-radius: 14px; border-width: 1phx; border-color: Theme.border; }
+    Rectangle { width: parent.width; height: parent.height; border-radius: 14px; border-width: 1phx; border-color: LayoutTheme.glass-on ? LayoutTheme.glass-edge : Theme.border; }
 }
 
 component DataPacksTab inherits Flickable {
     content-height: card.preferred-height + Theme.space-4;
     card := Panel {
+        border-radius: 16px;
+        panel-fill: Theme.surface-1.with-alpha(0.88);
         x: 0px;
         y: 0px;
         width: root.width;
@@ -186,7 +189,13 @@ export component VortexInstance inherits Rectangle {
         padding-bottom: Theme.space-3;
         spacing: 10px;
         Hero { short: root.height < 620px; tiny: root.height < 560px; }
-        HorizontalLayout {
+        Panel {
+          border-radius: 16px;
+          panel-fill: Theme.surface-1.with-alpha(0.88);
+          height: max(Theme.control-h, tabrow.preferred-height) + 12px;
+          tabrow := HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 10px;
             spacing: Theme.space-3;
             alignment: start;
             Pills { items: IData.groups; current: IData.group; label: IData.tabs-label; chose(id) => { if id != IData.group { IData.tab-chose(id); } } }
@@ -199,21 +208,30 @@ export component VortexInstance inherits Rectangle {
                 horizontal-stretch: 1;
                 SubTabs { inline: true; }
             }
+          }
         }
         if !root.single-tier && IData.subs.length > 0: SubTabs { inline: false; }
-        Rectangle {
+        Panel {
             vertical-stretch: 1;
-            if IData.tab == "overview": OverviewTab { }
-            if IData.tab == "mods" && !IData.horizon: ModsTab { }
-            if root.embedded: U6Host { }
-            if IData.tab == "datapacks": DataPacksTab { }
-            if IData.tab == "worlds": WorldsTab { show-servers: false; }
-            if IData.tab == "servers": Flickable { content-height: sv.preferred-height + Theme.space-4; sv := VerticalLayout { width: parent.width; alignment: start; ServersCard { } } }
-            if IData.tab == "screenshots": Panel { ShotsTabHost { } }
-            if IData.tab == "console": Panel { ConsoleTabHost { } }
-            if IData.tab == "health": HealthTab { }
-            if IData.tab == "settings": SheetTab { groups: IData.settings-groups; scope: "settings"; columns: true; }
-            if IData.tab == "appearance": SheetTab { groups: IData.appearance-groups; scope: "appearance"; columns: true; }
+            border-radius: 16px;
+            panel-fill: Theme.surface-1.with-alpha(0.88);
+            Rectangle {
+                x: 12px;
+                y: 12px;
+                width: max(0px, parent.width - 24px);
+                height: max(0px, parent.height - 24px);
+                if IData.tab == "overview": OverviewTab { }
+                if IData.tab == "mods" && !IData.horizon: ModsTab { }
+                if root.embedded: U6Host { }
+                if IData.tab == "datapacks": DataPacksTab { }
+                if IData.tab == "worlds": WorldsTab { show-servers: false; }
+                if IData.tab == "servers": Flickable { content-height: sv.preferred-height + Theme.space-4; sv := VerticalLayout { width: parent.width; alignment: start; ServersCard { } } }
+                if IData.tab == "screenshots": ShotsTabHost { }
+                if IData.tab == "console": ConsoleTabHost { }
+                if IData.tab == "health": HealthTab { }
+                if IData.tab == "settings": SheetTab { groups: IData.settings-groups; scope: "settings"; columns: true; }
+                if IData.tab == "appearance": SheetTab { groups: IData.appearance-groups; scope: "appearance"; columns: true; }
+            }
         }
     }
 }

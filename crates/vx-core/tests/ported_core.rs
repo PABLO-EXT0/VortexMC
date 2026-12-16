@@ -543,7 +543,7 @@ fn config_without_a_copy_falls_back_to_defaults() {
     std::fs::write(d.path().join("config.json"), b"\xff\xfe not json").unwrap();
     let store = ConfigStore::new(d.path().join("config.json"));
     store.load();
-    assert_eq!(store.get()["ui"]["theme"], "dark");
+    assert_eq!(store.get()["ui"]["theme"], DEFAULTS["ui"]["theme"]);
 }
 
 #[test]

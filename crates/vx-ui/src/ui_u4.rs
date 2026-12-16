@@ -2067,6 +2067,7 @@ fn home_static_texts(u: &U4<'_>) {
     u.set_week_title(t("home.played_this_week").into());
     u.set_mods_title(t("home_info.mods_installed").into());
     u.set_recent_title(t("home.recent").into());
+    u.set_home_ready_label(t("common.ready_to_play").into());
     u.set_launch_label(t("home_launch.launch").into());
     u.set_stop_label(t("common.stop").into());
     u.set_launch_menu_label(t("home_launch.instance").into());
@@ -2238,19 +2239,32 @@ fn select_current(s: &mut State) {
     let q = hm::quick_row(&s.home.instances, s.home.current.as_deref());
     u.set_quick_tiles(ModelRc::new(VecModel::from(
         q.iter()
-            .map(|i| CardRow {
-                id: ss(s_of(i, "id")),
-                title: ss(s_of(i, "name")),
-                sub: ss(""),
-                text: ss(""),
-                state: ss(""),
-                letter: ss(hm::mark_letter(s_of(i, "name"))),
-                face: Image::default(),
-                has_face: false,
-                flag: false,
-                flag2: false,
-                progress: 0.0,
-                level: 0,
+            .map(|i| {
+                use crate::kit::instance_icon::{face, Face};
+                let data = s_of(i, "icon_data").split_once(',').map_or("", |(_, d)| d);
+                let mut pic = None;
+                let mut block = String::new();
+                match face(s_of(i, "icon"), !data.is_empty()) {
+                    Face::Custom => {
+                        pic = decode_b64_png(data).map(|t| rgba_image(&t.data, t.w, t.h));
+                    }
+                    Face::Block(k) => block = k,
+                    Face::Glyph(_) => {}
+                }
+                CardRow {
+                    id: ss(s_of(i, "id")),
+                    title: ss(s_of(i, "name")),
+                    sub: ss(""),
+                    text: ss(""),
+                    state: ss(block),
+                    letter: ss(hm::mark_letter(s_of(i, "name"))),
+                    has_face: pic.is_some(),
+                    face: pic.unwrap_or_default(),
+                    flag: false,
+                    flag2: false,
+                    progress: 0.0,
+                    level: 0,
+                }
             })
             .collect::<Vec<_>>(),
     )));
@@ -2764,6 +2778,7 @@ fn start_home_figure(s: &mut State) {
         0.0,
     );
     let mut f = f;
+    f.set_showcase(crate::layouts::layout_of(s.core.store.get().ui()) == "vortex");
     f.set_still(prefs.reduced || figure_still(s));
     f.wake(s.started.elapsed().as_secs_f64() * 1000.0, 0.0);
     if s.home_px.0 > 1.0 && s.home_px.1 > 1.0 {

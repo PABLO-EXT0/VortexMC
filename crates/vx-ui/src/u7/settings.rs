@@ -305,6 +305,44 @@ fn background_rows(env: &Env) -> Vec<Fld> {
     let ui = env.u();
     let has = !s(ui, "bg_image").is_empty();
     let mut out = vec![];
+    let gallery = crate::layouts::layout_of(ui) == "vortex" && !has;
+    let selected = crate::scenes::selected(ui, vx_core::config::local_day());
+    if gallery {
+        let options: Vec<_> = crate::scenes::NAMES
+            .iter()
+            .map(|name| (*name, name.to_string()))
+            .collect();
+        let mut row = Fld::choice(
+            "wallpaper",
+            &tr("settings_background.scenes"),
+            "",
+            &options,
+            selected
+                .map(|i| crate::scenes::NAMES[i])
+                .unwrap_or_default(),
+        );
+        row.kind = "scenes";
+        out.push(row);
+        out.push(Fld::switch(
+            "wallpaper-daily",
+            &tr("settings_background.daily"),
+            &tr("settings_background.daily_hint"),
+            ui["wallpaper_mode"] == "daily",
+            true,
+        ));
+        if selected.is_some() {
+            out.push(Fld::button(
+                "wallpaper-next",
+                &tr("settings_background.next"),
+                "arrow-right",
+            ));
+            out.push(Fld::button(
+                "wallpaper-off",
+                &tr("settings_background.off"),
+                "x",
+            ));
+        }
+    }
     if has {
         out.push(Fld::button(
             "bg-remove",
@@ -328,7 +366,7 @@ fn background_rows(env: &Env) -> Vec<Fld> {
     out.push(Fld::note(&tr(
         "settings_background.png_jpeg_webp_or_gif_up",
     )));
-    if has {
+    if has || selected.is_some() {
         out.push(Fld::slider(
             "blur",
             &tr("settings_background.blur"),
@@ -2000,6 +2038,35 @@ pub fn on_event(section: &str, key: &str, ev: &Ev, env: &Env, fld: Option<&Fld>)
         (_, "theme-open-folder", Ev::Press) => {
             vec![Act::Run(call("open_folder", vec![json!("themes")]))]
         }
+        (_, "wallpaper", Ev::Choose(_))
+        | (_, "wallpaper-daily", Ev::Toggle(_))
+        | (_, "wallpaper-next" | "wallpaper-off", Ev::Press) => {
+            let day = vx_core::config::local_day();
+            let current = crate::scenes::selected(u, day).unwrap_or_default();
+            let (mode, index) = match ev {
+                Ev::Choose(name) => {
+                    let Some(i) = crate::scenes::NAMES.iter().position(|v| *v == name) else {
+                        return vec![];
+                    };
+                    ("fixed", i)
+                }
+                Ev::Toggle(true) => ("daily", current),
+                Ev::Toggle(false) => ("fixed", current),
+                _ if key == "wallpaper-next" => (
+                    s(u, "wallpaper_mode"),
+                    (current + 1) % crate::scenes::NAMES.len(),
+                ),
+                _ => ("off", current),
+            };
+            vec![
+                Act::Ui(patch(&[
+                    ("wallpaper_mode", json!(mode)),
+                    ("wallpaper_index", json!(index)),
+                    ("wallpaper_epoch", json!(day)),
+                ])),
+                Act::Redraw,
+            ]
+        }
         (_, "bg-remove", Ev::Press) => {
             vec![Act::RunThen(call("clear_background", vec![]), Done::Adopt)]
         }
@@ -2391,6 +2458,49 @@ fn _unused(_: Map<String, Value>, _: Call) {}
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wallpaper_controls_select_and_persist_rotation() {
+        crate::i18n::set_locale("en");
+        let mut e = env();
+        let today = vx_core::config::local_day();
+        e.ui["bg_image"] = json!("");
+        e.ui["wallpaper_mode"] = json!("daily");
+        e.ui["wallpaper_index"] = json!(0);
+        e.ui["wallpaper_epoch"] = json!(today - 2);
+        let fields = build("appearance", &e);
+        let scene = fields.iter().find(|f| f.key == "wallpaper").unwrap();
+        assert_eq!(scene.kind, "scenes");
+        assert_eq!(scene.ids, crate::scenes::NAMES);
+        assert_eq!(scene.current, 2);
+        assert!(fields.iter().any(|f| f.key == "wallpaper-daily" && f.on));
+
+        let select = on_event(
+            "appearance",
+            "wallpaper",
+            &Ev::Choose(scene.ids[1].clone()),
+            &e,
+            Some(scene),
+        );
+        let patch = ui_of(&select);
+        assert_eq!(patch["wallpaper_mode"], "fixed");
+        assert_eq!(patch["wallpaper_index"], 1);
+        assert_eq!(patch["wallpaper_epoch"], today);
+        for (k, v) in patch {
+            e.ui[k] = v;
+        }
+        let daily = on_event("appearance", "wallpaper-daily", &Ev::Toggle(true), &e, None);
+        let patch = ui_of(&daily);
+        assert_eq!(patch["wallpaper_mode"], "daily");
+        assert_eq!(patch["wallpaper_index"], 1);
+        assert_eq!(patch["wallpaper_epoch"], today);
+        for (k, v) in patch {
+            e.ui[k] = v;
+        }
+        assert_eq!(crate::scenes::selected(&e.ui, today + 1), Some(2));
+        e.ui["bg_image"] = json!("abcdef1234567890.png");
+        assert!(build("appearance", &e).iter().all(|f| f.key != "wallpaper"));
+    }
 
     #[test]
     fn the_vortex_layout_has_cards_and_no_sidebar_settings() {

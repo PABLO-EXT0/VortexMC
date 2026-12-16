@@ -32,6 +32,9 @@ const UI: &[(&str, Node)] = &[
     ("radius", V(Int(0, 24))),
     ("font", V(Enum(FONTS))),
     ("bg_image", V(Background)),
+    ("wallpaper_mode", V(Enum(&["off", "fixed", "daily"]))),
+    ("wallpaper_index", V(Int(0, 3))),
+    ("wallpaper_epoch", V(Int(0, 5_000_000))),
     ("bg_blur", V(Int(0, 30))),
     ("bg_dim", V(Int(0, 90))),
     ("glass_intensity", V(Int(0, 100))),
@@ -148,11 +151,20 @@ pub fn appearance_defaults() -> Value {
     })
 }
 
+/// Local calendar day across restarts, including daylight-saving transitions.
+pub fn local_day() -> i64 {
+    time::OffsetDateTime::now_local()
+        .unwrap_or_else(|_| time::OffsetDateTime::now_utc())
+        .date()
+        .to_julian_day() as i64
+}
+
 /// DEFAULTS, in Python's order.
 pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
     let mut ui = json!({
-        "theme": "dark", "accent": "#f7a830", "colors": {}, "nav": "sidebar", "tabs_order": [], "tabs_hidden": [],
-        "density": "comfortable", "radius": 12, "font": "onest", "bg_image": "", "bg_blur": 8, "bg_dim": 45,
+        "theme": "glass-dark", "accent": "#cf9aff", "colors": {}, "nav": "top", "tabs_order": [], "tabs_hidden": [],
+        "density": "comfortable", "radius": 12, "font": "onest", "bg_image": "", "bg_blur": 0, "bg_dim": 10,
+        "wallpaper_mode":"daily", "wallpaper_index":0, "wallpaper_epoch":local_day(),
         "glass_intensity": 60, "reduced_transparency": false, "reduced_motion": false, "motion_mode": "animated", "language": "en",
         "splash": true, "lite": false, "hero": true, "hero_skin": true, "sound": false, "sound_volume": 40,
         "pointer_effects": true, "follow_system_motion": true, "layout": "vortex", "nav_compact": false,
@@ -161,6 +173,8 @@ pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
     for (k, v) in appearance_defaults().as_object().unwrap() {
         ui[k] = v.clone();
     }
+    ui["theme_id"] = json!("glass-dark");
+    ui["preset_id"] = json!("");
     json!({
         "ui": ui,
         "launcher": {"minimize_on_launch": false, "check_updates": true, "tray": false, "close_to_tray": false,
@@ -307,6 +321,13 @@ impl ConfigStore {
             .or(raw.as_ref())
             .map(|m| Value::Object(m.clone()));
         let mut data = sanitize(source.as_ref(), &DEFAULTS, SCHEMA, "", &mut warnings);
+        // Old profiles keep their chosen appearance. The gallery can opt them into rotation.
+        if source
+            .as_ref()
+            .is_some_and(|cfg| cfg["ui"].get("wallpaper_mode").is_none())
+        {
+            data["ui"]["wallpaper_mode"] = json!("off");
+        }
         normalize_instance_notice(&mut data);
         if raw.is_some() && upgraded.is_some() {
             if let Err(e) = self.save(&data) {

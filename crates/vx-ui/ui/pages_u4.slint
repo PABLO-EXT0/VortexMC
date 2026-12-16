@@ -3,6 +3,7 @@
 // Cards are the plain translucent fills of glass.css "repeated items"; pages animate their own colours (Decisions.md 6).
 
 import { Motion, Appear, Slide, Rise, Nudge } from "motion.slint";
+import { Panel, LayoutTheme } from "glass.slint";
 import { Theme, Skin } from "theme.slint";
 import { WrapText, Btn, Badge, Banner, Field, Icon, EmptyCard, ProgressBar, ProgressRing, Skeleton, Segmented, DialogFrame, DialogActions, StatTile, SignalBars, Chip, IconSet } from "kit.slint";
 
@@ -188,6 +189,7 @@ export global U4 {
     in property <string> home-title;
     in property <string> home-meta;
     in property <string> home-health;
+    in property <string> home-ready-label;
     in property <string> home-health-kind;
     in property <bool> home-has-instance;
     in property <string> launch-label;
@@ -434,13 +436,12 @@ export global U4 {
     callback wz-name-submit();
 }
 
-export component Card inherits Rectangle {
+export component Card inherits Panel {
     in property <bool> quiet: false;
-    background: Theme.surface-1.with-alpha(quiet ? 0.5 : 0.85);
+    panel-fill: Theme.surface-1.with-alpha(quiet ? 0.5 : 0.85);
     border-radius: Skin.card-r;
     border-width: 1phx;
     border-color: Skin.rule;
-    animate background { duration: Theme.dur-3; }
 }
 
 export component H3 inherits Text {
@@ -1635,6 +1636,287 @@ component NewsTile inherits Tile {
     }
 }
 
+// The Vortex home keeps the landscape visible around the controls.
+component SceneGlass inherits Panel {
+    panel-fill: Theme.surface-1.with-alpha(0.95);
+    border-width: 1phx;
+    border-color: Theme.border;
+    border-radius: 22px;
+}
+
+component SceneLaunch inherits SceneGlass {
+    property <bool> compact: self.width < 400px || self.height < 300px;
+    VerticalLayout {
+        padding: root.compact ? 16px : 30px;
+        spacing: root.compact ? 7px : 14px;
+        alignment: center;
+        if U4.home-has-instance: Text {
+            text: U4.home-eyebrow.to-uppercase();
+            color: Theme.text-2;
+            font-size: 15px;
+            font-weight: 600;
+            overflow: elide;
+        }
+        if U4.home-has-instance: Rectangle {
+            height: root.compact ? 38px : 52px;
+            accessible-role: button;
+            accessible-label: U4.launch-menu-label + " " + U4.launch-name;
+            accessible-action-default => { U4.home-pick-toggle(); }
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: start;
+                Text {
+                    text: U4.launch-name;
+                    color: Theme.text-1;
+                    font-size: root.compact ? 27px : 38px;
+                    font-weight: 700;
+                    font-family: Theme.font-display;
+                    overflow: elide;
+                    vertical-alignment: center;
+                    horizontal-stretch: 0;
+                }
+                Icon { name: "chevron-down"; size: 22px; tint: Theme.text-1; y: (parent.height - self.height) / 2; }
+            }
+            TouchArea { mouse-cursor: pointer; clicked => { U4.home-pick-toggle(); } }
+            FocusScope {
+                focus-on-click: false;
+                key-pressed(e) => { if e.text == Key.Return || e.text == " " { U4.home-pick-toggle(); return accept; } reject }
+            }
+        }
+        if U4.home-has-instance: Text {
+            text: U4.launch-sub;
+            color: Theme.text-2;
+            font-size: root.compact ? 15px : 19px;
+            overflow: elide;
+        }
+        if U4.home-has-instance && U4.panel-kind != "failed": HorizontalLayout {
+            spacing: 9px;
+            alignment: start;
+            Rectangle {
+                width: 10px; height: 10px; border-radius: 5px;
+                y: (parent.height - self.height) / 2;
+                background: U4.panel-kind == "failed" ? Theme.danger : U4.panel-kind == "preparing" ? Theme.warn : Theme.ok;
+            }
+            Text {
+                text: U4.panel-kind == "running" ? U4.launch-state-label + " · " + U4.run-time : U4.panel-kind == "preparing" ? U4.launch-step : U4.panel-kind == "failed" ? U4.fail-text : U4.home-health != "" ? U4.home-health : U4.home-ready-label;
+                color: Theme.text-1;
+                font-size: 17px;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+        }
+        if U4.panel-kind == "failed": WrapText {
+            text: U4.fail-text; ink: Theme.danger; font-size: Theme.fs-sm;
+        }
+        if U4.panel-kind == "preparing": HorizontalLayout {
+            spacing: 8px; alignment: start;
+            for step in U4.steps: Text {
+                text: (step.state == "done" ? "✓ " : step.state == "active" ? "● " : "○ ") + step.label;
+                color: step.state == "todo" ? Theme.text-3 : Theme.text-1;
+                font-size: Theme.fs-xs; overflow: elide;
+            }
+        }
+        if U4.panel-kind == "preparing": Rectangle {
+            height: 4px; border-radius: 2px; background: #ffffff30;
+            Rectangle { width: parent.width * clamp(U4.launch-fill, 0, 1); height: parent.height; border-radius: 2px; background: Theme.accent; }
+        }
+        if U4.home-has-instance: HorizontalLayout {
+            spacing: 10px;
+            Btn {
+                label: U4.panel-kind == "running" || U4.panel-kind == "preparing" ? U4.stop-label : U4.launch-label;
+                icon: U4.panel-kind == "running" || U4.panel-kind == "preparing" ? "square" : "play";
+                variant: U4.panel-kind == "running" || U4.panel-kind == "preparing" ? "danger" : "primary";
+                size: "lg";
+                horizontal-stretch: 1;
+                clicked => { if U4.panel-kind == "running" || U4.panel-kind == "preparing" { U4.home-stop(); } else { U4.home-launch(); } }
+            }
+            Btn { icon: "external-link"; icon-only: true; size: "lg"; a11y: U4.inst-title; clicked => { U4.home-open-instance(); } }
+        }
+        if U4.panel-kind == "failed": HorizontalLayout {
+            spacing: 6px;
+            Btn { label: U4.repair-label; size: "sm"; clicked => { U4.home-repair(); } }
+            Btn { label: U4.console-label; size: "sm"; clicked => { U4.home-console(); } }
+            Btn { icon: "x"; icon-only: true; size: "sm"; a11y: U4.dismiss-label; clicked => { U4.home-dismiss(); } }
+        }
+        if U4.panel-kind == "running": Btn { label: U4.console-label; icon: "terminal"; size: "sm"; clicked => { U4.home-console(); } }
+        if !U4.home-has-instance: Heading { text: U4.first-title; color: Theme.text-1; font-size: 27px; wrap: word-wrap; }
+        if !U4.home-has-instance: Text { text: U4.first-body; color: Theme.text-2; wrap: word-wrap; }
+        if !U4.home-has-instance: Btn { label: U4.new-instance-label; icon: "plus"; variant: "primary"; clicked => { U4.first-new(); } }
+        if !U4.home-has-instance: Btn { label: U4.import-label; icon: "package"; size: "sm"; clicked => { U4.first-import(); } }
+    }
+}
+
+component SceneHome inherits Rectangle {
+    property <bool> compact: root.width < 1050px || root.height < 680px;
+    property <length> card-w: min(580px, max(280px, root.width * 0.39));
+    property <length> figure-w: min(root.width * 0.29, root.height * 0.42);
+    property <length> figure-h: root.height * (root.compact ? 0.55 : 0.72);
+    property <length> dock-w: min(root.width - 32px, max(300px, min(920px, U4.quick-tiles.length * 140px + 180px)));
+    scene-scroll := Flickable {
+        width: parent.width;
+        height: parent.height;
+        content-width: root.width;
+        changed viewport-y => { U4.scroll-pulse(); }
+        content-height: root.height + details.preferred-height + 32px;
+        Rectangle {
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            height: root.height;
+            notices := VerticalLayout {
+                x: root.compact ? 16px : root.width * 0.062;
+                y: 8px;
+                width: root.width - 2 * self.x;
+                spacing: 4px;
+                if U4.banner-title != "": SceneGlass {
+                    height: 38px;
+                    HorizontalLayout {
+                        padding-left: 12px; padding-right: 8px; spacing: 8px;
+                        Icon { name: "info"; tint: Theme.info; y: (parent.height - self.height) / 2; }
+                        Text { text: U4.banner-title; color: Theme.text-1; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; }
+                        Btn { label: U4.banner-action; size: "sm"; clicked => { U4.banner-open(); } }
+                    }
+                }
+                if U4.notice-title != "": SceneGlass {
+                    height: 38px;
+                    HorizontalLayout {
+                        padding-left: 12px; padding-right: 8px; spacing: 8px;
+                        Icon { name: "triangle-alert"; tint: Theme.warn; y: (parent.height - self.height) / 2; }
+                        Text { text: U4.notice-title; color: Theme.text-1; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; }
+                        Btn { label: U4.notice-show-help; size: "sm"; clicked => {
+                            U4.notice-help-open = true;
+                            scene-scroll.content-y = -root.height;
+                        } }
+                        Btn { icon: "x"; icon-only: true; size: "sm"; a11y: U4.notice-dismiss; clicked => { U4.notice-dismiss-clicked(); } }
+                    }
+                }
+            }
+            SceneLaunch {
+                x: root.compact ? 16px : root.width * 0.062;
+                y: max(root.height * (root.compact ? 0.16 : 0.23), notices.preferred-height + 16px);
+                width: root.compact ? min(root.width * 0.56, 400px) : root.card-w;
+                height: max(120px, min(root.height - self.y - 88px, U4.panel-kind == "failed" ? 340px : root.compact ? 270px : 340px));
+            }
+            if U4.account-has && U4.home-figure-on: HomeFigure {
+                x: root.compact ? root.width * 0.62 : root.width * 0.65;
+                y: root.compact ? root.height * 0.10 : root.height * 0.05;
+                width: root.compact ? root.width * 0.34 : root.width * 0.31;
+                height: root.figure-h;
+            }
+            if U4.account-has && !U4.home-figure-on: Face {
+                x: root.width * 0.74; y: root.height * 0.30;
+                size: min(96px, root.width * 0.17);
+                face: U4.account-face; on: U4.account-face-on; letter: U4.account-letter;
+            }
+            if !U4.account-has: SceneGlass {
+                x: root.width * 0.62;
+                y: root.height * 0.30;
+                width: root.width * 0.35;
+                height: min(170px, root.height * 0.42);
+                VerticalLayout {
+                    padding: 14px; spacing: 8px; alignment: center;
+                    Text { text: U4.account-add-title; color: Theme.text-1; font-weight: 600; wrap: word-wrap; }
+                    Text { text: U4.account-add-text; color: Theme.text-2; font-size: Theme.fs-sm; wrap: word-wrap; }
+                    Btn { label: U4.account-add-title; icon: "plus"; variant: "primary"; size: "sm"; clicked => { U4.account-manage-clicked(); } }
+                }
+            }
+            if U4.account-has: SceneGlass {
+                x: root.width * (root.compact ? 0.79 : 0.805) - self.width / 2;
+                y: root.height * (root.compact ? 0.68 : 0.78);
+                width: min(220px, root.width * 0.33);
+                height: 38px;
+                panel-fill: Theme.surface-1.with-alpha(0.82);
+                border-radius: 19px;
+                accessible-role: button;
+                accessible-label: U4.account-name + " · " + U4.skin-label;
+                accessible-action-default => { U4.nametag-clicked(); }
+                Text { text: U4.account-name + "  ·  " + U4.skin-label; color: Theme.text-1; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+                TouchArea { mouse-cursor: pointer; clicked => { U4.nametag-clicked(); } }
+            }
+            SceneGlass {
+                x: (root.width - self.width) / 2;
+                y: root.height - self.height - 18px;
+                width: root.dock-w;
+                height: 62px;
+                HorizontalLayout {
+                    padding: 8px;
+                    spacing: 4px;
+                    alignment: center;
+                    for q[i] in U4.quick-tiles: Rectangle {
+                        width: (root.dock-w - 24px) / (U4.quick-tiles.length + 1);
+                        height: 46px;
+                        border-radius: 12px;
+                        background: hit.has-hover ? #ffffff18 : transparent;
+                        accessible-role: button; accessible-label: q.title;
+                        accessible-action-default => { U4.quick-tile(i); }
+                        HorizontalLayout {
+                            padding: 5px; spacing: 7px; alignment: center;
+                            Rectangle {
+                                width: 30px; height: 30px; border-radius: 6px;
+                                background: q.has-face || q.state != "" ? transparent : #689c43;
+                                if q.has-face: Image { source: q.face; width: parent.width; height: parent.height; image-fit: cover; }
+                                if !q.has-face && q.state != "": Image { source: IconSet.block(q.state, 30px); width: parent.width; height: parent.height; }
+                                if !q.has-face && q.state == "": Text { text: q.letter; color: Theme.text-1; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                            }
+                            Text { text: q.title; color: Theme.text-1; font-size: 15px; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; }
+                        }
+                        hit := TouchArea { mouse-cursor: pointer; clicked => { U4.quick-tile(i); } }
+                    }
+                    Rectangle {
+                        width: (root.dock-w - 24px) / (U4.quick-tiles.length + 1);
+                        height: 46px;
+                        border-radius: 12px;
+                        background: add-hit.has-hover ? #ffffff18 : transparent;
+                        accessible-role: button; accessible-label: U4.new-instance-label;
+                        accessible-action-default => { U4.quick-add(); }
+                        HorizontalLayout {
+                            spacing: 6px; alignment: center;
+                            Icon { name: "plus"; size: 18px; tint: Theme.text-1; y: (parent.height - self.height) / 2; }
+                            Text { text: U4.new-instance-label; color: Theme.text-1; font-size: 15px; overflow: elide; vertical-alignment: center; }
+                        }
+                        add-hit := TouchArea { mouse-cursor: pointer; clicked => { U4.quick-add(); } }
+                    }
+                }
+            }
+        }
+        details := VerticalLayout {
+            y: root.height;
+            width: root.width;
+            padding: 24px;
+            spacing: 16px;
+            if U4.notice-title != "": VerticalLayout {
+                spacing: 6px;
+                Banner { kind: "warning"; title: U4.notice-title; body: U4.notice-body; }
+                HorizontalLayout {
+                    alignment: start; spacing: 6px;
+                    Btn { label: U4.notice-help-open ? U4.notice-hide-help : U4.notice-show-help; size: "sm"; clicked => { U4.notice-help-open = !U4.notice-help-open; } }
+                    Btn { label: U4.notice-snooze; size: "sm"; clicked => { U4.notice-snooze-clicked(); } }
+                    Btn { label: U4.notice-dismiss; size: "sm"; clicked => { U4.notice-dismiss-clicked(); } }
+                }
+                if U4.notice-help-open: VerticalLayout {
+                    WrapText { text: U4.notice-fix; ink: Theme.text-2; }
+                    HorizontalLayout {
+                        alignment: start; spacing: 6px;
+                        Btn { label: U4.notice-folder; size: "sm"; clicked => { U4.notice-folder-clicked(); } }
+                        Btn { label: U4.notice-retry; size: "sm"; clicked => { U4.notice-retry-clicked(); } }
+                    }
+                }
+            }
+            HorizontalLayout {
+                height: 220px;
+                spacing: 16px;
+                WeekTile { horizontal-stretch: 1; }
+                ModsTile { width: (details.width - 64px) * 0.25; }
+                NewsTile { horizontal-stretch: 2; }
+            }
+            if U4.now-rows.length > 0: HomeNowCard { }
+            HomeInstCard { }
+            HomeServersCard { }
+            if U4.community-host != "": HomeCommCard { }
+        }
+    }
+}
+
 component HomePage inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
     opacity: enter.t;
@@ -1662,7 +1944,8 @@ component HomePage inherits Rectangle {
         height: root.height * 0.52;
         background: @radial-gradient(circle, Theme.accent.with-alpha(Theme.bg.red > 128 ? 0.04 : 0.07) 0%, transparent 70%);
     }
-    if !Skin.leather && !Skin.xmcl: Flickable {
+    if LayoutTheme.layout == "vortex": SceneHome { width: parent.width; height: parent.height; }
+    if LayoutTheme.layout != "vortex" && !Skin.leather && !Skin.xmcl: Flickable {
         changed viewport-y => { U4.scroll-pulse(); }
         content-height: inner.preferred-height;
         content-width: root.width;
@@ -1945,10 +2228,10 @@ export component PagesU4 inherits Rectangle {
             // with Motion.rich it also rises 8px into place
             menu-in := Appear { time: Theme.dur-2; from-y: Motion.rich && !Motion.still ? 8px : 0px; }
             opacity: menu-in.t;
-            x: (parent.width - self.width) / 2;
-            y: parent.height / 2 + menu-in.dy;
-            width: 320px;
-            height: min(parent.height / 2 - 20px, U4.launch-menu.length * 32px + 16px);
+            x: Skin.look == "vortexlayout" ? (parent.width < 1050px ? 16px : parent.width * 0.062) : (parent.width - self.width) / 2;
+            y: (Skin.look == "vortexlayout" ? parent.height * 0.30 : parent.height / 2) + menu-in.dy;
+            width: min(320px, parent.width - 32px);
+            height: min(parent.height - self.y - 16px, U4.launch-menu.length * 32px + 16px);
             background: Theme.surface-1;
             border-radius: Theme.radius;
             border-width: 1phx;

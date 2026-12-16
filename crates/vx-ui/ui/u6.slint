@@ -5,6 +5,7 @@
 
 import { Motion, Appear, Rise, Mark, Press, Slider, Spot } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
+import { Panel } from "glass.slint";
 import { Bodies } from "bodies.slint";
 import { TextEdit } from "std-widgets.slint";
 import { Elev, WrapText, AnchoredPopup, ToggleBtn, Btn, Badge, Chip, Banner, ProgressBar, Check, Switch, Field, TabsRow, TabInfo, EmptyCard, Icon, Skeleton, DialogFrame, ToastView } from "kit.slint";
@@ -177,6 +178,7 @@ component Tags inherits HorizontalLayout {
 // contentcard.js
 export component U6CardView inherits Rectangle {
     in property <U6Card> c;
+    property <bool> scenic: Skin.look == "vortexlayout" && U6Data.page == "discover" && !U6Data.embedded;
     in property <bool> cursor: false;
     in property <int> n; // place in the list, for the stagger
     in property <bool> intro: false; // the page has only just opened
@@ -196,14 +198,21 @@ export component U6CardView inherits Rectangle {
         animate x, y { duration: Theme.dur-1; }
         width: parent.width;
         height: parent.height;
-        background: hover.pressed ? Theme.surface-3 : hover.has-hover ? Theme.surface-2 : Theme.surface-1;
+        background: root.scenic ? transparent : hover.pressed ? Theme.surface-3 : hover.has-hover ? Theme.surface-2 : Theme.surface-1;
         animate background { duration: hover.pressed ? 0ms : Theme.dur-2; }
         border-radius: Theme.radius;
-        border-width: root.cursor ? 2px : 1px;
+        border-width: root.scenic ? 0px : root.cursor ? 2px : 1px;
         border-color: root.cursor ? Theme.accent : hover.has-hover ? Theme.text-3.with-alpha(0.55) : Theme.border;
         animate border-color { duration: Theme.dur-2; }
         opacity: (root.c.incompatible ? 0.8 : 1) * arrive.t;
         clip: true;
+        if root.scenic: Panel {
+            width: parent.width;
+            height: parent.height;
+            panel-fill: #243457e8;
+            border-radius: Theme.radius;
+            if hover.has-hover: Rectangle { background: #ffffff10; border-radius: Theme.radius; }
+        }
         if !Skin.prism && !root.cursor: Rectangle {
             x: Theme.radius / 2;
             y: 1px;
@@ -366,6 +375,7 @@ component U6RowView inherits Rectangle {
 component U6CardRowView inherits Rectangle {
     in property <U6Row> r;
     callback act(string, string);
+    property <bool> scenic: Skin.look == "vortexlayout" && U6Data.page == "horizon" && !U6Data.embedded;
     property <bool> first: root.r.card == 1 || root.r.card == 4;
     property <bool> last: root.r.card == 3 || root.r.card == 4;
     property <length> rad: Skin.prism ? 0px : Theme.radius;
@@ -378,14 +388,24 @@ component U6CardRowView inherits Rectangle {
     property <bool> cinema: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
     // a mod in the VortexMC layout looks like a Java mod row: switch, small picture, quiet detail, square buttons
     property <bool> mod: root.cinema && root.r.kind == "row" && root.r.toggle != "" && !root.tick;
-    Rectangle {
+    if root.scenic: Panel {
+        width: parent.width;
+        height: parent.height;
+        panel-fill: #243457e8;
+        border-top-left-radius: root.first ? 20px : 0px;
+        border-top-right-radius: root.first ? 20px : 0px;
+        border-bottom-left-radius: root.last ? 20px : 0px;
+        border-bottom-right-radius: root.last ? 20px : 0px;
+        edge-bottom: !root.last;
+    }
+    if !root.scenic: Rectangle {
         background: Theme.border;
         border-top-left-radius: root.first ? root.rad : 0px;
         border-top-right-radius: root.first ? root.rad : 0px;
         border-bottom-left-radius: root.last ? root.rad : 0px;
         border-bottom-right-radius: root.last ? root.rad : 0px;
     }
-    Rectangle {
+    if !root.scenic: Rectangle {
         x: 1px;
         y: root.first ? 1px : 0px;
         width: parent.width - 2px;
@@ -398,7 +418,7 @@ component U6CardRowView inherits Rectangle {
     }
     if root.mod && !root.first: Rectangle { x: root.pad; y: 0px; width: parent.width - 2 * root.pad; height: 1px; background: Skin.rule; }
     // a Horizon instance on the VortexMC Overview: its own tile, inset in the card (snap.rs adds the same 2 x 10 px)
-    if root.r.tile: Rectangle {
+    if root.r.tile && !root.scenic: Rectangle {
         x: root.pad - 8px;
         y: root.first ? root.pad : root.pgap;
         width: parent.width - 2 * self.x;
@@ -445,10 +465,10 @@ component U6CardRowView inherits Rectangle {
         }
     }
     if root.r.kind != "log": VerticalLayout {
-        padding-left: root.pad + (root.r.tile ? 4px : 0px);
-        padding-right: root.pad + (root.r.tile ? 4px : 0px);
-        padding-top: (root.first ? root.pad : root.pgap) + (root.r.tile ? 10px : 0px);
-        padding-bottom: (root.last ? root.pad : 0px) + (root.r.tile ? 10px : 0px);
+        padding-left: root.pad + (root.r.tile && !root.scenic ? 4px : 0px);
+        padding-right: root.pad + (root.r.tile && !root.scenic ? 4px : 0px);
+        padding-top: (root.first ? root.pad : root.pgap) + (root.r.tile && !root.scenic ? 10px : 0px);
+        padding-bottom: (root.last ? root.pad : 0px) + (root.r.tile && !root.scenic ? 10px : 0px);
         spacing: 0px;
         if root.r.kind == "header": HorizontalLayout {
             spacing: Theme.space-2;
@@ -476,7 +496,34 @@ component U6CardRowView inherits Rectangle {
                 if i < root.r.badges.length - 1: Rectangle { horizontal-stretch: 1; min-width: 12px; VerticalLayout { alignment: center; Rectangle { height: 2px; background: b.kind == "done" ? Theme.accent : Theme.border; } } }
             }
         }
-        if root.r.kind == "row": VerticalLayout {
+        if root.scenic && root.r.tile && root.r.kind == "row" && !root.r.below: HorizontalLayout {
+            spacing: 16px;
+            if root.r.has-thumb || root.r.letter != "" || root.r.glyph != "": RowIcon {
+                r: root.r; size: 40px; y: (parent.height - self.height) / 2;
+            }
+            Text {
+                text: root.r.title; color: white; font-size: 19px; font-weight: 600;
+                horizontal-stretch: 1; min-width: 80px; overflow: elide; vertical-alignment: center;
+            }
+            if root.r.desc != "": Text {
+                text: root.r.desc; color: #e0d9f1; font-size: Theme.fs-sm;
+                horizontal-stretch: 1; min-width: 48px; overflow: elide; vertical-alignment: center;
+            }
+            for b in root.r.badges: HorizontalLayout {
+                spacing: 6px;
+                Rectangle {
+                    width: 9px; height: 9px; border-radius: 5px;
+                    y: (parent.height - self.height) / 2;
+                    background: b.kind == "ok" ? Theme.ok : b.kind == "warn" ? Theme.warn : b.kind == "bad" ? Theme.danger : Theme.accent;
+                }
+                Text { text: b.text; color: #e0d9f1; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; }
+            }
+            for a in root.r.acts: ActBtn {
+                a: a; y: (parent.height - self.height) / 2;
+                clicked => { root.act(a.id, root.r.id); }
+            }
+        }
+        if root.r.kind == "row" && !(root.scenic && root.r.tile && !root.r.below): VerticalLayout {
             spacing: 0px;
             HorizontalLayout {
                 spacing: Theme.space-2;
@@ -484,7 +531,13 @@ component U6CardRowView inherits Rectangle {
                 // a tick box beside text and buttons: all three share one centre line (the buttons are the tallest)
                 if root.mod: VerticalLayout { alignment: center; Switch { checked: root.r.toggle == "on"; label: root.r.toggle-label; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } } }
                 if root.r.toggle != "" && !root.tick && !root.cinema: VerticalLayout { alignment: center; Check { bare: true; checked: root.r.toggle == "on"; label: root.r.toggle-label; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } } }
-                if root.r.has-thumb || root.r.letter != "" || root.r.glyph != "": RowIcon { r: root.r; size: root.mod ? 24px : 32px; y: root.tick ? 0px : (parent.height - self.height) / 2; }
+                if root.scenic && root.plate: Rectangle {
+                    width: 30px; height: 30px; border-radius: 15px;
+                    y: (parent.height - self.height) / 2;
+                    background: #a58af536;
+                    Icon { name: "box"; size: 18px; tint: #e4d6ff; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                }
+                if root.r.has-thumb || root.r.letter != "" || root.r.glyph != "": RowIcon { r: root.r; size: root.mod ? 24px : root.scenic ? 40px : 32px; y: root.tick ? 0px : (parent.height - self.height) / 2; }
                 VerticalLayout {
                     horizontal-stretch: 1;
                     alignment: root.r.toggle != "" && !root.tick ? center : start;
@@ -492,7 +545,7 @@ component U6CardRowView inherits Rectangle {
                     if !root.tick && !(root.r.below && root.r.title == "" && root.r.mono == "" && root.r.desc == "" && root.r.sub == "" && root.r.badges.length == 0): HorizontalLayout {
                         spacing: 8px;
                         alignment: start;
-                        Text { text: root.r.title; color: Theme.text-1; font-family: root.plate && !Skin.prism ? Theme.font-display : Theme.font-sans; font-size: root.plate ? (Skin.prism ? Theme.fs-lg : Theme.fs-xl) : root.first && !Skin.prism ? Theme.fs-lg : root.fs; font-weight: root.plate ? 700 : root.mod ? 500 : 600; vertical-alignment: center; overflow: elide; }
+                        Text { text: root.r.title; color: Theme.text-1; font-family: root.plate && !Skin.prism ? Theme.font-display : Theme.font-sans; font-size: root.plate ? (root.scenic ? 22px : Skin.prism ? Theme.fs-lg : Theme.fs-xl) : root.first && !Skin.prism ? (root.scenic ? 23px : Theme.fs-lg) : root.fs; font-weight: root.plate ? 700 : root.mod ? 500 : 600; vertical-alignment: center; overflow: elide; }
                         Tags { tags: root.r.badges; }
                     }
                     if root.r.mono != "": WrapText { text: root.r.mono; ink: Theme.text-3; font-family: "monospace"; font-size: Theme.fs-xs; }
@@ -896,6 +949,50 @@ component FilterPanel inherits HorizontalLayout {
     }
 }
 
+// Horizon's tab strip stays quiet over the landscape.
+component HorizonTabs inherits Rectangle {
+    in property <[TabInfo]> tabs;
+    in property <string> current;
+    in property <string> label;
+    callback chose(string);
+    height: 44px;
+    accessible-role: tab-list;
+    accessible-label: root.label;
+    HorizontalLayout {
+        spacing: 16px;
+        alignment: start;
+        for t in root.tabs: Rectangle {
+            property <bool> selected: t.id == root.current;
+            width: lab.preferred-width + 20px;
+            opacity: t.disabled ? 0.45 : 1;
+            accessible-role: tab;
+            accessible-label: t.text;
+            accessible-item-selectable: true;
+            accessible-item-selected: self.selected;
+            accessible-action-default => { if !t.disabled { root.chose(t.id); } }
+            lab := Text {
+                text: t.text;
+                color: parent.selected || hit.has-hover ? white : #e1d7f0;
+                font-size: 19px;
+                font-weight: parent.selected ? 700 : 500;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            if self.selected: Rectangle {
+                x: 0px; y: parent.height - 4px;
+                width: parent.width; height: 4px;
+                border-radius: 2px; background: #d3a6ff;
+            }
+            hit := TouchArea { enabled: !t.disabled; mouse-cursor: pointer; clicked => { root.chose(t.id); } }
+            FocusScope {
+                focus-on-click: false;
+                enabled: !t.disabled;
+                key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.chose(t.id); return accept; } reject }
+            }
+        }
+    }
+}
+
 export component U6Host inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
     opacity: enter.t;
@@ -915,13 +1012,13 @@ export component U6Host inherits Rectangle {
     if root.card: Rectangle { background: Theme.surface-1; border-radius: Theme.radius; border-width: 1px; border-color: Theme.border; }
     if !(Skin.xmcl && U6Data.page == "discover" && U6Data.xd-on): VerticalLayout {
         padding: root.card ? Theme.space-4 : U6Data.embedded ? 0px : Skin.prism ? 8px : Theme.space-5;
-        padding-top: root.card ? Theme.space-4 : U6Data.embedded ? 0px : Skin.prism ? 8px : U6Data.page == "discover" ? 12px : Theme.space-5;
+        padding-top: root.card ? Theme.space-4 : (root.hz || (!U6Data.embedded && U6Data.page == "discover")) && Skin.look == "vortexlayout" ? clamp(root.height * 0.10, 28px, 110px) : U6Data.embedded ? 0px : Skin.prism ? 8px : U6Data.page == "discover" ? 12px : Theme.space-5;
         // the default look scrolls to the window's bottom edge
         padding-bottom: root.card ? Theme.space-4 : !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? 0px : Skin.prism ? 8px : Theme.space-5;
         // the Horizon pages are a 1100 px column, centred (the web page width cap)
         // Discover shares Home's 24 px line with the top bar
-        padding-left: root.card ? Theme.space-4 : root.hz ? 24px : U6Data.embedded ? 0px : Skin.prism ? 8px : U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : U6Data.page == "discover" || !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? 24px : Theme.space-5;
-        padding-right: root.card ? Theme.space-4 : root.hz ? 24px : U6Data.embedded ? 0px : Skin.prism ? 8px : U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : U6Data.page == "discover" || !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? 24px : Theme.space-5;
+        padding-left: root.card ? Theme.space-4 : root.hz ? (Skin.look == "vortexlayout" ? max(24px, root.width * 0.08) : 24px) : U6Data.embedded ? 0px : Skin.prism ? 8px : U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : U6Data.page == "discover" || !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? 24px : Theme.space-5;
+        padding-right: root.card ? Theme.space-4 : root.hz ? (Skin.look == "vortexlayout" ? max(24px, root.width * 0.08) : 24px) : U6Data.embedded ? 0px : Skin.prism ? 8px : U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : U6Data.page == "discover" || !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? 24px : Theme.space-5;
         spacing: Skin.prism ? 6px : U6Data.page == "discover" ? Theme.space-2 : Theme.space-3;
         if U6Data.back-label != "": Rectangle {
             height: Skin.prism ? 30px : 44px;
@@ -936,13 +1033,13 @@ export component U6Host inherits Rectangle {
         }
         if U6Data.page != "discover" && U6Data.back-label == "" && (U6Data.heading != "" || U6Data.toolbar.length > 0): HorizontalLayout {
             // a short heading never takes a spare-height share (it used to open a gap under it)
-            max-height: root.bar ? 40px : root.hz ? 60px : U6Data.subheading.character-count > 90 ? 1000px : (Skin.prism ? 22px : 32px) + (U6Data.subheading != "" ? (Skin.prism ? 18px : 22px) : 0px);
+            max-height: root.bar ? 40px : root.hz ? (Skin.look == "vortexlayout" ? 68px : 60px) : U6Data.subheading.character-count > 90 ? 1000px : (Skin.prism ? 22px : 32px) + (U6Data.subheading != "" ? (Skin.prism ? 18px : 22px) : 0px);
             spacing: Theme.space-3;
             VerticalLayout {
                 horizontal-stretch: 1;
                 alignment: root.card ? center : stretch;
-                Text { text: U6Data.heading; color: Theme.text-1; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; font-size: Skin.prism ? 15px : root.card ? Theme.fs-md : root.hz ? 28px : Theme.fs-xl; font-weight: root.card ? 600 : 700; accessible-role: AccessibleRole.text; }
-                if U6Data.subheading != "": WrapText { text: U6Data.subheading; ink: Theme.text-2; font-size: root.card ? Theme.fs-sm : Theme.fs-md; }
+                Text { text: U6Data.heading; color: root.hz && Skin.look == "vortexlayout" ? white : Theme.text-1; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; font-size: Skin.prism ? 15px : root.card ? Theme.fs-md : root.hz ? (Skin.look == "vortexlayout" ? 46px : 28px) : Theme.fs-xl; font-weight: root.card ? 600 : 700; accessible-role: AccessibleRole.text; }
+                if U6Data.subheading != "" && !(root.hz && Skin.look == "vortexlayout"): WrapText { text: U6Data.subheading; ink: Theme.text-2; font-size: root.card ? Theme.fs-sm : Theme.fs-md; }
             }
             HorizontalLayout { spacing: Theme.space-2; alignment: end; for a in U6Data.toolbar: ActBtn { a: a; size: root.bar ? "md" : "sm"; y: root.bar ? (parent.height - self.height) / 2 : 0; clicked => {
                 // a menu button (Add mods) opens its menu under itself
@@ -956,9 +1053,9 @@ export component U6Host inherits Rectangle {
         if U6Data.note != "": Banner { kind: "info"; body: U6Data.note; }
         // Discover (the Cinema arrangement): title and count, with "install to" as the page's main control
         if U6Data.page == "discover": HorizontalLayout {
-            height: 42px;
+            height: Skin.look == "vortexlayout" && !U6Data.embedded ? 60px : 42px;
             spacing: Theme.space-3;
-            Text { text: U6Data.heading; color: Theme.text-1; font-family: Theme.font-display; font-size: 24px; font-weight: 700; vertical-alignment: center; accessible-role: AccessibleRole.text; }
+            Text { text: U6Data.heading; color: Skin.look == "vortexlayout" ? white : Theme.text-1; font-family: Theme.font-display; font-size: Skin.look == "vortexlayout" && !U6Data.embedded ? 42px : 24px; font-weight: 700; vertical-alignment: center; accessible-role: AccessibleRole.text; }
             // set down onto the title's baseline
             VerticalLayout { padding-top: 8px; alignment: center; horizontal-stretch: 1; Text { text: U6Data.count-text; color: Theme.text-3; font-size: Theme.fs-sm; overflow: elide; accessible-role: AccessibleRole.text; } }
             // a modpack makes its own instance: said instead of a target
@@ -994,7 +1091,10 @@ export component U6Host inherits Rectangle {
                 }
             }
         }
-        if U6Data.page == "discover": HorizontalLayout {
+        if U6Data.page == "discover" && Skin.look == "vortexlayout" && !U6Data.embedded: HorizonTabs {
+            tabs: U6Data.tabs; current: U6Data.tab; label: U6Data.tabs-label; chose(id) => { U6Data.act("tab", id, ""); }
+        }
+        if U6Data.page == "discover" && (Skin.look != "vortexlayout" || U6Data.embedded): HorizontalLayout {
             height: Theme.control-h;
             spacing: Theme.space-2;
             Pills { items: U6Data.tabs; current: U6Data.tab; label: U6Data.tabs-label; chose(id) => { U6Data.act("tab", id, ""); } }
@@ -1034,7 +1134,8 @@ export component U6Host inherits Rectangle {
                 if U6Data.filt-panel.length > 0: FilterPanel { }
             }
         }
-        if U6Data.page != "discover" && U6Data.tabs.length > 0: TabsRow { tabs: U6Data.tabs; current: U6Data.tab; label: U6Data.tabs-label; chose(id) => { U6Data.act("tab", id, ""); } }
+        if root.hz && Skin.look == "vortexlayout" && U6Data.tabs.length > 0: HorizonTabs { tabs: U6Data.tabs; current: U6Data.tab; label: U6Data.tabs-label; chose(id) => { U6Data.act("tab", id, ""); } }
+        if !(root.hz && Skin.look == "vortexlayout") && U6Data.page != "discover" && U6Data.tabs.length > 0: TabsRow { tabs: U6Data.tabs; current: U6Data.tab; label: U6Data.tabs-label; chose(id) => { U6Data.act("tab", id, ""); } }
         if U6Data.page != "discover" && U6Data.target-show: Rectangle {
             height: 56px;
             background: Theme.surface-1;

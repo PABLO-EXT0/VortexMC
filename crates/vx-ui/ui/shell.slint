@@ -510,12 +510,12 @@ export component AppWindow inherits Window {
     }
 
     if root.bar: Rectangle {
-        x: root.inline-caption ? parent.width - self.width : 0px;
-        y: 0px;
+        x: root.inline-caption ? parent.width - self.width - (LayoutTheme.layout == "vortex" ? 10px : 0px) : 0px;
+        y: root.inline-caption && LayoutTheme.layout == "vortex" ? 8px : 0px;
         width: root.inline-caption ? root.caption-width : parent.width;
-        height: root.inline-caption ? LayoutTheme.top-h : Theme.titlebar-h;
+        height: root.inline-caption ? LayoutTheme.top-h - (LayoutTheme.layout == "vortex" ? 12px : 0px) : Theme.titlebar-h;
         background: root.inline-caption ? transparent : Theme.surface-1;
-        if root.inline-caption: Panel {
+        if root.inline-caption && LayoutTheme.layout != "vortex": Panel {
             panel-fill: LayoutTheme.layout == "vortex" && LayoutTheme.backdrop-on ? transparent : LayoutTheme.bar-fill;
             edge-bottom: LayoutTheme.layout != "vortex" && !Skin.xmcl && !Skin.leather;
         }

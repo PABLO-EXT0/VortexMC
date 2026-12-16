@@ -52,6 +52,7 @@ pub mod presets;
 pub mod prism_bars;
 pub mod router;
 pub mod routes;
+pub mod scenes;
 pub mod session;
 #[cfg(feature = "gui")]
 pub mod shell;

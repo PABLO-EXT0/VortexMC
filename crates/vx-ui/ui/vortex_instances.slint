@@ -4,6 +4,7 @@
 
 import { Appear, Rise, Motion, Mark, Press, Slider, Spot } from "motion.slint";
 import { Theme } from "theme.slint";
+import { Panel, LayoutTheme } from "glass.slint";
 import { Btn, Icon, IconSet, StatusChip, Banner, EmptyCard, Field, Segmented, ProgressBar, Sfx } from "kit.slint";
 import { IData, ICard, SelectBox } from "instances.slint";
 
@@ -104,7 +105,7 @@ component CinemaCard inherits Rectangle {
     property <bool> lean: Motion.rich && Motion.tilt && ta.has-hover;
     property <length> tx: root.lean ? clamp((ta.mouse-x / max(root.width, 1px) - 0.5) * 6px, -3px, 3px) : 0px;
     property <length> ty: root.lean ? clamp((ta.mouse-y / max(root.height, 1px) - 0.5) * 6px, -3px, 3px) : 0px;
-    body := Rectangle {
+    body := Panel {
         x: root.tx;
         y: press.dy + root.ty + arrive.dy;
         opacity: arrive.t;
@@ -113,8 +114,7 @@ component CinemaCard inherits Rectangle {
         height: parent.height;
         border-radius: 14px;
         clip: true;
-        background: ta.has-hover || root.over-play ? Theme.surface-2 : Theme.surface-1;
-        animate background { duration: Theme.dur-1; }
+        panel-fill: ta.has-hover || root.over-play ? Theme.surface-2.with-alpha(0.92) : Theme.surface-1.with-alpha(0.86);
     if !root.list: VerticalLayout {
         Rectangle {
             vertical-stretch: 1;
@@ -138,7 +138,7 @@ component CinemaCard inherits Rectangle {
                 width: 28px;
                 height: 28px;
                 border-radius: Theme.radius-sm;
-                background: Theme.surface-1;
+                background: Theme.surface-1.with-alpha(0.94);
                 MoreButton { c: root.c; width: parent.width; height: parent.height; }
             }
         }
@@ -192,7 +192,7 @@ component CinemaCard inherits Rectangle {
         height: parent.height;
         border-radius: 14px;
         border-width: 1phx;
-        border-color: Motion.rich && root.hot ? Theme.border.brighter(0.5) : Theme.border;
+        border-color: Motion.rich && root.hot ? Theme.accent-text.with-alpha(0.7) : LayoutTheme.glass-on ? LayoutTheme.glass-edge : Theme.border;
         animate border-color { duration: Theme.dur-2; }
     }
     if open.has-focus: Rectangle { border-width: 2px; border-color: Theme.accent; border-radius: 14px; }
@@ -204,7 +204,7 @@ component FilterPills inherits Rectangle {
     height: Theme.control-h;
     width: row.preferred-width;
     border-radius: self.height / 2;
-    background: Theme.surface-1;
+    background: Theme.surface-1.with-alpha(0.88);
     border-width: 1phx;
     border-color: Theme.border;
     accessible-role: groupbox;
