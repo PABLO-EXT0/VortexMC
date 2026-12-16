@@ -98,6 +98,8 @@ export global LayoutTheme {
 
 // One horizontal slice of the blurred texture for a rounded Panel: rows top..bottom, both sides inset by `inset`.
 // The clip picks the same texture spot the whole-panel Image would show there, so the slices join into one picture.
+// The software renderer panics on a source clip that is empty or reaches past the texture, so each clip is cut to the
+// texture the way the renderer cuts it (the same ints, intersected with the texture) and kept at least one pixel wide.
 component GlassSlice inherits Image {
     in property <length> panel-x;
     in property <length> panel-y;
@@ -111,11 +113,21 @@ component GlassSlice inherits Image {
     height: root.bottom - root.top;
     source: LayoutTheme.glass;
     image-fit: fill;
-    source-clip-x: (root.panel-x + root.inset) / 1px / LayoutTheme.tex-scale;
-    source-clip-y: (root.panel-y + root.top) / 1px / LayoutTheme.tex-scale;
-    source-clip-width: root.width / 1px / LayoutTheme.tex-scale;
-    // a slice under one source pixel tall (or empty) makes the software renderer panic, so it reads one source pixel
-    source-clip-height: max(root.height, LayoutTheme.tex-scale * 1px) / 1px / LayoutTheme.tex-scale;
+    // no texture yet (start-up, or a look without one): nothing to draw
+    visible: LayoutTheme.glass.width > 0 && LayoutTheme.glass.height > 0;
+    property <int> tw: LayoutTheme.glass.width;
+    property <int> th: LayoutTheme.glass.height;
+    property <int> ax: (root.panel-x + root.inset) / 1px / LayoutTheme.tex-scale;
+    property <int> ay: (root.panel-y + root.top) / 1px / LayoutTheme.tex-scale;
+    property <int> aw: root.width / 1px / LayoutTheme.tex-scale;
+    // a slice under one source pixel tall reads one source pixel
+    property <int> ah: max(root.height, LayoutTheme.tex-scale * 1px) / 1px / LayoutTheme.tex-scale;
+    property <int> cx: max(0, min(root.ax, root.tw - 1));
+    property <int> cy: max(0, min(root.ay, root.th - 1));
+    source-clip-x: root.cx;
+    source-clip-y: root.cy;
+    source-clip-width: max(1, min(root.ax + root.aw, root.tw) - root.cx);
+    source-clip-height: max(1, min(root.ay + root.ah, root.th) - root.cy);
 }
 
 // The edge's sheen, cut into the slice bands so its square gradient stops at the arc. The gradient is drawn over the
@@ -160,20 +172,19 @@ export component Panel inherits Rectangle {
     // renderer ignores a clip's radius and Image has no radius, so one square Image showed its corners. Slice i starts
     // at the first whole row where the arc is inset r * (1 - i / steps), and its inset is that value, so it never
     // pokes outside the arc.
-    // shortcut: a step of r / steps at the arc, raise arc-steps if it shows at small radii.
-    property <int> arc-steps: 8;
+    // One band per 3px of radius, 8 at most, so a small chip or button gets a few bands and no more.
+    // shortcut: a band is r / steps tall at the arc, so a radius of 24px or more keeps 8 steps; raise the cap if big panels show steps.
+    property <int> arc-steps: max(0, min(8, ceil(root.corner-r / 3)));
+    // The sheen is drawn only on panels 48px or more: on a chip, pill or icon button its bands cost most of the elements.
+    property <bool> has-sheen: LayoutTheme.vortex-glass && min(root.width, root.height) >= 48px;
     property <float> corner-r: min(root.border-radius, min(root.width, root.height) / 2) / 1px;
-    if LayoutTheme.glass-on && !LayoutTheme.vortex-glass: Image {
-        x: 0px;
-        y: 0px;
-        width: root.width;
-        height: root.height;
-        source: LayoutTheme.glass;
-        image-fit: fill;
-        source-clip-x: root.absolute-position.x / 1px / LayoutTheme.tex-scale;
-        source-clip-y: root.absolute-position.y / 1px / LayoutTheme.tex-scale;
-        source-clip-width: root.width / 1px / LayoutTheme.tex-scale;
-        source-clip-height: root.height / 1px / LayoutTheme.tex-scale;
+    if LayoutTheme.glass-on && !LayoutTheme.vortex-glass: GlassSlice {
+        panel-x: root.absolute-position.x;
+        panel-y: root.absolute-position.y;
+        panel-w: root.width;
+        top: 0px;
+        bottom: root.height;
+        inset: 0px;
     }
     for i in (LayoutTheme.vortex-glass ? root.arc-steps : 0): GlassSlice {
         panel-x: root.absolute-position.x;
@@ -203,21 +214,21 @@ export component Panel inherits Rectangle {
     if LayoutTheme.glass-on: Rectangle { background: LayoutTheme.glass-tint; border-radius: LayoutTheme.vortex-glass ? root.border-radius : 0px; }
     // The blurred texture is shared. Only the specular edge and reflection are panel-local. The fill is not lightened: a
     // lighter fill took body-text contrast below today's level, so the extra light is on the edge.
-    for i in (LayoutTheme.vortex-glass ? root.arc-steps : 0): GlassSheen {
+    for i in (root.has-sheen ? root.arc-steps : 0): GlassSheen {
         panel-w: root.width;
         panel-h: root.height;
         top: ceil(root.corner-r * (1 - sqrt(1 - (i * 1.0 / root.arc-steps) * (i * 1.0 / root.arc-steps)))) * 1px;
         bottom: ceil(root.corner-r * (1 - sqrt(1 - ((i + 1) * 1.0 / root.arc-steps) * ((i + 1) * 1.0 / root.arc-steps)))) * 1px;
         inset: root.corner-r * (1 - i * 1.0 / root.arc-steps) * 1px;
     }
-    for i in (LayoutTheme.vortex-glass ? root.arc-steps : 0): GlassSheen {
+    for i in (root.has-sheen ? root.arc-steps : 0): GlassSheen {
         panel-w: root.width;
         panel-h: root.height;
         top: root.height - ceil(root.corner-r * (1 - sqrt(1 - ((i + 1) * 1.0 / root.arc-steps) * ((i + 1) * 1.0 / root.arc-steps)))) * 1px;
         bottom: root.height - ceil(root.corner-r * (1 - sqrt(1 - (i * 1.0 / root.arc-steps) * (i * 1.0 / root.arc-steps)))) * 1px;
         inset: root.corner-r * (1 - i * 1.0 / root.arc-steps) * 1px;
     }
-    if LayoutTheme.vortex-glass: GlassSheen {
+    if root.has-sheen: GlassSheen {
         panel-w: root.width;
         panel-h: root.height;
         top: ceil(root.corner-r) * 1px;
