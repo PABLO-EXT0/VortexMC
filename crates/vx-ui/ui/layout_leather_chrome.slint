@@ -16,6 +16,8 @@ export component LeatherBar inherits Rectangle {
     in property <image> chip-face;
     in property <bool> dim;
     callback chip-clicked();
+    in property <string> refresh-label;
+    callback refresh-clicked();
     background: Theme.bg.mix(root.panel, 0.8);
     clip: true;
     accessible-role: groupbox;
@@ -44,8 +46,21 @@ export component LeatherBar inherits Rectangle {
         background: Theme.bg;
         tg := Text { x: 8px; y: 0px; height: parent.height; text: root.tag; color: Theme.text-1; font-size: 11px; font-weight: 700; vertical-alignment: center; }
     }
-    // the account chip: 36 px high, boxed, face, bold name, chevron
     Rectangle {
+        width: 36px;
+        height: 36px;
+        x: account.x - self.width - 6px;
+        y: (parent.height - self.height) / 2;
+        border-radius: 8px;
+        background: refresh.has-hover ? Theme.surface-3 : transparent;
+        accessible-role: button;
+        accessible-label: root.refresh-label;
+        accessible-action-default => { root.refresh-clicked(); }
+        Icon { name: "refresh-cw"; size: 20px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+        refresh := TouchArea { mouse-cursor: pointer; clicked => { root.refresh-clicked(); } }
+    }
+    // the account chip: 36 px high, boxed, face, bold name, chevron
+    account := Rectangle {
         width: max(140px, nm.preferred-width + 90px);
         height: 36px;
         x: parent.width - self.width - 12px;

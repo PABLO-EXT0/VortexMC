@@ -506,6 +506,13 @@ impl Ctl {
 
     // ---- loading ----
 
+    pub(crate) fn refresh_settings_data(&mut self) {
+        if let Some(section) = self.pg().map(|p| p.section) {
+            self.load_integrations();
+            self.load_section(section);
+        }
+    }
+
     fn load_integrations(&mut self) {
         for call in settings::page_calls() {
             self.load_one(call);

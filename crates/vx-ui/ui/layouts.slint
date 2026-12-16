@@ -103,6 +103,7 @@ export global LayoutTheme {
     in property <string> search-hint: "Search or run a command";
     in property <string> bell-label: "Notifications";
     in property <string> tasks-label: "Downloads";
+    in property <string> refresh-label: "Refresh page";
 }
 
 // A round or rounded icon button of the top bar (search, bell, downloads).
@@ -517,6 +518,7 @@ component VortexBar inherits Panel {
         PresetChip { y: (parent.height - self.height) / 2; }
         ToolButton { y: (parent.height - self.height) / 2; icon: "bell"; label: LayoutTheme.bell-label; clicked => { Bodies.bar-act("notify"); } }
         ToolButton { y: (parent.height - self.height) / 2; icon: "download"; label: LayoutTheme.tasks-label; clicked => { Bodies.bar-act("tasks"); } }
+        ToolButton { y: (parent.height - self.height) / 2; icon: "refresh-cw"; label: LayoutTheme.refresh-label; clicked => { Bodies.bar-act("refresh"); } }
         for it in LayoutTheme.foot: ToolButton {
             y: (parent.height - self.height) / 2;
             icon: "settings";
@@ -593,6 +595,7 @@ component Bar inherits Panel {
                 clicked => { LayoutTheme.navigate(it.id); }
             }
         }
+        ToolButton { y: (parent.height - self.height) / 2; icon: "refresh-cw"; label: LayoutTheme.refresh-label; clicked => { Bodies.bar-act("refresh"); } }
         if LayoutTheme.chip-on: AccountChip { y: (parent.height - self.height) / 2; }
     }
 }
@@ -675,7 +678,7 @@ export component LayoutChrome inherits Rectangle {
         source: LayoutTheme.backdrop;
         image-fit: fill;
     }
-    if LayoutTheme.top-h > 0px && Skin.xmcl: XmclBar { x: root.bar-x; y: 0px; width: root.header-right - root.bar-x; height: LayoutTheme.top-h; panel: LayoutTheme.bar-fill; chip-name: LayoutTheme.chip-name; chip-face: LayoutTheme.chip-face; }
+    if LayoutTheme.top-h > 0px && Skin.xmcl: XmclBar { x: root.bar-x; y: 0px; width: root.header-right - root.bar-x; height: LayoutTheme.top-h; panel: LayoutTheme.bar-fill; chip-name: LayoutTheme.chip-name; chip-face: LayoutTheme.chip-face; refresh-label: LayoutTheme.refresh-label; refresh-clicked => { Bodies.bar-act("refresh"); } }
     if LayoutTheme.top-h > 0px && Skin.leather: LeatherBar {
         x: root.bar-x;
         y: 0px;
@@ -688,6 +691,8 @@ export component LayoutChrome inherits Rectangle {
         chip-name: LayoutTheme.chip-name;
         chip-label: LayoutTheme.chip-label;
         chip-face: LayoutTheme.chip-face;
+        refresh-label: LayoutTheme.refresh-label;
+        refresh-clicked => { Bodies.bar-act("refresh"); }
         chip-clicked => { LayoutTheme.navigate("accounts"); }
         dim: U4.route == "accounts" || Skin.modal;
     }

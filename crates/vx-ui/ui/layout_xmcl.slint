@@ -240,6 +240,8 @@ component SysBtn inherits Rectangle {
 }
 
 export component XmclBar inherits Rectangle {
+    in property <string> refresh-label;
+    callback refresh-clicked();
     in property <color> panel;
     in property <string> chip-name;
     in property <image> chip-face;
@@ -261,6 +263,7 @@ export component XmclBar inherits Rectangle {
             kb := Text { x: 6px; text: "Ctrl+Shift+C"; color: Theme.text-2; font-size: 11px; vertical-alignment: center; height: parent.height; }
         }
         SysBtn { y: 2px; icon: "list-checks"; label: XM.tasks-label; text: XM.running > 0 ? XM.running-text : ""; clicked => { XM.bar("tasks"); } }
+        SysBtn { y: 2px; icon: "refresh-cw"; label: root.refresh-label; clicked => { root.refresh-clicked(); } }
         SysBtn { y: 2px; icon: "circle-help"; label: XM.help-label; text: XM.help-label; clicked => { XM.bar("help"); } }
         SysBtn { y: 2px; icon: "bug"; label: XM.feedback-label; text: XM.feedback-label; clicked => { XM.bar("feedback"); } }
         SysBtn { y: 2px; icon: "bell"; label: XM.bell-label; clicked => { XM.bar("notify"); } }

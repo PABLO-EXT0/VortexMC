@@ -614,6 +614,15 @@ impl Discover {
         )
     }
 
+    /// A manual retry uses the current filters, but does not compete with an in-flight search.
+    pub fn begin_refresh(&mut self) -> Option<(u64, &'static str, Vec<Value>)> {
+        if self.pending || self.worlds_browser_only() {
+            return None;
+        }
+        self.extras_key.clear(); // XMCL's auxiliary rows also get a fresh request after reconnecting.
+        Some(self.begin_call(true))
+    }
+
     /// `begin` as the backend call: Horizon's registry for its tab, `search_content` for everything else.
     pub fn begin_call(&mut self, reset: bool) -> (u64, &'static str, Vec<Value>) {
         let (token, req) = self.begin(reset);
@@ -1299,6 +1308,42 @@ mod tests {
             Applied::Cards { enter_from: 2 }
         );
         assert_eq!(d.hits.len(), 4);
+    }
+
+    #[test]
+    fn refresh_retries_an_offline_search_without_losing_filters_or_overlapping() {
+        let a = api();
+        let mut mem = Memory::default();
+        let mut d = page(&a, &mut mem, Route::default(), None);
+        d.set_kind("mod");
+        d.set_query("network retry");
+        d.ui.mc = "1.21.1".into();
+        d.ui.loader = "fabric".into();
+        d.ui.sources = "modrinth".into();
+        d.ui.category = "optimization".into();
+        let remembered = d.remembered();
+        let (first, _, args) = d.begin_call(true);
+        assert!(
+            d.begin_refresh().is_none(),
+            "do not duplicate a live search"
+        );
+        assert_eq!(
+            d.apply(first, true, Err(err("offline", "disconnected"))),
+            Applied::Failed
+        );
+
+        let (retry, method, retry_args) = d.begin_refresh().expect("the failed search can retry");
+        assert_eq!(method, "search_content");
+        assert_eq!(args, retry_args);
+        assert_eq!(remembered, d.remembered());
+        assert!(d.begin_refresh().is_none(), "no parallel manual retries");
+        let hit = json!({"source":"modrinth","id":"p","title":"Restored","kind":"mod"});
+        assert_eq!(
+            d.apply(retry, true, Ok(json!({"hits":[hit],"total":1}))),
+            Applied::Cards { enter_from: 0 }
+        );
+        assert_eq!(d.hits[0]["title"], "Restored");
+        assert_eq!(d.remembered(), remembered);
     }
 
     #[test]

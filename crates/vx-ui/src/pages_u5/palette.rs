@@ -34,6 +34,17 @@ impl Ctl {
         let Some(w) = self.ui() else { return false };
         let prism = w.global::<Skin>().get_prism();
         let dialog_open = w.global::<IData>().get_dialog_open();
+        if key == "F5"
+            && !ctrl
+            && !shift
+            && !alt
+            && !dialog_open
+            && !w.global::<Skin>().get_modal()
+            && !w.global::<crate::shell::ui::U6Data>().get_dlg_open()
+        {
+            self.refresh_page();
+            return true;
+        }
         // Prism: Ctrl+Shift+P opens the palette, Ctrl+K is its own (Kill) and is left to the view
         if ctrl && shift && !alt && key.eq_ignore_ascii_case("p") && prism {
             self.open_palette();
@@ -380,6 +391,7 @@ impl Ctl {
             "search" => return self.open_palette(),
             "notify" => return self.notify_dialog(),
             "tasks" => return self.tasks_dialog(),
+            "refresh" => return self.refresh_page(),
             "account" => return crate::shell::go("#/accounts"),
             "new-instance" => return self.open_new_instance(),
             // screenshot tour: the change-version view of the first mod that came from a site

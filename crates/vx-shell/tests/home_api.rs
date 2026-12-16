@@ -459,6 +459,16 @@ fn unset_instance_warning_reminder_keeps_the_legacy_config_shape() {
     config.load();
     assert_eq!(config.get()["ui"]["instance_notice_key"], 17);
     assert_eq!(config.get()["ui"]["instance_notice_until"], 2_000_000_000);
+    let reset = t.call("reset_appearance", vec![])["data"]["ui"].clone();
+    assert_eq!(reset["instance_notice_until"], 2_000_000_000);
+    let cleared = t.call(
+        "set_config",
+        vec![json!({"ui": {"instance_notice_until": 0}})],
+    );
+    assert!(cleared["data"]["ui"].get("instance_notice_key").is_none());
+    assert!(cleared["data"]["ui"].get("instance_notice_until").is_none());
+    config.load();
+    assert!(config.get()["ui"].get("instance_notice_until").is_none());
 }
 
 #[test]

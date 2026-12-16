@@ -156,8 +156,7 @@ pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
         "glass_intensity": 60, "reduced_transparency": false, "reduced_motion": false, "motion_mode": "animated", "language": "en",
         "splash": true, "lite": false, "hero": true, "hero_skin": true, "sound": false, "sound_volume": 40,
         "pointer_effects": true, "follow_system_motion": true, "layout": "vortex", "nav_compact": false,
-        "title_bar": cfg!(windows), "palette_recent": [], "instances_view": "grid", "instances_sort": "recent",
-        "instance_notice_key": 0, "instance_notice_until": 0
+        "title_bar": cfg!(windows), "palette_recent": [], "instances_view": "grid", "instances_sort": "recent"
     });
     for (k, v) in appearance_defaults().as_object().unwrap() {
         ui[k] = v.clone();
@@ -250,20 +249,27 @@ fn with_version(data: &Value) -> Value {
     for (k, v) in data.as_object().unwrap() {
         m.insert(k.clone(), v.clone());
     }
-    // A folder-warning snooze is optional launcher-local state. Keep the existing
-    // bridge and config file shape before a reminder has actually been set.
-    if let Some(ui) = m.get_mut("ui").and_then(Value::as_object_mut) {
-        if ui
-            .get("instance_notice_until")
-            .and_then(Value::as_i64)
-            .unwrap_or(0)
-            == 0
-        {
-            ui.remove("instance_notice_key");
-            ui.remove("instance_notice_until");
-        }
-    }
     Value::Object(m)
+}
+
+/// Keep snoozes optional in the stored config, loaded defaults and bridge API.
+/// Both validated fields are required for an actual reminder.
+fn normalize_instance_notice(config: &mut Value) {
+    let Some(ui) = config.get_mut("ui").and_then(Value::as_object_mut) else {
+        return;
+    };
+    let has_key = ui
+        .get("instance_notice_key")
+        .and_then(Value::as_i64)
+        .is_some();
+    let has_until = ui
+        .get("instance_notice_until")
+        .and_then(Value::as_i64)
+        .is_some_and(|until| until > 0);
+    if !has_key || !has_until {
+        ui.remove("instance_notice_key");
+        ui.remove("instance_notice_until");
+    }
 }
 
 impl ConfigStore {
@@ -300,7 +306,8 @@ impl ConfigStore {
             .as_ref()
             .or(raw.as_ref())
             .map(|m| Value::Object(m.clone()));
-        let data = sanitize(source.as_ref(), &DEFAULTS, SCHEMA, "", &mut warnings);
+        let mut data = sanitize(source.as_ref(), &DEFAULTS, SCHEMA, "", &mut warnings);
+        normalize_instance_notice(&mut data);
         if raw.is_some() && upgraded.is_some() {
             if let Err(e) = self.save(&data) {
                 tracing::warn!("Could not save upgraded settings: {}", e.message);
@@ -349,7 +356,8 @@ impl ConfigStore {
     /// Validate, persist, then commit.
     pub fn update(&self, patch: &Value) -> VxResult<Value> {
         let mut guard = self.inner.lock().unwrap();
-        let merged = merge(&guard.0, patch, SCHEMA, "")?;
+        let mut merged = merge(&guard.0, patch, SCHEMA, "")?;
+        normalize_instance_notice(&mut merged);
         self.save(&merged)?;
         guard.0 = merged;
         Ok(with_version(&guard.0))

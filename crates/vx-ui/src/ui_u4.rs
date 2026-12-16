@@ -1863,17 +1863,39 @@ fn open_home(s: &mut State) {
     draw_art(s);
     load_home_instances(s, false);
     load_stats(s);
+    load_home_network(s);
+    // the clock of a running game ticks once a second, only while Home is open
+    s.clock
+        .start(TimerMode::Repeated, Duration::from_secs(1), || {
+            with(|s| {
+                if s.route == "home" {
+                    draw_home_live(s);
+                }
+            });
+        });
+    start_home_figure(s);
+}
+
+fn load_home_network(s: &mut State) {
+    let info = s.core.store.get().info.clone().unwrap_or(Value::Null);
+    let version = s_of(&info, "version").to_string();
     // GitHub releases feed, 6 h cache, null when offline: the bundled entry stays. The VortexMC Home shows the notes of
     // exactly the installed version; the other layouts' changelog cards show the newest release.
     let own = crate::layouts::layout_of(s.core.store.get().ui()) == "vortex" && !version.is_empty();
     let want = if own { version } else { "latest".into() };
     call(s, "get_release_notes", vec![json!(want)], |s, r| {
+        if s.route != "home" {
+            return;
+        }
         if let Some(n) = r.ok().as_ref().and_then(hm::release_notes) {
             s.home.notes = Some(n);
             draw_home_static(s);
         }
     });
     call(s, "get_integrations", vec![], |s, r| {
+        if s.route != "home" {
+            return;
+        }
         let b = hm::update_banner(&r);
         if let Some(w) = s.win.upgrade() {
             let u = w.global::<U4>();
@@ -1885,16 +1907,28 @@ fn open_home(s: &mut State) {
     });
     horizon_load(s);
     servers_load(s);
-    // the clock of a running game ticks once a second, only while Home is open
-    s.clock
-        .start(TimerMode::Repeated, Duration::from_secs(1), || {
-            with(|s| {
-                if s.route == "home" {
-                    draw_home_live(s)
+}
+
+pub(crate) fn refresh_page() {
+    with(|s| match s.route.as_str() {
+        "home" => {
+            load_home_instances(s, false);
+            load_stats(s);
+            load_home_network(s);
+        }
+        "servers" => servers_load(s),
+        "accounts" => call(s, "list_accounts", vec![], |s, r| {
+            if s.route == "accounts" {
+                match r {
+                    Ok(view) => set_accounts(s, view),
+                    Err(e) => toast(s, crate::overlay::Kind::Error, &e.message),
                 }
-            });
-        });
-    start_home_figure(s);
+            }
+        }),
+        // Fetch the library data only; refreshing the skin itself would discard a pending PNG.
+        "skin" if !s.lib.busy => lib_load(s, true),
+        _ => {}
+    });
 }
 
 fn load_home_instances(s: &mut State, retry: bool) {

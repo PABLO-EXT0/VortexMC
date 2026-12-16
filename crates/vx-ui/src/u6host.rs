@@ -90,6 +90,7 @@ struct UiState {
     toast_id: u64,
     page: PageCtl,
     gen: u64,
+    manual_refresh_gen: Option<u64>,
     /// Horizon Discover: the last keystroke's stamp (a search waits 180 ms for it to stay the latest).
     debounce_stamp: u64,
     /// The page is drawn inside the instance page's Content tab: no heading or tabs of its own.
@@ -177,6 +178,7 @@ impl Host {
                 toast_id: 0,
                 page: PageCtl::None,
                 gen: 0,
+                manual_refresh_gen: None,
                 debounce_stamp: 0,
                 embedded: false,
             }),
@@ -798,12 +800,23 @@ impl Host {
 
     /// One search: the token keeps a slow answer from replacing a newer one; the skeleton appears only if it is slow.
     fn search(self: &Arc<Self>, reset: bool) {
+        self.search_inner(reset, false);
+    }
+
+    fn search_inner(self: &Arc<Self>, reset: bool, manual: bool) {
         let Some((d, _)) = self.discover_ctl() else {
             return;
         };
         let (tok, method, args, inst) = {
             let mut g = d.lock().unwrap();
-            let (tok, method, args) = g.begin_call(reset);
+            let (tok, method, args) = if manual {
+                let Some(call) = g.begin_refresh() else {
+                    return;
+                };
+                call
+            } else {
+                g.begin_call(reset)
+            };
             let inst = if reset { g.installed_request() } else { None };
             (tok, method, args, inst)
         };
@@ -1298,6 +1311,10 @@ impl Host {
     }
 
     fn refresh_packs(self: &Arc<Self>, load: bool) {
+        self.refresh_packs_inner(load, true);
+    }
+
+    fn refresh_packs_inner(self: &Arc<Self>, load: bool, offer_shader: bool) {
         let (p, f) = match &self.st.lock().unwrap().page {
             PageCtl::Packs { p, filter } => (p.clone(), filter.clone()),
             _ => return,
@@ -1309,7 +1326,7 @@ impl Host {
                 return;
             }
         }
-        if p.tab() == Tab::Shader {
+        if offer_shader && p.tab() == Tab::Shader {
             p.ensure_offer();
         }
         let sn = packs_snap(&p, &f.lock().unwrap(), true);
@@ -2107,6 +2124,42 @@ pub fn route_changed(route_id: &str, query: &std::collections::BTreeMap<String, 
     if let Some(h) = HOST.with(|h| h.borrow().clone()) {
         h.on_route(route_id, query);
     }
+}
+
+/// Retry this controller in place. In particular, Discover keeps its live filters and query.
+pub(crate) fn refresh_page() {
+    let Some(h) = HOST.with(|h| h.borrow().clone()) else {
+        return;
+    };
+    let (gen, kind) = {
+        let mut st = h.st.lock().unwrap();
+        let kind = match st.page {
+            PageCtl::Discover { .. } => 0,
+            PageCtl::Packs { .. } => 1,
+            PageCtl::Trash { .. } => 2,
+            PageCtl::Hz(_) => 3,
+            PageCtl::None => return,
+        };
+        if st.form.is_some() || st.manual_refresh_gen == Some(st.gen) {
+            return;
+        }
+        st.manual_refresh_gen = Some(st.gen);
+        (st.gen, kind)
+    };
+    std::thread::spawn(move || {
+        if h.st.lock().unwrap().gen == gen {
+            match kind {
+                0 => h.search_inner(true, true),
+                1 => h.refresh_packs_inner(true, false),
+                2 => h.refresh_trash(gen, true),
+                _ => h.refresh_hz(gen, true),
+            }
+        }
+        let mut st = h.st.lock().unwrap();
+        if st.manual_refresh_gen == Some(gen) {
+            st.manual_refresh_gen = None;
+        }
+    });
 }
 
 /// A page inside the instance page shows no heading, way back or tabs of its own: the instance page has them. The
