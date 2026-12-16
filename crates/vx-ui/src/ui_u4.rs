@@ -1583,6 +1583,7 @@ fn cape_cards(s: &State) -> Vec<CardRow> {
             flag2: active,
             progress: 0.0,
             level: 0,
+            glyph: ss(""),
         }
     };
     if let Some(owned) = p.capes_owned() {
@@ -1664,6 +1665,7 @@ fn draw_library(s: &mut State) {
                     flag2: false,
                     progress: 0.0,
                     level: 0,
+                    glyph: ss(""),
                 }
             })
             .collect()
@@ -2244,12 +2246,13 @@ fn select_current(s: &mut State) {
                 let data = s_of(i, "icon_data").split_once(',').map_or("", |(_, d)| d);
                 let mut pic = None;
                 let mut block = String::new();
+                let mut glyph = "";
                 match face(s_of(i, "icon"), !data.is_empty()) {
                     Face::Custom => {
                         pic = decode_b64_png(data).map(|t| rgba_image(&t.data, t.w, t.h));
                     }
                     Face::Block(k) => block = k,
-                    Face::Glyph(_) => {}
+                    Face::Glyph(g) => glyph = g,
                 }
                 CardRow {
                     id: ss(s_of(i, "id")),
@@ -2264,6 +2267,7 @@ fn select_current(s: &mut State) {
                     flag2: false,
                     progress: 0.0,
                     level: 0,
+                    glyph: ss(glyph),
                 }
             })
             .collect::<Vec<_>>(),
@@ -2564,6 +2568,7 @@ fn draw_home_live(s: &mut State) {
                     flag2: false,
                     progress: 0.0,
                     level: 0,
+                    glyph: ss(""),
                 },
                 hm::NowRow::Download {
                     id,
@@ -2583,6 +2588,7 @@ fn draw_home_live(s: &mut State) {
                     flag2: false,
                     progress: progress.unwrap_or(-1.0) as f32,
                     level: 0,
+                    glyph: ss(""),
                 },
             })
             .collect::<Vec<_>>(),
@@ -2655,6 +2661,7 @@ fn draw_instances(s: &mut State) {
                 flag2: false,
                 progress: 0.0,
                 level: 0,
+                glyph: ss(""),
             }
         })
         .collect();
@@ -2693,6 +2700,7 @@ fn draw_account_card(s: &mut State) {
                         flag2: false,
                         progress: 0.0,
                         level: 0,
+                        glyph: ss(""),
                     }
                 })
                 .collect();
