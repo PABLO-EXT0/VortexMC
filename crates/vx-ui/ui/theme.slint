@@ -52,6 +52,22 @@ export global Theme {
     in property <length> control-h-lg: 44px;
     in property <length> focus-width: 2px;
     in property <duration> dur-1: 90ms;
+    // The Vortex layout's shared look (Sakura). Not set from the theme, so they hold under any theme or accent. Accent,
+    // soft accent and text on accent are the theme tokens above (accent, accent-soft, on-accent) and follow the setting.
+    in property <color> vortex-text-1: #f4f1fa;
+    in property <color> vortex-text-2: #c2b8d2;
+    in property <color> vortex-text-3: #9a90ad;
+    in property <color> vortex-success: #6ee7b7;
+    in property <color> vortex-warning: #f5b942;
+    in property <color> vortex-outline: #ffffff59;
+    in property <length> space-7: 32px;
+    in property <length> space-8: 40px;
+    // glass levels: a card's corner (control and chip corners use `radius`, 12 px; pills use `radius-pill`)
+    in property <length> radius-card: 24px;
+    in property <length> radius-pill: 999px;
+    // display sizes for Vortex titles (46 px) and large hero text (52 px)
+    in property <length> fs-3xl: 46px;
+    in property <length> fs-4xl: 52px;
 }
 
 // The layout's page-body measures (src/skin.rs): Crit's 28 px padding and 980 px column, Prism's square 12 px windows, XMCL's

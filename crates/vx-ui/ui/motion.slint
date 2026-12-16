@@ -1,5 +1,6 @@
 // The shared motion pieces (UI-POLISH-PLAN phase 2). Durations are Theme.dur-1..4, which Rust zeroes under reduced
-// motion: 90 ms press, 150 ms hover, 220 ms pages and popups.
+// motion: 90 ms press, 150 ms hover, 220 ms pages and popups. Dialogs and the wallpaper crossfade use dur-3 too
+// (Theme.dur-3, LayoutTheme.dur-3), so they need no duration of their own.
 //
 // Curves (Slint cannot expose an `easing` property, so copy one of these where it is used):
 //   out      cubic-bezier(0.05, 0.7, 0.1, 1)    things arriving

@@ -1,4 +1,6 @@
 import { NavEntry } from "nav_entry.slint";
+import { Theme } from "theme.slint";
+import { Motion, StateLayer } from "motion.slint";
 
 export global LayoutTheme {
     in property <string> layout: "vortex";
@@ -48,6 +50,8 @@ export global LayoutTheme {
     in property <string> font-display: "Bricolage Grotesque Variable";
     // glass
     in property <bool> glass-on: false;
+    // read-only: the Vortex layout with glass on. Pages gate the shared Vortex look on this (Panel below does too).
+    out property <bool> vortex-glass: root.layout == "vortex" && root.glass-on;
     // the backdrop picture or gradient is drawn: glass looks, and any look with a chosen background picture
     in property <bool> backdrop-on: false;
     in property <image> backdrop;
@@ -57,7 +61,7 @@ export global LayoutTheme {
     in property <color> glass-edge: #ffffff1a;
     in property <color> sheen: #ffffff12;
     in property <bool> sheen-on: false;
-    // motion: the compact rail slides with --dur-4 and --ease-out; a layout switch is instant (dur-rail 0)
+    // motion: the compact rail slides over dur-rail; a layout switch is instant (dur-rail 0)
     in property <duration> dur-2: 150ms;
     // a change of look crossfades (theme.js crossfade, --dur-3); 0 under reduced motion, and in the golden renders
     in property <duration> dur-3: 220ms;
@@ -98,8 +102,15 @@ export component Panel inherits Rectangle {
     in property <bool> edge-right: false;
     in property <bool> edge-bottom: false;
     in property <bool> edge-top: false;
+    // Optional press feedback for a clickable panel: the caller passes its own hover and press state. Off by default;
+    // nothing here takes the pointer, so clicks go to the children as before.
+    in property <bool> interactive: false;
+    in property <bool> hovered: false;
+    in property <bool> down: false;
     background: LayoutTheme.glass-on ? transparent : root.panel-fill;
     animate background { duration: LayoutTheme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); }
+    transform-scale: root.interactive && root.down && Motion.rich ? 0.98 : 1;
+    animate transform-scale { duration: Theme.dur-1; easing: cubic-bezier(0.3, 1.3, 0.55, 1); }
     clip: true;
     if LayoutTheme.glass-on: Image {
         x: 0px;
@@ -114,13 +125,15 @@ export component Panel inherits Rectangle {
         source-clip-height: root.height / 1px / LayoutTheme.tex-scale;
     }
     if LayoutTheme.glass-on: Rectangle { background: LayoutTheme.glass-tint; }
-    // The blurred texture is shared. Only the specular edge and reflection are panel-local.
-    if LayoutTheme.glass-on && LayoutTheme.layout == "vortex": Rectangle {
+    // The blurred texture is shared. Only the specular edge and reflection are panel-local. The fill is not lightened: a
+    // lighter fill took body-text contrast below today's level, so the extra light is on the edge.
+    if LayoutTheme.vortex-glass: Rectangle {
         border-radius: root.border-radius;
         background: @linear-gradient(148deg, #ffffff24 0%, #ffffff08 48%, #ffffff01 49%, #ffffff0f 100%);
         border-width: 1phx;
-        border-color: @linear-gradient(155deg, #ffffffbb 0%, #ffffff42 47%, #ffffff66 100%);
+        border-color: @linear-gradient(155deg, #f3ebffe6 0%, #d9c6ff5c 47%, #cf9aff8c 100%);
     }
+    if root.interactive: StateLayer { x: 0px; y: 0px; width: root.width; height: root.height; hovered: root.hovered; down: root.down; }
     @children
     if root.edge-right: Rectangle { x: parent.width - 1px; width: 1px; background: LayoutTheme.border; }
     if root.edge-bottom: Rectangle { y: parent.height - 1px; height: 1px; background: LayoutTheme.border; }
