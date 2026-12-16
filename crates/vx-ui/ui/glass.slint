@@ -124,7 +124,8 @@ export component Panel inherits Rectangle {
         source-clip-width: root.width / 1px / LayoutTheme.tex-scale;
         source-clip-height: root.height / 1px / LayoutTheme.tex-scale;
     }
-    if LayoutTheme.glass-on: Rectangle { background: LayoutTheme.glass-tint; }
+    // The tint takes the panel's corner (the software renderer ignores a clip's radius, so a square tint darkened the corners)
+    if LayoutTheme.glass-on: Rectangle { background: LayoutTheme.glass-tint; border-radius: LayoutTheme.vortex-glass ? root.border-radius : 0px; }
     // The blurred texture is shared. Only the specular edge and reflection are panel-local. The fill is not lightened: a
     // lighter fill took body-text contrast below today's level, so the extra light is on the edge.
     if LayoutTheme.vortex-glass: Rectangle {
