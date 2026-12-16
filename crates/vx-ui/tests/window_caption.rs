@@ -7,7 +7,7 @@ use slint::ComponentHandle;
 use std::cell::RefCell;
 use std::ops::ControlFlow;
 use std::rc::Rc;
-use vx_ui::shell::ui::{AppWindow, LayoutTheme};
+use vx_ui::shell::ui::{AppWindow, LayoutTheme, Theme};
 use vx_ui::shell_layout::Headless;
 
 fn find(win: &AppWindow, label: &str) -> Option<ElementHandle> {
@@ -82,9 +82,16 @@ fn windows_caption_shares_the_themed_header_and_keeps_actions() {
 
     win.set_integrate_caption(false);
     headless.show(&look, "home");
-    assert!(
-        bounds(nav_name.as_str()).0.y >= height,
-        "standalone caption is unchanged"
+    // The standalone caption is a separate, shorter row than the launcher header.
+    let caption_row = win.global::<Theme>().get_titlebar_h();
+    let (standalone_nav, _) = bounds(nav_name.as_str());
+    let (standalone_controls, standalone_size) = bounds("Window controls");
+    assert_eq!(standalone_controls.y, 0.0);
+    assert_eq!(standalone_size.height, caption_row);
+    assert_eq!(
+        standalone_nav.y - nav.y,
+        caption_row,
+        "standalone caption adds exactly its own themed height above navigation"
     );
     win.set_frameless(false);
     headless.show(&look, "home");
