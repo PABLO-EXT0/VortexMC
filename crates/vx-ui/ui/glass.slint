@@ -96,6 +96,28 @@ export global LayoutTheme {
     in property <string> refresh-label: "Refresh page";
 }
 
+// One horizontal slice of the blurred texture for a rounded Panel: rows top..bottom, both sides inset by `inset`.
+// The clip picks the same texture spot the whole-panel Image would show there, so the slices join into one picture.
+component GlassSlice inherits Image {
+    in property <length> panel-x;
+    in property <length> panel-y;
+    in property <length> panel-w;
+    in property <length> top;
+    in property <length> bottom;
+    in property <length> inset;
+    x: root.inset;
+    y: root.top;
+    width: root.panel-w - 2 * root.inset;
+    height: root.bottom - root.top;
+    source: LayoutTheme.glass;
+    image-fit: fill;
+    source-clip-x: (root.panel-x + root.inset) / 1px / LayoutTheme.tex-scale;
+    source-clip-y: (root.panel-y + root.top) / 1px / LayoutTheme.tex-scale;
+    source-clip-width: root.width / 1px / LayoutTheme.tex-scale;
+    // a slice under one source pixel tall (or empty) makes the software renderer panic, so it reads one source pixel
+    source-clip-height: max(root.height, LayoutTheme.tex-scale * 1px) / 1px / LayoutTheme.tex-scale;
+}
+
 // A bar or rail: a solid surface, or (glass) a slice of the blurred backdrop, its tint, and the pointer's sheen.
 export component Panel inherits Rectangle {
     in property <color> panel-fill: LayoutTheme.surface-1;
@@ -112,7 +134,14 @@ export component Panel inherits Rectangle {
     transform-scale: root.interactive && root.down && Motion.rich ? 0.98 : 1;
     animate transform-scale { duration: Theme.dur-1; easing: cubic-bezier(0.3, 1.3, 0.55, 1); }
     clip: true;
-    if LayoutTheme.glass-on: Image {
+    // The rounded corner is drawn by horizontal slices of the texture, each inset to stay inside the arc. The software
+    // renderer ignores a clip's radius and Image has no radius, so one square Image showed its corners. Slice i starts
+    // at the first whole row where the arc is inset r * (1 - i / steps), and its inset is that value, so it never
+    // pokes outside the arc.
+    // shortcut: a step of r / steps at the arc, raise arc-steps if it shows at small radii.
+    property <int> arc-steps: 8;
+    property <float> corner-r: min(root.border-radius, min(root.width, root.height) / 2) / 1px;
+    if LayoutTheme.glass-on && !LayoutTheme.vortex-glass: Image {
         x: 0px;
         y: 0px;
         width: root.width;
@@ -123,6 +152,30 @@ export component Panel inherits Rectangle {
         source-clip-y: root.absolute-position.y / 1px / LayoutTheme.tex-scale;
         source-clip-width: root.width / 1px / LayoutTheme.tex-scale;
         source-clip-height: root.height / 1px / LayoutTheme.tex-scale;
+    }
+    for i in (LayoutTheme.vortex-glass ? root.arc-steps : 0): GlassSlice {
+        panel-x: root.absolute-position.x;
+        panel-y: root.absolute-position.y;
+        panel-w: root.width;
+        top: ceil(root.corner-r * (1 - sqrt(1 - (i * 1.0 / root.arc-steps) * (i * 1.0 / root.arc-steps)))) * 1px;
+        bottom: ceil(root.corner-r * (1 - sqrt(1 - ((i + 1) * 1.0 / root.arc-steps) * ((i + 1) * 1.0 / root.arc-steps)))) * 1px;
+        inset: root.corner-r * (1 - i * 1.0 / root.arc-steps) * 1px;
+    }
+    for i in (LayoutTheme.vortex-glass ? root.arc-steps : 0): GlassSlice {
+        panel-x: root.absolute-position.x;
+        panel-y: root.absolute-position.y;
+        panel-w: root.width;
+        top: root.height - ceil(root.corner-r * (1 - sqrt(1 - ((i + 1) * 1.0 / root.arc-steps) * ((i + 1) * 1.0 / root.arc-steps)))) * 1px;
+        bottom: root.height - ceil(root.corner-r * (1 - sqrt(1 - (i * 1.0 / root.arc-steps) * (i * 1.0 / root.arc-steps)))) * 1px;
+        inset: root.corner-r * (1 - i * 1.0 / root.arc-steps) * 1px;
+    }
+    if LayoutTheme.vortex-glass: GlassSlice {
+        panel-x: root.absolute-position.x;
+        panel-y: root.absolute-position.y;
+        panel-w: root.width;
+        top: ceil(root.corner-r) * 1px;
+        bottom: max(ceil(root.corner-r) * 1px, root.height - ceil(root.corner-r) * 1px);
+        inset: 0px;
     }
     // The tint takes the panel's corner (the software renderer ignores a clip's radius, so a square tint darkened the corners)
     if LayoutTheme.glass-on: Rectangle { background: LayoutTheme.glass-tint; border-radius: LayoutTheme.vortex-glass ? root.border-radius : 0px; }
