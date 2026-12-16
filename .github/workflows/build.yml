@@ -191,10 +191,11 @@ jobs:
     if: ${{ !cancelled() && needs.plan.outputs.build == 'true' }}
     runs-on: ubuntu-24.04
     env:
-      # thin LTO + 4 codegen-units cuts release build time and memory without risking runner OOM
-      CARGO_PROFILE_RELEASE_LTO: thin
-      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "4"
-      CARGO_BUILD_JOBS: "2"   # two vx-ui targets at once starve the runner (it stops responding)
+      # Keep the optimized release profile, but avoid the runner disconnects in
+      # the generated vx-ui code: one rustc at a time and no cross-crate LTO.
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      CARGO_BUILD_JOBS: "1"
       RUSTFLAGS: -C link-arg=-fuse-ld=lld
     steps:
       - run: |
