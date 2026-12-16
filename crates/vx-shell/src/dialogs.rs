@@ -1,15 +1,16 @@
-//! The system file and folder dialogs behind the bridge's picker slots (pywebview's `create_file_dialog`). Each one is the
-//! platform's own dialog run as a child process, so no GUI toolkit is linked: zenity on Linux, a PowerShell Windows
-//! Forms dialog on Windows, osascript on macOS. Arguments are a list, never a shell string. A dialog that is closed
-//! answers `None`; a computer with no dialog says so in the words the Python build uses when it has no window
-//! ("Choosing a file is not available here."). Inside Flatpak, and on Linux without zenity, the XDG portal is asked
-//! instead (portal.rs).
+//! The system file and folder dialogs behind the bridge's picker slots. Windows uses the in-process Common Item
+//! Dialog. Linux and macOS use zenity and osascript with argument lists, never a shell string. In Flatpak and on
+//! Linux without zenity, the XDG portal is asked instead. Closing a dialog without selecting anything returns None.
 
 use crate::app::App;
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::Arc;
 use vx_core::{VxError, VxResult};
+
+#[cfg(windows)]
+#[path = "dialogs_win.rs"]
+mod windows_picker;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Platform {
@@ -50,8 +51,8 @@ pub fn parse_type(t: &str) -> (String, Vec<String>) {
     }
 }
 
-/// The program and arguments for one dialog on `platform`.
-pub fn command(platform: Platform, kind: Kind) -> (String, Vec<String>) {
+/// The program and arguments for an external dialog. Windows has no child process.
+pub fn command(platform: Platform, kind: Kind) -> Option<(String, Vec<String>)> {
     let strings = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
     match platform {
         Platform::Linux => {
@@ -69,30 +70,9 @@ pub fn command(platform: Platform, kind: Kind) -> (String, Vec<String>) {
                     }
                 }
             }
-            ("zenity".into(), args)
+            Some(("zenity".into(), args))
         }
-        Platform::Windows => {
-            let script = match kind {
-                Kind::Folder => "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; if ($d.ShowDialog() -eq 'OK') { [Console]::Out.Write($d.SelectedPath) }".to_string(),
-                Kind::OpenFile(types) => {
-                    let filter = types.iter().map(|t| { let (l, g) = parse_type(t); format!("{l} ({})|{}", g.join(";"), g.join(";")) }).collect::<Vec<_>>().join("|");
-                    format!("[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Filter = '{}'; if ($d.ShowDialog() -eq 'OK') {{ [Console]::Out.Write($d.FileName) }}", filter.replace('\'', "''"))
-                }
-                Kind::Save(name, label) => {
-                    let (l, g) = parse_type(label);
-                    format!("Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.SaveFileDialog; $d.FileName = '{}'; $d.Filter = '{} ({})|{}'; if ($d.ShowDialog() -eq 'OK') {{ [Console]::Out.Write($d.FileName) }}", name.replace('\'', "''"), l.replace('\'', "''"), g.join(";"), g.join(";"))
-                }
-            };
-            (
-                "powershell".into(),
-                vec![
-                    "-NoProfile".into(),
-                    "-STA".into(),
-                    "-Command".into(),
-                    script,
-                ],
-            )
-        }
+        Platform::Windows => None,
         Platform::Mac => {
             let script = match kind {
                 Kind::Folder => "POSIX path of (choose folder)".to_string(),
@@ -102,7 +82,7 @@ pub fn command(platform: Platform, kind: Kind) -> (String, Vec<String>) {
                     name.replace(['"', '\\'], "")
                 ),
             };
-            ("osascript".into(), vec!["-e".into(), script])
+            Some(("osascript".into(), vec!["-e".into(), script]))
         }
     }
 }
@@ -113,13 +93,19 @@ pub fn chosen(stdout: &str) -> Option<PathBuf> {
     (!line.is_empty()).then(|| PathBuf::from(line))
 }
 
+#[cfg(windows)]
+fn run(kind: Kind) -> VxResult<Option<PathBuf>> {
+    windows_picker::choose(kind)
+}
+
+#[cfg(not(windows))]
 fn run(kind: Kind) -> VxResult<Option<PathBuf>> {
     // the Flatpak runtime has no zenity: ask the desktop through the file chooser portal
     #[cfg(target_os = "linux")]
     if vx_core::osutil::in_flatpak() {
         return crate::portal::choose(kind);
     }
-    let (program, args) = command(this_platform(), kind);
+    let (program, args) = command(this_platform(), kind).expect("POSIX picker");
     run_program(&program, &args, || {
         // no zenity (a KDE desktop, say): the desktop's own dialog through the portal
         #[cfg(target_os = "linux")]

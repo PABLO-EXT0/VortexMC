@@ -21,7 +21,7 @@ fn pywebview_file_types_are_read_as_label_and_globs() {
 
 #[test]
 fn linux_uses_zenity_with_an_argument_list() {
-    let (p, a) = command(Platform::Linux, Kind::Folder);
+    let (p, a) = command(Platform::Linux, Kind::Folder).unwrap();
     assert_eq!(
         (p.as_str(), a),
         (
@@ -32,7 +32,8 @@ fn linux_uses_zenity_with_an_argument_list() {
     let (_, a) = command(
         Platform::Linux,
         Kind::OpenFile(&["Instance zip (*.zip)", "All files (*.*)"]),
-    );
+    )
+    .unwrap();
     assert_eq!(
         a,
         [
@@ -44,7 +45,8 @@ fn linux_uses_zenity_with_an_argument_list() {
     let (_, a) = command(
         Platform::Linux,
         Kind::Save("screenshots.zip", "Zip archive (*.zip)"),
-    );
+    )
+    .unwrap();
     assert!(
         a.contains(&"--save".to_string()) && a.contains(&"--filename=screenshots.zip".to_string())
     );
@@ -55,41 +57,24 @@ fn a_name_with_shell_characters_stays_one_argument() {
     let (_, a) = command(
         Platform::Linux,
         Kind::Save("a b; rm -rf ~.zip", "Zip (*.zip)"),
-    );
+    )
+    .unwrap();
     assert_eq!(a.iter().filter(|x| x.starts_with("--filename=")).count(), 1);
-    let (p, a) = command(
-        Platform::Windows,
-        Kind::Save("it's.zip", "Zip archive (*.zip)"),
-    );
-    assert!(
-        p == "powershell" && a.last().unwrap().contains("it''s.zip"),
-        "{a:?}"
-    );
-    let (_, a) = command(Platform::Mac, Kind::Save("a\"b.zip", "Zip (*.zip)"));
+    let (_, a) = command(Platform::Mac, Kind::Save("a\"b.zip", "Zip (*.zip)")).unwrap();
     assert!(!a[1].contains("a\"b"));
 }
 
 #[test]
-fn windows_and_mac_dialogs_exist_for_every_kind() {
+fn windows_pickers_never_spawn_a_console_and_macos_still_has_all_dialogs() {
     for kind in [
         Kind::Folder,
-        Kind::OpenFile(&["Modpacks (*.mrpack;*.zip)"]),
+        Kind::OpenFile(&["Images (*.png;*.jpg)"]),
         Kind::Save("x.zip", "Zip (*.zip)"),
     ] {
-        let (p, a) = command(Platform::Windows, kind);
-        assert!(
-            p == "powershell"
-                && a[..3] == ["-NoProfile", "-STA", "-Command"]
-                && a[3].contains("System.Windows.Forms")
-        );
-        let (p, a) = command(Platform::Mac, kind);
+        assert!(command(Platform::Windows, kind).is_none());
+        let (p, a) = command(Platform::Mac, kind).unwrap();
         assert!(p == "osascript" && a[0] == "-e" && a[1].starts_with("POSIX path of (choose "));
     }
-    let (_, a) = command(
-        Platform::Windows,
-        Kind::OpenFile(&["Modpacks (*.mrpack;*.zip)", "All files (*.*)"]),
-    );
-    assert!(a[3].contains("Modpacks (*.mrpack;*.zip)|*.mrpack;*.zip|All files (*.*)|*.*"));
 }
 
 #[test]

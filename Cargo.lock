@@ -6152,6 +6152,7 @@ dependencies = [
  "vx-import",
  "vx-net",
  "vx-ui",
+ "windows 0.62.2",
  "zip",
 ]
 
