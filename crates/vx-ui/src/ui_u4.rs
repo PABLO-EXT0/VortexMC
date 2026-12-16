@@ -113,6 +113,8 @@ struct State {
     capes_catalog: Option<Vec<Value>>,
     // home
     home: HomeState,
+    home_notice_dismissed: Option<i64>,
+    home_notice_request: u64,
     clock: Timer,
     // wizard
     wizard: Option<wz::Wizard>,
@@ -254,6 +256,8 @@ pub fn install(win: &AppWindow, core: Arc<Core>, go: impl Fn(String) + 'static) 
         lib_thumbs: HashMap::new(),
         capes_catalog: None,
         home: empty_home(),
+        home_notice_dismissed: None,
+        home_notice_request: 0,
         clock: Timer::default(),
         wizard: None,
         wz_theme: 0,
@@ -1298,20 +1302,65 @@ pub(crate) fn skin_variant(i: i32) {
 }
 pub(crate) fn skin_choose() {
     with(|s| {
-        let Some(path) = pick_png() else { return };
-        take_skin_file(s, &path);
+        if s.skin
+            .as_ref()
+            .is_some_and(|p| !p.managed() && p.choose_enabled())
+        {
+            pick_skin_png(s, take_skin_file);
+        }
     });
 }
 
-/// File dialogs are `rfd` in the finished app (ADR); until then a path in `VORTEXMC_SKIN_FILE` stands in for the picker.
-fn pick_png() -> Option<std::path::PathBuf> {
-    std::env::var_os("VORTEXMC_SKIN_FILE").map(Into::into)
+/// Use the shell's native chooser off the UI thread, not a developer-only environment variable.
+/// A dismissed picker (null) is a no-op; its answer belongs only to the same skin profile.
+fn pick_skin_png(s: &mut State, picked: fn(&mut State, &std::path::Path)) {
+    let Some(page) = s.skin.as_ref().filter(|p| !p.managed()) else {
+        return;
+    };
+    let id = page.id.clone();
+    call(
+        s,
+        "pick_appearance_file",
+        vec![json!("player-skin")],
+        move |s, result| {
+            if s.route != "skin" || !s.skin.as_ref().is_some_and(|p| p.id == id) {
+                return;
+            }
+            match result {
+                Ok(v) => {
+                    if let Some(path) = v.as_str().filter(|p| !p.is_empty()) {
+                        picked(s, std::path::Path::new(path));
+                    }
+                }
+                Err(e) => toast(s, crate::overlay::Kind::Error, &e.message),
+            }
+        },
+    );
+}
+
+fn read_skin_bytes(s: &State, path: &std::path::Path) -> Option<Vec<u8>> {
+    use std::io::Read;
+    let mut bytes = Vec::new();
+    if std::fs::File::open(path)
+        .and_then(|f| {
+            f.take((sk::SKIN_MAX_BYTES + 1) as u64)
+                .read_to_end(&mut bytes)
+        })
+        .is_err()
+    {
+        toast(s, crate::overlay::Kind::Error, &t("skin.file_unreadable"));
+        return None;
+    }
+    if bytes.len() > sk::SKIN_MAX_BYTES {
+        toast(s, crate::overlay::Kind::Error, &t("skin.too_large"));
+        return None;
+    }
+    Some(bytes)
 }
 
 fn take_skin_file(s: &mut State, path: &std::path::Path) {
     use base64::Engine;
-    let Ok(bytes) = std::fs::read(path) else {
-        toast(s, crate::overlay::Kind::Error, &t("skin.file_unreadable"));
+    let Some(bytes) = read_skin_bytes(s, path) else {
         return;
     };
     let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
@@ -1771,27 +1820,27 @@ pub(crate) fn lib_card_side(i: i32) {
 }
 /// "New skin": a picked PNG is saved to My skins under the file's name (skinlib.js `newSkin`).
 pub(crate) fn lib_new_skin() {
-    with(|s| {
-        use base64::Engine;
-        let Some(path) = pick_png() else { return };
-        let Ok(bytes) = std::fs::read(&path) else {
-            toast(s, crate::overlay::Kind::Error, &t("skin.file_unreadable"));
+    with(|s| pick_skin_png(s, save_library_skin_file));
+}
+
+fn save_library_skin_file(s: &mut State, path: &std::path::Path) {
+    use base64::Engine;
+    let Some(bytes) = read_skin_bytes(s, path) else {
+        return;
+    };
+    let tex = match sk::check_skin_file(&bytes) {
+        Ok(t) => t,
+        Err(e) => {
+            toast(s, crate::overlay::Kind::Error, &e);
             return;
-        };
-        let tex = match sk::check_skin_file(&bytes) {
-            Ok(t) => t,
-            Err(e) => {
-                toast(s, crate::overlay::Kind::Error, &e);
-                return;
-            }
-        };
-        let name = path
-            .file_name()
-            .map_or(String::new(), |n| n.to_string_lossy().into());
-        let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
-        let c = Library::new_skin_call(&name, &b64, &tex);
-        skin_call(s, c, |s, _| lib_load(s, true));
-    });
+        }
+    };
+    let name = path
+        .file_name()
+        .map_or(String::new(), |n| n.to_string_lossy().into());
+    let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+    let c = Library::new_skin_call(&name, &b64, &tex);
+    skin_call(s, c, |s, _| lib_load(s, true));
 }
 pub(crate) fn lib_more() {
     with(|s| lib_load(s, false));
@@ -1812,38 +1861,41 @@ fn open_home(s: &mut State) {
     s.home.notes = Some(hm::bundled_changelog(&version));
     draw_home_static(s);
     draw_art(s);
-    call(s, "list_instances", vec![], |s, r| {
-        if s.route != "home" {
-            return;
-        }
-        let v = r.unwrap_or(Value::Null);
-        s.home.instances = v["instances"].as_array().cloned().unwrap_or_default();
-        s.home.broken = v["broken"]
-            .as_array()
-            .map(|a| {
-                a.iter()
-                    .filter_map(|x| x.as_str().map(String::from))
-                    .collect()
-            })
-            .unwrap_or_default();
-        let saved = s.home.current.clone();
-        let cur = hm::start_instance(&s.home.instances, saved.as_deref())
-            .map(|i| s_of(i, "id").to_string());
-        s.home.current = cur;
-        select_current(s);
-    });
+    load_home_instances(s, false);
     load_stats(s);
+    load_home_network(s);
+    // the clock of a running game ticks once a second, only while Home is open
+    s.clock
+        .start(TimerMode::Repeated, Duration::from_secs(1), || {
+            with(|s| {
+                if s.route == "home" {
+                    draw_home_live(s);
+                }
+            });
+        });
+    start_home_figure(s);
+}
+
+fn load_home_network(s: &mut State) {
+    let info = s.core.store.get().info.clone().unwrap_or(Value::Null);
+    let version = s_of(&info, "version").to_string();
     // GitHub releases feed, 6 h cache, null when offline: the bundled entry stays. The VortexMC Home shows the notes of
     // exactly the installed version; the other layouts' changelog cards show the newest release.
     let own = crate::layouts::layout_of(s.core.store.get().ui()) == "vortex" && !version.is_empty();
     let want = if own { version } else { "latest".into() };
     call(s, "get_release_notes", vec![json!(want)], |s, r| {
+        if s.route != "home" {
+            return;
+        }
         if let Some(n) = r.ok().as_ref().and_then(hm::release_notes) {
             s.home.notes = Some(n);
             draw_home_static(s);
         }
     });
     call(s, "get_integrations", vec![], |s, r| {
+        if s.route != "home" {
+            return;
+        }
         let b = hm::update_banner(&r);
         if let Some(w) = s.win.upgrade() {
             let u = w.global::<U4>();
@@ -1855,16 +1907,144 @@ fn open_home(s: &mut State) {
     });
     horizon_load(s);
     servers_load(s);
-    // the clock of a running game ticks once a second, only while Home is open
-    s.clock
-        .start(TimerMode::Repeated, Duration::from_secs(1), || {
-            with(|s| {
-                if s.route == "home" {
-                    draw_home_live(s)
+}
+
+pub(crate) fn refresh_page() {
+    with(|s| match s.route.as_str() {
+        "home" => {
+            load_home_instances(s, false);
+            load_stats(s);
+            load_home_network(s);
+        }
+        "servers" => servers_load(s),
+        "accounts" => call(s, "list_accounts", vec![], |s, r| {
+            if s.route == "accounts" {
+                match r {
+                    Ok(view) => set_accounts(s, view),
+                    Err(e) => toast(s, crate::overlay::Kind::Error, &e.message),
                 }
-            });
-        });
-    start_home_figure(s);
+            }
+        }),
+        // Fetch the library data only; refreshing the skin itself would discard a pending PNG.
+        "skin" if !s.lib.busy => lib_load(s, true),
+        _ => {}
+    });
+}
+
+fn load_home_instances(s: &mut State, retry: bool) {
+    s.home_notice_request = s.home_notice_request.wrapping_add(1);
+    let generation = s.home_notice_request;
+    call(s, "list_instances", vec![], move |s, r| {
+        if s.route != "home" || s.home_notice_request != generation {
+            return;
+        }
+        let v = match r {
+            Ok(v) => v,
+            Err(e) => {
+                if retry {
+                    toast(s, crate::overlay::Kind::Error, &e.message);
+                }
+                return;
+            }
+        };
+        let old_key = home_notice_key(s);
+        s.home.instances = v["instances"].as_array().cloned().unwrap_or_default();
+        s.home.broken = v["broken"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default();
+        if old_key.is_some() && old_key != home_notice_key(s) {
+            s.home_notice_dismissed = None;
+            if let Some(w) = s.win.upgrade() {
+                w.global::<U4>().set_notice_help_open(false);
+            }
+        }
+        let saved = s.home.current.clone();
+        let cur = hm::start_instance(&s.home.instances, saved.as_deref())
+            .map(|i| s_of(i, "id").to_string());
+        s.home.current = cur;
+        select_current(s);
+    });
+}
+
+fn home_notice_key(s: &State) -> Option<i64> {
+    let store = s.core.store.get();
+    let data_dir = store
+        .info
+        .as_ref()
+        .and_then(|i| i["data_dir"].as_str())
+        .unwrap_or("");
+    hm::instance_notice_key(data_dir, &s.home.broken)
+}
+
+fn draw_instance_notice(s: &State, u: &U4<'_>) {
+    let notice = home_notice_key(s)
+        .filter(|&key| {
+            s.home_notice_dismissed != Some(key)
+                && !hm::instance_notice_snoozed(s.core.store.get().ui(), key, now_secs())
+        })
+        .and_then(|_| hm::broken_notice(&s.home.broken));
+    let (title, body) = notice.unwrap_or_default();
+    if title.is_empty() {
+        u.set_notice_help_open(false);
+    }
+    if u.get_notice_title().as_str() != title {
+        u.set_notice_title(title.into());
+    }
+    if u.get_notice_body().as_str() != body {
+        u.set_notice_body(body.into());
+    }
+}
+
+fn dismiss_instance_notice() {
+    with(|s| {
+        s.home_notice_dismissed = home_notice_key(s);
+        if let Some(w) = s.win.upgrade() {
+            draw_instance_notice(s, &w.global::<U4>());
+        }
+    });
+}
+
+fn snooze_instance_notice() {
+    with(|s| {
+        let Some(key) = home_notice_key(s) else {
+            return;
+        };
+        let until = now_secs().saturating_add(hm::INSTANCE_NOTICE_SNOOZE_SECONDS);
+        call(
+            s,
+            "set_config",
+            vec![json!({"ui": {
+                "instance_notice_key": key,
+                "instance_notice_until": until,
+            }})],
+            |s, r| {
+                match r {
+                    Ok(cfg) => s.core.adopt_config(cfg),
+                    Err(e) => toast(s, crate::overlay::Kind::Error, &e.message),
+                }
+                if s.route == "home" {
+                    if let Some(w) = s.win.upgrade() {
+                        draw_instance_notice(s, &w.global::<U4>());
+                    }
+                }
+            },
+        );
+    });
+}
+
+fn open_instance_notice_folder() {
+    with(|s| {
+        call(s, "open_folder", vec![json!("instances")], |s, r| {
+            if let Err(e) = r {
+                toast(s, crate::overlay::Kind::Error, &e.message);
+            }
+        })
+    });
 }
 
 fn load_stats(s: &mut State) {
@@ -1875,6 +2055,13 @@ fn load_stats(s: &mut State) {
 }
 
 fn home_static_texts(u: &U4<'_>) {
+    u.set_notice_dismiss(t("home_status_panel.dismiss").into());
+    u.set_notice_snooze(t("home.instance_notice_snooze").into());
+    u.set_notice_show_help(t("home.instance_notice_show_help").into());
+    u.set_notice_hide_help(t("home.instance_notice_hide_help").into());
+    u.set_notice_fix(t("home.instance_notice_fix").into());
+    u.set_notice_folder(t("home.instance_notice_folder").into());
+    u.set_notice_retry(t("home.instance_notice_retry").into());
     u.set_switch_label(t("home.switch_instance").into());
     u.set_skin_label(t("home.change_skin").into());
     u.set_week_title(t("home.played_this_week").into());
@@ -1983,9 +2170,7 @@ fn draw_home_static(s: &mut State) {
             })
             .collect::<Vec<_>>(),
     )));
-    let (nt, nb) = hm::broken_notice(&s.home.broken).unwrap_or_default();
-    u.set_notice_title(nt.into());
-    u.set_notice_body(nb.into());
+    draw_instance_notice(s, &u);
     let community = hm::community_card(s.core.store.get().ui());
     u.set_community_host(community.map(|c| c.1).unwrap_or_default().into());
     draw_account_card(s);
@@ -2297,6 +2482,7 @@ fn tasks_of(s: &State) -> (Vec<crate::kit::tasks::Task>, Vec<hm::LaunchTask>) {
 fn draw_home_live(s: &mut State) {
     let Some(w) = s.win.upgrade() else { return };
     let u = w.global::<U4>();
+    draw_instance_notice(s, &u);
     let st = s.core.store.get();
     let (tasks, ltasks) = tasks_of(s);
     let cur = current_instance(s);
@@ -4060,6 +4246,12 @@ fn wire(u: &U4<'_>) {
     u.on_home_console(home_console);
     u.on_home_repair(home_repair);
     u.on_home_dismiss(home_dismiss);
+    u.on_notice_dismiss_clicked(dismiss_instance_notice);
+    u.on_notice_snooze_clicked(snooze_instance_notice);
+    u.on_notice_folder_clicked(open_instance_notice_folder);
+    u.on_notice_retry_clicked(|| {
+        with(|s| load_home_instances(s, true));
+    });
     u.on_banner_open(banner_open);
     u.on_home_art_size(home_art_size);
     u.on_mods_action(mods_action);

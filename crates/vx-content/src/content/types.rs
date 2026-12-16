@@ -10,7 +10,14 @@ use serde_json::Value;
 use std::sync::LazyLock;
 use vx_core::{VxError, VxResult};
 
-pub const KINDS: [&str; 5] = ["mod", "modpack", "resourcepack", "shader", "datapack"];
+pub const KINDS: [&str; 6] = [
+    "mod",
+    "modpack",
+    "resourcepack",
+    "shader",
+    "datapack",
+    "world",
+];
 pub const SOURCES: [&str; 2] = ["modrinth", "curseforge"];
 pub const SORTS: [&str; 4] = ["relevance", "downloads", "updated", "newest"];
 pub const LOADER_KINDS: [&str; 2] = ["mod", "modpack"];

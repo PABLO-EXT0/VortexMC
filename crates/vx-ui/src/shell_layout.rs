@@ -467,6 +467,7 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
     g.set_search_label(crate::i18n::t("palette.search_pages_instances_and_actions").into());
     g.set_bell_label(crate::i18n::t("notify.notifications").into());
     g.set_tasks_label(crate::i18n::t("common.downloads").into());
+    g.set_refresh_label(crate::i18n::t("common.refresh_page").into());
     g.set_chip_label(format!("{}: {}", crate::i18n::t("accountmenu.account"), chip.1).into());
     g.set_chip_type(
         if ch.layout == "critlayout" {

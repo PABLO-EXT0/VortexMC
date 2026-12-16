@@ -229,6 +229,18 @@ export global U4 {
     in property <string> banner-action;
     in property <string> notice-title;
     in property <string> notice-body;
+    in property <string> notice-dismiss;
+    in property <string> notice-snooze;
+    in property <string> notice-show-help;
+    in property <string> notice-hide-help;
+    in property <string> notice-fix;
+    in property <string> notice-folder;
+    in property <string> notice-retry;
+    in-out property <bool> notice-help-open: false;
+    callback notice-dismiss-clicked();
+    callback notice-snooze-clicked();
+    callback notice-folder-clicked();
+    callback notice-retry-clicked();
     in property <string> log-title;
     in property <string> log-version;
     in property <string> log-date;
@@ -1664,7 +1676,27 @@ component HomePage inherits Rectangle {
             alignment: start;
             if U4.banner-title != "": Banner { kind: "info"; title: U4.banner-title; body: U4.banner-body; }
             if U4.banner-title != "": HorizontalLayout { alignment: start; Btn { label: U4.banner-action; size: "sm"; clicked => { U4.banner-open(); } } }
-            if U4.notice-title != "": Banner { kind: "warning"; title: U4.notice-title; body: U4.notice-body; }
+            if U4.notice-title != "": VerticalLayout {
+                spacing: 6px;
+                Banner { kind: "warning"; title: U4.notice-title; body: U4.notice-body; }
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 6px;
+                    Btn { label: U4.notice-help-open ? U4.notice-hide-help : U4.notice-show-help; size: "sm"; clicked => { U4.notice-help-open = !U4.notice-help-open; } }
+                    Btn { label: U4.notice-snooze; size: "sm"; clicked => { U4.notice-snooze-clicked(); } }
+                    Btn { label: U4.notice-dismiss; size: "sm"; variant: "ghost"; clicked => { U4.notice-dismiss-clicked(); } }
+                }
+                if U4.notice-help-open: VerticalLayout {
+                    spacing: 6px;
+                    WrapText { text: U4.notice-fix; ink: Theme.text-2; }
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 6px;
+                        Btn { label: U4.notice-folder; size: "sm"; clicked => { U4.notice-folder-clicked(); } }
+                        Btn { label: U4.notice-retry; size: "sm"; clicked => { U4.notice-retry-clicked(); } }
+                    }
+                }
+            }
             Rectangle {
                 height: root.mh;
                 // the six tiles arrive one after another

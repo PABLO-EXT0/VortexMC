@@ -79,6 +79,8 @@ const UI: &[(&str, Node)] = &[
     ("skin_variant", V(Enum(&["classic", "slim"]))),
     ("cape_file", V(Background)),
     ("flat_file", V(Background)),
+    ("instance_notice_key", V(Int(0, 9_007_199_254_740_991))),
+    ("instance_notice_until", V(Int(0, 9_007_199_254_740_991))),
 ];
 
 pub const SCHEMA: &[(&str, Node)] = &[
@@ -250,6 +252,26 @@ fn with_version(data: &Value) -> Value {
     Value::Object(m)
 }
 
+/// Keep snoozes optional in the stored config, loaded defaults and bridge API.
+/// Both validated fields are required for an actual reminder.
+fn normalize_instance_notice(config: &mut Value) {
+    let Some(ui) = config.get_mut("ui").and_then(Value::as_object_mut) else {
+        return;
+    };
+    let has_key = ui
+        .get("instance_notice_key")
+        .and_then(Value::as_i64)
+        .is_some();
+    let has_until = ui
+        .get("instance_notice_until")
+        .and_then(Value::as_i64)
+        .is_some_and(|until| until > 0);
+    if !has_key || !has_until {
+        ui.remove("instance_notice_key");
+        ui.remove("instance_notice_until");
+    }
+}
+
 impl ConfigStore {
     pub fn new(path: impl Into<PathBuf>) -> Self {
         Self {
@@ -284,7 +306,8 @@ impl ConfigStore {
             .as_ref()
             .or(raw.as_ref())
             .map(|m| Value::Object(m.clone()));
-        let data = sanitize(source.as_ref(), &DEFAULTS, SCHEMA, "", &mut warnings);
+        let mut data = sanitize(source.as_ref(), &DEFAULTS, SCHEMA, "", &mut warnings);
+        normalize_instance_notice(&mut data);
         if raw.is_some() && upgraded.is_some() {
             if let Err(e) = self.save(&data) {
                 tracing::warn!("Could not save upgraded settings: {}", e.message);
@@ -333,7 +356,8 @@ impl ConfigStore {
     /// Validate, persist, then commit.
     pub fn update(&self, patch: &Value) -> VxResult<Value> {
         let mut guard = self.inner.lock().unwrap();
-        let merged = merge(&guard.0, patch, SCHEMA, "")?;
+        let mut merged = merge(&guard.0, patch, SCHEMA, "")?;
+        normalize_instance_notice(&mut merged);
         self.save(&merged)?;
         guard.0 = merged;
         Ok(with_version(&guard.0))

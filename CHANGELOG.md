@@ -4,6 +4,20 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-16
+
+### Added
+- **Refresh anywhere:** Use Refresh beside Downloads, or press F5, to retry the current page after reconnecting.
+- **Discover Worlds:** Browse and search CurseForge worlds from Discover. World downloads open in the browser.
+- **Instance warnings:** Dismiss unreadable-folder alerts for the session, snooze them for 24 hours, or open suggested fixes and retry the scan.
+
+### Changed
+- **Windows title bar:** Minimize, maximize, and close are now in the themed launcher header by default. The native title bar remains available in settings.
+
+### Fixed
+- **Custom skins:** Choose PNG and New skin now open a file picker.
+- **Windows file dialogs:** Choosing a background or skin no longer opens a PowerShell window.
+
 ## [1.3.2] - 2026-12-15
 
 ### Fixed

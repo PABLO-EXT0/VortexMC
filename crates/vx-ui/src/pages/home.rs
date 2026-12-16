@@ -1224,6 +1224,62 @@ pub fn update_banner(integrations: &Result<Value, ApiError>) -> Option<(String, 
     })
 }
 
+pub const INSTANCE_NOTICE_SNOOZE_SECONDS: i64 = 24 * 60 * 60;
+
+/// Stable, order-independent key for this data folder and exactly this set of unreadable entries.
+pub fn instance_notice_key(data_dir: &str, broken: &[String]) -> Option<i64> {
+    if broken.is_empty() {
+        return None;
+    }
+    let mut broken = broken.iter().map(String::as_str).collect::<Vec<_>>();
+    broken.sort_unstable();
+    broken.dedup();
+    let mut hash = 0xcbf29ce484222325_u64;
+    for part in std::iter::once(data_dir).chain(broken) {
+        for byte in (part.len() as u64)
+            .to_le_bytes()
+            .iter()
+            .chain(part.as_bytes())
+        {
+            hash ^= u64::from(*byte);
+            hash = hash.wrapping_mul(0x100000001b3);
+        }
+    }
+    Some((hash & ((1 << 53) - 1)) as i64)
+}
+
+pub fn instance_notice_snoozed(ui: &Value, key: i64, now: i64) -> bool {
+    ui["instance_notice_key"].as_i64() == Some(key)
+        && ui["instance_notice_until"].as_i64().is_some_and(|until| {
+            until > now && until <= now.saturating_add(INSTANCE_NOTICE_SNOOZE_SECONDS)
+        })
+}
+
+#[cfg(test)]
+#[test]
+fn instance_notice_key_tracks_folder_set_and_snooze_expiry() {
+    let a = "a".to_string();
+    let b = "b".to_string();
+    let key = instance_notice_key("data", &[a.clone(), b.clone()]).unwrap();
+    assert_eq!(
+        instance_notice_key("data", &[b.clone(), a.clone(), b]),
+        Some(key)
+    );
+    assert_ne!(
+        instance_notice_key("data", std::slice::from_ref(&a)),
+        Some(key)
+    );
+    assert_ne!(
+        instance_notice_key("another directory", &[a, "b".into()]),
+        Some(key)
+    );
+    assert_eq!(instance_notice_key("data", &[]), None);
+    let prefs = json!({"instance_notice_key": key, "instance_notice_until": 1080});
+    assert!(instance_notice_snoozed(&prefs, key, 1000));
+    assert!(!instance_notice_snoozed(&prefs, key, 1080));
+    assert!(!instance_notice_snoozed(&prefs, key + 1, 1000));
+}
+
 /// home.js: the notice for instance folders that could not be read.
 pub fn broken_notice(broken: &[String]) -> Option<(String, String)> {
     (!broken.is_empty()).then(|| {

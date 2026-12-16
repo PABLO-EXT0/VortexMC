@@ -21,7 +21,7 @@ fn pywebview_file_types_are_read_as_label_and_globs() {
 
 #[test]
 fn linux_uses_zenity_with_an_argument_list() {
-    let (p, a) = command(Platform::Linux, Kind::Folder);
+    let (p, a) = command(Platform::Linux, Kind::Folder).unwrap();
     assert_eq!(
         (p.as_str(), a),
         (
@@ -32,7 +32,8 @@ fn linux_uses_zenity_with_an_argument_list() {
     let (_, a) = command(
         Platform::Linux,
         Kind::OpenFile(&["Instance zip (*.zip)", "All files (*.*)"]),
-    );
+    )
+    .unwrap();
     assert_eq!(
         a,
         [
@@ -44,7 +45,8 @@ fn linux_uses_zenity_with_an_argument_list() {
     let (_, a) = command(
         Platform::Linux,
         Kind::Save("screenshots.zip", "Zip archive (*.zip)"),
-    );
+    )
+    .unwrap();
     assert!(
         a.contains(&"--save".to_string()) && a.contains(&"--filename=screenshots.zip".to_string())
     );
@@ -55,41 +57,24 @@ fn a_name_with_shell_characters_stays_one_argument() {
     let (_, a) = command(
         Platform::Linux,
         Kind::Save("a b; rm -rf ~.zip", "Zip (*.zip)"),
-    );
+    )
+    .unwrap();
     assert_eq!(a.iter().filter(|x| x.starts_with("--filename=")).count(), 1);
-    let (p, a) = command(
-        Platform::Windows,
-        Kind::Save("it's.zip", "Zip archive (*.zip)"),
-    );
-    assert!(
-        p == "powershell" && a.last().unwrap().contains("it''s.zip"),
-        "{a:?}"
-    );
-    let (_, a) = command(Platform::Mac, Kind::Save("a\"b.zip", "Zip (*.zip)"));
+    let (_, a) = command(Platform::Mac, Kind::Save("a\"b.zip", "Zip (*.zip)")).unwrap();
     assert!(!a[1].contains("a\"b"));
 }
 
 #[test]
-fn windows_and_mac_dialogs_exist_for_every_kind() {
+fn windows_pickers_never_spawn_a_console_and_macos_still_has_all_dialogs() {
     for kind in [
         Kind::Folder,
-        Kind::OpenFile(&["Modpacks (*.mrpack;*.zip)"]),
+        Kind::OpenFile(&["Images (*.png;*.jpg)"]),
         Kind::Save("x.zip", "Zip (*.zip)"),
     ] {
-        let (p, a) = command(Platform::Windows, kind);
-        assert!(
-            p == "powershell"
-                && a[..3] == ["-NoProfile", "-STA", "-Command"]
-                && a[3].contains("System.Windows.Forms")
-        );
-        let (p, a) = command(Platform::Mac, kind);
+        assert!(command(Platform::Windows, kind).is_none());
+        let (p, a) = command(Platform::Mac, kind).unwrap();
         assert!(p == "osascript" && a[0] == "-e" && a[1].starts_with("POSIX path of (choose "));
     }
-    let (_, a) = command(
-        Platform::Windows,
-        Kind::OpenFile(&["Modpacks (*.mrpack;*.zip)", "All files (*.*)"]),
-    );
-    assert!(a[3].contains("Modpacks (*.mrpack;*.zip)|*.mrpack;*.zip|All files (*.*)|*.*"));
 }
 
 #[test]
@@ -155,11 +140,19 @@ fn slots_are_empty_until_a_window_installs_them() {
     }
     // the picked path comes back as text, a closed dialog as null
     *app.home.pick_file.lock().unwrap() = Some(std::sync::Arc::new(|types| {
-        Ok(types[0]
-            .starts_with("Theme")
-            .then(|| "/tmp/my theme.json".into()))
+        Ok(match types[0] {
+            "Theme files (*.json)" => Some("/tmp/my theme.json".into()),
+            "Minecraft skin (*.png)" => Some("/tmp/fixture skin.png".into()),
+            _ => None,
+        })
     }));
     assert_eq!(pick()["data"], "/tmp/my theme.json");
+    let skin = vx_shell::dispatch::dispatch(
+        &app.registry,
+        "pick_appearance_file",
+        vec![serde_json::json!("player-skin")],
+    );
+    assert_eq!(skin["data"], "/tmp/fixture skin.png");
     let other = vx_shell::dispatch::dispatch(
         &app.registry,
         "pick_appearance_file",
@@ -177,6 +170,9 @@ fn the_appearance_imports_have_their_own_file_types() {
     assert!(parse_type(appearance_types("background").unwrap()[0])
         .1
         .contains(&"*.webp".to_string()));
+    let types = appearance_types("player-skin").unwrap();
+    assert_eq!(types.len(), 1);
+    assert_eq!(parse_type(types[0]).1, ["*.png"]);
     assert_eq!(appearance_types("skin"), None);
 }
 

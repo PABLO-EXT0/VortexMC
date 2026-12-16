@@ -60,6 +60,7 @@ pub(crate) struct Ctl {
     pub waits: Vec<(String, WaitFn)>,
     pub search_timer: Timer,
     pub poll_timer: Timer,
+    last_refresh: Option<(u64, std::time::Instant)>,
     pub subs: Vec<vx_core::events::Subscription>,
     pub store_subs: Subs,
     /// U7: Settings, Security, Design, Theme Lab.
@@ -178,6 +179,44 @@ impl Ctl {
 }
 
 impl Ctl {
+    /// Refresh only the data used on the current page; remounting would discard drafts,
+    /// reset the current tab and scroll, and add an entry to navigation history.
+    fn refresh_page(&mut self) {
+        let Some(win) = self.ui() else { return };
+        let u4 = win.global::<crate::shell::ui::U4>();
+        let dialog = u4.get_dialog();
+        if self.dlg.is_some()
+            || (!dialog.is_empty() && dialog != "none")
+            || win.global::<crate::shell::ui::Skin>().get_modal()
+            || win.global::<crate::shell::ui::U6Data>().get_dlg_open()
+            || self
+                .last_refresh
+                .is_some_and(|(tok, t)| self.token == tok && t.elapsed() < Duration::from_secs(2))
+        {
+            return;
+        }
+        self.last_refresh = Some((self.token, std::time::Instant::now()));
+        let route = u4.get_route();
+        match route.as_str() {
+            "home" | "servers" | "accounts" | "skin" => crate::ui_u4::refresh_page(),
+            "instances" => self.refresh_instances(),
+            "instance" => {
+                self.reload_page_data();
+                if let Some(tab) = self.page.as_ref().map(|p| p.tab) {
+                    self.refresh_tab(tab);
+                    if matches!(tab, "resourcepacks" | "shaderpacks" | "content") {
+                        crate::u6host::refresh_page();
+                    }
+                }
+            }
+            "discover" | "packs" | "trash" | "horizon" | "horizon-project" => {
+                crate::u6host::refresh_page()
+            }
+            "settings" => self.refresh_settings_data(),
+            _ => {}
+        }
+    }
+
     pub fn ui(&self) -> Option<AppWindow> {
         self.win.upgrade()
     }
@@ -484,6 +523,7 @@ pub fn install(win: &AppWindow, core: Arc<Core>, data_dir: PathBuf) {
         waits: vec![],
         search_timer: Timer::default(),
         poll_timer: Timer::default(),
+        last_refresh: None,
         subs: vec![],
         store_subs: vec![],
         u7: None,

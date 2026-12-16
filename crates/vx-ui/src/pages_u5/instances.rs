@@ -108,6 +108,10 @@ impl Ctl {
             w.global::<IData>().set_page(ss("instances"));
         }
         self.render_instances();
+        self.refresh_instances();
+    }
+
+    pub(crate) fn refresh_instances(&mut self) {
         self.run(instances::list_instances(), |c, r| match r {
             Ok(v) => {
                 let list = v["instances"].as_array().cloned().unwrap_or_default();

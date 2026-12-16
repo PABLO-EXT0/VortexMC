@@ -103,6 +103,7 @@ export global LayoutTheme {
     in property <string> search-hint: "Search or run a command";
     in property <string> bell-label: "Notifications";
     in property <string> tasks-label: "Downloads";
+    in property <string> refresh-label: "Refresh page";
 }
 
 // A round or rounded icon button of the top bar (search, bell, downloads).
@@ -364,7 +365,7 @@ component NavItem inherits Rectangle {
 }
 
 // A bar or rail: a solid surface, or (glass) a slice of the blurred backdrop, its tint, and the pointer's sheen.
-component Panel inherits Rectangle {
+export component Panel inherits Rectangle {
     in property <color> panel-fill: LayoutTheme.surface-1;
     in property <bool> edge-right: false;
     in property <bool> edge-bottom: false;
@@ -413,6 +414,7 @@ component Brand inherits HorizontalLayout {
 // the profile, on every page. Narrow windows drop the wordmark, then the search pill and the profile's name.
 component VTab inherits Rectangle {
     in property <NavEntry> entry;
+    in property <bool> condensed: false;
     // the bar draws one gliding highlight in place of this tab's own
     in property <bool> gliding;
     in property <Point> from;
@@ -442,8 +444,8 @@ component VTab inherits Rectangle {
         }
     }
     tl := HorizontalLayout {
-        padding-left: 14px;
-        padding-right: 14px;
+        padding-left: root.condensed ? 8px : 14px;
+        padding-right: root.condensed ? 8px : 14px;
         Text {
             text: root.entry.label;
             color: root.entry.selected ? LayoutTheme.text-1 : LayoutTheme.text-2;
@@ -462,6 +464,7 @@ component VortexBar inherits Panel {
     panel-fill: LayoutTheme.backdrop-on ? transparent : LayoutTheme.bar-fill;
     height: LayoutTheme.top-h;
     accessible-role: groupbox;
+    in property <bool> shares-caption: false;
     property <bool> wide: root.width >= 1240px;
     property <bool> named: root.width >= 1060px;
     property <Spot> spot;
@@ -502,6 +505,7 @@ component VortexBar inherits Panel {
                 accessible-label: LayoutTheme.nav-label;
                 for it in LayoutTheme.items: VTab {
                     entry: it;
+                    condensed: root.shares-caption && root.width < 950px;
                     gliding: root.gliding;
                     from: tabs.absolute-position;
                     marked(s) => { root.spot = s; }
@@ -514,6 +518,7 @@ component VortexBar inherits Panel {
         PresetChip { y: (parent.height - self.height) / 2; }
         ToolButton { y: (parent.height - self.height) / 2; icon: "bell"; label: LayoutTheme.bell-label; clicked => { Bodies.bar-act("notify"); } }
         ToolButton { y: (parent.height - self.height) / 2; icon: "download"; label: LayoutTheme.tasks-label; clicked => { Bodies.bar-act("tasks"); } }
+        ToolButton { y: (parent.height - self.height) / 2; icon: "refresh-cw"; label: LayoutTheme.refresh-label; clicked => { Bodies.bar-act("refresh"); } }
         for it in LayoutTheme.foot: ToolButton {
             y: (parent.height - self.height) / 2;
             icon: "settings";
@@ -590,6 +595,7 @@ component Bar inherits Panel {
                 clicked => { LayoutTheme.navigate(it.id); }
             }
         }
+        ToolButton { y: (parent.height - self.height) / 2; icon: "refresh-cw"; label: LayoutTheme.refresh-label; clicked => { Bodies.bar-act("refresh"); } }
         if LayoutTheme.chip-on: AccountChip { y: (parent.height - self.height) / 2; }
     }
 }
@@ -648,6 +654,9 @@ component Rail inherits Panel {
 }
 
 export component LayoutChrome inherits Rectangle {
+    // When Windows uses the drawn title bar, the application places controls here on the same row.
+    in property <length> caption-reserved: 0px;
+    property <length> header-right: root.width - root.caption-reserved;
     background: LayoutTheme.bg;
     animate background { duration: LayoutTheme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); }
     clip: true;
@@ -669,11 +678,11 @@ export component LayoutChrome inherits Rectangle {
         source: LayoutTheme.backdrop;
         image-fit: fill;
     }
-    if LayoutTheme.top-h > 0px && Skin.xmcl: XmclBar { x: root.bar-x; y: 0px; width: root.width - root.bar-x; height: LayoutTheme.top-h; panel: LayoutTheme.bar-fill; chip-name: LayoutTheme.chip-name; chip-face: LayoutTheme.chip-face; }
+    if LayoutTheme.top-h > 0px && Skin.xmcl: XmclBar { x: root.bar-x; y: 0px; width: root.header-right - root.bar-x; height: LayoutTheme.top-h; panel: LayoutTheme.bar-fill; chip-name: LayoutTheme.chip-name; chip-face: LayoutTheme.chip-face; refresh-label: LayoutTheme.refresh-label; refresh-clicked => { Bodies.bar-act("refresh"); } }
     if LayoutTheme.top-h > 0px && Skin.leather: LeatherBar {
         x: root.bar-x;
         y: 0px;
-        width: root.width - root.bar-x;
+        width: root.header-right - root.bar-x;
         height: LayoutTheme.top-h;
         panel: LayoutTheme.bar-fill;
         mark: LayoutTheme.brand-mark;
@@ -682,14 +691,16 @@ export component LayoutChrome inherits Rectangle {
         chip-name: LayoutTheme.chip-name;
         chip-label: LayoutTheme.chip-label;
         chip-face: LayoutTheme.chip-face;
+        refresh-label: LayoutTheme.refresh-label;
+        refresh-clicked => { Bodies.bar-act("refresh"); }
         chip-clicked => { LayoutTheme.navigate("accounts"); }
         dim: U4.route == "accounts" || Skin.modal;
     }
-    if LayoutTheme.top-h > 0px && LayoutTheme.layout == "vortex": VortexBar { x: 0px; y: 0px; width: root.width; }
+    if LayoutTheme.top-h > 0px && LayoutTheme.layout == "vortex": VortexBar { x: 0px; y: 0px; width: root.header-right; shares-caption: root.caption-reserved > 0px; }
     if LayoutTheme.top-h > 0px && LayoutTheme.layout != "vortex" && !Skin.xmcl && !Skin.leather: Bar {
         x: root.bar-x;
         y: 0px;
-        width: root.width - root.bar-x;
+        width: root.header-right - root.bar-x;
     }
     if LayoutTheme.rail && LayoutTheme.rail-w > 0px && Skin.xmcl: XmclRail { x: 0px; y: 0px; width: root.rw; height: root.height; panel: LayoutTheme.rail-fill; rule: LayoutTheme.border; }
     if LayoutTheme.rail && LayoutTheme.rail-w > 0px && Skin.leather: LeatherRail {

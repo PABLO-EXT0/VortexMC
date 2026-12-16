@@ -3,7 +3,7 @@
 // from the token table (src/theme.rs), so a theme switch is a property batch and nothing recompiles.
 
 import { Motion, Appear, Press, Slide } from "motion.slint";
-import { LayoutChrome, LayoutTheme } from "layouts.slint";
+import { LayoutChrome, LayoutTheme, Panel } from "layouts.slint";
 export { LayoutTheme }
 import { XM, XInst, XMeta, XRow, XShot, XmclHome } from "layout_xmcl.slint";
 import { XmclInstance } from "layout_xmcl_instance.slint";
@@ -51,10 +51,25 @@ component WindowButton inherits Rectangle {
     in property <image> glyph;
     in property <string> label;
     in property <bool> close: false;
+    in property <length> button-w: Theme.window-btn-w;
     callback clicked;
-    width: Theme.window-btn-w;
+    width: root.button-w;
     background: area.has-hover ? (root.close ? Theme.danger : Theme.surface-3) : transparent;
     animate background { duration: Theme.dur-2; }
+    Rectangle {
+        border-width: keys.has-focus ? Theme.focus-width : 0px;
+        border-color: Theme.accent;
+    }
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if e.text == Key.Return || e.text == " " {
+                if !e.repeat { root.clicked(); }
+                return accept;
+            }
+            reject
+        }
+    }
     accessible-role: button;
     accessible-label: root.label;
     accessible-action-default => { root.clicked(); }
@@ -79,6 +94,7 @@ component ResizeGrip inherits TouchArea {
 
 export component AppWindow inherits Window {
     in property <bool> frameless: false;
+    in property <bool> integrate-caption: false; // Windows uses the application's existing title-bar setting
     in property <bool> is-maximized: false;
     in property <string> app-name: "VortexMC";
     in property <string> window-controls-label: "Window controls";
@@ -111,7 +127,12 @@ export component AppWindow inherits Window {
     callback begin-resize(string);
     // F11, and an Escape that nothing else took, enter and leave fullscreen
     callback set-full(bool);
-    property <bool> bar: root.frameless && !root.full-screen; // the drawn title bar and its grips
+    property <bool> bar: root.frameless && !root.full-screen;
+    property <bool> inline-caption: root.bar && root.integrate-caption && LayoutTheme.top-h > 0px
+        && !root.splash-visible && !root.gallery-visible;
+    property <bool> standalone-caption: root.bar && !root.inline-caption;
+    property <length> caption-width: 40px + 3 * root.caption-button-w; // a dedicated drag/resize target
+    property <length> caption-button-w: min(Theme.window-btn-w, 36px);
 
     no-frame: root.frameless;
     in property <string> window-title: "VortexMC";
@@ -152,8 +173,9 @@ export component AppWindow inherits Window {
       }
     VerticalLayout {
         // room for the title bar, which is drawn last so that it stays usable over dialogs
-        if root.bar: Rectangle { height: Theme.titlebar-h; }
+        if root.standalone-caption: Rectangle { height: Theme.titlebar-h; }
         LayoutChrome {
+          caption-reserved: root.inline-caption ? root.caption-width : 0px;
           vertical-stretch: 1;
           Rectangle {
             background: LayoutTheme.backdrop-on ? transparent : Theme.bg;
@@ -425,13 +447,13 @@ export component AppWindow inherits Window {
     // the widget kit gallery (U2): VORTEXMC_UI_GALLERY=1
     if root.gallery-visible: Gallery {
         scroll: root.gallery-scroll;
-        y: root.bar ? Theme.titlebar-h : 0px;
+        y: root.standalone-caption ? Theme.titlebar-h : 0px;
         height: parent.height - self.y;
         width: parent.width;
     }
 
     // dialogs are laid out below a drawn title bar, so it never hides their head
-    property <length> bar-h: root.bar ? Theme.titlebar-h : 0px;
+    property <length> bar-h: root.standalone-caption ? Theme.titlebar-h : 0px;
     if !CritData.new-open && !(IData.dialog-prism-new && IData.dialog-open): U5Dialog { y: shell-fs.bar-h; height: parent.height - self.y; }
     if IData.dialog-prism-new && IData.dialog-open: Rectangle {
         y: shell-fs.bar-h;
@@ -488,13 +510,19 @@ export component AppWindow inherits Window {
     }
 
     if root.bar: Rectangle {
+        x: root.inline-caption ? parent.width - self.width : 0px;
         y: 0px;
-        width: parent.width;
-        height: Theme.titlebar-h;
-        background: Theme.surface-1;
+        width: root.inline-caption ? root.caption-width : parent.width;
+        height: root.inline-caption ? LayoutTheme.top-h : Theme.titlebar-h;
+        background: root.inline-caption ? transparent : Theme.surface-1;
+        if root.inline-caption: Panel {
+            panel-fill: LayoutTheme.layout == "vortex" && LayoutTheme.backdrop-on ? transparent : LayoutTheme.bar-fill;
+            edge-bottom: LayoutTheme.layout != "vortex" && !Skin.xmcl && !Skin.leather;
+        }
         HorizontalLayout {
             drag := Rectangle {
-                HorizontalLayout {
+                horizontal-stretch: 1;
+                if !root.inline-caption: HorizontalLayout {
                     padding-left: Theme.space-3;
                     spacing: Theme.space-2;
                     alignment: start;
@@ -519,9 +547,9 @@ export component AppWindow inherits Window {
             HorizontalLayout {
                 accessible-role: groupbox;
                 accessible-label: root.window-controls-label;
-                WindowButton { glyph: root.icon-minimize; label: root.minimize-label; clicked => { root.window-action("minimize"); } }
-                WindowButton { glyph: root.icon-maximize; label: root.maximize-label; clicked => { root.window-action("maximize"); } }
-                WindowButton { glyph: root.icon-close; label: root.close-label; close: true; clicked => { root.window-action("close"); } }
+                WindowButton { button-w: root.inline-caption ? root.caption-button-w : Theme.window-btn-w; glyph: root.icon-minimize; label: root.minimize-label; clicked => { root.window-action("minimize"); } }
+                WindowButton { button-w: root.inline-caption ? root.caption-button-w : Theme.window-btn-w; glyph: root.icon-maximize; label: root.maximize-label; clicked => { root.window-action("maximize"); } }
+                WindowButton { button-w: root.inline-caption ? root.caption-button-w : Theme.window-btn-w; glyph: root.icon-close; label: root.close-label; close: true; clicked => { root.window-action("close"); } }
             }
         }
     }
