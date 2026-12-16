@@ -35,7 +35,7 @@ strip = true
 # vx-ui holds the Slint-generated item tree and bindings (run on every scrolled frame) and the skin figure rasteriser: not size-optimised.
 # (opt-level "s" was tried for RAM; it slows those paths. Slint's renderer crates keep opt-level 3.)
 [profile.release.package.vx-ui]
-opt-level = 2
+opt-level = 1
 
 # Fast iteration build (headless render tests): `cargo build --profile fastrel -p vx-shell`, binary in target/fastrel/.
 # Real --release stays for shipping and the final RAM measurement.
