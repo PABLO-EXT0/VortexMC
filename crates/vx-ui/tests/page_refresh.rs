@@ -42,7 +42,7 @@ fn refresh_is_global_in_each_launcher_layout_and_inside_the_windows_caption() {
                 } else if label.as_deref() == Some("Window controls") {
                     caption = Some(elem);
                 }
-                ControlFlow::Continue(())
+                ControlFlow::<()>::Continue(())
             });
             let button = button.unwrap_or_else(|| panic!("missing refresh on {layout}/{route}"));
             let position = button.absolute_position();
