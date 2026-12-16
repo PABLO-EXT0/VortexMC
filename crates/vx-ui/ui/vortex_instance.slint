@@ -175,7 +175,13 @@ export component VortexInstance inherits Rectangle {
         padding-left: max(24px, (root.width - 640px) / 2);
         padding-right: max(24px, (root.width - 640px) / 2);
         spacing: Theme.space-4;
-        EmptyCard { icon: "box"; title: IData.not-found-title; body: IData.not-found-body; danger: true; }
+        // under the glass the card sits on the wallpaper, so it gets the glass panel behind it
+        if LayoutTheme.vortex-glass: Panel {
+            border-radius: Theme.radius-card;
+            height: lay.preferred-height;
+            lay := VerticalLayout { EmptyCard { icon: "box"; title: IData.not-found-title; body: IData.not-found-body; danger: true; } }
+        }
+        if !LayoutTheme.vortex-glass: EmptyCard { icon: "box"; title: IData.not-found-title; body: IData.not-found-body; danger: true; }
         HorizontalLayout { alignment: center; Btn { label: IData.not-found-link; variant: "primary"; clicked => { IData.open-link("#/instances"); } } }
     }
     if IData.not-found-title == "": Rectangle {
@@ -202,7 +208,8 @@ export component VortexInstance inherits Rectangle {
             padding-right: 10px;
             spacing: Theme.space-3;
             alignment: start;
-            Pills { items: IData.groups; current: IData.group; label: IData.tabs-label; chose(id) => { if id != IData.group { IData.tab-chose(id); } } }
+            // the pills are a fixed control-h tall and sit on the top of the row: centre them on the sub-tabs' line under glass
+            Pills { items: IData.groups; current: IData.group; label: IData.tabs-label; y: LayoutTheme.vortex-glass ? (parent.height - self.height) / 2 : 0px; chose(id) => { if id != IData.group { IData.tab-chose(id); } } }
             if root.single-tier && IData.subs.length > 0: VerticalLayout {
                 alignment: center;
                 Rectangle { width: 1px; height: 22px; background: Theme.border; }

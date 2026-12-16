@@ -30,7 +30,7 @@ import { U7Page, PrismAccounts, SData, SNav, SHit } from "settings.slint";
 import { VortexInstances } from "vortex_instances.slint";
 import { IData, InstancesPage, InstancePage, U5Dialog, U5Toast, U5Menu, IGroup, IAside, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField } from "instances.slint";
 import { VortexInstance } from "vortex_instance.slint";
-import { PagesU4, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu, HomeTile } from "pages_u4.slint";
+import { PagesU4, U4Dialogs, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu, HomeTile } from "pages_u4.slint";
 import "../assets/fonts/inter-latin-wght-normal.ttf";
 import "../assets/fonts/onest-latin-wght-normal.ttf";
 import "../assets/fonts/bricolage-grotesque-latin-wght-normal.ttf";
@@ -455,6 +455,8 @@ export component AppWindow inherits Window {
     // dialogs are laid out below a drawn title bar, so it never hides their head
     property <length> bar-h: root.standalone-caption ? Theme.titlebar-h : 0px;
     if !CritData.new-open && !(IData.dialog-prism-new && IData.dialog-open): U5Dialog { y: shell-fs.bar-h; height: parent.height - self.y; }
+    // the U4 dialogs on glass: on this layer like U5Dialog, so the Scrim also dims the top bar (glass off: PagesU4 draws them)
+    if LayoutTheme.vortex-glass: U4Dialogs { y: shell-fs.bar-h; height: parent.height - self.y; width: parent.width; }
     if IData.dialog-prism-new && IData.dialog-open: Rectangle {
         y: shell-fs.bar-h;
         height: parent.height - self.y;
