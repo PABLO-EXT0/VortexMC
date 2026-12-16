@@ -225,6 +225,9 @@ component WallpaperCard inherits Rectangle {
         if root.scenes.kind == "scenes": HorizontalLayout {
             spacing: Theme.space-3;
             for name[i] in root.scenes.options: VerticalLayout {
+                // equal columns: the caption's width must not set a tile's share of the row
+                horizontal-stretch: 1;
+                preferred-width: 0px;
                 spacing: Theme.space-2;
                 thumb := Rectangle {
                     height: self.width * 9 / 16;
