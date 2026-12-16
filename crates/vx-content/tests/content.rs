@@ -9,6 +9,26 @@ fn s(v: &[&str]) -> Vec<String> {
 }
 
 #[test]
+fn curseforge_worlds_are_the_maps_class_and_link_to_the_publisher() {
+    use vx_content::content::curseforge::{class_id, hit};
+    assert_eq!(class_id("world"), 17);
+    assert_eq!(check_kind(&json!("world")).unwrap(), "world");
+    assert_eq!(target_dir("world"), None);
+    assert!(loaders_for("world", "fabric").is_empty());
+    let world = hit(
+        &json!({
+            "id": 42, "slug": "castle", "name": "Castle",
+            "links": {"websiteUrl": "https://www.curseforge.com/minecraft/worlds/castle"},
+            "allowModDistribution": true
+        }),
+        "world",
+    );
+    assert_eq!(world["kind"], "world");
+    assert_eq!(world["manual"], true);
+    assert!(page_host_ok(&world["page"]));
+}
+
+#[test]
 fn facets_and_loader_rules() {
     let f =
         |k, m, l: &[&str], c| serde_json::from_str::<Value>(&build_facets(k, m, &s(l), c)).unwrap();

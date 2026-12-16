@@ -53,6 +53,7 @@ struct Fake {
     accounts: Mutex<Value>,
     log: Log,
     skin: String,
+    skin_pick: Mutex<Option<std::path::PathBuf>>,
     no_instances: Mutex<bool>,
 }
 
@@ -79,6 +80,7 @@ impl Fake {
             "get_home_stats" => {
                 Self::ok(json!({"playtime_s": 7300, "instances": 2, "launches": 9, "mods": 12}))
             }
+            "open_folder" => Self::ok(json!("/tmp/test-instances")),
             "get_release_notes" => Self::err("network", "offline", None),
             "get_integrations" => {
                 Self::ok(json!({"update": {"state": "available", "latest": "9.9.9"}}))
@@ -95,6 +97,10 @@ impl Fake {
             "add_home_server" => Self::ok(
                 json!([{"id": "s1", "name": "My Server", "address": "x"}, {"id": "s2", "name": a[0], "address": a[1]}]),
             ),
+            "pick_appearance_file" if a == [json!("player-skin")] => {
+                Self::ok(json!(*self.skin_pick.lock().unwrap()))
+            }
+            "save_skin" => Self::ok(json!({"id": "test-skin"})),
             "get_account_skin" => Self::ok(json!({"data": self.skin})),
             "get_skin_profile" => {
                 let id = a[0].as_str().unwrap_or("");
@@ -111,9 +117,17 @@ impl Fake {
                     ),
                 }
             }
-            "upload_skin" => Self::ok(
-                json!({"name": "Quillfeather", "skin": a[1], "variant": a[2], "capes": [{"id": "c1", "alias": "Cape", "image": self.skin, "active": true}], "cape_id": "c1", "stale": false}),
-            ),
+            "upload_skin" => {
+                let profile = acc["accounts"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|p| p["id"] == a[0])
+                    .unwrap();
+                Self::ok(
+                    json!({"name": profile["name"], "local": profile["type"] == "offline", "skin": a[1], "variant": a[2], "capes": [{"id": "c1", "alias": "Cape", "image": self.skin, "active": true}], "cape_id": "c1", "stale": false}),
+                )
+            }
             "set_skin_variant" => Self::ok(
                 json!({"name": "Quillfeather", "skin": self.skin, "variant": a[1], "capes": [{"id": "c1", "alias": "Cape", "image": self.skin, "active": true}], "cape_id": "c1", "stale": false}),
             ),
@@ -231,6 +245,7 @@ fn start() -> (Headless, Arc<Core>, Arc<Fake>) {
             {"id": "off1", "type": "offline", "name": "Marrow"}], "active": "ms1"})),
         log: Arc::new(Mutex::new(vec![])),
         skin: b64(&png(64, 64)),
+        skin_pick: Mutex::new(None),
         no_instances: Mutex::new(false),
     });
     let f2 = fake.clone();
@@ -517,6 +532,36 @@ fn pages_sign_in_skin_home_and_setup_against_the_scripted_backend() {
     assert_eq!(u().get_empty_body().as_str(), "That profile is gone");
     // an offline profile wears a catalog cape: the catalog loads once and each cape picture is fetched once
     testing::navigate("skin", &[("id", "off1")]);
+    // Choose PNG uses the native picker bridge; dismissing it makes no selection.
+    u().invoke_skin_choose_clicked();
+    assert!(!u().get_skin_picked());
+    assert_eq!(
+        calls(&fake, "pick_appearance_file"),
+        [vec![json!("player-skin")]]
+    );
+    let dir = tempfile::tempdir().unwrap();
+    let picked = dir.path().join("my fixture skin.png");
+    let bytes = png(64, 32);
+    std::fs::write(&picked, &bytes).unwrap();
+    *fake.skin_pick.lock().unwrap() = Some(picked);
+    u().invoke_skin_choose_clicked();
+    assert!(u().get_skin_picked() && u().get_skin_apply_on());
+    u().invoke_skin_apply_clicked();
+    assert_eq!(
+        calls(&fake, "upload_skin").last().unwrap(),
+        &[json!("off1"), json!(b64(&bytes)), json!("classic")]
+    );
+    assert!(!u().get_skin_picked());
+    u().invoke_lib_view_chose(0);
+    u().invoke_lib_new_skin();
+    assert_eq!(
+        calls(&fake, "save_skin"),
+        [vec![
+            json!("my fixture skin"),
+            json!(b64(&bytes)),
+            json!("classic")
+        ]]
+    );
     u().invoke_lib_tab_chose(1);
     assert_eq!(calls(&fake, "skin_capes").len(), 1);
     assert_eq!(u().get_lib_cards().row_count(), 2);
@@ -658,6 +703,41 @@ fn pages_sign_in_skin_home_and_setup_against_the_scripted_backend() {
     );
     testing::navigate("accounts", &[]);
     let after_home = rss_kb();
+
+    // Sticky folder warning accepts actions from the same Home controls the launcher uses.
+    testing::navigate("home", &[]);
+    u().set_notice_help_open(true);
+    assert!(u().get_notice_fix().contains("drive"));
+    u().invoke_notice_folder_clicked();
+    assert_eq!(
+        calls(&fake, "open_folder").last().unwrap(),
+        &vec![json!("instances")]
+    );
+    let scans = calls(&fake, "list_instances").len();
+    u().invoke_notice_retry_clicked();
+    assert_eq!(calls(&fake, "list_instances").len(), scans + 1);
+    // Snooze is persisted, does not suppress the updater, and survives returning to Home.
+    let previous_config = core.store.get().config.clone().unwrap();
+    u().invoke_notice_snooze_clicked();
+    assert!(u().get_notice_title().is_empty());
+    assert!(!u().get_notice_help_open());
+    assert!(u().get_banner_title().contains("9.9.9"));
+    let snooze = calls(&fake, "set_config").last().unwrap()[0]["ui"].clone();
+    assert!(snooze["instance_notice_until"]
+        .as_i64()
+        .is_some_and(|until| until > 0));
+    testing::navigate("accounts", &[]);
+    testing::navigate("home", &[]);
+    assert!(u().get_notice_title().is_empty());
+    core.adopt_config(previous_config);
+    u().invoke_notice_retry_clicked();
+    assert!(!u().get_notice_title().is_empty());
+    u().invoke_notice_dismiss_clicked();
+    assert!(u().get_notice_title().is_empty());
+    testing::navigate("accounts", &[]);
+    testing::navigate("home", &[]);
+    assert!(u().get_notice_title().is_empty());
+    testing::navigate("accounts", &[]);
 
     // ---------------------------------------------------------------- the setup wizard
     testing::onboarding(

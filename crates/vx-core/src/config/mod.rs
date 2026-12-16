@@ -79,6 +79,8 @@ const UI: &[(&str, Node)] = &[
     ("skin_variant", V(Enum(&["classic", "slim"]))),
     ("cape_file", V(Background)),
     ("flat_file", V(Background)),
+    ("instance_notice_key", V(Int(0, 9_007_199_254_740_991))),
+    ("instance_notice_until", V(Int(0, 9_007_199_254_740_991))),
 ];
 
 pub const SCHEMA: &[(&str, Node)] = &[
@@ -154,7 +156,8 @@ pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
         "glass_intensity": 60, "reduced_transparency": false, "reduced_motion": false, "motion_mode": "animated", "language": "en",
         "splash": true, "lite": false, "hero": true, "hero_skin": true, "sound": false, "sound_volume": 40,
         "pointer_effects": true, "follow_system_motion": true, "layout": "vortex", "nav_compact": false,
-        "title_bar": cfg!(windows), "palette_recent": [], "instances_view": "grid", "instances_sort": "recent"
+        "title_bar": cfg!(windows), "palette_recent": [], "instances_view": "grid", "instances_sort": "recent",
+        "instance_notice_key": 0, "instance_notice_until": 0
     });
     for (k, v) in appearance_defaults().as_object().unwrap() {
         ui[k] = v.clone();

@@ -29,6 +29,7 @@ pub fn class_id(kind: &str) -> i64 {
         "modpack" => 4471,
         "resourcepack" => 12,
         "shader" => 6552,
+        "world" => 17,
         _ => 6945,
     }
 }
@@ -167,7 +168,7 @@ pub fn hit(m: &Value, kind: &str) -> Value {
         "title": t(&m["name"]), "summary": t(&m["summary"]), "author": authors.iter().take(2).cloned().collect::<Vec<_>>().join(", "),
         "icon": icon, "downloads": m["downloadCount"].as_i64().unwrap_or(0), "categories": categories.into_iter().take(4).collect::<Vec<_>>(),
         "builds": builds, "mc_versions": mcv, "loaders": ldr, "updated": t(&m["dateModified"]), "page": t(&links["websiteUrl"]),
-        "manual": m["allowModDistribution"] == false})
+        "manual": kind == "world" || m["allowModDistribution"] == false})
 }
 
 fn hashes(f: &Value) -> HashMap<i64, Value> {

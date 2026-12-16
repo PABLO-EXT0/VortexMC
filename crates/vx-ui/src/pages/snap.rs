@@ -427,6 +427,10 @@ pub fn discover_snap(
     });
     let fv = d.filter_view();
     let u = &d.ui;
+    let worlds = u.kind == "world";
+    if worlds {
+        sn.target = None;
+    }
     let any = |v: &str, empty: String| if v.is_empty() { empty } else { v.to_string() };
     let btn = |id: &str, label: String, enabled: bool| {
         let mut a = ActSpec::new(id, &label, "");
@@ -500,6 +504,9 @@ pub fn discover_snap(
         ),
         true,
     ));
+    if worlds {
+        sn.filters.retain(|a| a.id != "sources");
+    }
     let sorts = sorts_of(&u.kind);
     sn.filters.push(btn(
         "sort",
@@ -582,7 +589,11 @@ pub fn discover_snap(
             .into();
             sn.state_title = title.clone();
             sn.state_body = body.clone();
-            sn.state_retry = t("common.try_again");
+            sn.state_retry = t(if d.worlds_browser_only() {
+                "discover.worlds_browse_curseforge"
+            } else {
+                "common.try_again"
+            });
         }
         Body::Cards => sn.state = "ready".into(),
     }
@@ -594,7 +605,11 @@ pub fn discover_snap(
     if d.xmcl || d.leather {
         let any = |v: &str, empty: String| if v.is_empty() { empty } else { v.to_string() };
         sn.xd = Some(XdSpec {
-            source: u.sources.clone(),
+            source: if worlds {
+                "curseforge".into()
+            } else {
+                u.sources.clone()
+            },
             curseforge: d.curseforge,
             cf_note: fv
                 .curseforge_missing
@@ -613,11 +628,13 @@ pub fn discover_snap(
             trend: d
                 .trend
                 .iter()
+                .filter(|_| !worlds)
                 .map(|h| card_spec(d, h, now, offset, progress))
                 .collect(),
             latest: d
                 .latest
                 .iter()
+                .filter(|_| !worlds)
                 .map(|h| card_spec(d, h, now, offset, progress))
                 .collect(),
             latest_mc: d.releases.first().cloned().unwrap_or_default(),
@@ -650,10 +667,14 @@ fn card_spec(
     let c = d.card(hit, now, offset);
     let mut acts = vec![];
     match d.main_action(hit, progress) {
-        MainAction::OpenOnCurseforge => acts.push(
-            ActSpec::new("open_page", &t("discover.open_on_curseforge"), "secondary")
-                .icon("external-link"),
-        ),
+        MainAction::OpenOnCurseforge => acts.push({
+            let mut a = ActSpec::new("open_page", &t("discover.open_on_curseforge"), "secondary")
+                .icon("external-link");
+            if s(hit, "page").is_empty() {
+                a = a.off();
+            }
+            a
+        }),
         MainAction::Installing { progress } => {
             let mut a = ActSpec::new("installing", &t("discover.installing"), "secondary");
             a.busy = true;
@@ -677,7 +698,7 @@ fn card_spec(
             acts.push(a);
         }
     }
-    if hit["manual"] != json!(true) {
+    if hit["manual"] != json!(true) && s(hit, "kind") != "world" {
         // the "..." menu of the card: Versions (Details for Horizon), View online (discover/results.js `more`)
         let title = s(hit, "title");
         acts.push(
@@ -1386,6 +1407,72 @@ mod tests {
     }
 
     #[test]
+    fn discover_worlds_shows_web_downloads_and_falls_back_without_curseforge() {
+        let api = FakeApi::new();
+        api.ok("list_instances", json!({"instances":[]}));
+        api.ok("list_versions", json!({"versions":[]}));
+        let mount = |cf| {
+            let Mount::Page(d) = Discover::mount(
+                &api,
+                &mut Memory::default(),
+                &Route {
+                    unified: true,
+                    ..Route::default()
+                },
+                None,
+                cf,
+            )
+            .unwrap() else {
+                panic!("expected Discover page")
+            };
+            d
+        };
+        let mut d = mount(true);
+        assert!(discover_snap(&d, 0, 0, &|_| None)
+            .tabs
+            .iter()
+            .any(|t| t.0 == "world"));
+        d.ui.sources = "modrinth".into();
+        d.set_kind("world");
+        d.set_query("castle");
+        let (token, method, args) = d.begin_call(true);
+        assert_eq!(method, "search_content");
+        assert_eq!(args[0]["kind"], "world");
+        assert_eq!(args[0]["query"], "castle");
+        assert_eq!(args[0]["sources"], json!(["curseforge"]));
+        assert_eq!(args[0]["loader"], "");
+        let hit = json!({"source":"curseforge","id":"p1","title":"Castle","kind":"world",
+            "page":"https://www.curseforge.com/minecraft/worlds/castle"});
+        assert!(!d.can_install(&hit));
+        d.apply(token, true, Ok(json!({"hits":[hit]})));
+        let sn = discover_snap(&d, 0, 0, &|_| None);
+        assert_eq!(sn.tab, "world");
+        assert_eq!(sn.state, "ready");
+        assert!(sn.target.is_none() && sn.filters.iter().all(|a| a.id != "sources"));
+        assert_eq!(
+            sn.cards[0]
+                .acts
+                .iter()
+                .map(|a| a.id.as_str())
+                .collect::<Vec<_>>(),
+            ["open_page"]
+        );
+        assert!(sn.cards[0].prefetch.is_empty());
+
+        let mut no_cf = mount(false);
+        no_cf.set_kind("world");
+        let (token, _) = no_cf.begin(true);
+        no_cf.apply(token, true, Ok(json!({"hits":[]})));
+        let sn = discover_snap(&no_cf, 0, 0, &|_| None);
+        assert!(no_cf.worlds_browser_only());
+        assert_eq!(sn.state, "error");
+        assert_eq!(sn.state_retry, t("discover.worlds_browse_curseforge"));
+        assert!(vx_content::content::types::page_host_ok(&json!(
+            super::super::discover::WORLDS_PAGE
+        )));
+    }
+
+    #[test]
     fn discover_snapshot_has_cards_filters_and_actions() {
         crate::i18n::set_locale("en");
         let a = FakeApi::new();
@@ -1412,7 +1499,7 @@ mod tests {
         let sn = discover_snap(&d, 1_800_000_000, 0, &|_| None);
         assert_eq!(
             (sn.state.as_str(), sn.cards.len(), sn.tabs.len()),
-            ("ready", 2, 5)
+            ("ready", 2, 6)
         );
         assert_eq!(sn.cards[0].acts[0].id, "installed");
         assert_eq!(

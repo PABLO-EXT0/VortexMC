@@ -918,6 +918,9 @@ impl Host {
             ("set", which) => {
                 {
                     let mut g = d.lock().unwrap();
+                    if g.ui.kind == "world" && matches!(which, "sources" | "loader") {
+                        return;
+                    }
                     let v = arg.to_string();
                     let u = &mut g.ui;
                     let flip = |cur: &mut String, v: String, off: &str| {
@@ -951,6 +954,10 @@ impl Host {
                 std::thread::spawn(move || me.search(false));
             }
             ("retry", _) => {
+                if d.lock().unwrap().worlds_browser_only() {
+                    std::thread::spawn(move || me.ui_seam().open_page(discover::WORLDS_PAGE));
+                    return;
+                }
                 std::thread::spawn(move || me.search(true));
             }
             ("card.hover", arg2) => {
@@ -1049,6 +1056,9 @@ impl Host {
         let ui: Arc<dyn Ui> = self.ui_seam();
         let (d, _) = self.discover_ctl().unwrap();
         match action {
+            "install" | "versions" | "open" if s(&hit, "kind") == "world" => {
+                ui.open_page(s(&hit, "page"));
+            }
             "install" => {
                 let click = d.lock().unwrap().click_install(&hit);
                 if d.lock().unwrap().unified {

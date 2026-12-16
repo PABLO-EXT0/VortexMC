@@ -155,11 +155,19 @@ fn slots_are_empty_until_a_window_installs_them() {
     }
     // the picked path comes back as text, a closed dialog as null
     *app.home.pick_file.lock().unwrap() = Some(std::sync::Arc::new(|types| {
-        Ok(types[0]
-            .starts_with("Theme")
-            .then(|| "/tmp/my theme.json".into()))
+        Ok(match types[0] {
+            "Theme files (*.json)" => Some("/tmp/my theme.json".into()),
+            "Minecraft skin (*.png)" => Some("/tmp/fixture skin.png".into()),
+            _ => None,
+        })
     }));
     assert_eq!(pick()["data"], "/tmp/my theme.json");
+    let skin = vx_shell::dispatch::dispatch(
+        &app.registry,
+        "pick_appearance_file",
+        vec![serde_json::json!("player-skin")],
+    );
+    assert_eq!(skin["data"], "/tmp/fixture skin.png");
     let other = vx_shell::dispatch::dispatch(
         &app.registry,
         "pick_appearance_file",
@@ -177,6 +185,9 @@ fn the_appearance_imports_have_their_own_file_types() {
     assert!(parse_type(appearance_types("background").unwrap()[0])
         .1
         .contains(&"*.webp".to_string()));
+    let types = appearance_types("player-skin").unwrap();
+    assert_eq!(types.len(), 1);
+    assert_eq!(parse_type(types[0]).1, ["*.png"]);
     assert_eq!(appearance_types("skin"), None);
 }
 

@@ -183,6 +183,7 @@ pub fn appearance_types(kind: &str) -> Option<&'static [&'static str]> {
     match kind {
         "background" => Some(&["Images (*.png;*.jpg;*.jpeg;*.webp;*.gif)", ALL]),
         "theme" => Some(&["Theme files (*.json)", ALL]),
+        "player-skin" => Some(&["Minecraft skin (*.png)"]),
         _ => None,
     }
 }

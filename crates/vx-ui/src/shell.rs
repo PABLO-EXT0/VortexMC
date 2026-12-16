@@ -656,6 +656,7 @@ pub fn run(host: NativeHost) -> Result<(), String> {
     crate::shell_layout::set_backgrounds_dir(data_dir.join("backgrounds"));
     let win = AppWindow::new().map_err(|e| format!("could not open its window: {e}"))?;
     win.set_frameless(frameless);
+    win.set_integrate_caption(cfg!(windows));
     install_fullscreen(&win);
     // entrances play in the real window only (ui/motion.slint)
     win.global::<Motion>().set_enter(true);

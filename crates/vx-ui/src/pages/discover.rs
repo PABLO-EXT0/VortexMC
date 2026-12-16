@@ -17,6 +17,7 @@ pub const DEBOUNCE_MS: u64 = 180;
 pub const SKELETON_DELAY_MS: u64 = 260;
 pub const SKELETON_CARDS: usize = 8;
 pub const QUERY_MAX: usize = 100;
+pub const WORLDS_PAGE: &str = "https://www.curseforge.com/minecraft/search?class=worlds";
 /// Filters remembered between visits (and saved in the session).
 pub const FILTER_KEYS: [&str; 6] = ["sources", "mc", "loader", "category", "sort", "incompat"];
 
@@ -27,6 +28,7 @@ pub fn kinds() -> Vec<(&'static str, String)> {
         ("shader", t("discover_filters.shaders")),
         ("resourcepack", t("discover_filters.resource_packs")),
         ("datapack", t("discover_filters.data_packs")),
+        ("world", t("discover_filters.worlds")),
     ]
 }
 pub fn sorts() -> Vec<(&'static str, String)> {
@@ -38,7 +40,7 @@ pub fn sorts() -> Vec<(&'static str, String)> {
     ]
 }
 pub fn is_kind(k: &str) -> bool {
-    ["mod", "modpack", "shader", "resourcepack", "datapack"].contains(&k)
+    vx_content::content::types::KINDS.contains(&k)
 }
 /// The loader pills of the VortexMC layout, besides "any" and Horizon.
 pub const LOADERS: [&str; 4] = ["fabric", "quilt", "forge", "neoforge"];
@@ -303,7 +305,11 @@ impl Discover {
         let versions = api.call("list_versions", vec![json!(false)]).ok();
         let instances = instances?;
         let all = arr(&instances, "instances").to_vec();
-        if let Some(r) = route.instance.as_deref().filter(|_| !route.unified) {
+        if let Some(r) = route
+            .instance
+            .as_deref()
+            .filter(|_| !route.unified && route.kind.as_deref() != Some("world"))
+        {
             if let Some(h) = all
                 .iter()
                 .find(|i| s(i, "id") == r && s(i, "type") == "horizon")
@@ -412,7 +418,7 @@ impl Discover {
         if d.current().is_some() {
             d.pick_instance();
         }
-        if route.instance.is_some() && d.current().is_some_and(is_horizon) {
+        if d.ui.kind != "world" && route.instance.is_some() && d.current().is_some_and(is_horizon) {
             // opened from a Horizon instance: its own tab, and the route's kind is a Horizon type
             d.ui.kind = "horizon".into();
             d.ui.category.clear();
@@ -438,6 +444,9 @@ impl Discover {
         self.targets.iter().find(|i| s(i, "id") == id)
     }
     fn pick_instance(&mut self) {
+        if self.ui.kind == "world" {
+            return;
+        }
         if let Some(i) = self.current().cloned() {
             if is_horizon(&i) {
                 self.ui.mc.clear();
@@ -460,6 +469,10 @@ impl Discover {
         if kind == "modpack" {
             self.ui.mc.clear();
             self.ui.loader.clear();
+        } else if kind == "world" {
+            self.ui.loader.clear();
+            self.hits.clear();
+            self.body = Body::Loading;
         } else {
             self.pick_instance();
         }
@@ -493,7 +506,7 @@ impl Discover {
             self.ui.loader = loader.into();
         }
     }
-    /// The tabs: the five kinds, and Horizon mods when this page offers Horizon.
+    /// The tabs: the content kinds, and Horizon mods when this page offers Horizon.
     pub fn tabs(&self) -> Vec<(&'static str, String)> {
         let mut v = kinds();
         if !self.horizon.is_empty() {
@@ -586,7 +599,9 @@ impl Discover {
         } else {
             self.page += 1;
         }
-        let sources = if self.ui.sources == "all" {
+        let sources = if self.ui.kind == "world" {
+            json!(["curseforge"])
+        } else if self.ui.sources == "all" {
             json!(["modrinth", "curseforge"])
         } else {
             json!([self.ui.sources])
@@ -594,7 +609,7 @@ impl Discover {
         (
             self.token,
             json!({"query": self.ui.query, "kind": self.ui.kind, "sources": sources, "mc_version": self.ui.mc,
-                "loader": self.ui.loader, "category": self.ui.category, "sort": self.ui.sort, "page": self.page,
+                "loader": if self.ui.kind == "world" { "" } else { &self.ui.loader }, "category": self.ui.category, "sort": self.ui.sort, "page": self.page,
                 "show_incompatible": self.ui.incompat}),
         )
     }
@@ -626,7 +641,10 @@ impl Discover {
     /// The two searches behind XMCL's Trending (top by downloads) and Latest Minecraft Version (newest for the latest release)
     /// rows, when the kind, source or release list changed since they were loaded.
     pub fn extras_request(&mut self) -> Option<(String, Value, Value)> {
-        if !self.xmcl {
+        if !self.xmcl || self.ui.kind == "world" {
+            self.trend.clear();
+            self.latest.clear();
+            self.extras_key.clear();
             return None;
         }
         let latest = self.releases.first().cloned().unwrap_or_default();
@@ -647,6 +665,9 @@ impl Discover {
     }
 
     pub fn apply_extras(&mut self, key: String, trend: Option<Value>, latest: Option<Value>) {
+        if self.ui.kind == "world" {
+            return;
+        }
         let hits = |r: Option<Value>, n: usize| {
             r.map(|v| arr(&v, "hits").iter().take(n).cloned().collect::<Vec<_>>())
                 .unwrap_or_default()
@@ -735,6 +756,14 @@ impl Discover {
             .get("total")
             .and_then(Value::as_i64)
             .unwrap_or(self.hits.len() as i64);
+        if self.worlds_browser_only() {
+            self.body = Body::Failed {
+                offline: false,
+                title: t("discover.worlds_browser_title"),
+                body: t("discover.worlds_browser_body"),
+            };
+            return Applied::Failed;
+        }
         if self.hits.is_empty() {
             self.body = Body::Empty {
                 title: t("discover.nothing_found"),
@@ -750,6 +779,11 @@ impl Discover {
         Applied::Cards {
             enter_from: if reset { 0 } else { before },
         }
+    }
+
+    pub fn worlds_browser_only(&self) -> bool {
+        self.ui.kind == "world"
+            && (!self.curseforge || self.notes.iter().any(|n| s(n, "code") == "not_configured"))
     }
 
     /// "N results", empty while there are none or the search failed.
@@ -771,7 +805,7 @@ impl Discover {
     /// The instance whose installed content to ask for (None: browse only), clearing the old badges.
     pub fn installed_request(&mut self) -> Option<String> {
         self.installed.clear();
-        if self.current().is_some_and(is_horizon) {
+        if self.ui.kind == "world" || self.current().is_some_and(is_horizon) {
             return None; // the registry search says what a Horizon instance has
         }
         self.ui.instance.clone().filter(|i| !i.is_empty())
@@ -862,7 +896,11 @@ impl Discover {
                 out.push(Chip { label, key });
             }
         };
-        push(u.sources != "all", "sources", source_label(&u.sources));
+        push(
+            u.kind != "world" && u.sources != "all",
+            "sources",
+            source_label(&u.sources),
+        );
         push(!locked && !u.mc.is_empty(), "mc", u.mc.clone());
         push(!locked && !u.loader.is_empty(), "loader", u.loader.clone());
         push(
@@ -877,7 +915,8 @@ impl Discover {
     pub fn filter_view(&self) -> FilterView {
         let u = &self.ui;
         let inst = self.current();
-        let locked = !self.unified && inst.is_some() && u.kind != "modpack";
+        let locked =
+            !self.unified && inst.is_some() && !matches!(u.kind.as_str(), "world" | "modpack");
         let uses_loader = u.kind == "mod" || u.kind == "modpack";
         let mut releases = self.releases.clone();
         if !u.mc.is_empty() && !releases.contains(&u.mc) {
@@ -908,6 +947,9 @@ impl Discover {
     // ---- results: the action slot of each card ----
 
     pub fn can_install(&self, hit: &Value) -> bool {
+        if s(hit, "kind") == "world" {
+            return false;
+        }
         if self.unified {
             return self
                 .current()
@@ -940,7 +982,7 @@ impl Discover {
 
     pub fn main_action(&self, hit: &Value, progress: impl Fn(&str) -> Option<f64>) -> MainAction {
         let key = key_of(hit);
-        if hit["manual"].as_bool() == Some(true) {
+        if s(hit, "kind") == "world" || hit["manual"].as_bool() == Some(true) {
             return MainAction::OpenOnCurseforge;
         }
         if let Some(task) = self.busy.get(&key) {
@@ -984,6 +1026,9 @@ impl Discover {
     }
 
     pub fn card(&self, hit: &Value, now: i64, offset: i64) -> content::Card {
+        if s(hit, "kind") == "world" {
+            return content::card(hit, None, now, offset);
+        }
         let pre = json!({"kind": "discover", "ref": {"source": s(hit, "source"), "project_id": s(hit, "id"),
             "kind": s(hit, "kind"), "mc_version": self.ui.mc, "loader": self.ui.loader}});
         if !self.unified {

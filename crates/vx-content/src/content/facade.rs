@@ -114,12 +114,19 @@ impl Content {
                 a.sort
             )));
         }
-        let wanted: Vec<String> = if a.sources.is_empty() {
+        let wanted: Vec<String> = if a.kind == "world" {
+            vec!["curseforge".into()]
+        } else if a.sources.is_empty() {
             SOURCES.iter().map(|s| s.to_string()).collect()
         } else {
             a.sources.to_vec()
         };
         let (used, mut errors) = self.available(&wanted);
+        if a.kind == "world" && used.is_empty() {
+            errors = vec![
+                json!({"source": "curseforge", "code": "not_configured", "message": "Worlds are available on CurseForge."}),
+            ];
+        }
         if used.is_empty() {
             return Ok(
                 json!({"hits": [], "page": a.page, "has_more": false, "total": 0, "errors": errors, "stale": false}),
@@ -239,6 +246,9 @@ impl Content {
         let mut merged: Vec<Value> = vec![];
         let all: Vec<String> = SOURCES.iter().map(|s| s.to_string()).collect();
         for source in self.available(&all).0 {
+            if kind == "world" && source != "curseforge" {
+                continue;
+            }
             match self.clients[&source].categories(kind) {
                 Ok(cs) => {
                     for c in cs {
@@ -273,6 +283,9 @@ impl Content {
         loader: &str,
         all: bool,
     ) -> VxResult<Vec<Value>> {
+        if kind == "world" {
+            return Err(VxError::validation("View world downloads on CurseForge."));
+        }
         let client = self.client(source)?;
         let loaders = loaders_for(kind, loader);
         let pid = check_ref(&json!(project_id), "project id")?;
@@ -294,6 +307,11 @@ impl Content {
     }
 
     fn target(&self, instance_id: &str, kind: &str, world: &str) -> VxResult<(Value, String)> {
+        if kind == "world" {
+            return Err(VxError::validation(
+                "Download worlds from their CurseForge project pages.",
+            ));
+        }
         let instance = self.instances.get(instance_id)?;
         if instance["type"] == "horizon" {
             return Err(VxError::validation("Horizon instances do not use Modrinth or CurseForge content: Horizon has no Fabric, Quilt, Forge or NeoForge mods."));
