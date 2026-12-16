@@ -46,7 +46,7 @@ jobs:
             clippy: "--workspace"
             test: "--workspace --exclude vx-ui"
             ledger: true
-            build_jobs: "2"
+            build_jobs: "1"
           - name: linux-ui
             os: ubuntu-24.04
             fmt: false
@@ -98,8 +98,13 @@ jobs:
       - if: ${{ matrix.clippy != '' }}
         run: cargo clippy ${{ matrix.clippy }} --all-targets --locked --keep-going -- -D warnings
       # !cancelled(): the tests and gates run even after a failed step; the job still fails
+      - name: Run Linux core tests with bounded concurrency
+        if: ${{ !cancelled() && matrix.name == 'linux-core' }}
+        env:
+          RUST_TEST_THREADS: "2"
+        run: cargo test ${{ matrix.test }} --locked --no-fail-fast
       - run: cargo test ${{ matrix.test }} --locked --no-fail-fast
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.name != 'linux-core' }}
       - if: ${{ !cancelled() && matrix.ledger }}
         run: cargo xtask ledger check --upto 8
 
