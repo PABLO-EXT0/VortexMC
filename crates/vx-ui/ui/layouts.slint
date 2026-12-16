@@ -24,6 +24,7 @@ component ToolButton inherits Rectangle {
     in property <string> label;
     in property <bool> active: false;
     callback clicked;
+    callback tip(bool, length, string);
     width: 36px;
     height: 36px;
     border-radius: 18px;
@@ -37,7 +38,11 @@ component ToolButton inherits Rectangle {
     press := Press { down: area.pressed; lift: 0px; }
     nudge := Nudge { icon: root.icon; on: area.has-hover; }
     Icon { name: root.icon; size: 20px; tint: root.active ? LayoutTheme.text-1 : LayoutTheme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2 + press.dy + nudge.dy; }
-    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+        changed has-hover => { root.tip(self.has-hover, root.absolute-position.x + root.width / 2, root.label); }
+    }
 }
 
 // One button of Prism's toolbar or menu bar: icon and label; a menu button opens its menu (Bodies.bar-act).
@@ -260,11 +265,15 @@ component Brand inherits HorizontalLayout {
     }
 }
 
-// A page in the floating Vortex navigation bar.
+// A page in the floating Vortex navigation bar. Under glass the bar draws the white underline (it glides between tabs);
+// without glass the tab draws its own accent line as before.
 component VTab inherits Rectangle {
     in property <NavEntry> entry;
     in property <bool> show-label: true;
+    in property <Point> strip-origin;
     callback clicked;
+    callback moved(Spot);
+    callback tip(bool, length, string);
     width: tl.preferred-width;
     background: area.has-hover ? LayoutTheme.text-1.with-alpha(0.10) : transparent;
     border-radius: 12px;
@@ -293,7 +302,14 @@ component VTab inherits Rectangle {
             vertical-alignment: center;
         }
     }
-    if root.entry.selected: Rectangle {
+    // the glide reports this tab's place to the bar, which draws the white line behind the tabs
+    if root.entry.selected && LayoutTheme.vortex-glass: Mark {
+        width: parent.width;
+        height: parent.height;
+        from: root.strip-origin;
+        moved(s) => { root.moved(s); }
+    }
+    if root.entry.selected && !LayoutTheme.vortex-glass: Rectangle {
         x: 8px;
         y: parent.height - 3px;
         width: max(0px, parent.width - 16px);
@@ -301,7 +317,12 @@ component VTab inherits Rectangle {
         border-radius: 2px;
         background: LayoutTheme.accent-text;
     }
-    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+        // an icon-only tab names itself in the tooltip; with its label showing there is no tip
+        changed has-hover => { root.tip(self.has-hover && !root.show-label, root.absolute-position.x + root.width / 2, root.entry.label); }
+    }
 }
 
 // The Vortex bar stays inside the window edges. Page labels give way to icons on smaller windows.
@@ -309,6 +330,11 @@ component VortexBar inherits Panel {
     border-radius: 16px;
     panel-fill: LayoutTheme.bar-fill;
     in property <length> caption-space: 0px;
+    // the tooltip of an icon-only tab or a tool button; the window draws it on top of the page (LayoutChrome)
+    in-out property <bool> tip-on;
+    in-out property <length> tip-x;
+    in-out property <string> tip-text;
+    property <Spot> spot;
     property <length> available: root.width - root.caption-space;
     property <bool> labels-visible: root.available >= 1050px;
     property <bool> brand-visible: root.available >= 760px;
@@ -321,6 +347,12 @@ component VortexBar inherits Panel {
         Rectangle { width: root.labels-visible ? 18px : 4px; }
         tabs := Rectangle {
             horizontal-stretch: 1;
+            // the white line under the selected tab, drawn behind the tabs and gliding to the next one
+            if root.spot.w > 0px && LayoutTheme.vortex-glass: Slider {
+                to: { x: root.spot.x + 10px, y: root.spot.y + root.spot.h - 3px, w: root.spot.w - 20px, h: 3px };
+                background: #ffffff;
+                border-radius: 2px;
+            }
             HorizontalLayout {
                 spacing: 2px;
                 alignment: start;
@@ -329,15 +361,18 @@ component VortexBar inherits Panel {
                 for it in LayoutTheme.items: VTab {
                     entry: it;
                     show-label: root.labels-visible;
+                    strip-origin: tabs.absolute-position;
                     clicked => { LayoutTheme.navigate(it.id); }
+                    moved(s) => { root.spot = s; }
+                    tip(on, x, text) => { root.tip-on = on; root.tip-x = x; root.tip-text = text; }
                 }
             }
         }
-        ToolButton { y: (parent.height - self.height) / 2; icon: "search"; label: LayoutTheme.search-label; clicked => { Bodies.bar-act("search"); } }
+        ToolButton { y: (parent.height - self.height) / 2; icon: "search"; label: LayoutTheme.search-label; clicked => { Bodies.bar-act("search"); } tip(on, x, text) => { root.tip-on = on; root.tip-x = x; root.tip-text = text; } }
         PresetChip { y: (parent.height - self.height) / 2; }
-        ToolButton { y: (parent.height - self.height) / 2; icon: "bell"; label: LayoutTheme.bell-label; clicked => { Bodies.bar-act("notify"); } }
-        ToolButton { y: (parent.height - self.height) / 2; icon: "download"; label: LayoutTheme.tasks-label; clicked => { Bodies.bar-act("tasks"); } }
-        ToolButton { y: (parent.height - self.height) / 2; icon: "refresh-cw"; label: LayoutTheme.refresh-label; clicked => { Bodies.bar-act("refresh"); } }
+        ToolButton { y: (parent.height - self.height) / 2; icon: "download"; label: LayoutTheme.tasks-label; clicked => { Bodies.bar-act("tasks"); } tip(on, x, text) => { root.tip-on = on; root.tip-x = x; root.tip-text = text; } }
+        ToolButton { y: (parent.height - self.height) / 2; icon: "refresh-cw"; label: LayoutTheme.refresh-label; clicked => { Bodies.bar-act("refresh"); } tip(on, x, text) => { root.tip-on = on; root.tip-x = x; root.tip-text = text; } }
+        ToolButton { y: (parent.height - self.height) / 2; icon: "bell"; label: LayoutTheme.bell-label; clicked => { Bodies.bar-act("notify"); } tip(on, x, text) => { root.tip-on = on; root.tip-x = x; root.tip-text = text; } }
         Rectangle { width: 1px; height: 24px; y: (parent.height - self.height) / 2; background: LayoutTheme.text-2.with-alpha(0.4); }
         if !LayoutTheme.account-in-tabs: ProfileChip { y: (parent.height - self.height) / 2; named: false; }
         for it in LayoutTheme.foot: ToolButton {
@@ -346,6 +381,7 @@ component VortexBar inherits Panel {
             label: it.label;
             active: it.selected;
             clicked => { LayoutTheme.navigate(it.id); }
+            tip(on, x, text) => { root.tip-on = on; root.tip-x = x; root.tip-text = text; }
         }
     }
 }
@@ -476,6 +512,10 @@ component Rail inherits Panel {
 export component LayoutChrome inherits Rectangle {
     // When Windows uses the drawn title bar, the application places controls here on the same row.
     in property <length> caption-reserved: 0px;
+    // the Vortex bar's tooltip (set by the bar), drawn last so the page does not cover it
+    property <bool> tip-on;
+    property <length> tip-x;
+    property <string> tip-text;
     property <length> header-right: root.width - root.caption-reserved;
     background: LayoutTheme.bg;
     animate background { duration: LayoutTheme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); }
@@ -522,6 +562,9 @@ export component LayoutChrome inherits Rectangle {
         width: root.width - 20px;
         height: LayoutTheme.top-h - 12px;
         caption-space: root.caption-reserved;
+        tip-on <=> root.tip-on;
+        tip-x <=> root.tip-x;
+        tip-text <=> root.tip-text;
     }
     if LayoutTheme.top-h > 0px && LayoutTheme.layout != "vortex" && !Skin.xmcl && !Skin.leather: Bar {
         x: root.bar-x;
@@ -602,5 +645,22 @@ export component LayoutChrome inherits Rectangle {
         width: root.width - root.rw;
         height: root.height - LayoutTheme.top-h - root.foot-h;
         @children
+    }
+    // the tooltip under the Vortex bar: names an icon-only tab or a tool button, kept inside the window
+    if root.tip-on && LayoutTheme.layout == "vortex": Panel {
+        y: LayoutTheme.top-h + 4px;
+        height: 28px;
+        width: tt.preferred-width + 16px;
+        x: max(4px, min(root.width - self.width - 4px, root.tip-x - self.width / 2));
+        border-radius: 8px;
+        panel-fill: LayoutTheme.bar-fill;
+        tt := Text {
+            x: 8px;
+            height: parent.height;
+            text: root.tip-text;
+            color: LayoutTheme.text-1;
+            font-size: LayoutTheme.fs-sm;
+            vertical-alignment: center;
+        }
     }
 }
