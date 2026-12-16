@@ -9,6 +9,33 @@ pub const OLD_DEFAULT_FONT: &str = "system";
 pub const MY_THEME_ID: &str = "my-theme";
 pub const MY_THEME_NAME: &str = "My theme";
 
+/// What a profile without these keys looked like before the Sakura defaults; only new profiles get Sakura.
+const OLD_LOOK: [(&str, &str); 6] = [
+    ("theme", "dark"),
+    ("accent", "#f7a830"),
+    ("nav", "sidebar"),
+    ("theme_id", "dark"),
+    ("preset_id", "ember"),
+    ("wallpaper_mode", "off"),
+];
+
+/// Fill the missing look keys of an existing profile with the old defaults, before sanitising.
+pub fn keep_old_look(cfg: &mut Value) {
+    let Some(ui) = cfg
+        .as_object_mut()
+        .map(|c| c.entry("ui").or_insert_with(|| json!({})))
+        .and_then(Value::as_object_mut)
+    else {
+        return;
+    };
+    for (k, v) in OLD_LOOK {
+        ui.entry(k).or_insert(json!(v));
+    }
+    for (k, v) in [("bg_blur", 8), ("bg_dim", 45)] {
+        ui.entry(k).or_insert(json!(v));
+    }
+}
+
 fn ui_of(raw: &Map<String, Value>) -> Map<String, Value> {
     raw.get("ui")
         .and_then(Value::as_object)
@@ -139,4 +166,24 @@ pub fn migrate(raw: &Map<String, Value>) -> Option<Map<String, Value>> {
         version += 1;
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn old_profile_keeps_its_look() {
+        let mut cfg = json!({"version": 7, "ui": {"accent": "#123456"}});
+        keep_old_look(&mut cfg);
+        let ui = &cfg["ui"];
+        assert_eq!(
+            (&ui["theme"], &ui["nav"], &ui["bg_blur"], &ui["bg_dim"]),
+            (&json!("dark"), &json!("sidebar"), &json!(8), &json!(45))
+        );
+        assert_eq!(
+            (&ui["accent"], &ui["wallpaper_mode"]),
+            (&json!("#123456"), &json!("off"))
+        );
+    }
 }

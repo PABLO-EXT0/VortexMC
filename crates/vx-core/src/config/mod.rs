@@ -164,7 +164,7 @@ pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
     let mut ui = json!({
         "theme": "glass-dark", "accent": "#cf9aff", "colors": {}, "nav": "top", "tabs_order": [], "tabs_hidden": [],
         "density": "comfortable", "radius": 12, "font": "onest", "bg_image": "", "bg_blur": 0, "bg_dim": 10,
-        "wallpaper_mode":"daily", "wallpaper_index":0, "wallpaper_epoch":local_day(),
+        "wallpaper_mode": "daily", "wallpaper_index": 0, "wallpaper_epoch": 0, // a fixed anchor: a new profile rotates by calendar day
         "glass_intensity": 60, "reduced_transparency": false, "reduced_motion": false, "motion_mode": "animated", "language": "en",
         "splash": true, "lite": false, "hero": true, "hero_skin": true, "sound": false, "sound_volume": 40,
         "pointer_effects": true, "follow_system_motion": true, "layout": "vortex", "nav_compact": false,
@@ -320,14 +320,12 @@ impl ConfigStore {
             .as_ref()
             .or(raw.as_ref())
             .map(|m| Value::Object(m.clone()));
-        let mut data = sanitize(source.as_ref(), &DEFAULTS, SCHEMA, "", &mut warnings);
-        // Old profiles keep their chosen appearance. The gallery can opt them into rotation.
-        if source
-            .as_ref()
-            .is_some_and(|cfg| cfg["ui"].get("wallpaper_mode").is_none())
-        {
-            data["ui"]["wallpaper_mode"] = json!("off");
+        let mut source = source;
+        if let Some(cfg) = source.as_mut() {
+            migrate::keep_old_look(cfg);
         }
+        let data = sanitize(source.as_ref(), &DEFAULTS, SCHEMA, "", &mut warnings);
+        let mut data = data;
         normalize_instance_notice(&mut data);
         if raw.is_some() && upgraded.is_some() {
             if let Err(e) = self.save(&data) {

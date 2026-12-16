@@ -369,7 +369,7 @@ fn amber_and_onest_are_for_new_installs_only() {
     let u = fresh.get()["ui"].clone();
     assert_eq!(
         (&u["accent"], &u["font"], &u["preset_id"]),
-        (&json!("#f7a830"), &json!("onest"), &json!("ember"))
+        (&json!("#cf9aff"), &json!("onest"), &json!(""))
     );
     let (c, _) = load(d.path(), json!({"version": 1, "ui": {"theme": "dark"}}));
     assert_eq!(

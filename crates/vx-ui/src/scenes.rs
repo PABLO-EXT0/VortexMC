@@ -60,4 +60,11 @@ mod tests {
         ui["layout"] = json!("critlayout");
         assert_eq!(selected(&ui, 102), None);
     }
+
+    #[test]
+    fn an_unsaved_profile_moves_to_the_next_scene_tomorrow() {
+        let ui = &vx_core::config::DEFAULTS["ui"];
+        let today = selected(ui, 2_461_000).unwrap();
+        assert_eq!(selected(ui, 2_461_001), Some((today + 1) % NAMES.len()));
+    }
 }
