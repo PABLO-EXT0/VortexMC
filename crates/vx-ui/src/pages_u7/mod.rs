@@ -12,6 +12,15 @@ use crate::u7::{
 use serde_json::{json, Map, Value};
 use slint::{Color, ComponentHandle, Model, ModelRc};
 
+/// The rows the Vortex Wallpapers card shows instead of the list (see `render_u7`).
+const WALL_ROWS: [&str; 5] = [
+    "wallpaper",
+    "wallpaper-daily",
+    "wallpaper-next",
+    "wallpaper-off",
+    "bg-file",
+];
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) enum Kind {
     Settings,
@@ -865,7 +874,55 @@ impl Ctl {
         d.set_fields(model(rows.iter().map(to_ifield).collect()));
         // the leading Crit General rows are laid out by CritSettings itself, not as cards
         let own = rows.iter().take_while(|f| f.key.starts_with("cg-")).count();
-        let all = cards(&rows[own..]);
+        // Vortex glass: the scene picker and its buttons move out of the list into the Wallpapers card above it
+        let card = w
+            .global::<crate::shell::ui::LayoutTheme>()
+            .get_vortex_glass()
+            && self
+                .u7
+                .as_ref()
+                .is_some_and(|p| p.kind == Kind::Settings && p.section == "appearance")
+            && rows.iter().any(|f| f.key == "wallpaper");
+        let (mut wall, list): (Vec<Fld>, Vec<Fld>) = rows[own..]
+            .iter()
+            .cloned()
+            .partition(|f| card && WALL_ROWS.contains(&f.key.as_str()));
+        for f in wall.iter_mut().filter(|f| f.key == "bg-file") {
+            f.label = u7::tr("settings_background.upload");
+        }
+        let wall_field = |key: &str| {
+            wall.iter()
+                .find(|f| f.key == key)
+                .map(to_ifield)
+                .unwrap_or_default()
+        };
+        d.set_wallpaper_scenes(wall_field("wallpaper"));
+        d.set_wallpaper_daily(wall_field("wallpaper-daily"));
+        d.set_wallpaper_upload(wall_field("bg-file"));
+        d.set_wallpaper_next(wall_field("wallpaper-next"));
+        d.set_wallpaper_off(wall_field("wallpaper-off"));
+        let scene = if card {
+            self.u7
+                .as_ref()
+                .and_then(|p| crate::scenes::selected(&p.env.ui, vx_core::config::local_day()))
+        } else {
+            None
+        };
+        let count = crate::scenes::NAMES.len().to_string();
+        d.set_wallpaper_title(ss(&u7::tr("settings_background.scenes")));
+        d.set_wallpaper_count(ss(&if card {
+            u7::tw("settings_background.count", &[("n", count.as_str())])
+        } else {
+            String::new()
+        }));
+        d.set_wallpaper_today(ss(&match scene {
+            Some(i) => u7::tw(
+                "settings_background.today",
+                &[("scene", crate::scenes::NAMES[i])],
+            ),
+            None => String::new(),
+        }));
+        let all = cards(&list);
         let security = self.u7.as_ref().is_some_and(|p| p.kind == Kind::Security);
         let (top, left, right, bottom) = if security {
             // security.css: the verdict across the top, protections beside privacy and your data, the audit log under both

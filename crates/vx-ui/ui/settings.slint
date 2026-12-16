@@ -5,7 +5,7 @@
 import { Appear, Motion, Mark, Slider, Spot } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
 import { Panel, LayoutTheme } from "glass.slint";
-import { Btn, Field, Icon, TabsRow, TabInfo, WrapText, PScrollbar } from "kit.slint";
+import { Btn, Field, Icon, Switch, TabsRow, TabInfo, WrapText, PScrollbar } from "kit.slint";
 import { IData, FormList, CardList, IField, IGroup } from "instances.slint";
 import { AboutSlint } from "std-widgets.slint";
 import { U4, AcctRow } from "pages_u4.slint";
@@ -30,6 +30,15 @@ export global SData {
     in property <[IGroup]> groups-r;
     in property <[IGroup]> groups-b;
     in property <[IField]> head-fields;
+    // the Wallpapers card (Vortex glass only): its rows and the strings it shows; empty on every other page
+    in property <IField> wallpaper-scenes;
+    in property <IField> wallpaper-daily;
+    in property <IField> wallpaper-upload;
+    in property <IField> wallpaper-next;
+    in property <IField> wallpaper-off;
+    in property <string> wallpaper-title;
+    in property <string> wallpaper-count;
+    in property <string> wallpaper-today;
     in property <bool> has-tabs;
     in property <[TabInfo]> tabs;
     in property <string> tab;
@@ -111,7 +120,7 @@ component NavButton inherits Rectangle {
         y: 1px;
         width: max(0px, parent.width - Theme.radius-sm * 2);
         height: 1px;
-        background: #ffffff12;
+        background: LayoutTheme.vortex-glass ? LayoutTheme.glass-edge : #ffffff12;
     }
     if root.n.on && !root.gliding && root.vortex-style: Rectangle {
         x: 1px;
@@ -148,7 +157,7 @@ component NavList inherits Flickable {
             y: 1px;
             width: max(0px, parent.width - Theme.radius-sm * 2);
             height: 1px;
-            background: #ffffff12;
+            background: LayoutTheme.vortex-glass ? LayoutTheme.glass-edge : #ffffff12;
         }
         Rectangle {
             x: 1px;
@@ -171,6 +180,98 @@ component NavList inherits Flickable {
                 Text { text: n.group; color: Theme.text-3; font-size: Theme.fs-xs; horizontal-alignment: left; }
             }
             NavButton { n: n; gliding: root.gliding; from: navcol.absolute-position; marked(s) => { root.spot = s; } }
+        }
+    }
+}
+
+// The Wallpapers card (Vortex glass only; src/pages_u7 fills the wallpaper-* properties): the four built-in scenes as 16:9 tiles with the
+// accent ring and check on the one on show, then "Today · <scene>" and Next wallpaper. Every control reuses the field
+// event the row would send (scope "u7"), so the handlers in src/u7/settings.rs answer it as before.
+component WallpaperCard inherits Panel {
+    // one IField per control; an empty key (no such row this time) draws nothing
+    in property <IField> scenes;
+    in property <IField> daily;
+    in property <IField> upload;
+    in property <IField> next;
+    in property <IField> off;
+    border-radius: Theme.radius-card;
+    VerticalLayout {
+        padding: Theme.space-4;
+        spacing: Theme.space-4;
+        HorizontalLayout {
+            spacing: Theme.space-3;
+            HorizontalLayout {
+                spacing: Theme.space-3;
+                horizontal-stretch: 1;
+                alignment: start;
+                Text { text: SData.wallpaper-title; color: Theme.text-1; font-size: Theme.fs-lg; font-weight: 600; vertical-alignment: center; accessible-role: text; }
+                Text { text: SData.wallpaper-count; color: Theme.text-2; font-size: Theme.fs-sm; vertical-alignment: center; accessible-role: text; }
+            }
+            if root.daily.kind == "switch": Switch { checked: root.daily.on; label: root.daily.label; disabled: !root.daily.enabled; toggled(on) => { IData.field-toggled("u7", root.daily.key, on); } }
+            if root.upload.kind == "button": Btn { label: root.upload.label; icon: root.upload.icon; disabled: !root.upload.enabled; variant: "secondary"; clicked => { IData.field-act("u7", root.upload.key); } }
+        }
+        if root.scenes.kind == "scenes": HorizontalLayout {
+            spacing: Theme.space-3;
+            for name[i] in root.scenes.options: VerticalLayout {
+                spacing: Theme.space-2;
+                thumb := Rectangle {
+                    height: self.width * 9 / 16;
+                    border-radius: Theme.radius;
+                    clip: true;
+                    accessible-role: radio-button;
+                    accessible-label: name;
+                    accessible-checkable: true;
+                    accessible-checked: i == root.scenes.current;
+                    accessible-action-default => { IData.field-chose("u7", root.scenes.key, i); }
+                    Image {
+                        source: i == 0 ? @image-url("../assets/scenes/01-thumb.jpg") :
+                                i == 1 ? @image-url("../assets/scenes/02-thumb.jpg") :
+                                i == 2 ? @image-url("../assets/scenes/03-thumb.jpg") : @image-url("../assets/scenes/04-thumb.jpg");
+                        width: parent.width;
+                        height: parent.height;
+                        image-fit: cover;
+                    }
+                    Rectangle {
+                        border-radius: Theme.radius;
+                        border-width: i == root.scenes.current ? 3px : 1px;
+                        border-color: i == root.scenes.current ? Theme.accent : hit.has-hover ? Theme.text-1 : Theme.border;
+                        animate border-color { duration: Theme.dur-2; }
+                    }
+                    if i == root.scenes.current: Rectangle {
+                        x: parent.width - 32px;
+                        y: Theme.space-2;
+                        width: 24px;
+                        height: 24px;
+                        border-radius: 12px;
+                        background: Theme.accent;
+                        Icon { name: "check"; size: 14px; tint: Theme.on-accent; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                    }
+                    if fs.has-focus: Rectangle {
+                        x: -3px; y: -3px; width: parent.width + 6px; height: parent.height + 6px;
+                        border-radius: Theme.radius + 3px; border-width: 2px; border-color: Theme.accent;
+                    }
+                    fs := FocusScope {
+                        focus-on-click: false;
+                        key-pressed(e) => { if e.text == Key.Return || e.text == " " { IData.field-chose("u7", root.scenes.key, i); return accept; } reject }
+                    }
+                    hit := TouchArea { mouse-cursor: pointer; clicked => { IData.field-chose("u7", root.scenes.key, i); } }
+                }
+                Text {
+                    text: name;
+                    color: i == root.scenes.current ? Theme.accent-text : Theme.text-1;
+                    font-size: Theme.fs-sm;
+                    font-weight: i == root.scenes.current ? 600 : 400;
+                    overflow: elide;
+                    accessible-role: text;
+                }
+            }
+        }
+        Rectangle { height: 1px; background: Theme.border; }
+        HorizontalLayout {
+            spacing: Theme.space-3;
+            Text { text: SData.wallpaper-today; color: Theme.text-1; font-size: Theme.fs-sm; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; accessible-role: text; }
+            if root.next.kind == "button": Btn { label: root.next.label; icon: root.next.icon; disabled: !root.next.enabled; variant: "secondary"; clicked => { IData.field-act("u7", root.next.key); } }
+            if root.off.kind == "button": Btn { label: root.off.label; icon: root.off.icon; disabled: !root.off.enabled; variant: "secondary"; clicked => { IData.field-act("u7", root.off.key); } }
         }
     }
 }
@@ -234,17 +335,26 @@ export component U7Page inherits Rectangle {
                 Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
                 Text { x: 12px; y: 0px; height: parent.height; text: SData.title; color: Theme.text-1; font-size: 15px; font-weight: 700; vertical-alignment: center; accessible-role: text; }
             }
-            if SData.title != "" && !Skin.prism: VerticalLayout {
-                spacing: 2px;
-                padding-top: Skin.xmcl ? 13px : 0px;
-                padding-bottom: Skin.xmcl ? 18px : 0px;
-                HorizontalLayout {
-                    spacing: Theme.space-3;
-                    // XMCL's page title carries the menu entry's glyph in green
-                    if Skin.xmcl: HorizontalLayout { for n in SData.nav: HorizontalLayout { if n.on: Icon { name: n.icon; size: 26px; tint: Theme.accent; y: (parent.height - self.height) / 2; } } }
-                    Text { text: SData.title; color: Theme.text-1; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; font-size: Skin.prism ? 15px : Skin.xmcl ? 20px : root.plain ? 28px : Theme.fs-xl; font-weight: 700; accessible-role: text; }
+            if SData.title != "" && !Skin.prism: Rectangle {
+                height: head.preferred-height;
+                // the Vortex glass: the title and hint sit on a glass strip, since the wallpaper under them is busy
+                if LayoutTheme.vortex-glass: Panel { width: parent.width; height: parent.height; border-radius: Theme.radius-card; }
+                head := VerticalLayout {
+                    width: parent.width;
+                    height: parent.height;
+                    spacing: 2px;
+                    padding-left: LayoutTheme.vortex-glass ? Theme.space-4 : 0px;
+                    padding-right: LayoutTheme.vortex-glass ? Theme.space-4 : 0px;
+                    padding-top: Skin.xmcl ? 13px : LayoutTheme.vortex-glass ? Theme.space-3 : 0px;
+                    padding-bottom: Skin.xmcl ? 18px : LayoutTheme.vortex-glass ? Theme.space-3 : 0px;
+                    HorizontalLayout {
+                        spacing: Theme.space-3;
+                        // XMCL's page title carries the menu entry's glyph in green
+                        if Skin.xmcl: HorizontalLayout { for n in SData.nav: HorizontalLayout { if n.on: Icon { name: n.icon; size: 26px; tint: Theme.accent; y: (parent.height - self.height) / 2; } } }
+                        Text { text: SData.title; color: Theme.text-1; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; font-size: Skin.prism ? 15px : Skin.xmcl ? 20px : root.plain ? 28px : Theme.fs-xl; font-weight: 700; accessible-role: text; }
+                    }
+                    if SData.hint != "" && !Skin.xmcl: Text { text: SData.hint; color: Theme.text-2; wrap: word-wrap; }
                 }
-                if SData.hint != "" && !Skin.xmcl: Text { text: SData.hint; color: Theme.text-2; wrap: word-wrap; }
             }
             if SData.head-fields.length > 0: FormList { fields: SData.head-fields; scope: "u7h"; }
             if SData.has-tabs: Flickable {
@@ -312,6 +422,10 @@ export component U7Page inherits Rectangle {
                         spacing: Theme.space-2;
                         HorizontalLayout { alignment: start; LookPreview { preferred-width: 512px; max-width: 512px; } }
                         Text { text: SData.preview-hint; color: Theme.text-2; font-size: Theme.fs-xs; wrap: word-wrap; }
+                    }
+                    if LayoutTheme.vortex-glass && SData.wallpaper-scenes.kind == "scenes": WallpaperCard {
+                        scenes: SData.wallpaper-scenes; daily: SData.wallpaper-daily; upload: SData.wallpaper-upload;
+                        next: SData.wallpaper-next; off: SData.wallpaper-off;
                     }
                     CardList { groups: SData.groups; scope: "u7"; setting: true; wide: root.width > 770px; }
                     if SData.groups-l.length > 0 && root.width > 860px: HorizontalLayout {
