@@ -113,4 +113,12 @@ mod tests {
             (1, 900)
         );
     }
+
+    #[test]
+    fn card_pictures_round_only_the_top_corners() {
+        let img = card("fabric", 300, 148, 24.0).unwrap();
+        let a = |x, y| img.get_pixel(x, y).0[3];
+        assert_eq!((a(0, 0), a(299, 0)), (0, 0));
+        assert_eq!((a(0, 147), a(299, 147)), (255, 255));
+    }
 }

@@ -34,7 +34,7 @@ const CINEMA_MIN: f32 = 300.0;
 const CINEMA_PICTURE: u32 = 148;
 
 /// A card's picture and icon. Both are cached: the list redraws every second while a game runs, and a card whose images
-/// did not change keeps its element.
+/// did not change keeps its element. `corner` is the card's corner in logical pixels: the picture is cut to it.
 fn cinema_art(
     cache: &mut std::collections::HashMap<String, slint::Image>,
     c: &mut ICard,
@@ -42,6 +42,7 @@ fn cinema_art(
     width: f32,
     scale: f32,
     picture: bool,
+    corner: f32,
 ) {
     use crate::kit::instance_icon::{face, Face};
     let image = |i: &image::RgbaImage| {
@@ -67,9 +68,10 @@ fn cinema_art(
             (width * scale).round() as u32,
             (CINEMA_PICTURE as f32 * scale).round() as u32,
         );
-        let key = format!("art:{loader}:{w}x{h}");
+        let r = corner * scale;
+        let key = format!("art:{loader}:{w}x{h}:{r}");
         if !cache.contains_key(&key) {
-            if let Some(i) = crate::home_art::card(loader, w, h, 14.0 * scale) {
+            if let Some(i) = crate::home_art::card(loader, w, h, r) {
                 cache.insert(key.clone(), image(&i));
             }
         }
@@ -401,8 +403,17 @@ impl Ctl {
                 height = 68.0;
             }
             let scale = w.window().scale_factor();
+            // the glass card has the theme's card corner; the solid look keeps its 14 px
+            let glass = w
+                .global::<crate::shell::ui::LayoutTheme>()
+                .get_vortex_glass();
+            let corner = if glass {
+                w.global::<crate::shell::ui::Theme>().get_radius_card()
+            } else {
+                14.0
+            };
             for (c, i) in cards.iter_mut().zip(&shown) {
-                cinema_art(&mut self.card_art, c, i, cw, scale, view != "list");
+                cinema_art(&mut self.card_art, c, i, cw, scale, view != "list", corner);
             }
         }
         d.set_card_width(cw);

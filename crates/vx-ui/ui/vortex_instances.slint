@@ -15,7 +15,7 @@ component IconTile inherits Rectangle {
     width: root.s;
     height: root.s;
     border-radius: 12px;
-    background: root.c.block != "" ? transparent : LayoutTheme.vortex-glass ? Theme.surface-2.with-alpha(0.8) : #171b24;
+    background: root.c.block != "" ? transparent : LayoutTheme.vortex-glass ? Theme.vortex-fill : #171b24;
     clip: true;
     if root.c.has-icon-pic: Image { source: root.c.icon-pic; width: 100%; height: 100%; image-fit: cover; image-rendering: pixelated; }
     if !root.c.has-icon-pic && root.c.block != "": Image { source: IconSet.block(root.c.block, root.s); width: 100%; height: 100%; }
@@ -29,6 +29,8 @@ component OnPicture inherits Panel {
     height: chip.preferred-height;
     panel-fill: Theme.surface-1;
     border-radius: self.height / 2;
+    // the glass panel draws its blur, not panel-fill: a dark tint under the chip keeps its text readable on bright art
+    if LayoutTheme.vortex-glass: Rectangle { background: #0a0e14f0; border-radius: root.border-radius; }
     chip := StatusChip { text: root.c.status-label; kind: root.c.status-kind; dot: true; width: parent.width; height: parent.height; }
 }
 

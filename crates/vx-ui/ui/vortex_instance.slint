@@ -66,6 +66,8 @@ component OnPicture inherits Panel {
     height: chip.preferred-height;
     panel-fill: Theme.surface-1;
     border-radius: self.height / 2;
+    // the glass panel draws its blur, not panel-fill: a dark tint under the chip keeps its text readable on bright art
+    if LayoutTheme.vortex-glass: Rectangle { background: #0a0e14f0; border-radius: root.border-radius; }
     chip := StatusChip { text: root.text; kind: root.kind; dot: root.dot; width: parent.width; height: parent.height; }
 }
 
@@ -77,9 +79,11 @@ component Hero inherits Rectangle {
     border-radius: 14px;
     clip: true;
     Image { source: IData.banner; width: 100%; height: 100%; image-fit: cover; }
+    // the scrim follows the banner's corners under glass: square, it painted dark corners over the baked transparency
     Rectangle {
         width: 100%;
         height: 100%;
+        border-radius: LayoutTheme.vortex-glass ? root.border-radius : 0px;
         background: @linear-gradient(0deg, #080c12d8 0%, #080c1266 55%, transparent 100%);
     }
     HorizontalLayout {
@@ -92,7 +96,7 @@ component Hero inherits Rectangle {
                 width: self.s;
                 height: self.s;
                 border-radius: 16px;
-                background: IData.icon-block != "" && !IData.icon-has-pic ? transparent : LayoutTheme.vortex-glass ? Theme.surface-2.with-alpha(0.8) : #171b24;
+                background: IData.icon-block != "" && !IData.icon-has-pic ? transparent : LayoutTheme.vortex-glass ? Theme.vortex-fill : #171b24;
                 clip: true;
                 if IData.icon-has-pic: Image { source: IData.icon-pic; width: 100%; height: 100%; image-fit: cover; image-rendering: pixelated; }
                 if !IData.icon-has-pic && IData.icon-block != "": Image { source: IconSet.block(IData.icon-block, parent.s); width: 100%; height: 100%; }
