@@ -232,7 +232,11 @@ jobs:
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
           VORTEX_CF_PROXY_URL: ${{ vars.CURSEFORGE_PROXY_URL }}
-        run: cargo xtask package --native
+        run: |
+          # Only the Linux package uses the build setting proved by the memory diagnostic.
+          # xtask's nested Cargo build reads this repository-local profile override.
+          printf '\n[profile.release.package.vx-ui]\nopt-level = 1\n' >> .cargo/config.toml
+          /usr/bin/time -v cargo xtask package --native
       - run: du -sh dist/VortexMC dist/*.AppImage dist/*.tar.gz
       - uses: actions/upload-artifact@v4
         with:
