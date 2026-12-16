@@ -404,6 +404,7 @@ pub const PRESET_EXTRA: Rules = &[
     ("theme_id", Rule::RecordIdStrict),
     ("tint_auto", Rule::Enum(TINT_SOURCES)),
     ("bg_image", Rule::Background),
+    ("wallpaper_custom", Rule::Bool),
     ("bg_blur", Rule::Int(0, 30)),
     ("bg_dim", Rule::Int(0, 90)),
     ("hero", Rule::Bool),

@@ -2089,6 +2089,7 @@ fn home_static_texts(u: &U4<'_>) {
     u.set_servers_sub(t("home_servers.servers_you_add_here_nothing_is").into());
     u.set_servers_refresh(t("home_servers.refresh").into());
     u.set_servers_add(t("home_servers.add_server").into());
+    u.set_servers_join(t("home_servers.join").into());
     u.set_servers_empty_title(t("home_servers.no_servers_yet").into());
     u.set_servers_empty_body(t("home_servers.add_a_server_you_play_on").into());
     u.set_account_title(t("accountmenu.account").into());
@@ -2799,18 +2800,27 @@ fn start_home_figure(s: &mut State) {
     // the account's own skin replaces the painted one once it is known
     if let Some(a) = active.filter(|_| !custom) {
         if !s_of(&a, "skin_url").is_empty() {
+            let id = s_of(&a, "id").to_string();
+            let url = s_of(&a, "skin_url").to_string();
+            let slim = s_of(&a, "variant") == "slim";
             call(
                 s,
                 "get_account_skin",
-                vec![json!(s_of(&a, "id"))],
-                |s, r| {
+                vec![json!(id.clone())],
+                move |s, r| {
+                    // Ignore a response for a previous account or a page that has since closed.
+                    let current = acc::active_account(&s.core.store.get().accounts)
+                        .is_some_and(|a| s_of(a, "id") == id && s_of(a, "skin_url") == url);
+                    if s.route != "home" || !current {
+                        return;
+                    }
                     if let (Some(tex), Some(f)) = (
                         r.ok()
                             .and_then(|v| v["data"].as_str().and_then(decode_b64_png)),
                         s.fig.as_mut(),
                     ) {
                         let now = s.started.elapsed().as_secs_f64() * 1000.0;
-                        f.set_skin(now, tex, false);
+                        f.set_skin(now, tex, slim);
                         wake_fig(s);
                     }
                 },

@@ -478,8 +478,28 @@ impl Ctl {
         let (mut pic, mut block, mut glyph) = (None, String::new(), "");
         match face(p.instance["icon"].as_str().unwrap_or(""), !data.is_empty()) {
             Face::Custom => {
-                pic = crate::ui_u4::decode_b64_png(data)
-                    .map(|t| crate::ui_u4::rgba_image(&t.data, t.w, t.h));
+                use std::hash::{Hash, Hasher};
+                let glass = w
+                    .global::<crate::shell::ui::LayoutTheme>()
+                    .get_vortex_glass();
+                let mut hash = std::collections::hash_map::DefaultHasher::new();
+                data.hash(&mut hash);
+                let key = format!("hero-icon:{}:{glass}", hash.finish());
+                if self.card_art.len() > 64 {
+                    self.card_art.clear();
+                }
+                pic = self.card_art.get(&key).cloned().or_else(|| {
+                    crate::ui_u4::decode_b64_png(data).map(|t| {
+                        if glass {
+                            super::instances::rounded_icon(&t.data, t.w, t.h)
+                        } else {
+                            crate::ui_u4::rgba_image(&t.data, t.w, t.h)
+                        }
+                    })
+                });
+                if let Some(icon) = &pic {
+                    self.card_art.insert(key, icon.clone());
+                }
             }
             Face::Block(k) => block = k,
             Face::Glyph(g) => glyph = g,

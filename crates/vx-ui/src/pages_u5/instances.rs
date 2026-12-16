@@ -33,6 +33,30 @@ fn card_rows(old: ModelRc<ICardRow>, new: Vec<ICardRow>) -> ModelRc<ICardRow> {
 const CINEMA_MIN: f32 = 300.0;
 const CINEMA_PICTURE: u32 = 148;
 
+/// The software renderer does not clip images to rounded rectangles. Cut the
+/// uploaded square icon's corners before passing it to the glass layout.
+pub(super) fn rounded_icon(px: &[u8], w: usize, h: usize) -> slint::Image {
+    if w == 0 || h == 0 || px.len() != w * h * 4 {
+        return slint::Image::default();
+    }
+    let mut out = px.to_vec();
+    let r = w.min(h) as f32 * 0.25;
+    for y in 0..h {
+        for x in 0..w {
+            let dx = (r - x as f32 - 0.5)
+                .max(x as f32 + 0.5 - (w as f32 - r))
+                .max(0.0);
+            let dy = (r - y as f32 - 0.5)
+                .max(y as f32 + 0.5 - (h as f32 - r))
+                .max(0.0);
+            let coverage = (r - dx.hypot(dy) + 0.5).clamp(0.0, 1.0);
+            let a = &mut out[(y * w + x) * 4 + 3];
+            *a = (*a as f32 * coverage).round() as u8;
+        }
+    }
+    crate::ui_u4::rgba_image(&out, w, h)
+}
+
 /// A card's picture and icon. Both are cached: the list redraws every second while a game runs, and a card whose images
 /// did not change keeps its element. `corner` is the card's corner in logical pixels: the picture is cut to it.
 fn cinema_art(
@@ -43,6 +67,7 @@ fn cinema_art(
     scale: f32,
     picture: bool,
     corner: f32,
+    glass: bool,
 ) {
     use crate::kit::instance_icon::{face, Face};
     let image = |i: &image::RgbaImage| {
@@ -83,10 +108,18 @@ fn cinema_art(
         .map_or("", |(_, d)| d);
     match face(i["icon"].as_str().unwrap_or(""), !data.is_empty()) {
         Face::Custom => {
-            let key = format!("icon:{}:{}", c.key, data.len());
+            use std::hash::{Hash, Hasher};
+            let mut hash = std::collections::hash_map::DefaultHasher::new();
+            data.hash(&mut hash);
+            let key = format!("icon:{}:{}:{glass}", c.key, hash.finish());
             if !cache.contains_key(&key) {
                 if let Some(t) = crate::ui_u4::decode_b64_png(data) {
-                    cache.insert(key.clone(), crate::ui_u4::rgba_image(&t.data, t.w, t.h));
+                    let icon = if glass {
+                        rounded_icon(&t.data, t.w, t.h)
+                    } else {
+                        crate::ui_u4::rgba_image(&t.data, t.w, t.h)
+                    };
+                    cache.insert(key.clone(), icon);
                 }
             }
             if let Some(p) = cache.get(&key) {
@@ -413,7 +446,16 @@ impl Ctl {
                 14.0
             };
             for (c, i) in cards.iter_mut().zip(&shown) {
-                cinema_art(&mut self.card_art, c, i, cw, scale, view != "list", corner);
+                cinema_art(
+                    &mut self.card_art,
+                    c,
+                    i,
+                    cw,
+                    scale,
+                    view != "list",
+                    corner,
+                    glass,
+                );
             }
         }
         d.set_card_width(cw);

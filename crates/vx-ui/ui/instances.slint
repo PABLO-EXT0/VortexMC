@@ -581,7 +581,7 @@ export component FieldView inherits Rectangle {
     height: self.preferred-height;
     // the gap above a Settings row (.card > * + *, .setting + .setting); a list row (actions) is flush, padded inside
     property <length> gap: root.flush || root.dense ? 0px : root.setting && root.f.kind != "head" && !((root.f.kind == "actions" || root.f.kind == "token") && root.rule) ? ((root.f.kind == "kv" && root.prev == "kv") || root.tight ? Theme.space-1 : Skin.prism ? 4px : Theme.space-3) : 0px;
-    if root.rule: Rectangle { x: 0px; y: root.gap; width: parent.width; height: 1px; background: Skin.rule; }
+    if root.rule: Rectangle { x: 0px; y: root.gap; width: parent.width; height: 1px; background: LayoutTheme.vortex-glass ? Theme.vortex-outline : Skin.rule; }
     VerticalLayout {
         padding-top: root.dense ? 6px : root.gap + (root.sheet || (root.setting && (root.rule || (root.f.kind == "actions" && !root.tight))) ? (root.f.kind == "token" ? Theme.space-2 : Theme.space-3) : 0px);
         padding-bottom: root.dense ? 6px : root.sheet || (root.setting && root.f.kind == "actions" && !root.tight) ? Theme.space-3 : root.f.kind == "token" ? Theme.space-2 : 0px;
@@ -603,9 +603,9 @@ export component FieldView inherits Rectangle {
         if root.f.kind == "tile": Rectangle {
             height: 52px;
             border-radius: Theme.radius;
-            background: Theme.surface-2;
+            background: LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-2;
             border-width: 1phx;
-            border-color: Theme.border;
+            border-color: LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border;
             HorizontalLayout {
                 padding: Theme.space-3;
                 spacing: Theme.space-3;

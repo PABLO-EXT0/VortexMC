@@ -1,6 +1,6 @@
 import { Skin } from "theme.slint";
 import { Bodies, BItem } from "bodies.slint";
-import { Icon } from "kit.slint";
+import { Icon, Ring } from "kit.slint";
 import { Press, Nudge, Motion, Mark, Slider, Spot } from "motion.slint";
 import { XmclRail, XmclBar } from "layout_xmcl.slint";
 import { PrismStatus, PrismData } from "layout_prism.slint";
@@ -43,6 +43,15 @@ component ToolButton inherits Rectangle {
         clicked => { root.clicked(); }
         changed has-hover => { root.tip(self.has-hover, root.absolute-position.x + root.width / 2, root.label); }
     }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if e.text == Key.Return || e.text == " " { root.clicked(); return accept; }
+            reject
+        }
+    }
+    Ring { w: parent.width; h: parent.height; on: focus.has-focus; r: 18px; }
+
 }
 
 // One button of Prism's toolbar or menu bar: icon and label; a menu button opens its menu (Bodies.bar-act).
@@ -67,6 +76,49 @@ component BarButton inherits Rectangle {
 }
 
 
+// The search pill of a wide window: the palette's door, with its shortcut.
+component SearchPill inherits Rectangle {
+    // gives way when a long account name needs the room (at 1240 wide the bar ran off the window)
+    min-width: 160px;
+    preferred-width: 220px;
+    max-width: 220px;
+    height: 36px;
+    border-radius: 18px;
+    background: sp.has-hover ? LayoutTheme.surface-3 : LayoutTheme.surface-1;
+    animate background, border-color { duration: LayoutTheme.dur-2; }
+    border-width: 1phx;
+    border-color: sp.has-hover ? LayoutTheme.text-3.with-alpha(0.6) : LayoutTheme.border;
+    accessible-role: button;
+    accessible-label: LayoutTheme.search-label;
+    accessible-action-default => { Bodies.bar-act("search"); }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 8px;
+        spacing: 8px;
+        Icon { name: "search"; size: 16px; tint: LayoutTheme.text-2; y: (parent.height - self.height) / 2; }
+        Text { text: LayoutTheme.search-hint; color: LayoutTheme.text-2; font-size: LayoutTheme.fs-sm; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+        Rectangle {
+            width: 50px;
+            height: 22px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 6px;
+            border-width: 1px;
+            border-color: LayoutTheme.border;
+            Text { text: "Ctrl K"; color: LayoutTheme.text-3; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
+        }
+    }
+    sp := TouchArea { mouse-cursor: pointer; clicked => { Bodies.bar-act("search"); } }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if e.text == Key.Return || e.text == " " { Bodies.bar-act("search"); return accept; }
+            reject
+        }
+    }
+    Ring { w: parent.width; h: parent.height; on: focus.has-focus; r: 18px; }
+
+}
+
 // The top bar's look switcher (presetchip.js): a palette icon and a caret; opens the presets menu.
 component PresetChip inherits Rectangle {
     width: prow.preferred-width;
@@ -88,6 +140,15 @@ component PresetChip inherits Rectangle {
     }
     chevron := Nudge { icon: "chevron-down"; on: parea.has-hover; }
     parea := TouchArea { mouse-cursor: pointer; clicked => { LayoutTheme.preset-menu(self.absolute-position.x, self.absolute-position.y, self.width, self.height); } }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if e.text == Key.Return || e.text == " " { LayoutTheme.preset-menu(root.absolute-position.x, root.absolute-position.y, root.width, root.height); return accept; }
+            reject
+        }
+    }
+    Ring { w: parent.width; h: parent.height; on: focus.has-focus; r: 18px; }
+
 }
 
 // The account chip (header.js `accountChip`) of Crit's and Prism's bars.
@@ -155,6 +216,15 @@ component ProfileChip inherits Rectangle {
         if root.named: Text { text: LayoutTheme.chip-name; color: LayoutTheme.text-1; font-size: LayoutTheme.fs-sm; font-weight: 600; vertical-alignment: center; overflow: elide; max-width: 120px; }
     }
     area := TouchArea { mouse-cursor: pointer; clicked => { LayoutTheme.navigate("accounts"); } }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if e.text == Key.Return || e.text == " " { LayoutTheme.navigate("accounts"); return accept; }
+            reject
+        }
+    }
+    Ring { w: parent.width; h: parent.height; on: focus.has-focus; r: 18px; }
+
 }
 
 // One of Crit's header arrows.
@@ -323,6 +393,15 @@ component VTab inherits Rectangle {
         // an icon-only tab names itself in the tooltip; with its label showing there is no tip
         changed has-hover => { root.tip(self.has-hover && !root.show-label, root.absolute-position.x + root.width / 2, root.entry.label); }
     }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if e.text == Key.Return || e.text == " " { root.clicked(); return accept; }
+            reject
+        }
+    }
+    Ring { w: parent.width; h: parent.height; on: focus.has-focus; r: 12px; }
+
 }
 
 // The Vortex bar stays inside the window edges. Page labels give way to icons on smaller windows.
@@ -383,6 +462,134 @@ component VortexBar inherits Panel {
             clicked => { LayoutTheme.navigate(it.id); }
             tip(on, x, text) => { root.tip-on = on; root.tip-x = x; root.tip-text = text; }
         }
+    }
+}
+
+// The original Vortex toolbar when glass is disabled.
+component PlainVTab inherits Rectangle {
+    in property <NavEntry> entry;
+    in property <bool> condensed: false;
+    // the bar draws one gliding highlight in place of this tab's own
+    in property <bool> gliding;
+    in property <Point> from;
+    callback marked(Spot);
+    callback clicked;
+    width: tl.preferred-width;
+    height: LayoutTheme.top-h;
+    accessible-role: tab;
+    accessible-label: root.entry.label;
+    accessible-checkable: true;
+    accessible-checked: root.entry.selected;
+    accessible-action-default => { root.clicked(); }
+    pill := Rectangle {
+        y: (parent.height - self.height) / 2;
+        height: 36px;
+        border-radius: 18px;
+        background: root.entry.selected ? (root.gliding ? transparent : LayoutTheme.surface-2) : (area.has-hover ? LayoutTheme.surface-1 : transparent);
+        border-width: 1phx;
+        border-color: root.entry.selected ? (root.gliding ? transparent : LayoutTheme.border) : (area.has-hover ? LayoutTheme.border.with-alpha(0.6) : transparent);
+        animate background { duration: LayoutTheme.dur-2; }
+        if root.entry.selected && !root.gliding: Rectangle {
+            x: 18px;
+            y: 1px;
+            width: max(0px, parent.width - 36px);
+            height: 1px;
+            background: #ffffff12;
+        }
+    }
+    tl := HorizontalLayout {
+        padding-left: root.condensed ? 8px : 14px;
+        padding-right: root.condensed ? 8px : 14px;
+        Text {
+            text: root.entry.label;
+            color: root.entry.selected ? LayoutTheme.text-1 : LayoutTheme.text-2;
+            font-size: LayoutTheme.fs-md;
+            font-weight: root.entry.selected ? 600 : 500;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+    if root.entry.selected && Motion.rich: Mark { from: root.from; moved(s) => { root.marked(s); } }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if e.text == Key.Return || e.text == " " { root.clicked(); return accept; }
+            reject
+        }
+    }
+    Ring { w: parent.width; h: parent.height; on: focus.has-focus; r: 18px; }
+
+}
+
+component PlainVortexBar inherits Panel {
+    panel-fill: LayoutTheme.backdrop-on ? transparent : LayoutTheme.bar-fill;
+    height: LayoutTheme.top-h;
+    accessible-role: groupbox;
+    in property <bool> shares-caption: false;
+    property <bool> wide: root.width >= 1240px;
+    property <bool> named: root.width >= 1060px;
+    property <Spot> spot;
+    // no glide while a page outside the tabs (Settings) is open, and none back from it
+    property <bool> tabbed: LayoutTheme.has-tab;
+    changed tabbed => { if !self.tabbed { self.spot = { x: 0px, y: 0px, w: 0px, h: 0px }; } }
+    property <bool> gliding: Motion.rich && root.tabbed && root.spot.w > 0px;
+    HorizontalLayout {
+        padding-left: 24px;
+        padding-right: 20px;
+        spacing: 4px;
+        Brand { wordmark: root.wide; mark: 30px; word-size: 18px; }
+        Rectangle { width: root.wide ? 20px : 8px; }
+        tabs := Rectangle {
+            horizontal-stretch: 1;
+            if root.gliding: Slider {
+                to: root.spot;
+                Rectangle {
+                    y: (parent.height - self.height) / 2;
+                    height: 36px;
+                    border-radius: 18px;
+                    background: LayoutTheme.surface-2;
+                    border-width: 1phx;
+                    border-color: LayoutTheme.border;
+                    Rectangle {
+                        x: 18px;
+                        y: 1px;
+                        width: max(0px, parent.width - 36px);
+                        height: 1px;
+                        background: #ffffff12;
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 2px;
+                alignment: start;
+                accessible-role: tab-list;
+                accessible-label: LayoutTheme.nav-label;
+                for it in LayoutTheme.items: PlainVTab {
+                    entry: it;
+                    condensed: root.shares-caption && root.width < 950px;
+                    gliding: root.gliding;
+                    from: tabs.absolute-position;
+                    marked(s) => { root.spot = s; }
+                    clicked => { LayoutTheme.navigate(it.id); }
+                }
+            }
+        }
+        if root.wide: SearchPill { y: (parent.height - self.height) / 2; }
+        if !root.wide: ToolButton { y: (parent.height - self.height) / 2; icon: "search"; label: LayoutTheme.search-label; clicked => { Bodies.bar-act("search"); } }
+        PresetChip { y: (parent.height - self.height) / 2; }
+        ToolButton { y: (parent.height - self.height) / 2; icon: "bell"; label: LayoutTheme.bell-label; clicked => { Bodies.bar-act("notify"); } }
+        ToolButton { y: (parent.height - self.height) / 2; icon: "download"; label: LayoutTheme.tasks-label; clicked => { Bodies.bar-act("tasks"); } }
+        ToolButton { y: (parent.height - self.height) / 2; icon: "refresh-cw"; label: LayoutTheme.refresh-label; clicked => { Bodies.bar-act("refresh"); } }
+        for it in LayoutTheme.foot: ToolButton {
+            y: (parent.height - self.height) / 2;
+            icon: "settings";
+            label: it.label;
+            active: it.selected;
+            clicked => { LayoutTheme.navigate(it.id); }
+        }
+        ProfileChip { y: (parent.height - self.height) / 2; named: root.named; }
     }
 }
 
@@ -512,6 +719,8 @@ component Rail inherits Panel {
 export component LayoutChrome inherits Rectangle {
     // When Windows uses the drawn title bar, the application places controls here on the same row.
     in property <length> caption-reserved: 0px;
+    // a wallpaper change under Vortex glass: the cover fades in, the picture is swapped while it is full, then it fades out
+    in property <bool> cover-on: false;
     // the Vortex bar's tooltip (set by the bar), drawn last so the page does not cover it
     property <bool> tip-on;
     property <length> tip-x;
@@ -556,7 +765,7 @@ export component LayoutChrome inherits Rectangle {
         chip-clicked => { LayoutTheme.navigate("accounts"); }
         dim: U4.route == "accounts" || Skin.modal;
     }
-    if LayoutTheme.top-h > 0px && LayoutTheme.layout == "vortex": VortexBar {
+    if LayoutTheme.top-h > 0px && LayoutTheme.vortex-glass: VortexBar {
         x: 10px;
         y: 8px;
         width: root.width - 20px;
@@ -565,6 +774,12 @@ export component LayoutChrome inherits Rectangle {
         tip-on <=> root.tip-on;
         tip-x <=> root.tip-x;
         tip-text <=> root.tip-text;
+    }
+    if LayoutTheme.top-h > 0px && LayoutTheme.layout == "vortex" && !LayoutTheme.glass-on: PlainVortexBar {
+        x: 0px;
+        y: 0px;
+        width: root.header-right;
+        shares-caption: root.caption-reserved > 0px;
     }
     if LayoutTheme.top-h > 0px && LayoutTheme.layout != "vortex" && !Skin.xmcl && !Skin.leather: Bar {
         x: root.bar-x;
@@ -645,6 +860,16 @@ export component LayoutChrome inherits Rectangle {
         width: root.width - root.rw;
         height: root.height - LayoutTheme.top-h - root.foot-h;
         @children
+    }
+    // the cover: transparent (Slint skips a zero-opacity subtree) except during a wallpaper fade
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        background: LayoutTheme.bg;
+        opacity: root.cover-on ? 1 : 0;
+        animate opacity { duration: LayoutTheme.dur-2; }
     }
     // the tooltip under the Vortex bar: names an icon-only tab or a tool button, kept inside the window
     if root.tip-on && LayoutTheme.layout == "vortex": Panel {

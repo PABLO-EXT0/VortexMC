@@ -488,6 +488,23 @@ fn a_picture_a_preset_points_at_survives_a_background_change() {
     assert!(t.bg().join(&first).exists());
 }
 
+#[test]
+fn switching_to_a_scene_keeps_the_custom_picture_available() {
+    let t = t();
+    let result = t.call("set_background", vec![json!(b64(PNG))]);
+    let name = result["data"]["ui"]["bg_image"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_eq!(result["data"]["ui"]["wallpaper_custom"], true);
+    t.ui(json!({"wallpaper_custom": false, "wallpaper_mode": "fixed"}));
+    assert!(t.bg().join(&name).exists());
+    t.ui(json!({"wallpaper_custom": true}));
+    assert!(t.bg().join(&name).exists());
+    t.call("clear_background", vec![]);
+    assert!(!t.bg().join(&name).exists());
+}
+
 // ---------- theme and preset files ----------
 #[test]
 fn theme_file_holds_the_new_values_and_lands_as_a_saved_theme() {

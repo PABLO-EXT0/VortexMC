@@ -90,7 +90,9 @@ pub fn export_preset(folder: &Path, record: &Value) -> VxResult<PathBuf> {
         .as_object()
         .map(|m| {
             m.iter()
-                .filter(|(k, _)| !matches!(k.as_str(), "bg_image" | "theme_id"))
+                .filter(|(k, _)| {
+                    !matches!(k.as_str(), "bg_image" | "theme_id" | "wallpaper_custom")
+                })
                 .map(|(k, v)| (k.clone(), v.clone()))
                 .collect()
         })
@@ -188,7 +190,7 @@ static IMPORT_RULES: LazyLock<Rules> = LazyLock::new(|| {
     v.extend(
         PRESET_EXTRA
             .iter()
-            .filter(|(k, _)| !matches!(*k, "bg_image" | "theme_id"))
+            .filter(|(k, _)| !matches!(*k, "bg_image" | "theme_id" | "wallpaper_custom"))
             .copied(),
     );
     Box::leak(v.into_boxed_slice())

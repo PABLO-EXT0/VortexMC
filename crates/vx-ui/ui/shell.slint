@@ -102,6 +102,7 @@ export component AppWindow inherits Window {
     in property <string> maximize-label: "Maximize";
     in property <string> close-label: "Close";
     in property <string> status: "";
+    in property <bool> wallpaper-cover: false; // the cover of a wallpaper fade (shell_layout.rs)
     in property <string> page-title: "";
     in property <string> error-title: "";
     in property <string> error-text: "";
@@ -176,6 +177,7 @@ export component AppWindow inherits Window {
         if root.standalone-caption: Rectangle { height: Theme.titlebar-h; }
         LayoutChrome {
           caption-reserved: root.inline-caption ? root.caption-width : 0px;
+          cover-on: root.wallpaper-cover;
           vertical-stretch: 1;
           Rectangle {
             background: LayoutTheme.backdrop-on ? transparent : Theme.bg;
@@ -512,12 +514,12 @@ export component AppWindow inherits Window {
     }
 
     if root.bar: Rectangle {
-        x: root.inline-caption ? parent.width - self.width - (LayoutTheme.layout == "vortex" ? 10px : 0px) : 0px;
-        y: root.inline-caption && LayoutTheme.layout == "vortex" ? 8px : 0px;
+        x: root.inline-caption ? parent.width - self.width - (LayoutTheme.vortex-glass ? 10px : 0px) : 0px;
+        y: root.inline-caption && LayoutTheme.vortex-glass ? 8px : 0px;
         width: root.inline-caption ? root.caption-width : parent.width;
-        height: root.inline-caption ? LayoutTheme.top-h - (LayoutTheme.layout == "vortex" ? 12px : 0px) : Theme.titlebar-h;
+        height: root.inline-caption ? LayoutTheme.top-h - (LayoutTheme.vortex-glass ? 12px : 0px) : Theme.titlebar-h;
         background: root.inline-caption ? transparent : Theme.surface-1;
-        if root.inline-caption && LayoutTheme.layout != "vortex": Panel {
+        if root.inline-caption && !LayoutTheme.vortex-glass: Panel {
             panel-fill: LayoutTheme.layout == "vortex" && LayoutTheme.backdrop-on ? transparent : LayoutTheme.bar-fill;
             edge-bottom: LayoutTheme.layout != "vortex" && !Skin.xmcl && !Skin.leather;
         }

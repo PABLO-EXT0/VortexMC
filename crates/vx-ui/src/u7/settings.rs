@@ -306,7 +306,8 @@ fn background_rows(env: &Env) -> Vec<Fld> {
     let has = !s(ui, "bg_image").is_empty();
     let mut out = vec![];
     // Vortex glass keeps the scene picker under a custom picture or the theme background (nothing marked), so the scenes stay one click away
-    let gallery = crate::layouts::layout_of(ui) == "vortex" && (!has || crate::glass::glass_on(ui));
+    let gallery = crate::layouts::layout_of(ui) == "vortex"
+        && (!crate::scenes::custom_active(ui) || crate::glass::glass_on(ui));
     let selected = crate::scenes::selected(ui, vx_core::config::local_day());
     if gallery {
         let options: Vec<_> = crate::scenes::NAMES
@@ -329,8 +330,15 @@ fn background_rows(env: &Env) -> Vec<Fld> {
             &tr("settings_background.daily"),
             &tr("settings_background.daily_hint"),
             ui["wallpaper_mode"] == "daily",
-            !has,
+            !crate::scenes::custom_active(ui),
         ));
+        if has && !crate::scenes::custom_active(ui) {
+            out.push(Fld::button(
+                "bg-custom",
+                &tr("settings_background.use_custom"),
+                "image",
+            ));
+        }
         if selected.is_some() {
             out.push(Fld::button(
                 "wallpaper-next",
@@ -2064,11 +2072,15 @@ pub fn on_event(section: &str, key: &str, ev: &Ev, env: &Env, fld: Option<&Fld>)
                 ("wallpaper_index", json!(index)),
                 ("wallpaper_epoch", json!(day)),
             ];
-            // a picked scene replaces a custom picture; the file stays in the backgrounds folder until the next tidy, as Replace does
-            if !s(u, "bg_image").is_empty() {
-                set.push(("bg_image", json!("")));
-            }
+            // Keep the stored picture referenced so it survives background cleanup.
+            set.push(("wallpaper_custom", json!(false)));
             vec![Act::Ui(patch(&set)), Act::Redraw]
+        }
+        (_, "bg-custom", Ev::Press) => {
+            vec![
+                Act::Ui(patch(&[("wallpaper_custom", json!(true))])),
+                Act::Redraw,
+            ]
         }
         (_, "bg-remove", Ev::Press) => {
             vec![Act::RunThen(call("clear_background", vec![]), Done::Adopt)]

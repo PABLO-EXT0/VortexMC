@@ -206,6 +206,14 @@ export component U6CardView inherits Rectangle {
     property <bool> lean: Motion.rich && Motion.tilt && hover.has-hover;
     property <length> tx: root.lean ? clamp((hover.mouse-x / max(hover.width, 1px) - 0.5) * 6px, -3px, 3px) : 0px;
     property <length> ty: root.lean ? clamp((hover.mouse-y / max(hover.height, 1px) - 0.5) * 6px, -3px, 3px) : 0px;
+    // Buttons in the drawing above this area receive their own clicks.
+    hover := TouchArea {
+        width: parent.width;
+        height: parent.height;
+        mouse-cursor: pointer;
+        clicked => { root.act("open", root.c.key); }
+        changed has-hover => { root.act("hover", root.c.key + (self.has-hover ? "|1" : "|0")); }
+    }
     body := Rectangle {
         x: root.tx;
         y: press.dy + root.ty + arrive.dy;
@@ -299,14 +307,6 @@ export component U6CardView inherits Rectangle {
         }
     }
     }
-    hover := TouchArea {
-        x: 56px;
-        height: 42px;
-        width: parent.width - 56px - 132px;
-        mouse-cursor: pointer;
-        clicked => { root.act("open", root.c.key); }
-        changed has-hover => { root.act("hover", root.c.key + (self.has-hover ? "|1" : "|0")); }
-    }
 }
 
 // one list row (packs, trash, worlds): grip/rank/toggle/thumb, title, lines, badges, actions
@@ -387,24 +387,74 @@ component U6RowView inherits Rectangle {
     }
 }
 
-// One row's slice of a glass card: the blurred backdrop and tint (as Panel draws them), then the card's outline. The outline is
-// drawn taller than a middle row and clipped, so the rows of one card share a single rounded edge (Panel would box every row).
-component GlassSlice inherits Rectangle {
+// One band of a row's backdrop: rows top..bottom of the row, both sides inset by `inset`. The same clip as glass.slint's
+// GlassSlice (not exported, so copied): clamped to the texture, so an empty or off-screen band cannot panic the renderer.
+component RowGlassBand inherits Image {
+    in property <length> row-x;
+    in property <length> row-y;
+    in property <length> row-w;
+    in property <length> top;
+    in property <length> bottom;
+    in property <length> inset;
+    x: root.inset;
+    y: root.top;
+    width: max(0px, root.row-w - 2 * root.inset);
+    height: max(0px, root.bottom - root.top);
+    source: LayoutTheme.glass;
+    image-fit: fill;
+    visible: LayoutTheme.glass-on && LayoutTheme.glass.width > 0 && LayoutTheme.glass.height > 0 && root.width > 0px && root.height > 0px;
+    property <int> tw: LayoutTheme.glass.width;
+    property <int> th: LayoutTheme.glass.height;
+    property <int> ax: (root.row-x + root.inset) / 1px / LayoutTheme.tex-scale;
+    property <int> ay: (root.row-y + root.top) / 1px / LayoutTheme.tex-scale;
+    property <int> aw: root.width / 1px / LayoutTheme.tex-scale;
+    property <int> ah: max(root.height, LayoutTheme.tex-scale * 1px) / 1px / LayoutTheme.tex-scale;
+    property <int> cx: max(0, min(root.ax, root.tw - 1));
+    property <int> cy: max(0, min(root.ay, root.th - 1));
+    source-clip-x: root.cx;
+    source-clip-y: root.cy;
+    source-clip-width: max(1, min(root.ax + root.aw, root.tw) - root.cx);
+    source-clip-height: max(1, min(root.ay + root.ah, root.th) - root.cy);
+}
+
+// One row's slice of a glass card: the blurred backdrop, cut to the card's rounded ends (a first row rounds its top, a last
+// row its bottom, as Panel's arc bands do), then the tint and the card's outline. The outline is drawn taller than a middle
+// row and clipped, so the rows of one card share a single rounded edge (Panel would box every row).
+// shortcut: the arc is 8 bands at most, so a 24px corner shows its steps; raise the cap if they show.
+component RowGlass inherits Rectangle {
     in property <bool> first;
     in property <bool> last;
     property <length> rad: Theme.radius-card;
+    // each rounded end is at most half the row, so two ends of a short row stay apart
+    property <float> rt: root.first ? min(root.rad, root.last ? root.height / 2 : root.height) / 1px : 0;
+    property <float> rb: root.last ? min(root.rad, root.first ? root.height / 2 : root.height) / 1px : 0;
+    property <int> steps: max(1, min(8, ceil(root.rad / 1px / 3)));
+    property <length> cap-t: root.rt > 0 ? ceil(root.rt) * 1px : 0px;
+    property <length> cap-b: root.rb > 0 ? ceil(root.rb) * 1px : 0px;
     clip: true;
-    if LayoutTheme.glass-on: Image {
-        x: 0px;
-        y: 0px;
-        width: root.width;
-        height: root.height;
-        source: LayoutTheme.glass;
-        image-fit: fill;
-        source-clip-x: root.absolute-position.x / 1px / LayoutTheme.tex-scale;
-        source-clip-y: root.absolute-position.y / 1px / LayoutTheme.tex-scale;
-        source-clip-width: root.width / 1px / LayoutTheme.tex-scale;
-        source-clip-height: root.height / 1px / LayoutTheme.tex-scale;
+    for i in (root.rt > 0 ? root.steps : 0): RowGlassBand {
+        row-x: root.absolute-position.x;
+        row-y: root.absolute-position.y;
+        row-w: root.width;
+        top: ceil(root.rt * (1 - sqrt(1 - (i * 1.0 / root.steps) * (i * 1.0 / root.steps)))) * 1px;
+        bottom: ceil(root.rt * (1 - sqrt(1 - ((i + 1) * 1.0 / root.steps) * ((i + 1) * 1.0 / root.steps)))) * 1px;
+        inset: root.rt * (1 - i * 1.0 / root.steps) * 1px;
+    }
+    for i in (root.rb > 0 ? root.steps : 0): RowGlassBand {
+        row-x: root.absolute-position.x;
+        row-y: root.absolute-position.y;
+        row-w: root.width;
+        top: root.height - ceil(root.rb * (1 - sqrt(1 - ((i + 1) * 1.0 / root.steps) * ((i + 1) * 1.0 / root.steps)))) * 1px;
+        bottom: root.height - ceil(root.rb * (1 - sqrt(1 - (i * 1.0 / root.steps) * (i * 1.0 / root.steps)))) * 1px;
+        inset: root.rb * (1 - i * 1.0 / root.steps) * 1px;
+    }
+    RowGlassBand {
+        row-x: root.absolute-position.x;
+        row-y: root.absolute-position.y;
+        row-w: root.width;
+        top: root.cap-t;
+        bottom: max(root.cap-t, root.height - root.cap-b);
+        inset: 0px;
     }
     Rectangle {
         background: LayoutTheme.glass-tint;
@@ -485,7 +535,7 @@ component U6CardRowView inherits Rectangle {
     property <bool> disk-line: root.scenic && U6Ink.glass && root.r.kind == "row" && (root.r.id == "disk-files" || root.r.id == "disk-instances" || root.r.id == "disk-free");
     // (the Overview drops the "instances" button, so Prepare again, which only a ready Horizon has, says it too)
     property <bool> plate-ready: root.r.acts.length > 0 && (root.r.acts[root.r.acts.length - 1].id == "instances" || (root.r.acts[root.r.acts.length - 1].id == "prepare" && root.r.acts[root.r.acts.length - 1].kind == "ghost"));
-    if root.scenic && U6Ink.glass: GlassSlice { width: parent.width; height: parent.height; first: root.first; last: root.last; }
+    if root.scenic && U6Ink.glass: RowGlass { width: parent.width; height: parent.height; first: root.first; last: root.last; }
     // plain rows of a glass card sit under a thin line, inset from the card's edges
     if root.scenic && U6Ink.glass && root.r.kind == "row" && !root.last && !root.plate: Rectangle { x: root.pad; y: parent.height - 1px; width: parent.width - 2 * root.pad; height: 1px; background: #ffffff1f; }
     if root.scenic && !U6Ink.glass: Panel {
@@ -642,9 +692,12 @@ component U6CardRowView inherits Rectangle {
                     Text { text: b.text; color: U6Ink.tile-ink; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; }
                 }
             }
+            // a fixed width, so the status column starts at one x whatever the button's label is
             HorizontalLayout {
                 spacing: Theme.space-2;
                 alignment: end;
+                min-width: 128px;
+                horizontal-stretch: 0;
                 for a in root.r.acts: ActBtn { a: a; y: (parent.height - self.height) / 2; clicked => { root.act(a.id, root.r.id); } }
             }
         }
@@ -1056,7 +1109,7 @@ component FilterPanel inherits HorizontalLayout {
         horizontal-stretch: f.kind == "toggle" ? 2 : 1;
         min-width: f.kind == "toggle" ? 232px : 120px;
         preferred-width: self.min-width;
-        if f.kind == "select": Text { text: f.heading; color: U6Ink.dim; font-size: Theme.fs-xs; font-weight: 600; letter-spacing: 0.4px; overflow: elide; }
+        if f.kind == "select": Text { text: f.heading; color: U6Ink.glass ? U6Ink.sub : U6Ink.dim; font-size: Theme.fs-xs; font-weight: 600; letter-spacing: 0.4px; overflow: elide; }
         if f.kind == "select": Rectangle {
             height: 32px;
             background: U6Ink.glass ? transparent : (sa.has-hover && f.enabled ? Theme.surface-3 : Theme.surface-2);
@@ -1344,7 +1397,7 @@ export component U6Host inherits Rectangle {
                 padding: Theme.space-3;
                 spacing: Theme.space-3;
                 Icon { name: "box"; size: 24px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
-                VerticalLayout { alignment: center; Text { text: U6Data.target-eyebrow; color: Theme.text-3; font-size: Theme.fs-xs; } Text { text: U6Data.target-name; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: U6Data.target-sub; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; } }
+                VerticalLayout { alignment: center; Text { text: U6Data.target-eyebrow; color: U6Ink.glass ? U6Ink.sub : Theme.text-3; font-size: Theme.fs-xs; } Text { text: U6Data.target-name; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: U6Data.target-sub; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; } }
                 Icon { name: "chevron-down"; y: (parent.height - self.height) / 2; }
             }
             TouchArea { mouse-cursor: pointer; clicked => { U6Data.pick-ax = self.absolute-position.x; U6Data.pick-ay = self.absolute-position.y; U6Data.pick-aw = self.width; U6Data.pick-ah = self.height; U6Data.act("target", "open", ""); } }

@@ -32,6 +32,7 @@ const UI: &[(&str, Node)] = &[
     ("radius", V(Int(0, 24))),
     ("font", V(Enum(FONTS))),
     ("bg_image", V(Background)),
+    ("wallpaper_custom", V(Bool)),
     ("wallpaper_mode", V(Enum(&["off", "fixed", "daily"]))),
     ("wallpaper_index", V(Int(0, 3))),
     ("wallpaper_epoch", V(Int(0, 5_000_000))),
@@ -164,7 +165,7 @@ pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
     let mut ui = json!({
         "theme": "glass-dark", "accent": "#cf9aff", "colors": {}, "nav": "top", "tabs_order": [], "tabs_hidden": [],
         "density": "comfortable", "radius": 12, "font": "onest", "bg_image": "", "bg_blur": 0, "bg_dim": 10,
-        "wallpaper_mode": "daily", "wallpaper_index": 0, "wallpaper_epoch": 0, // a fixed anchor: a new profile rotates by calendar day
+        "wallpaper_custom": true, "wallpaper_mode": "daily", "wallpaper_index": 0, "wallpaper_epoch": 0, // a fixed anchor: a new profile rotates by calendar day
         "glass_intensity": 60, "reduced_transparency": false, "reduced_motion": false, "motion_mode": "animated", "language": "en",
         "splash": true, "lite": false, "hero": true, "hero_skin": true, "sound": false, "sound_volume": 40,
         "pointer_effects": true, "follow_system_motion": true, "layout": "vortex", "nav_compact": false,

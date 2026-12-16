@@ -8,10 +8,17 @@ pub const NAMES: [&str; 4] = [
     "Sunflower Fields",
     "Coral Cove",
 ];
+/// A stored custom picture stays referenced while a Vortex scene is active.
+pub fn custom_active(ui: &Value) -> bool {
+    !ui["bg_image"].as_str().unwrap_or_default().is_empty()
+        && (crate::layouts::layout_of(ui) != "vortex"
+            || ui["wallpaper_custom"].as_bool().unwrap_or(true))
+}
+
 pub fn selected(ui: &Value, day: i64) -> Option<usize> {
     if crate::layouts::layout_of(ui) != "vortex"
         || matches!(ui["theme"].as_str(), Some("high-contrast" | "amoled"))
-        || !ui["bg_image"].as_str().unwrap_or_default().is_empty()
+        || custom_active(ui)
     {
         return None;
     }
@@ -59,6 +66,32 @@ mod tests {
         ui["bg_image"] = json!("");
         ui["layout"] = json!("critlayout");
         assert_eq!(selected(&ui, 102), None);
+    }
+
+    #[test]
+    fn switching_scenes_preserves_the_custom_picture() {
+        let mut ui = json!({
+            "layout": "vortex", "wallpaper_mode": "fixed", "wallpaper_index": 1,
+            "bg_image": "abcdef1234567890.png", "wallpaper_custom": true
+        });
+        assert!(custom_active(&ui));
+        assert_eq!(selected(&ui, 100), None);
+        ui["wallpaper_custom"] = json!(false);
+        assert!(!custom_active(&ui));
+        assert_eq!(selected(&ui, 100), Some(1));
+        assert_eq!(ui["bg_image"], "abcdef1234567890.png");
+        ui["wallpaper_mode"] = json!("off");
+        assert_eq!(selected(&ui, 100), None);
+        assert!(!custom_active(&ui));
+        ui["layout"] = json!("critlayout");
+        assert!(
+            custom_active(&ui),
+            "other layouts retain their custom picture"
+        );
+        ui["layout"] = json!("vortex");
+        ui["wallpaper_custom"] = json!(true);
+        assert!(custom_active(&ui));
+        assert_eq!(selected(&ui, 100), None);
     }
 
     #[test]

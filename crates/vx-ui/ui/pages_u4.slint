@@ -257,6 +257,7 @@ export global U4 {
     in property <string> servers-sub;
     in property <string> servers-refresh;
     in property <string> servers-add;
+    in property <string> servers-join;
     in property <bool> servers-busy;
     in property <bool> servers-loading;
     in property <string> servers-empty-title;
@@ -1137,7 +1138,7 @@ export component HomeServersCard inherits Card {
                     }
                     // under glass a spacer takes the spare width, so Join keeps its own width on the right
                     if LayoutTheme.vortex-glass: Rectangle { horizontal-stretch: 1; }
-                    Btn { label: "Join"; icon: "play"; size: "sm"; variant: "primary"; disabled: !s.flag; a11y: s.id; clicked => { U4.server-join(i); } y: (parent.height - self.height) / 2; }
+                    Btn { label: U4.servers-join; icon: "play"; size: "sm"; variant: "primary"; disabled: !s.flag; a11y: U4.servers-join + " " + s.title; clicked => { U4.server-join(i); } y: (parent.height - self.height) / 2; }
                     Btn { icon: "trash-2"; icon-only: true; size: "sm"; variant: "ghost"; a11y: U4.t-remove + " " + s.title; clicked => { U4.server-remove(i); } y: (parent.height - self.height) / 2; }
                 }
             }
@@ -1810,10 +1811,11 @@ component LaunchMenu inherits Rectangle {
     // with Motion.rich it also rises 8px into place
     menu-in := Appear { time: LayoutTheme.vortex-glass ? Theme.dur-3 : Theme.dur-2; from-y: Motion.rich && !Motion.still ? 8px : 0px; }
     opacity: menu-in.t;
-    x: root.left;
-    y: root.top + menu-in.dy;
-    width: min(320px, root.room-w - 32px);
-    height: min(root.room-h - self.y - 16px, U4.launch-menu.length * 32px + 16px);
+    x: max(0px, min(root.left, root.room-w - self.width));
+    // Keep the menu reachable after a resize or scroll, even when the title is near an edge.
+    y: max(0px, min(root.top + menu-in.dy, root.room-h - min(160px, root.room-h) - 16px));
+    width: max(0px, min(320px, root.room-w - 32px));
+    height: max(0px, min(root.room-h - self.y - 16px, U4.launch-menu.length * 32px + 16px));
     background: LayoutTheme.vortex-glass ? transparent : Theme.surface-1;
     border-radius: LayoutTheme.vortex-glass ? Theme.radius-card : Theme.radius;
     border-width: 1phx;
@@ -1823,10 +1825,30 @@ component LaunchMenu inherits Rectangle {
     accessible-label: U4.launch-menu-label;
     fs := FocusScope { focus-on-click: false;
         init => { self.focus(); }
-        key-pressed(e) => { U4.launch-menu-key(e.text); accept }
+        key-pressed(e) => {
+            if e.text == Key.UpArrow || e.text == Key.DownArrow || e.text == Key.Return || e.text == Key.Escape {
+                U4.launch-menu-key(e.text);
+                return accept;
+            }
+            reject
+        }
     }
-    Flickable {
-        VerticalLayout {
+    property <int> highlighted: U4.launch-menu-hl;
+    property <length> highlighted-top: 8px + root.highlighted * 32px;
+    changed highlighted => {
+        if root.highlighted-top < -menu-list.content-y {
+            menu-list.content-y = -root.highlighted-top;
+        } else if root.highlighted-top + 32px > -menu-list.content-y + menu-list.height {
+            menu-list.content-y = -max(0px, root.highlighted-top + 32px - menu-list.height);
+        }
+    }
+    menu-list := Flickable {
+        width: parent.width;
+        height: parent.height;
+        content-width: self.width;
+        content-height: menu-rows.preferred-height;
+        menu-rows := VerticalLayout {
+            width: parent.width;
             padding: 8px;
             for r[i] in U4.launch-menu: Rectangle {
                 height: 32px;

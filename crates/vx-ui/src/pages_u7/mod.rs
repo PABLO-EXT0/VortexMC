@@ -54,6 +54,7 @@ const WALL_ROWS: [&str; 5] = [
     "wallpaper-next",
     "wallpaper-off",
     "bg-file",
+    "bg-custom",
 ];
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -935,6 +936,7 @@ impl Ctl {
         d.set_wallpaper_thumbs(scene_thumbs());
         d.set_wallpaper_daily(wall_field("wallpaper-daily"));
         d.set_wallpaper_upload(wall_field("bg-file"));
+        d.set_wallpaper_custom(wall_field("bg-custom"));
         d.set_wallpaper_next(wall_field("wallpaper-next"));
         d.set_wallpaper_off(wall_field("wallpaper-off"));
         let scene = if card {

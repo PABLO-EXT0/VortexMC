@@ -169,7 +169,9 @@ export component VortexInstance inherits Rectangle {
     changed width => { IData.resized("instance", self.width); }
     init => { IData.resized("instance", self.width); }
     property <bool> embedded: U6Data.embedded && (IData.tab == "resourcepacks" || IData.tab == "shaderpacks" || (IData.horizon && IData.tab == "mods"));
-    property <bool> single-tier: root.width >= 940px;
+    // The Content group has four counted tabs. At intermediate widths they
+    // need a second line beside the five group labels to remain reachable.
+    property <bool> single-tier: root.width >= (LayoutTheme.vortex-glass ? 1100px : 940px);
     if IData.not-found-title != "": VerticalLayout {
         alignment: center;
         padding-left: max(24px, (root.width - 640px) / 2);

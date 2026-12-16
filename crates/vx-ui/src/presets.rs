@@ -25,10 +25,11 @@ pub const THEME_KEYS: [&str; 17] = [
     "shadow_strength",
     "ui_scale",
 ];
-const PRESET_EXTRA: [&str; 15] = [
+const PRESET_EXTRA: [&str; 16] = [
     "theme_id",
     "tint_auto",
     "bg_image",
+    "wallpaper_custom",
     "bg_blur",
     "bg_dim",
     "hero",
@@ -253,6 +254,10 @@ pub fn preset_values(p: &Record) -> Map<String, Value> {
     if let Some(o) = p.values.as_object() {
         for (k, x) in o {
             v.insert(k.clone(), x.clone());
+        }
+        // Older presets stored a custom image without a separate selector.
+        if o.contains_key("bg_image") && !o.contains_key("wallpaper_custom") {
+            v.insert("wallpaper_custom".into(), json!(true));
         }
     }
     v
@@ -671,7 +676,7 @@ pub fn check_value(key: &str, v: &Value) -> Result<Value, String> {
         "ui_scale" => ok(int_in(v, 80, 130), "must be an integer from 80 to 130"),
         "bg_blur" => ok(int_in(v, 0, 30), "must be an integer from 0 to 30"),
         "bg_dim" => ok(int_in(v, 0, 90), "must be an integer from 0 to 90"),
-        "hero" | "hero_skin" | "sound" => {
+        "hero" | "hero_skin" | "sound" | "wallpaper_custom" => {
             if v.is_boolean() {
                 Ok(v.clone())
             } else {
@@ -798,7 +803,7 @@ pub fn parse_preset(text: &str) -> Result<(String, Map<String, Value>), String> 
         return Err(format!("Preset file: unknown values: {}", extra.join(", ")));
     }
     let values = check_values(raw.get("values").unwrap_or(&Value::Null), &|k| {
-        is_preset_key(k) && k != "bg_image" && k != "theme_id"
+        is_preset_key(k) && !matches!(k, "bg_image" | "theme_id" | "wallpaper_custom")
     })
     .map_err(|e| format!("Preset file: {e}"))?;
     let name = raw
@@ -868,7 +873,7 @@ pub fn build_preset(name: &str, values: &Value) -> Value {
     let mut v = Map::new();
     if let Some(o) = values.as_object() {
         for (k, x) in o {
-            if k != "bg_image" && k != "theme_id" {
+            if !matches!(k.as_str(), "bg_image" | "theme_id" | "wallpaper_custom") {
                 v.insert(k.clone(), x.clone());
             }
         }
@@ -967,7 +972,7 @@ mod tests {
         b.sort();
         assert_eq!(shipped, b);
         assert_eq!(THEME_KEYS.len(), 17);
-        assert_eq!(preset_keys().len(), 17 + 14);
+        assert_eq!(preset_keys().len(), 17 + 15);
         assert_eq!(FONTS.len(), 9);
         assert_eq!(ACCENTS.len(), 8);
     }
