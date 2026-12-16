@@ -51,7 +51,8 @@ jobs:
             os: ubuntu-24.04
             fmt: false
             clippy: ""
-            test: "-p vx-ui"
+            # trial: fewer codegen units to reduce compiler memory (no guarantees)
+            test: "-p vx-ui --config profile.test.package.vx-ui.codegen-units=4"
             ledger: false
             build_jobs: "1"
           - name: windows-core
@@ -104,7 +105,14 @@ jobs:
           RUST_TEST_THREADS: "2"
         run: cargo test ${{ matrix.test }} --locked --no-fail-fast
       - run: cargo test ${{ matrix.test }} --locked --no-fail-fast
-        if: ${{ !cancelled() && matrix.name != 'linux-core' }}
+        if: ${{ !cancelled() && matrix.name == 'windows-core' }}
+      - name: Run Linux UI tests with a memory trace
+        if: ${{ !cancelled() && matrix.name == 'linux-ui' }}
+        run: |
+          trap 'kill "$VMSTAT_PID" 2>/dev/null || true' EXIT
+          vmstat -S M -t 30 &
+          VMSTAT_PID=$!
+          cargo test ${{ matrix.test }} --locked --no-fail-fast
       - if: ${{ !cancelled() && matrix.ledger }}
         run: cargo xtask ledger check --upto 8
 
@@ -195,14 +203,14 @@ jobs:
     needs: plan
     if: ${{ !cancelled() && needs.plan.outputs.build == 'true' }}
     runs-on: ubuntu-24.04
-    env:
+    env: &linux_env
       # Keep the optimized release profile, but avoid the runner disconnects in
       # the generated vx-ui code: one rustc at a time and no cross-crate LTO.
       CARGO_PROFILE_RELEASE_LTO: "off"
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
       CARGO_BUILD_JOBS: "1"
       RUSTFLAGS: -C link-arg=-fuse-ld=lld
-    steps:
+    steps: &linux_steps
       - run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           sudo fallocate -l 16G /vx-swap && sudo chmod 600 /vx-swap && sudo mkswap /vx-swap && sudo swapon /vx-swap
@@ -225,7 +233,7 @@ jobs:
           chmod +x ~/appimagetool && sudo install ~/appimagetool /usr/local/bin/appimagetool
       - uses: Swatinem/rust-cache@v2
         with:
-          key: linux-${{ needs.plan.outputs.release }}
+          key: linux-${{ needs.plan.outputs.release || 'false' }}
           save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name == 'workflow_dispatch' }}   # feature branches read the cache, only the default branch and manual runs write it
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
       - name: Build
@@ -241,6 +249,16 @@ jobs:
             dist/*.AppImage
             dist/*-portable.tar.gz
           if-no-files-found: error
+
+  linux-preview:
+    # fast Linux preview for the Sakura glass branch: same packaging steps as linux (YAML anchors), no needs, so it
+    # neither waits for the checks nor repeats the plan. Same-repository pull requests only: forks get no run.
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/sakura-glass' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env: *linux_env
+    steps: *linux_steps
 
   release:
     needs: [plan, windows, linux]
