@@ -48,7 +48,7 @@ fn thumb(bytes: &[u8]) -> slint::Image {
 }
 
 /// The rows the Vortex Wallpapers card shows instead of the list (see `render_u7`).
-const WALL_ROWS: [&str; 5] = [
+const WALL_ROWS: [&str; 6] = [
     "wallpaper",
     "wallpaper-daily",
     "wallpaper-next",
