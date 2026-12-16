@@ -3036,6 +3036,7 @@ fn draw_servers(s: &mut State) {
                 flag2: false,
                 progress: 0.0,
                 level,
+                glyph: ss(""),
             }
         })
         .collect();
