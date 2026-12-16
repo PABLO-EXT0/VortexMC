@@ -18,7 +18,7 @@ component SubTabs inherits Rectangle {
     property <Spot> spot;
     property <bool> gliding: Motion.rich && root.spot.w > 0px;
     if !root.inline: Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
-    if root.gliding: Slider { to: root.spot; Rectangle { y: parent.height - 2px; height: 2px; background: Theme.accent; } }
+    if root.gliding: Slider { to: root.spot; Rectangle { y: parent.height - 2px; height: 2px; background: LayoutTheme.vortex-glass ? Theme.vortex-text-1 : Theme.accent; } }
     HorizontalLayout {
         alignment: start;
         spacing: Theme.space-2;
@@ -45,7 +45,7 @@ component SubTabs inherits Rectangle {
                     n := Text { text: t.count; color: t.alert ? Theme.on-danger : Theme.text-2; font-size: Theme.fs-xs; horizontal-alignment: center; vertical-alignment: center; width: 100%; height: 100%; }
                 }
             }
-            if sub.on && !root.gliding: Rectangle { y: parent.height - 2px; height: 2px; background: Theme.accent; }
+            if sub.on && !root.gliding: Rectangle { y: parent.height - 2px; height: 2px; background: LayoutTheme.vortex-glass ? Theme.vortex-text-1 : Theme.accent; }
             if sub.on && Motion.rich: Mark { from: root.absolute-position; moved(s) => { root.spot = s; } }
             ta := TouchArea { mouse-cursor: pointer; clicked => { Sfx.cue("click"); IData.tab-chose(t.id); } }
             fs := FocusScope {
@@ -58,13 +58,13 @@ component SubTabs inherits Rectangle {
 }
 
 // A badge on the picture: its soft fill is made for a card, so it gets one behind it (the light theme's inks are dark).
-component OnPicture inherits Rectangle {
+component OnPicture inherits Panel {
     in property <string> text;
     in property <string> kind;
     in property <bool> dot;
     width: chip.preferred-width;
     height: chip.preferred-height;
-    background: Theme.surface-1;
+    panel-fill: Theme.surface-1;
     border-radius: self.height / 2;
     chip := StatusChip { text: root.text; kind: root.kind; dot: root.dot; width: parent.width; height: parent.height; }
 }
@@ -92,11 +92,11 @@ component Hero inherits Rectangle {
                 width: self.s;
                 height: self.s;
                 border-radius: 16px;
-                background: IData.icon-block != "" && !IData.icon-has-pic ? transparent : #171b24;
+                background: IData.icon-block != "" && !IData.icon-has-pic ? transparent : LayoutTheme.vortex-glass ? Theme.surface-2.with-alpha(0.8) : #171b24;
                 clip: true;
                 if IData.icon-has-pic: Image { source: IData.icon-pic; width: 100%; height: 100%; image-fit: cover; image-rendering: pixelated; }
                 if !IData.icon-has-pic && IData.icon-block != "": Image { source: IconSet.block(IData.icon-block, parent.s); width: 100%; height: 100%; }
-                if !IData.icon-has-pic && IData.icon-block == "": Icon { name: IData.icon-glyph == "" ? "box" : IData.icon-glyph; size: 36px; tint: #f3f5f9; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                if !IData.icon-has-pic && IData.icon-block == "": Icon { name: IData.icon-glyph == "" ? "box" : IData.icon-glyph; size: 36px; tint: LayoutTheme.vortex-glass ? Theme.vortex-text-1 : #f3f5f9; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
             }
         }
         VerticalLayout {
@@ -107,7 +107,7 @@ component Hero inherits Rectangle {
             HorizontalLayout {
                 spacing: Theme.space-2;
                 alignment: start;
-                Text { text: IData.name; color: #ffffff; font-family: Theme.font-display; font-size: root.tiny ? 20px : root.short ? 24px : 26px; font-weight: 700; overflow: elide; vertical-alignment: center; accessible-role: text; }
+                Text { text: IData.name; color: LayoutTheme.vortex-glass ? Theme.vortex-text-1 : #ffffff; font-family: Theme.font-display; font-size: root.tiny ? 20px : root.short ? 24px : 26px; font-weight: 700; overflow: elide; vertical-alignment: center; accessible-role: text; }
                 if IData.channel != "": OnPicture { text: IData.channel; kind: "accent"; y: (parent.height - self.height) / 2; }
             }
             Text { text: IData.subtitle; color: #d5dae6; font-size: Theme.fs-sm; overflow: elide; }
@@ -127,7 +127,7 @@ component Hero inherits Rectangle {
             }
         }
     }
-    Rectangle { x: 12px; y: 1px; width: parent.width - 24px; height: 1px; background: #ffffff16; }
+    Rectangle { x: 12px; y: 1px; width: parent.width - 24px; height: 1px; background: LayoutTheme.vortex-glass ? LayoutTheme.glass-edge : #ffffff16; }
     Rectangle { width: parent.width; height: parent.height; border-radius: 14px; border-width: 1phx; border-color: LayoutTheme.glass-on ? LayoutTheme.glass-edge : Theme.border; }
 }
 
