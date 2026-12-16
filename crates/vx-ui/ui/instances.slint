@@ -5,6 +5,7 @@
 
 import { Motion, Appear, Mark, Slider, Spot } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
+import { LayoutTheme, Panel as GlassPanel } from "glass.slint";
 import { PrismTiles, SideTabs, SelList, Bodies } from "bodies.slint";
 import { PrismMain, PrismWinTitle, PrismWinButtons, PrismTablePage, PrismNotes, PrismToolbar, PrismData, WinButton } from "layout_prism.slint";
 import { WrapText, MenuRow, MenuView, AnchoredPopup, SelectFace, ToastView, Btn, Chip, Badge, Banner, Icon, Field, Check, Switch, TabsRow, TabInfo, Segmented, SliderBar, ProgressBar, StatusChip, EmptyCard, SignalBars, DialogFrame, Sfx, IconSet, LookThumb } from "kit.slint";
@@ -359,11 +360,15 @@ export component SelectBox inherits Rectangle {
     }
 }
 
+// Under the Vortex glass the card is the shared glass Panel (glass.slint) drawn behind its children; otherwise as before.
 export component Panel inherits Rectangle {
-    background: Skin.prism ? transparent : Theme.surface-1;
-    border-radius: Skin.card-r;
-    border-width: 1phx;
+    background: LayoutTheme.vortex-glass || Skin.prism ? transparent : Theme.surface-1;
+    border-radius: LayoutTheme.vortex-glass ? Theme.radius-card : Skin.card-r;
+    border-width: LayoutTheme.vortex-glass ? 0px : 1phx;
     border-color: Skin.rule;
+    clip: LayoutTheme.vortex-glass;
+    if LayoutTheme.vortex-glass: GlassPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Theme.radius-card; }
+    @children
 }
 
 component Title inherits Text {
@@ -421,7 +426,16 @@ component RowView inherits Rectangle {
     height: root.grow ? rowlay.preferred-height : root.it.h;
     accessible-role: AccessibleRole.list-item;
     accessible-label: root.it.title;
-    Rectangle { y: parent.height - 1px; height: 1px; background: Skin.rule; }
+    Rectangle { y: parent.height - 1px; height: 1px; background: LayoutTheme.vortex-glass ? #ffffff1a : Skin.rule; }
+    // Under the glass a row is a plain translucent band (no Panel, no blur): hover lifts it, a checked row takes the accent tint.
+    if LayoutTheme.vortex-glass: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: Theme.radius;
+        background: root.it.pick == 1 ? Theme.accent-soft : ra.has-hover ? #ffffff14 : transparent;
+        animate background { duration: Theme.dur-2; }
+        ra := TouchArea { }
+    }
     rowlay := VerticalLayout {
         padding-left: Theme.space-2;
         padding-right: Theme.space-2;
@@ -1251,17 +1265,30 @@ export component InstancesPage inherits Rectangle {
 
 // ---------------------------------------------------------------- Instance page
 
+// The log's surface under the Vortex glass: one glass fill under a darker scrim, so a long log reads steadily over the wallpaper.
+component LogGlass inherits Rectangle {
+    if LayoutTheme.vortex-glass: GlassPanel {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        border-radius: Theme.radius-card;
+        Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: #0b0814d9; }
+    }
+}
+
 component ConsoleView inherits Rectangle {
     clip: true;
     // Crit's log (Console.png): near-black teal with a teal hairline
-    background: Skin.crit ? #010b0b : Theme.bg;
-    border-radius: Theme.radius-sm;
+    background: LayoutTheme.vortex-glass ? transparent : Skin.crit ? #010b0b : Theme.bg;
+    border-radius: LayoutTheme.vortex-glass ? Theme.radius-card : Theme.radius-sm;
     border-width: Skin.crit ? 1px : 0px;
     border-color: #0e2626;
     accessible-role: AccessibleRole.list;
     accessible-label: "Console";
     property <int> goto-n: IData.console-goto-n;
     changed goto-n => { cfl.content-y = -max(0px, IData.console-goto - root.height / 2); }
+    LogGlass { width: parent.width; height: parent.height; }
     cfl := Flickable {
         content-height: IData.console-total;
         changed content-y => { IData.scrolled("console", -self.content-y, root.height); }
@@ -1304,8 +1331,8 @@ component ShotGrid inherits Rectangle {
                 padding-bottom: r.day != "" ? 0px : 12px;
                 for s in r.tiles: Rectangle {
                     width: (root.width - Theme.space-3 * (IData.shot-columns - 1)) / IData.shot-columns;
-                    border-radius: Theme.radius-sm;
-                    background: Theme.surface-2;
+                    border-radius: LayoutTheme.vortex-glass ? Theme.radius : Theme.radius-sm;
+                    background: LayoutTheme.vortex-glass ? #ffffff1f : Theme.surface-2;
                     clip: true;
                     accessible-role: button;
                     accessible-label: s.label;
@@ -1324,9 +1351,10 @@ component ShotGrid inherits Rectangle {
 component Tile inherits Rectangle {
     in property <ITile> t;
     height: max(116px, col.preferred-height);
-    border-radius: Skin.card-r;
-    background: Theme.surface-1;
+    border-radius: LayoutTheme.vortex-glass ? Theme.radius-card : Skin.card-r;
+    background: LayoutTheme.vortex-glass ? transparent : Theme.surface-1;
     clip: true;
+    if LayoutTheme.vortex-glass: GlassPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Theme.radius-card; }
     accessible-role: button;
     accessible-label: root.t.label + ": " + root.t.value;
     ta := TouchArea { mouse-cursor: pointer; clicked => { IData.tab-chose(root.t.tab); } }
@@ -1353,7 +1381,7 @@ component Tile inherits Rectangle {
     Rectangle {
         width: parent.width;
         height: parent.height;
-        border-radius: Skin.card-r;
+        border-radius: LayoutTheme.vortex-glass ? Theme.radius-card : Skin.card-r;
         border-width: 1phx;
         border-color: ta.has-hover ? Theme.border.brighter(0.5) : Skin.rule;
         animate border-color { duration: Theme.dur-2; }
@@ -1694,7 +1722,11 @@ component ShotsTab inherits VerticalLayout {
         Text { text: IData.shots-selected; color: Theme.text-1; vertical-alignment: center; accessible-role: text; }
         ActRow { acts: IData.shots-bar; scope: "shots-bar"; key: ""; horizontal-stretch: 1; }
     }
-    if IData.shots-empty-title != "": EmptyCard { icon: "image"; title: IData.shots-empty-title; body: IData.shots-empty-body; flat: true; vertical-stretch: 1; }
+    if IData.shots-empty-title != "" && !LayoutTheme.vortex-glass: EmptyCard { icon: "image"; title: IData.shots-empty-title; body: IData.shots-empty-body; flat: true; vertical-stretch: 1; }
+    if IData.shots-empty-title != "" && LayoutTheme.vortex-glass: Panel {
+        vertical-stretch: 1;
+        EmptyCard { x: 0px; y: 0px; width: parent.width; height: parent.height; icon: "image"; title: IData.shots-empty-title; body: IData.shots-empty-body; flat: true; }
+    }
     if IData.shots-empty-title == "": ShotGrid { vertical-stretch: 1; }
 }
 
@@ -1718,10 +1750,11 @@ component ConsoleTab inherits VerticalLayout {
     }
     if IData.console-empty-title != "": Rectangle {
         vertical-stretch: 1;
-        background: Skin.crit ? #010b0b : Theme.bg;
-        border-radius: Theme.radius-sm;
-        border-width: 1phx;
+        background: LayoutTheme.vortex-glass ? transparent : Skin.crit ? #010b0b : Theme.bg;
+        border-radius: LayoutTheme.vortex-glass ? Theme.radius-card : Theme.radius-sm;
+        border-width: LayoutTheme.vortex-glass ? 0px : 1phx;
         border-color: Skin.crit ? #0e2626 : Skin.rule;
+        LogGlass { width: parent.width; height: parent.height; }
         EmptyCard { x: 0px; y: 0px; width: parent.width; height: parent.height; icon: "terminal"; title: IData.console-empty-title; body: IData.console-empty-body; flat: true; }
     }
     if IData.console-empty-title == "": ConsoleView { vertical-stretch: 1; }
@@ -2175,11 +2208,28 @@ export component InstancePage inherits Rectangle {
 // ---------------------------------------------------------------- the one dialog
 
 export component U5Dialog inherits Rectangle {
+    // the glass frame: every dialog but the attached drawer
+    property <bool> glass-frame: LayoutTheme.vortex-glass && IData.dialog-shape != "drawer";
     background: IData.dialog-open ? Theme.overlay : transparent;
     visible: IData.dialog-open;
-    animate background { duration: Motion.enter && IData.dialog-open ? Theme.dur-2 : 0ms; }
+    animate background { duration: Motion.enter && IData.dialog-open ? (glass-frame ? (Motion.still ? 0ms : Theme.dur-3) : Theme.dur-2) : 0ms; }
     TouchArea { }
-    if IData.dialog-open: HorizontalLayout {
+    if IData.dialog-open: Rectangle {
+        width: parent.width;
+        height: parent.height;
+    // Under the glass the frame's surface is this glass, drawn behind the frame and fading in with it (df.shown).
+    if glass-frame: GlassPanel {
+        x: df.absolute-position.x - parent.absolute-position.x;
+        y: df.absolute-position.y - parent.absolute-position.y;
+        width: df.width;
+        height: df.height;
+        opacity: df.shown;
+        border-radius: Theme.radius-card;
+        Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: #140c20d6; }
+    }
+    HorizontalLayout {
+        width: parent.width;
+        height: parent.height;
         alignment: center;
         VerticalLayout {
             alignment: center;
@@ -2192,6 +2242,9 @@ export component U5Dialog inherits Rectangle {
                 mark: IData.dialog-mark;
                 subtitle: IData.dialog-subtitle;
                 head-label: IData.dialog-head;
+                background: glass-frame ? transparent : Theme.surface-1;
+                border-width: glass-frame ? 0px : Skin.prism ? 2px : 1phx;
+                border-radius: glass-frame ? Theme.radius-card : IData.dialog-shape == "drawer" || Skin.prism ? 0px : Skin.xmcl ? 32px : Theme.radius-lg;
                 head-act => { IData.dialog-act("import-launcher"); }
                 closed => { IData.dialog-closed(); }
                 if IData.dialog-body != "": Dim { text: IData.dialog-body; }
@@ -2267,19 +2320,37 @@ export component U5Dialog inherits Rectangle {
             }
         }
     }
+    }
 }
 
 // Toasts of the instance pages: the bottom centre of the window; Undo is its own button.
 export component U5Toast inherits Rectangle {
     visible: IData.toast-open;
-    if IData.toast-open: ToastView {
-        x: (parent.width - self.width) / 2;
-        y: parent.height - self.height - Theme.space-6 + (1 - self.shown) * (Motion.still ? 0px : Motion.rich ? 24px : 16px);
-        kind: IData.toast-kind;
-        message: IData.toast-text;
-        undo-label: IData.toast-undo;
-        dismissed => { IData.toast-dismissed(); }
-        undone => { IData.toast-undone(); }
+    if IData.toast-open: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        // Under the glass the toast's surface is this glass, behind the toast and fading with it.
+        if LayoutTheme.vortex-glass: GlassPanel {
+            x: tv.x;
+            y: tv.y;
+            width: tv.width;
+            height: tv.height;
+            opacity: tv.shown;
+            border-radius: Theme.radius-card;
+            Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: #140c20d6; }
+        }
+        tv := ToastView {
+            x: (parent.width - self.width) / 2;
+            y: parent.height - self.height - Theme.space-6 + (1 - self.shown) * (Motion.still ? 0px : Motion.rich ? 24px : 16px);
+            kind: IData.toast-kind;
+            message: IData.toast-text;
+            undo-label: IData.toast-undo;
+            background: LayoutTheme.vortex-glass ? transparent : Theme.surface-2;
+            border-width: LayoutTheme.vortex-glass ? 0px : 1phx;
+            border-radius: LayoutTheme.vortex-glass ? Theme.radius-card : Theme.radius;
+            dismissed => { IData.toast-dismissed(); }
+            undone => { IData.toast-undone(); }
+        }
     }
 }
 
