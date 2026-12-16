@@ -305,7 +305,8 @@ fn background_rows(env: &Env) -> Vec<Fld> {
     let ui = env.u();
     let has = !s(ui, "bg_image").is_empty();
     let mut out = vec![];
-    let gallery = crate::layouts::layout_of(ui) == "vortex" && !has;
+    // Vortex glass keeps the scene picker under a custom picture or the theme background (nothing marked), so the scenes stay one click away
+    let gallery = crate::layouts::layout_of(ui) == "vortex" && (!has || crate::glass::glass_on(ui));
     let selected = crate::scenes::selected(ui, vx_core::config::local_day());
     if gallery {
         let options: Vec<_> = crate::scenes::NAMES
@@ -328,7 +329,7 @@ fn background_rows(env: &Env) -> Vec<Fld> {
             &tr("settings_background.daily"),
             &tr("settings_background.daily_hint"),
             ui["wallpaper_mode"] == "daily",
-            true,
+            !has,
         ));
         if selected.is_some() {
             out.push(Fld::button(
@@ -2058,14 +2059,16 @@ pub fn on_event(section: &str, key: &str, ev: &Ev, env: &Env, fld: Option<&Fld>)
                 ),
                 _ => ("off", current),
             };
-            vec![
-                Act::Ui(patch(&[
-                    ("wallpaper_mode", json!(mode)),
-                    ("wallpaper_index", json!(index)),
-                    ("wallpaper_epoch", json!(day)),
-                ])),
-                Act::Redraw,
-            ]
+            let mut set = vec![
+                ("wallpaper_mode", json!(mode)),
+                ("wallpaper_index", json!(index)),
+                ("wallpaper_epoch", json!(day)),
+            ];
+            // a picked scene replaces a custom picture; the file stays in the backgrounds folder until the next tidy, as Replace does
+            if !s(u, "bg_image").is_empty() {
+                set.push(("bg_image", json!("")));
+            }
+            vec![Act::Ui(patch(&set)), Act::Redraw]
         }
         (_, "bg-remove", Ev::Press) => {
             vec![Act::RunThen(call("clear_background", vec![]), Done::Adopt)]
@@ -2498,7 +2501,16 @@ mod tests {
             e.ui[k] = v;
         }
         assert_eq!(crate::scenes::selected(&e.ui, today + 1), Some(2));
+        // a custom picture keeps the scene picker up with nothing marked (Vortex glass); off the glass it is hidden as before
         e.ui["bg_image"] = json!("abcdef1234567890.png");
+        let picked = build("appearance", &e);
+        let scene = picked.iter().find(|f| f.key == "wallpaper").unwrap();
+        assert_eq!(scene.current, -1);
+        assert!(picked
+            .iter()
+            .any(|f| f.key == "wallpaper-daily" && !f.enabled));
+        assert!(picked.iter().all(|f| f.key != "wallpaper-next"));
+        e.ui["surface_style"] = json!("solid");
         assert!(build("appearance", &e).iter().all(|f| f.key != "wallpaper"));
     }
 

@@ -12,6 +12,41 @@ use crate::u7::{
 use serde_json::{json, Map, Value};
 use slint::{Color, ComponentHandle, Model, ModelRc};
 
+/// The four scene thumbnails of the Vortex Wallpapers card, cut to its 16:9 tile and rounded in their own alpha: the
+/// software renderer rounds no Image, so the corners must be transparent in the picture. Built once per UI thread.
+fn scene_thumbs() -> ModelRc<slint::Image> {
+    thread_local! {
+        static THUMBS: ModelRc<slint::Image> = model(vec![
+            thumb(include_bytes!("../../assets/scenes/01-thumb.jpg")),
+            thumb(include_bytes!("../../assets/scenes/02-thumb.jpg")),
+            thumb(include_bytes!("../../assets/scenes/03-thumb.jpg")),
+            thumb(include_bytes!("../../assets/scenes/04-thumb.jpg")),
+        ]);
+    }
+    THUMBS.with(Clone::clone)
+}
+
+fn thumb(bytes: &[u8]) -> slint::Image {
+    // the tile's Theme.radius (12 px) at a ~200 px tile, in the 288 px source
+    const RADIUS: f32 = 17.0;
+    let Ok(src) = image::load_from_memory(bytes) else {
+        return slint::Image::default();
+    };
+    let src = src.to_rgba8();
+    let (w, h) = (src.width(), src.width() * 9 / 16);
+    let mut img = image::imageops::crop_imm(&src, 0, (src.height() - h) / 2, w, h).to_image();
+    for (x, y, p) in img.enumerate_pixels_mut() {
+        let (fx, fy) = (x as f32 + 0.5, y as f32 + 0.5);
+        let dx = (RADIUS - fx).max(fx - (w as f32 - RADIUS)).max(0.0);
+        let dy = (RADIUS - fy).max(fy - (h as f32 - RADIUS)).max(0.0);
+        if dx > 0.0 && dy > 0.0 {
+            let cover = (RADIUS - dx.hypot(dy) + 0.5).clamp(0.0, 1.0);
+            p.0[3] = (255.0 * cover) as u8;
+        }
+    }
+    crate::ui_u4::rgba_image(img.as_raw(), w as usize, h as usize)
+}
+
 /// The rows the Vortex Wallpapers card shows instead of the list (see `render_u7`).
 const WALL_ROWS: [&str; 5] = [
     "wallpaper",
@@ -897,6 +932,7 @@ impl Ctl {
                 .unwrap_or_default()
         };
         d.set_wallpaper_scenes(wall_field("wallpaper"));
+        d.set_wallpaper_thumbs(scene_thumbs());
         d.set_wallpaper_daily(wall_field("wallpaper-daily"));
         d.set_wallpaper_upload(wall_field("bg-file"));
         d.set_wallpaper_next(wall_field("wallpaper-next"));
@@ -915,12 +951,19 @@ impl Ctl {
         } else {
             String::new()
         }));
+        // no scene on show (a custom picture or the theme background): the footer names that background instead
+        let custom = self
+            .u7
+            .as_ref()
+            .is_some_and(|p| !p.env.ui["bg_image"].as_str().unwrap_or_default().is_empty());
         d.set_wallpaper_today(ss(&match scene {
             Some(i) => u7::tw(
                 "settings_background.today",
                 &[("scene", crate::scenes::NAMES[i])],
             ),
-            None => String::new(),
+            None if !card => String::new(),
+            None if custom => u7::tr("settings_background.now_custom"),
+            None => u7::tr("settings_background.now_theme"),
         }));
         let all = cards(&list);
         let security = self.u7.as_ref().is_some_and(|p| p.kind == Kind::Security);
