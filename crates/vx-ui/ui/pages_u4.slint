@@ -439,8 +439,9 @@ export global U4 {
 export component Card inherits Panel {
     in property <bool> quiet: false;
     panel-fill: Theme.surface-1.with-alpha(quiet ? 0.5 : 0.85);
-    border-radius: Skin.card-r;
-    border-width: 1phx;
+    // under glass the Panel's own light edge is the border: a dark rule here showed through its translucent edge
+    border-radius: LayoutTheme.vortex-glass ? Theme.radius-card : Skin.card-r;
+    border-width: LayoutTheme.vortex-glass ? 0px : 1phx;
     border-color: Skin.rule;
 }
 
@@ -490,7 +491,8 @@ component MarkList inherits HorizontalLayout {
 
 component Page inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
-    opacity: enter.t;
+    // under glass the shell's Slide already fades the page in: a second fade here would fade it twice
+    opacity: LayoutTheme.vortex-glass ? 1 : enter.t;
     // a scrolling page body with the app's page padding
     clip: true;
     // the VortexMC layout: a page title, on the same lines as its other pages (24 px sides)
@@ -501,6 +503,19 @@ component Page inherits Rectangle {
         changed viewport-y => { U4.scroll-pulse(); }
         content-height: inner.preferred-height + Skin.page-pad * 2;
         content-width: root.width;
+        // the title's scrim under the glass gate, in the viewport so it scrolls with the title: a bell of strips that
+        // fades to nothing at the top, bottom and right, so no edge shows (U6Host draws the Discover title the same way)
+        if LayoutTheme.vortex-glass && root.cinema && root.title != "": Rectangle {
+            x: 0px;
+            y: Skin.page-pad - 28px;
+            width: root.side + max(0px, (root.width - root.side * 2 - 1100px) / 2) + min(root.width * 0.6, 560px);
+            height: 120px;
+            for i in 20: Rectangle {
+                y: i * 6px;
+                height: 6px;
+                background: @linear-gradient(90deg, #07050c.with-alpha(0.7 * Math.pow(4 * ((i + 0.5) / 20) * (1 - (i + 0.5) / 20), 2)) 0%, #07050c00 100%);
+            }
+        }
         inner := VerticalLayout {
             width: root.width;
             padding: Skin.page-pad;
@@ -508,7 +523,7 @@ component Page inherits Rectangle {
             padding-right: root.side + max(0px, (root.width - root.side * 2 - 1100px) / 2);
             spacing: Theme.space-4;
             alignment: root.cinema ? LayoutAlignment.start : LayoutAlignment.stretch;
-            if root.cinema && root.title != "": Text { text: root.title; color: Theme.text-1; font-family: Theme.font-display; font-size: 28px; font-weight: 700; accessible-role: text; }
+            if root.cinema && root.title != "": Text { text: root.title; color: LayoutTheme.vortex-glass ? Theme.vortex-text-1 : Theme.text-1; font-family: Theme.font-display; font-size: LayoutTheme.vortex-glass ? 42px : 28px; font-weight: 700; accessible-role: text; }
             @children
         }
     }
@@ -1103,6 +1118,8 @@ export component HomeServersCard inherits Card {
                         HorizontalLayout { spacing: Theme.space-2; Text { text: s.title; color: Theme.text-1; font-weight: 600; overflow: elide; horizontal-stretch: 1; } Text { text: s.text; color: s.state == "online" ? Theme.ok : Theme.text-3; font-size: Theme.fs-sm; } }
                         HorizontalLayout { spacing: Theme.space-2; if s.level > 0: SignalBars { level: s.level; label: s.sub; } Text { text: s.sub; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; } }
                     }
+                    // under glass a spacer takes the spare width, so Join keeps its own width on the right
+                    if LayoutTheme.vortex-glass: Rectangle { horizontal-stretch: 1; }
                     Btn { label: "Join"; icon: "play"; size: "sm"; variant: "primary"; disabled: !s.flag; a11y: s.id; clicked => { U4.server-join(i); } y: (parent.height - self.height) / 2; }
                     Btn { icon: "trash-2"; icon-only: true; size: "sm"; variant: "ghost"; a11y: U4.t-remove + " " + s.title; clicked => { U4.server-remove(i); } y: (parent.height - self.height) / 2; }
                 }
@@ -1113,7 +1130,7 @@ export component HomeServersCard inherits Card {
 // The Servers route outside Crit (Crit draws its own): the servers card of Home as a page, in the 980 px column.
 component ServersPage inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
-    opacity: enter.t;
+    opacity: LayoutTheme.vortex-glass ? 1 : enter.t;
     property <length> colw: min(root.width - 56px, 980px);
     Flickable {
         x: (root.width - root.colw) / 2;
@@ -1871,7 +1888,7 @@ component SceneHome inherits Rectangle {
                                 if q.has-face: Image { source: q.face; width: parent.width; height: parent.height; image-fit: cover; }
                                 if !q.has-face && q.state != "": Image { source: IconSet.block(q.state, 30px); width: parent.width; height: parent.height; }
                                 if !q.has-face && q.state == "" && LayoutTheme.vortex-glass && q.glyph != "": Image { source: IconSet.glyph(q.glyph, 22px); width: 22px; height: 22px; x: 4px; y: 4px; colorize: Theme.text-1; }
-                                if !q.has-face && q.state == "" && !(LayoutTheme.vortex-glass && q.glyph != ""): Text { text: q.letter; color: LayoutTheme.vortex-glass ? Theme.accent-text : Theme.text-1; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                                if !q.has-face && q.state == "" && !(LayoutTheme.vortex-glass && q.glyph != ""): Text { text: q.letter; color: LayoutTheme.vortex-glass ? Theme.vortex-text-1 : Theme.text-1; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
                             }
                             Text { text: q.title; color: Theme.text-1; font-size: 15px; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; }
                         }
@@ -1935,7 +1952,7 @@ component SceneHome inherits Rectangle {
 
 component HomePage inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
-    opacity: enter.t;
+    opacity: LayoutTheme.vortex-glass ? 1 : enter.t;
     clip: true;
     property <length> gap: 16px;
     property <length> cw: min(root.width - 48px, 1500px);
