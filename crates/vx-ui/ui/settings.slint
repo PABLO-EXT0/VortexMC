@@ -61,16 +61,17 @@ component LookPreview inherits Rectangle {
     // the miniature window of settings/preview.js (.lp-win), drawn with the live tokens
     height: 148px;
     border-radius: Theme.radius;
-    background: Theme.bg;
+    // under Vortex glass the miniature sits on the page's glass: its fills turn translucent, the accent and text chips stay the theme's own
+    background: LayoutTheme.vortex-glass ? transparent : Theme.bg;
     border-width: 1phx;
-    border-color: Theme.border;
+    border-color: LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border;
     clip: true;
     accessible-role: image;
     accessible-label: SData.preview-label;
     Rectangle {
         x: 0px; y: 0px; width: parent.width * 0.22; height: parent.height;
-        background: Theme.surface-1;
-        Rectangle { x: parent.width - 1px; width: 1phx; background: Theme.border; }
+        background: LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-1;
+        Rectangle { x: parent.width - 1px; width: 1phx; background: LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border; }
         Rectangle { x: 8px; y: 8px; width: 16px; height: 16px; border-radius: Theme.radius-sm; background: Theme.accent; }
         Rectangle { x: 8px; y: 32px; width: parent.width - 16px; height: 8px; border-radius: 4px; background: Theme.accent.with-alpha(0.55); }
         Rectangle { x: 8px; y: 48px; width: parent.width - 16px; height: 8px; border-radius: 4px; background: Theme.surface-3; }
@@ -82,7 +83,7 @@ component LookPreview inherits Rectangle {
         Rectangle { x: parent.width - 22px; y: 5px; width: 14px; height: 14px; border-radius: 7px; background: Theme.surface-3; }
         Rectangle {
             x: 8px; y: 26px; width: parent.width - 16px; height: parent.height - 34px;
-            background: Theme.surface-1; border-radius: Theme.radius; border-width: 1phx; border-color: Theme.border;
+            background: LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-1; border-radius: Theme.radius; border-width: 1phx; border-color: LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border;
             Rectangle { x: 12px; y: 12px; width: (parent.width - 24px) * 0.46; height: 8px; border-radius: 4px; background: Theme.text-1.with-alpha(0.9); }
             Rectangle { x: 12px; y: 28px; width: (parent.width - 24px) * 0.8; height: 6px; border-radius: 3px; background: Theme.text-3.with-alpha(0.6); }
             Rectangle { x: 12px; y: 42px; width: (parent.width - 24px) * 0.58; height: 6px; border-radius: 3px; background: Theme.text-3.with-alpha(0.6); }
@@ -105,9 +106,9 @@ component NavButton inherits Rectangle {
     preferred-height: max(Skin.prism ? 28px : Skin.xmcl ? 40px : 32px, nl.preferred-height);
     border-radius: Skin.prism ? 0px : Theme.radius-sm;
     // Prism's page list: the current row is filled with the highlight (reference Settings.png)
-    background: root.n.on ? (root.gliding ? transparent : Skin.prism ? Theme.accent : Skin.xmcl ? Theme.accent.with-alpha(0.2) : Theme.surface-2) : ta.has-hover ? Theme.text-1.with-alpha(0.06) : transparent;
+    background: root.n.on ? (root.gliding ? transparent : Skin.prism ? Theme.accent : Skin.xmcl ? Theme.accent.with-alpha(0.2) : LayoutTheme.vortex-glass ? Theme.vortex-fill-hover : Theme.surface-2) : ta.has-hover ? Theme.text-1.with-alpha(0.06) : transparent;
     border-width: ((root.n.on && !root.gliding) || ta.has-hover) && root.vortex-style ? 1phx : 0px;
-    border-color: root.n.on && !root.gliding && root.vortex-style ? Theme.border : ta.has-hover && root.vortex-style ? Theme.border.with-alpha(0.6) : transparent;
+    border-color: root.n.on && !root.gliding && root.vortex-style ? (LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border) : ta.has-hover && root.vortex-style ? Theme.border.with-alpha(0.6) : transparent;
     animate background { duration: Theme.dur-1; }
     accessible-role: button;
     accessible-label: root.n.label;
@@ -150,9 +151,9 @@ component NavList inherits Flickable {
     if root.gliding: Slider {
         to: root.spot;
         border-radius: Theme.radius-sm;
-        background: Theme.surface-2;
+        background: LayoutTheme.vortex-glass ? Theme.vortex-fill-hover : Theme.surface-2;
         border-width: 1phx;
-        border-color: Theme.border;
+        border-color: LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border;
         Rectangle {
             x: Theme.radius-sm;
             y: 1px;
@@ -210,10 +211,12 @@ component WallpaperCard inherits Rectangle {
             }
             if root.daily.kind == "switch": VerticalLayout {
                 alignment: center;
+                horizontal-stretch: 0;
                 // the switch draws no label of its own, so the row's label sits beside it, centred with Upload
                 HorizontalLayout {
                     spacing: Theme.space-2;
-                    Text { text: root.daily.label; color: Theme.vortex-text-1; font-size: Theme.fs-sm; vertical-alignment: center; accessible-role: text; }
+                    horizontal-stretch: 0;
+                    Text { text: root.daily.label; color: Theme.vortex-text-1; font-size: Theme.fs-sm; vertical-alignment: center; horizontal-stretch: 0; accessible-role: text; }
                     Switch { checked: root.daily.on; disabled: !root.daily.enabled; toggled(on) => { IData.field-toggled("u7", root.daily.key, on); } }
                 }
             }
@@ -368,17 +371,31 @@ export component U7Page inherits Rectangle {
                     if SData.hint != "" && !Skin.xmcl: Text { text: SData.hint; color: Theme.text-2; wrap: word-wrap; }
                 }
             }
-            if SData.head-fields.length > 0: FormList { fields: SData.head-fields; scope: "u7h"; }
-            if SData.has-tabs: Flickable {
+            // Vortex glass: the Design header's fields and its tab strip sit on glass, since the wallpaper behind them is busy
+            if SData.head-fields.length > 0: Rectangle {
+                height: hfl.preferred-height;
+                if LayoutTheme.vortex-glass: Panel { width: parent.width; height: parent.height; border-radius: Theme.radius-card; }
+                hfl := VerticalLayout {
+                    width: parent.width;
+                    padding: LayoutTheme.vortex-glass ? Theme.space-4 : 0px;
+                    FormList { fields: SData.head-fields; scope: "u7h"; }
+                }
+            }
+            if SData.has-tabs: Rectangle {
                 height: Theme.control-h + 2px;
-                content-width: max(tr.preferred-width, self.width);
-                tr := TabsRow {
-                    x: 0px;
-                    width: max(self.preferred-width, parent.width);
-                    tabs: SData.tabs;
-                    current: SData.tab;
-                    label: SData.tabs-label;
-                    chose(id) => { SData.tab-chose(id); }
+                if LayoutTheme.vortex-glass: Panel { width: parent.width; height: parent.height; border-radius: Theme.radius-card; }
+                Flickable {
+                    width: parent.width;
+                    height: parent.height;
+                    content-width: max(tr.preferred-width, self.width);
+                    tr := TabsRow {
+                        x: 0px;
+                        width: max(self.preferred-width, parent.width);
+                        tabs: SData.tabs;
+                        current: SData.tab;
+                        label: SData.tabs-label;
+                        chose(id) => { SData.tab-chose(id); }
+                    }
                 }
             }
             if SData.searching: Flickable {
