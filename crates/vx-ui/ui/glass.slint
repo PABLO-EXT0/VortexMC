@@ -118,6 +118,28 @@ component GlassSlice inherits Image {
     source-clip-height: max(root.height, LayoutTheme.tex-scale * 1px) / 1px / LayoutTheme.tex-scale;
 }
 
+// The edge's sheen, cut into the slice bands so its square gradient stops at the arc. The gradient is drawn over the
+// whole panel box and the band clips it, so the bands join into one continuous sheen.
+component GlassSheen inherits Rectangle {
+    in property <length> panel-w;
+    in property <length> panel-h;
+    in property <length> top;
+    in property <length> bottom;
+    in property <length> inset;
+    x: root.inset;
+    y: root.top;
+    width: root.panel-w - 2 * root.inset;
+    height: root.bottom - root.top;
+    clip: true;
+    Rectangle {
+        x: -root.inset;
+        y: -root.top;
+        width: root.panel-w;
+        height: root.panel-h;
+        background: @linear-gradient(148deg, #ffffff24 0%, #ffffff08 48%, #ffffff01 49%, #ffffff0f 100%);
+    }
+}
+
 // A bar or rail: a solid surface, or (glass) a slice of the blurred backdrop, its tint, and the pointer's sheen.
 export component Panel inherits Rectangle {
     in property <color> panel-fill: LayoutTheme.surface-1;
@@ -181,9 +203,29 @@ export component Panel inherits Rectangle {
     if LayoutTheme.glass-on: Rectangle { background: LayoutTheme.glass-tint; border-radius: LayoutTheme.vortex-glass ? root.border-radius : 0px; }
     // The blurred texture is shared. Only the specular edge and reflection are panel-local. The fill is not lightened: a
     // lighter fill took body-text contrast below today's level, so the extra light is on the edge.
+    for i in (LayoutTheme.vortex-glass ? root.arc-steps : 0): GlassSheen {
+        panel-w: root.width;
+        panel-h: root.height;
+        top: ceil(root.corner-r * (1 - sqrt(1 - (i * 1.0 / root.arc-steps) * (i * 1.0 / root.arc-steps)))) * 1px;
+        bottom: ceil(root.corner-r * (1 - sqrt(1 - ((i + 1) * 1.0 / root.arc-steps) * ((i + 1) * 1.0 / root.arc-steps)))) * 1px;
+        inset: root.corner-r * (1 - i * 1.0 / root.arc-steps) * 1px;
+    }
+    for i in (LayoutTheme.vortex-glass ? root.arc-steps : 0): GlassSheen {
+        panel-w: root.width;
+        panel-h: root.height;
+        top: root.height - ceil(root.corner-r * (1 - sqrt(1 - ((i + 1) * 1.0 / root.arc-steps) * ((i + 1) * 1.0 / root.arc-steps)))) * 1px;
+        bottom: root.height - ceil(root.corner-r * (1 - sqrt(1 - (i * 1.0 / root.arc-steps) * (i * 1.0 / root.arc-steps)))) * 1px;
+        inset: root.corner-r * (1 - i * 1.0 / root.arc-steps) * 1px;
+    }
+    if LayoutTheme.vortex-glass: GlassSheen {
+        panel-w: root.width;
+        panel-h: root.height;
+        top: ceil(root.corner-r) * 1px;
+        bottom: max(ceil(root.corner-r) * 1px, root.height - ceil(root.corner-r) * 1px);
+        inset: 0px;
+    }
     if LayoutTheme.vortex-glass: Rectangle {
         border-radius: root.border-radius;
-        background: @linear-gradient(148deg, #ffffff24 0%, #ffffff08 48%, #ffffff01 49%, #ffffff0f 100%);
         border-width: 1phx;
         border-color: @linear-gradient(155deg, #f3ebffe6 0%, #d9c6ff5c 47%, #cf9aff8c 100%);
     }
