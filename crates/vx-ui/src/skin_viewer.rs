@@ -486,9 +486,11 @@ fn split_arm_faces(faces: Vec<Face>) -> Vec<Face> {
         };
         if f.n[1] == 0.0 {
             let mut bottom = f.clone();
-            for axis in 0..3 {
-                bottom.p0[axis] += f.v[axis] * 0.5;
-                bottom.v[axis] *= 0.5;
+            for (p, v) in bottom.p0.iter_mut().zip(f.v) {
+                *p += v * 0.5;
+            }
+            for v in &mut bottom.v {
+                *v *= 0.5;
             }
             bottom.bone = lower;
             bottom.ry += f.rh / 2;

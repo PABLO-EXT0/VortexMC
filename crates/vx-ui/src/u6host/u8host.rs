@@ -316,15 +316,14 @@ impl Host {
                     let revision = g.revision;
                     self.set_snap(gen, draw(&g));
                     drop(g);
-                    let list = overview::gather(self.api.as_ref());
+                    // a failed list is a toast and an empty overview: the page's other controls still work
+                    let list = overview::gather(self.api.as_ref())
+                        .map_err(|e| hz::fail(ui.as_ref(), &e))
+                        .unwrap_or_default();
                     g = c.lock().unwrap();
                     if g.revision != revision {
                         return;
                     }
-                    let list = match list {
-                        Ok(list) => list,
-                        Err(e) => return self.set_snap(gen, error_snap("horizon", &e)),
-                    };
                     g.entries = Some(list);
                     g.disk = None;
                     self.set_snap(gen, draw(&g));
@@ -407,9 +406,8 @@ impl Host {
                     g.check_revision += 1;
                     g.card.checking = false;
                     let loaded = g.load(self.api.as_ref(), ui.as_ref());
-                    let force = std::mem::take(&mut g.force_check);
                     if loaded && g.card.nightly() {
-                        self.check_nightly(c.clone(), &mut g, gen, force);
+                        self.check_nightly(c.clone(), &mut g, gen);
                     }
                 }
                 // the instance header above says the same as this panel's badge
@@ -427,13 +425,8 @@ impl Host {
 
     /// Fetch release information after the local card is available. A newer
     /// check or reload supersedes this result, and navigation discards it.
-    fn check_nightly(
-        self: &Arc<Self>,
-        c: Arc<Mutex<ModsCtl>>,
-        g: &mut ModsCtl,
-        gen: u64,
-        force: bool,
-    ) {
+    /// `force_check` is spent only when the check really starts.
+    fn check_nightly(self: &Arc<Self>, c: Arc<Mutex<ModsCtl>>, g: &mut ModsCtl, gen: u64) {
         g.check_revision += 1;
         let revision = g.check_revision;
         g.card.checking = true;
@@ -443,9 +436,13 @@ impl Host {
             if me.st.lock().unwrap().gen != gen {
                 return;
             }
-            if c.lock().unwrap().check_revision != revision {
-                return;
-            }
+            let force = {
+                let mut g = c.lock().unwrap();
+                if g.check_revision != revision {
+                    return;
+                }
+                std::mem::take(&mut g.force_check)
+            };
             let result = card.check_status(me.api.as_ref(), force);
             if me.st.lock().unwrap().gen != gen {
                 return;
@@ -819,7 +816,8 @@ impl Host {
             "check" => {
                 let mut g = c.lock().unwrap();
                 if g.card.nightly() {
-                    self.check_nightly(c.clone(), &mut g, gen, true);
+                    g.force_check = true;
+                    self.check_nightly(c.clone(), &mut g, gen);
                 }
                 false
             }
@@ -1003,7 +1001,14 @@ pub(super) fn mods_snap_of(
         force_check: false,
     };
     if g.load(api, ui) && g.card.nightly() {
-        g.card.status = g.card.check_status(api, false).ok();
+        // as check_nightly does: the error shows on the card and as one toast
+        g.card.status = Some(match g.card.check_status(api, false) {
+            Ok(status) => status,
+            Err(e) => {
+                hz::fail(ui, &e);
+                json!({"error": e.message})
+            }
+        });
     }
     mods_snap(&g, &BTreeMap::new(), tasks)
 }
