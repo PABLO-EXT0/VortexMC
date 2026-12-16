@@ -57,8 +57,15 @@ pub(super) fn rounded_icon(px: &[u8], w: usize, h: usize) -> slint::Image {
     crate::ui_u4::rgba_image(&out, w, h)
 }
 
+/// The card's look: `glass` picks the glass style, and `corner` is the card's corner in logical pixels.
+#[derive(Clone, Copy)]
+struct CardLook {
+    glass: bool,
+    corner: f32,
+}
+
 /// A card's picture and icon. Both are cached: the list redraws every second while a game runs, and a card whose images
-/// did not change keeps its element. `corner` is the card's corner in logical pixels: the picture is cut to it.
+/// did not change keeps its element. The picture is cut to the look's corner.
 fn cinema_art(
     cache: &mut std::collections::HashMap<String, slint::Image>,
     c: &mut ICard,
@@ -66,9 +73,9 @@ fn cinema_art(
     width: f32,
     scale: f32,
     picture: bool,
-    corner: f32,
-    glass: bool,
+    look: CardLook,
 ) {
+    let CardLook { glass, corner } = look;
     use crate::kit::instance_icon::{face, Face};
     let image = |i: &image::RgbaImage| {
         slint::Image::from_rgba8(
@@ -453,8 +460,7 @@ impl Ctl {
                     cw,
                     scale,
                     view != "list",
-                    corner,
-                    glass,
+                    CardLook { glass, corner },
                 );
             }
         }
