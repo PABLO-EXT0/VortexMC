@@ -360,14 +360,16 @@ export component SelectBox inherits Rectangle {
     }
 }
 
-// Under the Vortex glass the card is the shared glass Panel (glass.slint) drawn behind its children; otherwise as before.
+// Under the Vortex glass a section sits inside the page's own glass frame, so it draws no glass of its own (an inset):
+// spacing separates it. `inset: false` keeps the shared glass Panel (glass.slint) for a card straight on the wallpaper.
 export component Panel inherits Rectangle {
+    in property <bool> inset: true;
     background: LayoutTheme.vortex-glass || Skin.prism ? transparent : Theme.surface-1;
     border-radius: LayoutTheme.vortex-glass ? Theme.radius-card : Skin.card-r;
     border-width: LayoutTheme.vortex-glass ? 0px : 1phx;
     border-color: Skin.rule;
     clip: LayoutTheme.vortex-glass;
-    if LayoutTheme.vortex-glass: GlassPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Theme.radius-card; }
+    if LayoutTheme.vortex-glass && !root.inset: GlassPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Theme.radius-card; }
     @children
 }
 
@@ -380,7 +382,7 @@ component Title inherits Text {
 }
 
 component Dim inherits WrapText {
-    ink: Theme.text-2;
+    ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2);
 }
 
 component ActRow inherits HorizontalLayout {
@@ -481,24 +483,24 @@ component RowView inherits Rectangle {
                 y: (parent.height - self.height) / 2;
                 border-radius: Theme.radius-sm;
                 background: Theme.surface-2;
-                Icon { name: root.it.icon; size: root.pic * 0.6; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                Icon { name: root.it.icon; size: root.pic * 0.6; tint: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
             }
             if root.flat: HorizontalLayout {
                 horizontal-stretch: 1;
                 spacing: 10px;
-                Text { text: root.it.title; color: root.it.dim ? Theme.text-2 : Theme.text-1; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; }
-                Text { text: root.it.sub; color: Theme.text-3; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                Text { text: root.it.title; color: root.it.dim ? (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2) : Theme.text-1; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; }
+                Text { text: root.it.sub; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
             }
             if !root.flat: VerticalLayout {
                 horizontal-stretch: 1;
                 min-width: root.it.wrap ? 0px : 140px; // the badges give way first: a name never shrinks to "quiet-c..."
                 alignment: center;
-                if !root.grow: Text { text: root.it.title; color: root.it.dim ? Theme.text-2 : Theme.text-1; font-weight: 500; overflow: elide; }
-                if !root.grow && root.it.sub != "": Text { text: root.it.sub; color: Theme.text-2; font-size: Theme.fs-xs; overflow: elide; }
-                if !root.grow && root.it.extra != "": Text { text: root.it.extra; color: Theme.text-2; font-size: Theme.fs-xs; overflow: elide; }
-                if root.grow: WrapText { text: root.it.title; ink: root.it.dim ? Theme.text-2 : Theme.text-1; font-weight: 500; }
-                if root.grow && root.it.sub != "": WrapText { text: root.it.sub; ink: Theme.text-2; font-size: Theme.fs-sm; }
-                if root.grow && root.it.extra != "": WrapText { text: root.it.extra; ink: Theme.text-2; font-size: Theme.fs-xs; }
+                if !root.grow: Text { text: root.it.title; color: root.it.dim ? (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2) : Theme.text-1; font-weight: 500; overflow: elide; }
+                if !root.grow && root.it.sub != "": Text { text: root.it.sub; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-xs; overflow: elide; }
+                if !root.grow && root.it.extra != "": Text { text: root.it.extra; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-xs; overflow: elide; }
+                if root.grow: WrapText { text: root.it.title; ink: root.it.dim ? (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2) : Theme.text-1; font-weight: 500; }
+                if root.grow && root.it.sub != "": WrapText { text: root.it.sub; ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; }
+                if root.grow && root.it.extra != "": WrapText { text: root.it.extra; ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-xs; }
                 if root.it.progress >= 0: ProgressBar { value: root.it.progress; }
             }
             if root.it.signal >= 0: SignalBars { level: root.it.signal; label: root.it.title; y: (parent.height - self.height) / 2; }
@@ -594,7 +596,7 @@ export component FieldView inherits Rectangle {
                 horizontal-stretch: 1;
                 spacing: Theme.space-1;
                 WrapText { text: root.f.label; ink: Theme.text-1; }
-                WrapText { text: root.f.hint; ink: Theme.text-2; font-size: Theme.fs-sm; }
+                WrapText { text: root.f.hint; ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; }
             }
             VerticalLayout { alignment: start; horizontal-stretch: 0; HorizontalLayout { alignment: start; Badge { text: root.f.text; kind: root.f.placeholder; dot: true; horizontal-stretch: 0; } } }
         }
@@ -612,14 +614,14 @@ export component FieldView inherits Rectangle {
                 VerticalLayout {
                     alignment: center;
                     horizontal-stretch: 1;
-                    Text { text: root.f.label; color: Theme.text-2; font-size: Theme.fs-xs; overflow: elide; }
+                    Text { text: root.f.label; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-xs; overflow: elide; }
                     Text { text: root.f.hint; color: Theme.text-1; font-family: "monospace"; font-size: Theme.fs-sm; overflow: elide; }
                 }
             }
         }
         if root.f.kind == "token": HorizontalLayout {
             spacing: Theme.space-3;
-            if root.f.hint != "": Text { text: root.f.hint; color: Theme.text-2; font-size: Theme.fs-sm; width: 56px; vertical-alignment: center; }
+            if root.f.hint != "": Text { text: root.f.hint; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; width: 56px; vertical-alignment: center; }
             Text { text: root.f.label; color: Theme.text-1; font-family: "monospace"; font-size: Theme.fs-sm; width: 150px; vertical-alignment: center; overflow: elide; }
             if root.f.swatch.length > 0: Rectangle { width: 32px; height: 14px; y: (parent.height - self.height) / 2; border-radius: 7px; background: root.f.swatch[0]; border-width: 1phx; border-color: Theme.border; }
             Text { text: root.f.text; color: Theme.text-1; font-family: "monospace"; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
@@ -632,12 +634,12 @@ export component FieldView inherits Rectangle {
                 spacing: Theme.space-1;
                 Rectangle { height: 44px; border-radius: Theme.radius-sm; background: i < root.f.swatch.length ? root.f.swatch[i] : Theme.surface-2; border-width: 1phx; border-color: Theme.border; }
                 Text { text: o; color: Theme.text-1; font-family: "monospace"; font-size: Theme.fs-xs; overflow: elide; }
-                if i < root.f.variants.length && root.f.variants[i] != "": Text { text: root.f.variants[i]; color: Theme.text-2; font-family: "monospace"; font-size: Theme.fs-xs; }
+                if i < root.f.variants.length && root.f.variants[i] != "": Text { text: root.f.variants[i]; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-family: "monospace"; font-size: Theme.fs-xs; }
             }
         }
         if root.f.kind == "usage": HorizontalLayout {
             spacing: Theme.space-3;
-            Icon { name: root.f.icon; size: 20px; tint: Theme.text-2; y: 2px; }
+            Icon { name: root.f.icon; size: 20px; tint: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); y: 2px; }
             VerticalLayout {
                 horizontal-stretch: 1;
                 spacing: Theme.space-1;
@@ -646,7 +648,7 @@ export component FieldView inherits Rectangle {
                     Text { text: root.f.label; color: Theme.text-1; overflow: elide; horizontal-stretch: 1; }
                     Text { text: root.f.text; color: Theme.text-1; font-size: Theme.fs-sm; horizontal-alignment: right; }
                 }
-                if root.f.hint != "": WrapText { text: root.f.hint; ink: Theme.text-2; font-size: Theme.fs-sm; }
+                if root.f.hint != "": WrapText { text: root.f.hint; ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; }
                 ProgressBar { value: root.f.value; label: root.f.label; }
             }
             if root.f.options.length > 0: VerticalLayout { alignment: center; Btn { label: root.f.options[0]; size: "sm"; clicked => { IData.field-chose(root.scope, root.f.key, 0); } } }
@@ -665,7 +667,7 @@ export component FieldView inherits Rectangle {
         if root.f.kind == "cards": VerticalLayout {
             spacing: Theme.space-2;
             WrapText { text: root.f.label; ink: Theme.text-1; font-weight: 500; }
-            if root.f.hint != "": WrapText { text: root.f.hint; ink: Theme.text-2; font-size: Theme.fs-sm; }
+            if root.f.hint != "": WrapText { text: root.f.hint; ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; }
             GridLayout {
                 spacing: Theme.space-3;
                 for o[i] in root.f.options: Rectangle {
@@ -692,7 +694,7 @@ export component FieldView inherits Rectangle {
                             if i < root.f.icons.length && root.f.icons[i] != "": Icon { name: root.f.icons[i]; size: 16px; tint: Theme.text-1; y: 2px; }
                             Text { text: o; color: Theme.text-1; font-weight: 500; vertical-alignment: center; overflow: elide; }
                         }
-                        WrapText { text: i < root.f.variants.length ? root.f.variants[i] : ""; ink: Theme.text-2; font-size: Theme.fs-sm; }
+                        WrapText { text: i < root.f.variants.length ? root.f.variants[i] : ""; ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; }
                     }
                 }
             }
@@ -774,7 +776,7 @@ export component FieldView inherits Rectangle {
         }
         if root.f.kind == "kv": HorizontalLayout {
             spacing: Theme.space-4;
-            Text { text: root.f.label; color: Theme.text-2; font-size: Theme.fs-sm; width: 72px; vertical-alignment: center; }
+            Text { text: root.f.label; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; width: 72px; vertical-alignment: center; }
             Text { text: root.f.text; color: Theme.text-1; font-family: "monospace"; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
         }
         if root.f.kind == "button": HorizontalLayout {
@@ -790,7 +792,7 @@ export component FieldView inherits Rectangle {
         if root.f.kind == "actions": HorizontalLayout {
             spacing: Theme.space-3;
             min-height: root.setting && !root.tight ? 40px : 0px;
-            if root.tight && root.f.icon != "": Icon { name: root.f.icon; size: 16px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+            if root.tight && root.f.icon != "": Icon { name: root.f.icon; size: 16px; tint: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); y: (parent.height - self.height) / 2; }
             if root.f.swatch.length == 3: LookThumb {
                 swatch: root.f.swatch;
                 y: (parent.height - self.height) / 2;
@@ -800,7 +802,7 @@ export component FieldView inherits Rectangle {
                 alignment: center;
                 // WrapText, not Text: a narrow column's wrapped hint must make the row (and its card) taller
                 WrapText { text: root.f.label; ink: Theme.text-1; }
-                if root.f.hint != "": WrapText { text: root.f.hint; ink: Theme.text-3; font-size: Theme.fs-xs; }
+                if root.f.hint != "": WrapText { text: root.f.hint; ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); font-size: Theme.fs-xs; }
             }
             HorizontalLayout {
                 spacing: Theme.space-2;
@@ -825,7 +827,7 @@ export component FieldView inherits Rectangle {
                 padding-left: 8px;
                 Check { checked: i == root.f.current; radio: true; label: o + (i < root.f.variants.length && root.f.variants[i] != "" ? " — " + root.f.variants[i] : ""); disabled: !root.f.enabled; toggled(on) => { IData.field-chose(root.scope, root.f.key, i); } }
             }
-            if root.f.hint != "": WrapText { text: root.f.hint; ink: Theme.text-2; font-size: Theme.fs-sm; }
+            if root.f.hint != "": WrapText { text: root.f.hint; ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; }
         }
         // an icon picker (the Change icon dialog): each choice drawn in a grid, a ring on the current one, the name as a caption
         if root.f.kind == "radio" && root.f.keys.length > 0 && root.f.icons.length > 0: ip := VerticalLayout {
@@ -846,7 +848,7 @@ export component FieldView inherits Rectangle {
                     height: ip.cell;
                     border-radius: Theme.radius-sm;
                     border-width: sel ? 2px : 1px;
-                    border-color: sel ? Theme.accent : pa.has-hover ? Theme.text-3 : Theme.border;
+                    border-color: sel ? Theme.accent : pa.has-hover ? (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3) : Theme.border;
                     background: sel ? Theme.accent-soft : pa.has-hover ? Theme.surface-3 : Theme.surface-2;
                     animate background { duration: Theme.dur-1; }
                     accessible-role: AccessibleRole.checkbox;
@@ -863,7 +865,7 @@ export component FieldView inherits Rectangle {
                     }
                 }
             }
-            Text { text: ip.shown >= 0 && ip.shown < root.f.options.length ? root.f.options[ip.shown] : ""; color: Theme.text-2; horizontal-alignment: center; height: 20px; }
+            Text { text: ip.shown >= 0 && ip.shown < root.f.options.length ? root.f.options[ip.shown] : ""; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); horizontal-alignment: center; height: 20px; }
         }
         // "Change icon": a preview beside the grid of tiles (label: the instance, hint: what it plays, keys: the tiles)
         if root.f.kind == "iconpick": pick := HorizontalLayout {
@@ -879,7 +881,7 @@ export component FieldView inherits Rectangle {
                     alignment: center;
                     HorizontalLayout { alignment: center; Image { source: IconSet.block(root.f.keys[pick.at], 112px); width: 112px; height: 112px; accessible-role: image; accessible-label: root.f.options[pick.at]; } }
                     Text { text: root.f.label; color: Theme.text-1; font-weight: 600; horizontal-alignment: center; overflow: elide; }
-                    if root.f.hint != "": Text { text: root.f.hint; color: Theme.text-3; font-size: Theme.fs-sm; horizontal-alignment: center; overflow: elide; }
+                    if root.f.hint != "": Text { text: root.f.hint; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); font-size: Theme.fs-sm; horizontal-alignment: center; overflow: elide; }
                 }
             }
             grid := VerticalLayout {
@@ -898,7 +900,7 @@ export component FieldView inherits Rectangle {
                         height: parent.cell;
                         border-radius: 20px;
                         border-width: 2px;
-                        border-color: self.sel ? Theme.accent : pt.has-hover || pf.has-focus ? Theme.text-3 : transparent;
+                        border-color: self.sel ? Theme.accent : pt.has-hover || pf.has-focus ? (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3) : transparent;
                         accessible-role: AccessibleRole.checkbox;
                         accessible-label: o;
                         accessible-checkable: true;
@@ -913,20 +915,20 @@ export component FieldView inherits Rectangle {
                         }
                     }
                 }
-                Text { text: root.f.current >= 0 ? root.f.options[root.f.current] : ""; color: Theme.text-2; horizontal-alignment: center; height: 20px; }
+                Text { text: root.f.current >= 0 ? root.f.options[root.f.current] : ""; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); horizontal-alignment: center; height: 20px; }
             }
         }
         // the default look: a radio group with descriptions is a stack of option cards (title, one-line description)
         if root.f.kind == "radio" && root.f.variants.length > 0 && !(Skin.prism && root.setting): VerticalLayout {
             spacing: Theme.space-2;
             WrapText { text: root.f.label; ink: Theme.text-1; font-weight: 600; }
-            if root.f.hint != "": WrapText { text: root.f.hint; ink: Theme.text-3; font-size: Theme.fs-sm; }
+            if root.f.hint != "": WrapText { text: root.f.hint; ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); font-size: Theme.fs-sm; }
             for o[i] in root.f.options: Rectangle {
                 property <bool> sel: i == root.f.current;
                 height: oc.preferred-height + Theme.space-3 * 2;
                 border-radius: Theme.radius;
                 border-width: sel ? 2px : 1px;
-                border-color: sel ? Theme.accent : oa.has-hover && root.f.enabled ? Theme.text-3 : Theme.border;
+                border-color: sel ? Theme.accent : oa.has-hover && root.f.enabled ? (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3) : Theme.border;
                 background: sel ? Theme.accent-soft : oa.has-hover && root.f.enabled ? Theme.surface-3 : Theme.surface-2;
                 animate background { duration: Theme.dur-1; }
                 opacity: root.f.enabled ? 1 : 0.5;
@@ -945,7 +947,7 @@ export component FieldView inherits Rectangle {
                         y: (parent.height - self.height) / 2;
                         border-radius: 10px;
                         border-width: 2px;
-                        border-color: sel ? Theme.accent : Theme.text-3;
+                        border-color: sel ? Theme.accent : (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3);
                         if sel: Rectangle { width: 10px; height: 10px; border-radius: 5px; background: Theme.accent; }
                     }
                     VerticalLayout {
@@ -953,7 +955,7 @@ export component FieldView inherits Rectangle {
                         alignment: center;
                         spacing: 2px;
                         Text { text: o; color: Theme.text-1; font-weight: 600; overflow: elide; }
-                        if i < root.f.variants.length && root.f.variants[i] != "": WrapText { text: root.f.variants[i]; ink: Theme.text-2; font-size: Theme.fs-sm; }
+                        if i < root.f.variants.length && root.f.variants[i] != "": WrapText { text: root.f.variants[i]; ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; }
                     }
                 }
                 oa := TouchArea { enabled: root.f.enabled; mouse-cursor: pointer; clicked => { IData.field-chose(root.scope, root.f.key, i); } }
@@ -968,16 +970,17 @@ export component FieldView inherits Rectangle {
                 alignment: center;
                 spacing: Theme.space-1;
                 if !root.stack: WrapText { text: root.f.label; ink: Theme.text-1; font-weight: Skin.xmcl && root.setting ? 500 : 400; }
-                if !root.stack && root.f.hint != "": WrapText { text: root.f.hint; ink: Theme.text-2; font-size: Theme.fs-sm; }
+                if !root.stack && root.f.hint != "": WrapText { text: root.f.hint; ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; }
                 if !root.stack && root.f.error != "": WrapText { text: root.f.error; ink: Theme.danger; font-size: Theme.fs-xs; }
             }
             VerticalLayout {
                 alignment: center;
                 horizontal-stretch: root.stack ? 1 : root.sheet ? 3 : 0;
                 spacing: root.stack ? 9px : 0px;
-                min-width: root.stack ? 0px : root.f.kind == "switch" ? 52px : root.setting ? root.ctl-w : root.sheet ? 0px : 220px;
+                // under the glass a slider keeps a bounded track in a narrow card; its label keeps the rest
+                min-width: root.stack ? 0px : root.f.kind == "switch" ? 52px : (LayoutTheme.vortex-glass && root.f.kind == "slider") ? 140px : root.setting ? root.ctl-w : root.sheet ? 0px : 220px;
                 max-width: root.stack ? 100000px : root.f.kind == "switch" ? 80px : root.setting ? root.ctl-w : root.sheet ? 100000px : root.f.kind == "choice" && root.f.options.length > 4 ? 440px : 320px;
-                if root.stack: WrapText { text: root.f.label; ink: Theme.text-2; font-size: 13px; }
+                if root.stack: WrapText { text: root.f.label; ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: 13px; }
                 if root.f.kind == "select": sel := SelectFace {
                     height: root.ctl-h;
                     text: root.f.current >= 0 && root.f.current < root.f.options.length ? root.f.options[root.f.current] : "";
@@ -987,10 +990,10 @@ export component FieldView inherits Rectangle {
                 if root.f.kind == "pair": HorizontalLayout {
                     spacing: Theme.space-2;
                     Field { text: root.f.text; placeholder: root.f.placeholder; label: root.f.label; edited(v) => { IData.field-edited(root.scope, "width", v); } committed(v) => { IData.field-committed(root.scope, "width", v); } }
-                    Text { text: root.f.options.length > 2 ? root.f.options[2] : ""; color: Theme.text-2; vertical-alignment: center; }
-                    Text { text: root.f.options.length > 1 ? root.f.options[1] : ""; color: Theme.text-2; vertical-alignment: center; }
+                    Text { text: root.f.options.length > 2 ? root.f.options[2] : ""; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); vertical-alignment: center; }
+                    Text { text: root.f.options.length > 1 ? root.f.options[1] : ""; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); vertical-alignment: center; }
                     Field { text: root.f.options.length > 0 ? root.f.options[0] : ""; placeholder: root.f.placeholder; label: root.f.label; edited(v) => { IData.field-edited(root.scope, "height", v); } committed(v) => { IData.field-committed(root.scope, "height", v); } }
-                    Text { text: root.f.options.length > 2 ? root.f.options[2] : ""; color: Theme.text-2; vertical-alignment: center; }
+                    Text { text: root.f.options.length > 2 ? root.f.options[2] : ""; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); vertical-alignment: center; }
                 }
                 if root.f.kind == "text" || root.f.kind == "number": HorizontalLayout {
                     spacing: 6px;
@@ -1041,7 +1044,7 @@ export component FieldView inherits Rectangle {
                         disabled: !root.f.enabled;
                         committed(v) => { IData.field-slider(root.scope, root.f.key, v); }
                     }
-                    Text { text: root.f.text; color: Theme.text-2; font-size: Theme.fs-sm; min-width: 36px; horizontal-alignment: right; vertical-alignment: center; }
+                    Text { text: root.f.text; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; min-width: 36px; horizontal-alignment: right; vertical-alignment: center; }
                 }
                 if root.f.kind == "radio": VerticalLayout {
                     for o[i] in root.f.options: Check {
@@ -1067,7 +1070,7 @@ export component FieldView inherits Rectangle {
                         TouchArea { mouse-cursor: pointer; clicked => { IData.field-chose(root.scope, root.f.key, i); } }
                     }
                 }
-                if root.stack && root.f.hint != "": WrapText { text: root.f.hint; ink: Theme.text-3; font-size: 13px; }
+                if root.stack && root.f.hint != "": WrapText { text: root.f.hint; ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); font-size: 13px; }
                 if root.stack && root.f.error != "": WrapText { text: root.f.error; ink: Theme.danger; font-size: Theme.fs-xs; }
             }
         }
@@ -1167,7 +1170,7 @@ export component InstanceCardView inherits Rectangle {
                 Text { text: root.c.name; color: ta.has-hover ? Theme.accent-text : Theme.text-1; font-weight: 600; overflow: elide; horizontal-stretch: 1; vertical-alignment: center; }
                 if !root.list: VerticalLayout { alignment: start; cm := Btn { icon: "ellipsis"; icon-only: true; variant: "ghost"; size: "sm"; a11y: root.c.name; opacity: ta.has-hover ? 1 : 0; clicked => { IData.anchor(cm.absolute-position.x, cm.absolute-position.y, cm.width, cm.height); IData.act("card", root.c.key, "menu"); } } }
             }
-            Text { text: root.c.sub; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
+            Text { text: root.c.sub; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; overflow: elide; }
             if !root.list: Rectangle { vertical-stretch: 1; }
             // the grid's Play button floats over the bottom right, so the name keeps the card's width
             if !root.list: HorizontalLayout {
@@ -1176,13 +1179,13 @@ export component InstanceCardView inherits Rectangle {
                 StatusChip { text: root.c.status-label; kind: root.c.status-kind; dot: root.c.status-id != "ready"; }
                 Badge { text: root.c.mark; }
             }
-            if !root.list: HorizontalLayout { padding-right: 120px; Text { text: root.c.meta; color: Theme.text-2; font-size: Theme.fs-xs; overflow: elide; } }
+            if !root.list: HorizontalLayout { padding-right: 120px; Text { text: root.c.meta; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-xs; overflow: elide; } }
         }
         if root.list: VerticalLayout {
             alignment: center;
             spacing: Theme.space-1;
             HorizontalLayout { spacing: Theme.space-2; alignment: end; StatusChip { text: root.c.status-label; kind: root.c.status-kind; dot: root.c.status-id != "ready"; } Badge { text: root.c.mark; } }
-            Text { text: root.c.meta; color: Theme.text-2; font-size: Theme.fs-xs; horizontal-alignment: right; overflow: elide; }
+            Text { text: root.c.meta; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-xs; horizontal-alignment: right; overflow: elide; }
         }
         if root.list: VerticalLayout { alignment: center; CardPlay { c: root.c; } }
     }
@@ -1206,7 +1209,7 @@ export component InstancesPage inherits Rectangle {
         HorizontalLayout {
             vertical-stretch: 0;
             spacing: Theme.space-3;
-            Text { text: IData.count; color: Theme.text-2; vertical-alignment: center; horizontal-stretch: 1; min-width: 0px; overflow: elide; accessible-role: text; }
+            Text { text: IData.count; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); vertical-alignment: center; horizontal-stretch: 1; min-width: 0px; overflow: elide; accessible-role: text; }
             if IData.many: SelectBox { options: IData.sort-options; current: IData.sort-index; label: "Sort"; scope: "sort"; w: root.width < 760px ? 140px : 180px; }
             if IData.many: Segmented { options: IData.view-options; icons: ["layout-grid", "list"]; current: IData.view-index; label: "View"; chose(i) => { IData.choose("view", i); } }
             Btn { label: IData.import-label; icon: "upload"; clicked => { IData.act("page", "", "import"); } }
@@ -1267,18 +1270,13 @@ export component InstancesPage inherits Rectangle {
 
 // The log's surface under the Vortex glass: one glass fill under a darker scrim, so a long log reads steadily over the wallpaper.
 component LogGlass inherits Rectangle {
-    if LayoutTheme.vortex-glass: GlassPanel {
-        x: 0px;
-        y: 0px;
-        width: parent.width;
-        height: parent.height;
-        border-radius: Theme.radius-card;
-        Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: #0b0814d9; }
-    }
+    // a dark box with its own rounded corners (a blurred panel's square image would show past them)
+    if LayoutTheme.vortex-glass: Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Theme.radius-card; background: #0b0814d9; }
 }
 
 component ConsoleView inherits Rectangle {
     clip: true;
+    property <length> pad: LayoutTheme.vortex-glass ? Theme.space-3 : 0px;
     // Crit's log (Console.png): near-black teal with a teal hairline
     background: LayoutTheme.vortex-glass ? transparent : Skin.crit ? #010b0b : Theme.bg;
     border-radius: LayoutTheme.vortex-glass ? Theme.radius-card : Theme.radius-sm;
@@ -1296,14 +1294,15 @@ component ConsoleView inherits Rectangle {
         for l in IData.console-lines: Text {
             y: l.y;
             height: 20px;
-            width: root.width;
+            x: root.pad;
+            width: root.width - root.pad * 2;
             text: l.text;
             font-family: "monospace";
             font-size: Theme.fs-sm;
             overflow: elide;
-            color: l.hit ? Theme.on-accent : l.level >= 3 ? Theme.danger : l.level == 2 ? Theme.warn : l.level == 0 ? Theme.text-3 : Theme.text-1;
+            color: l.hit ? Theme.on-accent : l.level >= 3 ? Theme.danger : l.level == 2 ? Theme.warn : l.level == 0 ? (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3) : Theme.text-1;
         }
-        for l in IData.console-lines: Rectangle { y: l.y; height: 20px; width: root.width; background: l.hit ? Theme.accent : transparent; z: -1; }
+        for l in IData.console-lines: Rectangle { y: l.y; height: 20px; x: root.pad; width: root.width - root.pad * 2; background: l.hit ? Theme.accent : transparent; z: -1; }
     }
 }
 
@@ -1324,7 +1323,7 @@ component ShotGrid inherits Rectangle {
             y: r.y;
             height: r.h;
             width: root.width;
-            if r.day != "": Text { text: r.day; color: Theme.text-2; font-weight: 600; y: 8px; x: 0; accessible-role: text; }
+            if r.day != "": Text { text: r.day; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-weight: 600; y: 8px; x: 0; accessible-role: text; }
             HorizontalLayout {
                 spacing: Theme.space-3;
                 alignment: start;
@@ -1337,7 +1336,7 @@ component ShotGrid inherits Rectangle {
                     accessible-role: button;
                     accessible-label: s.label;
                     if s.has-pic: Image { source: s.pic; width: parent.width; height: parent.height; image-fit: cover; }
-                    if !s.has-pic: Text { text: s.name; color: Theme.text-3; font-size: Theme.fs-xs; horizontal-alignment: center; vertical-alignment: center; wrap: word-wrap; }
+                    if !s.has-pic: Text { text: s.name; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); font-size: Theme.fs-xs; horizontal-alignment: center; vertical-alignment: center; wrap: word-wrap; }
                     TouchArea { mouse-cursor: pointer; clicked => { IData.act("shots", s.id, "open"); } }
                     Check { x: 6px; y: 6px; width: 20px; bare: true; corner: true; checked: s.picked; label: s.pick-label; toggled(on) => { IData.toggled("shots", s.id, on); } }
                 }
@@ -1365,19 +1364,19 @@ component Tile inherits Rectangle {
         alignment: space-between;
         HorizontalLayout {
             spacing: Theme.space-2;
-            Text { text: root.t.label; color: Theme.text-2; font-size: Theme.fs-sm; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+            Text { text: root.t.label; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
             Rectangle {
                 width: 28px;
                 height: 28px;
                 border-radius: Theme.radius-sm;
                 background: ta.has-hover ? Theme.accent-soft : Theme.surface-2;
                 animate background { duration: Theme.dur-2; }
-                Icon { name: root.t.icon; size: 15px; tint: ta.has-hover ? Theme.accent-text : Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                Icon { name: root.t.icon; size: 15px; tint: ta.has-hover ? Theme.accent-text : (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
             }
         }
         Text { text: root.t.loading ? "…" : root.t.value; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-2xl; font-weight: 600; }
     }
-    Rectangle { x: 10px; y: 1px; width: parent.width - 20px; height: 1px; background: ta.has-hover ? #ffffff24 : #ffffff12; animate background { duration: Theme.dur-2; } }
+    Rectangle { x: 10px; y: 1px; width: parent.width - 20px; height: 1px; background: ta.has-hover ? #ffffff24 : (LayoutTheme.vortex-glass ? #ffffff40 : #ffffff12); animate background { duration: Theme.dur-2; } }
     Rectangle {
         width: parent.width;
         height: parent.height;
@@ -1450,7 +1449,7 @@ export component OverviewMain inherits VerticalLayout {
             for s in IData.steps: HorizontalLayout {
                 spacing: Theme.space-2;
                 Rectangle { width: 10px; height: 10px; y: 4px; border-radius: 5px; background: s.state == "done" ? Theme.ok : s.state == "active" ? Theme.accent : Theme.surface-3; }
-                Text { text: s.text; color: s.state == "todo" ? Theme.text-3 : Theme.text-1; }
+                Text { text: s.text; color: s.state == "todo" ? (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3) : Theme.text-1; }
             }
         }
     }
@@ -1479,10 +1478,10 @@ export component OverviewMain inherits VerticalLayout {
                 background: IData.health-kind == "red" ? Theme.danger-soft : IData.health-kind == "amber" ? Theme.warn-soft : IData.health-kind == "blue" ? Theme.info-soft : Theme.ok-soft;
                 Icon { name: IData.health-icon; size: 20px; tint: IData.health-kind == "red" ? Theme.danger : IData.health-kind == "amber" ? Theme.warn : IData.health-kind == "blue" ? Theme.info : Theme.ok; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
             }
-            VerticalLayout { horizontal-stretch: 1; alignment: center; spacing: 3px; Text { text: IData.health-title; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: IData.health-sub; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; } }
+            VerticalLayout { horizontal-stretch: 1; alignment: center; spacing: 3px; Text { text: IData.health-title; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: IData.health-sub; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; overflow: elide; } }
             VerticalLayout { alignment: center; Btn { label: IData.health-button; size: "sm"; variant: IData.health-kind == "" || IData.health-kind == "ok" ? "ghost" : "secondary"; clicked => { IData.tab-chose("health"); } } }
         }
-        Rectangle { x: 10px; y: 1px; width: parent.width - 20px; height: 1px; background: #ffffff12; }
+        Rectangle { x: 10px; y: 1px; width: parent.width - 20px; height: 1px; background: (LayoutTheme.vortex-glass ? #ffffff40 : #ffffff12); }
     }
 }
 
@@ -1505,11 +1504,11 @@ export component DetailsCard inherits Panel {
                 padding-bottom: root.compact ? 8px : 15px;
                 spacing: Theme.space-4;
                 Text { text: d.label; color: Theme.text-1; font-size: Theme.fs-sm; font-weight: 500; width: (parent.width - Theme.space-4) * 0.4; overflow: elide; }
-                Text { text: d.value; color: Theme.text-2; font-size: Theme.fs-sm; horizontal-stretch: 1; overflow: elide; }
+                Text { text: d.value; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; horizontal-stretch: 1; overflow: elide; }
             }
         }
     }
-    Rectangle { x: 10px; y: 1px; width: parent.width - 20px; height: 1px; background: #ffffff12; }
+    Rectangle { x: 10px; y: 1px; width: parent.width - 20px; height: 1px; background: (LayoutTheme.vortex-glass ? #ffffff40 : #ffffff12); }
 }
 
 // .inst-split: from 820 px of panel width the page is a main column and a 312 px side column.
@@ -1531,29 +1530,29 @@ component ModFilterPills inherits Rectangle {
     height: Theme.control-h;
     width: row.preferred-width;
     border-radius: self.height / 2;
-    background: Theme.surface-1;
+    background: LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-1;
     border-width: 1phx;
-    border-color: Theme.border;
+    border-color: LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border;
     accessible-role: groupbox;
     accessible-label: IData.mods-filter-label;
     property <Spot> spot;
     property <bool> gliding: Motion.rich && root.spot.w > 0px;
-    if root.gliding: Slider { to: root.spot; border-radius: self.height / 2; background: Theme.surface-3; border-width: 1phx; border-color: Theme.border; }
+    if root.gliding: Slider { to: root.spot; border-radius: self.height / 2; background: LayoutTheme.vortex-glass ? Theme.vortex-fill-hover : Theme.surface-3; border-width: 1phx; border-color: LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border; }
     row := HorizontalLayout {
         padding: 3px;
         spacing: 2px;
         for c in IData.mod-chips: pill := Rectangle {
             width: pt.preferred-width + 24px;
             border-radius: self.height / 2;
-            background: c.on ? (root.gliding ? transparent : Theme.surface-3) : ta.has-hover ? Theme.surface-2 : transparent;
+            background: c.on ? (root.gliding ? transparent : LayoutTheme.vortex-glass ? Theme.vortex-fill-hover : Theme.surface-3) : ta.has-hover ? (LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-2) : transparent;
             border-width: c.on && !root.gliding ? 1phx : 0px;
-            border-color: Theme.border;
+            border-color: LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border;
             accessible-role: button;
             accessible-label: c.label;
             accessible-checkable: true;
             accessible-checked: c.on;
             accessible-action-default => { IData.chip("mods", c.id); }
-            pt := Text { text: c.label; color: c.on || ta.has-hover ? Theme.text-1 : Theme.text-2; animate color { duration: Motion.rich ? Theme.dur-3 : 0ms; } font-weight: 600; font-size: Theme.fs-sm; horizontal-alignment: center; vertical-alignment: center; width: parent.width; height: parent.height; }
+            pt := Text { text: c.label; color: c.on || ta.has-hover ? Theme.text-1 : (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); animate color { duration: Motion.rich ? Theme.dur-3 : 0ms; } font-weight: 600; font-size: Theme.fs-sm; horizontal-alignment: center; vertical-alignment: center; width: parent.width; height: parent.height; }
             ta := TouchArea { mouse-cursor: pointer; clicked => { Sfx.cue("click"); IData.chip("mods", c.id); } }
             fs := FocusScope {
                 focus-on-click: false;
@@ -1572,7 +1571,7 @@ component ModsCard inherits Panel {
         spacing: Theme.space-3;
         HorizontalLayout {
             spacing: Theme.space-3;
-            VerticalLayout { horizontal-stretch: 1; alignment: center; Title { text: IData.mods-title; } Text { text: IData.mods-sub; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; } }
+            VerticalLayout { horizontal-stretch: 1; alignment: center; Title { text: IData.mods-title; } Text { text: IData.mods-sub; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; overflow: elide; } }
             if IData.mods-update-all != "": Btn { label: IData.mods-update-all; icon: "download"; variant: "primary"; disabled: IData.mods-busy; clicked => { IData.act("mods", "", "update-all"); } }
             if IData.mods-update-all == "": Btn { label: IData.mods-check; icon: "refresh-cw"; disabled: !IData.mods-check-enabled; clicked => { IData.act("mods", "", "check"); } }
             Btn { label: IData.mods-add; icon: "compass"; clicked => { IData.act("mods", "", "add"); } }
@@ -1580,7 +1579,7 @@ component ModsCard inherits Panel {
         if IData.mods-banner != "": Banner { kind: "info"; body: IData.mods-banner; }
         if IData.mods-last != "": HorizontalLayout {
             spacing: Theme.space-2;
-            Text { text: IData.mods-last; color: Theme.text-3; vertical-alignment: center; horizontal-stretch: 1; }
+            Text { text: IData.mods-last; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); vertical-alignment: center; horizontal-stretch: 1; }
             Btn { label: IData.mods-last-undo; icon: "rotate-ccw"; size: "sm"; variant: "ghost"; disabled: IData.mods-busy; clicked => { IData.act("mods", "", "undo"); } }
         }
         if IData.mods-filter-visible: HorizontalLayout {
@@ -1652,7 +1651,7 @@ component BackupList inherits VerticalLayout {
     HorizontalLayout {
         spacing: Theme.space-3;
         Text { text: IData.backups-title; color: Theme.text-1; font-weight: 600; vertical-alignment: center; accessible-role: text; }
-        Text { text: IData.backups-note; color: Theme.text-2; font-size: Theme.fs-xs; vertical-alignment: center; horizontal-alignment: right; horizontal-stretch: 1; overflow: elide; }
+        Text { text: IData.backups-note; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-xs; vertical-alignment: center; horizontal-alignment: right; horizontal-stretch: 1; overflow: elide; }
     }
     if IData.backups-empty-title != "": EmptyCard { icon: "hard-drive"; title: IData.backups-empty-title; body: IData.backups-empty; flat: true; }
     StaticRows { rows: IData.backup-rows; scope: "backups"; }
@@ -1708,7 +1707,7 @@ export component WorldsTab inherits Flickable {
 component ShotsTab inherits VerticalLayout {
     spacing: Theme.space-3;
     HorizontalLayout {
-        Text { text: IData.shots-count; color: Theme.text-2; vertical-alignment: center; horizontal-stretch: 1; accessible-role: text; }
+        Text { text: IData.shots-count; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); vertical-alignment: center; horizontal-stretch: 1; accessible-role: text; }
         Btn { label: IData.shots-folder; icon: "folder"; size: "sm"; clicked => { IData.act("shots", "", "folder"); } }
     }
     HorizontalLayout {
@@ -1741,7 +1740,7 @@ component ConsoleTab inherits VerticalLayout {
         HorizontalLayout {
             spacing: Theme.space-2;
             Switch { checked: IData.console-follow; label: IData.console-follow-label; y: (parent.height - self.height) / 2; toggled(on) => { IData.toggled("console", "follow", on); } }
-            Text { text: IData.console-follow-label; color: Theme.text-2; vertical-alignment: center; }
+            Text { text: IData.console-follow-label; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); vertical-alignment: center; }
         }
         VerticalLayout {
             alignment: Skin.prism || Skin.xmcl || Skin.crit || Skin.leather ? start : center;
@@ -1782,8 +1781,8 @@ component FindingView inherits Rectangle {
                 horizontal-stretch: 1;
                 spacing: 2px;
                 WrapText { text: root.it.title; ink: Theme.text-1; font-weight: 600; }
-                WrapText { text: root.it.sub; ink: Theme.text-2; }
-                if root.it.extra != "": WrapText { text: root.it.extra; ink: Theme.text-2; font-size: Theme.fs-xs; }
+                WrapText { text: root.it.sub; ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); }
+                if root.it.extra != "": WrapText { text: root.it.extra; ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-xs; }
             }
         }
         HorizontalLayout {
@@ -1815,7 +1814,7 @@ component HealthMain inherits Panel {
                 padding: Theme.space-3;
                 spacing: Theme.space-3;
                 Icon { name: "shield-check"; size: 24px; tint: Theme.ok; y: 0px; }
-                VerticalLayout { horizontal-stretch: 1; spacing: 2px; WrapText { text: IData.health-empty-title; ink: Theme.text-1; font-weight: 600; } WrapText { text: IData.health-empty-body; ink: Theme.text-2; } }
+                VerticalLayout { horizontal-stretch: 1; spacing: 2px; WrapText { text: IData.health-empty-title; ink: Theme.text-1; font-weight: 600; } WrapText { text: IData.health-empty-body; ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); } }
             }
         }
         for r in IData.finding-rows: VerticalLayout {
@@ -1968,7 +1967,7 @@ component PrismOverview inherits Flickable {
         spacing: 16px;
         Text { text: PrismData.page-title; color: Theme.text-1; font-size: 15px; font-weight: 700; accessible-role: text; }
         if IData.steps.length > 0: PGroup {
-            VerticalLayout { for s in IData.steps: Text { text: s.text; color: s.state == "todo" ? Theme.text-3 : Theme.text-1; height: 22px; vertical-alignment: center; } }
+            VerticalLayout { for s in IData.steps: Text { text: s.text; color: s.state == "todo" ? (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3) : Theme.text-1; height: 22px; vertical-alignment: center; } }
         }
         if IData.now-text != "": PGroup {
             HorizontalLayout {
@@ -1986,7 +1985,7 @@ component PrismOverview inherits Flickable {
                     HorizontalLayout {
                         spacing: 8px;
                         Text { text: t.label; color: Theme.text-1; width: 160px; vertical-alignment: center; }
-                        Text { text: t.loading ? "…" : t.value; color: Theme.text-2; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
+                        Text { text: t.loading ? "…" : t.value; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
                     }
                     TouchArea { mouse-cursor: pointer; clicked => { IData.tab-chose(t.tab); } }
                 }
@@ -1999,7 +1998,7 @@ component PrismOverview inherits Flickable {
                     height: 25px;
                     spacing: 8px;
                     Text { text: d.label; color: Theme.text-1; width: 160px; vertical-alignment: center; }
-                    Text { text: d.value; color: Theme.text-2; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
+                    Text { text: d.value; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
                 }
             }
         }
@@ -2008,7 +2007,7 @@ component PrismOverview inherits Flickable {
             HorizontalLayout {
                 spacing: 8px;
                 Icon { name: IData.health-icon; size: 16px; tint: IData.health-kind == "red" ? Theme.danger : IData.health-kind == "amber" ? Theme.warn : IData.health-kind == "blue" ? Theme.info : Theme.ok; y: (parent.height - self.height) / 2; }
-                Text { text: IData.health-sub; color: Theme.text-2; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                Text { text: IData.health-sub; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
                 WinButton { text: IData.health-button; width: 120px; y: (parent.height - self.height) / 2; clicked => { IData.tab-chose("health"); } }
             }
         }
@@ -2069,7 +2068,7 @@ component PrismShotsPage inherits VerticalLayout {
                 border-width: 1px;
                 border-color: Theme.border;
                 clip: true;
-                if IData.shots-empty-title != "": Text { x: 8px; y: 8px; text: IData.shots-empty-title; color: Theme.text-2; }
+                if IData.shots-empty-title != "": Text { x: 8px; y: 8px; text: IData.shots-empty-title; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); }
                 if IData.shots-empty-title == "": ShotGrid { x: 4px; y: 4px; width: parent.width - 8px; height: parent.height - 8px; }
             }
             HorizontalLayout {
@@ -2078,7 +2077,7 @@ component PrismShotsPage inherits VerticalLayout {
                 Segmented { options: IData.shots-ranges; current: IData.shots-range; label: "When"; chose(i) => { IData.choose("shots-range", i); } }
                 SelectBox { options: IData.shots-sorts; current: IData.shots-sort; label: "Sort"; scope: "shots-sort"; w: 150px; }
             }
-            Text { text: IData.shots-count; color: Theme.text-2; accessible-role: text; }
+            Text { text: IData.shots-count; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); accessible-role: text; }
         }
         PrismToolbar { }
     }
@@ -2109,6 +2108,7 @@ export component InstancePage inherits Rectangle {
         if Skin.prism: PrismWinTitle { }
         // .inst-plate: the skyline across the top, name / what it is / state bottom left, the "..." and Play bottom right
         if !Skin.prism && !Skin.leather: Panel {
+            inset: false;
             height: plate-lay.preferred-height;
             clip: true;
             Skyline {
@@ -2138,13 +2138,13 @@ export component InstancePage inherits Rectangle {
                         Text { text: IData.name; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-2xl; font-weight: 600; accessible-role: text; overflow: elide; vertical-alignment: center; }
                         if IData.channel != "": Badge { text: IData.channel; kind: "accent"; y: (parent.height - self.height) / 2; }
                     }
-                    Text { text: IData.subtitle; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
+                    Text { text: IData.subtitle; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; overflow: elide; }
                     HorizontalLayout {
                         spacing: Theme.space-2;
                         alignment: start;
                         padding-top: Theme.space-1;
                         StatusChip { text: IData.status-label; kind: IData.status-kind; dot: true; }
-                        if IData.clock != "": Text { text: IData.clock; color: Theme.text-2; vertical-alignment: center; }
+                        if IData.clock != "": Text { text: IData.clock; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); vertical-alignment: center; }
                     }
                 }
                 VerticalLayout {
@@ -2225,7 +2225,6 @@ export component U5Dialog inherits Rectangle {
         height: df.height;
         opacity: df.shown;
         border-radius: Theme.radius-card;
-        Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: #140c20d6; }
     }
     HorizontalLayout {
         width: parent.width;
@@ -2281,7 +2280,7 @@ export component U5Dialog inherits Rectangle {
                                         Rectangle { height: 18px; width: kt.preferred-width + 12px; border-radius: 4px; background: Theme.accent.with-alpha(0.18); kt := Text { text: k.kind; color: Theme.accent-text; font-size: 11px; font-weight: 700; x: 6px; vertical-alignment: center; } }
                                         Text { text: k.name; color: Theme.text-1; font-weight: 600; overflow: elide; vertical-alignment: center; }
                                     }
-                                    Text { text: k.step; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
+                                    Text { text: k.step; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; overflow: elide; }
                                     if !k.done && k.value >= 0: ProgressBar { value: k.value; label: k.name; }
                                 }
                                 if k.done: Rectangle { width: 92px; height: 28px; y: (parent.height - self.height) / 2; border-radius: 8px; background: Theme.accent.with-alpha(0.16); Text { text: k.pct-text; color: Theme.accent-text; font-size: Theme.fs-sm; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; } }
@@ -2337,8 +2336,7 @@ export component U5Toast inherits Rectangle {
             height: tv.height;
             opacity: tv.shown;
             border-radius: Theme.radius-card;
-            Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: #140c20d6; }
-        }
+            }
         tv := ToastView {
             x: (parent.width - self.width) / 2;
             y: parent.height - self.height - Theme.space-6 + (1 - self.shown) * (Motion.still ? 0px : Motion.rich ? 24px : 16px);
