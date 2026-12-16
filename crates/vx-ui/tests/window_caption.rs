@@ -41,7 +41,10 @@ fn windows_caption_shares_the_themed_header_and_keeps_actions() {
         let handle = find(win, label).unwrap_or_else(|| panic!("missing visible {label}"));
         (handle.absolute_position(), handle.size())
     };
-    let (nav, _) = bounds("Main navigation");
+    // paint_chrome replaces the declarative fallback with the localized runtime label.
+    let chrome = win.global::<LayoutTheme>();
+    let nav_name = chrome.get_nav_label();
+    let (nav, _) = bounds(nav_name.as_str());
     let (caption, size) = bounds("Window controls");
     let height = win.global::<LayoutTheme>().get_top_h();
     assert!(nav.y < height, "no separate title-bar row");
@@ -53,14 +56,22 @@ fn windows_caption_shares_the_themed_header_and_keeps_actions() {
         assert!(p.x + s.width <= caption.x, "{label} overlaps caption");
     }
     let sample = |color| {
-        let chrome = win.global::<LayoutTheme>();
         chrome.set_dur_3(0);
+        chrome.set_backdrop_on(false);
+        chrome.set_glass_on(false);
         chrome.set_bar_fill(slint::Color::from_rgb_u8(color, 0, 0));
         let p = headless.frame();
-        let start = (8 * p.w + caption.x as usize - 4) * 4;
-        // The drag surface and the adjacent launcher header use the exact same live theme color.
-        assert_eq!(p.data[start], p.data[start + 32]);
-        p.data[start + 32]
+        // The visible group contains only the buttons; the panel begins 40 px earlier
+        // at the dedicated drag strip. Sample on both sides of that actual seam.
+        let seam = caption.x as usize - 40;
+        let pixel = |x| (8 * p.w + x) * 4;
+        let nav_fill = pixel(seam - 4);
+        let drag_fill = pixel(seam + 4);
+        assert_eq!(
+            &p.data[nav_fill..nav_fill + 3],
+            &p.data[drag_fill..drag_fill + 3]
+        );
+        p.data[drag_fill]
     };
     assert_ne!(sample(21), sample(116));
 
@@ -72,7 +83,7 @@ fn windows_caption_shares_the_themed_header_and_keeps_actions() {
     win.set_integrate_caption(false);
     headless.show(&look, "home");
     assert!(
-        bounds("Main navigation").0.y >= height,
+        bounds(nav_name.as_str()).0.y >= height,
         "standalone caption is unchanged"
     );
     win.set_frameless(false);

@@ -439,6 +439,29 @@ fn app_info_has_no_secret_values() {
 }
 
 #[test]
+fn unset_instance_warning_reminder_keeps_the_legacy_config_shape() {
+    let t = t();
+    let ui = t.call("get_config", vec![])["data"]["ui"].clone();
+    assert!(ui.get("instance_notice_key").is_none());
+    assert!(ui.get("instance_notice_until").is_none());
+
+    let saved = t.call(
+        "set_config",
+        vec![json!({"ui": {
+            "instance_notice_key": 17,
+            "instance_notice_until": 2_000_000_000,
+        }})],
+    );
+    assert_eq!(saved["ok"], true);
+    assert_eq!(saved["data"]["ui"]["instance_notice_key"], 17);
+
+    let config = vx_core::config::ConfigStore::new(&t.app.ctx.config.path);
+    config.load();
+    assert_eq!(config.get()["ui"]["instance_notice_key"], 17);
+    assert_eq!(config.get()["ui"]["instance_notice_until"], 2_000_000_000);
+}
+
+#[test]
 fn set_config_roundtrip_and_errors() {
     let t = t();
     assert_eq!(

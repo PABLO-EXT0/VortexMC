@@ -250,6 +250,19 @@ fn with_version(data: &Value) -> Value {
     for (k, v) in data.as_object().unwrap() {
         m.insert(k.clone(), v.clone());
     }
+    // A folder-warning snooze is optional launcher-local state. Keep the existing
+    // bridge and config file shape before a reminder has actually been set.
+    if let Some(ui) = m.get_mut("ui").and_then(Value::as_object_mut) {
+        if ui
+            .get("instance_notice_until")
+            .and_then(Value::as_i64)
+            .unwrap_or(0)
+            == 0
+        {
+            ui.remove("instance_notice_key");
+            ui.remove("instance_notice_until");
+        }
+    }
     Value::Object(m)
 }
 

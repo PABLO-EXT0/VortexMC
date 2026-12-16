@@ -220,8 +220,8 @@ impl Fake {
             "launch_instance" => {
                 Self::ok(json!({"health": {"worst": "green", "counts": {"amber": 0}}}))
             }
-            "stop_instance" | "repair_instance" | "open_folder" | "launch_safe_mode"
-            | "list_worlds" | "list_servers" | "open_content_page" => Self::ok(json!([])),
+            "stop_instance" | "repair_instance" | "launch_safe_mode" | "list_worlds"
+            | "list_servers" | "open_content_page" => Self::ok(json!([])),
             "get_data_folder" => Self::ok(
                 json!({"path": "/home/p/.vortexmc", "is_default": true, "pending": null, "locked": false}),
             ),
