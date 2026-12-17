@@ -9,19 +9,22 @@ use slint::winit_030::{
     WinitWindowAccessor,
 };
 use slint::Window;
-use std::cell::Cell;
 use windows_sys::Win32::{
-    Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM},
-    Graphics::Dwm::{
-        DwmExtendFrameIntoClientArea, DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE,
+    Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
+    Graphics::{
+        Dwm::{
+            DwmExtendFrameIntoClientArea, DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE,
+        },
+        Gdi::ScreenToClient,
     },
     UI::{
         Controls::MARGINS,
         HiDpi::GetDpiForWindow,
         Shell::{DefSubclassProc, SetWindowSubclass},
         WindowsAndMessaging::{
-            GetWindowLongPtrW, GetWindowRect, SetWindowLongPtrW, SetWindowPos, GWL_STYLE,
-            HTMAXBUTTON, SWP_FRAMECHANGED, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WM_NCHITTEST,
+            GetClientRect, GetWindowLongPtrW, IsZoomed, SetWindowLongPtrW, SetWindowPos,
+            ShowWindow, GWL_STYLE, HTMAXBUTTON, SWP_FRAMECHANGED, SWP_NOMOVE, SWP_NOSIZE,
+            SWP_NOZORDER, SW_MAXIMIZE, SW_RESTORE, WM_NCHITTEST, WM_NCLBUTTONDOWN, WM_NCLBUTTONUP,
             WS_CAPTION, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU, WS_THICKFRAME,
         },
     },
@@ -34,11 +37,6 @@ const SNAP_SUBCLASS_ID: usize = 1;
 // flush with the window's right edge.
 const BUTTON_WIDTH: f64 = 67.0;
 const HEADER_HEIGHT: f64 = 86.0;
-
-thread_local! {
-    // (HWND, maximised) last applied, so resize callbacks do not restyle the window every time.
-    static APPLIED: Cell<Option<(usize, bool)>> = const { Cell::new(None) };
-}
 
 fn resize_direction(edge: Edge) -> ResizeDirection {
     match edge {
@@ -86,30 +84,29 @@ pub(super) fn sync_state(window: &Window) -> bool {
 }
 
 fn apply_frame_style(hwnd: HWND, maximized: bool) {
-    let key = (hwnd as usize, maximized);
-    if APPLIED.with(|applied| applied.replace(Some(key))) == Some(key) {
-        return;
-    }
-    // Keep the native sizing frame for Aero Snap and DWM shadow while restored. A maximized
-    // window must have neither a resize border nor rounded corners.
+    // Keep the native sizing frame for Aero Snap while restored. A maximized window must have
+    // neither a resize border nor rounded corners. Winit may restore styles of its own, so the
+    // desired style is recomputed from the live bits every time instead of being cached.
     unsafe {
-        let mut style = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
-        style = (style & !WS_CAPTION) | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU;
+        let current = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
+        let mut style = (current & !WS_CAPTION) | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU;
         if maximized {
             style &= !WS_THICKFRAME;
         } else {
             style |= WS_THICKFRAME;
         }
-        SetWindowLongPtrW(hwnd, GWL_STYLE, style as isize);
-        SetWindowPos(
-            hwnd,
-            std::ptr::null_mut(),
-            0,
-            0,
-            0,
-            0,
-            SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED,
-        );
+        if style != current {
+            SetWindowLongPtrW(hwnd, GWL_STYLE, style as isize);
+            SetWindowPos(
+                hwnd,
+                std::ptr::null_mut(),
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED,
+            );
+        }
 
         let preference = if maximized {
             DWMWCP_DONOTROUND
@@ -137,7 +134,7 @@ fn apply_frame_style(hwnd: HWND, maximized: bool) {
     }
 }
 
-/// True when a point, relative to the window's top-left in physical px, is over the caption's
+/// True when a point, relative to the client area's top-left in physical px, is over the caption's
 /// maximise button. The button is the middle of the three caption buttons at the right edge.
 fn maximize_hit(x: i32, y: i32, window_width: i32, scale: f64) -> bool {
     let x = x as f64 / scale;
@@ -155,23 +152,39 @@ unsafe extern "system" fn snap_subclass(
     _id: usize,
     _data: usize,
 ) -> LRESULT {
-    if msg == WM_NCHITTEST {
-        // Screen coordinates, signed 16-bit each, packed into lparam.
-        let x = (lparam & 0xFFFF) as i16 as i32;
-        let y = ((lparam >> 16) & 0xFFFF) as i16 as i32;
-        let mut rect = RECT {
-            left: 0,
-            top: 0,
-            right: 0,
-            bottom: 0,
-        };
-        if GetWindowRect(hwnd, &mut rect) != 0 {
-            let dpi = GetDpiForWindow(hwnd).max(96);
-            let scale = dpi as f64 / 96.0;
-            if maximize_hit(x - rect.left, y - rect.top, rect.right - rect.left, scale) {
-                return HTMAXBUTTON as LRESULT;
+    match msg {
+        WM_NCHITTEST => {
+            // Screen coordinates, signed 16-bit each, packed into lparam.
+            let mut point = POINT {
+                x: (lparam & 0xFFFF) as i16 as i32,
+                y: ((lparam >> 16) & 0xFFFF) as i16 as i32,
+            };
+            let mut client = RECT {
+                left: 0,
+                top: 0,
+                right: 0,
+                bottom: 0,
+            };
+            if ScreenToClient(hwnd, &mut point) != 0 && GetClientRect(hwnd, &mut client) != 0 {
+                let scale = GetDpiForWindow(hwnd).max(96) as f64 / 96.0;
+                if maximize_hit(point.x, point.y, client.right - client.left, scale) {
+                    return HTMAXBUTTON as LRESULT;
+                }
             }
         }
+        // The system would draw and track a classic caption button that does not exist here.
+        // Handle the click ourselves: toggle on release, swallow the press.
+        WM_NCLBUTTONDOWN if wparam == HTMAXBUTTON as WPARAM => return 0,
+        WM_NCLBUTTONUP if wparam == HTMAXBUTTON as WPARAM => {
+            let command = if IsZoomed(hwnd) != 0 {
+                SW_RESTORE
+            } else {
+                SW_MAXIMIZE
+            };
+            ShowWindow(hwnd, command);
+            return 0;
+        }
+        _ => {}
     }
     DefSubclassProc(hwnd, msg, wparam, lparam)
 }
