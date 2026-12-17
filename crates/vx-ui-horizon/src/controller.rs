@@ -1,0 +1,116 @@
+use crate::{from_bridge_data, HorizonViewModel};
+use serde_json::{json, Value};
+use std::path::Path;
+use std::sync::Arc;
+use vx_core::events::Subscription;
+use vx_ui_bridge::{ApiError, Bridge};
+
+/// Performs all blocking bridge work away from the UI thread.
+#[derive(Clone)]
+pub struct Controller {
+    bridge: Bridge,
+}
+
+impl Controller {
+    pub fn new(bridge: Bridge) -> Self {
+        Self { bridge }
+    }
+
+    pub fn refresh(&self, done: impl FnOnce(Result<HorizonViewModel, ApiError>) + Send + 'static) {
+        let bridge = self.bridge.clone();
+        std::thread::Builder::new()
+            .name("vx-horizon-view".into())
+            .spawn(move || {
+                let result = (|| {
+                    let status = bridge.call("horizon_status", vec![])?;
+                    let setup = bridge.call("horizon_setup_status", vec![])?;
+                    let instances = bridge.call("list_instances", vec![])?;
+                    let storage = bridge.call("get_storage_usage", vec![])?;
+                    Ok(from_bridge_data(&status, &setup, &instances, &storage))
+                })();
+                done(result);
+            })
+            .ok();
+    }
+
+    /// Load a cover image from the live instance path on the UI thread before assigning it to Slint.
+    pub fn load_cover_image(path: &str) -> Option<slint::Image> {
+        if path.is_empty() {
+            return None;
+        }
+        slint::Image::load_from_path(Path::new(path)).ok()
+    }
+
+    /// Refresh the model and deliver it on Slint's event loop before changing UI properties.
+    pub fn refresh_in_event_loop<T>(
+        &self,
+        weak: slint::Weak<T>,
+        done: impl FnOnce(T, Result<HorizonViewModel, ApiError>) + Send + 'static,
+    ) where
+        T: slint::ComponentHandle + 'static,
+    {
+        self.refresh(move |result| {
+            vx_ui_core::upgrade_in_event_loop(weak, move |ui| done(ui, result));
+        });
+    }
+
+    pub fn check_update(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
+        self.bridge.spawn("horizon_check_update", vec![], done);
+    }
+
+    pub fn install(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
+        self.bridge.spawn("horizon_install", vec![], done);
+    }
+
+    pub fn prepare(
+        &self,
+        build_id: Option<String>,
+        done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+    ) {
+        self.bridge.spawn(
+            "horizon_prepare",
+            vec![build_id.map(Value::String).unwrap_or(Value::Null)],
+            done,
+        );
+    }
+
+    pub fn remove_build(
+        &self,
+        build_id: String,
+        done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+    ) {
+        self.bridge
+            .spawn("horizon_remove_build", vec![json!(build_id)], done);
+    }
+
+    /// Keep the returned subscription alive while rendering progress for a task id returned by install/prepare.
+    pub fn on_task(
+        &self,
+        task_id: String,
+        on_update: impl Fn(Value) + Send + Sync + 'static,
+    ) -> Subscription {
+        self.bridge.on("task", move |event| {
+            if event["id"].as_str() == Some(task_id.as_str()) {
+                on_update(event.clone());
+            }
+        })
+    }
+
+    /// Subscribe to a task and deliver each matching update on Slint's event loop.
+    pub fn on_task_in_event_loop<T>(
+        &self,
+        weak: slint::Weak<T>,
+        task_id: String,
+        on_update: impl Fn(T, Value) + Send + Sync + 'static,
+    ) -> Subscription
+    where
+        T: slint::ComponentHandle + 'static,
+    {
+        let callback: Arc<dyn Fn(T, Value) + Send + Sync> = Arc::new(on_update);
+        self.on_task(task_id, move |event| {
+            let weak = weak.clone();
+            let callback = callback.clone();
+            vx_ui_core::upgrade_in_event_loop(weak, move |ui| callback(ui, event));
+        })
+    }
+}
