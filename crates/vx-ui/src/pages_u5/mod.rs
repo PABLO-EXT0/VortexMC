@@ -344,7 +344,7 @@ impl Ctl {
     }
 
     pub fn navigate(&mut self, hash: &str) {
-        crate::shell::go(hash);
+        crate::nav::go(hash);
     }
 
     pub fn game_state(&self, id: &str) -> Option<String> {

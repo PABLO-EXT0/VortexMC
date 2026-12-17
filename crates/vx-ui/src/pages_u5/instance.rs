@@ -287,7 +287,7 @@ impl Ctl {
         // this instance (phase U8, `u6host::u8host`): one place for everything Horizon, reached from the same tab.
         if tab == "mods" && self.page.as_ref().is_some_and(|p| p.horizon && !p.grouped) {
             let id = self.page.as_ref().map(|p| p.id.clone()).unwrap_or_default();
-            crate::shell::go(&format!(
+            crate::nav::go(&format!(
                 "#/horizon?instance={}",
                 crate::pages::discover::enc(&id)
             ));

@@ -148,26 +148,7 @@ impl<T> Lru<T> {
     }
 }
 
-/// The local zone's offset from UTC in seconds (Unix: `localtime_r`; elsewhere 0).
-pub fn local_offset(now: i64) -> i64 {
-    #[cfg(unix)]
-    {
-        // SAFETY: `localtime_r` writes only into the `tm` we pass and reads the plain integer `now`.
-        unsafe {
-            let t: libc::time_t = now as libc::time_t;
-            let mut tm: libc::tm = std::mem::zeroed();
-            if libc::localtime_r(&t, &mut tm).is_null() {
-                return 0;
-            }
-            tm.tm_gmtoff as i64
-        }
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = now;
-        0
-    }
-}
+pub use crate::scenes::local_offset;
 
 #[cfg(test)]
 mod tests {

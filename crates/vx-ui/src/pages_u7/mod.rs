@@ -1427,7 +1427,7 @@ impl Ctl {
             let mut th = self.core.theme.lock().unwrap();
             th.apply(ui);
         }
-        crate::shell::paint(&w, &self.core.theme.lock().unwrap());
+        crate::shell_layout::paint(&w, &self.core.theme.lock().unwrap());
     }
 
     // ---- dialogs ----

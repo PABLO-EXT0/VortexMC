@@ -20,7 +20,7 @@ pub fn local_day() -> i64 {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs() as i64);
-    (now + crate::u5::pics::local_offset(now)).div_euclid(86400)
+    (now + local_offset(now)).div_euclid(86400)
 }
 
 /// Seconds until the next local midnight (at least 1).
@@ -28,7 +28,7 @@ pub fn secs_to_midnight() -> u64 {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs() as i64);
-    (86400 - (now + crate::u5::pics::local_offset(now)).rem_euclid(86400)).max(1) as u64
+    (86400 - (now + local_offset(now)).rem_euclid(86400)).max(1) as u64
 }
 
 pub fn selected(ui: &Value, day: i64) -> Option<usize> {
@@ -61,6 +61,27 @@ pub fn decode(i: usize) -> Option<crate::glass::Pixels> {
         h: img.height() as usize,
         data: img.into_raw(),
     })
+}
+
+/// The local zone's offset from UTC in seconds (Unix: `localtime_r`; elsewhere 0).
+pub fn local_offset(now: i64) -> i64 {
+    #[cfg(unix)]
+    {
+        // SAFETY: `localtime_r` writes only into the `tm` we pass and reads the plain integer `now`.
+        unsafe {
+            let t: libc::time_t = now as libc::time_t;
+            let mut tm: libc::tm = std::mem::zeroed();
+            if libc::localtime_r(&t, &mut tm).is_null() {
+                return 0;
+            }
+            tm.tm_gmtoff as i64
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = now;
+        0
+    }
 }
 
 #[cfg(test)]

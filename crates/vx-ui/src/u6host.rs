@@ -2270,12 +2270,12 @@ pub fn install_into_shell(
     let go: Go = Arc::new(|hash: &str| {
         let h = hash.to_string();
         let _ = slint::invoke_from_event_loop(move || {
-            crate::shell::go_to(&h);
+            crate::nav::go_to(&h);
         });
     });
     let remember: Remember = Arc::new(|v: Value| {
         let _ = slint::invoke_from_event_loop(move || {
-            crate::shell::remember_discover(&v);
+            crate::nav::remember_discover(&v);
         });
     });
     let host = Host::install(

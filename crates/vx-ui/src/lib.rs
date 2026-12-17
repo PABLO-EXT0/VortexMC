@@ -9,11 +9,10 @@
     clippy::type_complexity
 )]
 
+pub mod accent;
 pub mod appearance;
 pub mod audit;
 pub mod autotint;
-pub mod accent;
-pub mod scenes;
 mod block_art;
 pub mod bridge;
 pub mod chrome_parts;
@@ -43,6 +42,7 @@ pub mod layouts;
 #[cfg(feature = "gui")]
 pub mod models;
 pub mod motion;
+pub mod nav;
 pub mod overlay;
 pub mod pages;
 #[cfg(feature = "gui")]
@@ -54,6 +54,7 @@ pub mod presets;
 pub mod prism_bars;
 pub mod router;
 pub mod routes;
+pub mod scenes;
 pub mod session;
 #[cfg(feature = "gui")]
 pub mod shell;

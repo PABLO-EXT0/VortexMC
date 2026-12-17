@@ -6,9 +6,10 @@ use crate::glass::{self, Pixels, Textures};
 use crate::layouts::{self, Chrome, NavItem};
 use crate::theme::Theme;
 use serde_json::Value;
+use slint::winit_030::WinitWindowAccessor;
 use slint::{ComponentHandle, Image, ModelRc, SharedPixelBuffer, SharedString, VecModel};
 use std::cell::RefCell;
-use vx_ui_slint::{AppWindow, LayoutTheme, NavEntry};
+use vx_ui_slint::{AppWindow, LayoutTheme, Motion, NavEntry, Theme as SlintTheme};
 
 thread_local! {
     /// Golden renders and tests draw the final colours at once.
@@ -292,7 +293,7 @@ fn sync_wallpaper(ui: &Value) {
                 current
             });
             if current {
-                crate::shell::repaint_chrome();
+                crate::nav::repaint_chrome();
             }
         });
     });
@@ -792,7 +793,7 @@ impl Headless {
         let mut t = Theme::new();
         t.apply(ui);
         self.win.show().expect("show");
-        crate::shell::paint(&self.win, &t);
+        paint(&self.win, &t);
         set_route(
             route,
             &crate::routes::by_id(route)
@@ -1037,6 +1038,150 @@ fn paint_skin(
     g.set_group_h(k.group_h as f32);
     g.set_side_w(k.side_w as f32);
     g.set_row_h(k.row_h as f32);
+}
+
+/// The first family of a font stack that the app bundles or the system names; generic keywords give "" (default).
+fn first_family(stack: &str) -> String {
+    stack
+        .split(',')
+        .map(|f| f.trim().trim_matches('"').trim_matches('\'').to_string())
+        .find(|f| {
+            !f.is_empty()
+                && !matches!(
+                    f.as_str(),
+                    "system-ui"
+                        | "-apple-system"
+                        | "sans-serif"
+                        | "serif"
+                        | "monospace"
+                        | "ui-monospace"
+                )
+        })
+        .map(|f| crate::fonts::native_family(&f).to_string())
+        .unwrap_or_default()
+}
+
+/// Write the token table into the Slint `Theme` global: a theme switch is this one batch of properties.
+pub fn paint(win: &AppWindow, t: &Theme) {
+    let g = win.global::<SlintTheme>();
+    let d = slint::Color::from_rgb_u8(0, 0, 0);
+    g.set_bg(color(t, "--bg", d));
+    g.set_surface_1(color(t, "--surface-1", d));
+    g.set_surface_2(color(t, "--surface-2", d));
+    g.set_surface_3(color(t, "--surface-3", d));
+    g.set_border(color(t, "--border", d));
+    g.set_text_1(color(t, "--text-1", d));
+    g.set_text_2(color(t, "--text-2", d));
+    g.set_text_3(color(t, "--text-3", d));
+    g.set_accent(color(t, "--accent", d));
+    g.set_on_accent(color(t, "--on-accent", d));
+    g.set_danger(color(t, "--status-danger", d));
+    g.set_focus(color(t, "--focus", d));
+    g.set_accent_text(color(t, "--accent-text", d));
+    g.set_accent_soft_strong(color(t, "--accent-soft-strong", d));
+    g.set_on_danger(color(t, "--on-danger", d));
+    g.set_titlebar_h(len(t, "--titlebar-h", 32.0));
+    g.set_window_btn_w(len(t, "--window-btn-w", 44.0));
+    g.set_fs_xs(len(t, "--fs-xs", 12.0));
+    g.set_radius(if crate::skin::prism_on() {
+        0.0
+    } else {
+        len(t, "--radius", 12.0)
+    });
+    g.set_space_2(len(t, "--space-2", 8.0));
+    g.set_space_3(len(t, "--space-3", 12.0));
+    g.set_space_4(len(t, "--space-4", 16.0));
+    // Prism's Qt text is about 12 px (Home.png: "Create Shortcut" is 88 px wide; Onest at 13 px gives 95)
+    let qt = if crate::skin::prism_on() { 1.0 } else { 0.0 };
+    g.set_fs_sm(len(t, "--fs-sm", 13.0) - qt);
+    g.set_fs_md(len(t, "--fs-md", 14.0) - qt);
+    g.set_fs_xl(len(t, "--fs-xl", 20.0));
+    g.set_fs_2xl(len(t, "--fs-2xl", 28.0));
+    g.set_ok(color(t, "--status-success", d));
+    g.set_warn(color(t, "--status-warning", d));
+    g.set_info(color(t, "--status-info", d));
+    g.set_ok_soft(color(t, "--status-success-soft", d));
+    g.set_warn_soft(color(t, "--status-warning-soft", d));
+    g.set_info_soft(color(t, "--status-info-soft", d));
+    g.set_danger_soft(color(t, "--status-danger-soft", d));
+    g.set_accent_soft(color(t, "--accent-soft", d));
+    g.set_overlay(color(t, "--overlay", d));
+    g.set_radius_sm(if crate::skin::prism_on() {
+        0.0
+    } else {
+        len(t, "--radius-sm", 8.0)
+    });
+    g.set_radius_lg(if crate::skin::prism_on() {
+        0.0
+    } else {
+        len(t, "--radius-lg", 16.0)
+    });
+    g.set_space_1(len(t, "--space-1", 4.0));
+    g.set_space_5(len(t, "--space-5", 20.0));
+    g.set_space_6(len(t, "--space-6", 24.0));
+    g.set_fs_lg(len(t, "--fs-lg", 16.0));
+    g.set_control_h(len(t, "--control-h", 36.0));
+    g.set_control_h_sm(len(t, "--control-h-sm", 28.0));
+    g.set_control_h_lg(len(t, "--control-h-lg", 44.0));
+    g.set_focus_width(len(t, "--focus-width", 2.0));
+    g.set_font_sans(first_family(&t.text("--font-sans").unwrap_or_default()).into());
+    g.set_font_display(first_family(&t.text("--font-display").unwrap_or_default()).into());
+    // reduced motion zeroes every duration (--motion-scale: 0)
+    let scale = crate::motion::motion_scale(t, false); // Lite halves it
+    let ms = |name: &str, fb: f64| -> i64 {
+        let v = match t.token(name) {
+            Some(crate::theme::Css::Time(v)) => v,
+            _ => fb,
+        };
+        (v * scale) as i64
+    };
+    g.set_dur_1(ms("--dur-1", 90.0));
+    g.set_dur_2(ms("--dur-2", 150.0));
+    g.set_dur_3(ms("--dur-3", 220.0));
+    g.set_dur_4(ms("--dur-4", 360.0));
+    win.set_spin(scale > 0.0);
+    win.global::<Motion>()
+        .set_rich(crate::motion::rich_motion(t));
+    win.global::<Motion>()
+        .set_still(t.ui()["motion_mode"] == "motionless");
+    // every look change (the "UI scale" slider too) comes through here; no winit window (headless) = nothing to zoom
+    if let Some(os) = os_scale(win.window()) {
+        let size = win.window().size();
+        apply_zoom(win.window(), t, os, size);
+    }
+    crate::ui_u4::figure_rescale(); // the CPU-drawn player is made in screen pixels
+    paint_chrome(win, t); // U3: rail, bars, glass
+}
+
+/// The monitor's own scale (`SLINT_SCALE_FACTOR` wins, as in Slint's backend). `None` before the window exists.
+pub(crate) fn os_scale(w: &slint::Window) -> Option<f32> {
+    let winit = w.with_winit_window(|w| w.scale_factor() as f32)?;
+    let forced = std::env::var("SLINT_SCALE_FACTOR").ok();
+    Some(
+        forced
+            .and_then(|v| v.parse().ok())
+            .filter(|v| *v > 0.0)
+            .unwrap_or(winit),
+    )
+}
+
+/// `ui_scale` times the monitor's own scale (ADR 0001: one multiplier covers every length). Slint does not lay out
+/// again on a scale change, so the new logical size goes with it.
+pub(crate) fn apply_zoom(w: &slint::Window, t: &Theme, os: f32, size: slint::PhysicalSize) {
+    if size.width == 0 || size.height == 0 {
+        return; // minimized
+    }
+    let wanted = t.px("--ui-scale").unwrap_or(1.0);
+    let factor = os * crate::theme::zoom(wanted, os, size.width, size.height);
+    if (w.scale_factor() - factor).abs() < 1e-4 {
+        return;
+    }
+    w.dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged {
+        scale_factor: factor,
+    });
+    w.dispatch_event(slint::platform::WindowEvent::Resized {
+        size: size.to_logical(factor),
+    });
 }
 
 #[cfg(test)]

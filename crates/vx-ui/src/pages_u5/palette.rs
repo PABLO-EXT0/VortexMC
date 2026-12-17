@@ -78,7 +78,7 @@ impl Ctl {
         };
         match a {
             Action::Palette => self.open_palette(),
-            Action::Settings => crate::shell::go("#/settings"),
+            Action::Settings => crate::nav::go("#/settings"),
             Action::Undo => {
                 if let Some(u) = self.toast_undo.take() {
                     u(self);
@@ -133,7 +133,7 @@ impl Ctl {
         items.push((Entry::Item(m), Some(String::new())));
         self.popup_menu(&tre("appearance.presets"), at, items, |c, id| {
             if id.is_empty() {
-                crate::shell::go(crate::chrome_parts::MANAGE_PRESETS);
+                crate::nav::go(crate::chrome_parts::MANAGE_PRESETS);
             } else {
                 c.apply_preset_id(&id);
             }
@@ -309,7 +309,7 @@ impl Ctl {
 
     fn run_palette_item(&mut self, run: Run) {
         match run {
-            Run::Goto(h) => crate::shell::go(&h),
+            Run::Goto(h) => crate::nav::go(&h),
             Run::Launch(id) => self.launch(&id, false),
             Run::Stop(id) => self.fire(crate::kit::calls::stop_instance(&id)),
             Run::OpenInstance(id) => self.navigate(&crate::u5::card::instance_hash(&id, None)),
@@ -392,7 +392,7 @@ impl Ctl {
             "notify" => return self.notify_dialog(),
             "tasks" => return self.tasks_dialog(),
             "refresh" => return self.refresh_page(),
-            "account" => return crate::shell::go("#/accounts"),
+            "account" => return crate::nav::go("#/accounts"),
             "new-instance" => return self.open_new_instance(),
             // screenshot tour: the change-version view of the first mod that came from a site
             "versions" => {
@@ -407,7 +407,7 @@ impl Ctl {
             }
             "help" => return self.xmcl_help(),
             // Feedback: the About page holds the logs and the diagnostics to send
-            "feedback" => return crate::shell::go("#/settings?section=about"),
+            "feedback" => return crate::nav::go("#/settings?section=about"),
             "rail" => {
                 let mut ui = self.ui_config();
                 let compact = ui["nav_compact"].as_bool().unwrap_or(false);
@@ -465,7 +465,7 @@ impl Ctl {
     pub(crate) fn run_bar(&mut self, d: crate::prism_bars::Do) {
         use crate::prism_bars::Do;
         match d {
-            Do::Go(h) => crate::shell::go(&h),
+            Do::Go(h) => crate::nav::go(&h),
             Do::Open(which) => self.fire(crate::u5::call("open_folder", vec![json!(which)])),
             Do::AddInstance => self.open_new_instance(),
             Do::Shortcuts => self.shortcuts_dialog(),
@@ -515,7 +515,7 @@ impl Ctl {
                     Err(e) => c.toast_error(&e.message),
                 },
             ),
-            Do::CloseWindow => crate::shell::go(&crate::shell_layout::behind()),
+            Do::CloseWindow => crate::nav::go(&crate::shell_layout::behind()),
         }
     }
 
@@ -694,7 +694,7 @@ impl Ctl {
             |c, id| {
                 c.dialog_close();
                 if id == "whatsnew" {
-                    crate::shell::go("#/?focus=updates");
+                    crate::nav::go("#/?focus=updates");
                 }
             },
             None,
