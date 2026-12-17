@@ -5,6 +5,15 @@ use std::sync::Arc;
 use vx_core::events::Subscription;
 use vx_ui_bridge::{ApiError, Bridge};
 
+/// Blocking bridge reads for the Horizon page; call only off the UI thread.
+fn fetch(bridge: &Bridge) -> Result<HorizonViewModel, ApiError> {
+    let status = bridge.call("horizon_status", vec![])?;
+    let setup = bridge.call("horizon_setup_status", vec![])?;
+    let instances = bridge.call("list_instances", vec![])?;
+    let storage = bridge.call("get_storage_usage", vec![])?;
+    Ok(from_bridge_data(&status, &setup, &instances, &storage))
+}
+
 /// Performs all blocking bridge work away from the UI thread.
 #[derive(Clone)]
 pub struct Controller {
@@ -20,16 +29,7 @@ impl Controller {
         let bridge = self.bridge.clone();
         std::thread::Builder::new()
             .name("vx-horizon-view".into())
-            .spawn(move || {
-                let result = (|| {
-                    let status = bridge.call("horizon_status", vec![])?;
-                    let setup = bridge.call("horizon_setup_status", vec![])?;
-                    let instances = bridge.call("list_instances", vec![])?;
-                    let storage = bridge.call("get_storage_usage", vec![])?;
-                    Ok(from_bridge_data(&status, &setup, &instances, &storage))
-                })();
-                done(result);
-            })
+            .spawn(move || done(fetch(&bridge)))
             .ok();
     }
 

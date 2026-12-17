@@ -307,9 +307,9 @@ mod tests {
             &json!({"instances":[]}),
             &json!({}),
         );
-        assert_eq!(vm.setup[0].complete, true);
-        assert_eq!(vm.setup[2].current, true);
-        assert_eq!(vm.setup[3].current, false);
+        assert!(vm.setup[0].complete);
+        assert!(vm.setup[2].current);
+        assert!(!vm.setup[3].current);
     }
 
     #[test]

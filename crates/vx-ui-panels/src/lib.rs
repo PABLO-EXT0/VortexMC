@@ -136,7 +136,7 @@ impl PanelController {
 /// Move worker results back to Slint before mutating component properties.
 pub fn on_ui<T: slint::ComponentHandle + 'static>(
     weak: slint::Weak<T>,
-    f: impl FnOnce(T) + 'static,
+    f: impl FnOnce(T) + Send + 'static,
 ) {
     vx_ui_core::upgrade_in_event_loop(weak, f);
 }
