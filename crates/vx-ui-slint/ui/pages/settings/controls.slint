@@ -1,11 +1,13 @@
 import { Tokens } from "../../tokens.slint";
+import { SettingsStyle } from "style.slint";
+
 export component PageTitle inherits Text {
     in property<string> value;
     x: 42px; y: 38px; text: root.value; color: #F7F5F2; font-size: 32px; font-weight: 700; font-family: "Inter";
 }
 
 export component Rule inherits Rectangle {
-    width: 889px; height: 1px; background: #20FFFFFF;
+    width: SettingsStyle.content-width; height: 1px; background: #20FFFFFF;
 }
 
 export component ActionControl inherits Rectangle {
@@ -18,35 +20,64 @@ export component ActionControl inherits Rectangle {
     callback clicked();
     callback changed(string);
     in-out property<bool> open: false;
-    width: 212px; height: 44px;
-    background: root.disabled ? #141619 : (area.pressed ? #303238 : area.has-hover ? #303238 : #25272C);
-    border-color: keys.has-focus ? root.accent : #30FFFFFF; border-width: keys.has-focus ? 2px : 1px; border-radius: 8px;
-    Text { x: 12px; width: root.dropdown ? 168px : 188px; height: 44px; text: root.value; color: root.disabled ? #777A80 : #F0F0F2; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
-    if root.dropdown: Text { x: 183px; y: 0px; width: 20px; height: 44px; text: "⌄"; color: #D8D8DB; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
-    keys := FocusScope { width: parent.width; height: parent.height;
-        key-pressed(event) => { if event.text == Key.Return || event.text == " " { root.clicked(); return accept; } reject }
-    }
-    if root.open: Rectangle { y: 44px; width: 212px; height: root.options.length * 38px; background: #16181C; border-color: #40FFFFFF; border-width: 1px; border-radius: 9px;
-        for option[index] in root.options: Rectangle {
-            y: index * 38px; width: parent.width; height: 38px; background: option == root.value ? #24FFBC79 : option-area.has-hover ? #16FFFFFF : transparent;
-            Text { x: 12px; width: parent.width - 24px; height: 38px; text: option; color: option == root.value ? root.accent : #F0F0F2; font-size: 15px; vertical-alignment: center; }
-            option-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.value = option; root.open = false; root.changed(option); } }
+    width: SettingsStyle.control-width; height: SettingsStyle.control-height;
+    background: root.disabled ? #141619 : (area.pressed || area.has-hover ? #303238 : #25272C);
+    border-color: keys.has-focus ? root.accent : #30FFFFFF;
+    border-width: keys.has-focus ? 2px : 1px;
+    border-radius: 8px;
+    opacity: root.disabled ? 0.5 : 1;
+    function activate() {
+        keys.focus();
+        if (root.dropdown && root.options.length > 1) {
+            root.open = !root.open;
+        } else {
+            root.clicked();
         }
     }
-    area := TouchArea { enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer; clicked => { keys.focus(); if root.dropdown && root.options.length > 1 { root.open = !root.open; } else { root.clicked(); } } }
+    Text { x: 12px; width: root.dropdown ? 168px : 188px; height: 44px; text: root.value; color: #F0F0F2; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+    if root.dropdown: Text { x: 183px; y: 0px; width: 20px; height: 44px; text: "⌄"; color: #D8D8DB; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
+    keys := FocusScope { width: parent.width; height: parent.height;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") { root.activate(); return accept; }
+            if (event.text == Key.Escape && root.open) { root.open = false; return accept; }
+            reject
+        }
+    }
+    if root.open: Rectangle { y: 44px; width: parent.width; height: root.options.length * 38px; background: #16181C; border-color: #40FFFFFF; border-width: 1px; border-radius: 9px;
+        for option[index] in root.options: Rectangle {
+            y: index * 38px; width: parent.width; height: 38px;
+            background: option == root.value ? #24FFBC79 : option-area.has-hover ? #16FFFFFF : transparent;
+            Text { x: 12px; width: parent.width - 24px; height: 38px; text: option; color: option == root.value ? root.accent : #F0F0F2; font-size: 15px; vertical-alignment: center; }
+            option-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer;
+                clicked => { root.value = option; root.open = false; root.changed(option); }
+            }
+        }
+    }
+    area := TouchArea { enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer; clicked => { root.activate(); } }
 }
 
 export component ToggleControl inherits Rectangle {
-    in property<bool> checked: false;
+    in-out property<bool> checked: false;
     in property<bool> disabled: false;
     in property<color> accent: Tokens.accent;
     callback changed(bool);
     width: 48px; height: 28px;
     background: root.checked ? root.accent : #3A3D44; border-radius: 14px;
-    Rectangle { x: root.checked ? 26px : 2px; y: 2px; width: 24px; height: 24px; background: root.disabled ? #A0A2A6 : (area.pressed ? #F4F4F4 : #FFFFFF); border-radius: 12px; }
+    opacity: root.disabled ? 0.5 : 1;
+    // Knob is #101216 when on (sampled from Linux/38), light when off.
+    Rectangle { x: root.checked ? 22px : 2px; y: 2px; width: 24px; height: 24px; border-radius: 12px;
+        background: root.checked ? #101216 : #E8E8EC;
+    }
     Rectangle { border-width: keys.has-focus ? 2px : 0px; border-color: root.accent; border-radius: 15px; }
-    keys := FocusScope { width: parent.width; height: parent.height; key-pressed(event) => { if event.text == Key.Return || event.text == " " { root.checked = !root.checked; root.changed(root.checked); return accept; } reject } }
-    area := TouchArea { enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer; clicked => { keys.focus(); root.checked = !root.checked; root.changed(root.checked); } }
+    keys := FocusScope { width: parent.width; height: parent.height;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") { keys.focus(); root.checked = !root.checked; root.changed(root.checked); return accept; }
+            reject
+        }
+    }
+    area := TouchArea { enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer;
+        clicked => { keys.focus(); root.checked = !root.checked; root.changed(root.checked); }
+    }
 }
 
 export component RangeControl inherits Rectangle {
@@ -56,55 +87,95 @@ export component RangeControl inherits Rectangle {
     in property<bool> disabled: false;
     in property<color> accent: Tokens.accent;
     callback changed(int);
-    width: 212px; height: 44px;
+    width: SettingsStyle.control-width; height: SettingsStyle.control-height;
+    opacity: root.disabled ? 0.5 : 1;
+    function set-from-x(x: length) {
+        let ratio = min(1, max(0, x / root.width));
+        root.value = round(root.minimum + ratio * (root.maximum - root.minimum));
+        root.changed(root.value);
+    }
     Rectangle { x: 0px; y: 20px; width: 212px; height: 5px; background: #3A3D44; border-radius: 3px; }
-    Rectangle { x: 0px; y: 20px; width: (root.value - root.minimum) * 212px / (root.maximum - root.minimum); height: 5px; background: root.disabled ? #777A80 : root.accent; border-radius: 3px; }
-    Rectangle { x: (root.value - root.minimum) * 212px / (root.maximum - root.minimum) - 8px; y: 14px; width: 16px; height: 16px; background: area.pressed ? #FFFFFF : root.accent; border-color: #30FFFFFF; border-width: 1px; border-radius: 8px; }
+    Rectangle { x: 0px; y: 20px; width: (root.value - root.minimum) * 212px / (root.maximum - root.minimum); height: 5px; background: root.accent; border-radius: 3px; }
+    Rectangle { x: (root.value - root.minimum) * 212px / (root.maximum - root.minimum) - 8px; y: 14px; width: 16px; height: 16px;
+        background: area.pressed ? #FFFFFF : root.accent; border-color: #30FFFFFF; border-width: 1px; border-radius: 8px;
+    }
     Rectangle { border-width: keys.has-focus ? 2px : 0px; border-color: root.accent; border-radius: 6px; }
     keys := FocusScope { width: parent.width; height: parent.height;
         key-pressed(event) => {
-            if event.text == Key.Left { root.value = max(root.minimum, root.value - 1); root.changed(root.value); return accept; }
-            if event.text == Key.Right { root.value = min(root.maximum, root.value + 1); root.changed(root.value); return accept; }
+            if (event.text == Key.Left) { root.value = max(root.minimum, root.value - 1); root.changed(root.value); return accept; }
+            if (event.text == Key.Right) { root.value = min(root.maximum, root.value + 1); root.changed(root.value); return accept; }
             reject
         }
     }
-    area := TouchArea { enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer; clicked => { keys.focus(); } pointer-event(event) => { if event.kind == PointerEventKind.down || event.kind == PointerEventKind.move { root.value = root.minimum + event.position.x * (root.maximum - root.minimum) / parent.width; root.changed(root.value); } } }
+    area := TouchArea { enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer;
+        clicked => { keys.focus(); }
+        pointer-event(event) => { if (event.kind == PointerEventKind.down) { root.set-from-x(self.mouse-x); } }
+        moved => { if (self.pressed) { root.set-from-x(self.mouse-x); } }
+    }
 }
 
+export component NumberStep inherits Rectangle {
+    in-out property<int> value: 12;
+    in property<int> minimum: 0;
+    in property<int> maximum: 24;
+    in property<bool> disabled: false;
+    callback changed(int);
+    width: SettingsStyle.control-width; height: SettingsStyle.control-height;
+    background: root.disabled ? #141619 : (dec.has-hover || inc.has-hover ? #303238 : #25272C);
+    border-color: #30FFFFFF; border-width: 1px; border-radius: 8px;
+    opacity: root.disabled ? 0.5 : 1;
+    Text { width: 212px; height: 44px; text: "" + root.value + " px"; color: #F0F0F2; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+    dec := TouchArea { width: 106px; height: 44px; enabled: !root.disabled; mouse-cursor: pointer;
+        clicked => { root.value = max(root.minimum, root.value - 1); root.changed(root.value); } }
+    inc := TouchArea { x: 106px; width: 106px; height: 44px; enabled: !root.disabled; mouse-cursor: pointer;
+        clicked => { root.value = min(root.maximum, root.value + 1); root.changed(root.value); } }
+}
+
+// One settings row. Height defaults to the 86.4 px Interface pitch; set `height` on the instance for 80 or 97.
 export component SettingRow inherits Rectangle {
     in property<string> label;
     in property<string> value;
     in property<string> kind: "button";
     in property<[string]> options: [];
-    in property<bool> checked: false;
+    in-out property<bool> checked: false;
     in property<bool> disabled: false;
     in property<int> amount: 50;
+    in property<bool> show-rule: true;
     in property<color> accent: Tokens.accent;
     callback changed(string, string);
     callback action(string);
-    width: 889px; height: 87px; background: transparent;
-    Text { x: 0px; y: 0px; height: 86px; text: root.label; color: #F0F0F2; font-size: 19px; vertical-alignment: center; }
-    if root.kind == "toggle": ToggleControl { x: 842px; y: 29px; checked: root.checked; disabled: root.disabled; accent: root.accent; changed(value) => { root.changed(root.label, value ? "true" : "false"); } }
-    if root.kind == "range": RangeControl { x: 598px; y: 21px; value: root.amount; disabled: root.disabled; accent: root.accent; changed(value) => { root.changed(root.label, value); } }
-    if root.kind == "select" || root.kind == "button": ActionControl { x: 677px; y: 21px; label: root.label; value: root.value; options: root.options; dropdown: root.kind == "select"; disabled: root.disabled; accent: root.accent; changed(value) => { root.changed(root.label, value); } clicked => { if root.kind == "select" { root.changed(root.label, root.value); } else { root.action(root.label); } } }
-    if root.kind == "range": Text { x: 844px; y: 0px; width: 45px; height: 86px; text: root.amount + "%"; color: #F0F0F2; font-size: 17px; horizontal-alignment: right; vertical-alignment: center; }
-    Rule { y: 86px; }
+    width: SettingsStyle.content-width; height: SettingsStyle.row-pitch; background: transparent;
+    Text { x: 0px; y: 0px; height: root.height; text: root.label; color: #F0F0F2; font-size: 19px; vertical-alignment: center; }
+    if root.kind == "toggle": ToggleControl { x: SettingsStyle.toggle-left; y: (root.height - 28px) / 2; checked: root.checked; disabled: root.disabled; accent: root.accent;
+        changed(value) => { root.checked = value; root.changed(root.label, value ? "true" : "false"); }
+    }
+    if root.kind == "range": RangeControl { x: 598px; y: (root.height - 44px) / 2; value: root.amount; disabled: root.disabled; accent: root.accent;
+        changed(value) => { root.changed(root.label, "" + value); }
+    }
+    if root.kind == "range": Text { x: 844px; y: 0px; width: 45px; height: root.height; text: "" + root.amount + "%"; color: #F0F0F2; font-size: 17px; horizontal-alignment: right; vertical-alignment: center; }
+    if root.kind == "select" || root.kind == "button": ActionControl { x: SettingsStyle.control-left; y: (root.height - 44px) / 2; label: root.label; value: root.value; options: root.options; dropdown: root.kind == "select"; disabled: root.disabled; accent: root.accent;
+        changed(value) => { root.changed(root.label, value); }
+        clicked => { root.action(root.label); }
+    }
+    if root.show-rule: Rule { y: root.height - 1px; }
 }
 
 export component TextFieldControl inherits Rectangle {
     in-out property<string> text: "";
     in property<bool> disabled: false;
-    in property<color> accent: #FFBC79;
+    in property<color> accent: Tokens.accent;
     callback edited(string);
-    width: 212px; height: 44px; background: #25272C; border-color: input.has-focus ? root.accent : #30FFFFFF; border-width: input.has-focus ? 2px : 1px; border-radius: 8px;
-    input := TextInput { x: 6px; width: 200px; height: 42px; text: root.text; color: #F0F0F2; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; edited => { root.text = self.text; root.edited(self.text); } }
-    keys := FocusScope { }
+    width: SettingsStyle.control-width; height: SettingsStyle.control-height;
+    background: #25272C; border-color: input.has-focus ? root.accent : #30FFFFFF; border-width: input.has-focus ? 2px : 1px; border-radius: 8px;
+    input := TextInput { x: 10px; width: 192px; height: 42px; text: root.text; color: #F0F0F2; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; enabled: !root.disabled;
+        edited => { root.text = self.text; root.edited(self.text); }
+    }
 }
 
 export component EmptyState inherits Rectangle {
     in property<string> title: "Nothing here yet";
     in property<string> detail: "Items will appear here when available.";
-    width: 889px; height: 180px; background: #101216; border-color: #20FFFFFF; border-width: 1px; border-radius: 12px;
-    Text { x: 24px; y: 48px; width: 841px; text: root.title; color: #F0F0F2; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
-    Text { x: 24px; y: 82px; width: 841px; text: root.detail; color: #B5B8C0; font-size: 16px; horizontal-alignment: center; }
+    width: SettingsStyle.content-width; height: 180px; background: #101216; border-color: #20FFFFFF; border-width: 1px; border-radius: 12px;
+    Text { x: 24px; y: 48px; width: parent.width - 48px; text: root.title; color: #F0F0F2; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
+    Text { x: 24px; y: 82px; width: parent.width - 48px; text: root.detail; color: #B5B8C0; font-size: 16px; horizontal-alignment: center; }
 }
