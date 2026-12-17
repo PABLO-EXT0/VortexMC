@@ -2105,7 +2105,6 @@
  "settings.platform": "Platform",
  "settings.python": "Runtime",
  "settings.reset_appearance": "Reset appearance",
- "settings.run_5s_demo_task": "Run 5s demo task",
  "settings.search": "Search settings",
  "settings.search_none": "Nothing in Settings matches {text}.",
  "settings.preview_label": "Preview of the current look",
