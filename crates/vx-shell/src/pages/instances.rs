@@ -1,9 +1,10 @@
 use super::model;
+use super::route::RouteDispatch;
 use slint::ComponentHandle;
 use std::cell::RefCell;
 use vx_ui_bridge::Bridge;
 use vx_ui_instances::{self as inst, Filter, Sort};
-use vx_ui_slint::{AppWindow, BrokenRow, InstanceRow, InstancesState, Nav};
+use vx_ui_slint::{AppWindow, BrokenRow, InstanceRow, InstancesState};
 
 thread_local! {
     static MODEL: RefCell<inst::Model> = RefCell::new(inst::Model::default());
@@ -74,7 +75,7 @@ fn reload(ui: &AppWindow, bridge: &Bridge) {
     });
 }
 
-pub fn attach(ui: &AppWindow, bridge: &Bridge) {
+pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let s = ui.global::<InstancesState>();
     let w = ui.as_weak();
     s.on_changed(move |_, _| {
@@ -106,7 +107,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
         );
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
-    ui.global::<Nav>().on_route_changed(move |route| {
+    routes.add(move |route| {
         if route == "instances" {
             if let Some(ui) = w.upgrade() {
                 reload(&ui, &b);

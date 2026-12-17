@@ -17,6 +17,7 @@ import { HorizonHost, HorizonState } from "host/horizon.slint";
 import { PanelsHost, PanelsState } from "host/panels.slint";
 import { InstancesHost, InstancesState } from "host/instances.slint";
 export { Tokens } from "tokens.slint";
+export { SkinState } from "pages/skin/state.slint";
 export { HomeInstance } from "pages/home/types.slint";
 export { AccountRow } from "pages/accounts.slint";
 export { HorizonBuild, HorizonDiskRow, HorizonInstance } from "pages/horizon.slint";
@@ -66,11 +67,11 @@ export component AppWindow inherits Window {
         background: transparent;
         HomeHost { visible: Nav.route == "home"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "home"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } width: max(0px, parent.width - 174px); height: max(0px, parent.height - 60px); ui-scale: root.ui-scale; }
         DiscoverPage { visible: Nav.route == "discover"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "discover"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
-        InstancesHost { visible: Nav.route == "instances"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "instances"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
+        InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale; y: 58px * root.ui-scale + root.lift(Nav.route == "instances"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
         SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "skin"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
-        AccountsHost { visible: Nav.route == "accounts"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "accounts"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
-        HorizonHost { visible: Nav.route == "horizon"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "horizon"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
-        SettingsPage { visible: Nav.route == "settings"; x: 87px * root.ui-scale; y: 57px * root.ui-scale + root.lift(Nav.route == "settings"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
+        AccountsHost { visible: Nav.route == "accounts"; x: 86px * root.ui-scale; y: 75px * root.ui-scale + root.lift(Nav.route == "accounts"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
+        HorizonHost { visible: Nav.route == "horizon"; x: 86px * root.ui-scale; y: 75px * root.ui-scale + root.lift(Nav.route == "horizon"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
+        SettingsPage { visible: Nav.route == "settings"; x: 86px * root.ui-scale; y: 57px * root.ui-scale + root.lift(Nav.route == "settings"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
         InstancePage {
             visible: Nav.route == "instance" && (Nav.instance-tab == "overview" || Nav.instance-tab == "content");
             x: 87px * root.ui-scale; selected-tab: Nav.instance-tab;
@@ -98,8 +99,9 @@ export component AppWindow inherits Window {
     }
     PanelsHost { visible: Nav.active-panel != ""; x: 0px; y: 0px; width: parent.width; height: parent.height; }
     Header {
+        x: 0px; y: 0px; width: parent.width;
         route: Nav.route; linux: root.linux; maximized: root.window-maximized; ui-scale: root.ui-scale; chrome-height: root.chrome-height; blurred-wallpaper: root.blurred-wallpaper;
-        has-unread: Chrome.has-unread; account-name: Chrome.account-name; has-avatar: Chrome.has-avatar; avatar: Chrome.avatar;
+        has-unread: Chrome.has-unread; account-name: Chrome.account-name; signed-in: Chrome.signed-in; has-avatar: Chrome.has-avatar; avatar: Chrome.avatar;
         navigate(name) => {
             if (name == "downloads" || name == "notifications" || name == "account") { Nav.open-panel(name); }
             else { Nav.go(name); }
@@ -110,5 +112,5 @@ export component AppWindow inherits Window {
         }
         drag-window => { root.drag-window(); }
     }
-    ResizeEdges { visible: !root.window-maximized; width: parent.width; height: parent.height; resize(edge) => { root.resize-edge(edge); } }
+    ResizeEdges { x: 0px; y: 0px; visible: !root.window-maximized; width: parent.width; height: parent.height; resize(edge) => { root.resize-edge(edge); } }
 }

@@ -152,7 +152,7 @@ pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
         "appearance": {
             "theme": "custom", "theme_name": "Lakeside", "accent": DEFAULT_ACCENT,
             "glass": 72, "blur": "medium", "reduce_transparency": false,
-            "wallpaper": "lakeside", "wallpaper_rotate": "daily", "wallpaper_match_accent": true,
+            "wallpaper": "lakeside", "wallpaper_rotate": "daily", "wallpaper_match_accent": false,
             "wallpaper_dimming": 35, "layout": "vortexmc", "navigation": "top_tabs",
             "density": "comfortable", "font": "inter", "corner_radius": 12,
             "scenery": true, "player_model": true, "skin_source": "active_account",

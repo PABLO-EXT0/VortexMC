@@ -1,4 +1,13 @@
-use crate::{ResultItem, SearchResults};
+use crate::{ResultItem, ResultState, SearchResults};
+
+/// Screenshot-only page state. Never used outside the screenshot harness.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Fixture {
+    pub state: ResultState,
+    pub results: SearchResults,
+    /// The instance shown in "Install to" and the compatibility line.
+    pub instance: &'static str,
+}
 
 pub fn screenshot_states() -> &'static [&'static str] {
     &[
@@ -6,6 +15,7 @@ pub fn screenshot_states() -> &'static [&'static str] {
         "empty",
         "loading",
         "error",
+        "no-horizon",
         "10-content",
         "11-loader",
         "12-minecraft",
@@ -15,14 +25,45 @@ pub fn screenshot_states() -> &'static [&'static str] {
         "16-horizon",
     ]
 }
-pub fn fixture_data(state: &str) -> Option<SearchResults> {
-    if matches!(state, "loading" | "error" | "empty") {
-        return Some(SearchResults::default());
-    }
-    if !screenshot_states().contains(&state) {
+
+/// Page state for a named screenshot. Mockup 09 ("default") shows Better Adventures selected.
+pub fn fixture_state(name: &str) -> Option<Fixture> {
+    if !screenshot_states().contains(&name) {
         return None;
     }
-    let horizon = state == "16-horizon";
+    let state = match name {
+        "loading" => ResultState::Loading,
+        "error" => ResultState::Error,
+        "empty" => ResultState::Empty,
+        "no-horizon" => ResultState::NoHorizonInstance,
+        _ => ResultState::Ready,
+    };
+    let horizon = name == "16-horizon";
+    let results = if state == ResultState::Ready {
+        ready_results(horizon)
+    } else {
+        SearchResults::default()
+    };
+    let instance = if horizon {
+        "Northstar"
+    } else {
+        "Better Adventures"
+    };
+    Some(Fixture {
+        state,
+        results,
+        instance,
+    })
+}
+
+/// Result rows for a named screenshot. None for states that have no rows.
+pub fn fixture_data(state: &str) -> Option<SearchResults> {
+    fixture_state(state)
+        .filter(|f| f.state == ResultState::Ready)
+        .map(|f| f.results)
+}
+
+fn ready_results(horizon: bool) -> SearchResults {
     let names: &[&str] = if horizon {
         &[
             "Terrain Tools",
@@ -60,7 +101,7 @@ pub fn fixture_data(state: &str) -> Option<SearchResults> {
             "Fabric API",
         ]
     };
-    Some(SearchResults {
+    SearchResults {
         categories: vec![],
         items: names
             .iter()
@@ -86,5 +127,38 @@ pub fn fixture_data(state: &str) -> Option<SearchResults> {
             .collect(),
         has_more: true,
         total: 45,
-    })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_screenshot_state_has_a_fixture() {
+        for name in screenshot_states() {
+            assert!(fixture_state(name).is_some(), "{name} has no fixture");
+        }
+    }
+
+    #[test]
+    fn only_ready_states_carry_rows() {
+        assert_eq!(fixture_state("error").unwrap().state, ResultState::Error);
+        assert_eq!(
+            fixture_state("no-horizon").unwrap().state,
+            ResultState::NoHorizonInstance
+        );
+        assert!(fixture_state("error").unwrap().results.items.is_empty());
+        assert!(!fixture_state("default").unwrap().results.items.is_empty());
+        assert!(fixture_data("loading").is_none());
+        assert!(fixture_data("default").is_some());
+    }
+
+    #[test]
+    fn default_fixture_installs_to_better_adventures() {
+        assert_eq!(
+            fixture_state("default").unwrap().instance,
+            "Better Adventures"
+        );
+    }
 }

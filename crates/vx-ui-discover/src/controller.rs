@@ -13,7 +13,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use vx_ui_bridge::Bridge;
 use vx_ui_core::upgrade_in_event_loop;
-use vx_ui_slint::{AppWindow, DiscoverResult, DiscoverState};
+use vx_ui_slint::{AppWindow, DiscoverResult, DiscoverState, Nav};
 
 /// Resolves a picture URL to a cached local file (blocking). None leaves the card icon blank.
 pub type IconFn = Arc<dyn Fn(&str) -> Option<PathBuf> + Send + Sync>;
@@ -150,6 +150,20 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
         let Some(ui) = w.upgrade() else { return };
         load_more(&ui, &b);
     });
+
+    // Owner decision: both create actions navigate through the shared Nav global.
+    let w = ui.as_weak();
+    ui.global::<DiscoverState>()
+        .on_create_horizon_request(move || {
+            let Some(ui) = w.upgrade() else { return };
+            ui.global::<Nav>().invoke_go("horizon".into());
+        });
+    let w = ui.as_weak();
+    ui.global::<DiscoverState>()
+        .on_create_instance_request(move || {
+            let Some(ui) = w.upgrade() else { return };
+            ui.global::<Nav>().invoke_go("instances".into());
+        });
 }
 
 /// Mirrors the view-model state onto the page. Called on the UI thread only.

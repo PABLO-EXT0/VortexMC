@@ -23,7 +23,8 @@ step() {
 
 step a "cargo fmt --check" "${CARGO[@]}" fmt --all -- --check
 step b "cargo clippy -D warnings" "${CARGO[@]}" clippy --workspace --all-targets --locked --keep-going -- -D warnings
-step c "cargo test" "${CARGO[@]}" test --workspace --locked --no-fail-fast
+step c "cargo test" "${CARGO[@]}" test --workspace --exclude vx-shell --locked --no-fail-fast
+step c2 "cargo test vx-shell (no UI)" "${CARGO[@]}" test -p vx-shell --no-default-features --locked --no-fail-fast
 step d "ledger check" "${CARGO[@]}" xtask ledger check --upto 8
 step e "lint-size" "${CARGO[@]}" run --quiet -p xtask --no-default-features -- lint-size
 step f "package --native" "${CARGO[@]}" xtask package --native

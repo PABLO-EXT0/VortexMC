@@ -1,6 +1,7 @@
 //! CPU software skin renderer. The source is split into same-module includes to keep each maintained source file below the size cap.
 pub const ROUTE_ID: &str = "skin";
 pub const ROUTE_TITLE: &str = "Skin";
+pub mod content;
 pub mod motion;
 pub mod page;
 use crate::motion::{step_spring, Spring, SpringState};

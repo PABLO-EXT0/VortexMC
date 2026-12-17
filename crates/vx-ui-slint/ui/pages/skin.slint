@@ -1,71 +1,39 @@
 import { SkinPreview } from "skin/preview.slint";
 import { SkinBrowser } from "skin/browser.slint";
+import { SkinState } from "skin/state.slint";
 
 export component SkinPage inherits Rectangle {
     in property<float> ui-scale: 1;
-    in-out property<string> view: "Catalog";
-    in-out property<string> category: "Skins";
-    in-out property<string> source: "laby";
-    in-out property<string> player-name: "";
-    in-out property<string> arm-model: "classic";
-    in-out property<string> profile-state: "loading";
-    in-out property<string> profile-message: "Loading skin profile…";
-    in-out property<string> content-state: "loading";
-    in-out property<string> status: "Loading skins…";
-    in-out property<[string]> card-names: [];
-    in-out property<[bool]> card-saved: [];
-    in-out property<[image]> card-images: [];
-    in-out property<image> preview-image;
-    in-out property<bool> has-preview: false;
-    in-out property<bool> account-ready: false;
-    in-out property<bool> busy: false;
-    in-out property<bool> has-more: false;
-
-    callback choose-png();
-    callback apply-current();
-    callback reset-current();
-    callback change-view(string);
-    callback change-category(string);
-    callback change-source(string);
-    callback choose-model(string);
-    callback rotate(float);
-    callback apply-card(int);
-    callback toggle-saved(int);
-    callback load-more();
-    callback retry();
-    callback preview-drag-start(float, float);
-    callback preview-drag-move(float, float);
-    callback preview-drag-end();
 
     width: 1334px; height: 852px; background: transparent;
 
     SkinPreview {
         x: 0px; y: -4px;
-        player-name: root.player-name; arm-model: root.arm-model;
-        preview-image: root.preview-image; has-preview: root.has-preview;
-        account-ready: root.account-ready; busy: root.busy;
-        profile-state: root.profile-state; profile-message: root.profile-message;
-        choose-png => { root.choose-png(); }
-        apply-current => { root.apply-current(); }
-        reset-current => { root.reset-current(); }
-        choose-model(model) => { root.arm-model = model; root.choose-model(model); }
-        rotate(degrees) => { root.rotate(degrees); }
-        drag-start(x, y) => { root.preview-drag-start(x, y); }
-        drag-move(x, y) => { root.preview-drag-move(x, y); }
-        drag-end => { root.preview-drag-end(); }
+        player-name: SkinState.player-name; arm-model: SkinState.arm-model;
+        preview-image: SkinState.preview-image; has-preview: SkinState.has-preview;
+        account-ready: SkinState.account-ready; busy: SkinState.busy;
+        profile-state: SkinState.profile-state; profile-message: SkinState.profile-message;
+        choose-png => { SkinState.choose-png(); }
+        apply-current => { SkinState.apply-current(); }
+        reset-current => { SkinState.reset-current(); }
+        choose-model(model) => { SkinState.choose-model(model); }
+        rotate(degrees) => { SkinState.rotate(degrees); }
+        drag-start(x, y) => { SkinState.preview-drag-start(x, y); }
+        drag-move(x, y) => { SkinState.preview-drag-move(x, y); }
+        drag-end => { SkinState.preview-drag-end(); }
     }
     SkinBrowser {
         x: 0px; y: 408px;
-        view: root.view; category: root.category; source: root.source;
-        content-state: root.content-state; status: root.status;
-        card-names: root.card-names; card-saved: root.card-saved; card-images: root.card-images;
-        has-more: root.has-more; busy: root.busy; account-ready: root.account-ready;
-        change-view(value) => { root.view = value; root.change-view(value); }
-        change-category(value) => { root.category = value; root.change-category(value); }
-        change-source(value) => { root.source = value; root.change-source(value); }
-        apply-card(index) => { root.apply-card(index); }
-        toggle-saved(index) => { root.toggle-saved(index); }
-        load-more => { root.load-more(); }
-        retry => { root.retry(); }
+        view: SkinState.view; category: SkinState.category; source: SkinState.source;
+        content-state: SkinState.content-state; status: SkinState.status;
+        card-names: SkinState.card-names; card-saved: SkinState.card-saved; card-images: SkinState.card-images;
+        has-more: SkinState.has-more; busy: SkinState.busy; account-ready: SkinState.account-ready;
+        change-view(value) => { SkinState.change-view(value); }
+        change-category(value) => { SkinState.change-category(value); }
+        change-source(value) => { SkinState.change-source(value); }
+        apply-card(index) => { SkinState.apply-card(index); }
+        toggle-saved(index) => { SkinState.toggle-saved(index); }
+        load-more => { SkinState.load-more(); }
+        retry => { SkinState.retry(); }
     }
 }

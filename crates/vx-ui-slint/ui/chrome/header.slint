@@ -42,7 +42,8 @@ export component Header inherits Rectangle {
     in property<length> chrome-height: 86px;
     in property<image> blurred-wallpaper;
     in property<bool> has-unread: false;
-    in property<string> account-name: "Account";
+    in property<string> account-name: "Sign in";
+    in property<bool> signed-in: false;
     in property<bool> has-avatar: false;
     in property<image> avatar;
     callback navigate(string);
@@ -72,16 +73,11 @@ export component Header inherits Rectangle {
     }
     Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: Tokens.hairline; }
 
-    // Brand: gold mark at x 38-82, wordmark at x 95.
-    Rectangle {
-        x: 38px * root.ui-scale; y: 21px * root.ui-scale;
-        width: 44px * root.ui-scale; height: 44px * root.ui-scale;
-        border-radius: 12px * root.ui-scale;
-        background: @linear-gradient(135deg, #FFE9AEFF 0%, Tokens.accent 55%, #C8893AFF 100%);
-        Text {
-            text: "V"; color: #1A1408FF; font-family: "Space Grotesk"; font-weight: 700;
-            font-size: 28px * root.ui-scale; horizontal-alignment: center; vertical-alignment: center;
-        }
+    // Brand: VortexMC mark at x 38-82 (viewBox 38 24 44 40), wordmark at x 95.
+    Image {
+        x: 38px * root.ui-scale; y: 24px * root.ui-scale;
+        width: 44px * root.ui-scale; height: 40px * root.ui-scale;
+        source: @image-url("../icons/vortex-mark.svg");
     }
     Text {
         x: 95px * root.ui-scale; height: root.chrome-height;
@@ -97,6 +93,7 @@ export component Header inherits Rectangle {
         : root.route == "accounts" ? 754px
         : root.route == "horizon" ? 893px : -1px;
     property<length> underline-x: 0px;
+    property<length> underline-w: 0px;
     for tab in [
         { id: "home", label: "Home", x: 277px },
         { id: "discover", label: "Discover", x: 383px },
@@ -107,9 +104,14 @@ export component Header inherits Rectangle {
     ]: tab-area := TouchArea {
         x: tab.x * root.ui-scale - 6px * root.ui-scale;
         y: 0px;
-        width: 100px * root.ui-scale; height: root.chrome-height;
+        // Sized to the label so long names such as "Instances" are not cut off.
+        width: label.preferred-width + 12px * root.ui-scale; height: root.chrome-height;
         mouse-cursor: pointer;
         clicked => { root.navigate(tab.id); }
+        // The underline takes the active label's width, so it still hugs the label.
+        property<bool> active: root.route == tab.id;
+        changed active => { if self.active { root.underline-w = label.preferred-width; } }
+        init => { if self.active { root.underline-w = label.preferred-width; } }
         // Keyboard focus: Tab reaches each tab; Return or Space activates it. The ring shows only while focused.
         if tab-keys.has-focus: Rectangle {
             x: 2px * root.ui-scale; y: (parent.height - 40px * root.ui-scale) / 2;
@@ -124,8 +126,8 @@ export component Header inherits Rectangle {
                 reject
             }
         }
-        Text {
-            x: 6px * root.ui-scale; width: parent.width - 12px * root.ui-scale; height: parent.height;
+        label := Text {
+            x: 6px * root.ui-scale; y: 0px; height: parent.height;
             text: tab.label;
             color: root.route == tab.id ? Tokens.accent : (tab-area.has-hover ? Tokens.ink.mix(Tokens.accent, 0.7) : Tokens.ink);
             animate color { duration: ControlStyle.fast; easing: ease-out; }
@@ -138,10 +140,11 @@ export component Header inherits Rectangle {
     init => { if root.tab-x >= 0px { root.underline-x = root.tab-x; } }
     Rectangle {
         x: root.underline-x * root.ui-scale; y: root.chrome-height - 3px * root.ui-scale;
-        width: 88px * root.ui-scale; height: 3px * root.ui-scale;
+        width: root.underline-w; height: 3px * root.ui-scale;
         background: Tokens.accent;
         opacity: root.tab-x >= 0px ? 1 : 0;
         animate x { duration: ControlStyle.page; easing: ease-out-quart; }
+        animate width { duration: ControlStyle.page; easing: ease-out-quart; }
         animate opacity { duration: ControlStyle.fast; easing: ease-out; }
     }
 
@@ -198,10 +201,19 @@ export component Header inherits Rectangle {
                 source: root.avatar; image-fit: ImageFit.cover;
                 visible: root.has-avatar;
             }
+            // No avatar yet (or signed out): a plain person glyph.
+            Image {
+                x: (parent.width - 18px * root.ui-scale) / 2; y: (parent.height - 18px * root.ui-scale) / 2;
+                width: 18px * root.ui-scale; height: 18px * root.ui-scale;
+                source: @image-url("../icons/user-round.svg"); colorize: Tokens.muted;
+                visible: !root.has-avatar;
+            }
         }
         Text {
             x: 47px * root.ui-scale; height: parent.height; width: 66px * root.ui-scale;
-            text: root.account-name; color: Tokens.ink; font-weight: 600;
+            text: root.signed-in ? root.account-name : "Sign in";
+            color: root.signed-in ? Tokens.ink : Tokens.muted;
+            font-weight: 600;
             font-size: 19px * root.ui-scale; vertical-alignment: center; overflow: elide;
         }
         Image {
@@ -215,16 +227,16 @@ export component Header inherits Rectangle {
         width: 1px * root.ui-scale; height: 40px * root.ui-scale; background: Tokens.divider;
     }
 
-    // Window controls: Windows glyphs flush right (x 1719-1920); Linux 40 px circles (centres 1759/1817/1874).
+    // Window controls: Windows glyphs flush right (x 1719-1920); Linux 36 px circles (centres 1759/1817/1874).
     if !root.linux: CaptionWindows {
-        x: parent.width - 201px;
+        x: parent.width - 201px; y: 0px;
         maximized: root.maximized;
         minimize => { root.window-action("minimize"); }
         maximize => { root.window-action("maximize"); }
         close => { root.window-action("close"); }
     }
     if root.linux: CaptionLinux {
-        x: parent.width - 181px;
+        x: parent.width - 181px; y: 0px;
         maximized: root.maximized;
         minimize => { root.window-action("minimize"); }
         maximize => { root.window-action("maximize"); }

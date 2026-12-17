@@ -1,0 +1,36 @@
+// Data and callbacks for the Skin page. vx-shell fills the properties and handles the callbacks.
+export global SkinState {
+    in property<string> view: "Catalog";
+    in property<string> category: "Skins";
+    in property<string> source: "laby";
+    in property<string> player-name: "";
+    in property<string> arm-model: "classic";
+    in property<string> profile-state: "loading";
+    in property<string> profile-message: "Loading skin profile…";
+    in property<string> content-state: "loading";
+    in property<string> status: "Loading skins…";
+    in property<[string]> card-names: [];
+    in property<[bool]> card-saved: [];
+    in property<[image]> card-images: [];
+    in property<image> preview-image;
+    in property<bool> has-preview: false;
+    in property<bool> account-ready: false;
+    in property<bool> busy: false;
+    in property<bool> has-more: false;
+
+    callback choose-png();
+    callback apply-current();
+    callback reset-current();
+    callback change-view(string);
+    callback change-category(string);
+    callback change-source(string);
+    callback choose-model(string);
+    callback rotate(float);
+    callback apply-card(int);
+    callback toggle-saved(int);
+    callback load-more();
+    callback retry();
+    callback preview-drag-start(float, float);
+    callback preview-drag-move(float, float);
+    callback preview-drag-end();
+}

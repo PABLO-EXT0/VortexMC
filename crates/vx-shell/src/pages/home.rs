@@ -1,8 +1,9 @@
 use super::model;
+use super::route::RouteDispatch;
 use slint::ComponentHandle;
 use vx_ui_bridge::Bridge;
 use vx_ui_home::{HomeViewModel, InstanceViewModel};
-use vx_ui_slint::{AppWindow, Chrome, HomeInstance, HomeState, Nav, Tokens};
+use vx_ui_slint::{AppWindow, Chrome, HomeInstance, HomeState, Tokens};
 
 fn row(vm: &InstanceViewModel) -> HomeInstance {
     let cover = vm.cover.as_deref().and_then(vx_ui_home::image_from_path);
@@ -35,8 +36,13 @@ fn apply(ui: &AppWindow, vm: HomeViewModel) {
     state.set_instances(model(vm.instances.iter().map(row).collect()));
     state.set_loading(false);
     state.set_error_text(vm.error.clone().unwrap_or_default().into());
-    ui.global::<Chrome>()
-        .set_account_name(vm.account_name.clone().into());
+    let chrome = ui.global::<Chrome>();
+    chrome.set_signed_in(!vm.account_id.is_empty());
+    chrome.set_account_name(if vm.account_id.is_empty() {
+        "Sign in".into()
+    } else {
+        vm.account_name.clone().into()
+    });
 }
 
 fn now() -> f64 {
@@ -81,7 +87,7 @@ fn reload(ui: &AppWindow, bridge: &Bridge) {
     );
 }
 
-pub fn attach(ui: &AppWindow, bridge: &Bridge) {
+pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let state = ui.global::<HomeState>();
     let (b, w) = (bridge.clone(), ui.as_weak());
     state.on_retry(move || {
@@ -128,7 +134,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
     });
     // Reload whenever the user comes back to Home so launches and new instances show up.
     let (b, w) = (bridge.clone(), ui.as_weak());
-    ui.global::<Nav>().on_route_changed(move |route| {
+    routes.add(move |route| {
         if route == "home" {
             if let Some(ui) = w.upgrade() {
                 reload(&ui, &b);

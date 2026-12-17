@@ -177,7 +177,7 @@ fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs) {
     s.set_accent_text(text(&ap["accent"], DEFAULT_ACCENT));
     // With "match accent to wallpaper" on, the wallpaper sets the accent when it decodes (vx-ui-shell).
     // Setting the saved accent here too would race that and could overwrite it.
-    let match_accent = flag(&ap["wallpaper_match_accent"], true);
+    let match_accent = flag(&ap["wallpaper_match_accent"], false);
     if !match_accent {
         if let Some(color) = ap["accent"].as_str().and_then(hex) {
             ui.global::<Tokens>().set_accent(color);

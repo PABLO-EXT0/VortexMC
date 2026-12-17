@@ -5,6 +5,7 @@ import { DiscoverResultsPanel } from "discover/results_panel.slint";
 import { DiscoverFilterMenu } from "discover/filter_menu.slint";
 import { DiscoverResult } from "discover/model.slint";
 import { DiscoverState } from "discover/state.slint";
+import { Icons } from "../icons/icons.slint";
 
 export component DiscoverPage inherits Rectangle {
     in property<float> ui-scale: 1;
@@ -74,7 +75,10 @@ export component DiscoverPage inherits Rectangle {
     }
     if root.install-error-id != "": Rectangle {
         x: 26px; y: 830px; width: 720px; height: 38px; border-radius: 8px; background: #5B2626E8; border-width: 1px; border-color: #A29A88F0;
-        Text { x: 12px; width: parent.width - 24px; height: parent.height; text: root.install-error-message; color: #FFE2DDFF; font-size: 15px; vertical-alignment: center; overflow: elide; }
+        Text { x: 12px; width: parent.width - 56px; height: parent.height; text: root.install-error-message; color: #FFE2DDFF; font-size: 15px; vertical-alignment: center; overflow: elide; }
+        Image { x: parent.width - 32px; y: parent.height / 2 - 8px; width: 16px; height: 16px; source: Icons.x; colorize: #FFE2DDFF; }
+        // Dismiss. The next install clears the error on the Rust side too.
+        TouchArea { x: parent.width - 40px; y: 0px; width: 40px; height: parent.height; mouse-cursor: pointer; clicked => { root.install-error-id = ""; } }
     }
     changed open-menu => { if root.open-menu != "" { esc.focus(); } }
     esc := FocusScope { focus-on-click: false; key-pressed(event) => { if event.text == Key.Escape && root.open-menu != "" { root.open-menu = ""; accept } else { reject } } }

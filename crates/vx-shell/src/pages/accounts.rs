@@ -1,8 +1,9 @@
 use super::model;
+use super::route::RouteDispatch;
 use slint::ComponentHandle;
 use vx_ui_accounts as acc;
 use vx_ui_bridge::Bridge;
-use vx_ui_slint::{AccountRow, AccountsState, AppWindow, Nav};
+use vx_ui_slint::{AccountRow, AccountsState, AppWindow};
 
 fn initials(name: &str) -> String {
     name.chars()
@@ -83,10 +84,12 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: acc::AccountsModel) {
             state.set_accounts(model(rows));
         });
     }
-    ui.global::<vx_ui_slint::Chrome>().set_account_name(
+    let chrome = ui.global::<vx_ui_slint::Chrome>();
+    chrome.set_signed_in(active.is_some());
+    chrome.set_account_name(
         active
             .map(|a| a.name)
-            .unwrap_or_else(|| "Account".into())
+            .unwrap_or_else(|| "Sign in".into())
             .into(),
     );
 }
@@ -114,7 +117,7 @@ fn mutate(ui: &AppWindow, bridge: &Bridge, (method, args): (&'static str, Vec<se
     });
 }
 
-pub fn attach(ui: &AppWindow, bridge: &Bridge) {
+pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let state = ui.global::<AccountsState>();
     let (w, b) = (ui.as_weak(), bridge.clone());
     state.on_add_offline(move |name| {
@@ -172,7 +175,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
         });
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
-    ui.global::<Nav>().on_route_changed(move |route| {
+    routes.add(move |route| {
         if route == "accounts" {
             if let Some(ui) = w.upgrade() {
                 reload(&ui, &b);

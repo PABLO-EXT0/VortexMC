@@ -1,4 +1,5 @@
 use super::model;
+use super::route::RouteDispatch;
 use slint::ComponentHandle;
 use std::cell::RefCell;
 use vx_ui_bridge::{ApiError, Bridge};
@@ -116,7 +117,7 @@ fn follow(ui: &AppWindow, c: &Controller, result: Result<serde_json::Value, ApiE
     TASKS.with(|t| t.borrow_mut().push(sub));
 }
 
-pub fn attach(ui: &AppWindow, bridge: &Bridge) {
+pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let c = Controller::new(bridge.clone());
     let s = ui.global::<HorizonState>();
     let (w, cc) = (ui.as_weak(), c.clone());
@@ -179,7 +180,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
         }
     });
     let (w, cc) = (ui.as_weak(), c.clone());
-    ui.global::<Nav>().on_route_changed(move |route| {
+    routes.add(move |route| {
         if route == "horizon" {
             if let Some(ui) = w.upgrade() {
                 reload(&ui, &cc);

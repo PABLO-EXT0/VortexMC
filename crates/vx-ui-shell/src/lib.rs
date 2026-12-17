@@ -3,7 +3,7 @@ use slint::{
 };
 use std::time::Instant;
 use vx_ui_core::host::{NativeHost, WindowCmd};
-use vx_ui_slint::{AppWindow, Chrome, Tokens};
+use vx_ui_slint::{AppWindow, Chrome, SettingsState, Tokens};
 
 fn to_image(pixels: vx_ui_skin::wallpaper::Pixels) -> Image {
     let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(
@@ -29,7 +29,6 @@ pub fn run(
         bridge,
         placement,
         ui: config,
-        match_accent,
         started,
         commands,
         on_close_request,
@@ -81,6 +80,7 @@ pub fn run(
                 ui.set_wallpaper(to_image(sharp));
                 ui.set_blurred_wallpaper(to_image(blurred));
                 ui.set_wallpaper_ready(true);
+                let match_accent = ui.global::<SettingsState>().get_match_accent();
                 if match_accent {
                     let (r, g, b) = accent;
                     ui.global::<Tokens>()

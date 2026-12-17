@@ -8,10 +8,12 @@ mod home;
 mod horizon;
 mod instances;
 mod panels;
+mod route;
+mod skin;
 
-use slint::{ModelRc, VecModel};
+use slint::{ComponentHandle, ModelRc, VecModel};
 use vx_ui_bridge::Bridge;
-use vx_ui_slint::AppWindow;
+use vx_ui_slint::{AppWindow, Nav};
 
 pub(crate) fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
     ModelRc::new(VecModel::from(rows))
@@ -24,11 +26,17 @@ pub fn attach(
     icons: Option<vx_ui_discover::controller::IconFn>,
 ) -> Box<dyn std::any::Any> {
     let frame = frame_glue::attach(ui);
-    home::attach(ui, &bridge);
-    accounts::attach(ui, &bridge);
-    horizon::attach(ui, &bridge);
-    instances::attach(ui, &bridge);
-    let panel_timer = panels::attach(ui, &bridge);
+    // Slint keeps one handler per callback, so every page adds its hook here and the shell
+    // registers the single `Nav.route-changed` handler below.
+    let mut routes = route::RouteDispatch::default();
+    home::attach(ui, &bridge, &mut routes);
+    accounts::attach(ui, &bridge, &mut routes);
+    horizon::attach(ui, &bridge, &mut routes);
+    instances::attach(ui, &bridge, &mut routes);
+    skin::attach(ui, &bridge);
+    let panel_timer = panels::attach(ui, &bridge, &mut routes);
+    ui.global::<Nav>()
+        .on_route_changed(move |route| routes.dispatch(&route));
     vx_ui_discover::attach(ui, &bridge, icons);
     vx_ui_settings::attach(ui, &bridge);
     Box::new((frame, panel_timer))
