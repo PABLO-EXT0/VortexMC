@@ -252,9 +252,9 @@ pub fn apply_setting(
         ),
         "downloads.resume" => ("downloads", "resume", json!(value)),
         "trash.keep_days" => {
-            let days = value.parse::<u16>().unwrap_or(30).clamp(1, 30);
+            let days = value.parse::<u16>().unwrap_or(30).clamp(1, 90);
             let patch = json!({
-                "trash": {"keep_days": days.min(90)},
+                "trash": {"keep_days": days},
                 "world_trash": {"keep_days": days}
             });
             return bridge.call("set_config", vec![patch]);
@@ -291,7 +291,7 @@ pub fn step_setting(
         .unwrap_or(0);
     let next = match key {
         "downloads.max_parallel" => current.saturating_add(direction).clamp(1, 32),
-        "trash.keep_days" => current.saturating_add(direction).clamp(1, 30),
+        "trash.keep_days" => current.saturating_add(direction).clamp(1, 90),
         "trash.max_mb" => current
             .saturating_add(direction.saturating_mul(1024))
             .clamp(256, 102400),
@@ -447,7 +447,7 @@ pub fn screenshot_fixture(state: ScreenshotState) -> Value {
             json!({"state":"audit-log","events":["Launched Northstar","Installed Sodium","Signed in","Changed Java path","Imported Cherry Grove"]})
         }
         ScreenshotState::Usage => {
-            json!({"state":"usage","categories":[{"key":"instances","size":41},{"key":"worlds","size":13},{"key":"runtimes","size":7},{"key":"backups","size":6},{"key":"screenshots","size":4},{"key":"trash","size":1400000000u64}],"horizon_parts":{"builds":0,"tools":0,"server":0,"other":0}})
+            json!({"state":"usage","categories":[{"key":"instances","size":41_000_000_000u64},{"key":"worlds","size":13_000_000_000u64},{"key":"runtimes","size":7_000_000_000u64},{"key":"backups","size":6_000_000_000u64},{"key":"screenshots","size":4_000_000_000u64},{"key":"trash","size":1_400_000_000u64}],"horizon_parts":{"builds":0,"tools":0,"server":0,"other":0}})
         }
         ScreenshotState::Default => json!({"state":"default","section":"Launcher"}),
     }

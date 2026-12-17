@@ -2,12 +2,12 @@ import { SettingRow } from "settings_more/common.slint";
 export component AboutSection inherits Rectangle {
     in property<color> accent;
     in property<string> platform-text: "Loading…";
-    in property<string> version-text: "Loading…";
     callback action-requested(string);
-    Text { x: 0px; y: 62px; text: "VortexMC"; color: #f5f5f6; font-size: 44px; font-weight: 700; }
-    Text { x: 0px; y: 119px; text: "Desktop launcher / Rust + Slint  ·  " + root.version-text; color: #b0b0b6; font-size: 20px; }
-    SettingRow { y: 213px; width: parent.width; label: "Platform"; value: root.platform-text; action: "platform-info"; accent: root.accent; activated(key) => { root.action-requested(key); } }
-    SettingRow { y: 308px; width: parent.width; label: "Application data"; value: "Open folder"; action: "open_folder:data"; accent: root.accent; activated(key) => { root.action-requested(key); } }
-    SettingRow { y: 403px; width: parent.width; label: "Diagnostics"; value: "Show log"; action: "get_log_tail"; accent: root.accent; activated(key) => { root.action-requested(key); } }
-    SettingRow { y: 498px; width: parent.width; label: "Slint"; value: "About Slint"; action: "about_slint"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
+    Text { x: 0px; y: 55px; text: "VortexMC"; color: #f5f5f6; font-size: 44px; font-weight: 700; }
+    Text { x: 0px; y: 128px; text: "Desktop launcher / Rust + Slint"; color: #b0b0b6; font-size: 20px; }
+    SettingRow { y: 197px; row-height: 95px; width: parent.width; label: "Platform"; value: root.platform-text; control-width: 279px; action: "platform-info"; accent: root.accent; activated(key) => { root.action-requested(key); } }
+    SettingRow { y: 292px; row-height: 95px; width: parent.width; label: "Application data"; value: "Open folder"; action: "open_folder:data"; accent: root.accent; activated(key) => { root.action-requested(key); } }
+    SettingRow { y: 387px; row-height: 95px; width: parent.width; label: "Diagnostics"; value: "Show log"; action: "get_log_tail"; accent: root.accent; activated(key) => { root.action-requested(key); } }
+    SettingRow { y: 482px; row-height: 95px; width: parent.width; label: "Background tasks"; value: "Run 5 s demo"; action: "background_demo"; accent: root.accent; activated(key) => { root.action-requested(key); } }
+    SettingRow { y: 577px; row-height: 95px; width: parent.width; label: "Slint"; value: "About Slint"; action: "about_slint"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
 }

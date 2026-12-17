@@ -1,4 +1,3 @@
-import { BackLink } from "settings_more/common.slint";
 export component UsageSection inherits Rectangle {
     in property<color> accent;
     in property<string> used-text: "—";
@@ -16,23 +15,22 @@ export component UsageSection inherits Rectangle {
     in property<float> trash-fill: 0.02;
     callback back-clicked();
     callback action-requested(string);
-    BackLink { x: 0px; y: 0px; accent: root.accent; clicked => { root.back-clicked(); } }
-    Text { x: 0px; y: 42px; text: "Disk usage"; color: #f0f0f2; font-size: 24px; font-weight: 600; }
-    UsageBar { x: 0px; y: 123px; width: parent.width; height: 14px; instances-fill: root.instances-fill; worlds-fill: root.worlds-fill; java-fill: root.java-fill; backups-fill: root.backups-fill; screenshots-fill: root.screenshots-fill; trash-fill: root.trash-fill; accent: root.accent; }
-    UsageLegendRow { y: 158px; width: parent.width; label: "Instances"; value: root.instances-size; tint: root.accent; }
-    UsageLegendRow { y: 229px; width: parent.width; label: "Worlds"; value: root.worlds-size; tint: #c8a0f0; }
-    UsageLegendRow { y: 300px; width: parent.width; label: "Java runtimes"; value: root.java-size; tint: #8fd8f0; }
-    UsageLegendRow { y: 371px; width: parent.width; label: "Backups"; value: root.backups-size; tint: #7fd6b0; }
-    UsageLegendRow { y: 442px; width: parent.width; label: "Screenshots"; value: root.screenshots-size; tint: #e8d890; }
-    UsageLegendRow { y: 513px; width: parent.width; label: "Trash"; value: root.trash-size; tint: #b0b4bc; }
-    Rectangle { x: parent.width - 226px; y: 610px; width: 226px; height: 49px; border-radius: 9px; background: #25272c; border-color: #ffffff1c; border-width: 1px; Text { width: parent.width; y: 14px; text: "Open data folder"; color: #f3f3f4; font-size: 17px; horizontal-alignment: center; } TouchArea { clicked => { root.action-requested("open_folder:data"); } } }
+    Text { x: 0px; y: 43px; text: "Disk usage"; color: #f0f0f2; font-size: 24px; font-weight: 600; }
+    UsageBar { x: 0px; y: 116px; width: parent.width; height: 15px; instances-fill: root.instances-fill; worlds-fill: root.worlds-fill; java-fill: root.java-fill; backups-fill: root.backups-fill; screenshots-fill: root.screenshots-fill; trash-fill: root.trash-fill; accent: root.accent; }
+    UsageLegendRow { y: 189px; width: parent.width; label: "Instances"; value: root.instances-size; tint: root.accent; }
+    UsageLegendRow { y: 260px; width: parent.width; label: "Worlds"; value: root.worlds-size; tint: #c8a0f0; }
+    UsageLegendRow { y: 331px; width: parent.width; label: "Java runtimes"; value: root.java-size; tint: #8fd8f0; }
+    UsageLegendRow { y: 402px; width: parent.width; label: "Backups"; value: root.backups-size; tint: #7fd6b0; }
+    UsageLegendRow { y: 473px; width: parent.width; label: "Screenshots"; value: root.screenshots-size; tint: #e8d890; }
+    UsageLegendRow { y: 544px; width: parent.width; label: "Trash"; value: root.trash-size; tint: #b0b4bc; }
+    Rectangle { x: parent.width - 225px; y: 643px; width: 224px; height: 48px; border-radius: 9px; background: #25272c; border-color: #ffffff1c; border-width: 1px; Text { width: parent.width; height: parent.height; text: "Open data folder"; color: #f3f3f4; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } TouchArea { clicked => { root.action-requested("open_folder:data"); } } }
 }
 component UsageLegendRow inherits Rectangle {
     in property<string> label; in property<string> value; in property<color> tint;
     height: 40px;
     Rectangle { x: 0px; y: 11px; width: 14px; height: 14px; border-radius: 3px; background: root.tint; }
     Text { x: 32px; y: 4px; text: root.label; color: #f0f0f2; font-size: 20px; }
-    Text { x: parent.width - 86px; y: 4px; width: 86px; horizontal-alignment: right; text: root.value; color: #f0f0f2; font-size: 20px; font-weight: 600; }
+    Text { x: parent.width - 81px; y: 4px; width: 80px; horizontal-alignment: right; text: root.value; color: #f0f0f2; font-size: 20px; font-weight: 600; }
 }
 component UsageBar inherits Rectangle {
     in property<float> instances-fill: 0; in property<float> worlds-fill: 0; in property<float> java-fill: 0;
