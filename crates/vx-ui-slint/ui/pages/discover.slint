@@ -66,7 +66,7 @@ export component DiscoverPage inherits Rectangle {
         anchor-x: root.open-menu == "content" ? 37px : root.open-menu == "loader" ? 277px : root.open-menu == "minecraft" ? 471px : root.open-menu == "category" ? 657px : root.open-menu == "source" ? 934px : root.open-menu == "sort" ? 1152px : 1054px;
         anchor-y: root.open-menu == "instance" ? 87px : 187px;
         menu-width: root.open-menu == "content" ? 223px : root.open-menu == "loader" ? 176px : root.open-menu == "minecraft" ? 168px : root.open-menu == "category" ? 259px : root.open-menu == "source" ? 201px : root.open-menu == "sort" ? 237px : 291px;
-        max-height: root.open-menu == "category" ? 390px : root.open-menu == "minecraft" ? 390px : root.open-menu == "instance" ? 344px : 300px;
+        panel-max-height: root.open-menu == "category" ? 390px : root.open-menu == "minecraft" ? 390px : root.open-menu == "instance" ? 344px : 300px;
         menu-kind: root.open-menu;
         options: root.menu-options;
         value: root.selected-value;
@@ -77,7 +77,7 @@ export component DiscoverPage inherits Rectangle {
         Text { x: 12px; width: parent.width - 24px; height: parent.height; text: root.install-error-message; color: #FFE2DD; font-size: 15px; vertical-alignment: center; overflow: elide; }
     }
     changed open-menu => { if root.open-menu != "" { esc.focus(); } }
-    esc := FocusScope { focus-on-click: false; key-pressed(event) => { if event.text == Key.Escape && root.open-menu != "" { root.open-menu = ""; accept } } }
+    esc := FocusScope { focus-on-click: false; key-pressed(event) => { if event.text == Key.Escape && root.open-menu != "" { root.open-menu = ""; accept } else { reject } } }
 
     property <[string]> menu-options: root.open-menu == "content" ? ["Mods", "Modpacks", "Shaders", "Resource packs", "Data packs", "Worlds", "Horizon mods"]
         : root.open-menu == "loader" ? ["Fabric", "Quilt", "Forge", "NeoForge", "Horizon"]

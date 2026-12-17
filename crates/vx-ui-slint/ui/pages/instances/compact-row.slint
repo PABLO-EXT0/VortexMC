@@ -24,7 +24,7 @@ export component InstanceCompactRow inherits Rectangle {
     if hovered: Rectangle { x: 16px; y: 8px; width: parent.width - 32px; height: 88px; background: #0FFFFFFF; border-radius: 11px; }
     Rectangle {
         x: 36px; y: 24px; width: 56px; height: 56px; border-color: #30FFFFFF; border-width: 1px; border-radius: 8px; clip: true;
-        Image { width: parent.width; height: parent.height; source: root.cover; image-fit: cover; }
+        Image { width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
     }
     Text { font-family: "Inter"; x: 112px; y: 25px; width: 420px; height: 27px; text: root.name; color: Tokens.ink; font-size: 20px; font-weight: 700; overflow: elide; }
     Text { font-family: "Inter"; x: 112px; y: 58px; width: 420px; height: 24px; text: root.loader + "   /   " + root.version; color: Tokens.muted; font-size: 16px; overflow: elide; }

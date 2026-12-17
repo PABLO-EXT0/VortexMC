@@ -4,22 +4,6 @@ import { SettingsStyle } from "style.slint";
 import { Icons } from "../../icons/icons.slint";
 import { Tokens } from "../../tokens.slint";
 
-// Linux/51: hairline at abs y 252, heading at 315, six rows at the 86.4 px pitch from abs y 357.
-export component TabOrderView inherits Rectangle {
-    callback changed(string, string);
-    callback action(string, string);
-    width: 973px; height: 850px; background: transparent;
-    PageTitle { value: "Interface"; }
-    Rule { x: 42px; y: 109px; }
-    Text { x: 42px; y: 157px; height: 30px; text: "Tab order and visibility"; color: #F7F5F2; font-size: 24px; font-weight: 600; vertical-alignment: center; }
-    for label[index] in SettingsState.tab-labels: TabOrderRow {
-        x: 42px; y: 214px + index * SettingsStyle.row-pitch; title: label; shown: SettingsState.tab-visible[index];
-        first: index == 0; last: index == SettingsState.tab-labels.length - 1;
-        toggled(value) => { root.changed("ui.tabs_hidden", label + ":" + (value ? "visible" : "hidden")); }
-        moved(direction) => { root.action("move_tab", label + ":" + direction); }
-    }
-}
-
 component TabOrderRow inherits Rectangle {
     in property<string> title;
     in property<bool> shown: true;
@@ -45,3 +29,20 @@ component TabOrderRow inherits Rectangle {
     Rule { y: root.height - 1px; }
     hover := TouchArea { width: 600px; height: root.height; }
 }
+
+// Linux/51: hairline at abs y 252, heading at 315, six rows at the 86.4 px pitch from abs y 357.
+export component TabOrderView inherits Rectangle {
+    callback changed(string, string);
+    callback action(string, string);
+    width: 973px; height: 850px; background: transparent;
+    PageTitle { value: "Interface"; }
+    Rule { x: 42px; y: 109px; }
+    Text { x: 42px; y: 157px; height: 30px; text: "Tab order and visibility"; color: #F7F5F2; font-size: 24px; font-weight: 600; vertical-alignment: center; }
+    for label[index] in SettingsState.tab-labels: TabOrderRow {
+        x: 42px; y: 214px + index * SettingsStyle.row-pitch; title: label; shown: SettingsState.tab-visible[index];
+        first: index == 0; last: index == SettingsState.tab-labels.length - 1;
+        toggled(value) => { root.changed("ui.tabs_hidden", label + ":" + (value ? "visible" : "hidden")); }
+        moved(direction) => { root.action("move_tab", label + ":" + direction); }
+    }
+}
+

@@ -112,7 +112,7 @@ export component Avatar inherits Rectangle {
     clip: true;
     if root.image-source.width > 0: Image {
         width: parent.width; height: parent.height;
-        source: root.image-source; image-fit: cover;
+        source: root.image-source; image-fit: ImageFit.cover;
     }
     if root.image-source.width <= 0: Text {
         width: parent.width; height: parent.height;

@@ -42,7 +42,7 @@ export component Header inherits Rectangle {
     callback drag-window();
 
     height: root.chrome-height;
-    width: parent.width;
+    width: 100%;
     background: transparent;
 
     // Drag target sits below everything else; every control is a sibling drawn on top of it.
@@ -151,7 +151,7 @@ export component Header inherits Rectangle {
             background: #2A303B;
             Image {
                 width: parent.width; height: parent.height;
-                source: root.avatar; image-fit: cover;
+                source: root.avatar; image-fit: ImageFit.cover;
                 visible: root.has-avatar;
             }
         }

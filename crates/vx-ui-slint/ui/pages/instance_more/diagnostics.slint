@@ -31,13 +31,13 @@ export component DiagnosticsPanel inherits Rectangle {
                 border-radius: MoreStyle.control-radius; background: safe-area.has-hover ? MoreStyle.control-hover : MoreStyle.control;
                 Text { width: parent.width; height: parent.height; text: "Launch safe mode"; color: MoreStyle.text;
                     font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
-                TouchArea { id: safe-area; width: parent.width; height: parent.height; clicked => { root.launch-safe-mode(); } }
+                safe-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.launch-safe-mode(); } }
             }
             Rectangle { x: parent.width - 237px; y: 59px; width: 198px; height: 49px;
                 border-radius: MoreStyle.control-radius; background: root.checking ? #667078 : run-area.has-hover ? #FFD08F : Tokens.accent;
                 Text { width: parent.width; height: parent.height; text: root.checking ? "Checking…" : "Run check";
                     color: #17191E; font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-                TouchArea { id: run-area; width: parent.width; height: parent.height; enabled: !root.checking;
+                run-area := TouchArea { width: parent.width; height: parent.height; enabled: !root.checking;
                     clicked => { root.run-check(); } }
             }
         }
@@ -62,7 +62,7 @@ export component DiagnosticsPanel inherits Rectangle {
                 Rectangle { x: parent.width / 2 - 72px; y: 94px; width: 144px; height: 44px; border-radius: MoreStyle.control-radius;
                     background: retry-area.has-hover ? MoreStyle.control-hover : MoreStyle.control;
                     Text { width: parent.width; height: parent.height; text: "Try again"; color: MoreStyle.text; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
-                    TouchArea { id: retry-area; width: parent.width; height: parent.height; clicked => { root.retry(); } }
+                    retry-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.retry(); } }
                 }
             }
             if root.status == "ready" && (root.show-ignored ? root.ignored.length : root.findings.length) == 0: Text {
@@ -70,7 +70,8 @@ export component DiagnosticsPanel inherits Rectangle {
                 text: root.show-ignored ? "No ignored warnings" : "No warnings to review";
                 color: MoreStyle.muted; font-size: 18px; horizontal-alignment: center;
             }
-            if root.status == "ready": for row[i] in root.shown-rows: Rectangle {
+            for row[i] in root.shown-rows: Rectangle {
+                visible: root.status == "ready";
                 x: 39px; y: 112px + i * 208px; width: parent.width - 78px; height: 208px; background: transparent;
                 Rectangle { x: 0px; y: 19px; width: 55px; height: 55px; border-radius: 12px;
                     background: root.show-ignored ? #332C46 : #344E68; border-width: 1px; border-color: #24FFFFFF; }
@@ -84,19 +85,19 @@ export component DiagnosticsPanel inherits Rectangle {
                     x: parent.width - 310px; y: 18px; width: 308px; height: 49px; border-radius: MoreStyle.control-radius;
                     background: restore-area.has-hover ? MoreStyle.control-hover : MoreStyle.control;
                     Text { width: parent.width; height: parent.height; text: "Restore warning"; color: MoreStyle.text; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
-                    TouchArea { id: restore-area; width: parent.width; height: parent.height; clicked => { root.restore(row.id); } }
+                    restore-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.restore(row.id); } }
                 }
                 if !root.show-ignored: Rectangle {
                     x: 0px; y: 138px; width: 197px; height: 49px; border-radius: MoreStyle.control-radius;
                     background: open-area.has-hover ? #FFD08F : Tokens.accent;
                     Text { width: parent.width; height: parent.height; text: "Open content"; color: #17191E; font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-                    TouchArea { id: open-area; width: parent.width; height: parent.height; clicked => { root.open-content(row.id); } }
+                    open-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.open-content(row.id); } }
                 }
                 if !root.show-ignored: Rectangle {
                     x: 212px; y: 138px; width: 185px; height: 49px; border-radius: MoreStyle.control-radius;
                     background: ignore-area.has-hover ? MoreStyle.control-hover : MoreStyle.control;
                     Text { width: parent.width; height: parent.height; text: "Ignore warning"; color: MoreStyle.text; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
-                    TouchArea { id: ignore-area; width: parent.width; height: parent.height; clicked => { root.ignore(row.id); } }
+                    ignore-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.ignore(row.id); } }
                 }
             }
         }

@@ -192,7 +192,8 @@ export component InstancePage inherits Rectangle {
         build-mods() => { root.build-mods(); }
         scroll-items(offset) => { root.scroll-items(offset); }
     }
-    if root.selected-tab != "overview" && root.selected-tab != "content": Rectangle {
+    Rectangle {
+        visible: root.selected-tab != "overview" && root.selected-tab != "content";
         x: 0px; y: 192px; width: 1392px; height: 676px;
         background: #E814161C; border-color: #292D35; border-width: 1px; border-radius: 22px;
         @children

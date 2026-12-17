@@ -8,13 +8,13 @@ export component DiscoverFilterMenu inherits Rectangle {
     in property <length> anchor-x: 0px;
     in property <length> anchor-y: 190px;
     in property <length> menu-width: 204px;
-    in property <length> max-height: 390px;
+    in property <length> panel-max-height: 390px;
     callback chose(string);
-    x: root.anchor-x; y: root.anchor-y; width: root.menu-width; height: min(root.max-height, root.options.length * 47px + 12px);
+    x: root.anchor-x; y: root.anchor-y; width: root.menu-width; height: min(root.panel-max-height, root.options.length * 47px + 12px);
     border-radius: 12px; background: #1B1815F5; border-width: 1px; border-color: #FFFFFF24; clip: true;
     Flickable {
         x: 4px; y: 6px; width: parent.width - 8px; height: parent.height - 12px;
-        content-width: self.width; content-height: root.options.length * 47px; viewport-width: self.width; viewport-height: self.height;
+        content-width: self.width; content-height: root.options.length * 47px;
         for option[i] in root.options: Rectangle {
             y: i * 47px; width: parent.width; height: 47px; border-radius: 7px;
             background: row.has-hover ? #FFFFFF0F : transparent;

@@ -12,7 +12,7 @@ export component DiscoverButton inherits Rectangle {
     border-color: #FFFFFF24;
     Text { text: root.label; color: root.disabled ? #AAA197 : (root.accent ? #211A12 : Style.text); font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
     area := TouchArea { enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer; clicked => { root.clicked(); } }
-    focus-ring := FocusScope { focus-on-click: false; key-pressed(event) => { if event.text == Key.Return || event.text == Key.Space { if !root.disabled { root.clicked(); } accept } } }
+    focus-ring := FocusScope { focus-on-click: false; key-pressed(event) => { if event.text == Key.Return || event.text == Key.Space { if !root.disabled { root.clicked(); } accept } else { reject } } }
     if focus-ring.has-focus: Rectangle { border-radius: 9px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
 }
 
@@ -29,7 +29,7 @@ export component DiscoverFilterControl inherits Rectangle {
     Text { x: 13px; width: parent.width - 39px; height: parent.height; text: root.value; color: root.disabled ? #968D82 : Style.text; font-size: 17px; vertical-alignment: center; overflow: elide; }
     Text { x: parent.width - 30px; width: 18px; height: parent.height; text: root.opened ? "⌃" : "⌄"; color: #CFC6BA; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
     area := TouchArea { enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer; clicked => { root.clicked(); } }
-    focus-ring := FocusScope { focus-on-click: false; key-pressed(event) => { if event.text == Key.Return || event.text == Key.Space { if !root.disabled { root.clicked(); } accept } } }
+    focus-ring := FocusScope { focus-on-click: false; key-pressed(event) => { if event.text == Key.Return || event.text == Key.Space { if !root.disabled { root.clicked(); } accept } else { reject } } }
     if focus-ring.has-focus: Rectangle { border-radius: 10px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
 }
 
@@ -55,7 +55,8 @@ export component DiscoverFilterPanel inherits Rectangle {
     Text { x: 38px; y: 38px; text: "Discover"; color: #FFFFFF; font-size: 36px; font-weight: 700; font-family: "Space Grotesk"; }
     Rectangle {
         x: 279px; y: 35px; width: 506px; height: 49px; background: #FFFFFF0D; border-radius: 10px; border-width: 1px; border-color: ti.has-focus ? Tokens.accent : #FFFFFF1A;
-        TextInput { x: 53px; y: 3px; width: parent.width - 60px; height: parent.height - 6px; text: root.search-text; color: #F7F5F2; font-size: 18px; single-line: true; placeholder-text: "Search projects"; accepted => { root.search-request(self.text); } edited => { root.search-edited(self.text); } }
+        if root.search-text == "": Text { x: 53px; y: 3px; width: parent.width - 60px; height: parent.height - 6px; text: "Search projects"; color: Tokens.muted; font-size: 18px; vertical-alignment: center; }
+        TextInput { x: 53px; y: 3px; width: parent.width - 60px; height: parent.height - 6px; text: root.search-text; color: #F7F5F2; font-size: 18px; single-line: true; accepted => { root.search-request(self.text); } edited => { root.search-edited(self.text); } }
         Text { x: 17px; width: 25px; height: parent.height; text: "⌕"; color: #B9B0A5; font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
         ti := FocusScope { focus-on-click: false; }
     }

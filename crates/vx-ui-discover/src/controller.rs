@@ -259,7 +259,7 @@ fn row(item: &ResultItem) -> DiscoverResult {
         horizon: item.source == "horizon",
         category: item.category.as_str().into(),
         updated: item.relative_updated.as_str().into(),
-        icon: item.icon.as_str().into(),
+        icon: slint::Image::load_from_path(std::path::Path::new(&item.icon)).unwrap_or_default(),
         installed: item.installed,
         compatible: item.compatible != Some(false),
         can_install: item.can_install,

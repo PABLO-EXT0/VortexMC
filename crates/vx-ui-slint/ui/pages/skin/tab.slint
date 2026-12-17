@@ -8,15 +8,13 @@ export component SkinTab inherits Rectangle {
     height: 58px; border-radius: 7px;
     background: area.pressed ? #3323262C : transparent;
 
-    FocusScope {
-        id: focus-scope;
+    focus-scope := FocusScope {
         width: parent.width; height: parent.height;
         key-pressed(event) => {
             if event.text == Key.Return || event.text == Key.Space { root.clicked(); accept }
             else { reject }
         }
-        TouchArea {
-            id: area;
+        area := TouchArea {
             width: parent.width; height: parent.height;
             clicked => { root.clicked(); }
             Text { text: root.label;

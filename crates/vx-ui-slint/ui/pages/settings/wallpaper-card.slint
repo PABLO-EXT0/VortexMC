@@ -20,7 +20,7 @@ export component WallpaperCard inherits Rectangle {
         : root.card-id == "aurora" ? @image-url("assets/aurora.jpg")
         : SettingsState.theme-preview;
     Rectangle { width: 280px; height: 168px; background: root.dot.darker(2.5); border-radius: 12px; clip: true;
-        Image { width: 280px; height: 168px; source: root.shown; image-fit: cover; }
+        Image { width: 280px; height: 168px; source: root.shown; image-fit: ImageFit.cover; }
     }
     Rectangle { width: 280px; height: 168px; border-radius: 12px; background: transparent;
         border-color: area.has-hover || keys.has-focus ? Tokens.accent : (root.active ? Tokens.accent : #30FFFFFF);

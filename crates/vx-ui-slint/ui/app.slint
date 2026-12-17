@@ -24,7 +24,7 @@ export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, Insta
 import "../assets/fonts/Inter.ttf";
 import "../assets/fonts/SpaceGrotesk.ttf";
 export component AppWindow inherits Window {
-    title: Chrome.window-title; no-frame: true; resize-border-width: 6px; width: 1920px; height: 1080px; min-width: 960px; min-height: 540px;
+    title: Chrome.window-title; no-frame: true; resize-border-width: 6px; preferred-width: 1920px; preferred-height: 1080px; min-width: 960px; min-height: 540px;
     background: #10131A;
     in-out property<string> route <=> Nav.route;
     in-out property<string> refresh-result <=> Chrome.refresh-result;
@@ -38,12 +38,12 @@ export component AppWindow inherits Window {
     callback window-action(string);
     callback drag-window();
     callback resize-edge(string);
-    Image { source: root.wallpaper; image-fit: cover; width: parent.width; height: parent.height; }
+    Image { source: root.wallpaper; image-fit: ImageFit.cover; width: parent.width; height: parent.height; }
     // Pages stay alive across routes (visible, never `if`) so their state survives navigation.
     Rectangle {
         y: root.chrome-height; height: parent.height - root.chrome-height; width: parent.width;
         background: transparent;
-        HomeHost { visible: Nav.route == "home"; x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
+        HomeHost { visible: Nav.route == "home"; x: 87px * root.ui-scale; y: 60px * root.ui-scale; width: max(0px, parent.width - 174px); height: max(0px, parent.height - 60px); ui-scale: root.ui-scale; }
         DiscoverPage { visible: Nav.route == "discover"; x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
         InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
         SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }

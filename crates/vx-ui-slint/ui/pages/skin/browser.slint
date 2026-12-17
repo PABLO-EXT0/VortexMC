@@ -41,7 +41,7 @@ export component SkinBrowser inherits Rectangle {
         x: 769px; y: 20px; width: 157px; height: 48px; border-radius: 10px;
         background: category-area.pressed ? SkinStyle.control-pressed : category-area.has-hover ? SkinStyle.control-hover : SkinStyle.control;
         border-color: SkinStyle.border; border-width: 1px;
-        TouchArea { id: category-area; width: parent.width; height: parent.height;
+        category-area := TouchArea { width: parent.width; height: parent.height;
             clicked => { root.category-menu-open = !root.category-menu-open; }
             Text { x: 20px; text: root.category; color: Tokens.ink; font-size: 16px; vertical-alignment: center; }
             Text { x: 126px; text: "⌄"; color: Tokens.muted; font-size: 18px; vertical-alignment: center; }
@@ -57,7 +57,8 @@ export component SkinBrowser inherits Rectangle {
                 font-size: 16px; vertical-alignment: center; }
         }
     }
-    if root.view == "Catalog" && root.category == "Skins": for provider[i] in ["laby", "critical"]: SkinTab {
+    for provider[i] in ["laby", "critical"]: SkinTab {
+        visible: root.view == "Catalog" && root.category == "Skins";
         x: 961px + i * 127px; y: 20px; width: 112px;
         label: provider == "laby" ? "LabyMod" : "Critical"; selected: root.source == provider; underline-width: 88px;
         clicked => { root.change-source(provider); }
@@ -88,7 +89,8 @@ export component SkinBrowser inherits Rectangle {
                 horizontal-alignment: center; vertical-alignment: center; }
         }
     }
-    if root.content-state == "ready" && root.card-names.length > 0: for title[i] in root.card-names: SkinCard {
+    for title[i] in root.card-names: SkinCard {
+        visible: root.content-state == "ready" && root.card-names.length > 0;
         x: 38px + i * 212px; y: 157px; index: i; title: title;
         cape: root.category == "Capes";
         has-art: root.card-images.length > i;

@@ -110,8 +110,8 @@ export component RangeControl inherits Rectangle {
     Rectangle { border-width: keys.has-focus ? 2px : 0px; border-color: root.accent; border-radius: 6px; }
     keys := FocusScope { width: parent.width; height: parent.height;
         key-pressed(event) => {
-            if (event.text == Key.Left) { root.value = max(root.minimum, root.value - 1); root.changed(root.value); root.committed(root.value); return accept; }
-            if (event.text == Key.Right) { root.value = min(root.maximum, root.value + 1); root.changed(root.value); root.committed(root.value); return accept; }
+            if (event.text == Key.LeftArrow) { root.value = max(root.minimum, root.value - 1); root.changed(root.value); root.committed(root.value); return accept; }
+            if (event.text == Key.RightArrow) { root.value = min(root.maximum, root.value + 1); root.changed(root.value); root.committed(root.value); return accept; }
             reject
         }
     }

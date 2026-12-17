@@ -16,7 +16,8 @@ export component HomeIconAction inherits Rectangle {
         width: parent.width; height: parent.height;
     }
     area := TouchArea {
-        enabled: !root.disabled; mouse-cursor: enabled ? pointer : default;
+        enabled: !root.disabled; mouse-cursor: self.enabled ? pointer : default;
+        accessible-role: button;
         accessible-label: root.label;
         clicked => { root.clicked(); }
     }

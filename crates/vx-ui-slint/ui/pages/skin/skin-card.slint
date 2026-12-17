@@ -38,7 +38,7 @@ export component SkinCard inherits Rectangle {
     border-color: card-area.has-hover ? #FF555963 : SkinStyle.border;
     border-width: 1px;
 
-    TouchArea { id: card-area; width: parent.width; height: parent.height; enabled: root.enabled; }
+    card-area := TouchArea { width: parent.width; height: parent.height; enabled: root.enabled; }
     if root.cape: Rectangle {
         x: 62px; y: 19px; width: 70px; height: 105px;
         background: root.cape-fill; border-color: root.cape-tone; border-width: 5px;
@@ -49,8 +49,7 @@ export component SkinCard inherits Rectangle {
 
     Text { x: 18px; y: 154px; width: root.cape ? 145px : 136px; height: 28px;
         text: root.title; color: Tokens.ink; font-size: 18px; font-weight: 600; overflow: elide; vertical-alignment: center; }
-    if !root.cape: FocusScope {
-        id: heart-focus;
+    if !root.cape: heart-focus := FocusScope {
         x: 151px; y: 148px; width: 30px; height: 32px; enabled: root.save-enabled;
         key-pressed(event) => {
             if event.text == Key.Return || event.text == Key.Space { root.toggle-saved(root.index); accept }
@@ -60,8 +59,8 @@ export component SkinCard inherits Rectangle {
             width: parent.width; height: parent.height; border-radius: 6px;
             background: touch.pressed ? #663A3E46 : touch.has-hover ? #333A3E46 : #00000000;
             border-width: heart-focus.has-focus ? 2px : 0px; border-color: Tokens.accent;
-            TouchArea {
-                id: touch; width: parent.width; height: parent.height;
+            touch := TouchArea {
+                width: parent.width; height: parent.height;
                 clicked => { root.toggle-saved(root.index); }
                 Text { text: root.saved ? "♥" : "♡";
                     color: root.saved ? Tokens.accent : touch.has-hover || heart-focus.has-focus ? Tokens.ink : Tokens.muted;

@@ -16,9 +16,9 @@ export component SkinPreview inherits Rectangle {
     callback apply-current();
     callback reset-current();
     callback choose-model(string);
-    callback rotate(number);
-    callback drag-start(number, number);
-    callback drag-move(number, number);
+    callback rotate(float);
+    callback drag-start(float, float);
+    callback drag-move(float, float);
     callback drag-end();
 
     width: 864px; height: 390px;

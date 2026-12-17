@@ -27,11 +27,9 @@ export component HomePage inherits Rectangle {
     callback create-instance();
     callback retry();
 
-    width: max(0px, parent.width - 174px);
-    height: max(0px, parent.height - 60px);
     background: transparent;
 
-    HomeBackground { wallpaper: root.wallpaper; }
+    HomeBackground { width: parent.width + 174px; height: parent.height + 60px; wallpaper: root.wallpaper; }
     HomeHero {
         account-name: root.account-name;
         account-type: root.account-type;

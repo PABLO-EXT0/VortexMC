@@ -28,13 +28,13 @@ export component SkinPage inherits Rectangle {
     callback change-category(string);
     callback change-source(string);
     callback choose-model(string);
-    callback rotate(number);
+    callback rotate(float);
     callback apply-card(int);
     callback toggle-saved(int);
     callback load-more();
     callback retry();
-    callback preview-drag-start(number, number);
-    callback preview-drag-move(number, number);
+    callback preview-drag-start(float, float);
+    callback preview-drag-move(float, float);
     callback preview-drag-end();
 
     width: 1334px; height: 852px; background: transparent;

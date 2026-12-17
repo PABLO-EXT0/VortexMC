@@ -102,15 +102,16 @@ export component HorizonPage inherits Rectangle {
         if root.instances.length == 0: Text { x: 39px; y: 91px; text: "No Horizon instances yet"; color: #B5B8C0; font-family: "Inter"; font-size: 17px; }
         if root.instances.length == 1: Rectangle {
             x: 39px; y: 81px; width: 56px; height: 56px; border-radius: 8px; background: #414955;
-            if root.instances[0].has-cover: Image { source: root.instances[0].cover; width: 56px; height: 56px; image-fit: cover; }
+            if root.instances[0].has-cover: Image { source: root.instances[0].cover; width: 56px; height: 56px; image-fit: ImageFit.cover; }
             if !root.instances[0].has-cover: Text { text: "✦"; color: Tokens.accent; font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
             Text { x: 75px; y: 0px; text: root.instances[0].name; color: #F7F5F2; font-family: "Inter"; font-size: 22px; font-weight: 700; vertical-alignment: top; }
             Text { x: 75px; y: 30px; text: root.instances[0].version + "  /  " + root.instances[0].build + "  /  " + (root.instances[0].ready ? "Ready" : "Setup needed"); color: #B5B8C0; font-family: "Inter"; font-size: 17px; vertical-alignment: top; }
         }
         if root.instances.length == 1: ActionButton { x: 1207px; y: 83px; width: 134px; height: 48px; label: "Open"; clicked => { root.open-instance(root.instances[0].id); } }
-        for instance[index] in root.instances: if root.instances.length > 1 && index < 3: Rectangle {
+        for instance[index] in root.instances: Rectangle {
+            visible: root.instances.length > 1 && index < 3;
             x: 39px; y: 65px + index * 31px; width: 1302px; height: 30px; background: transparent;
-            if instance.has-cover: Image { x: 0px; y: 0px; width: 30px; height: 30px; source: instance.cover; image-fit: cover; }
+            if instance.has-cover: Image { x: 0px; y: 0px; width: 30px; height: 30px; source: instance.cover; image-fit: ImageFit.cover; }
             if !instance.has-cover: Rectangle { x: 0px; y: 0px; width: 30px; height: 30px; border-radius: 5px; background: #414955; Text { text: "✦"; color: Tokens.accent; horizontal-alignment: center; vertical-alignment: center; } }
             Text { x: 42px; y: 0px; width: 200px; height: 30px; text: instance.name; color: #F7F5F2; font-family: "Inter"; font-size: 17px; font-weight: 600; vertical-alignment: center; overflow: elide; }
             Text { x: 250px; y: 0px; width: 870px; height: 30px; text: instance.version + "  /  " + instance.build + "  /  " + (instance.ready ? "Ready" : "Setup needed"); color: #B5B8C0; font-family: "Inter"; font-size: 15px; vertical-alignment: center; overflow: elide; }
@@ -122,7 +123,8 @@ export component HorizonPage inherits Rectangle {
     GlassCard { x: 0px; y: 487px; width: 653px; height: 350px;
         Text { x: 39px; y: 37px; text: "Installed builds"; color: #F7F5F2; font-family: "Inter"; font-size: 24px; font-weight: 600; }
         if root.builds.length == 0: Text { x: 39px; y: 112px; text: "No installed builds"; color: #B5B8C0; font-family: "Inter"; font-size: 17px; }
-        for build[index] in root.builds: if index < 3: Rectangle {
+        for build[index] in root.builds: Rectangle {
+            visible: index < 3;
             x: 39px; y: 112px + index * 80px; width: 575px; height: 52px; background: transparent;
             Text { x: 0px; y: 0px; width: 240px; text: build.name; color: #F7F5F2; font-family: "Inter"; font-size: 20px; vertical-alignment: center; overflow: elide; }
             Text { x: 250px; y: 0px; width: 130px; text: build.version; color: #B5B8C0; font-family: "Inter"; font-size: 17px; vertical-alignment: center; }

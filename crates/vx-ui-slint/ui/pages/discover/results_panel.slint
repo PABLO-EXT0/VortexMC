@@ -23,9 +23,9 @@ export component DiscoverResultsPanel inherits Rectangle {
     Rectangle { x: 929px; y: 21px; width: 1px; height: 532px; background: #FFFFFF1A; }
     if root.result-state == "loading": Flickable {
         x: 26px; y: 16px; width: parent.width - 44px; height: parent.height - 34px;
-        content-width: self.width; content-height: 540px; viewport-width: self.width; viewport-height: self.height;
+        content-width: self.width; content-height: 540px;
         for i in 15: Rectangle {
-            x: (i % 3) * 458px; y: floor(i / 3) * 108px; width: 458px; height: 108px; background: transparent;
+            x: Math.mod(i, 3) * 458px; y: floor(i / 3) * 108px; width: 458px; height: 108px; background: transparent;
             Rectangle { x: 5px; y: 21px; width: 54px; height: 54px; border-radius: 10px; background: #FFFFFF12; }
             Rectangle { x: 73px; y: 22px; width: 155px; height: 13px; border-radius: 6px; background: #FFFFFF18; }
             Rectangle { x: 73px; y: 46px; width: 104px; height: 10px; border-radius: 5px; background: #FFFFFF10; }
@@ -58,9 +58,9 @@ export component DiscoverResultsPanel inherits Rectangle {
     if root.result-state == "ready" && root.results.length > 0: Flickable {
         x: 26px; y: 16px; width: parent.width - 44px; height: parent.height - 34px;
         content-width: self.width; content-height: max(540px, ((root.results.length + 2) / 3) * 108px);
-        viewport-width: self.width; viewport-height: self.height;
+       
         for item[i] in root.results: DiscoverResultCard {
-            x: (i % 3) * 458px; y: floor(i / 3) * 108px; item: item; index: i; result-count: root.results.length;
+            x: Math.mod(i, 3) * 458px; y: floor(i / 3) * 108px; item: item; index: i; result-count: root.results.length;
             install-enabled: root.install-enabled; installing: root.installing-id == item.id; show-incompatible: root.show-incompatible;
             install-request(id) => { root.install-request(id); }
         }

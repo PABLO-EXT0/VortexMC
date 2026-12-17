@@ -1,4 +1,4 @@
-import { Tooltip } from "../controls/surfaces.slint";
+import { Tooltip } from "../controls/menus.slint";
 // Windows caption buttons: three full-height 67 px buttons flush with the right edge, thin line
 // glyphs and the red close hover from the Windows home mockup. The header places this at its
 // right edge; the shell answers WM_NCHITTEST with HTMAXBUTTON over the middle button.
@@ -25,7 +25,7 @@ export component CaptionWindows inherits Rectangle {
             commands: "M 1.5 8 L 14.5 8";
             fill: transparent; stroke: #F4F5F7; stroke-width: 1.5px;
         }
-        Tooltip { text: "Minimize" }
+        Tooltip { text: "Minimize"; }
         min-focus := FocusScope {
             focus-on-click: false;
             key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.minimize(); return accept; } reject }
@@ -46,7 +46,7 @@ export component CaptionWindows inherits Rectangle {
             commands: root.maximized ? "M 4 1.5 L 14.5 1.5 L 14.5 12 M 1.5 4 L 12 4 L 12 14.5 L 1.5 14.5 Z" : "M 1.5 1.5 L 14.5 1.5 L 14.5 14.5 L 1.5 14.5 Z";
             fill: transparent; stroke: #F4F5F7; stroke-width: 1.5px;
         }
-        Tooltip { text: root.maximized ? "Restore" : "Maximize" }
+        Tooltip { text: root.maximized ? "Restore" : "Maximize"; }
         max-focus := FocusScope {
             focus-on-click: false;
             key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.maximize(); return accept; } reject }
@@ -67,7 +67,7 @@ export component CaptionWindows inherits Rectangle {
             commands: "M 2 2 L 14 14 M 14 2 L 2 14";
             fill: transparent; stroke: close-btn.has-hover ? #FFFFFF : #F4F5F7; stroke-width: 1.5px;
         }
-        Tooltip { text: "Close" }
+        Tooltip { text: "Close"; }
         close-focus := FocusScope {
             focus-on-click: false;
             key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.close(); return accept; } reject }

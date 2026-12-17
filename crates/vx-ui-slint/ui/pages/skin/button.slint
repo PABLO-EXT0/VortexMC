@@ -18,8 +18,7 @@ export component SkinButton inherits Rectangle {
     border-width: root.focused || focus-scope.has-focus ? 2px : (root.kind == "primary" ? 0px : 1px);
     border-color: root.focused || focus-scope.has-focus ? Tokens.accent : SkinStyle.border;
 
-    FocusScope {
-        id: focus-scope;
+    focus-scope := FocusScope {
         width: parent.width; height: parent.height;
         enabled: root.enabled;
         key-pressed(event) => {
@@ -31,8 +30,7 @@ export component SkinButton inherits Rectangle {
                 reject
             }
         }
-        TouchArea {
-            id: area;
+        area := TouchArea {
             width: parent.width; height: parent.height;
             enabled: root.enabled;
             clicked => { root.focused = true; root.clicked(); }
