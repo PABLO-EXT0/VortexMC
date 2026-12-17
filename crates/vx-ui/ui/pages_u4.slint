@@ -436,11 +436,16 @@ export global U4 {
 
 export component Card inherits Rectangle {
     in property <bool> quiet: false;
-    background: Theme.surface-1.with-alpha(quiet ? 0.5 : 0.85);
-    border-radius: Skin.card-r;
+    // the Vortex layout: frosted glass over the scenery, with a heavier tint when quiet is off so text stays readable
+    // glass.slint imports layouts.slint, which imports this file, so Panel's blurred texture is out of reach here:
+    // the Vortex card is a tinted pane with a hairline edge and a soft top sheen instead
+    property <bool> glass: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
+    background: root.glass ? Theme.surface-1.with-alpha(quiet ? 0.66 : 0.8) : Theme.surface-1.with-alpha(quiet ? 0.5 : 0.85);
+    border-radius: root.glass ? Theme.radius-lg : Skin.card-r;
     border-width: 1phx;
-    border-color: Skin.rule;
+    border-color: root.glass ? Theme.text-1.with-alpha(0.2) : Skin.rule;
     animate background { duration: Theme.dur-3; }
+    if root.glass: Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Theme.radius-lg; background: @linear-gradient(148deg, #ffffff1c 0%, #ffffff06 50%, #ffffff0c 100%); }
 }
 
 export component H3 inherits Text {
@@ -514,8 +519,10 @@ component AcctRowView inherits Rectangle {
     callback skin();
     property <bool> cinema: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
     height: 64px;
-    background: root.cinema ? Theme.surface-2 : Theme.surface-1.with-alpha(0.6);
+    background: root.cinema ? Theme.text-1.with-alpha(0.07) : Theme.surface-1.with-alpha(0.6);
     border-radius: Theme.radius-sm;
+    border-width: root.cinema ? 1phx : 0px;
+    border-color: Theme.text-1.with-alpha(0.12);
     accessible-role: groupbox;
     accessible-label: root.acct.name;
     HorizontalLayout {
