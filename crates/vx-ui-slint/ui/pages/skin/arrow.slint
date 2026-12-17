@@ -1,0 +1,30 @@
+import { Tokens } from "../../tokens.slint";
+
+export component SkinArrow inherits Rectangle {
+    in property<string> glyph: "‹";
+    in property<number> degrees: -90;
+    callback clicked(number);
+    width: 34px; height: 42px; background: transparent;
+
+    FocusScope {
+        id: focus-scope;
+        width: parent.width; height: parent.height;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space { root.clicked(root.degrees); accept }
+            else { reject }
+        }
+        Rectangle {
+            width: parent.width; height: parent.height; border-radius: 7px;
+            background: touch.pressed ? #44202023 : touch.has-hover ? #33202023 : #00000000;
+            border-width: focus-scope.has-focus ? 2px : 0px;
+            border-color: Tokens.accent;
+            TouchArea {
+                id: touch;
+                width: parent.width; height: parent.height;
+                clicked => { root.clicked(root.degrees); }
+                Text { text: root.glyph; color: touch.has-hover || focus-scope.has-focus ? Tokens.accent : Tokens.ink;
+                    font-size: 30px; horizontal-alignment: center; vertical-alignment: center; }
+            }
+        }
+    }
+}

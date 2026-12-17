@@ -1,17 +1,25 @@
-import { Tokens } from "../tokens.slint";
+import { SkinPreview } from "skin/preview.slint";
+import { SkinBrowser } from "skin/browser.slint";
 
 export component SkinPage inherits Rectangle {
     in-out property<string> view: "Catalog";
     in-out property<string> category: "Skins";
-    in-out property<string> source: "LabyMod";
+    in-out property<string> source: "laby";
     in-out property<string> player-name: "";
     in-out property<string> arm-model: "classic";
-    in-out property<string> status: "Loading skin profile…";
+    in-out property<string> profile-state: "loading";
+    in-out property<string> profile-message: "Loading skin profile…";
+    in-out property<string> content-state: "loading";
+    in-out property<string> status: "Loading skins…";
     in-out property<[string]> card-names: [];
     in-out property<[bool]> card-saved: [];
-    in property<image> preview-image;
-    in property<bool> has-preview: false;
-    in property<[image]> card-images: [];
+    in-out property<[image]> card-images: [];
+    in-out property<image> preview-image;
+    in-out property<bool> has-preview: false;
+    in-out property<bool> account-ready: false;
+    in-out property<bool> busy: false;
+    in-out property<bool> has-more: false;
+
     callback choose-png();
     callback apply-current();
     callback reset-current();
@@ -23,108 +31,40 @@ export component SkinPage inherits Rectangle {
     callback apply-card(int);
     callback toggle-saved(int);
     callback load-more();
+    callback retry();
+    callback preview-drag-start(number, number);
+    callback preview-drag-move(number, number);
+    callback preview-drag-end();
 
-    width: 1334px;
-    height: 852px;
-    background: transparent;
+    width: 1334px; height: 852px; background: transparent;
 
-    // Skin preview and controls
-    Rectangle {
-        x: 0px; y: -4px; width: 864px; height: 390px;
-        background: #d915171c; border-color: #34363c; border-width: 1px; border-radius: 22px;
-        Rectangle {
-            x: 68px; y: 28px; width: 240px; height: 292px;
-            background: transparent;
-            if root.has-preview: Image { width: 240px; height: 292px; source: root.preview-image; image-fit: contain; }
-            else: Text { x: 0px; y: 120px; width: 240px; horizontal-alignment: center; text: "◈"; color: #777b83; font-size: 58px; }
-        }
-        TouchArea { x: 56px; y: 152px; width: 34px; height: 42px; clicked => { root.rotate(-90); }
-            Text { text: "‹"; color: Tokens.ink; font-size: 30px; horizontal-alignment: center; vertical-alignment: center; }
-        }
-        TouchArea { x: 244px; y: 152px; width: 34px; height: 42px; clicked => { root.rotate(90); }
-            Text { text: "›"; color: Tokens.ink; font-size: 30px; horizontal-alignment: center; vertical-alignment: center; }
-        }
-        Text { x: 38px; y: 344px; width: 278px; text: "Drag to rotate 360°"; color: Tokens.muted; font-size: 15px; horizontal-alignment: center; }
-
-        Text { x: 333px; y: 48px; text: root.player-name == "" ? "Skin preview" : root.player-name; color: Tokens.ink; font-size: 34px; font-weight: 700; }
-        Text { x: 333px; y: 115px; text: "Skin file"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
-        Rectangle {
-            x: 504px; y: 99px; width: 192px; height: 48px; border-radius: 9px;
-            background: #2b2e34; border-color: #3a3d44; border-width: 1px;
-            TouchArea { width: parent.width; height: parent.height; clicked => { root.choose-png(); }
-                Text { text: "Choose PNG"; color: Tokens.ink; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
-            }
-        }
-        Text { x: 333px; y: 190px; text: "Arm model"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
-        for model in ["classic", "slim"]: Rectangle {
-            x: model == "classic" ? 504px : 657px; y: 174px; width: model == "classic" ? 141px : 135px; height: 48px;
-            border-radius: 9px; background: root.arm-model == model ? Tokens.accent : #2b2e34;
-            border-color: root.arm-model == model ? Tokens.accent : #3a3d44; border-width: 1px;
-            TouchArea { width: parent.width; height: parent.height; clicked => { root.choose-model(model); }
-                Text { text: model == "classic" ? "Classic" : "Slim"; color: root.arm-model == model ? #1a1208 : Tokens.ink; font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-            }
-        }
-        Rectangle { x: 333px; y: 255px; width: 458px; height: 1px; background: #34363c; }
-        Rectangle {
-            x: 333px; y: 290px; width: 145px; height: 48px; border-radius: 9px; background: Tokens.accent;
-            TouchArea { width: parent.width; height: parent.height; clicked => { root.apply-current(); }
-                Text { text: "Apply"; color: #1a1208; font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-            }
-        }
-        Rectangle {
-            x: 493px; y: 290px; width: 114px; height: 48px; border-radius: 9px; background: #2b2e34; border-color: #3a3d44; border-width: 1px;
-            TouchArea { width: parent.width; height: parent.height; clicked => { root.reset-current(); }
-                Text { text: "Reset"; color: Tokens.ink; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
-            }
-        }
+    SkinPreview {
+        x: 0px; y: -4px;
+        player-name: root.player-name; arm-model: root.arm-model;
+        preview-image: root.preview-image; has-preview: root.has-preview;
+        account-ready: root.account-ready; busy: root.busy;
+        profile-state: root.profile-state; profile-message: root.profile-message;
+        choose-png => { root.choose-png(); }
+        apply-current => { root.apply-current(); }
+        reset-current => { root.reset-current(); }
+        choose-model(model) => { root.arm-model = model; root.choose-model(model); }
+        rotate(degrees) => { root.rotate(degrees); }
+        drag-start(x, y) => { root.preview-drag-start(x, y); }
+        drag-move(x, y) => { root.preview-drag-move(x, y); }
+        drag-end => { root.preview-drag-end(); }
     }
-
-    // Catalog and saved-skin browser
-    Rectangle {
-        x: 0px; y: 408px; width: 1334px; height: 444px;
-        background: #d915171c; border-color: #34363c; border-width: 1px; border-radius: 22px;
-        TouchArea { x: 38px; y: 20px; width: 90px; height: 58px; clicked => { root.change-view("Catalog"); }
-            Text { text: "Catalog"; color: root.view == "Catalog" ? Tokens.accent : Tokens.muted; font-size: 19px; font-weight: 600; vertical-alignment: center; }
-            if root.view == "Catalog": Rectangle { x: 0px; y: 54px; width: 72px; height: 3px; background: Tokens.accent; }
-        }
-        TouchArea { x: 149px; y: 20px; width: 118px; height: 58px; clicked => { root.change-view("My Skins"); }
-            Text { text: "My Skins"; color: root.view == "My Skins" ? Tokens.accent : Tokens.muted; font-size: 19px; font-weight: 600; vertical-alignment: center; }
-            if root.view == "My Skins": Rectangle { x: 0px; y: 54px; width: 87px; height: 3px; background: Tokens.accent; }
-        }
-        Rectangle {
-            x: 769px; y: 20px; width: 157px; height: 48px; border-radius: 10px; background: #292c32; border-color: #3b3e45; border-width: 1px;
-            TouchArea { width: parent.width; height: parent.height; clicked => { root.change-category(root.category == "Skins" ? "Capes" : "Skins"); }
-                Text { x: 20px; text: root.category; color: Tokens.ink; font-size: 16px; vertical-alignment: center; }
-                Text { x: 126px; text: "⌄"; color: Tokens.muted; font-size: 18px; vertical-alignment: center; }
-            }
-        }
-        if root.view == "Catalog" && root.category == "Skins": for provider[i] in ["LabyMod", "Critical"]: TouchArea {
-            x: 961px + i * 127px; y: 20px; width: 112px; height: 58px; clicked => { root.change-source(provider); }
-            Text { text: provider; color: root.source == provider ? Tokens.accent : Tokens.muted; font-size: 18px; font-weight: 600; vertical-alignment: center; }
-            if root.source == provider: Rectangle { x: 0px; y: 54px; width: 88px; height: 3px; background: Tokens.accent; }
-        }
-        Text { x: 38px; y: 105px; text: root.category == "Capes" ? "Available capes" : (root.view == "Catalog" ? "Suggested skins" : "Saved skins"); color: Tokens.ink; font-size: 24px; font-weight: 700; }
-        if root.card-names.length == 0: Text { x: 38px; y: 168px; width: 1258px; text: root.status; color: Tokens.muted; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
-        for name[i] in root.card-names: Rectangle {
-            x: 38px + i * 212px; y: 157px; width: 195px; height: 258px; border-radius: 15px;
-            background: #181a20; border-color: #393c43; border-width: 1px;
-            if root.category == "Capes": Rectangle { x: 62px; y: 19px; width: 70px; height: 105px; background: #343741; border-color: Tokens.accent; border-width: 5px;
-                Text { text: "✦"; color: Tokens.accent; font-size: 32px; horizontal-alignment: center; vertical-alignment: center; }
-            }
-            else: if root.card-images.length > i: Image { x: 44px; y: 16px; width: 108px; height: 112px; source: root.card-images[i]; image-fit: contain; }
-            else: Text { x: 44px; y: 24px; width: 108px; height: 100px; text: "◈"; color: #8c9099; font-size: 40px; horizontal-alignment: center; vertical-alignment: center; }
-            Text { x: 18px; y: 154px; width: 142px; text: name; color: Tokens.ink; font-size: 18px; font-weight: 600; overflow: elide; }
-            if root.category != "Capes": TouchArea { x: 151px; y: 148px; width: 30px; height: 32px; clicked => { root.toggle-saved(i); }
-                Text { text: root.card-saved.length > i && root.card-saved[i] ? "♥" : "♡"; color: root.card-saved.length > i && root.card-saved[i] ? Tokens.accent : Tokens.muted; font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
-            }
-            Rectangle { x: 15px; y: 196px; width: 165px; height: 42px; border-radius: 9px; background: #2a2d32; border-color: #3a3d43; border-width: 1px;
-                TouchArea { width: parent.width; height: parent.height; clicked => { root.apply-card(i); }
-                    Text { text: "Apply"; color: Tokens.ink; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
-                }
-            }
-        }
-        if root.view == "Catalog" && root.category == "Skins": TouchArea { x: 1172px; y: 104px; width: 120px; height: 32px; clicked => { root.load-more(); }
-            Text { text: "Load more →"; color: Tokens.accent; font-size: 14px; horizontal-alignment: right; }
-        }
+    SkinBrowser {
+        x: 0px; y: 408px;
+        view: root.view; category: root.category; source: root.source;
+        content-state: root.content-state; status: root.status;
+        card-names: root.card-names; card-saved: root.card-saved; card-images: root.card-images;
+        has-more: root.has-more; busy: root.busy; account-ready: root.account-ready;
+        change-view(value) => { root.view = value; root.change-view(value); }
+        change-category(value) => { root.category = value; root.change-category(value); }
+        change-source(value) => { root.source = value; root.change-source(value); }
+        apply-card(index) => { root.apply-card(index); }
+        toggle-saved(index) => { root.toggle-saved(index); }
+        load-more => { root.load-more(); }
+        retry => { root.retry(); }
     }
 }

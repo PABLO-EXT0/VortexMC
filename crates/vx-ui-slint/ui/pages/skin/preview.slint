@@ -1,0 +1,93 @@
+import { Tokens } from "../../tokens.slint";
+import { SkinStyle } from "style.slint";
+import { SkinButton } from "button.slint";
+import { SkinArrow } from "arrow.slint";
+
+export component SkinPreview inherits Rectangle {
+    in property<string> player-name: "";
+    in-out property<string> arm-model: "classic";
+    in property<image> preview-image;
+    in property<bool> has-preview: false;
+    in property<bool> account-ready: false;
+    in property<bool> busy: false;
+    in property<string> profile-state: "loading";
+    in property<string> profile-message: "Loading skin profile…";
+    callback choose-png();
+    callback apply-current();
+    callback reset-current();
+    callback choose-model(string);
+    callback rotate(number);
+    callback drag-start(number, number);
+    callback drag-move(number, number);
+    callback drag-end();
+
+    width: 864px; height: 390px;
+    background: SkinStyle.panel; border-color: SkinStyle.line; border-width: 1px; border-radius: 22px;
+
+    Rectangle {
+        x: 68px; y: 28px; width: 240px; height: 292px; background: transparent;
+        if root.has-preview: Image { width: 240px; height: 292px; source: root.preview-image; image-fit: contain; }
+        else: Rectangle {
+            x: 48px; y: 27px; width: 144px; height: 230px; border-radius: 18px;
+            background: #44181920;
+            Text { x: 0px; y: 70px; width: parent.width; height: 74px;
+                text: root.profile-state == "error" ? "!" : "◈";
+                color: root.profile-state == "error" ? #FFFF8989 : #FF777B83;
+                font-size: 58px; horizontal-alignment: center; vertical-alignment: center; }
+            Text { x: -40px; y: 150px; width: 224px; height: 46px; text: root.profile-message;
+                color: root.profile-state == "error" ? #FFFF8989 : Tokens.muted;
+                font-size: 13px; horizontal-alignment: center; vertical-alignment: center; wrap: word-wrap; }
+        }
+        drag-area := TouchArea {
+            pointer-event(event) => {
+                if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
+                    root.drag-start(self.mouse-x / 1px, self.mouse-y / 1px);
+                } else if event.button == PointerEventButton.left && event.kind == PointerEventKind.up {
+                    root.drag-end();
+                }
+            }
+            moved => {
+                if self.enabled && self.pressed {
+                    root.drag-move(self.mouse-x / 1px, self.mouse-y / 1px);
+                }
+            }
+            mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
+        }
+    }
+    SkinArrow {
+        x: 56px; y: 152px; glyph: "‹"; degrees: -90;
+        clicked(degrees) => { root.rotate(degrees); }
+    }
+    SkinArrow {
+        x: 244px; y: 152px; glyph: "›"; degrees: 90;
+        clicked(degrees) => { root.rotate(degrees); }
+    }
+    Text { x: 38px; y: 344px; width: 278px; text: "Drag to rotate 360°"; color: Tokens.muted; font-size: 15px; horizontal-alignment: center; }
+
+    Text { x: 333px; y: 37px; text: root.player-name == "" ? "Skin preview" : root.player-name;
+        color: Tokens.ink; font-size: 34px; font-weight: 700; }
+    Text { x: 333px; y: 115px; text: "Skin file"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
+    SkinButton {
+        x: 504px; y: 99px; width: 192px; label: "Choose PNG"; enabled: root.account-ready && !root.busy;
+        clicked => { root.choose-png(); }
+    }
+    Text { x: 333px; y: 190px; text: "Arm model"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
+    for model in ["classic", "slim"]: SkinButton {
+        x: model == "classic" ? 504px : 657px; y: 174px;
+        width: model == "classic" ? 141px : 135px;
+        height: 48px; label: model == "classic" ? "Classic" : "Slim";
+        kind: root.arm-model == model ? "primary" : "secondary";
+        enabled: root.account-ready && !root.busy;
+        clicked => { root.choose-model(model); }
+    }
+    Rectangle { x: 333px; y: 255px; width: 458px; height: 1px; background: SkinStyle.line; }
+    SkinButton {
+        x: 333px; y: 290px; width: 145px; label: root.busy ? "Applying…" : "Apply"; kind: "primary";
+        enabled: root.account-ready && root.has-preview && !root.busy;
+        clicked => { root.apply-current(); }
+    }
+    SkinButton {
+        x: 493px; y: 290px; width: 114px; label: "Reset"; enabled: root.account-ready && !root.busy;
+        clicked => { root.reset-current(); }
+    }
+}
