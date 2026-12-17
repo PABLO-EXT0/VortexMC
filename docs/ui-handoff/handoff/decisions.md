@@ -76,3 +76,12 @@ Each entry: what I decided, why, and how to undo it. Your answers from before yo
 3. **PR 15 (CI compile speed) merged.** It ports review items 1.2, 1.4 and 1.6 from the CI caching branch (claude/project-thread-nhu2f0, against main), matching that branch's approach so the later merge to main stays clean. One addition beyond that branch: vx-ui-slint also gets `[lib] test = false`, because it has no tests and `cargo test` was building a second copy of the generated UI. The linux-ui matrix row is kept, as on that branch. No vx-shell test needs the `native` feature (checked), so testing vx-shell with `--no-default-features` loses no coverage.
 4. **PR 16 (RAM and polish) not merged yet.** It conflicts with this branch in 16 files, mostly Slint pages touched by the animations and layout fixes. The RAM thread resolves the conflicts, since it knows its own changes. This thread merges once CI is green and then builds a fresh AppImage.
 5. **PR 16 (RAM and polish) merged** (eb4f8419) after the RAM thread resolved the conflicts and all checks were green. Fresh test AppImage: appimage/VortexMC-x86_64-eb4f841.AppImage in project files.
+
+## 2026-12-18 (thread "Speed up CI builds with caching", PR 21 against main, ported to this branch by the merge thread)
+- **vx-ui ships at opt-level 1 on Windows too** (was 2). Review item 1.6 recommended it and Pablo approved it. Linux already shipped opt 1. Slightly slower generated-UI code on Windows, for a build 30+ min faster. Undo: `opt-level = 2` in the UI crate's release profile (vx-ui on main, vx-ui-slint here).
+- **LTO left as is** (Windows thin, Linux off). Linux has it off for runner memory; thin keeps the Windows exe smaller.
+- **Kept the dev opt-level 3 overrides** for the software renderer, because main's golden/layout tests rely on them.
+- **Review items 1.3 and image-default-formats are not in PR 21.** They only apply to this split-crate branch, where the RAM thread owns them. linux-ui stays.
+- **Packaging runs even when a check fails.** Runner minutes are free on this public repo, and a release still needs every check to pass.
+- **Caches are saved by every run.** GitHub shares caches only with the same branch and main, and evicts the least recently used past 10 GB; main's caches are used most, so they should stay.
+- Measured on main's workflow: a full Build went from 101 min to 22 min (warm rerun).
