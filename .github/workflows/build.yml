@@ -19,6 +19,10 @@ on:
         description: Build only the Linux AppImage (skip checks and Windows)
         type: boolean
         default: false
+      quick:
+        description: Unoptimized test AppImage, fast to build, not for release (skips checks, Windows, the 8G cap measurement and screenshots)
+        type: boolean
+        default: false
       screenshots:
         description: Render UI route screenshots after the build
         type: boolean
@@ -45,7 +49,7 @@ jobs:
   check:
     # fmt, clippy, tests and the Feature Ledger gate, split across parallel runners for speed.
     # Windows runs the platform tests only (the tray, the taskbar and the Discord named pipe exist only there).
-    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.appimage_only) }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.appimage_only || inputs.quick)) }}
     strategy:
       fail-fast: false
       matrix:
@@ -204,7 +208,7 @@ jobs:
 
   windows:
     needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.build == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.appimage_only) }}
+    if: ${{ !cancelled() && needs.plan.outputs.build == 'true' && !(github.event_name == 'workflow_dispatch' && (inputs.appimage_only || inputs.quick)) }}
     runs-on: windows-latest
     env:
       # thin LTO + 4 codegen-units cuts release build time and memory without risking runner OOM
@@ -256,6 +260,7 @@ jobs:
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
       CARGO_BUILD_JOBS: "1"
       RUSTFLAGS: -C link-arg=-fuse-ld=lld
+      PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.quick && 'quick' || 'release' }}
     steps:
       - run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
@@ -279,7 +284,7 @@ jobs:
           chmod +x ~/appimagetool && sudo install ~/appimagetool /usr/local/bin/appimagetool
       - uses: Swatinem/rust-cache@v2
         with:
-          key: linux-${{ needs.plan.outputs.release }}
+          key: linux-${{ needs.plan.outputs.release }}${{ github.event_name == 'workflow_dispatch' && inputs.quick && '-quick' || '' }}
           save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name == 'workflow_dispatch' }}   # feature branches read the cache, only the default branch and manual runs write it
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
       - uses: mozilla-actions/sccache-action@v0.0.9
@@ -299,9 +304,10 @@ jobs:
           # crates are small; only vx-ui peaks near the RAM limit, and it still builds alone with one job in the next step.
           url="$(echo "$VORTEX_CF_PROXY_URL" | xargs)"
           [ -n "$url" ] && export VORTEX_BUILD_CF_PROXY_URL="$url"
-          cargo build --release --locked -j "$(nproc)" -p vx-core -p vx-net -p vx-game -p vx-content -p vx-health -p vx-import -p vx-horizon -p vx-home
+          cargo build --profile "$PROFILE" --locked -j "$(nproc)" -p vx-core -p vx-net -p vx-game -p vx-content -p vx-health -p vx-import -p vx-horizon -p vx-home
       - id: cap8
         name: Generated UI crate under an 8 GB cap
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.quick) }}
         continue-on-error: true   # an OOM kill (exit 137) is the measurement, not a failure
         env:
           VORTEX_CF_PROXY_URL: ${{ vars.CURSEFORGE_PROXY_URL }}
@@ -313,19 +319,26 @@ jobs:
           # --scope runs the command as a child of systemd-run, which inherits that env; the cgroup has 8G RAM and no swap.
           sudo -E systemd-run --scope --quiet -p MemoryMax=8G -p MemorySwapMax=0 --uid="$(id -u)" --gid="$(id -g)" \
             env "PATH=$PATH" "HOME=$HOME" "CARGO_HOME=${CARGO_HOME:-$HOME/.cargo}" "RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup}" \
-            /usr/bin/time -v cargo build --release --locked -j 2 -p vx-ui-slint 2>&1 | tee cap8.log
+            /usr/bin/time -v cargo build --profile "$PROFILE" --locked -j 2 -p vx-ui-slint 2>&1 | tee cap8.log
           exit "${PIPESTATUS[0]}"
       - name: 8G cap result
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.cap8.outcome != 'skipped' }}
+        env:
+          CAP8_OUTCOME: ${{ steps.cap8.outcome }}
         run: |
-          echo "8G cap: ${{ steps.cap8.outcome == 'success' && 'PASS' || 'FAIL' }}"
+          # PASS needs the build to succeed AND the peak RSS under 8 GiB (8388608 kB); the cgroup cap alone does not prove it.
+          kb="$(sed -n 's/.*Maximum resident set size (kbytes): *\([0-9]*\).*/\1/p' cap8.log | tail -n1)"
+          if [ "$CAP8_OUTCOME" != success ]; then echo "8G cap: FAIL (cap8 command $CAP8_OUTCOME)"
+          elif [ -z "$kb" ]; then echo "8G cap: FAIL (no max RSS in cap8.log)"
+          elif [ "$kb" -ge 8388608 ]; then echo "8G cap: FAIL (max RSS $kb kB is not under 8 GiB)"
+          else echo "8G cap: PASS (max RSS $kb kB)"; fi
           grep -E "Maximum resident set size|Elapsed" cap8.log || true
           find target -path '*vx-ui-slint*/out/*.rs' -exec ls -la {} +
       - name: Build
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
           VORTEX_CF_PROXY_URL: ${{ vars.CURSEFORGE_PROXY_URL }}
-        run: /usr/bin/time -v cargo xtask package --native
+        run: /usr/bin/time -v cargo xtask package --native --profile "$PROFILE"
       - run: du -sh dist/VortexMC dist/*.AppImage dist/*.tar.gz
       - uses: actions/upload-artifact@v4
         with:
@@ -337,7 +350,7 @@ jobs:
 
   ui-shots:
     needs: [plan, linux]
-    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.screenshots && needs.linux.result == 'success' }}
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.screenshots && !inputs.quick && needs.linux.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
@@ -369,7 +382,7 @@ jobs:
 
   release:
     needs: [plan, windows, linux]
-    if: needs.plan.outputs.release == 'true'
+    if: ${{ needs.plan.outputs.release == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.quick) }}   # a quick build is never released
     runs-on: ubuntu-24.04
     environment: release            # holds UPDATE_SIGNING_KEY; add a required reviewer there to approve each release
     permissions:

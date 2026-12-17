@@ -1,4 +1,4 @@
-//! `cargo xtask package [--app-only]`, `cargo xtask whatsnew [--check]`, `cargo xtask ledger check [--upto PHASE]`, `cargo xtask ledger report`,
+//! `cargo xtask package [--app-only] [--profile NAME]`, `cargo xtask whatsnew [--check]`, `cargo xtask ledger check [--upto PHASE]`, `cargo xtask ledger report`,
 //! `cargo xtask ledger mark --status S [--rust-path P] [--test T] ID...`.
 
 mod package;
@@ -18,7 +18,15 @@ fn main() -> ExitCode {
     let dir = root().join("docs/rust-rewrite/ledger");
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     match words.as_slice() {
-        ["package", rest @ ..] => finish(package::package(&root(), rest.contains(&"--app-only"))),
+        ["package", rest @ ..] => {
+            let profile = rest
+                .iter()
+                .position(|a| *a == "--profile")
+                .and_then(|i| rest.get(i + 1))
+                .copied()
+                .unwrap_or("release");
+            finish(package::package(&root(), rest.contains(&"--app-only"), profile))
+        }
         ["whatsnew", rest @ ..] => finish(whatsnew::run(&root(), rest.contains(&"--check"))),
         ["ledger", "report", ..] => match vx_ledger::load(&dir) {
             Ok(l) => {
@@ -136,7 +144,7 @@ fn main() -> ExitCode {
             let num = |name: &str, d: u64| flag(rest, name).and_then(|v| v.parse().ok()).unwrap_or(d);
             uiram::run(&root(), flag(rest, "--bin"), num("--secs", 12), num("--budget-mb", 120), num("--soak-minutes", 0))
         }
-        _ => fail("usage: cargo xtask package [--app-only] [--native: ignored], uiram, whatsnew [--check], or ledger (check [--upto PHASE] | report | mark --status S [--rust-path P] [--test T] [--notes TEXT] ID...)"),
+        _ => fail("usage: cargo xtask package [--app-only] [--profile NAME] [--native: ignored], uiram, whatsnew [--check], or ledger (check [--upto PHASE] | report | mark --status S [--rust-path P] [--test T] [--notes TEXT] ID...)"),
     }
 }
 

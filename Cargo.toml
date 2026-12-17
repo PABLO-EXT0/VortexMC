@@ -68,6 +68,23 @@ opt-level = 1
 # Same as release: smaller pieces for the generated crate.
 codegen-units = 64
 
+# Unoptimised test AppImage (workflow input `quick`, `cargo xtask package --profile quick`): never shipped.
+# Workspace crates at opt-level 1 with no LTO; third-party deps stay at opt-level 2 so they compile once and stay fast.
+[profile.quick]
+inherits = "release"
+opt-level = 1
+lto = false
+codegen-units = 256
+incremental = false
+debug = 0
+strip = true
+
+[profile.quick.package."*"]
+opt-level = 2
+# Same as release: smaller pieces for the generated crate.
+[profile.quick.package.vx-ui-slint]
+codegen-units = 64
+
 # Headless render tests (layout.rs, golden.rs, motion_mode.rs) draw thousands of frames in software;
 # optimising just the rasteriser crates keeps dev/test builds fast while cutting test runtime dramatically.
 [profile.dev.package.i-slint-renderer-software]
