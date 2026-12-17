@@ -228,6 +228,9 @@ impl Applier {
                 // put every replaced file back from the saved copies before they are discarded
                 let _ = ch.commit(&touched);
                 let _ = self.snaps.undo(instance_id, &ch.id);
+            } else {
+                // the caller's rollback needs to know which new files to remove
+                ch.added.extend(added);
             }
             return Err(e);
         }

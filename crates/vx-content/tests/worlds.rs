@@ -783,6 +783,10 @@ fn conflicts_rename_skip_replace_with_backup() {
 #[test]
 fn a_failed_replace_puts_the_old_world_back() {
     use std::os::unix::fs::PermissionsExt;
+    // root reads through chmod 000, so the copy would not fail
+    if unsafe { libc::geteuid() } == 0 {
+        return;
+    }
     let env = Env::new();
     let src = env.w(&env.a, "World1");
     let bad = src.join("region/r.1.1.mca");

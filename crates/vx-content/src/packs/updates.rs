@@ -73,7 +73,14 @@ impl PackUpdates {
             .and_then(|_| self.packs.note_renames(&change.dir, &renames))
             .and_then(|_| change.commit(&[]));
         if let Err(e) = r {
-            change.discard();
+            if change.restore.is_empty() && change.added.is_empty() {
+                change.discard();
+            } else if let Err(u) = change
+                .commit(&[])
+                .and_then(|_| self.content.snapshots.undo(instance_id, &change.id))
+            {
+                tracing::warn!("Could not roll back the failed update: {}", u.message);
+            }
             return Err(e);
         }
         for r in &renames {
