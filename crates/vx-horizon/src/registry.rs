@@ -90,10 +90,17 @@ pub fn text(value: &Value, limit: usize) -> String {
 type UrlHook = Box<dyn Fn(&str, &Path) -> String + Send + Sync>;
 type FetchHook = Box<dyn Fn(&Value, &Value) -> VxResult<PathBuf> + Send + Sync>;
 
+/// How long a failed refresh is remembered, so offline callers do not each wait out the timeouts again.
+pub const FAILURE_TTL: Duration = Duration::from_secs(60);
+
 struct Cached {
     index: Option<Value>,
     read_at: Option<Instant>,
+    /// the last failed download and when it failed
+    failed: Option<(Instant, VxError)>,
 }
+
+type IndexFetch = Box<dyn Fn() -> VxResult<Vec<u8>> + Send + Sync>;
 
 pub struct Registry {
     pub cache: PathBuf,
@@ -110,6 +117,9 @@ pub struct Registry {
     /// tests serve the checked URL from a fake server (Python wraps `dl.run`): (url, destination) -> the URL fetched
     #[doc(hidden)]
     pub url_hook: Mutex<Option<UrlHook>>,
+    /// tests replace the index download (no network): the bytes fetched, or the failure
+    #[doc(hidden)]
+    pub index_fetch: Mutex<Option<IndexFetch>>,
 }
 
 fn parse(raw: &[u8]) -> VxResult<Value> {
@@ -136,57 +146,105 @@ impl Registry {
             state: Mutex::new(Cached {
                 index: None,
                 read_at: None,
+                failed: None,
             }),
             index_override: Mutex::new(None),
             fetch_hook: Mutex::new(None),
             url_hook: Mutex::new(None),
+            index_fetch: Mutex::new(None),
         }
     }
 
+    /// The network part: no lock is held while this runs.
+    fn download(&self) -> VxResult<(Value, Vec<u8>)> {
+        let raw = match self.index_fetch.lock().unwrap().as_ref() {
+            Some(f) => f()?,
+            None => {
+                let url = self.url.lock().unwrap().clone();
+                vx_net::net::fetch_bytes(&url, 2, MAX_INDEX)?
+            }
+        };
+        let data = parse(&raw)?;
+        Ok((data, raw))
+    }
+
     /// At most every ten minutes from the network; the last copy when offline or when `refresh` is off.
+    /// A failed refresh is remembered for `FAILURE_TTL`: within that minute no new download is tried.
     pub fn index(&self, refresh: bool) -> VxResult<Value> {
         if let Some(v) = self.index_override.lock().unwrap().clone() {
             return Ok(v);
         }
-        let mut st = self.state.lock().unwrap();
-        let now = Instant::now();
-        if let Some(i) = &st.index {
-            if !refresh || st.read_at.is_some_and(|t| now.duration_since(t) < TTL) {
-                return Ok(i.clone());
+        // Decide under the lock, then fetch with the lock released.
+        let mut attempted = false;
+        let fetched: Option<VxResult<(Value, Vec<u8>)>> = if refresh {
+            let st = self.state.lock().unwrap();
+            let now = Instant::now();
+            if let Some(i) = &st.index {
+                if st.read_at.is_some_and(|t| now.duration_since(t) < TTL) {
+                    return Ok(i.clone());
+                }
             }
-        }
-        if refresh {
-            let url = self.url.lock().unwrap().clone();
-            let got = vx_net::net::fetch_bytes(&url, 2, MAX_INDEX)
-                .and_then(|raw| parse(&raw).map(|d| (d, raw)));
-            match got {
-                Ok((data, raw)) => {
+            match &st.failed {
+                Some((t, e)) if now.duration_since(*t) < FAILURE_TTL => Some(Err(e.clone())),
+                _ => {
+                    attempted = true;
+                    None
+                }
+            }
+        } else {
+            None
+        };
+        let fetched = match fetched {
+            Some(cached) => Some(cached),
+            None if attempted => Some(self.download()),
+            None => None,
+        };
+        match fetched {
+            Some(Ok((data, raw))) => {
+                {
+                    let mut st = self.state.lock().unwrap();
                     st.index = Some(data.clone());
-                    st.read_at = Some(now);
-                    write_bytes(&self.cache, &raw)?;
-                    return Ok(data);
+                    st.read_at = Some(Instant::now());
+                    st.failed = None;
                 }
-                Err(e) if e.is_network() || e.code == "fs" => {
-                    if st.index.is_none() && !self.cache.is_file() {
-                        return Err(e);
-                    }
-                    tracing::info!("Using the saved registry index: {}", e.message);
-                }
-                Err(e) => return Err(e),
+                write_bytes(&self.cache, &raw)?;
+                return Ok(data);
             }
+            Some(Err(e)) if e.is_network() || e.code == "fs" => {
+                if attempted {
+                    self.state.lock().unwrap().failed = Some((Instant::now(), e.clone()));
+                }
+                let has_index = self.state.lock().unwrap().index.is_some();
+                if !has_index && !self.cache.is_file() {
+                    return Err(e);
+                }
+                tracing::info!("Using the saved registry index: {}", e.message);
+            }
+            Some(Err(e)) => {
+                if attempted {
+                    self.state.lock().unwrap().failed = Some((Instant::now(), e.clone()));
+                }
+                return Err(e);
+            }
+            None => {}
         }
-        if st.index.is_none() && self.cache.is_file() {
+        // Still no copy in memory: read the saved file (outside the lock, like the download).
+        if self.state.lock().unwrap().index.is_none() && self.cache.is_file() {
             match std::fs::read(&self.cache)
                 .map_err(|e| crate::fs_err(&e, &self.cache))
                 .and_then(|r| parse(&r))
             {
                 Ok(d) => {
-                    st.index = Some(d);
-                    st.read_at = if refresh { Some(now) } else { None };
+                    let mut st = self.state.lock().unwrap();
+                    if st.index.is_none() {
+                        st.index = Some(d);
+                        st.read_at = if refresh { Some(Instant::now()) } else { None };
+                    }
                 }
                 Err(e) => tracing::warn!("The saved registry index is damaged: {}", e.message),
             }
         }
+        let st = self.state.lock().unwrap();
         Ok(st
             .index
             .clone()
@@ -589,5 +647,34 @@ mod tests {
         assert!(ext_matches(&json!("datapack"), "pack.zip"));
         assert!(!ext_matches(&json!("native-mod"), "bad.exe"));
         assert!(!ext_matches(&json!("mod"), "bad.zip"));
+    }
+
+    #[test]
+    fn failed_refresh_is_not_retried_for_a_minute() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let dir = tempfile::tempdir().unwrap();
+        let dl = Arc::new(Downloader::new(Arc::new(|| 1), None, None));
+        let reg = Registry::new(dir.path(), dl);
+        let calls = Arc::new(AtomicUsize::new(0));
+        let counter = calls.clone();
+        *reg.index_fetch.lock().unwrap() = Some(Box::new(move || {
+            counter.fetch_add(1, Ordering::SeqCst);
+            Err(VxError::network("offline"))
+        }));
+
+        // The first refresh tries the network and fails; repeats within a minute do not.
+        assert!(reg.index(true).is_err());
+        assert!(reg.index(true).is_err());
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+
+        // After the minute has passed, the network is asked again and a good answer is stored.
+        let past = Instant::now()
+            .checked_sub(FAILURE_TTL + Duration::from_secs(1))
+            .unwrap();
+        reg.state.lock().unwrap().failed.as_mut().unwrap().0 = past;
+        let good = br#"{"schema":1,"projects":[],"revoked":[]}"#.to_vec();
+        *reg.index_fetch.lock().unwrap() = Some(Box::new(move || Ok(good.clone())));
+        assert!(reg.index(true).is_ok());
+        assert!(reg.state.lock().unwrap().failed.is_none());
     }
 }
