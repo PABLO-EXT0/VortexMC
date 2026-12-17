@@ -170,7 +170,7 @@ pub enum Builds {
 
 /// `list_loader_versions(loader, mc, false)` and the choice it leads to (`current`, else the recommended, else the first).
 pub fn load_builds(api: &dyn Api, loader: &str, mc: &str, current: &str) -> Builds {
-    let res = match crate::kit::calls::list_loader_versions(loader, mc).run_on(api) {
+    let res = match run_on(&crate::kit::calls::list_loader_versions(loader, mc), api) {
         Ok(v) => v,
         Err(e) => return Builds::Failed(e.message),
     };
@@ -202,11 +202,9 @@ pub fn load_builds(api: &dyn Api, loader: &str, mc: &str, current: &str) -> Buil
     }
 }
 
-impl crate::kit::calls::Call {
-    /// Run through the `Api` seam (the same call `run(&Bridge)` makes).
-    pub fn run_on(&self, api: &dyn Api) -> Result<Value, ApiError> {
-        api.call(self.name, self.args.clone())
-    }
+/// Run `call` through the `Api` seam (the same call `run(&Bridge)` makes).
+pub fn run_on(call: &crate::kit::calls::Call, api: &dyn Api) -> Result<Value, ApiError> {
+    api.call(call.name, call.args.clone())
 }
 
 #[cfg(test)]
