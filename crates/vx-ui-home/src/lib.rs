@@ -118,7 +118,7 @@ pub fn fixture(state: &str, now: f64) -> HomeViewModel {
             "02.jpg",
         ),
     ];
-    let recent = rows
+    let recent: Vec<InstanceViewModel> = rows
         .iter()
         .map(
             |(id, name, loader, version, age, cover)| InstanceViewModel {

@@ -106,10 +106,11 @@ impl DownloadCenter {
         let rows = self.tasks.list();
         let mut count = 0;
         for row in rows {
-            if row["state"] == "running" && row["public"]["download"] == true {
-                if self.pause(row["id"].as_str().unwrap_or(""))? {
-                    count += 1;
-                }
+            if row["state"] == "running"
+                && row["public"]["download"] == true
+                && self.pause(row["id"].as_str().unwrap_or(""))?
+            {
+                count += 1;
             }
         }
         Ok(count)

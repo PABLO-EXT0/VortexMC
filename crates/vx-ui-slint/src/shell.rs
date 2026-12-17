@@ -79,7 +79,7 @@ pub fn run(
         if closer() {
             CloseRequestResponse::HideWindow
         } else {
-            CloseRequestResponse::KeepWindow
+            CloseRequestResponse::KeepWindowShown
         }
     });
 

@@ -10,6 +10,9 @@ use std::sync::Arc;
 use std::time::Instant;
 use vx_ui_bridge::Bridge;
 
+/// Resolves a project picture URL to the launcher's cached file.
+pub type IconResolver = Arc<dyn Fn(&str) -> Option<PathBuf> + Send + Sync>;
+
 /// Window operations the backend's `WindowController` asks for (`WindowOps` in vx-shell), from any thread.
 #[derive(Debug, Clone, PartialEq)]
 pub enum WindowCmd {
@@ -71,7 +74,7 @@ pub struct NativeHost {
     /// The window is up: attach the controller, start housekeeping, the taskbar, the config hooks.
     pub on_ready: Box<dyn FnOnce() + Send>,
     /// Project pictures: an https URL to the launcher's own cached file (`vx_net::icon_cache`), fetched at most once.
-    pub icons: Option<Arc<dyn Fn(&str) -> Option<PathBuf> + Send + Sync>>,
+    pub icons: Option<IconResolver>,
     /// Runs once after the event loop ends, before the process exits (flush window state, stop services).
     pub on_exit: Box<dyn FnOnce() + Send>,
     /// The single-instance listener this copy holds (see `single`).

@@ -361,6 +361,53 @@ impl ConfigStore {
     }
 }
 
+// --- feature flags: environment, then .env / config.local.json in the flag folders --------------------------------
+static FLAG_DIRS: RwLock<Vec<PathBuf>> = RwLock::new(Vec::new());
+const TRUE: &[&str] = &["1", "true", "yes", "on"];
+
+/// Folders searched for .env / config.local.json (set once by the app context).
+pub fn set_flag_dirs(dirs: &[PathBuf]) {
+    *FLAG_DIRS.write().unwrap() = dirs.to_vec();
+}
+
+fn truthy(s: &str) -> bool {
+    TRUE.contains(&s.trim().to_lowercase().as_str())
+}
+
+fn flag_from_files(env_name: &str, json_name: &str, default: bool) -> bool {
+    for d in FLAG_DIRS.read().unwrap().iter() {
+        if let Ok(text) = std::fs::read_to_string(d.join(".env")) {
+            if let Some(v) = crate::secrets::parse_dotenv(&text).get(env_name) {
+                return truthy(v);
+            }
+        }
+        let Some(raw) = fsutil::read_json(&d.join("config.local.json")) else {
+            continue;
+        };
+        if let Some(v) = raw.as_object().and_then(|m| m.get(json_name)) {
+            return *v == Value::Bool(true) || v.as_str().is_some_and(truthy);
+        }
+    }
+    default
+}
+
+fn env_flag(env: &str, json_name: &str, default: bool) -> bool {
+    match std::env::var(env) {
+        Ok(v) => truthy(&v),
+        Err(_) => flag_from_files(env, json_name, default),
+    }
+}
+
+/// Microsoft sign-in switch (default on): VORTEX_MS_LOGIN, then `.env`, then config.local.json.
+pub fn microsoft_login_enabled() -> bool {
+    env_flag("VORTEX_MS_LOGIN", "microsoft_login_enabled", true)
+}
+
+/// The owner lock wall (default off): VORTEX_OWNER_GATE, then `.env`, then config.local.json.
+pub fn owner_gate_enabled() -> bool {
+    env_flag("VORTEX_OWNER_GATE", "owner_gate_enabled", false)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -433,51 +480,4 @@ mod tests {
         assert_eq!(settings["ui"]["title_bar"], false);
         assert_eq!(settings["launcher"]["start_on"], "last");
     }
-}
-
-// --- feature flags: environment, then .env / config.local.json in the flag folders --------------------------------
-static FLAG_DIRS: RwLock<Vec<PathBuf>> = RwLock::new(Vec::new());
-const TRUE: &[&str] = &["1", "true", "yes", "on"];
-
-/// Folders searched for .env / config.local.json (set once by the app context).
-pub fn set_flag_dirs(dirs: &[PathBuf]) {
-    *FLAG_DIRS.write().unwrap() = dirs.to_vec();
-}
-
-fn truthy(s: &str) -> bool {
-    TRUE.contains(&s.trim().to_lowercase().as_str())
-}
-
-fn flag_from_files(env_name: &str, json_name: &str, default: bool) -> bool {
-    for d in FLAG_DIRS.read().unwrap().iter() {
-        if let Ok(text) = std::fs::read_to_string(d.join(".env")) {
-            if let Some(v) = crate::secrets::parse_dotenv(&text).get(env_name) {
-                return truthy(v);
-            }
-        }
-        let Some(raw) = fsutil::read_json(&d.join("config.local.json")) else {
-            continue;
-        };
-        if let Some(v) = raw.as_object().and_then(|m| m.get(json_name)) {
-            return *v == Value::Bool(true) || v.as_str().is_some_and(truthy);
-        }
-    }
-    default
-}
-
-fn env_flag(env: &str, json_name: &str, default: bool) -> bool {
-    match std::env::var(env) {
-        Ok(v) => truthy(&v),
-        Err(_) => flag_from_files(env, json_name, default),
-    }
-}
-
-/// Microsoft sign-in switch (default on): VORTEX_MS_LOGIN, then `.env`, then config.local.json.
-pub fn microsoft_login_enabled() -> bool {
-    env_flag("VORTEX_MS_LOGIN", "microsoft_login_enabled", true)
-}
-
-/// The owner lock wall (default off): VORTEX_OWNER_GATE, then `.env`, then config.local.json.
-pub fn owner_gate_enabled() -> bool {
-    env_flag("VORTEX_OWNER_GATE", "owner_gate_enabled", false)
 }
