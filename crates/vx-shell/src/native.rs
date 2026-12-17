@@ -1,4 +1,4 @@
-//! The window: backend, window controller, tray hooks, window state and housekeeping around the Slint window of `vx-ui`.
+//! The window: backend, window controller, tray hooks, window state and housekeeping around the Slint window of `vx-ui-slint`.
 //! The bridge is called in-process (no localhost server): `dispatch::dispatch` on plain threads, events straight from the bus.
 
 use crate::app::App;
@@ -15,6 +15,28 @@ use vx_core::context::AppContext;
 use vx_core::release_info::APP_NAME;
 use vx_ui_bridge::{Bridge, CallFn};
 use vx_ui_core::host::{NativeHost, Placement, WindowCmd, WindowEvent};
+
+const PAGE_ROUTES: &[(&str, &str)] = &[
+    (vx_ui_home::ROUTE_ID, vx_ui_home::ROUTE_TITLE),
+    (vx_ui_discover::ROUTE_ID, vx_ui_discover::ROUTE_TITLE),
+    (vx_ui_instances::ROUTE_ID, vx_ui_instances::ROUTE_TITLE),
+    (vx_ui_skin::ROUTE_ID, vx_ui_skin::ROUTE_TITLE),
+    (vx_ui_accounts::ROUTE_ID, vx_ui_accounts::ROUTE_TITLE),
+    (vx_ui_horizon::ROUTE_ID, vx_ui_horizon::ROUTE_TITLE),
+    (vx_ui_settings::ROUTE_ID, vx_ui_settings::ROUTE_TITLE),
+    (vx_ui_downloads::ROUTE_ID, vx_ui_downloads::ROUTE_TITLE),
+    (
+        vx_ui_notifications::ROUTE_ID,
+        vx_ui_notifications::ROUTE_TITLE,
+    ),
+];
+
+fn route_title(id: &str) -> &'static str {
+    PAGE_ROUTES
+        .iter()
+        .find(|(route, _)| *route == id)
+        .map_or("Home", |(_, title)| title)
+}
 
 /// `WindowOps` over a channel: the controller (any thread) asks, the Slint loop does.
 struct ChannelOps(Mutex<Sender<WindowCmd>>);
@@ -208,6 +230,11 @@ pub fn run(
         single,
     };
     let _rt = rt; // handlers that need async I/O reach the runtime through vx_net's own handle; keep it alive
+    tracing::debug!(
+        initial_route = route_title("home"),
+        page_count = PAGE_ROUTES.len(),
+        "registered native UI routes"
+    );
     match vx_ui_slint::shell::run(host) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {

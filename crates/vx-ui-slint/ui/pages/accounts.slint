@@ -1,5 +1,6 @@
 export component AccountsPage inherits Rectangle {
+    in property<float> ui-scale: 1;
     in property<string> title: "Accounts";
     background: transparent;
-    Text { text: root.title; color: #FFFFFF; font-size: 34px; font-weight: 700; }
+    Text { text: root.title; color: #FFFFFF; font-size: 34px * root.ui-scale; font-weight: 700; }
 }

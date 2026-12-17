@@ -3,11 +3,11 @@ name="vx-ui-slint"
 version.workspace=true
 edition.workspace=true
 license-file.workspace=true
-[features]
-uicheck=[]
 [dependencies]
 vx-ui-core.workspace=true
 vx-ui-bridge.workspace=true
+vx-ui-skin.workspace=true
+png="0.18"
 slint={version="1.19",default-features=false,features=["std","compat-1-2","backend-winit-wayland","backend-winit-x11","renderer-software","accessibility","unstable-winit-030"]}
 [build-dependencies]
 slint-build="1.19"
