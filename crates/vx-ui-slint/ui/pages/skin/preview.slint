@@ -24,17 +24,29 @@ export component SkinPreview inherits Rectangle {
     width: 864px; height: 390px;
     background: SkinStyle.panel; border-color: SkinStyle.line; border-width: 1px; border-radius: 22px;
 
+    // Figure column: centre at x 160 (placeholder 88..232 inside it).
     Rectangle {
-        x: 68px; y: 28px; width: 240px; height: 292px; background: transparent;
+        x: 40px; y: 28px; width: 240px; height: 292px; background: transparent;
         if root.has-preview: Image { width: 240px; height: 292px; source: root.preview-image; image-fit: contain; }
         if !root.has-preview: Rectangle {
-            x: 48px; y: 27px; width: 144px; height: 230px; border-radius: 18px;
-            background: #18192044;
-            Text { x: 0px; y: 70px; width: parent.width; height: 74px;
-                text: root.profile-state == "error" ? "!" : "◈";
-                color: root.profile-state == "error" ? #FF8989FF : #777B83FF;
+            x: 48px; y: 0px; width: 144px; height: 292px; border-radius: 18px;
+            background: SkinStyle.card;
+            border-color: SkinStyle.border; border-width: 1px;
+            // Blocky default figure, 144 x 292 box. Shown while loading or idle, not on error.
+            if root.profile-state != "error": Rectangle {
+                x: 0px; y: 0px; width: 144px; height: 292px; background: transparent;
+                Rectangle { x: 48px; y: 14px; width: 48px; height: 48px; background: #777B83FF; }
+                Rectangle { x: 48px; y: 62px; width: 48px; height: 72px; background: #777B83FF; }
+                Rectangle { x: 24px; y: 62px; width: 24px; height: 72px; background: #777B83FF; }
+                Rectangle { x: 96px; y: 62px; width: 24px; height: 72px; background: #777B83FF; }
+                Rectangle { x: 48px; y: 134px; width: 24px; height: 72px; background: #777B83FF; }
+                Rectangle { x: 72px; y: 134px; width: 24px; height: 72px; background: #777B83FF; }
+            }
+            if root.profile-state == "error": Text { x: 0px; y: 80px; width: parent.width; height: 74px;
+                text: "!"; color: #FF8989FF;
                 font-size: 58px; horizontal-alignment: center; vertical-alignment: center; }
-            Text { x: -40px; y: 150px; width: 224px; height: 46px; text: root.profile-message;
+            Text { x: 8px; y: root.profile-state == "error" ? 166px : 232px; width: 128px; height: 46px;
+                text: root.profile-message;
                 color: root.profile-state == "error" ? #FF8989FF : Tokens.muted;
                 font-size: 13px; horizontal-alignment: center; vertical-alignment: center; wrap: word-wrap; }
         }
@@ -54,15 +66,16 @@ export component SkinPreview inherits Rectangle {
             mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
         }
     }
-    SkinArrow {
-        x: 56px; y: 152px; glyph: "‹"; degrees: -90;
+    // Arrows sit 20 px outside the figure edges (88 and 232); shown only when a skin is loaded.
+    if root.has-preview: SkinArrow {
+        x: 50px; y: 152px; glyph: "‹"; degrees: -90;
         clicked(degrees) => { root.rotate(degrees); }
     }
-    SkinArrow {
-        x: 244px; y: 152px; glyph: "›"; degrees: 90;
+    if root.has-preview: SkinArrow {
+        x: 235px; y: 152px; glyph: "›"; degrees: 90;
         clicked(degrees) => { root.rotate(degrees); }
     }
-    Text { x: 38px; y: 344px; width: 278px; text: "Drag to rotate 360°"; color: Tokens.muted; font-size: 15px; horizontal-alignment: center; }
+    if root.has-preview: Text { x: 21px; y: 344px; width: 278px; text: "Drag to rotate 360°"; color: Tokens.muted; font-size: 15px; horizontal-alignment: center; }
 
     Text { x: 333px; y: 37px; text: root.player-name == "" ? "Skin preview" : root.player-name;
         color: Tokens.ink; font-family: "Space Grotesk"; font-size: 34px; font-weight: 700; }
@@ -73,8 +86,8 @@ export component SkinPreview inherits Rectangle {
     }
     Text { x: 333px; y: 190px; text: "Arm model"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
     for model in ["classic", "slim"]: SkinButton {
-        x: model == "classic" ? 504px : 657px; y: 174px;
-        width: model == "classic" ? 141px : 135px;
+        x: model == "classic" ? 504px : 654px; y: 174px;
+        width: model == "classic" ? 138px : 137px;
         height: 48px; label: model == "classic" ? "Classic" : "Slim";
         kind: root.arm-model == model ? "primary" : "secondary";
         enabled: root.account-ready && !root.busy;

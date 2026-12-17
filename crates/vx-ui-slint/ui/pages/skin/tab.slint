@@ -19,10 +19,10 @@ export component SkinTab inherits Rectangle {
         area := TouchArea {
             width: parent.width; height: parent.height;
             clicked => { root.clicked(); }
-            Text { text: root.label;
+            Text { x: 0px; width: parent.width; text: root.label;
                 color: root.selected ? Tokens.accent : area.pressed ? Tokens.muted : area.has-hover || focus-scope.has-focus ? Tokens.ink : Tokens.muted;
                 animate color { duration: ControlStyle.fast; easing: ease-out; }
-                font-size: 19px; font-weight: 600; vertical-alignment: center; }
+                font-size: 19px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; }
             if root.selected || focus-scope.has-focus: Rectangle {
                 x: 0px; y: 54px; width: root.underline-width; height: root.selected ? 3px : 2px;
                 background: root.selected ? Tokens.accent : #FFFFFF99;
