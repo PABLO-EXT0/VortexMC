@@ -228,7 +228,7 @@ jobs:
           sudo fallocate -l 16G /vx-swap && sudo chmod 600 /vx-swap && sudo mkswap /vx-swap && sudo swapon /vx-swap
           echo 50 | sudo tee /sys/module/zswap/parameters/max_pool_percent
           echo 1 | sudo tee /sys/module/zswap/parameters/enabled
-          free -h && df -h /
+          nproc && free -h && df -h /
       - uses: actions/checkout@v4
         with:
           lfs: true   # the golden screenshots the tests compare against
@@ -253,15 +253,24 @@ jobs:
         shell: bash
         # rust-cache keeps dependency artifacts; sccache also keeps the workspace crates it skips (vx-ui) when their inputs are unchanged
         run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
-      - name: Build
+      - name: Build the crates below the UI in parallel
         env:
-          APPIMAGE_EXTRACT_AND_RUN: "1"
           VORTEX_CF_PROXY_URL: ${{ vars.CURSEFORGE_PROXY_URL }}
         run: |
           # Only the Linux package uses the build setting proved by the memory diagnostic.
           # xtask's nested Cargo build reads this repository-local profile override.
           printf '\n[profile.release.package.vx-ui]\nopt-level = 1\n' >> .cargo/config.toml
-          /usr/bin/time -v cargo xtask package --native
+          # Same profile, flags and target dir as `xtask package`, so its build finds these crates fresh. vx-core bakes in the
+          # proxy URL (option_env!), so it must be set the same way xtask sets it (trimmed, skipped when empty). These
+          # crates are small; only vx-ui peaks near the RAM limit, and it still builds alone with one job in the next step.
+          url="$(echo "$VORTEX_CF_PROXY_URL" | xargs)"
+          [ -n "$url" ] && export VORTEX_BUILD_CF_PROXY_URL="$url"
+          cargo build --release --locked -j "$(nproc)" -p vx-core -p vx-net -p vx-game -p vx-content -p vx-health -p vx-import -p vx-horizon -p vx-home
+      - name: Build
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          VORTEX_CF_PROXY_URL: ${{ vars.CURSEFORGE_PROXY_URL }}
+        run: /usr/bin/time -v cargo xtask package --native
       - run: du -sh dist/VortexMC dist/*.AppImage dist/*.tar.gz
       - uses: actions/upload-artifact@v4
         with:
