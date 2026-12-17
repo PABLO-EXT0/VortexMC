@@ -98,7 +98,15 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let (b, w) = (bridge.clone(), ui.as_weak());
     state.on_select_instance(move |id| {
         if let Some(ui) = w.upgrade() {
-            ui.global::<HomeState>().set_selected_id(id.clone());
+            let state = ui.global::<HomeState>();
+            state.set_selected_id(id.clone());
+            // The selected card always takes the 540 px slot at the front of the rail, as on first load.
+            let mut rows: Vec<HomeInstance> = slint::Model::iter(&state.get_recent()).collect();
+            if let Some(pos) = rows.iter().position(|r| r.id.as_str() == id.as_str()) {
+                let picked = rows.remove(pos);
+                rows.insert(0, picked);
+                state.set_recent(model(rows));
+            }
         }
         vx_ui_home::persist_selection(&b, id.as_str(), |_| {});
     });
@@ -119,7 +127,13 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     state.on_page_recent(move |delta| {
         if let Some(ui) = w.upgrade() {
             let state = ui.global::<HomeState>();
+            let selected = state.get_selected_id().to_string();
             let mut rows: Vec<HomeInstance> = slint::Model::iter(&state.get_recent()).collect();
+            // The selected card stays pinned in its front slot; paging only moves the others.
+            let pinned = rows
+                .iter()
+                .position(|r| !selected.is_empty() && r.id.as_str() == selected)
+                .map(|pos| rows.remove(pos));
             if rows.is_empty() {
                 return;
             }
@@ -128,6 +142,9 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
                 rows.rotate_left(by);
             } else {
                 rows.rotate_right(by);
+            }
+            if let Some(picked) = pinned {
+                rows.insert(0, picked);
             }
             state.set_recent(model(rows));
         }

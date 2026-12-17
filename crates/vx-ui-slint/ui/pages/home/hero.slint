@@ -7,27 +7,30 @@ export component HomeHero inherits Rectangle {
     width: 100%; height: 100%;
     background: transparent;
 
+    // Without a skin texture (offline, or the texture has not loaded yet) the greeting moves to the content
+    // edge instead of floating beside an empty slot, so the hero never shows a blank figure area.
+    property<bool> has-figure: root.player.width > 0;
+    property<length> text-x: root.has-figure ? 244px : 86px;
+
     // The source is the active account's texture rendered on the CPU by vx-ui-skin.
-    Image { source: root.player; x: 26px; y: 29px; width: 165px; height: 295px; image-fit: contain; }
+    if root.has-figure: Image { source: root.player; x: 26px; y: 29px; width: 165px; height: 295px; image-fit: contain; }
     // Shadow under the figure. Only drawn once a skin texture is loaded, so it never shows alone.
-    if root.player.width > 0: Rectangle {
+    if root.has-figure: Rectangle {
         x: 41px; y: 320px; width: 140px; height: 19px; border-radius: 9.5px;
         background: #00000066;
     }
     Text {
-        x: 245px; y: 120px; width: min(660px, parent.width - 270px); height: 70px;
-        text: "Hello, " + (root.account-name == "" ? "Player" : root.account-name);
-        color: #00000070; font-family: "Space Grotesk"; font-size: 54px; font-weight: 700;
-    }
-    Text {
-        x: 244px; y: 119px; width: min(660px, parent.width - 270px); height: 70px;
+        x: root.text-x; y: 119px; width: min(660px, parent.width - root.text-x - 26px); height: 70px;
         text: "Hello, " + (root.account-name == "" ? "Player" : root.account-name);
         color: HomeStyle.text-primary; font-family: "Space Grotesk"; font-size: 54px; font-weight: 700;
     }
-    // Status dot in the mockup's green, followed by the account type (owner decision).
-    Rectangle { x: 247px; y: 210px; width: 8px; height: 8px; border-radius: 4px; background: #99DFB1FF; }
+    // Status dot: green when signed in, grey when offline (the text says "Offline" then).
+    Rectangle {
+        x: root.text-x + 3px; y: 210px; width: 8px; height: 8px; border-radius: 4px;
+        background: root.account-type == "" ? #7A8190FF : #99DFB1FF;
+    }
     Text {
-        x: 268px; y: 200px; width: 240px; height: 26px;
+        x: root.text-x + 24px; y: 200px; width: 240px; height: 26px;
         text: root.account-type == "" ? "Offline" : root.account-type;
         color: #FFFFFFE8; font-size: 16px; font-weight: 600; vertical-alignment: center;
     }
