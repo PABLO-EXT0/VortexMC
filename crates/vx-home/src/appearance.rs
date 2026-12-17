@@ -712,6 +712,26 @@ fn now_seconds() -> i64 {
         .map_or(0, |d| d.as_secs() as i64)
 }
 
+fn decode_small(path: &Path) -> VxResult<image::DynamicImage> {
+    let file = std::fs::File::open(path).map_err(fs_error)?;
+    let mut reader = image::ImageReader::new(std::io::BufReader::new(file))
+        .with_guessed_format()
+        .map_err(|e| VxError::validation(format!("Invalid image: {e}")))?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(16384);
+    limits.max_image_height = Some(16384);
+    limits.max_alloc = Some(512 * 1024 * 1024);
+    reader.limits(limits);
+    let image = reader
+        .decode()
+        .map_err(|e| VxError::validation(format!("Could not decode image: {e}")))?;
+    Ok(if image.width().max(image.height()) > MAX_IMAGE {
+        image.thumbnail(MAX_IMAGE, MAX_IMAGE)
+    } else {
+        image
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -747,24 +767,4 @@ mod tests {
         assert!(ensure_preset_target(&path, "Night Sky").is_ok());
         assert!(ensure_preset_target(&path, "Night-Sky").is_err());
     }
-}
-
-fn decode_small(path: &Path) -> VxResult<image::DynamicImage> {
-    let file = std::fs::File::open(path).map_err(fs_error)?;
-    let mut reader = image::ImageReader::new(std::io::BufReader::new(file))
-        .with_guessed_format()
-        .map_err(|e| VxError::validation(format!("Invalid image: {e}")))?;
-    let mut limits = image::Limits::default();
-    limits.max_image_width = Some(16384);
-    limits.max_image_height = Some(16384);
-    limits.max_alloc = Some(512 * 1024 * 1024);
-    reader.limits(limits);
-    let image = reader
-        .decode()
-        .map_err(|e| VxError::validation(format!("Could not decode image: {e}")))?;
-    Ok(if image.width().max(image.height()) > MAX_IMAGE {
-        image.thumbnail(MAX_IMAGE, MAX_IMAGE)
-    } else {
-        image
-    })
 }

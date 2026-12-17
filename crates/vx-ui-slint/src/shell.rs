@@ -143,15 +143,6 @@ pub fn run(
         }
         _ => {}
     });
-    let drag_weak = weak.clone();
-    ui.on_drag_window(move || {
-        use slint::winit_030::WinitWindowAccessor;
-        if let Some(window) = drag_weak.upgrade() {
-            let _ = window
-                .window()
-                .with_winit_window(|native| native.drag_window());
-        }
-    });
     let _bridge = bridge;
     let _start: Instant = started;
 

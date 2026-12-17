@@ -171,13 +171,14 @@ fn horizon_setup_status_points_to_first_incomplete_step() {
     let (_d, app) = app();
     let before = call(&app, "horizon_setup_status", json!([]));
     assert_eq!(before["data"]["next"], "player");
-    call(&app, "add_offline_account", json!(["Setup Player"]));
+    call(&app, "add_offline_account", json!(["Setup_Player"]));
     let after_player = call(&app, "horizon_setup_status", json!([]));
     assert_eq!(after_player["data"]["player"], true);
     assert_eq!(after_player["data"]["next"], "tools");
+    // the method takes no arguments: an extra one is refused, as Python's TypeError would
     assert_eq!(
         call(&app, "horizon_setup_status", json!(["ignored"]))["ok"],
-        true
+        false
     );
 }
 

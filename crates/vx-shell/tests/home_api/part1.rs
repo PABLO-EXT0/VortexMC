@@ -1,5 +1,5 @@
-//! Ports of test_onboarding.py, test_home_media.py (backend), test_api.py, test_feel_api.py, test_hero_backend.py and the
-//! bridge half of test_notifications.py. Each test builds its own app on its own data folder; nothing reaches a network.
+// Ports of test_onboarding.py, test_home_media.py (backend), test_api.py, test_feel_api.py, test_hero_backend.py and the
+// bridge half of test_notifications.py. Each test builds its own app on its own data folder; nothing reaches a network.
 
 use serde_json::{json, Value};
 use std::sync::Arc;
@@ -84,8 +84,20 @@ fn t() -> T {
     env();
     let d = tempfile::tempdir().unwrap();
     let home = d.path().join("home");
-    let app = vx_shell::app::App::build(AppContext::create(Some(home.clone())).unwrap());
+    let ctx = AppContext::create(Some(home.clone())).unwrap();
+    seed_version_list(&ctx);
+    let app = vx_shell::app::App::build(ctx);
     T { _d: d, home, app }
+}
+
+/// A fresh local copy of Mojang's version list, so create_instance never reaches piston-meta.mojang.com.
+fn seed_version_list(ctx: &AppContext) {
+    let cache = ctx.paths.cache_dir();
+    std::fs::create_dir_all(&cache).unwrap();
+    let list = json!({"latest": {}, "versions": [
+        {"id": "1.21.1", "type": "release", "url": "https://piston-meta.mojang.com/v1/packages/a/1.21.1.json", "sha1": "a"}
+    ]});
+    std::fs::write(cache.join("version_manifest_v2.json"), list.to_string()).unwrap();
 }
 
 impl T {

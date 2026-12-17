@@ -2390,7 +2390,9 @@
    "args": [
     "build_id"
    ],
-   "defaults": {},
+   "defaults": {
+    "build_id": "None"
+   },
    "varargs": false
   },
   "shape": {

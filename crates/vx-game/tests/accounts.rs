@@ -265,7 +265,7 @@ fn local_skins_for_offline_profiles_and_saved_skins() {
     assert_eq!(s.skins.head(&id).unwrap(), Value::Null);
     let row = s
         .saved
-        .save("  My   skin ", &png(64, 64), "classic")
+        .save("  My   skin ", &png(64, 64), "classic", None)
         .unwrap();
     assert_eq!(row["name"], "My skin");
     assert_eq!(s.saved.list()[0]["id"], row["id"]);

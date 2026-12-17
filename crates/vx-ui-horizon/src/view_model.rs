@@ -340,7 +340,7 @@ mod tests {
             ]}),
             &json!({"next":"done"}),
             &json!({"instances":[]}),
-            &json!({"horizon_parts":{"builds":2147483648,"build_sizes":{"b":524288000}}}),
+            &json!({"horizon_parts":{"builds":2147483648_u64,"build_sizes":{"b":524288000}}}),
         );
         assert_eq!(vm.builds[0].size, "1.0 GB");
         assert_eq!(vm.builds[1].size, "500 MB");

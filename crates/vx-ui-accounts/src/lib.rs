@@ -287,7 +287,7 @@ pub fn decode_avatar(
     match info.color_type {
         png::ColorType::Rgba => rgba.extend_from_slice(source),
         png::ColorType::Rgb => {
-            for pixel in source.chunks_exact(3) {
+            for pixel in source.as_chunks::<3>().0.iter() {
                 rgba.extend_from_slice(&[pixel[0], pixel[1], pixel[2], 255]);
             }
         }
@@ -297,7 +297,7 @@ pub fn decode_avatar(
             }
         }
         png::ColorType::GrayscaleAlpha => {
-            for pixel in source.chunks_exact(2) {
+            for pixel in source.as_chunks::<2>().0.iter() {
                 rgba.extend_from_slice(&[pixel[0], pixel[0], pixel[0], pixel[1]]);
             }
         }
@@ -320,7 +320,10 @@ pub fn decode_avatar(
                 for channel in 0..3 {
                     let premultiplied = overlay[channel] as u32 * alpha
                         + (base[channel] as u32 * base[3] as u32 * inverse + 127) / 255;
-                    out[channel] = ((premultiplied + out_alpha / 2) / out_alpha).min(255) as u8;
+                    let value = (premultiplied + out_alpha / 2)
+                        .checked_div(out_alpha)
+                        .unwrap_or(0);
+                    out[channel] = value.min(255) as u8;
                 }
             }
             out[3] = out_alpha.min(255) as u8;

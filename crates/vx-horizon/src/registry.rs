@@ -122,9 +122,8 @@ pub struct RegistryView {
 }
 
 // Display-only: launch/build paths use the uncached Registry::signature_status.
-static SIGNATURE_CACHE: LazyLock<
-    Mutex<HashMap<(PathBuf, u64, u128, String, String), &'static str>>,
-> = LazyLock::new(|| Mutex::new(HashMap::new()));
+type SignatureCache = Mutex<HashMap<(PathBuf, u64, u128, String, String), &'static str>>;
+static SIGNATURE_CACHE: LazyLock<SignatureCache> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
 impl RegistryView {
     pub fn new(registry: &Registry) -> Self {
@@ -213,7 +212,7 @@ impl RegistryView {
                 .unwrap_or_else(|e| e.into_inner())
                 .get(&cache_key)
             {
-                return *result;
+                return result;
             }
             let ok = read_key(&project["key"]).and_then(|k| {
                 std::fs::read(path)

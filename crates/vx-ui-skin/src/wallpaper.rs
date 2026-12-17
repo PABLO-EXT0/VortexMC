@@ -14,7 +14,7 @@ pub struct Pixels {
 /// Pick a vivid, legible accent from the most saturated mid-tone wallpaper pixels.
 pub fn accent(pixels: &Pixels) -> (u8, u8, u8) {
     let mut best = (0u16, (255u8, 210u8, 119u8));
-    for px in pixels.rgba.chunks_exact(4).step_by(32) {
+    for px in pixels.rgba.as_chunks::<4>().0.iter().step_by(32) {
         let (r, g, b) = (px[0], px[1], px[2]);
         let hi = r.max(g).max(b);
         let lo = r.min(g).min(b);
@@ -87,7 +87,7 @@ mod tests {
     #[test]
     fn accent_selects_a_vivid_mid_tone() {
         let mut rgba = vec![0u8; 32 * 4];
-        for pixel in rgba.chunks_exact_mut(4) {
+        for pixel in rgba.as_chunks_mut::<4>().0.iter_mut() {
             pixel.copy_from_slice(&[120, 120, 120, 255]);
         }
         rgba[0..4].copy_from_slice(&[220, 32, 46, 255]);
