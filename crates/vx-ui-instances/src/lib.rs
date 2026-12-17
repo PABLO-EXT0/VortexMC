@@ -11,6 +11,7 @@ pub struct Instance {
     pub loader: String,
     pub version: String,
     pub playtime: String,
+    pub playtime_s: i64,
     pub last_played: String,
     pub cover: Option<String>,
     pub world_count: usize,
@@ -52,6 +53,23 @@ pub enum View {
     Compact,
 }
 
+/// A broken folder the bridge reports. The bridge sends only folder names today, so
+/// `actionable` stays false and Repair/Remove stay disabled until structured ids exist.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BrokenRow {
+    pub id: String,
+    pub name: String,
+    pub actionable: bool,
+}
+
+/// Page state the screenshot harness can set alongside the model.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ViewState {
+    pub compact: bool,
+    pub sort_open: bool,
+    pub sort_key: &'static str,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Model {
     pub instances: Vec<Instance>,
@@ -79,6 +97,7 @@ impl Model {
                     },
                     version: text(v, "mc_version"),
                     playtime: format_duration(playtime),
+                    playtime_s: playtime,
                     last_played: relative_time(v["last_played"].as_i64(), now_seconds),
                     cover: v["cover"]
                         .as_str()
@@ -86,8 +105,9 @@ impl Model {
                         .map(str::to_owned),
                     world_count: v["world_count"].as_u64().unwrap_or(0) as usize,
                     screenshot_count: v["screenshot_count"].as_u64().unwrap_or(0) as usize,
+                    // The backend's active states are "preparing" and "running" (launch/launcher.rs).
                     running: v["state"].as_str() == Some("running"),
-                    installing: v["state"].as_str() == Some("installing"),
+                    installing: v["state"].as_str() == Some("preparing"),
                     broken: false,
                 }
             })
@@ -125,11 +145,22 @@ impl Model {
             .collect();
         match sort {
             Sort::Name => rows.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase())),
-            Sort::MostPlayed => rows
-                .sort_by(|a, b| duration_seconds(&b.playtime).cmp(&duration_seconds(&a.playtime))),
+            Sort::MostPlayed => rows.sort_by(|a, b| b.playtime_s.cmp(&a.playtime_s)),
             Sort::RecentlyPlayed => {} // API provides this order.
         }
         rows
+    }
+
+    /// Broken folders as rows. Ids equal names until the bridge returns structured ids.
+    pub fn broken_rows(&self) -> Vec<BrokenRow> {
+        self.broken
+            .iter()
+            .map(|name| BrokenRow {
+                id: name.clone(),
+                name: name.clone(),
+                actionable: false,
+            })
+            .collect()
     }
 }
 
@@ -239,6 +270,7 @@ pub fn screenshot_fixture(state: &str) -> Model {
                 loader: capitalize(loader),
                 version: (*version).into(),
                 playtime: format_duration(*played),
+                playtime_s: *played,
                 last_played: relative_time(Some(unix_now() - age), unix_now()),
                 cover: None,
                 world_count: [4, 8, 12, 21, 6, 3][i],
@@ -259,23 +291,33 @@ pub fn screenshot_fixture(state: &str) -> Model {
     model
 }
 
+/// View state for a screenshot state. Only the two instance-list mockups change it.
+pub fn screenshot_view(state: &str) -> ViewState {
+    match state {
+        "18-instances-compact" => ViewState {
+            compact: true,
+            sort_open: false,
+            sort_key: "recent",
+        },
+        "19-instances-sort" => ViewState {
+            compact: true,
+            sort_open: true,
+            sort_key: "recent",
+        },
+        _ => ViewState {
+            compact: false,
+            sort_open: false,
+            sort_key: "recent",
+        },
+    }
+}
+
 pub fn format_duration(seconds: i64) -> String {
     format!(
         "{}h {:02}m",
         seconds.max(0) / 3600,
         (seconds.max(0) % 3600) / 60
     )
-}
-fn duration_seconds(value: &str) -> i64 {
-    let mut p = value.split(|c| c == 'h' || c == 'm');
-    p.next()
-        .and_then(|v| v.trim().parse::<i64>().ok())
-        .unwrap_or(0)
-        * 3600
-        + p.next()
-            .and_then(|v| v.trim().parse::<i64>().ok())
-            .unwrap_or(0)
-            * 60
 }
 fn relative_time(timestamp: Option<i64>, now: i64) -> String {
     let Some(t) = timestamp.filter(|t| *t > 0) else {
@@ -354,5 +396,50 @@ mod tests {
         assert_eq!(row.world_count, 3);
         assert_eq!(row.screenshot_count, 7);
         assert!(row.running);
+    }
+
+    #[test]
+    fn maps_backend_preparing_state_to_installing() {
+        let model = Model::from_response(
+            &json!({"instances":[
+                {"id":"a","name":"A","state":"preparing"},
+                {"id":"b","name":"B","state":"running"}
+            ]}),
+            100,
+        );
+        assert!(model.instances[0].installing && !model.instances[0].running);
+        assert!(model.instances[1].running && !model.instances[1].installing);
+    }
+
+    #[test]
+    fn most_played_sorts_on_seconds_not_display_text() {
+        let m = Model::from_response(
+            &json!({"instances":[
+                {"id":"a","name":"Short","playtime_s":3600},
+                {"id":"b","name":"Long","playtime_s":90000}
+            ]}),
+            100,
+        );
+        assert_eq!(m.visible("", Filter::All, Sort::MostPlayed)[0].name, "Long");
+    }
+
+    #[test]
+    fn broken_folders_become_non_actionable_rows() {
+        let model = Model {
+            broken: vec!["old-pack".into()],
+            ..Model::default()
+        };
+        let rows = model.broken_rows();
+        assert_eq!(rows[0].id, "old-pack");
+        assert!(!rows[0].actionable);
+    }
+
+    #[test]
+    fn screenshot_views_for_compact_and_sort_states() {
+        assert!(screenshot_view("18-instances-compact").compact);
+        let sort = screenshot_view("19-instances-sort");
+        assert!(sort.compact && sort.sort_open);
+        assert_eq!(sort.sort_key, "recent");
+        assert!(!screenshot_view("17-instances-cards").compact);
     }
 }
