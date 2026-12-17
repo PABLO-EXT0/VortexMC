@@ -7,7 +7,6 @@ import { ModInformationPanel } from "instance/mod_information.slint";
 import { Tokens } from "../tokens.slint";
 
 export component InstancePage inherits Rectangle {
-    in property<float> ui-scale: 1;
     in property<string> instance-id: "";
     in property<string> instance-name: "";
     in property<string> subtitle: "";
@@ -77,10 +76,6 @@ export component InstancePage inherits Rectangle {
     height: 868px;
     background: transparent;
 
-    // The 1920x1080 layout is scaled from the top-left corner here (a component root cannot carry a transform).
-    Rectangle {
-        width: 1392px; height: 868px;
-        transform-origin: { x: 0px, y: 0px }; transform-scale-x: root.ui-scale; transform-scale-y: root.ui-scale;
     // Header. Coordinates are page-relative; the page origin is abs (86, 139).
     Rectangle {
         x: 0px; y: 0px; width: 1392px; height: 172px;
@@ -202,6 +197,5 @@ export component InstancePage inherits Rectangle {
         x: 0px; y: 192px; width: 1392px; height: 676px;
         background: #14161CE8; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
         @children
-    }
     }
 }
