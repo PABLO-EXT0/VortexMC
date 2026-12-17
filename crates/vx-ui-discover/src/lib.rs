@@ -99,6 +99,7 @@ mod tests {
                 id: "a".into(),
                 ..Default::default()
             }],
+            categories: parse_categories(&json!([])),
             has_more: true,
             total: 3,
         };
@@ -109,11 +110,13 @@ mod tests {
                     id: "b".into(),
                     ..Default::default()
                 }],
+                categories: parse_categories(&json!([{"slug":"magic","name":"Magic"}])),
                 has_more: false,
                 total: 3,
             },
         );
         assert_eq!(current.items.len(), 2);
+        assert_eq!(current.categories, vec!["All categories", "Magic"]);
         assert!(!current.has_more);
         let mut filters = Filters::default();
         assert!(advance_page(&mut filters).is_some());

@@ -1,6 +1,6 @@
 use crate::{
-    advance_page, parse_categories, parse_instances, parse_release_versions,
-    parse_search_for_target, Filters, Instance, ResultItem, SearchResults,
+    parse_categories, parse_instances, parse_release_versions, parse_search_for_target, Filters,
+    Instance, ResultItem, SearchResults,
 };
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicU64, Ordering};
