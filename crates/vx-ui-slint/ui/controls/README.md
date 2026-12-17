@@ -29,6 +29,11 @@ Keyboard: every interactive control takes focus through Tab and shows a 2 px acc
 - `CardFrame` — `hovered`, `focused`, `disabled`, `down`; callback `clicked()` (click, or Return/Space when focused). Place content as children; buttons inside keep their own clicks.
 - `ScrollArea` — `content-height`, `scroll-y` (in-out), `disabled`, `hovered`; callback `scrolled(position)`. Wheel scrolls; drag the right-hand rail. Place content as children.
 
+## field.slint
+- `FieldBox` — `text` (in-out), `placeholder`, `suffix`, `font-size`; a single-line text field.
+- `DropdownBox` — `value`, `open` (in property); callback `toggle()`.
+- `OptionList` — `options: [string]`, `current`; callback `picked(string)`.
+
 ## indicators.slint
 - `Chip` — `label`, `selected`, `disabled`, `hovered`, `focused`; callbacks `clicked()`, `remove()`. Return/Space click, Delete removes.
 - `Badge` — `label`, `tone` (`accent`/`success`/`warning`/`danger`).

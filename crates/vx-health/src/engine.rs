@@ -568,6 +568,34 @@ impl Health {
         self.check(id, true)
     }
 
+    /// Opens the Modrinth page of the first mod a finding names. The UI only sends the finding id.
+    pub fn open_finding_content(&self, id: &str, finding_id: &str) -> VxResult<Value> {
+        let report = self.check(id, false)?;
+        let found = report["findings"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|f| f["id"] == finding_id)
+            .ok_or_else(|| VxError::not_found("That problem is already gone. Check again."))?;
+        let ctx = self.context(id)?;
+        let urls = found["mods_involved"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|m| {
+                let path = m["path"].as_str().unwrap_or("");
+                let entry = &ctx.mods.iter().find(|x| x.path == path)?.entry;
+                modrinth_project_url(entry)
+            });
+        let Some(url) = urls.into_iter().next() else {
+            return Err(VxError::not_found(
+                "No project page for this problem. It is not from Modrinth.",
+            ));
+        };
+        vx_core::osutil::open_url(&url)?;
+        Ok(json!({"url": url}))
+    }
+
     /// (finding, fix) as the checker sees them now. The UI only ever names a finding and a fix number.
     pub fn find(&self, id: &str, finding_id: &str, fix_index: &Value) -> VxResult<(Value, Value)> {
         let report = self.check(id, false)?;
@@ -586,5 +614,38 @@ impl Health {
             Some(i) if (i as usize) < fixes.len() => Ok((found.clone(), fixes[i as usize].clone())),
             _ => Err(VxError::validation("Unknown fix")),
         }
+    }
+}
+
+/// Modrinth project page for a mod entry that came from Modrinth. Other sources have no link here.
+fn modrinth_project_url(entry: &Value) -> Option<String> {
+    let pid = entry["project_id"].as_str()?;
+    let from_modrinth = entry["source"]
+        .as_str()
+        .is_some_and(|s| s.eq_ignore_ascii_case("modrinth"));
+    let plain = !pid.is_empty() && pid.chars().all(|c| c.is_ascii_alphanumeric());
+    (from_modrinth && plain).then(|| format!("https://modrinth.com/project/{pid}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::modrinth_project_url;
+    use serde_json::json;
+
+    #[test]
+    fn only_modrinth_projects_get_a_page_link() {
+        let modrinth = json!({"source": "Modrinth", "project_id": "AANobbMI"});
+        assert_eq!(
+            modrinth_project_url(&modrinth).as_deref(),
+            Some("https://modrinth.com/project/AANobbMI")
+        );
+        assert_eq!(
+            modrinth_project_url(&json!({"source": "CurseForge", "project_id": "123"})),
+            None
+        );
+        assert_eq!(
+            modrinth_project_url(&json!({"source": "Modrinth", "project_id": "x/../y"})),
+            None
+        );
     }
 }
