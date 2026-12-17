@@ -13,7 +13,7 @@ export component ModInformationPanel inherits Rectangle {
         Image { x: 0px; y: 0px; width: 56px; height: 56px; source: root.mod-icon; }
     }
     Text { font-family: "Inter"; x: 115px; y: 47px; text: root.mod-name; color: #FFFFFFFF; font-size: 21px; font-weight: 600; visible: root.mod-state == "ready"; }
-    Text { font-family: "Inter"; x: 115px; y: 80px; text: root.mod-loader + " / " + root.mod-version; color: #C9C9CFFF; font-size: 16px; visible: root.mod-state == "ready"; }
+    Text { font-family: "Inter"; x: 115px; y: 79px; text: root.mod-loader + "  /  " + root.mod-version; color: #C9C9CFFF; font-size: 18px; visible: root.mod-state == "ready"; }
     Rectangle { x: 1300px; y: 61px; width: 48px; height: 26px; background: root.mod-enabled ? Tokens.accent : #4A4D55FF; border-radius: 13px; visible: root.mod-state == "ready";
         TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.toggle-enabled(!root.mod-enabled); } }
         Rectangle { x: root.mod-enabled ? 24px : 3px; y: 3px; width: 20px; height: 20px; background: #252831FF; border-radius: 10px; }
@@ -23,13 +23,13 @@ export component ModInformationPanel inherits Rectangle {
     if root.mod-state == "failed": Text { font-family: "Inter"; x: 39px; y: 180px; width: 1312px; text: "Could not load this mod."; color: #FF7979FF; font-size: 17px; horizontal-alignment: center; }
     for row[i] in [{label: "Game version", value: root.mod-game-version}, {label: "Build", value: root.mod-build}, {label: "File", value: root.mod-file}]: Rectangle {
         x: 39px; y: 187px + i * 58px; width: 1312px; height: 46px; background: transparent; visible: root.mod-state == "ready";
-        Text { font-family: "Inter"; text: row.label; color: #C9C9CFFF; font-size: 17px; vertical-alignment: center; }
-        Text { font-family: "Inter"; x: 650px; width: 657px; text: row.value; color: #FFFFFFFF; font-size: 17px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
+        Text { font-family: "Inter"; x: 0px; width: 400px; text: row.label; color: #C9C9CFFF; font-size: 18px; horizontal-alignment: left; vertical-alignment: center; }
+        Text { font-family: "Inter"; x: 650px; width: 657px; text: row.value; color: #FFFFFFFF; font-size: 18px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
     }
     Rectangle { x: 39px; y: 403px; width: 184px; height: 48px; background: #242831FF; border-color: #363A43FF; border-width: 1px; border-radius: 10px; visible: root.mod-state == "ready";
         TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; accessible-role: button; accessible-label: "Open folder"; clicked => { root.open-folder(); } }
-        Text { font-family: "Inter"; width: 184px; height: 48px; text: "Open folder"; color: #F7F5F2FF; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
+        Text { font-family: "Inter"; width: 184px; height: 48px; text: "Open folder"; color: #F7F5F2FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
     }
-    Text { font-family: "Inter"; x: 1193px; y: 403px; width: 153px; height: 48px; text: "Remove mod"; color: #E89590FF; font-size: 15px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; visible: root.mod-state == "ready"; }
+    Text { font-family: "Inter"; x: 1193px; y: 403px; width: 143px; height: 48px; text: "Remove mod"; color: #E89590FF; font-size: 17px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; visible: root.mod-state == "ready"; }
     TouchArea { x: 1193px; y: 403px; width: 153px; height: 48px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Remove mod"; enabled: root.mod-state == "ready"; clicked => { root.remove-mod(); } }
 }

@@ -19,6 +19,11 @@ pub struct InstanceViewModel {
     pub health_title: String,
     pub health_detail: String,
     pub health_tone: String,
+    /// Id of the first health finding, for "Open content". Empty when there is none.
+    pub health_finding_id: String,
+    pub java_options: String,
+    /// Per-instance appearance preset id; empty means the global appearance.
+    pub appearance_preset: String,
     pub mods: Vec<ContentItem>,
     pub resource_packs: Vec<ContentItem>,
     pub shaders: Vec<ContentItem>,
@@ -81,6 +86,13 @@ impl InstanceViewModel {
             health_title: health_title(health),
             health_detail: health_detail(health),
             health_tone: health_tone(health),
+            health_finding_id: health["findings"]
+                .as_array()
+                .and_then(|f| f.first())
+                .map(|f| str_at(f, "id"))
+                .unwrap_or_default(),
+            java_options: str_at(instance, "jvm_args"),
+            appearance_preset: str_at(instance, "appearance_preset"),
             mods: if instance["type"] == "horizon" {
                 rows(horizon.get("mods"))
             } else {

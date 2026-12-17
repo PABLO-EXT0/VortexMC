@@ -88,6 +88,9 @@ fn sample_model() -> InstanceViewModel {
         health_title: "1 warning".into(),
         health_detail: "One mod targets a different game version.".into(),
         health_tone: "warning".into(),
+        health_finding_id: "fixture-finding".into(),
+        java_options: String::new(),
+        appearance_preset: String::new(),
         mods: vec![
             item(
                 "Terrain Tools",
@@ -118,7 +121,7 @@ fn sample_model() -> InstanceViewModel {
         ],
         shaders: vec![
             item("Warm Light", "warm-light.zip", "1.4.2", "1.21.4", true),
-            item("Evening Mist", "evening-mist.zip", "2.0.1", "1.21.4", false),
+            item("Evening Mist", "evening-mist.zip", "2.0.1", "1.21.4", true),
             item("Alpine Sky", "alpine-sky.zip", "1.8.0", "1.21.1", false),
         ],
         status: PageStatus::Ready,

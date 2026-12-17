@@ -53,7 +53,7 @@ pub fn attach(
     horizon::attach(ui, &bridge, &mut routes);
     instances::attach(ui, &bridge, &mut routes);
     skin::attach(ui, &bridge, &mut routes);
-    instance::attach(ui, &mut routes);
+    instance::attach(ui, &bridge, &mut routes);
     settings::attach(ui, &mut routes);
     settings_more::attach(ui, &bridge, &mut routes);
     discover_tour(ui, &mut routes);

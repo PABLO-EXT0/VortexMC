@@ -114,14 +114,15 @@ export component InstancePage inherits Rectangle {
                 }
             }
             TouchArea { width: parent.width; height: parent.height; clicked => { root.launch-instance(); } }
-            Text { font-family: "Inter"; x: 0px; y: 0px; width: 176px; height: 49px; text: "▶   Launch"; color: #25211BFF; font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            Text { font-family: "Inter"; x: 24px; y: 0px; width: 20px; height: 49px; text: "▶"; color: #25211BFF; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
+            Text { font-family: "Inter"; x: 69px; y: 0px; width: 80px; height: 49px; text: "Launch"; color: #25211BFF; font-size: 16px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; }
         }
         // Tab text left edges and widths are measured from mockup 26; the underline sits at page y 158.
-        for tab[i] in [{id: "overview", label: "Overview", x: 39px, w: 87px}, {id: "content", label: "Content", x: 164px, w: 75px}, {id: "saves", label: "Saves", x: 278px, w: 55px}, {id: "diagnostics", label: "Diagnostics", x: 371px, w: 109px}, {id: "settings", label: "Settings", x: 518px, w: 77px}]: Rectangle {
+        for tab[i] in [{id: "overview", label: "Overview", x: 39px, w: 90px}, {id: "content", label: "Content", x: 167px, w: 75px}, {id: "saves", label: "Saves", x: 281px, w: 55px}, {id: "diagnostics", label: "Diagnostics", x: 375px, w: 109px}, {id: "settings", label: "Settings", x: 522px, w: 77px}]: Rectangle {
             x: tab.x - 8px; y: 113px; width: tab.w + 16px; height: 48px; border-radius: 8px; background: transparent;
             border-color: tab-focus.has-focus ? Tokens.accent : transparent; border-width: tab-focus.has-focus ? 2px : 0px;
-            Text { font-family: "Inter"; x: 8px; y: 0px; width: parent.width - 16px; height: 42px; text: tab.label; color: root.selected-tab == tab.id ? Tokens.accent : #D8D8DCFF; font-size: 17px; font-weight: root.selected-tab == tab.id ? 600 : 500; vertical-alignment: center; horizontal-alignment: left; }
-            if root.selected-tab == tab.id: Rectangle { x: 8px; y: 45px; width: tab.w; height: 2px; background: Tokens.accent; }
+            Text { font-family: "Inter"; x: 8px; y: -3px; width: parent.width - 16px; height: 42px; text: tab.label; color: root.selected-tab == tab.id ? Tokens.accent : #D8D8DCFF; font-size: 19.5px; font-weight: root.selected-tab == tab.id ? 600 : 500; vertical-alignment: center; horizontal-alignment: left; }
+            if root.selected-tab == tab.id: Rectangle { x: 8px; y: 45px; width: tab.w; height: 3px; background: Tokens.accent; }
             tab-focus := FocusScope {
                 width: parent.width; height: parent.height;
                 key-pressed(event) => {
@@ -160,7 +161,7 @@ export component InstancePage inherits Rectangle {
     }
     if (root.page-status == "ready" || root.page-status == "empty") && root.selected-tab == "content" && root.detail-mode == "mod-information": ModInformationPanel {
         x: 0px; y: 192px; width: 1392px; height: 497px;
-        mod-name: root.mod-name; mod-version: root.mod-version; mod-file: root.mod-file; mod-game-version: root.mod-game-version; mod-build: root.mod-build; mod-enabled: root.mod-enabled; mod-loader: root.loader;
+        mod-name: root.mod-name; mod-version: root.mod-version; mod-file: root.mod-file; mod-game-version: root.mod-game-version; mod-build: root.mod-build; mod-enabled: root.mod-enabled; mod-loader: root.is-horizon ? "Horizon native" : root.loader;
         mod-icon: root.mod-icon; mod-state: root.mod-state;
         toggle-enabled(enabled) => { root.toggle-mod-information(enabled); }
         remove-mod() => { root.remove-mod-information(); }

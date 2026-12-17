@@ -35,6 +35,27 @@ export global InstanceState {
     in-out property<[string]> item-files: [];
     in-out property<[string]> item-ids: [];
     in-out property<[bool]> item-enabled: [];
+    in-out property<[image]> item-thumbnails: [];
+    in-out property<image> cover;
+    // Action results, the Java options text, the appearance preset and the first health finding.
+    in-out property<string> save-error: "";
+    in-out property<string> java-options: "";
+    in-out property<string> appearance-preset: "";
+    in-out property<[string]> appearance-preset-names: [];
+    in-out property<[string]> appearance-preset-ids: [];
+    in-out property<string> health-finding-id: "";
+    callback launch();
+    callback retry();
+    callback toggle-item(string, bool);
+    callback open-folder();
+    callback export-content();
+    callback check-updates();
+    callback select-profile(string);
+    callback join-server(string);
+    callback launch-safe-mode();
+    callback open-finding-content(string);
+    callback set-appearance-preset(string);
+    callback save-java-options(string);
 }
 
 export component InstanceHost inherits InstancePage {
@@ -71,4 +92,13 @@ export component InstanceHost inherits InstancePage {
     item-files: InstanceState.item-files;
     item-ids: InstanceState.item-ids;
     item-enabled: InstanceState.item-enabled;
+    item-thumbnails: InstanceState.item-thumbnails;
+    cover: InstanceState.cover;
+    launch-instance => { InstanceState.launch(); }
+    retry-load => { InstanceState.retry(); }
+    toggle-item(path, enabled) => { InstanceState.toggle-item(path, enabled); }
+    open-folder => { InstanceState.open-folder(); }
+    export-content => { InstanceState.export-content(); }
+    check-updates => { InstanceState.check-updates(); }
+    select-profile(profile) => { InstanceState.select-profile(profile); }
 }
