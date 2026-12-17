@@ -2,6 +2,7 @@ import { Rule, SettingRow, RangeControl, TextFieldControl, ActionControl } from 
 import { SettingsState } from "state.slint";
 import { SettingsStyle } from "style.slint";
 import { Tokens } from "../../tokens.slint";
+import { Icons } from "../../icons/icons.slint";
 
 // Linux/37: banner 176 px tall, then rows at the 86.4 px pitch. Origin: content panel (478, 143) plus (42, 185).
 export component ThemePanel inherits Rectangle {
@@ -14,8 +15,10 @@ export component ThemePanel inherits Rectangle {
         Rectangle { x: 21px; y: 25px; width: 331px; height: 127px; background: #101216D9; border-color: #FFFFFF18; border-width: 1px; border-radius: 10px;
             // Name comes from the signed-in account; with none, a plain greeting.
             Text { x: 21px; y: 17px; width: 289px; text: SettingsState.account-name == "" ? "Welcome" : "Hello, " + SettingsState.account-name; color: #FFFFFFFF; font-size: 24px; font-weight: 700; overflow: elide; }
-            Rectangle { x: 21px; y: 65px; width: 142px; height: 44px; background: Tokens.accent; border-radius: 8px; }
-            Text { x: 21px; y: 65px; width: 142px; height: 44px; text: "▶   Launch"; color: #17191CFF; font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            Rectangle { x: 21px; y: 65px; width: 142px; height: 44px; background: Tokens.accent; border-radius: 8px;
+                Image { x: 22px; y: 14px; width: 16px; height: 16px; source: Icons.play; colorize: #17191CFF; }
+                Text { x: 52px; y: 0px; width: 90px; height: 44px; text: "Launch"; color: #17191CFF; font-size: 16px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; }
+            }
         }
     }
     SettingRow { y: 190.6px; label: "Theme"; kind: "select"; value <=> SettingsState.theme; options: SettingsState.theme-options; changed(key, value) => { root.changed("appearance.theme", value); } }

@@ -36,7 +36,7 @@ export component ActionControl inherits Rectangle {
             root.clicked();
         }
     }
-    Text { x: 12px; width: root.dropdown ? 168px : 188px; height: 44px; text: root.value; color: #F0F0F2FF; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+    Text { x: root.dropdown ? 20px : 12px; width: root.dropdown ? 150px : 188px; height: 44px; text: root.value; color: #F0F0F2FF; font-size: 16px; horizontal-alignment: root.dropdown ? TextHorizontalAlignment.left : TextHorizontalAlignment.center; vertical-alignment: center; }
     if root.dropdown: Image { x: 182px; y: 14px; width: 16px; height: 16px; source: Icons.chevron-down; colorize: #D8D8DBFF; }
     keys := FocusScope { width: parent.width; height: parent.height;
         key-pressed(event) => {
@@ -140,8 +140,8 @@ export component NumberStep inherits Rectangle {
     border-color: #FFFFFF30; border-width: 1px; border-radius: 8px;
     opacity: root.disabled ? 0.5 : 1;
     Text { width: 212px; height: 44px; text: "" + root.value + " px"; color: #F0F0F2FF; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
-    if dec.has-hover || inc.has-hover: Text { x: 12px; width: 20px; height: 44px; text: "−"; color: #B5B8C0FF; font-size: 20px; vertical-alignment: center; }
-    if dec.has-hover || inc.has-hover: Text { x: 180px; width: 20px; height: 44px; text: "+"; color: #B5B8C0FF; font-size: 20px; horizontal-alignment: right; vertical-alignment: center; }
+    Text { x: 12px; width: 20px; height: 44px; text: "−"; color: #B5B8C0FF; font-size: 20px; vertical-alignment: center; }
+    Text { x: 180px; width: 20px; height: 44px; text: "+"; color: #B5B8C0FF; font-size: 20px; horizontal-alignment: right; vertical-alignment: center; }
     dec := TouchArea { width: 106px; height: 44px; enabled: !root.disabled; mouse-cursor: pointer;
         clicked => { root.value = max(root.minimum, root.value - 1); root.changed(root.value); } }
     inc := TouchArea { x: 106px; width: 106px; height: 44px; enabled: !root.disabled; mouse-cursor: pointer;
