@@ -1,0 +1,29 @@
+import { PageTitle, ToggleControl, Rule } from "controls.slint";
+export component TabOrderView inherits Rectangle {
+    in-out property<[string]> order: ["Home", "Discover", "Instances", "Skin", "Accounts", "Horizon"];
+    in-out property<[bool]> visible-tabs: [true, true, true, true, true, true];
+    callback changed(string, string); callback action(string, string);
+    width: 973px; height: 850px; background: transparent;
+    PageTitle { value: "Interface"; }
+    Text { x: 42px; y: 160px; text: "Tab order and visibility"; color: #F7F5F2; font-size: 24px; font-weight: 600; }
+    for label[index] in root.order: TabOrderRow {
+        x: 42px; y: 213px + index * 86px; title: label; enabled: root.visible-tabs[index]; first: index == 0; last: index == 5;
+        toggled(value) => { root.visible-tabs[index] = value; root.changed("ui.tabs_hidden", label + ":" + (value ? "visible" : "hidden")); }
+        moved(direction) => { root.action("move_tab", label + ":" + direction); }
+    }
+}
+
+component TabOrderRow inherits Rectangle {
+    in property<string> title; in property<bool> enabled: true; in property<bool> first: false; in property<bool> last: false;
+    callback toggled(bool); callback moved(string);
+    width: 889px; height: 86px; background: area.has-hover ? #0EFFFFFF : transparent;
+    Text { x: 7px; y: 0px; width: 36px; height: 85px; text: "☷"; color: #D7D8DC; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; }
+    Text { x: 55px; y: 0px; height: 85px; text: root.title; color: #F0F0F2; font-size: 19px; vertical-alignment: center; }
+    Text { x: 650px; y: 18px; width: 42px; height: 48px; text: "⌃"; color: root.first ? #696B72 : #D7D8DC; font-size: 22px; horizontal-alignment: center; vertical-alignment: center; }
+    up-area := TouchArea { x: 650px; y: 18px; width: 42px; height: 48px; enabled: !root.first; mouse-cursor: root.first ? default : pointer; clicked => { root.moved("up"); } }
+    Text { x: 711px; y: 18px; width: 42px; height: 48px; text: "⌄"; color: root.last ? #696B72 : #D7D8DC; font-size: 22px; horizontal-alignment: center; vertical-alignment: center; }
+    down-area := TouchArea { x: 711px; y: 18px; width: 42px; height: 48px; enabled: !root.last; mouse-cursor: root.last ? default : pointer; clicked => { root.moved("down"); } }
+    ToggleControl { x: 837px; y: 29px; checked: root.enabled; changed(value) => { root.toggled(value); } }
+    Rule { y: 85px; }
+    area := TouchArea { width: 620px; height: 85px; }
+}
