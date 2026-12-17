@@ -8,6 +8,7 @@ import { Btn, Field, Icon, TabsRow, TabInfo, WrapText, PScrollbar } from "kit.sl
 import { IData, FormList, CardList, IField, IGroup } from "instances.slint";
 import { AboutSlint } from "std-widgets.slint";
 import { U4, AcctRow } from "pages_u4.slint";
+import { Panel as GlassPanel, LayoutTheme } from "glass.slint";
 
 export struct SNav { id: string, label: string, icon: string, group: string, on: bool }
 export struct SHit { title: string, line: string }
@@ -200,8 +201,9 @@ export component U7Page inherits Rectangle {
                 border-width: Skin.xmcl ? 1px : 0px;
                 border-color: Skin.rule;
                 background: Skin.xmcl ? Theme.surface-1 : transparent;
+                if LayoutTheme.vortex-glass: GlassPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Theme.radius-lg; }
                 navbox := VerticalLayout {
-                    padding: Skin.xmcl ? Theme.space-2 : 0px;
+                    padding: Skin.xmcl || LayoutTheme.vortex-glass ? Theme.space-2 : 0px;
                     spacing: Theme.space-3;
                     alignment: start;
                     if Skin.xmcl: HorizontalLayout { padding-left: Theme.space-3 + 4px; Text { text: SData.menu-title.to-uppercase(); color: Theme.text-1; font-size: 12px; font-weight: 700; letter-spacing: 0.3px; height: 40px; vertical-alignment: center; accessible-role: text; } }
@@ -227,10 +229,14 @@ export component U7Page inherits Rectangle {
                 Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
                 Text { x: 12px; y: 0px; height: parent.height; text: SData.title; color: Theme.text-1; font-size: 15px; font-weight: 700; vertical-alignment: center; accessible-role: text; }
             }
-            if SData.title != "" && !Skin.prism: VerticalLayout {
+            if SData.title != "" && !Skin.prism: Rectangle {
+              if LayoutTheme.vortex-glass: GlassPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Theme.radius-lg; }
+              VerticalLayout {
                 spacing: 2px;
-                padding-top: Skin.xmcl ? 13px : 0px;
-                padding-bottom: Skin.xmcl ? 18px : 0px;
+                padding-top: Skin.xmcl ? 13px : LayoutTheme.vortex-glass ? Theme.space-3 : 0px;
+                padding-bottom: Skin.xmcl ? 18px : LayoutTheme.vortex-glass ? Theme.space-3 : 0px;
+                padding-left: LayoutTheme.vortex-glass ? Theme.space-4 : 0px;
+                padding-right: LayoutTheme.vortex-glass ? Theme.space-4 : 0px;
                 HorizontalLayout {
                     spacing: Theme.space-3;
                     // XMCL's page title carries the menu entry's glyph in green
@@ -238,6 +244,7 @@ export component U7Page inherits Rectangle {
                     Text { text: SData.title; color: Theme.text-1; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; font-size: Skin.prism ? 15px : Skin.xmcl ? 20px : root.plain ? 28px : Theme.fs-xl; font-weight: 700; accessible-role: text; }
                 }
                 if SData.hint != "" && !Skin.xmcl: Text { text: SData.hint; color: Theme.text-2; wrap: word-wrap; }
+              }
             }
             if SData.head-fields.length > 0: FormList { fields: SData.head-fields; scope: "u7h"; }
             if SData.has-tabs: Flickable {
@@ -257,13 +264,17 @@ export component U7Page inherits Rectangle {
                 content-height: hitcol.preferred-height;
                 hitcol := VerticalLayout {
                     spacing: Theme.space-2;
-                    if SData.hits.length == 0: Text { text: SData.no-hits; color: Theme.text-2; wrap: word-wrap; accessible-role: text; }
+                    if SData.hits.length == 0: Rectangle {
+                        if LayoutTheme.vortex-glass: GlassPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Theme.radius-sm; }
+                        Text { x: LayoutTheme.vortex-glass ? Theme.space-3 : 0px; width: parent.width - self.x * 2; text: SData.no-hits; color: Theme.text-2; wrap: word-wrap; accessible-role: text; }
+                    }
                     for h[i] in SData.hits: Rectangle {
                         height: 52px;
                         border-radius: Theme.radius-sm;
-                        background: hta.has-hover ? Theme.surface-2 : Theme.surface-1;
-                        border-width: 1phx;
+                        background: LayoutTheme.vortex-glass ? transparent : hta.has-hover ? Theme.surface-2 : Theme.surface-1;
+                        border-width: LayoutTheme.vortex-glass ? 0px : 1phx;
                         border-color: Theme.border;
+                        if LayoutTheme.vortex-glass: GlassPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Theme.radius-sm; interactive: true; hovered: hta.has-hover; down: hta.pressed; }
                         animate background { duration: Theme.dur-1; }
                         accessible-role: button;
                         accessible-label: h.title + " " + h.line;
@@ -298,7 +309,11 @@ export component U7Page inherits Rectangle {
                     if SData.preview: VerticalLayout {
                         spacing: Theme.space-2;
                         HorizontalLayout { alignment: start; LookPreview { preferred-width: 512px; max-width: 512px; } }
-                        Text { text: SData.preview-hint; color: Theme.text-2; font-size: Theme.fs-xs; wrap: word-wrap; }
+                        Rectangle {
+                            if LayoutTheme.vortex-glass: GlassPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Theme.radius-sm; }
+                            hint-t := Text { x: LayoutTheme.vortex-glass ? Theme.space-3 : 0px; y: LayoutTheme.vortex-glass ? Theme.space-2 : 0px; width: parent.width - (LayoutTheme.vortex-glass ? Theme.space-3 * 2 : 0px); text: SData.preview-hint; color: Theme.text-2; font-size: Theme.fs-xs; wrap: word-wrap; }
+                            height: hint-t.preferred-height + (LayoutTheme.vortex-glass ? Theme.space-2 * 2 : 0px);
+                        }
                     }
                     CardList { groups: SData.groups; scope: "u7"; setting: true; wide: root.width > 770px; }
                     if SData.groups-l.length > 0 && root.width > 860px: HorizontalLayout {
