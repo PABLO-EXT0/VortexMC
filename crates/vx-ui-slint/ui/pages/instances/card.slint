@@ -1,0 +1,68 @@
+import { Tokens } from "../../tokens.slint";
+
+export component InstanceCard inherits Rectangle {
+    in property<string> instance-id;
+    in property<string> name;
+    in property<string> loader;
+    in property<string> version;
+    in property<string> playtime;
+    in property<string> last-played;
+    in property<int> world-count;
+    in property<int> screenshot-count;
+    in property<image> cover;
+    in property<bool> running: false;
+    in property<bool> installing: false;
+    in property<bool> broken: false;
+    in-out property<bool> menu-open: false;
+    callback launch-requested(string);
+    callback settings-requested(string);
+    callback open-requested(string);
+    callback overflow-requested(string);
+    property<bool> hovered: card-area.has-hover || open-area.has-hover || launch-area.has-hover || settings-area.has-hover;
+    background: hovered ? #EF292A2E : open-area.pressed ? #F827282C : #E51D1E21;
+    border-color: hovered ? #60FFFFFF : #28FFFFFF; border-width: 1px; border-radius: 17px; clip: true;
+
+    Rectangle { x: 0; y: 0; width: parent.width; height: 158px; background: #382D2925; }
+    Image { x: 0; y: 0; width: parent.width; height: 158px; source: root.cover; image-fit: cover; }
+    Rectangle { x: 0; y: 132px; width: parent.width; height: 27px; background: #B61B1E21; }
+    Rectangle { x: 14px; y: 14px; width: 34px; height: 34px; background: #B815171B; border-color: #50FFFFFF; border-width: 1px; border-radius: 9px; }
+    Text { font-family: "Inter"; x: 14px; y: 14px; width: 34px; height: 34px; text: root.loader == "Vanilla" ? "V" : root.loader == "Horizon" ? "✦" : "◆"; color: Tokens.accent; font-size: 17px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+    TouchArea := card-area { x: 0; y: 0; width: parent.width; height: 158px; }
+    if (root.hovered) : Rectangle {
+        x: parent.width - 48px; y: 12px; width: 34px; height: 34px; background: #B815171B; border-color: #50FFFFFF; border-width: 1px; border-radius: 9px;
+        Text { font-family: "Inter"; width: parent.width; height: parent.height; text: "⋮"; color: Tokens.ink; font-size: 22px; horizontal-alignment: center; vertical-alignment: center; }
+        TouchArea { width: parent.width; height: parent.height; clicked => { root.menu-open = !root.menu-open; root.overflow-requested(root.instance-id); } }
+    }
+    if root.menu-open: Rectangle {
+        x: parent.width - 176px; y: 52px; width: 162px; height: 96px;
+        background: #F01B1815; border-color: #30FFFFFF; border-width: 1px; border-radius: 10px;
+        Text { font-family: "Inter"; x: 14px; y: 11px; text: "Open overview"; color: Tokens.ink; font-size: 13px; }
+        Text { font-family: "Inter"; x: 14px; y: 57px; text: "Settings"; color: Tokens.ink; font-size: 13px; }
+    }
+
+    Text { font-family: "Inter"; x: 20px; y: 174px; width: parent.width - 156px; height: 29px; text: root.name; color: Tokens.ink; font-size: 21px; font-weight: 700; overflow: elide; }
+    Rectangle { x: 20px; y: 211px; width: 79px; height: 24px; background: #20FFFFFF; border-radius: 6px; }
+    Text { font-family: "Inter"; x: 24px; y: 213px; width: 71px; height: 20px; text: root.loader; color: Tokens.muted; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+    Rectangle { x: 105px; y: 211px; width: 65px; height: 24px; background: #20FFFFFF; border-radius: 6px; }
+    Text { font-family: "Inter"; x: 109px; y: 213px; width: 57px; height: 20px; text: root.version; color: Tokens.muted; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+    Text { font-family: "Inter"; x: 20px; y: 246px; width: parent.width - 35px; height: 22px; text: root.broken ? "Needs repair" : root.running ? "Playing" : root.playtime + " played   ·   " + root.last-played; color: root.broken ? #FFFF7777 : root.running ? Tokens.accent : Tokens.muted; font-size: 15px; overflow: elide; }
+    Text { font-family: "Inter"; x: 20px; y: 267px; width: 230px; height: 16px; text: "◉ " + root.world-count + " worlds    ▣ " + root.screenshot-count + " screenshots"; color: #B5B8C0; font-size: 11px; }
+    Rectangle { x: parent.width - 88px; y: 169px; width: 42px; height: 42px; background: launch-area.pressed ? #28FFFFFF : launch-area.has-hover ? #14FFFFFF : transparent; border-radius: 9px; }
+    Text { font-family: "Inter"; x: parent.width - 88px; y: 176px; width: 42px; height: 28px; text: root.broken ? "↻" : root.installing ? "…" : root.running ? "■" : "▶"; color: root.broken ? #FFFF7777 : Tokens.accent; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
+    Rectangle { x: parent.width - 40px; y: 169px; width: 30px; height: 42px; background: settings-area.pressed ? #28FFFFFF : settings-area.has-hover ? #14FFFFFF : transparent; border-radius: 8px; }
+    Text { font-family: "Inter"; x: parent.width - 40px; y: 178px; width: 30px; height: 26px; text: "⚙"; color: Tokens.ink; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+    open-scope := FocusScope {
+        x: 0; y: 158px; width: parent.width - 100px; height: 130px; focus-on-click: false;
+        key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.open-requested(root.instance-id); return accept; } reject }
+    }
+    TouchArea := open-area { x: 0; y: 158px; width: parent.width - 100px; height: 130px; clicked => { root.open-requested(root.instance-id); } }
+    if open-scope.has-focus: Rectangle { x: 2px; y: 160px; width: parent.width - 104px; height: 126px; border-width: 2px; border-color: Tokens.accent; border-radius: 12px; background: transparent; }
+    TouchArea := launch-area { x: parent.width - 88px; y: 169px; width: 42px; height: 42px; enabled: !root.installing; clicked => { root.launch-requested(root.instance-id); } }
+    TouchArea := settings-area { x: parent.width - 40px; y: 169px; width: 30px; height: 42px; clicked => { root.settings-requested(root.instance-id); } }
+    launch-focus := FocusScope { x: parent.width - 88px; y: 169px; width: 42px; height: 42px; focus-on-click: false; key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.launch-requested(root.instance-id); return accept; } reject } }
+    settings-focus := FocusScope { x: parent.width - 40px; y: 169px; width: 30px; height: 42px; focus-on-click: false; key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.settings-requested(root.instance-id); return accept; } reject } }
+    if root.menu-open: TouchArea { x: parent.width - 176px; y: 52px; width: 162px; height: 46px; clicked => { root.open-requested(root.instance-id); root.menu-open = false; } }
+    if root.menu-open: TouchArea { x: parent.width - 176px; y: 100px; width: 162px; height: 46px; clicked => { root.settings-requested(root.instance-id); root.menu-open = false; } }
+    if launch-focus.has-focus: Rectangle { x: parent.width - 88px; y: 169px; width: 42px; height: 42px; border-width: 2px; border-color: Tokens.accent; border-radius: 9px; background: transparent; }
+    if settings-focus.has-focus: Rectangle { x: parent.width - 40px; y: 169px; width: 30px; height: 42px; border-width: 2px; border-color: Tokens.accent; border-radius: 8px; background: transparent; }
+}
