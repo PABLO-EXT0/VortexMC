@@ -2,78 +2,224 @@ import { Rectangle } from "std-widgets.slint";
 import { ControlStyle } from "style.slint";
 
 export component Dropdown inherits Rectangle {
-    in property<string> value: "Choose"; in property<[string]> options: ["First", "Second", "Third"];
-    in-out property<bool> open: false; in property<bool> disabled: false; in property<bool> focused: false;
-    callback selected(string); callback opened(bool);
-    height: root.open ? 46px + root.options.length * 42px : 46px; background: #A30C1118; border-radius: 9px;
-    border-width: root.focused ? 2px : 1px; border-color: root.focused ? ControlStyle.accent : ControlStyle.edge;
-    Text { x: 14px; y: 0px; width: parent.width - 44px; height: 46px; text: root.value; color: ControlStyle.text; font-family: "Inter"; font-size: 14px; vertical-alignment: center; }
-    Text { x: parent.width - 32px; width: 20px; height: 46px; text: root.open ? "⌃" : "⌄"; color: ControlStyle.muted; horizontal-alignment: center; vertical-alignment: center; }
-    TouchArea { width: parent.width; height: 46px; enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.open = !root.open; root.opened(root.open); } }
-    if root.open: Rectangle { y: 49px; width: parent.width; height: root.options.length * 42px; background: #F0151D25; border-width: 1px; border-color: ControlStyle.edge; border-radius: 9px; z: 2;
-        for item[index] in root.options: Rectangle { y: index * 42px; width: parent.width; height: 42px; background: #00000000;
-            Text { x: 13px; width: parent.width - 26px; height: parent.height; text: item; color: item == root.value ? ControlStyle.accent : ControlStyle.text; font-family: "Inter"; font-size: 13px; vertical-alignment: center; }
-            TouchArea { mouse-cursor: pointer; clicked => { root.value = item; root.selected(item); root.open = false; root.opened(false); } }
+    in-out property<string> value: "Choose";
+    in property<[string]> options: ["First", "Second", "Third"];
+    in-out property<bool> open: false;
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    in-out property<int> highlight-index: -1;
+    callback selected(string);
+    callback opened(bool);
+    height: 36px;
+    clip: false;
+    background: #A30C1118;
+    border-radius: 7px;
+    border-width: root.focused || menu-focus.has-focus ? 2px : 1px;
+    border-color: root.focused || menu-focus.has-focus ? ControlStyle.accent : ControlStyle.edge;
+    animate background, border-color, opacity, y { duration: ControlStyle.normal; easing: ease-out; }
+    Text { x: 10px; y: 0px; width: parent.width - 34px; height: parent.height; text: root.value; color: ControlStyle.text; font-family: "Inter"; font-size: 12px; vertical-alignment: center; }
+    Text { x: parent.width - 28px; y: 0px; width: 20px; height: parent.height; text: root.open ? "⌃" : "⌄"; color: ControlStyle.muted; horizontal-alignment: center; vertical-alignment: center; }
+    trigger := TouchArea {
+        width: parent.width;
+        height: parent.height;
+        enabled: !root.disabled;
+        mouse-cursor: pointer;
+        clicked => {
+            menu-focus.focus();
+            root.open = !root.open;
+            if root.open { root.highlight-index = root.options.index-of(root.value); }
+            root.opened(root.open);
+        }
+    }
+    if root.open: Rectangle {
+        y: 39px;
+        width: parent.width;
+        height: root.options.length * 32px + 8px;
+        background: #F0151D25;
+        border-width: 1px;
+        border-color: ControlStyle.edge;
+        border-radius: 7px;
+        z: 5;
+        for item[index] in root.options: Rectangle {
+            x: 4px; y: 4px + index * 32px; width: parent.width - 8px; height: 32px; border-radius: 5px;
+            background: root.highlight-index == index || area.has-hover ? ControlStyle.hover : #00000000;
+            animate background, y { duration: ControlStyle.fast; easing: ease-out; }
+            Text { x: 9px; width: parent.width - 32px; height: parent.height; text: item; color: item == root.value ? ControlStyle.accent : ControlStyle.text; font-family: "Inter"; font-size: 12px; vertical-alignment: center; }
+            if item == root.value: Text { x: parent.width - 22px; width: 16px; height: parent.height; text: "✓"; color: ControlStyle.accent; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
+            area := TouchArea { mouse-cursor: pointer; clicked => { root.value = item; root.highlight-index = index; root.selected(item); root.open = false; root.opened(false); } }
         }
     }
     opacity: root.disabled ? 0.45 : 1;
+    menu-focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if root.disabled { return reject; }
+            if e.text == Key.Return || e.text == Key.Space {
+                if root.open && root.highlight-index >= 0 && root.highlight-index < root.options.length { root.value = root.options[root.highlight-index]; root.selected(root.value); root.open = false; root.opened(false); }
+                else { root.open = true; root.highlight-index = root.options.index-of(root.value); root.opened(true); }
+                return accept;
+            }
+            if e.text == Key.DownArrow {
+                root.open = true; root.highlight-index = min(root.options.length - 1, root.highlight-index < 0 ? 0 : root.highlight-index + 1); root.opened(true); return accept;
+            }
+            if e.text == Key.UpArrow {
+                root.open = true; root.highlight-index = max(0, root.highlight-index < 0 ? root.options.length - 1 : root.highlight-index - 1); root.opened(true); return accept;
+            }
+            if e.text == Key.Escape && root.open { root.open = false; root.opened(false); return accept; }
+            reject
+        }
+    }
 }
 
 export component Tooltip inherits Rectangle {
     in property<string> text: "Helpful detail";
-    height: 30px; width: 190px; background: #F0202931; border-width: 1px; border-color: ControlStyle.edge; border-radius: 7px;
-    Text { x: 9px; width: parent.width - 18px; height: parent.height; text: root.text; color: ControlStyle.text; font-family: "Inter"; font-size: 12px; vertical-alignment: center; }
+    in property<bool> visible: true;
+    in property<bool> focused: false;
+    height: 28px;
+    width: 190px;
+    background: #F0202931;
+    border-width: 1px;
+    border-color: root.focused ? ControlStyle.accent : ControlStyle.edge;
+    border-radius: 6px;
+    opacity: root.visible ? 1 : 0;
+    animate opacity, y, border-color { duration: ControlStyle.normal; easing: ease-out; }
+    Text { x: 8px; width: parent.width - 16px; height: parent.height; text: root.text; color: ControlStyle.text; font-family: "Inter"; font-size: 11px; vertical-alignment: center; }
 }
 
 export component ContextMenu inherits Rectangle {
     in property<[string]> items: ["Open", "Open folder", "Remove"];
     in property<int> disabled-index: -1;
+    in-out property<int> selected-index: -1;
     callback chosen(int);
-    width: 210px; height: root.items.length * 40px; background: #F0141B23; border-width: 1px; border-color: ControlStyle.edge; border-radius: 10px;
-    for item[index] in root.items: Rectangle { y: index * 40px; width: parent.width; height: 40px;
-        background: area.has-hover && index != root.disabled-index ? ControlStyle.hover : #00000000;
-        Text { x: 14px; width: parent.width - 28px; height: parent.height; text: item; color: index == root.disabled-index ? ControlStyle.disabled : ControlStyle.text; font-family: "Inter"; font-size: 13px; vertical-alignment: center; }
-        area := TouchArea { enabled: index != root.disabled-index; mouse-cursor: pointer; clicked => { root.chosen(index); root.visible = false; } }
+    width: 190px;
+    height: root.items.length * 32px + 8px;
+    background: #F0141B23;
+    border-width: 1px;
+    border-color: ControlStyle.edge;
+    border-radius: 7px;
+    for item[index] in root.items: Rectangle {
+        x: 4px; y: 4px + index * 32px; width: parent.width - 8px; height: 32px; border-radius: 5px;
+        background: area.has-hover || root.selected-index == index ? ControlStyle.hover : #00000000;
+        animate background, y { duration: ControlStyle.fast; easing: ease-out; }
+        Text { x: 10px; width: parent.width - 20px; height: parent.height; text: item; color: index == root.disabled-index ? ControlStyle.disabled : ControlStyle.text; font-family: "Inter"; font-size: 12px; vertical-alignment: center; }
+        area := TouchArea { enabled: index != root.disabled-index; mouse-cursor: pointer; clicked => { root.selected-index = index; root.chosen(index); root.visible = false; } }
+    }
+    menu-focus := FocusScope {
+        focus-on-click: true;
+        key-pressed(e) => {
+            if e.text == Key.Escape { root.visible = false; return accept; }
+            if e.text == Key.DownArrow { root.selected-index = min(root.items.length - 1, root.selected-index + 1); return accept; }
+            if e.text == Key.UpArrow { root.selected-index = max(0, root.selected-index < 0 ? root.items.length - 1 : root.selected-index - 1); return accept; }
+            if e.text == Key.Return && root.selected-index >= 0 && root.selected-index != root.disabled-index { root.chosen(root.selected-index); root.visible = false; return accept; }
+            reject
+        }
     }
 }
 
 export component DialogFrame inherits Rectangle {
-    in property<string> title: "Dialog"; in property<string> description: "";
+    in property<string> title: "Dialog";
+    in property<string> description: "";
+    in property<bool> disabled: false;
     callback close();
     background: #B7000000;
-    Rectangle { x: (parent.width-width)/2; y: (parent.height-height)/2; width: min(560px,parent.width-40px); height: 310px; background: #F0182028; border-width: 1px; border-color: #3FFFFFFF; border-radius: 16px;
-        Text { x: 28px; y: 24px; width: parent.width - 56px; height: 32px; text: root.title; color: ControlStyle.text; font-family: "Inter"; font-size: 20px; font-weight: 700; }
-        Text { x: 28px; y: 68px; width: parent.width - 56px; height: 52px; text: root.description; color: ControlStyle.muted; font-family: "Inter"; font-size: 14px; wrap: word-wrap; }
-        Rectangle { x: parent.width - 46px; y: 15px; width: 30px; height: 30px; border-radius: 7px; background: close-area.has-hover ? ControlStyle.hover : #00000000;
-            Text { text: "×"; color: ControlStyle.muted; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
-            close-area := TouchArea { mouse-cursor: pointer; clicked => { root.close(); } }
+    animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+    Rectangle {
+        x: (parent.width-width)/2;
+        y: (parent.height-height)/2;
+        width: min(560px,parent.width-40px);
+        height: min(380px,parent.height-40px);
+        background: #F0182028;
+        border-width: 1px;
+        border-color: #3FFFFFFF;
+        border-radius: 12px;
+        animate background, border-color, y { duration: ControlStyle.normal; easing: ease-out; }
+        Text { x: 22px; y: 20px; width: parent.width - 66px; height: 30px; text: root.title; color: ControlStyle.text; font-family: "Inter"; font-size: 19px; font-weight: 700; }
+        Text { x: 22px; y: 58px; width: parent.width - 44px; height: 50px; text: root.description; color: ControlStyle.muted; font-family: "Inter"; font-size: 13px; wrap: word-wrap; }
+        Rectangle {
+            x: parent.width - 42px; y: 12px; width: 28px; height: 28px; border-radius: 6px;
+            background: close-area.has-hover ? ControlStyle.hover : #00000000;
+            Text { text: "×"; color: ControlStyle.muted; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+            close-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.close(); } }
         }
         @children
+    }
+    close-focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => { if e.text == Key.Escape { root.close(); return accept; } reject }
     }
 }
 
 export component Toast inherits Rectangle {
-    in property<string> message: "Saved"; in property<string> tone: "success";
-    height: 48px; width: 320px; background: #F0182028; border-width: 1px; border-color: ControlStyle.edge; border-radius: 10px;
-    Rectangle { x: 13px; y: 17px; width: 8px; height: 8px; border-radius: 4px; background: root.tone == "error" ? #FF7777 : root.tone == "warning" ? #FFC66D : ControlStyle.accent; }
-    Text { x: 32px; width: parent.width - 48px; height: parent.height; text: root.message; color: ControlStyle.text; font-family: "Inter"; font-size: 13px; vertical-alignment: center; }
+    in property<string> message: "Saved";
+    in property<string> tone: "success";
+    in property<bool> disabled: false;
+    in property<bool> hovered: false;
+    callback dismissed();
+    height: 44px;
+    width: 320px;
+    background: root.hovered || toast-area.has-hover ? #F01D2630 : #F0182028;
+    border-width: 1px;
+    border-color: ControlStyle.edge;
+    border-radius: 8px;
+    animate background, border-color, y, opacity { duration: ControlStyle.normal; easing: ease-out; }
+    Rectangle { x: 12px; y: 16px; width: 8px; height: 8px; border-radius: 4px; background: root.tone == "error" ? #FF7777 : root.tone == "warning" ? #FFC66D : root.tone == "success" ? #83D99C : ControlStyle.accent; }
+    Text { x: 30px; width: parent.width - 60px; height: parent.height; text: root.message; color: ControlStyle.text; font-family: "Inter"; font-size: 12px; vertical-alignment: center; }
+    Rectangle { x: parent.width - 30px; y: 8px; width: 22px; height: 28px; border-radius: 5px; background: toast-area.has-hover ? ControlStyle.hover : #00000000; Text { text: "×"; color: ControlStyle.muted; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; } }
+    toast-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.dismissed(); } }
+    opacity: root.disabled ? 0.5 : 1;
 }
 
 export component CardFrame inherits Rectangle {
-    in property<bool> hovered: false; in property<bool> focused: false; in property<bool> disabled: false;
-    background: root.hovered ? #E3161E27 : ControlStyle.glass; border-width: root.focused ? 2px : 1px;
-    border-color: root.focused ? ControlStyle.accent : ControlStyle.edge; border-radius: 20px; opacity: root.disabled ? 0.48 : 1;
-    animate background, opacity { duration: ControlStyle.normal; }
+    in property<bool> hovered: false;
+    in property<bool> focused: false;
+    in property<bool> disabled: false;
+    in property<bool> down: false;
+    background: root.down || card-area.pressed ? ControlStyle.pressed : (root.hovered || card-area.has-hover ? #E3161E27 : ControlStyle.glass);
+    border-width: root.focused || card-focus.has-focus ? 2px : 1px;
+    border-color: root.focused || card-focus.has-focus ? ControlStyle.accent : ControlStyle.edge;
+    border-radius: 14px;
+    opacity: root.disabled ? 0.48 : 1;
+    animate background, border-color, opacity, y { duration: ControlStyle.normal; easing: ease-out; }
     @children
+    card-area := TouchArea { enabled: !root.disabled; clicked => { card-focus.focus(); } }
+    card-focus := FocusScope { focus-on-click: false; key-pressed(e) => { if !root.disabled && (e.text == Key.Return || e.text == " ") { return accept; } reject } }
 }
 
 export component ScrollArea inherits Rectangle {
-    in property<length> content-height: 800px; in-out property<length> scroll-y: 0px; in property<bool> disabled: false;
+    in property<length> content-height: 800px;
+    in-out property<length> scroll-y: 0px;
+    in property<bool> disabled: false;
+    in property<bool> hovered: false;
     callback scrolled(length);
-    clip: true; background: #00000000;
-    Rectangle { y: -root.scroll-y; width: parent.width - 9px; height: max(parent.height,root.content-height); @children }
-    Rectangle { x: parent.width - 5px; y: 4px; width: 4px; height: parent.height - 8px; border-radius: 2px; background: #18FFFFFF;
-        Rectangle { y: root.content-height <= parent.height ? 0px : root.scroll-y / (root.content-height-parent.height) * (parent.height-height); width: parent.width; height: max(24px,parent.height * min(1,parent.height/max(1px,root.content-height))); border-radius: 2px; background: #75FFFFFF; }
+    clip: true;
+    background: #00000000;
+    viewport := TouchArea {
+        enabled: !root.disabled;
+        scroll-event(e) => {
+            root.scroll-y = min(max(0px,root.content-height-root.height),max(0px,root.scroll-y - e.delta-y));
+            root.scrolled(root.scroll-y);
+            accept
+        }
     }
-    TouchArea { enabled: !root.disabled; pointer-event(e) => { if e.kind == PointerEventKind.scroll { root.scroll-y = min(max(0px,root.content-height-parent.height),max(0px,root.scroll-y - e.scroll-delta.y)); root.scrolled(root.scroll-y); } } }
+    Rectangle { y: -root.scroll-y; width: parent.width - 6px; height: max(parent.height,root.content-height); @children }
+    Rectangle {
+        x: parent.width - 4px; y: 3px; width: 3px; height: parent.height - 6px; border-radius: 2px;
+        background: ControlStyle.hover;
+        opacity: root.hovered || viewport.has-hover || drag.pressed ? 0.76 : 0;
+        animate opacity, x, y { duration: ControlStyle.normal; easing: ease-out; }
+        Rectangle {
+            y: root.content-height <= root.height ? 0px : root.scroll-y / max(1px,root.content-height-root.height) * (parent.height-height);
+            width: parent.width;
+            height: max(20px,parent.height * min(1,parent.height/max(1px,root.content-height)));
+            border-radius: 2px;
+            background: #9EFFFFFF;
+            animate y, height, background { duration: ControlStyle.fast; easing: ease-out; }
+            drag := TouchArea {
+                enabled: !root.disabled && root.content-height > root.height;
+                mouse-cursor: pointer;
+                moved => { if self.pressed { root.scroll-y = min(max(0px,root.content-height-root.height),max(0px,root.scroll-y + self.mouse-y * root.content-height / max(1px,parent.height))); root.scrolled(root.scroll-y); } }
+            }
+        }
+    }
+    opacity: root.disabled ? 0.55 : 1;
 }
