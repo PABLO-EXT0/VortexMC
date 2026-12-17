@@ -63,7 +63,10 @@ fn show(ui: &AppWindow) {
 fn tour_show(ui: &AppWindow, state: &str) {
     MODEL.with(|m| *m.borrow_mut() = inst::screenshot_fixture(state));
     let s = ui.global::<InstancesState>();
-    s.set_compact(state == "18-instances-compact");
+    s.set_compact(matches!(
+        state,
+        "18-instances-compact" | "19-instances-sort"
+    ));
     s.set_sort_open(state == "19-instances-sort");
     show(ui);
 }

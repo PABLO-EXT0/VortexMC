@@ -60,11 +60,11 @@ export component InstancesPage inherits Rectangle {
             x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
             content-height: root.compact
                 ? 10px + root.instances.length * InstanceStyle.row-height
-                : max(InstanceStyle.list-height, 50px + ceil(root.instances.length / 3.0) * InstanceStyle.card-row-pitch);
+                : max(InstanceStyle.list-height, 51px + ceil(root.instances.length / 3.0) * InstanceStyle.card-row-pitch);
             for item[index] in root.instances : InstanceCard {
                 visible: !root.compact;
-                x: 29px + mod(index, 3) * (InstanceStyle.card-width + InstanceStyle.card-gap-x);
-                y: 25px + floor(index / 3.0) * InstanceStyle.card-row-pitch;
+                x: 30px + mod(index, 3) * (InstanceStyle.card-width + InstanceStyle.card-gap-x);
+                y: 26px + floor(index / 3.0) * InstanceStyle.card-row-pitch;
                 width: InstanceStyle.card-width; height: InstanceStyle.card-height;
                 instance-id: item.id; name: item.name; loader: item.loader; version: item.version;
                 playtime: item.playtime; last-played: item.last_played; cover: item.cover;
@@ -106,7 +106,7 @@ export component InstancesPage inherits Rectangle {
         }
         // Broken folders. Repair and Remove stay disabled until the bridge returns structured ids.
         for broken[index] in root.broken-instances : Rectangle {
-            x: 28px; y: root.compact ? 10px + root.instances.length * InstanceStyle.row-height + index * 64px : 25px + ceil(root.instances.length / 3.0) * InstanceStyle.card-row-pitch + index * 64px;
+            x: 28px; y: root.compact ? 10px + root.instances.length * InstanceStyle.row-height + index * 64px : 26px + ceil(root.instances.length / 3.0) * InstanceStyle.card-row-pitch + index * 64px;
             width: parent.width - 56px; height: 56px; background: #281C1012; border-color: #FF777745; border-width: 1px; border-radius: 9px;
             Text { x: 16px; y: 0; width: parent.width - 190px; height: parent.height; text: broken.name + "  ·  Needs repair"; color: #FF9A9AFF; font-family: "Inter"; font-size: 15px; vertical-alignment: center; overflow: elide; }
             Text { x: parent.width - 166px; y: 0; width: 68px; height: parent.height; text: "Repair"; color: broken.actionable ? Tokens.accent : #777777FF; font-family: "Inter"; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
