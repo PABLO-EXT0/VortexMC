@@ -45,7 +45,7 @@ export component InstancesPage inherits Rectangle {
 
 
     background: transparent;
-    width: 1392px;
+    width: InstanceStyle.panel-width;
     height: 100%;
 
     // Clicking the empty page area closes the sort popup.
@@ -62,7 +62,7 @@ export component InstancesPage inherits Rectangle {
                 : max(InstanceStyle.list-height, 50px + ceil(root.instances.length / 3.0) * InstanceStyle.card-row-pitch);
             for item[index] in root.instances : InstanceCard {
                 visible: !root.compact;
-                x: 28px + mod(index, 3) * (InstanceStyle.card-width + InstanceStyle.card-gap-x);
+                x: 29px + mod(index, 3) * (InstanceStyle.card-width + InstanceStyle.card-gap-x);
                 y: 25px + floor(index / 3.0) * InstanceStyle.card-row-pitch;
                 width: InstanceStyle.card-width; height: InstanceStyle.card-height;
                 instance-id: item.id; name: item.name; loader: item.loader; version: item.version;
@@ -116,7 +116,7 @@ export component InstancesPage inherits Rectangle {
     }
 
     InstancesToolbar {
-        x: 0px; y: -3px; width: InstanceStyle.panel-width; height: InstanceStyle.header-height;
+        x: 0px; y: 7px; width: InstanceStyle.panel-width; height: InstanceStyle.header-height;
         query <=> root.query; sort-key <=> root.sort-key; filter-key <=> root.filter-key;
         compact <=> root.compact; sort-open <=> root.sort-open; loading: root.loading;
         search-changed(text) => { root.sort-open = false; root.search-changed(text); }
