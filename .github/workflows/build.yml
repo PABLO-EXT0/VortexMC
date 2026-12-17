@@ -58,14 +58,14 @@ jobs:
             os: ubuntu-24.04
             fmt: true
             clippy: "--workspace"
-            test: "--workspace --exclude vx-ui --exclude vx-ui-base --exclude vx-ui-kit"
+            test: "--workspace"
             ledger: true
             build_jobs: "1"
           - name: linux-ui
             os: ubuntu-24.04
             fmt: false
             clippy: ""
-            test: "-p vx-ui -p vx-ui-base -p vx-ui-kit"
+            test: "-p vx-ui-slint -p vx-ui-core -p vx-ui-bridge -p vx-ui-skin"
             ledger: false
             build_jobs: "1"
           - name: windows-core
@@ -107,6 +107,8 @@ jobs:
           save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name == 'workflow_dispatch' }}   # feature branches read the cache, only the default branch and manual runs write it
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
       - uses: mozilla-actions/sccache-action@v0.0.9
+      - name: Check source size caps
+        run: cargo xtask lint-size
       - name: Route rustc through sccache
         shell: bash
         # rust-cache keeps dependency artifacts; sccache also keeps the workspace crates it skips (vx-ui) when their inputs are unchanged
@@ -298,7 +300,7 @@ jobs:
         run: |
           # Only the Linux package uses the build setting proved by the memory diagnostic.
           # xtask's nested Cargo build reads this repository-local profile override.
-          printf '\n[profile.release.package.vx-ui]\nopt-level = 1\n[profile.release.package.vx-ui-slint]\nopt-level = 1\n[profile.release.package.vx-ui-base]\nopt-level = 1\n[profile.release.package.vx-ui-kit]\nopt-level = 1\n' >> .cargo/config.toml
+          printf '\n[profile.release.package.vx-ui-slint]\nopt-level = 1\n' >> .cargo/config.toml
           # Same profile, flags and target dir as `xtask package`, so its build finds these crates fresh. vx-core bakes in the
           # proxy URL (option_env!), so it must be set the same way xtask sets it (trimmed, skipped when empty). These
           # crates are small; only vx-ui peaks near the RAM limit, and it still builds alone with one job in the next step.

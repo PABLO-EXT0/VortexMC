@@ -1,0 +1,8 @@
+[package]
+name="vx-ui-core"
+version.workspace=true
+edition.workspace=true
+license-file.workspace=true
+[dependencies]
+serde_json.workspace=true
+slint={version="1.19",default-features=false,features=["std"]}

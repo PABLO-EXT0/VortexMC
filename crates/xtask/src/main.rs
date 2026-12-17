@@ -18,6 +18,7 @@ fn main() -> ExitCode {
     let dir = root().join("docs/rust-rewrite/ledger");
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     match words.as_slice() {
+        ["lint-size"] => finish(lint_size(&root())),
         ["package", rest @ ..] => {
             let profile = rest
                 .iter()
@@ -164,4 +165,34 @@ fn finish(r: Result<(), String>) -> ExitCode {
 fn fail(msg: &str) -> ExitCode {
     eprintln!("{msg}");
     ExitCode::FAILURE
+}
+
+fn lint_size(root: &std::path::Path) -> Result<(), String> {
+    let mut failures = Vec::new();
+    for (ext, cap) in [("rs", 800usize), ("slint", 500usize)] {
+        let output = std::process::Command::new("find")
+            .arg(root.join("crates"))
+            .arg("-type")
+            .arg("f")
+            .arg("-name")
+            .arg(format!("*.{ext}"))
+            .output()
+            .map_err(|e| e.to_string())?;
+        if !output.status.success() {
+            return Err("find failed while checking source sizes".into());
+        }
+        for path in String::from_utf8_lossy(&output.stdout).lines() {
+            let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+            let count = text.lines().count();
+            if count > cap {
+                failures.push(format!("{path}: {count} lines exceeds {cap}"));
+            }
+        }
+    }
+    if failures.is_empty() {
+        println!("source size caps passed");
+        Ok(())
+    } else {
+        Err(failures.join("\n"))
+    }
 }

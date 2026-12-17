@@ -1,0 +1,9 @@
+[package]
+name="vx-ui-skin"
+version.workspace=true
+edition.workspace=true
+license-file.workspace=true
+[dependencies]
+image={version="0.25",default-features=false,features=["png"]}
+png="0.18"
+base64="0.22"

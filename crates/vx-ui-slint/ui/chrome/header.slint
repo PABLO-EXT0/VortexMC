@@ -1,0 +1,24 @@
+import { Tokens } from "../tokens.slint";
+export component Header inherits Rectangle {
+    in-out property<string> route: "Home";
+    callback navigate(string);
+    height: Tokens.header-height;
+    background: #D9141A24;
+    border-color: #18FFFFFF;
+    border-width: 0px;
+    HorizontalLayout {
+        padding-left: 28px; spacing: 22px; alignment: center;
+        for tab[i] in ["Home", "Discover", "Instances", "Skin", "Accounts", "Horizon"]: TouchArea {
+            width: 82px; height: 86px;
+            Text { text: tab; color: tab == root.route ? Tokens.accent : Tokens.ink; font-size: 16px; vertical-alignment: center; horizontal-alignment: center; }
+            clicked => { root.route = tab; root.navigate(tab); }
+        }
+        Rectangle { horizontal-stretch: 1; background: transparent; }
+        for icon[i] in ["⚙", "↻", "⇩", "♧", "P"]: TouchArea {
+            width: 42px; height: 48px;
+            Text { text: icon; color: Tokens.ink; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; }
+        }
+        Rectangle { width: 1px; height: 40px; background: #40FFFFFF; }
+        TouchArea { width: 42px; height: 48px; Text { text: "—   □   ×"; color: Tokens.ink; } }
+    }
+}

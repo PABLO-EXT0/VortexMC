@@ -1,0 +1,26 @@
+import { Header } from "chrome/header.slint";
+import { HomePage } from "pages/home.slint";
+import { DiscoverPage } from "pages/discover.slint";
+import { InstancesPage } from "pages/instances.slint";
+import { SkinPage } from "pages/skin.slint";
+import { AccountsPage } from "pages/accounts.slint";
+import { HorizonPage } from "pages/horizon.slint";
+import { SettingsPage } from "pages/settings.slint";
+export { Tokens } from "tokens.slint";
+export component AppWindow inherits Window {
+    title: "VortexMC"; width: 1920px; height: 1080px; min-width: 960px; min-height: 540px;
+    background: #10131A;
+    in-out property<string> route: "Home";
+    Header { route: root.route; navigate(name) => { root.route = name; } }
+    Rectangle {
+        y: 86px; height: parent.height - 86px; width: parent.width;
+        background: #10131A;
+        if root.route == "Home": HomePage { x: 87px; y: 60px; }
+        if root.route == "Discover": DiscoverPage { x: 87px; y: 60px; }
+        if root.route == "Instances": InstancesPage { x: 87px; y: 60px; }
+        if root.route == "Skin": SkinPage { x: 87px; y: 60px; }
+        if root.route == "Accounts": AccountsPage { x: 87px; y: 60px; }
+        if root.route == "Horizon": HorizonPage { x: 87px; y: 60px; }
+        if root.route == "Settings": SettingsPage { x: 87px; y: 60px; }
+    }
+}

@@ -13,8 +13,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use vx_core::context::AppContext;
 use vx_core::release_info::APP_NAME;
-use vx_ui::bridge::{Bridge, CallFn};
-use vx_ui::host::{NativeHost, Placement, WindowCmd, WindowEvent};
+use vx_ui_bridge::{Bridge, CallFn};
+use vx_ui_core::host::{NativeHost, Placement, WindowCmd, WindowEvent};
 
 /// `WindowOps` over a channel: the controller (any thread) asks, the Slint loop does.
 struct ChannelOps(Mutex<Sender<WindowCmd>>);
@@ -69,10 +69,10 @@ pub enum Claim {
 
 /// Before anything heavy starts: one copy per data folder (and the link argument is passed on).
 pub fn claim(ctx: &AppContext, cli: &Cli) -> Claim {
-    let port = vx_ui::single::port_for(&ctx.paths.root);
-    match vx_ui::single::claim(port, cli.link.as_deref(), std::time::Duration::from_secs(5)) {
-        Ok(vx_ui::single::Role::First(l)) => Claim::First(l),
-        Ok(vx_ui::single::Role::Second) => Claim::Second,
+    let port = vx_ui_core::single::port_for(&ctx.paths.root);
+    match vx_ui_core::single::claim(port, cli.link.as_deref(), std::time::Duration::from_secs(5)) {
+        Ok(vx_ui_core::single::Role::First(l)) => Claim::First(l),
+        Ok(vx_ui_core::single::Role::Second) => Claim::Second,
         Err(e) => {
             tracing::warn!("single-instance check failed: {e}");
             Claim::Unprotected
@@ -208,7 +208,7 @@ pub fn run(
         single,
     };
     let _rt = rt; // handlers that need async I/O reach the runtime through vx_net's own handle; keep it alive
-    match vx_ui::shell::run(host) {
+    match vx_ui_slint::shell::run(host) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("{APP_NAME} could not open its window: {e}");

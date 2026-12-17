@@ -25,25 +25,16 @@ vx-horizon = { path = "crates/vx-horizon" }
 vx-home = { path = "crates/vx-home" }
 vx-ledger = { path = "crates/vx-ledger" }
 vx-shell = { path = "crates/vx-shell", default-features = false }
-vx-ui = { path = "crates/vx-ui", default-features = false }
+vx-ui-bridge = { path = "crates/vx-ui-bridge" }
+vx-ui-core = { path = "crates/vx-ui-core" }
+vx-ui-skin = { path = "crates/vx-ui-skin" }
+vx-ui-slint = { path = "crates/vx-ui-slint" }
 
 [profile.release]
 lto = "thin"
 codegen-units = 4
 strip = true
 
-# vx-ui holds the Slint-generated item tree and bindings (run on every scrolled frame) and the skin figure rasteriser: not size-optimised.
-# (opt-level "s" was tried for RAM; it slows those paths. Slint's renderer crates keep opt-level 3.)
-[profile.release.package.vx-ui]
-opt-level = 2
-[profile.release.package.vx-ui-base]
-opt-level = 2
-[profile.release.package.vx-ui-kit]
-opt-level = 2
-[profile.release.package.vx-ui-slint]
-opt-level = 2
-# Generated code lives in its own crate, so more units let LLVM work on smaller pieces.
-codegen-units = 64
 
 # Fast iteration build (headless render tests): `cargo build --profile fastrel -p vx-shell`, binary in target/fastrel/.
 # Real --release stays for shipping and the final RAM measurement.
@@ -56,17 +47,6 @@ incremental = true
 debug = 0
 strip = false
 
-# The Slint-generated vx-ui crate is one huge compile (10 GB, ~10 min at opt 2); opt 1 trades some render speed for a faster, lighter build.
-[profile.fastrel.package.vx-ui]
-opt-level = 1
-[profile.fastrel.package.vx-ui-base]
-opt-level = 1
-[profile.fastrel.package.vx-ui-kit]
-opt-level = 1
-[profile.fastrel.package.vx-ui-slint]
-opt-level = 1
-# Same as release: smaller pieces for the generated crate.
-codegen-units = 64
 
 # Unoptimised test AppImage (workflow input `quick`, `cargo xtask package --profile quick`): never shipped.
 # Workspace crates at opt-level 1 with no LTO; third-party deps stay at opt-level 2 so they compile once and stay fast.
@@ -81,9 +61,6 @@ strip = true
 
 [profile.quick.package."*"]
 opt-level = 2
-# Same as release: smaller pieces for the generated crate.
-[profile.quick.package.vx-ui-slint]
-codegen-units = 64
 
 # Headless render tests (layout.rs, golden.rs, motion_mode.rs) draw thousands of frames in software;
 # optimising just the rasteriser crates keeps dev/test builds fast while cutting test runtime dramatically.

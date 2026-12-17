@@ -12,8 +12,8 @@ path = "src/main.rs"
 [features]
 default = ["native"]
 # The Slint window (crates/vx-ui). Tooling (xtask) and headless tests build vx-shell without it.
-native = ["dep:vx-ui", "vx-ui/gui"]
-uicheck = ["native", "vx-ui/uicheck"]
+native = ["dep:vx-ui-bridge", "dep:vx-ui-core", "dep:vx-ui-slint"]
+uicheck = ["native", "vx-ui-slint/uicheck"]
 
 [dependencies]
 vx-core.workspace = true
@@ -24,7 +24,9 @@ vx-health.workspace = true
 vx-import.workspace = true
 vx-horizon.workspace = true
 vx-home.workspace = true
-vx-ui = { workspace = true, optional = true }
+vx-ui-bridge = { workspace = true, optional = true }
+vx-ui-core = { workspace = true, optional = true }
+vx-ui-slint = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true

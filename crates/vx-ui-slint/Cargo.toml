@@ -1,16 +1,13 @@
 [package]
-name = "vx-ui-slint"
-description = "The Slint-generated VortexMC window code, split from vx-ui so its own Rust is not recompiled with it"
-version.workspace = true
-edition.workspace = true
-license-file.workspace = true
-
+name="vx-ui-slint"
+version.workspace=true
+edition.workspace=true
+license-file.workspace=true
 [features]
-# dev only: keeps the element names (build.rs); forwarded from vx-ui/uicheck
-uicheck = []
-
+uicheck=[]
 [dependencies]
-slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit-wayland", "backend-winit-x11", "renderer-software", "accessibility", "unstable-winit-030"] }
-
+vx-ui-core.workspace=true
+vx-ui-bridge.workspace=true
+slint={version="1.19",default-features=false,features=["std","compat-1-2","backend-winit-wayland","backend-winit-x11","renderer-software","accessibility","unstable-winit-030"]}
 [build-dependencies]
-slint-build = "1.19"
+slint-build="1.19"
