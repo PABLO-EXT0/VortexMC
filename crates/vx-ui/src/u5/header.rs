@@ -119,7 +119,7 @@ pub fn with_build(status: &mut Status, build: &str) {
     {
         return;
     }
-    let (label, kind) = crate::pages::hz::prepare::state_badge(build);
+    let (label, kind) = crate::kit::states::state_badge(build);
     (status.id, status.kind, status.label) = ("issues", kind, label);
 }
 

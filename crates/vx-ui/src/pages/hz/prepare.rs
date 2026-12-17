@@ -19,17 +19,7 @@ fn note_key(p: &str) -> &'static str {
     }
 }
 
-/// `STATES`: (label, badge kind) of `status.state`.
-pub fn state_badge(state: &str) -> (String, &'static str) {
-    match state {
-        "up_to_date" => (tr("horizon_native.up_to_date"), "ok"),
-        "needs_rebuild" => (tr("horizon_native.needs_rebuild"), "warn"),
-        "not_built" => (tr("horizon_native.not_built"), "warn"),
-        "failed" => (tr("horizon_native.build_failed"), "bad"),
-        "mismatch" => (tr("horizon_native.cannot_build"), "bad"),
-        _ => (tr("horizon_native.plain"), ""),
-    }
-}
+pub use crate::kit::states::state_badge;
 
 /// How long the last build took: "Built in 57 s (Dev, first build)." or "" without a time.
 pub fn built_line(status: &Value) -> String {

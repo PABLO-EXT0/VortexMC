@@ -3,6 +3,18 @@
 use crate::bridge::ApiError;
 use crate::i18n::{t, t_with};
 
+/// `STATES`: (label, badge kind) of `status.state`.
+pub fn state_badge(state: &str) -> (String, &'static str) {
+    match state {
+        "up_to_date" => (t("horizon_native.up_to_date"), "ok"),
+        "needs_rebuild" => (t("horizon_native.needs_rebuild"), "warn"),
+        "not_built" => (t("horizon_native.not_built"), "warn"),
+        "failed" => (t("horizon_native.build_failed"), "bad"),
+        "mismatch" => (t("horizon_native.cannot_build"), "bad"),
+        _ => (t("horizon_native.plain"), ""),
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tone {
     Normal,
