@@ -1,0 +1,225 @@
+import { Rectangle, LineEdit } from "std-widgets.slint";
+import { ControlStyle } from "style.slint";
+
+export component ToggleSwitch inherits Rectangle {
+    in-out property<bool> checked: false;
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    callback changed(bool);
+    width: 36px;
+    height: 20px;
+    border-radius: 10px;
+    background: root.checked ? ControlStyle.accent : #607078;
+    border-width: root.focused || focus.has-focus ? 2px : 0px;
+    border-color: ControlStyle.accent;
+    opacity: root.disabled ? 0.42 : 1;
+    animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-out; }
+    Rectangle {
+        x: root.checked ? 18px : 2px;
+        y: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        background: #FFFDF9;
+        animate x, y { duration: ControlStyle.normal; easing: ease-out; }
+    }
+    action := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { focus.focus(); root.checked = !root.checked; root.changed(root.checked); } }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => { if !root.disabled && (e.text == Key.Space || e.text == Key.Return) { root.checked = !root.checked; root.changed(root.checked); return accept; } reject }
+    }
+}
+
+export component ValueSlider inherits Rectangle {
+    in-out property<float> value: 40;
+    in property<float> minimum: 0;
+    in property<float> maximum: 100;
+    in property<float> step: 1;
+    in property<string> suffix: "%";
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    callback changed(float);
+    height: 32px;
+    Text { x: 0px; width: 42px; height: parent.height; text: "" + Math.round(root.value) + root.suffix; color: ControlStyle.text; font-family: "Inter"; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+    Rectangle {
+        x: 50px;
+        y: 14px;
+        width: max(1px, parent.width - 64px);
+        height: 4px;
+        border-radius: 2px;
+        background: #58FFFFFF;
+        Rectangle {
+            width: parent.width * min(1, max(0, (root.value - root.minimum) / max(0.001, root.maximum - root.minimum)));
+            height: parent.height;
+            border-radius: 2px;
+            background: ControlStyle.accent;
+            animate width { duration: ControlStyle.fast; easing: ease-out; }
+        }
+        Rectangle {
+            x: parent.width * min(1, max(0, (root.value - root.minimum) / max(0.001, root.maximum - root.minimum))) - 7px;
+            y: -5px;
+            width: 14px;
+            height: 14px;
+            border-radius: 7px;
+            background: ControlStyle.accent;
+            border-width: 2px;
+            border-color: #FFFDF9;
+            animate x, y, background { duration: ControlStyle.fast; easing: ease-out; }
+        }
+        track := TouchArea {
+            enabled: !root.disabled;
+            mouse-cursor: pointer;
+            clicked => { focus.focus(); root.value = root.minimum + (root.maximum-root.minimum) * min(1, max(0, self.mouse-x / max(1px,self.width))); root.changed(root.value); }
+            moved => { if self.pressed { root.value = root.minimum + (root.maximum-root.minimum) * min(1, max(0, self.mouse-x / max(1px,self.width))); root.changed(root.value); } }
+        }
+    }
+    if root.focused || focus.has-focus: Rectangle { x: 48px; y: 7px; width: parent.width - 60px; height: 20px; border-radius: 10px; border-width: 1px; border-color: ControlStyle.accent; background: #00000000; }
+    opacity: root.disabled ? 0.4 : 1;
+    animate opacity { duration: ControlStyle.normal; }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if root.disabled { return reject; }
+            if e.text == Key.RightArrow || e.text == Key.UpArrow { root.value = min(root.maximum, root.value + root.step); root.changed(root.value); return accept; }
+            if e.text == Key.LeftArrow || e.text == Key.DownArrow { root.value = max(root.minimum, root.value - root.step); root.changed(root.value); return accept; }
+            if e.text == Key.Home { root.value = root.minimum; root.changed(root.value); return accept; }
+            if e.text == Key.End { root.value = root.maximum; root.changed(root.value); return accept; }
+            reject
+        }
+    }
+}
+
+export component TextField inherits Rectangle {
+    in-out property<string> text: "";
+    in property<string> placeholder: "";
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    in property<bool> error: false;
+    in property<bool> hovered: false;
+    in property<bool> down: false;
+    callback edited(string);
+    callback submitted();
+    callback cleared();
+    height: 36px;
+    border-radius: 7px;
+    background: #A30C1118;
+    border-width: root.focused || field-focus.has-focus ? 2px : 1px;
+    border-color: root.error ? #FFFF7777 : (root.focused || field-focus.has-focus ? ControlStyle.accent : (root.hovered || field-area.has-hover ? #48FFFFFF : ControlStyle.edge));
+    animate background, border-color, opacity, y { duration: ControlStyle.normal; easing: ease-out; }
+    LineEdit {
+        x: 10px;
+        y: 1px;
+        width: parent.width - (root.text == "" ? 20px : 48px);
+        height: parent.height - 2px;
+        text <=> root.text;
+        placeholder-text: root.placeholder;
+        enabled: !root.disabled;
+        font-family: "Inter";
+        font-size: 12px;
+        color: ControlStyle.text;
+        edited(t) => { root.edited(t); }
+        accepted => { root.submitted(); }
+    }
+    if root.text != "": Rectangle {
+        x: parent.width - 34px;
+        y: 3px;
+        width: 28px;
+        height: parent.height - 6px;
+        border-radius: 5px;
+        background: clear-area.has-hover ? ControlStyle.hover : #00000000;
+        Text { text: "×"; color: ControlStyle.muted; font-family: "Inter"; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+        clear-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.text = ""; root.cleared(); } }
+    }
+    field-area := TouchArea { enabled: !root.disabled; clicked => { field-focus.focus(); } }
+    field-focus := FocusScope { focus-on-click: false; key-pressed(e) => { if e.text == Key.Escape { root.text = ""; root.cleared(); return accept; } reject } }
+    opacity: root.disabled ? 0.45 : 1;
+}
+
+export component SearchField inherits Rectangle {
+    in-out property<string> text: "";
+    in property<string> placeholder: "Search";
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    in property<bool> hovered: false;
+    callback edited(string);
+    callback cleared();
+    height: 36px;
+    border-radius: 7px;
+    background: #9910161D;
+    border-width: root.focused || search-focus.has-focus ? 2px : 1px;
+    border-color: root.focused || search-focus.has-focus ? ControlStyle.accent : (root.hovered || search-area.has-hover ? #48FFFFFF : ControlStyle.edge);
+    animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-out; }
+    Text { x: 10px; width: 20px; height: parent.height; text: "⌕"; color: ControlStyle.muted; font-family: "Inter"; font-size: 17px; vertical-alignment: center; }
+    LineEdit {
+        x: 34px;
+        y: 1px;
+        width: parent.width - (root.text == "" ? 44px : 68px);
+        height: parent.height - 2px;
+        text <=> root.text;
+        placeholder-text: root.placeholder;
+        enabled: !root.disabled;
+        font-family: "Inter";
+        font-size: 12px;
+        color: ControlStyle.text;
+        edited(t) => { root.edited(t); }
+    }
+    if root.text != "": Rectangle {
+        x: parent.width - 32px;
+        y: 3px;
+        width: 26px;
+        height: parent.height - 6px;
+        border-radius: 5px;
+        background: clear-area.has-hover ? ControlStyle.hover : #00000000;
+        Text { text: "×"; color: ControlStyle.muted; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
+        clear-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.text = ""; root.cleared(); } }
+    }
+    search-area := TouchArea { enabled: !root.disabled; clicked => { search-focus.focus(); } }
+    search-focus := FocusScope { focus-on-click: false; key-pressed(e) => { if e.text == Key.Escape { root.text = ""; root.cleared(); return accept; } reject } }
+    opacity: root.disabled ? 0.45 : 1;
+}
+
+export component CheckBox inherits Rectangle {
+    in-out property<bool> checked: false;
+    in property<string> label: "Option";
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    callback changed(bool);
+    height: 24px;
+    width: 180px;
+    Rectangle {
+        x: 0px; y: 4px; width: 16px; height: 16px; border-radius: 4px;
+        background: root.checked ? ControlStyle.accent : (box-area.has-hover ? ControlStyle.hover : #121B22);
+        border-width: root.focused || box-focus.has-focus ? 2px : 1px;
+        border-color: root.focused || box-focus.has-focus ? ControlStyle.accent : ControlStyle.edge;
+        animate background, border-color, y { duration: ControlStyle.fast; easing: ease-out; }
+        Text { text: root.checked ? "✓" : ""; color: #141820; font-size: 12px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    Text { x: 24px; height: parent.height; text: root.label; color: ControlStyle.text; font-family: "Inter"; font-size: 12px; vertical-alignment: center; }
+    box-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { box-focus.focus(); root.checked = !root.checked; root.changed(root.checked); } }
+    box-focus := FocusScope { focus-on-click: false; key-pressed(e) => { if !root.disabled && (e.text == Key.Space || e.text == Key.Return) { root.checked = !root.checked; root.changed(root.checked); return accept; } reject } }
+    opacity: root.disabled ? 0.45 : 1;
+    animate opacity { duration: ControlStyle.normal; }
+}
+
+export component RadioOption inherits Rectangle {
+    in-out property<bool> selected: false;
+    in property<string> label: "Option";
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    callback selected-changed();
+    height: 24px;
+    width: 180px;
+    Rectangle {
+        x: 0px; y: 4px; width: 16px; height: 16px; border-radius: 8px;
+        border-width: root.focused || radio-focus.has-focus ? 2px : 1px;
+        border-color: root.focused || radio-focus.has-focus ? ControlStyle.accent : ControlStyle.edge;
+        background: radio-area.has-hover ? ControlStyle.hover : #121B22;
+        animate background, border-color, y { duration: ControlStyle.fast; easing: ease-out; }
+        if root.selected: Rectangle { x: 4px; y: 4px; width: 8px; height: 8px; border-radius: 4px; background: ControlStyle.accent; animate x, y { duration: ControlStyle.fast; easing: ease-out; } }
+    }
+    Text { x: 24px; height: parent.height; text: root.label; color: ControlStyle.text; font-family: "Inter"; font-size: 12px; vertical-alignment: center; }
+    radio-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { radio-focus.focus(); root.selected = true; root.selected-changed(); } }
+    radio-focus := FocusScope { focus-on-click: false; key-pressed(e) => { if !root.disabled && (e.text == Key.Space || e.text == Key.Return) { root.selected = true; root.selected-changed(); return accept; } reject } }
+    opacity: root.disabled ? 0.45 : 1;
+    animate opacity { duration: ControlStyle.normal; }
+}
