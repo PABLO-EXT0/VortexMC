@@ -1,8 +1,32 @@
+// Design tokens. Lengths are on the 1920x1080 reference canvas; scale them by the window's ui-scale.
+// Colours are #RRGGBB or #RRGGBBAA (alpha last).
 export global Tokens {
     in-out property<color> accent: #FFD277;
     out property<color> ink: #F7F5F2;
     out property<color> muted: #B5B8C0;
-    out property<color> glass: #D9141A24;
+    out property<color> glass: #141A24D9;
+    out property<color> hairline: #FFFFFF18;
+    out property<color> divider: #FFFFFF40;
+    out property<color> hover: #FFFFFF1A;
+    out property<color> dropdown: #1A1814EA;
+
     out property<length> header-height: 86px;
     out property<length> radius-panel: 18px;
+    out property<length> radius-control: 10px;
+
+    // Spacing scale.
+    out property<length> space-1: 4px;
+    out property<length> space-2: 8px;
+    out property<length> space-3: 12px;
+    out property<length> space-4: 16px;
+    out property<length> space-6: 24px;
+    out property<length> space-8: 32px;
+
+    // Type scale (font sizes). Inter for text, Space Grotesk Bold for display headings.
+    out property<length> type-caption: 14px;
+    out property<length> type-body: 16px;
+    out property<length> type-label: 18px;
+    out property<length> type-title: 20px;
+    out property<length> type-heading: 22px;
+    out property<length> type-display: 54px;
 }
