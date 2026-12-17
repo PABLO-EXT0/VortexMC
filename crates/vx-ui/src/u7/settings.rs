@@ -2121,7 +2121,7 @@ pub fn on_event(section: &str, key: &str, ev: &Ev, env: &Env, fld: Option<&Fld>)
         ),
         (_, "open-trash", Ev::Press) => vec![Act::Go("#/trash".into())],
         (_, "open-world-trash", Ev::Press) => vec![Act::Go("#/trash?tab=worlds".into())],
-        (_, "usage-refresh", Ev::Press) => vec![Act::Reload],
+        (_, "usage-refresh", Ev::Press) => vec![Act::RefreshUsage],
         (_, "onboarding", Ev::Press) => vec![Act::Onboarding],
         (_, k, ev) if k.starts_with("folder-") => super::datafolder::on_event(k, ev),
         // ---- misc

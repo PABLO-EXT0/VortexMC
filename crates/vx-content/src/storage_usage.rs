@@ -6,12 +6,14 @@ use crate::worlds::{read_level, MAX_WORLDS};
 use serde_json::{json, Value};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::time::Instant;
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 use vx_core::paths::Paths;
 use vx_game::instances::Instances;
 
 pub const FILE_LIMIT: usize = 400_000;
+/// How long a measured report is served again before the disk is walked once more.
+pub const CACHE_TTL: Duration = Duration::from_secs(60);
 pub const TOP_WORLDS: usize = 30;
 pub const NAME_LIMIT: usize = 80;
 pub const FOLDER_KEYS: [&str; 7] = [
@@ -65,10 +67,18 @@ fn text(v: &Value, fallback: &str) -> String {
     }
 }
 
+/// The last report and the generation it was measured in; `invalidate` bumps the generation.
+#[derive(Default)]
+struct Cache {
+    generation: u64,
+    entry: Option<(Instant, Value)>,
+}
+
 pub struct StorageUsage {
     paths: Arc<Paths>,
     instances: Arc<Instances>,
     pub limit: usize,
+    cache: Mutex<Cache>,
 }
 
 impl StorageUsage {
@@ -77,7 +87,41 @@ impl StorageUsage {
             paths,
             instances,
             limit: FILE_LIMIT,
+            cache: Mutex::new(Cache::default()),
         }
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Cache> {
+        self.cache.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// The report, served from the last measurement for up to `CACHE_TTL`. `fresh` measures again regardless.
+    pub fn cached(&self, fresh: bool) -> Value {
+        let generation = {
+            let c = self.lock();
+            if !fresh {
+                if let Some((at, v)) = &c.entry {
+                    if at.elapsed() < CACHE_TTL {
+                        return v.clone();
+                    }
+                }
+            }
+            c.generation
+        };
+        let v = self.report();
+        let mut c = self.lock();
+        // a change that landed while the walk ran makes this answer stale: keep it out of the cache
+        if c.generation == generation {
+            c.entry = Some((Instant::now(), v.clone()));
+        }
+        v
+    }
+
+    /// Forget the cached report: call after anything that adds or removes files under the data folder.
+    pub fn invalidate(&self) {
+        let mut c = self.lock();
+        c.generation += 1;
+        c.entry = None;
     }
 
     fn folder(&self, key: &str) -> PathBuf {
