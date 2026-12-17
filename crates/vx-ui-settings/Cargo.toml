@@ -10,4 +10,5 @@ serde_json.workspace = true
 vx-ui-bridge.workspace = true
 vx-ui-core.workspace = true
 vx-ui-slint.workspace = true
+vx-ui-settings_more.workspace = true
 slint = { workspace = true, features = ["image-default-formats"] }

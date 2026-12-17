@@ -1,5 +1,5 @@
 import { ControlStyle } from "../../controls/style.slint";
-import { SettingsMoreStyle } from "settings_more/style.slint";
+import { SettingsMoreStyle } from "style.slint";
 
 export component ActionButton inherits Rectangle {
     in property<string> label;
@@ -50,9 +50,7 @@ export component SettingRow inherits Rectangle {
     }
     if root.stepper : Rectangle {
         x: parent.width - 212px; y: (root.height - 44px) / 2; width: 212px; height: 44px; border-radius: 9px; background: #25272cFF; border-color: #ffffff1c; border-width: 1px;
-        Text { x: 8px; y: 0px; height: parent.height; width: 36px; text: "−"; color: #eeeeefFF; font-size: 23px; horizontal-alignment: center; vertical-alignment: center; }
-        Text { x: 50px; y: 0px; height: parent.height; width: 112px; text: root.value; color: #f3f3f4FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
-        Text { x: parent.width - 44px; y: 0px; height: parent.height; width: 36px; text: "+"; color: #eeeeefFF; font-size: 23px; horizontal-alignment: center; vertical-alignment: center; }
+        Text { x: 0px; y: 0px; height: parent.height; width: parent.width; text: root.value; color: #f3f3f4FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
         TouchArea { x: 0px; width: 46px; clicked => { root.activated("step:" + root.key + ":decrement"); } }
         TouchArea { x: parent.width - 46px; width: 46px; clicked => { root.activated("step:" + root.key + ":increment"); } }
     }

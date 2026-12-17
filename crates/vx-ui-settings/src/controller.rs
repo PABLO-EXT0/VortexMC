@@ -205,6 +205,26 @@ fn push(ui: &AppWindow, m: &SettingsModel) {
     s.set_preset_names(strings(m.presets.iter().cloned()));
 }
 
+/// Run a settings_more action on its own thread; a failure shows its message, success reloads the page.
+fn run_page_action(ui: &AppWindow, bridge: &Bridge, action: String) {
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    let spawned = std::thread::Builder::new()
+        .name("vx-settings-action".into())
+        .spawn(move || {
+            let result = vx_ui_settings_more::run_action(&b, &action, None);
+            vx_ui_core::upgrade_in_event_loop(w, move |ui| match result {
+                Ok(_) => refresh(&ui, &b),
+                Err(e) => ui
+                    .global::<SettingsState>()
+                    .set_save_error(e.to_string().into()),
+            });
+        });
+    if spawned.is_err() {
+        ui.global::<SettingsState>()
+            .set_save_error("Could not start that action.".into());
+    }
+}
+
 /// Run one backend call off the UI thread; on failure show the message, and refresh when asked or on failure.
 fn run(ui: &AppWindow, bridge: &Bridge, method: &'static str, args: Vec<Value>, reload: bool) {
     let (b, w) = (bridge.clone(), ui.as_weak());
@@ -256,7 +276,10 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
             ("ui.tabs_hidden", Some((tab, state))) => {
                 MODEL.with(|m| tab_patch(&m.borrow().config, "visibility", tab, state))
             }
-            _ => config_patch(key, value),
+            _ => match vx_ui_settings_more::setting_patch(key, value) {
+                Some(patch) => SettingPatch::Supported(patch),
+                None => config_patch(key, value),
+            },
         };
         if key == "appearance.accent" {
             if let Some(color) = hex(value) {
@@ -306,6 +329,18 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
                 save(&ui, &b, patch, true);
             }
             "navigate" => ui.global::<Nav>().invoke_go(value.to_lowercase().into()),
+            step if step.starts_with("step:") => {
+                let patch =
+                    MODEL.with(|m| vx_ui_settings_more::step_patch(&m.borrow().config, step));
+                let patch = patch.map_or_else(
+                    || SettingPatch::Unsupported(format!("Unknown stepper {step}")),
+                    SettingPatch::Supported,
+                );
+                save(&ui, &b, patch, true);
+            }
+            page if vx_ui_settings_more::is_page_action(page) => {
+                run_page_action(&ui, &b, page.to_string())
+            }
             _ => ui
                 .global::<SettingsState>()
                 .set_save_error("Not available in this build yet.".into()),

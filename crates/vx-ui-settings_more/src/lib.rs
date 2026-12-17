@@ -227,89 +227,114 @@ pub fn filter_audit_events(events: &[Value], query: &str, kind: &str) -> Vec<Val
         .collect()
 }
 
-/// Apply a typed setting edit through the bridge. The UI only sends known schema keys.
-pub fn apply_setting(
-    bridge: &Bridge,
-    key: &str,
-    value: &str,
-) -> Result<Value, vx_ui_bridge::ApiError> {
+fn unsupported(key: &str) -> vx_ui_bridge::ApiError {
+    vx_ui_bridge::ApiError {
+        code: "unsupported_setting".into(),
+        message: format!("unsupported setting: {key}"),
+        details: json!({}),
+    }
+}
+
+/// The `set_config` patch for one typed edit from a settings_more control. `None` for keys outside this schema.
+pub fn setting_patch(key: &str, value: &str) -> Option<Value> {
     let (group, field, parsed) = match key {
         "launcher.minimize_on_launch"
         | "launcher.prefetch"
         | "launcher.tray"
         | "launcher.close_to_tray"
         | "launcher.discord_rpc"
-        | "launcher.check_updates" => (
-            "launcher",
-            key.split('.').nth(1).unwrap_or(""),
-            json!(value == "true"),
-        ),
-        "launcher.discord_detail" => ("launcher", "discord_detail", json!(value)),
+        | "launcher.check_updates" => ("launcher", key.split('.').nth(1)?, json!(value == "true")),
+        "launcher.discord_detail" if matches!(value, "minimal" | "full") => {
+            ("launcher", "discord_detail", json!(value))
+        }
         "downloads.max_parallel" => (
             "downloads",
             "max_parallel",
             json!(value.parse::<u8>().unwrap_or(8).clamp(1, 32)),
         ),
-        "downloads.resume" => ("downloads", "resume", json!(value)),
+        "downloads.resume" if matches!(value, "ask" | "auto" | "off") => {
+            ("downloads", "resume", json!(value))
+        }
         "trash.keep_days" => {
             let days = value.parse::<u16>().unwrap_or(30).clamp(1, 90);
-            let patch = json!({
+            return Some(json!({
                 "trash": {"keep_days": days},
                 "world_trash": {"keep_days": days}
-            });
-            return bridge.call("set_config", vec![patch]);
+            }));
         }
         "trash.max_mb" => {
             let mb = value.parse::<u32>().unwrap_or(5120).clamp(256, 102400);
-            let patch = json!({
+            return Some(json!({
                 "trash": {"max_mb": mb},
                 "world_trash": {"max_gb": ((mb as f64 / 1024.0).ceil() as u32).clamp(1, 2000)}
-            });
-            return bridge.call("set_config", vec![patch]);
+            }));
         }
-        _ => {
-            return Err(vx_ui_bridge::ApiError {
-                code: "unsupported_setting".into(),
-                message: format!("unsupported setting: {key}"),
-                details: json!({}),
-            })
-        }
+        _ => return None,
     };
-    let mut group_patch = serde_json::Map::new();
-    group_patch.insert(field.to_owned(), parsed);
-    let mut patch = serde_json::Map::new();
-    patch.insert(group.to_owned(), Value::Object(group_patch));
-    bridge.call("set_config", vec![Value::Object(patch)])
+    Some(json!({ group: { field: parsed } }))
 }
 
-/// Move a numeric preference one step and persist the bounded result.
-pub fn step_setting(
-    bridge: &Bridge,
-    key: &str,
-    direction: i64,
-) -> Result<Value, vx_ui_bridge::ApiError> {
-    let config = bridge.call("get_config", vec![])?;
-    let field = key.split('.').nth(1).unwrap_or("");
-    let current = config
-        .get(key.split('.').next().unwrap_or(""))
-        .and_then(|group| group.get(field))
-        .and_then(Value::as_i64)
-        .unwrap_or(0);
+/// Split a stepper action `step:<key>:increment|decrement` into its key and direction.
+pub fn parse_step(action: &str) -> Option<(&str, i64)> {
+    let (key, direction) = action.strip_prefix("step:")?.rsplit_once(':')?;
+    Some((key, if direction == "increment" { 1 } else { -1 }))
+}
+
+/// The `set_config` patch for one stepper press, computed from the live config. `None` for unknown steppers.
+pub fn step_patch(config: &Value, action: &str) -> Option<Value> {
+    let (key, direction) = parse_step(action)?;
+    let (group, field) = key.split_once('.')?;
+    let current = config.get(group)?.get(field)?.as_i64().unwrap_or(0);
     let next = match key {
         "downloads.max_parallel" => current.saturating_add(direction).clamp(1, 32),
         "trash.keep_days" => current.saturating_add(direction).clamp(1, 90),
         "trash.max_mb" => current
             .saturating_add(direction.saturating_mul(1024))
             .clamp(256, 102400),
-        _ => {
-            return Err(vx_ui_bridge::ApiError {
-                code: "unsupported_setting".into(),
-                message: format!("unsupported setting: {key}"),
-                details: json!({}),
-            })
-        }
+        _ => return None,
     };
-    apply_setting(bridge, key, &next.to_string())
+    setting_patch(key, &next.to_string())
+}
+
+/// Apply a typed setting edit through the bridge. The UI only sends known schema keys.
+pub fn apply_setting(
+    bridge: &Bridge,
+    key: &str,
+    value: &str,
+) -> Result<Value, vx_ui_bridge::ApiError> {
+    let patch = setting_patch(key, value).ok_or_else(|| unsupported(key))?;
+    bridge.call("set_config", vec![patch])
+}
+
+/// Move a numeric preference one step and persist the bounded result.
+pub fn step_setting(bridge: &Bridge, action: &str) -> Result<Value, vx_ui_bridge::ApiError> {
+    let config = bridge.call("get_config", vec![])?;
+    let patch = step_patch(&config, action).ok_or_else(|| unsupported(action))?;
+    bridge.call("set_config", vec![patch])
+}
+
+/// Actions that `run_action` executes against the bridge. Anything else is not this crate's to run.
+pub fn is_page_action(action: &str) -> bool {
+    matches!(
+        action,
+        "choose_data_folder"
+            | "get_log_tail"
+            | "check_for_updates"
+            | "get_release_notes"
+            | "install_java"
+            | "restart_onboarding"
+            | "get_security_status"
+            | "preview_diagnostics"
+            | "open_trash"
+            | "list_trash"
+            | "empty_trash"
+            | "clear_caches"
+            | "clear_stored_tokens"
+            | "clear_audit_log"
+            | "about_slint"
+    ) || ["open_folder:", "install_java:", "remove_java:"]
+        .iter()
+        .any(|prefix| action.starts_with(prefix))
 }
 
 /// Translate page actions to registered bridge methods. Confirmation and local
@@ -349,11 +374,7 @@ pub fn run_action(
             vec![json!(action.trim_start_matches("remove_java:"))],
         )?
     } else if action.starts_with("step:") {
-        let (key, direction) = action
-            .trim_start_matches("step:")
-            .split_once(':')
-            .unwrap_or(("", ""));
-        step_setting(bridge, key, if direction == "increment" { 1 } else { -1 })?
+        step_setting(bridge, action)?
     } else if action == "restart_onboarding" {
         bridge.call("restart_onboarding", vec![])?
     } else if action == "get_security_status" {
@@ -524,5 +545,38 @@ mod tests {
         assert_eq!(filter_audit_events(&rows, "north", "all").len(), 1);
         assert_eq!(filter_audit_events(&rows, "", "security").len(), 1);
         assert_eq!(filter_audit_events(&rows, "missing", "all").len(), 0);
+    }
+
+    #[test]
+    fn setting_patch_maps_schema_keys_and_rejects_unknown_ones() {
+        assert_eq!(
+            setting_patch("launcher.tray", "true"),
+            Some(json!({"launcher": {"tray": true}}))
+        );
+        assert_eq!(
+            setting_patch("launcher.discord_detail", "full"),
+            Some(json!({"launcher": {"discord_detail": "full"}}))
+        );
+        assert_eq!(setting_patch("launcher.discord_detail", "bogus"), None);
+        assert_eq!(setting_patch("unknown.key", "1"), None);
+    }
+
+    #[test]
+    fn step_patch_moves_and_clamps_from_live_config() {
+        let config =
+            json!({"downloads": {"max_parallel": 32}, "trash": {"keep_days": 1, "max_mb": 5120}});
+        assert_eq!(
+            step_patch(&config, "step:downloads.max_parallel:increment"),
+            Some(json!({"downloads": {"max_parallel": 32}}))
+        );
+        assert_eq!(
+            step_patch(&config, "step:downloads.max_parallel:decrement"),
+            Some(json!({"downloads": {"max_parallel": 31}}))
+        );
+        assert_eq!(
+            step_patch(&config, "step:trash.keep_days:decrement"),
+            Some(json!({"trash": {"keep_days": 1}, "world_trash": {"keep_days": 1}}))
+        );
+        assert_eq!(step_patch(&config, "step:nope.key:increment"), None);
     }
 }

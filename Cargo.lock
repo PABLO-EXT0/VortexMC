@@ -6730,6 +6730,7 @@ dependencies = [
  "slint",
  "vx-ui-bridge",
  "vx-ui-core",
+ "vx-ui-settings_more",
  "vx-ui-slint",
 ]
 

@@ -1,20 +1,25 @@
-import { SettingRow } from "settings_more/common.slint";
+import { SettingRow, ActionButton } from "common.slint";
+import { Icons } from "../../icons/icons.slint";
+import { SettingsMoreStyle } from "style.slint";
 export component UpdatesSection inherits Rectangle {
     in property<color> accent;
     in property<string> status: "VortexMC is up to date";
     in property<string> last-checked: "—";
-    in property<bool> check-automatically: true;
+    in-out property<bool> check-automatically: true;
     callback setting-changed(string, string);
     callback action-requested(string);
-    Text { x: 10px; y: 62px; text: "✓"; color: #7ed69aFF; font-size: 26px; }
-    Text { x: 70px; y: 68px; text: root.status; color: #7ed69aFF; font-size: 24px; font-weight: 600; }
-    SettingRow { y: 152px; row-height: 98px; width: parent.width; label: "Check automatically"; key: "launcher.check_updates"; toggle: true; checked: root.check-automatically; accent: root.accent; changed(key, value) => { root.setting-changed(key, value); } }
+    property<bool> loading: root.status == "Loading updates…";
+    property<bool> failed: root.status == "Could not check for updates";
+    // One status line and one glyph; colour and icon follow the state.
+    Image { x: 10px; y: 60px; width: 34px; height: 34px; visible: !root.loading; source: root.failed ? Icons.triangle-exclamation-point : Icons.circle-check; colorize: root.failed ? SettingsMoreStyle.danger : SettingsMoreStyle.success; }
+    Text { x: 70px; y: 68px; text: root.status; color: root.loading ? SettingsMoreStyle.muted : root.failed ? SettingsMoreStyle.danger : SettingsMoreStyle.success; font-size: root.loading ? 20px : 24px; font-weight: root.loading ? 400 : 600; }
+    ActionButton { x: 70px; y: 102px; width: 150px; label: "Try again"; action: "check_for_updates"; accent: root.accent; visible: root.failed; activated(a) => { root.action-requested(a); } }
+    SettingRow { y: 152px; row-height: 98px; width: parent.width; label: "Check automatically"; key: "launcher.check_updates"; toggle: true; checked: root.check-automatically; accent: root.accent;
+        changed(key, value) => { root.check-automatically = value == "true"; root.setting-changed(key, value); } }
     Rectangle { y: 250px; width: parent.width; height: 98px;
         Text { x: 0px; y: 36px; text: "Last checked  /  " + root.last-checked; color: #b0b0b6FF; font-size: 18px; }
-        Rectangle { x: parent.width - 212px; y: 27px; width: 212px; height: 44px; border-radius: 9px; background: #25272cFF; border-color: #ffffff1c; border-width: 1px; Text { width: parent.width; height: parent.height; text: "Check now"; color: #f3f3f4FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } TouchArea { clicked => { root.action-requested("check_for_updates"); } } }
+        ActionButton { x: parent.width - 212px; y: 27px; width: 212px; label: "Check now"; action: "check_for_updates"; accent: root.accent; activated(a) => { root.action-requested(a); } }
         Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: #ffffff14; }
     }
     SettingRow { y: 348px; row-height: 98px; width: parent.width; label: "Release notes"; value: "What changed"; action: "get_release_notes"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
-    if root.status == "Loading updates…" : Text { x: 70px; y: 68px; text: root.status; color: #b0b0b6FF; font-size: 20px; }
-    if root.status == "Could not check for updates" : Text { x: 70px; y: 98px; text: "Try again"; color: #f08a7aFF; font-size: 17px; }
 }

@@ -1,3 +1,23 @@
+component UsageLegendRow inherits Rectangle {
+    in property<string> label; in property<string> value; in property<color> tint;
+    height: 40px;
+    Rectangle { x: 0px; y: 11px; width: 14px; height: 14px; border-radius: 3px; background: root.tint; }
+    Text { x: 32px; y: 4px; text: root.label; color: #f0f0f2FF; font-size: 20px; }
+    Text { x: parent.width - 81px; y: 4px; width: 80px; horizontal-alignment: right; text: root.value; color: #f0f0f2FF; font-size: 20px; font-weight: 600; }
+}
+component UsageBar inherits Rectangle {
+    in property<float> instances-fill: 0; in property<float> worlds-fill: 0; in property<float> java-fill: 0;
+    in property<float> backups-fill: 0; in property<float> screenshots-fill: 0; in property<float> trash-fill: 0;
+    in property<color> accent;
+    clip: true; border-radius: 7px; background: #b0b4bcFF;
+    Rectangle { width: max(0px, parent.width * root.instances-fill - 2px); height: parent.height; background: root.accent; }
+    Rectangle { x: parent.width * root.instances-fill + 2px; width: max(0px, parent.width * root.worlds-fill - 2px); height: parent.height; background: #c8a0f0FF; }
+    Rectangle { x: parent.width * (root.instances-fill + root.worlds-fill) + 2px; width: max(0px, parent.width * root.java-fill - 2px); height: parent.height; background: #8fd8f0FF; }
+    Rectangle { x: parent.width * (root.instances-fill + root.worlds-fill + root.java-fill) + 2px; width: max(0px, parent.width * root.backups-fill - 2px); height: parent.height; background: #7fd6b0FF; }
+    Rectangle { x: parent.width * (root.instances-fill + root.worlds-fill + root.java-fill + root.backups-fill) + 2px; width: max(0px, parent.width * root.screenshots-fill - 2px); height: parent.height; background: #e8d890FF; }
+    Rectangle { x: parent.width * (root.instances-fill + root.worlds-fill + root.java-fill + root.backups-fill + root.screenshots-fill) + 2px; width: max(0px, parent.width * root.trash-fill); height: parent.height; background: #b0b4bcFF; }
+}
+
 export component UsageSection inherits Rectangle {
     in property<color> accent;
     in property<string> used-text: "—";
@@ -24,23 +44,4 @@ export component UsageSection inherits Rectangle {
     UsageLegendRow { y: 473px; width: parent.width; label: "Screenshots"; value: root.screenshots-size; tint: #e8d890FF; }
     UsageLegendRow { y: 544px; width: parent.width; label: "Trash"; value: root.trash-size; tint: #b0b4bcFF; }
     Rectangle { x: parent.width - 225px; y: 643px; width: 224px; height: 48px; border-radius: 9px; background: #25272cFF; border-color: #ffffff1c; border-width: 1px; Text { width: parent.width; height: parent.height; text: "Open data folder"; color: #f3f3f4FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } TouchArea { clicked => { root.action-requested("open_folder:data"); } } }
-}
-component UsageLegendRow inherits Rectangle {
-    in property<string> label; in property<string> value; in property<color> tint;
-    height: 40px;
-    Rectangle { x: 0px; y: 11px; width: 14px; height: 14px; border-radius: 3px; background: root.tint; }
-    Text { x: 32px; y: 4px; text: root.label; color: #f0f0f2FF; font-size: 20px; }
-    Text { x: parent.width - 81px; y: 4px; width: 80px; horizontal-alignment: right; text: root.value; color: #f0f0f2FF; font-size: 20px; font-weight: 600; }
-}
-component UsageBar inherits Rectangle {
-    in property<float> instances-fill: 0; in property<float> worlds-fill: 0; in property<float> java-fill: 0;
-    in property<float> backups-fill: 0; in property<float> screenshots-fill: 0; in property<float> trash-fill: 0;
-    in property<color> accent;
-    clip: true; border-radius: 7px; background: #b0b4bcFF;
-    Rectangle { width: max(0px, parent.width * root.instances-fill - 2px); height: parent.height; background: root.accent; }
-    Rectangle { x: parent.width * root.instances-fill + 2px; width: max(0px, parent.width * root.worlds-fill - 2px); height: parent.height; background: #c8a0f0FF; }
-    Rectangle { x: parent.width * (root.instances-fill + root.worlds-fill) + 2px; width: max(0px, parent.width * root.java-fill - 2px); height: parent.height; background: #8fd8f0FF; }
-    Rectangle { x: parent.width * (root.instances-fill + root.worlds-fill + root.java-fill) + 2px; width: max(0px, parent.width * root.backups-fill - 2px); height: parent.height; background: #7fd6b0FF; }
-    Rectangle { x: parent.width * (root.instances-fill + root.worlds-fill + root.java-fill + root.backups-fill) + 2px; width: max(0px, parent.width * root.screenshots-fill - 2px); height: parent.height; background: #e8d890FF; }
-    Rectangle { x: parent.width * (root.instances-fill + root.worlds-fill + root.java-fill + root.backups-fill + root.screenshots-fill) + 2px; width: max(0px, parent.width * root.trash-fill); height: parent.height; background: #b0b4bcFF; }
 }

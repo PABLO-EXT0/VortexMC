@@ -1,35 +1,43 @@
-export component AuditLogSection inherits Rectangle {
-    in property<color> accent;
-    in-out property<string> query: "";
-    in property<string> event-one: "";
-    in property<string> event-two: "";
-    in property<string> event-three: "";
-    in property<string> event-four: "";
-    in property<string> event-five: "";
-    in property<string> time-one: "";
-    in property<string> time-two: "";
-    in property<string> time-three: "";
-    in property<string> time-four: "";
-    in property<string> time-five: "";
-    callback back-clicked();
-    callback action-requested(string);
-    Text { x: 0px; y: 45px; text: "Audit log"; color: #f0f0f2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; }
-    Rectangle { x: 0px; y: 111px; width: 519px; height: 49px; border-radius: 9px; background: #101114FF; border-color: #ffffff25; border-width: 1px; Text { x: 16px; y: 12px; text: "⌕"; color: #c8c8ccFF; font-size: 20px; } TextInput { x: 43px; y: 13px; width: parent.width - 55px; text <=> root.query; color: #efeff1FF; font-size: 17px; } }
-    Rectangle { x: 539px; y: 111px; width: 345px; height: 49px; border-radius: 9px; background: #25272cFF; border-color: #ffffff1c; border-width: 1px; Text { x: 18px; y: 0px; height: parent.height; vertical-alignment: center; text: "All events"; color: #f0f0f2FF; font-size: 17px; } Text { x: parent.width - 30px; y: 0px; height: parent.height; vertical-alignment: center; text: "⌄"; color: #c8c8ccFF; font-size: 17px; } TouchArea { clicked => { root.action-requested("audit-filter"); } } }
-    AuditRow { y: 184px; width: parent.width; event: root.event-one; timestamp: root.time-one; visible: root.query == "" || root.event-one.contains(root.query); }
-    AuditRow { y: 262px; width: parent.width; event: root.event-two; timestamp: root.time-two; visible: root.query == "" || root.event-two.contains(root.query); }
-    AuditRow { y: 340px; width: parent.width; event: root.event-three; timestamp: root.time-three; visible: root.query == "" || root.event-three.contains(root.query); }
-    AuditRow { y: 418px; width: parent.width; event: root.event-four; timestamp: root.time-four; visible: root.query == "" || root.event-four.contains(root.query); }
-    AuditRow { y: 496px; width: parent.width; event: root.event-five; timestamp: root.time-five; last: true; visible: root.query == "" || root.event-five.contains(root.query); }
-    TouchArea { x: 0px; y: 645px; width: 160px; height: 32px; mouse-cursor: pointer; clicked => { root.action-requested("confirm:clear_audit_log"); } }
-    Text { x: 0px; y: 651px; text: "Clear audit log"; color: #f08a7aFF; font-size: 18px; }
-    Text { x: 0px; y: 222px; text: "No audit events"; color: #b0b0b6FF; font-size: 18px; visible: root.event-one == ""; }
-    Text { x: 0px; y: 222px; text: "No matching events"; color: #b0b0b6FF; font-size: 18px; visible: root.query != "" && !root.event-one.contains(root.query) && !root.event-two.contains(root.query) && !root.event-three.contains(root.query) && !root.event-four.contains(root.query) && !root.event-five.contains(root.query); }
-}
+import { Icons } from "../../icons/icons.slint";
+export struct AuditEntry { event: string, time: string }
 component AuditRow inherits Rectangle {
     in property<string> event; in property<string> timestamp; in property<bool> last: false;
     height: 78px;
     Text { x: 0px; y: 27px; text: root.event; color: #f0f0f2FF; font-size: 20px; }
     Text { x: parent.width - 135px; y: 29px; width: 130px; horizontal-alignment: right; text: root.timestamp; color: #b0b0b6FF; font-size: 18px; }
     Rectangle { y: parent.height - 1px; width: parent.width; height: root.last ? 0px : 1px; background: #ffffff14; }
+}
+
+// Rows come from the events model. Search needs a Rust-side filter (filter_audit_events) before it can narrow them.
+export component AuditLogSection inherits Rectangle {
+    in property<color> accent;
+    in-out property<string> query: "";
+    in property<[AuditEntry]> events: [];
+    callback back-clicked();
+    callback action-requested(string);
+    Text { x: 0px; y: 45px; text: "Audit log"; color: #f0f0f2FF; font-family: "Inter"; font-size: 24px; font-weight: 600; }
+    Rectangle { x: 0px; y: 111px; width: 519px; height: 49px; border-radius: 9px; background: #101114FF; border-color: #ffffff25; border-width: 1px;
+        Image { x: 16px; y: 14px; width: 20px; height: 20px; source: Icons.search; colorize: #c8c8ccFF; }
+        TextInput { x: 46px; y: 13px; width: parent.width - 58px; text <=> root.query; color: #efeff1FF; font-size: 17px; }
+        Text { x: 46px; y: 0px; height: parent.height; vertical-alignment: center; text: "Search events"; color: #9a9aa0FF; font-size: 17px; visible: root.query == ""; }
+    }
+    // The filter is shown for the mockup; no kinds list is loaded yet, so it does not filter.
+    Rectangle { x: 539px; y: 111px; width: 345px; height: 49px; border-radius: 9px; background: #25272cFF; border-color: #ffffff1c; border-width: 1px;
+        Text { x: 18px; y: 0px; height: parent.height; vertical-alignment: center; text: "All events"; color: #f0f0f2FF; font-size: 17px; }
+        Image { x: parent.width - 34px; y: 15px; width: 18px; height: 18px; source: Icons.chevron-down; colorize: #c8c8ccFF; }
+    }
+    Flickable {
+        x: 0px; y: 184px; width: parent.width; height: 460px;
+        content-height: root.events.length * 78px;
+        VerticalLayout {
+            width: parent.width;
+            for entry[index] in root.events : AuditRow {
+                event: entry.event; timestamp: entry.time;
+                last: index == root.events.length - 1;
+            }
+        }
+    }
+    TouchArea { x: 0px; y: 645px; width: 160px; height: 32px; mouse-cursor: pointer; clicked => { root.action-requested("clear_audit_log"); } }
+    Text { x: 0px; y: 651px; text: "Clear audit log"; color: #f08a7aFF; font-size: 18px; }
+    Text { x: 0px; y: 222px; text: "No audit events"; color: #b0b0b6FF; font-size: 18px; visible: root.events.length == 0; }
 }
