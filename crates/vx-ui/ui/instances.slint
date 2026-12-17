@@ -1657,12 +1657,19 @@ component BackupList inherits VerticalLayout {
     StaticRows { rows: IData.backup-rows; scope: "backups"; }
 }
 
+// A card's head: its title and what it is on the left, the head's buttons on the right.
+component CardHead inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> sub;
+    in property <[IAct]> acts;
+    in property <string> scope;
+    spacing: Theme.space-3;
+    VerticalLayout { horizontal-stretch: 1; alignment: start; Title { text: root.title; } Dim { text: root.sub; font-size: Theme.fs-sm; } }
+    VerticalLayout { alignment: start; ActRow { acts: root.acts; scope: root.scope; key: ""; } }
+}
+
 export component ServersCard inherits Card {
-            HorizontalLayout {
-                spacing: Theme.space-3;
-                VerticalLayout { horizontal-stretch: 1; alignment: start; Title { text: IData.servers-title; } Dim { text: IData.servers-note; font-size: Theme.fs-sm; } }
-                VerticalLayout { alignment: start; ActRow { acts: IData.servers-head-acts; scope: "servers-head"; key: ""; } }
-            }
+            CardHead { title: IData.servers-title; sub: IData.servers-note; acts: IData.servers-head-acts; scope: "servers-head"; }
             if IData.server-rows.length == 0: Dim { text: IData.servers-empty; }
             StaticRows { rows: IData.server-rows; scope: "servers"; }
             if IData.servers-locked != "": Dim { text: IData.servers-locked; }
@@ -1677,11 +1684,7 @@ export component WorldsTab inherits Flickable {
     col := VerticalLayout {
         spacing: Theme.space-4;
         Card {
-            HorizontalLayout {
-                spacing: Theme.space-3;
-                VerticalLayout { horizontal-stretch: 1; alignment: start; Title { text: IData.worlds-title; } Dim { text: IData.worlds-sub; font-size: Theme.fs-sm; } }
-                VerticalLayout { alignment: start; ActRow { acts: IData.worlds-head-acts; scope: "worlds-head"; key: ""; } }
-            }
+            CardHead { title: IData.worlds-title; sub: IData.worlds-sub; acts: IData.worlds-head-acts; scope: "worlds-head"; }
             if IData.worlds-progress != "": ProgressBar { value: -1; label: IData.worlds-progress; }
             if IData.worlds-selected != "": HorizontalLayout {
                 spacing: Theme.space-3;
@@ -1704,18 +1707,23 @@ export component WorldsTab inherits Flickable {
     }
 }
 
+// The screenshots' search, When and Sort row: the same controls on the tab and on Prism's page, only their gap and sort width differ.
+component ShotsFilters inherits HorizontalLayout {
+    in property <length> gap;
+    in property <length> sort-w;
+    spacing: root.gap;
+    Field { placeholder: IData.shots-search-label; label: IData.shots-search-label; icon: "search"; clearable: true; horizontal-stretch: 1; edited(v) => { IData.text-edited("shots", v); } }
+    Segmented { options: IData.shots-ranges; current: IData.shots-range; label: "When"; chose(i) => { IData.choose("shots-range", i); } }
+    SelectBox { options: IData.shots-sorts; current: IData.shots-sort; label: "Sort"; scope: "shots-sort"; w: root.sort-w; }
+}
+
 component ShotsTab inherits VerticalLayout {
     spacing: Theme.space-3;
     HorizontalLayout {
         Text { text: IData.shots-count; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); vertical-alignment: center; horizontal-stretch: 1; accessible-role: text; }
         Btn { label: IData.shots-folder; icon: "folder"; size: "sm"; clicked => { IData.act("shots", "", "folder"); } }
     }
-    HorizontalLayout {
-        spacing: Theme.space-3;
-        Field { placeholder: IData.shots-search-label; label: IData.shots-search-label; icon: "search"; clearable: true; horizontal-stretch: 1; edited(v) => { IData.text-edited("shots", v); } }
-        Segmented { options: IData.shots-ranges; current: IData.shots-range; label: "When"; chose(i) => { IData.choose("shots-range", i); } }
-        SelectBox { options: IData.shots-sorts; current: IData.shots-sort; label: "Sort"; scope: "shots-sort"; w: 180px; }
-    }
+    ShotsFilters { gap: Theme.space-3; sort-w: 180px; }
     if IData.shots-selected != "": HorizontalLayout {
         spacing: Theme.space-3;
         Text { text: IData.shots-selected; color: Theme.text-1; vertical-alignment: center; accessible-role: text; }
@@ -1800,11 +1808,7 @@ component HealthMain inherits Panel {
     hl := VerticalLayout {
         padding: Theme.space-4;
         spacing: Theme.space-3;
-        HorizontalLayout {
-            spacing: Theme.space-3;
-            VerticalLayout { horizontal-stretch: 1; alignment: start; Title { text: IData.health-head-title; } Dim { text: IData.health-head-sub; font-size: Theme.fs-sm; } }
-            VerticalLayout { alignment: start; ActRow { acts: IData.health-head-acts; scope: "health-head"; key: ""; } }
-        }
+        CardHead { title: IData.health-head-title; sub: IData.health-head-sub; acts: IData.health-head-acts; scope: "health-head"; }
         if IData.health-banner != "": Banner { kind: "info"; body: IData.health-banner; }
         if IData.health-empty-title != "": Rectangle {
             height: el.preferred-height;
@@ -2076,12 +2080,7 @@ component PrismShotsPage inherits VerticalLayout {
                 if IData.shots-empty-title != "": Text { x: 8px; y: 8px; text: IData.shots-empty-title; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); }
                 if IData.shots-empty-title == "": ShotGrid { x: 4px; y: 4px; width: parent.width - 8px; height: parent.height - 8px; }
             }
-            HorizontalLayout {
-                spacing: 6px;
-                Field { placeholder: IData.shots-search-label; label: IData.shots-search-label; icon: "search"; clearable: true; horizontal-stretch: 1; edited(v) => { IData.text-edited("shots", v); } }
-                Segmented { options: IData.shots-ranges; current: IData.shots-range; label: "When"; chose(i) => { IData.choose("shots-range", i); } }
-                SelectBox { options: IData.shots-sorts; current: IData.shots-sort; label: "Sort"; scope: "shots-sort"; w: 150px; }
-            }
+            ShotsFilters { gap: 6px; sort-w: 150px; }
             Text { text: IData.shots-count; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); accessible-role: text; }
         }
         PrismToolbar { }
@@ -2091,6 +2090,19 @@ component PrismShotsPage inherits VerticalLayout {
 export component ShotsTabHost inherits Rectangle { ShotsTab { x: Theme.space-4; y: Theme.space-4; width: parent.width - Theme.space-4 * 2; height: parent.height - Theme.space-4 * 2; } }
 export component ConsoleTabHost inherits Rectangle { ConsoleTab { x: Theme.space-4; y: Theme.space-4; width: parent.width - Theme.space-4 * 2; height: parent.height - Theme.space-4 * 2; } }
 
+
+// The link under a "not found" card: back to the instances list.
+export component NotFoundLink inherits HorizontalLayout {
+    alignment: center;
+    Btn { label: IData.not-found-link; variant: "primary"; clicked => { IData.open-link("#/instances"); } }
+}
+
+// The "..." and Play buttons of an instance's plate (the Instance page's plate and the Vortex hero share them).
+export component PlateActions inherits HorizontalLayout {
+    spacing: Theme.space-2;
+    more := Btn { icon: "ellipsis"; icon-only: true; a11y: IData.more-label; clicked => { IData.anchor(more.absolute-position.x, more.absolute-position.y, more.width, more.height); IData.act("plate", "", "menu"); } }
+    Btn { label: IData.play-label; icon: IData.play-icon; variant: IData.play-primary ? "primary" : "secondary"; disabled: !IData.play-enabled; min-width: 160px; clicked => { IData.act("plate", "", "play"); } }
+}
 
 export component InstancePage inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
@@ -2105,7 +2117,7 @@ export component InstancePage inherits Rectangle {
         padding-top: Skin.page-pad;
         padding-bottom: Skin.page-pad;
         EmptyCard { icon: "box"; title: IData.not-found-title; body: IData.not-found-body; danger: true; }
-        HorizontalLayout { alignment: center; Btn { label: IData.not-found-link; variant: "primary"; clicked => { IData.open-link("#/instances"); } } }
+        NotFoundLink { }
     }
     if IData.not-found-title == "": VerticalLayout {
         padding: Skin.prism ? 0px : Skin.page-pad;
@@ -2154,11 +2166,7 @@ export component InstancePage inherits Rectangle {
                 }
                 VerticalLayout {
                     alignment: end;
-                    HorizontalLayout {
-                        spacing: Theme.space-2;
-                        more := Btn { icon: "ellipsis"; icon-only: true; a11y: IData.more-label; clicked => { IData.anchor(more.absolute-position.x, more.absolute-position.y, more.width, more.height); IData.act("plate", "", "menu"); } }
-                        Btn { label: IData.play-label; icon: IData.play-icon; variant: IData.play-primary ? "primary" : "secondary"; disabled: !IData.play-enabled; min-width: 160px; clicked => { IData.act("plate", "", "play"); } }
-                    }
+                    PlateActions { }
                 }
             }
         }

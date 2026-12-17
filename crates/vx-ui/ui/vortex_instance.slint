@@ -6,7 +6,7 @@ import { Appear, Motion, Mark, Slider, Spot } from "motion.slint";
 import { Theme } from "theme.slint";
 import { Panel, LayoutTheme } from "glass.slint";
 import { Btn, Icon, StatusChip, EmptyCard, TabInfo, IconSet, Sfx } from "kit.slint";
-import { IData, OverviewTab, ModsTab, WorldsTab, ServersCard, ShotsTabHost, ConsoleTabHost, HealthTab, SheetTab, StaticRows } from "instances.slint";
+import { IData, OverviewTab, ModsTab, WorldsTab, ServersCard, ShotsTabHost, ConsoleTabHost, HealthTab, SheetTab, StaticRows, PlateActions, NotFoundLink } from "instances.slint";
 import { U6Data, U6Host, Pills } from "u6.slint";
 
 // The tabs of the group on screen: text with its count, the chosen one underlined.
@@ -124,11 +124,7 @@ component Hero inherits Rectangle {
         }
         VerticalLayout {
             alignment: end;
-            HorizontalLayout {
-                spacing: Theme.space-2;
-                more := Btn { icon: "ellipsis"; icon-only: true; a11y: IData.more-label; clicked => { IData.anchor(more.absolute-position.x, more.absolute-position.y, more.width, more.height); IData.act("plate", "", "menu"); } }
-                Btn { label: IData.play-label; icon: IData.play-icon; variant: IData.play-primary ? "primary" : "secondary"; disabled: !IData.play-enabled; min-width: 160px; clicked => { IData.act("plate", "", "play"); } }
-            }
+            PlateActions { }
         }
     }
     Rectangle { x: 12px; y: 1px; width: parent.width - 24px; height: 1px; background: LayoutTheme.vortex-glass ? LayoutTheme.glass-edge : #ffffff16; }
@@ -184,7 +180,7 @@ export component VortexInstance inherits Rectangle {
             lay := VerticalLayout { EmptyCard { icon: "box"; title: IData.not-found-title; body: IData.not-found-body; danger: true; } }
         }
         if !LayoutTheme.vortex-glass: EmptyCard { icon: "box"; title: IData.not-found-title; body: IData.not-found-body; danger: true; }
-        HorizontalLayout { alignment: center; Btn { label: IData.not-found-link; variant: "primary"; clicked => { IData.open-link("#/instances"); } } }
+        NotFoundLink { }
     }
     if IData.not-found-title == "": Rectangle {
         x: 0px;
