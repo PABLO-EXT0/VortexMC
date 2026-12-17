@@ -1,5 +1,5 @@
-//! Ports of test_onboarding.py, test_home_media.py (backend), test_api.py, test_feel_api.py, test_hero_backend.py and the
-//! bridge half of test_notifications.py. Each test builds its own app on its own data folder; nothing reaches a network.
+// Ports of test_onboarding.py, test_home_media.py (backend), test_api.py, test_feel_api.py, test_hero_backend.py and the
+// bridge half of test_notifications.py. Each test builds its own app on its own data folder; nothing reaches a network.
 
 use serde_json::{json, Value};
 use std::sync::Arc;

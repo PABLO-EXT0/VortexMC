@@ -12,7 +12,7 @@ pub(super) fn accent_from_pixels(image: &image::RgbImage) -> String {
         let min = r.min(g).min(b);
         let delta = max - min;
         let saturation = if max == 0.0 { 0.0 } else { delta / max };
-        if saturation < 0.28 || max < 0.22 || max > 0.96 {
+        if saturation < 0.28 || !(0.22..=0.96).contains(&max) {
             continue;
         }
         let hue = if delta == 0.0 {
@@ -45,7 +45,7 @@ pub(super) fn accent_from_pixels(image: &image::RgbImage) -> String {
         let min = r.min(g).min(b);
         let delta = max - min;
         let sat = if max == 0.0 { 0.0 } else { delta / max };
-        if sat < 0.28 || max < 0.22 || max > 0.96 {
+        if sat < 0.28 || !(0.22..=0.96).contains(&max) {
             continue;
         }
         let h = if delta == 0.0 {

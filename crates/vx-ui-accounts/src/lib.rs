@@ -316,11 +316,12 @@ pub fn decode_avatar(
             let inverse = 255 - alpha;
             let out_alpha = alpha + (base[3] as u32 * inverse + 127) / 255;
             let mut out = [0u8; 4];
-            if out_alpha > 0 {
-                for channel in 0..3 {
-                    let premultiplied = overlay[channel] as u32 * alpha
-                        + (base[channel] as u32 * base[3] as u32 * inverse + 127) / 255;
-                    out[channel] = ((premultiplied + out_alpha / 2) / out_alpha).min(255) as u8;
+            for channel in 0..3 {
+                let premultiplied = overlay[channel] as u32 * alpha
+                    + (base[channel] as u32 * base[3] as u32 * inverse + 127) / 255;
+                // out_alpha == 0 leaves the colour channels at 0
+                if let Some(q) = (premultiplied + out_alpha / 2).checked_div(out_alpha) {
+                    out[channel] = q.min(255) as u8;
                 }
             }
             out[3] = out_alpha.min(255) as u8;

@@ -602,7 +602,7 @@ mod tests {
     use super::*;
     #[test]
     fn filtering_is_trimmed_case_insensitive_and_keeps_source_order() {
-        let mut m = screenshot_fixture("20-skin-catalog");
+        let m = screenshot_fixture("20-skin-catalog");
         assert_eq!(
             m.filter_cards("  frOst ")
                 .iter()

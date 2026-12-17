@@ -26,7 +26,8 @@ pub const MAX_CONTENT_ENTRY: u64 = 16 * 1024 * 1024;
 pub const MAX_CONTENT_TOTAL: u64 = 512 * 1024 * 1024;
 pub const MAX_RATIO: u64 = 500;
 const LISTING_CACHE_CAP: usize = 512;
-static LISTING_CACHE: LazyLock<Mutex<BTreeMap<(PathBuf, u64, u128), VxResult<Info>>>> =
+type ListingKey = (PathBuf, u64, u128);
+static LISTING_CACHE: LazyLock<Mutex<BTreeMap<ListingKey, VxResult<Info>>>> =
     LazyLock::new(|| Mutex::new(BTreeMap::new()));
 #[cfg(test)]
 static LISTING_HASHES: LazyLock<Mutex<BTreeMap<PathBuf, usize>>> =
@@ -614,7 +615,7 @@ pub fn read_listed(path: &Path) -> VxResult<Info> {
         cache.clear();
     }
     // a transient IO error must be retried, so only validation results are kept
-    if info.as_ref().err().map_or(true, crate::is_validation) {
+    if info.as_ref().err().is_none_or(crate::is_validation) {
         cache.insert(key, info.clone());
     }
     info

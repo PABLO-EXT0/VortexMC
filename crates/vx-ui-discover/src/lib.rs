@@ -99,6 +99,7 @@ mod tests {
                 id: "a".into(),
                 ..Default::default()
             }],
+            categories: Vec::new(),
             has_more: true,
             total: 3,
         };
@@ -109,6 +110,7 @@ mod tests {
                     id: "b".into(),
                     ..Default::default()
                 }],
+                categories: Vec::new(),
                 has_more: false,
                 total: 3,
             },
