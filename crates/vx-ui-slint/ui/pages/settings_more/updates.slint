@@ -1,0 +1,16 @@
+import { SettingRow } from "settings_more/common.slint";
+export component UpdatesSection inherits Rectangle {
+    in property<color> accent;
+    in property<string> status: "VortexMC is up to date";
+    in property<string> last-checked: "—";
+    in property<bool> check-automatically: true;
+    callback setting-changed(string, string);
+    callback action-requested(string);
+    Text { x: 10px; y: 28px; text: "✓"; color: #7ed69a; font-size: 26px; }
+    Text { x: 70px; y: 34px; text: root.status; color: #7ed69a; font-size: 24px; font-weight: 600; }
+    SettingRow { y: 156px; width: parent.width; label: "Check automatically"; key: "launcher.check_updates"; toggle: true; checked: root.check-automatically; accent: root.accent; changed(key, value) => { root.setting-changed(key, value); } }
+    Rectangle { y: 190px; width: parent.width; height: 184px; Text { x: 0px; y: 8px; text: "Last checked  /  " + root.last-checked; color: #b0b0b6; font-size: 18px; } Rectangle { x: parent.width - 212px; y: 86px; width: 212px; height: 44px; border-radius: 9px; background: #25272c; border-color: #ffffff1c; border-width: 1px; Text { width: parent.width; y: 12px; text: "Check now"; color: #f3f3f4; font-size: 17px; horizontal-alignment: center; } TouchArea { clicked => { root.action-requested("check_for_updates"); } } } Rectangle { y: 183px; width: parent.width; height: 1px; background: #ffffff14; } }
+    SettingRow { y: 374px; width: parent.width; label: "Release notes"; value: "What changed"; action: "get_release_notes"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
+    if root.status == "Loading updates…" : Text { x: 70px; y: 34px; text: root.status; color: #b0b0b6; font-size: 20px; }
+    if root.status == "Could not check for updates" : Text { x: 70px; y: 64px; text: "Try again"; color: #f08a7a; font-size: 17px; }
+}

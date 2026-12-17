@@ -1,3 +1,12 @@
+import { LauncherSection } from "settings_more/launcher.slint";
+import { JavaSection } from "settings_more/java.slint";
+import { DownloadsSection } from "settings_more/downloads.slint";
+import { StorageSection } from "settings_more/storage.slint";
+import { SecuritySection } from "settings_more/security.slint";
+import { UpdatesSection } from "settings_more/updates.slint";
+import { AboutSection } from "settings_more/about.slint";
+import { AuditLogSection } from "settings_more/audit.slint";
+import { UsageSection } from "settings_more/usage.slint";
 import { SettingsMoreStyle } from "settings_more/style.slint";
 
 export component SettingsMorePage inherits Rectangle {
@@ -6,42 +15,101 @@ export component SettingsMorePage inherits Rectangle {
     in property<string> storage-used: "—";
     in property<string> storage-free: "—";
     in property<float> storage-fill: 0;
+    in property<string> launcher-discord-detail: "minimal";
+    in property<string> downloads-parallel: "8";
+    in property<string> downloads-resume: "ask";
+    in property<bool> downloads-menu-open: false;
+    in property<string> trash-days: "7 days";
+    in property<string> trash-limit: "2 GB";
+    in property<bool> cfg-minimize: false;
+    in property<bool> cfg-prefetch: true;
+    in property<bool> cfg-tray: false;
+    in property<bool> cfg-close-to-tray: false;
+    in property<bool> cfg-discord-rpc: false;
+    in property<bool> cfg-check-updates: true;
+    in property<string> java-major: "";
+    in property<string> java-runtime-one: "";
+    in property<string> java-runtime-two: "";
+    in property<string> java-runtime-one-id: "";
+    in property<string> java-runtime-two-id: "";
+    in property<string> app-platform: "Loading…";
+    in property<string> app-version: "Loading…";
+    in property<string> update-status: "Loading updates…";
+    in property<string> update-last-checked: "—";
+    in property<string> audit-event-one: "";
+    in property<string> audit-event-two: "";
+    in property<string> audit-event-three: "";
+    in property<string> audit-event-four: "";
+    in property<string> audit-event-five: "";
+    in property<string> audit-time-one: "";
+    in property<string> audit-time-two: "";
+    in property<string> audit-time-three: "";
+    in property<string> audit-time-four: "";
+    in property<string> audit-time-five: "";
+    in property<string> usage-instances: "—";
+    in property<string> usage-worlds: "—";
+    in property<string> usage-java: "—";
+    in property<string> usage-backups: "—";
+    in property<string> usage-screenshots: "—";
+    in property<string> usage-trash: "—";
+    in-out property<string> confirm-action: "";
+    in property<float> usage-instances-fill: 0;
+    in property<float> usage-worlds-fill: 0;
+    in property<float> usage-java-fill: 0;
+    in property<float> usage-backups-fill: 0;
+    in property<float> usage-screenshots-fill: 0;
+    in property<float> usage-trash-fill: 0;
+    in-out property<string> search-query: "";
     callback section-selected(string);
+    callback setting-changed(string, string);
+    callback action-requested(string);
     background: transparent;
     width: 1364px;
     height: 850px;
 
     Rectangle {
-        x: 0px; y: 0px; width: 371px; height: 850px; border-radius: 22px;
+        x: 0px; width: 371px; height: parent.height; border-radius: 20px;
         background: SettingsMoreStyle.panel; border-color: SettingsMoreStyle.border; border-width: 1px;
         Text { x: 35px; y: 42px; text: "Settings"; color: #f5f5f6; font-size: 34px; font-weight: 700; }
-        Rectangle { x: 30px; y: 99px; width: parent.width - 60px; height: 49px; border-radius: 10px; background: #101114; border-color: #ffffff25; border-width: 1px;
-            Text { x: 25px; y: 14px; text: "⌕  Search settings"; color: #c8c8cc; font-size: 17px; }
+        Rectangle {
+            x: 30px; y: 99px; width: parent.width - 60px; height: 49px; border-radius: 10px;
+            background: #101114; border-color: #ffffff25; border-width: 1px;
+            Text { x: 17px; y: 13px; text: "⌕"; color: #c8c8cc; font-size: 20px; }
+            TextInput { x: 43px; y: 13px; width: parent.width - 56px; text <=> root.search-query; color: #eeeeef; font-size: 17px; edited => { root.search-query = self.text; } }
         }
-        Text { x: 34px; y: 171px; text: "PERSONALIZATION"; color: #9a9aa0; font-size: 15px; font-weight: 600; }
-        for item[index] in ["Appearance", "Interface", "Home & startup", "Motion & sound"] : SettingsNavRow { y: 203px + index * 46px; label: item; active: root.section == item; accent: root.accent; clicked => { root.section = item; root.section-selected(item); } }
-        Text { x: 34px; y: 405px; text: "GAME"; color: #9a9aa0; font-size: 15px; font-weight: 600; }
-        for item[index] in ["Launcher", "Java", "Downloads"] : SettingsNavRow { y: 435px + index * 46px; label: item; active: root.section == item; accent: root.accent; clicked => { root.section = item; root.section-selected(item); } }
-        Text { x: 34px; y: 580px; text: "DATA"; color: #9a9aa0; font-size: 15px; font-weight: 600; }
-        for item[index] in ["Storage", "Security & privacy"] : SettingsNavRow { y: 610px + index * 46px; label: item; active: root.section == item; accent: root.accent; clicked => { root.section = item; root.section-selected(item); } }
-        Text { x: 34px; y: 718px; text: "APPLICATION"; color: #9a9aa0; font-size: 15px; font-weight: 600; }
-        for item[index] in ["Updates", "About"] : SettingsNavRow { y: 750px + index * 46px; label: item; active: root.section == item; accent: root.accent; clicked => { root.section = item; root.section-selected(item); } }
+        Text { x: 34px; y: 171px; text: "PERSONALIZATION"; color: #9a9aa0; font-size: 14px; font-weight: 600; }
+        for item[index] in ["Appearance", "Interface", "Home & startup", "Motion & sound"] : SettingsNavRow { y: 203px + index * 46px; label: item; active: root.section == item; accent: root.accent; visible: root.search-query == "" || item.contains(root.search-query); clicked => { root.section = item; root.section-selected(item); } }
+        Text { x: 34px; y: 397px; text: "GAME"; color: #9a9aa0; font-size: 14px; font-weight: 600; }
+        for item[index] in ["Launcher", "Java", "Downloads"] : SettingsNavRow { y: 429px + index * 46px; label: item; active: root.section == item; accent: root.accent; clicked => { root.section = item; root.section-selected(item); } }
+        Text { x: 34px; y: 577px; text: "DATA"; color: #9a9aa0; font-size: 14px; font-weight: 600; }
+        for item[index] in ["Storage", "Security & privacy"] : SettingsNavRow { y: 609px + index * 46px; label: item; active: root.section == item || (root.section == "Usage" && item == "Storage") || (root.section == "Audit log" && item == "Security & privacy"); accent: root.accent; clicked => { root.section = item; root.section-selected(item); } }
+        Text { x: 34px; y: 723px; text: "APPLICATION"; color: #9a9aa0; font-size: 14px; font-weight: 600; }
+        for item[index] in ["Updates", "About"] : SettingsNavRow { y: 755px + index * 46px; label: item; active: root.section == item; accent: root.accent; clicked => { root.section = item; root.section-selected(item); } }
+        Text { x: 35px; y: 795px; text: "No settings found"; color: SettingsMoreStyle.muted; font-size: 16px; visible: root.search-query != ""; }
     }
-
     Rectangle {
-        x: 391px; y: 0px; width: 973px; height: 850px; border-radius: 22px;
+        x: 391px; width: 973px; height: parent.height; border-radius: 20px;
         background: SettingsMoreStyle.panel; border-color: SettingsMoreStyle.border; border-width: 1px;
-        Text { x: 42px; y: 38px; text: root.section; color: #f5f5f6; font-size: 32px; font-weight: 700; }
+        Text { x: 42px; y: 38px; text: root.section == "Usage" ? "Disk usage" : root.section; color: #f5f5f6; font-size: 32px; font-weight: 700; }
         Rectangle { x: 42px; y: 108px; width: parent.width - 84px; height: 1px; background: SettingsMoreStyle.divider; }
-        if root.section == "Launcher" : LauncherSection { x: 42px; y: 130px; width: parent.width - 84px; height: parent.height - 155px; accent: root.accent; }
-        if root.section == "Java" : JavaSection { x: 42px; y: 130px; width: parent.width - 84px; height: parent.height - 155px; accent: root.accent; }
-        if root.section == "Downloads" : DownloadsSection { x: 42px; y: 130px; width: parent.width - 84px; height: parent.height - 155px; accent: root.accent; }
-        if root.section == "Storage" : StorageSection { x: 42px; y: 130px; width: parent.width - 84px; height: parent.height - 155px; accent: root.accent; used-text: root.storage-used; free-text: root.storage-free; fill: root.storage-fill; section-selected(name) => { root.section = name; root.section-selected(name); } }
-        if root.section == "Security & privacy" : SecuritySection { x: 42px; y: 130px; width: parent.width - 84px; height: parent.height - 155px; accent: root.accent; section-selected(name) => { root.section = name; root.section-selected(name); } }
-        if root.section == "Updates" : UpdatesSection { x: 42px; y: 130px; width: parent.width - 84px; height: parent.height - 155px; accent: root.accent; }
-        if root.section == "About" : AboutSection { x: 42px; y: 130px; width: parent.width - 84px; height: parent.height - 155px; accent: root.accent; }
-        if root.section == "Audit log" : AuditLogSection { x: 42px; y: 130px; width: parent.width - 84px; height: parent.height - 155px; accent: root.accent; back-clicked => { root.section = "Security & privacy"; root.section-selected("Security & privacy"); } }
-        if root.section == "Usage" : UsageSection { x: 42px; y: 130px; width: parent.width - 84px; height: parent.height - 155px; accent: root.accent; back-clicked => { root.section = "Storage"; root.section-selected("Storage"); } }
+        if root.section == "Launcher" : LauncherSection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: root.accent; minimize: root.cfg-minimize; prefetch: root.cfg-prefetch; tray: root.cfg-tray; close-to-tray: root.cfg-close-to-tray; discord-rpc: root.cfg-discord-rpc; discord-detail: root.launcher-discord-detail; setting-changed(key, value) => { root.setting-changed(key, value); } action-requested(name) => { root.action-requested(name); } }
+        if root.section == "Java" : JavaSection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: root.accent; selected-major: root.java-major; runtime-one: root.java-runtime-one; runtime-two: root.java-runtime-two; runtime-one-id: root.java-runtime-one-id; runtime-two-id: root.java-runtime-two-id; setting-changed(key, value) => { root.setting-changed(key, value); } action-requested(name) => { root.action-requested(name); } }
+        if root.section == "Downloads" : DownloadsSection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: root.accent; parallel: root.downloads-parallel; resume: root.downloads-resume; menu-open: root.downloads-menu-open; setting-changed(key, value) => { root.setting-changed(key, value); } action-requested(name) => { root.action-requested(name); } }
+        if root.section == "Storage" : StorageSection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: root.accent; used-text: root.storage-used; free-text: root.storage-free; fill: root.storage-fill; trash-days: root.trash-days; trash-limit: root.trash-limit; setting-changed(key, value) => { root.setting-changed(key, value); } action-requested(name) => { root.action-requested(name); } section-selected(name) => { root.section = name; root.section-selected(name); } }
+        if root.section == "Security & privacy" : SecuritySection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: root.accent; action-requested(name) => { root.confirm-action = name; } section-selected(name) => { root.section = name; root.section-selected(name); } }
+        if root.section == "Updates" : UpdatesSection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: root.accent; status: root.update-status; last-checked: root.update-last-checked; check-automatically: root.cfg-check-updates; setting-changed(key, value) => { root.setting-changed(key, value); } action-requested(name) => { root.action-requested(name); } }
+        if root.section == "About" : AboutSection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: root.accent; platform-text: root.app-platform; version-text: root.app-version; action-requested(name) => { root.action-requested(name); } }
+        if root.section == "Audit log" : AuditLogSection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: root.accent; event-one: root.audit-event-one; event-two: root.audit-event-two; event-three: root.audit-event-three; event-four: root.audit-event-four; event-five: root.audit-event-five; time-one: root.audit-time-one; time-two: root.audit-time-two; time-three: root.audit-time-three; time-four: root.audit-time-four; time-five: root.audit-time-five; action-requested(name) => { root.confirm-action = name; } back-clicked => { root.section = "Security & privacy"; root.section-selected("Security & privacy"); } }
+        if root.section == "Usage" : UsageSection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: root.accent; used-text: root.storage-used; instances-size: root.usage-instances; worlds-size: root.usage-worlds; java-size: root.usage-java; backups-size: root.usage-backups; screenshots-size: root.usage-screenshots; trash-size: root.usage-trash; instances-fill: root.usage-instances-fill; worlds-fill: root.usage-worlds-fill; java-fill: root.usage-java-fill; backups-fill: root.usage-backups-fill; screenshots-fill: root.usage-screenshots-fill; trash-fill: root.usage-trash-fill; action-requested(name) => { root.action-requested(name); } back-clicked => { root.section = "Storage"; root.section-selected("Storage"); } }
+        if root.confirm-action != "" : Rectangle {
+            width: parent.width; height: parent.height; background: #00000078; border-radius: 20px;
+            Rectangle { x: (parent.width - 420px) / 2; y: (parent.height - 180px) / 2; width: 420px; height: 180px; border-radius: 16px; background: #1b1d22; border-color: #ffffff30; border-width: 1px;
+                Text { x: 26px; y: 28px; text: "Confirm this action"; color: #f5f5f6; font-size: 22px; font-weight: 600; }
+                Text { x: 26px; y: 68px; width: 360px; text: "This action may remove stored data. Continue?"; color: #b0b0b6; font-size: 17px; }
+                Rectangle { x: 184px; y: 119px; width: 96px; height: 40px; border-radius: 8px; background: #25272c; Text { width: parent.width; y: 10px; text: "Cancel"; color: #f3f3f4; font-size: 16px; horizontal-alignment: center; } TouchArea { clicked => { root.confirm-action = ""; } } }
+                Rectangle { x: 290px; y: 119px; width: 104px; height: 40px; border-radius: 8px; background: #7d3d35; Text { width: parent.width; y: 10px; text: "Continue"; color: #ffffff; font-size: 16px; horizontal-alignment: center; } TouchArea { clicked => { if root.confirm-action == "confirm:clear_caches" { root.action-requested("clear_caches"); } if root.confirm-action == "confirm:clear_stored_tokens" { root.action-requested("clear_stored_tokens"); } if root.confirm-action == "confirm:clear_audit_log" { root.action-requested("clear_audit_log"); } root.confirm-action = ""; } } }
+            }
+        }
     }
 }
 
@@ -53,115 +121,7 @@ component SettingsNavRow inherits Rectangle {
     height: 46px; border-radius: 8px;
     background: active ? #3a2f26 : transparent;
     Rectangle { width: 3px; height: 24px; y: 11px; background: root.active ? root.accent : transparent; }
-    Text { x: 34px; y: 11px; text: root.label; color: root.active ? root.accent : #efeff1; font-size: 20px; font-weight: root.active ? 600 : 400; }
+    Text { x: 20px; y: 11px; text: "◈"; color: root.active ? root.accent : #a5a6aa; font-size: 17px; }
+    Text { x: 54px; y: 11px; text: root.label; color: root.active ? root.accent : #efeff1; font-size: 19px; font-weight: root.active ? 600 : 400; }
     TouchArea { clicked => { root.clicked(); } }
-}
-
-component SettingRow inherits Rectangle {
-    in property<string> label;
-    in property<string> value: "";
-    in property<color> accent;
-    in property<bool> toggle: false;
-    in property<bool> checked: false;
-    in property<bool> last: false;
-    callback activated();
-    height: 86px;
-    Text { x: 0; y: 31px; text: root.label; color: #f0f0f2; font-size: 20px; }
-    if !root.toggle : Rectangle {
-        x: parent.width - 212px; y: 21px; width: 212px; height: 44px; border-radius: 8px;
-        background: #25272c; border-color: #ffffff1c; border-width: 1px;
-        Text { x: 16px; y: 12px; width: parent.width - 42px; text: root.value; color: #f3f3f4; font-size: 17px; horizontal-alignment: center; }
-        Text { x: parent.width - 30px; y: 13px; text: "⌄"; color: #c8c8cc; font-size: 16px; }
-        TouchArea { clicked => { root.activated(); } }
-    }
-    if root.toggle : Rectangle {
-        x: parent.width - 48px; y: 31px; width: 48px; height: 24px; border-radius: 12px;
-        background: root.checked ? root.accent : #3a3d44;
-        Rectangle { x: root.checked ? 26px : 3px; y: 3px; width: 18px; height: 18px; border-radius: 9px; background: root.checked ? #29221c : #eeeeef; }
-        TouchArea { clicked => { root.activated(); } }
-    }
-    Rectangle { x: 0; y: 85px; width: parent.width; height: root.last ? 0px : 1px; background: SettingsMoreStyle.divider; }
-}
-
-component SectionRows inherits Rectangle {
-    in property<[string]> labels;
-    in property<[string]> values;
-    in property<[bool]> toggles;
-    in property<[bool]> checked-values;
-    in property<color> accent;
-    callback row-activated(int);
-    for label[index] in root.labels : SettingRow { y: index * 86px; width: parent.width; label: label; value: root.values[index]; toggle: root.toggles[index]; checked: root.checked-values[index]; last: index == root.labels.length - 1; accent: root.accent; activated => { root.row-activated(index); } }
-}
-
-export component LauncherSection inherits Rectangle {
-    in property<color> accent;
-    SectionRows { width: parent.width; labels: ["Minimize while playing", "Prefetch version information", "System tray icon", "Keep running on close", "Discord Rich Presence", "Show on Discord"]; values: ["", "", "", "", "", "Instance and version"]; toggles: [true, true, true, true, true, false]; checked-values: [false, false, false, false, false, false]; accent: root.accent; }
-}
-export component JavaSection inherits Rectangle {
-    in property<color> accent;
-    Text { text: "Java runtimes load from the launcher."; color: SettingsMoreStyle.muted; font-size: 18px; }
-    SettingRow { y: 40px; width: parent.width; label: "Java version"; value: ""; accent: root.accent; }
-    SettingRow { y: 126px; width: parent.width; label: "Managed runtime"; value: "Install"; accent: root.accent; }
-    Text { y: 230px; text: "Detected runtimes"; color: #f0f0f2; font-size: 24px; font-weight: 600; }
-    Text { y: 278px; text: "Runtime information will appear when loaded."; color: SettingsMoreStyle.muted; font-size: 18px; }
-}
-export component DownloadsSection inherits Rectangle {
-    in property<color> accent;
-    Text { text: "Network"; color: #f0f0f2; font-size: 22px; font-weight: 600; }
-    SettingRow { y: 40px; width: parent.width; label: "Parallel downloads"; value: ""; accent: root.accent; }
-    SettingRow { y: 126px; width: parent.width; label: "Interrupted downloads after restart"; value: ""; accent: root.accent; last: true; }
-    Text { y: 198px; text: "Fewer parallel downloads can help on slower connections."; color: SettingsMoreStyle.muted; font-size: 17px; }
-}
-export component StorageSection inherits Rectangle {
-    in property<color> accent;
-    in property<string> used-text: "—";
-    in property<string> free-text: "—";
-    in property<float> fill: 0;
-    callback section-selected(string);
-    Text { text: root.used-text + " used by VortexMC"; color: #f0f0f2; font-size: 24px; font-weight: 600; }
-    Text { x: parent.width - 220px; width: 220px; horizontal-alignment: right; text: root.free-text + " free on disk"; color: SettingsMoreStyle.muted; font-size: 18px; }
-    Rectangle { y: 52px; width: parent.width; height: 8px; border-radius: 4px; background: #3a3d44; Rectangle { width: parent.width * root.fill / 100; height: parent.height; border-radius: 4px; background: root.accent; } }
-    SectionRows { y: 82px; width: parent.width; labels: ["Data folder", "Disk usage", "Trash retention", "Trash size limit", "Deleted items", "Initial setup"]; values: ["Manage folder", "View breakdown", "", "", "Open trash", "Run again"]; toggles: [false, false, false, false, false, false]; checked-values: [false, false, false, false, false, false]; accent: root.accent; row-activated(index) => { if index == 1 { root.section-selected("Usage"); } } }
-}
-export component SecuritySection inherits Rectangle {
-    in property<color> accent;
-    callback section-selected(string);
-    Text { text: "✓  Security status loads from the bridge."; color: #7ed69a; font-size: 22px; font-weight: 600; }
-    SectionRows { y: 48px; width: parent.width; labels: ["Protections", "Audit log", "Cached files", "Saved sessions", "Redacted diagnostics"]; values: ["View checks", "View activity", "Clear caches", "Forget sign-ins", "Export ZIP"]; toggles: [false, false, false, false, false]; checked-values: [false, false, false, false, false]; accent: root.accent; row-activated(index) => { if index == 1 { root.section-selected("Audit log"); } } }
-}
-export component UpdatesSection inherits Rectangle {
-    in property<color> accent;
-    Text { text: "✓  Update status loads from the bridge."; color: #7ed69a; font-size: 22px; font-weight: 600; }
-    SettingRow { y: 64px; width: parent.width; label: "Check automatically"; value: ""; toggle: true; checked: true; accent: root.accent; }
-    Text { y: 174px; text: "Last checked  /  —"; color: SettingsMoreStyle.muted; font-size: 18px; }
-    SettingRow { y: 204px; width: parent.width; label: "Release notes"; value: "What changed"; accent: root.accent; }
-}
-export component AboutSection inherits Rectangle {
-    in property<color> accent;
-    Text { x: 0; y: 65px; text: "VortexMC"; color: #f5f5f6; font-size: 44px; font-weight: 700; }
-    Text { x: 0; y: 123px; text: "Desktop launcher / Rust + Slint"; color: SettingsMoreStyle.muted; font-size: 20px; }
-    SettingRow { y: 185px; width: parent.width; label: "Platform"; value: ""; accent: root.accent; }
-    SettingRow { y: 271px; width: parent.width; label: "Application data"; value: "Open folder"; accent: root.accent; }
-    SettingRow { y: 357px; width: parent.width; label: "Diagnostics"; value: "Show log"; accent: root.accent; }
-    SettingRow { y: 443px; width: parent.width; label: "Version"; value: ""; accent: root.accent; }
-}
-
-export component AuditLogSection inherits Rectangle {
-    in property<color> accent;
-    callback back-clicked();
-    Text { text: "‹ Back"; color: root.accent; font-size: 16px; }
-    TouchArea { width: 70px; height: 28px; clicked => { root.back-clicked(); } }
-    Rectangle { x: 0; y: 34px; width: 55%; height: 49px; border-radius: 9px; background: #101114; border-color: #ffffff25; border-width: 1px; Text { x: 20px; y: 14px; text: "Search events"; color: SettingsMoreStyle.muted; font-size: 17px; } }
-    Rectangle { x: 57%; y: 34px; width: 43%; height: 49px; border-radius: 9px; background: #25272c; border-color: #ffffff1c; border-width: 1px; Text { x: 16px; y: 14px; text: "All events  ⌄"; color: #f0f0f2; font-size: 17px; } }
-    Text { x: 0; y: 112px; text: "Audit events load from the bridge."; color: SettingsMoreStyle.muted; font-size: 18px; }
-}
-export component UsageSection inherits Rectangle {
-    in property<color> accent;
-    callback back-clicked();
-    Text { text: "‹ Back"; color: root.accent; font-size: 16px; }
-    TouchArea { width: 70px; height: 28px; clicked => { root.back-clicked(); } }
-    Text { y: 38px; text: "Disk usage"; color: #f0f0f2; font-size: 24px; font-weight: 600; }
-    Rectangle { y: 94px; width: parent.width; height: 14px; border-radius: 7px; background: #3a3d44; }
-    Text { y: 128px; text: "Storage categories and Horizon parts load from the storage report."; color: SettingsMoreStyle.muted; font-size: 18px; }
-    SettingRow { y: 470px; width: parent.width; label: "Data folder"; value: "Open data folder"; accent: root.accent; last: true; }
 }

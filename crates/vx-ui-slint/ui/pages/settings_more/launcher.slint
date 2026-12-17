@@ -1,0 +1,27 @@
+import { SettingRow } from "settings_more/common.slint";
+export component LauncherSection inherits Rectangle {
+    in property<color> accent;
+    in property<bool> minimize: false;
+    in property<bool> prefetch: true;
+    in property<bool> tray: false;
+    in property<bool> close-to-tray: false;
+    in property<bool> discord-rpc: false;
+    in property<string> discord-detail: "minimal";
+    in-out property<bool> detail-menu-open: false;
+    callback setting-changed(string, string);
+    callback action-requested(string);
+    for label[index] in ["Minimize while playing", "Prefetch version information", "System tray icon", "Keep running on close", "Discord Rich Presence"] : SettingRow {
+        y: 20px + index * 86px; width: parent.width; label: label;
+        key: ["launcher.minimize_on_launch", "launcher.prefetch", "launcher.tray", "launcher.close_to_tray", "launcher.discord_rpc"][index];
+        toggle: true; checked: [root.minimize, root.prefetch, root.tray, root.close-to-tray, root.discord-rpc][index]; accent: root.accent; last: false;
+        changed(key, value) => { root.setting-changed(key, value); }
+    }
+    SettingRow {
+        y: 450px; width: parent.width; label: "Show on Discord"; value: root.discord-detail == "full" ? "Instance and version" : "Just that I am playing";
+        key: "launcher.discord_detail"; action: "select:launcher.discord_detail"; dropdown: true; accent: root.accent; last: true;
+        activated(key) => { root.detail-menu-open = !root.detail-menu-open; }
+    }
+    Rectangle { x: parent.width - 279px; y: 496px; width: 279px; height: 92px; border-radius: 10px; background: #16181c; border-color: #ffffff25; border-width: 1px; visible: root.detail-menu-open;
+        for choice[index] in ["Just that I am playing", "Instance and version"] : Rectangle { y: index * 46px; width: parent.width; height: 46px; background: (index == 0 && root.discord-detail == "minimal") || (index == 1 && root.discord-detail == "full") ? #ffbc7918 : transparent; Text { x: 16px; y: 13px; text: choice; color: (index == 0 && root.discord-detail == "minimal") || (index == 1 && root.discord-detail == "full") ? root.accent : #efeff1; font-size: 16px; } TouchArea { clicked => { root.discord-detail = index == 0 ? "minimal" : "full"; root.setting-changed("launcher.discord_detail", root.discord-detail); root.detail-menu-open = false; } } }
+    }
+}
