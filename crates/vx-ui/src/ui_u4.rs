@@ -14,7 +14,8 @@ use crate::pages::login::{self, ElyForm, ElyOutcome, MsLogin, View as MsView};
 use crate::pages::skin::{self as sk, Library, SkinPage};
 use crate::pages::wizard as wz;
 use crate::shell::ui::{
-    AcctRow, AppWindow, CardRow, ChoiceRow, EmberData, EmberInst, HomeTile, MarkRow, NoteRow, StatRow, StepRow, KV, U4,
+    AcctRow, AppWindow, CardRow, ChoiceRow, EmberData, EmberInst, HomeTile, MarkRow, NoteRow,
+    StatRow, StepRow, KV, U4,
 };
 use crate::skin_viewer::{look_target, Figure, Texture};
 use serde_json::{json, Value};
@@ -460,10 +461,29 @@ fn head_for(s: &mut State, account: &Value) -> (Image, bool) {
 
 pub fn decode_b64_png(data: &str) -> Option<Texture> {
     use base64::Engine;
+    use std::hash::{Hash, Hasher};
+    thread_local! {
+        // draw_library decodes every saved card on each redraw: remember the result by content
+        static DECODED: RefCell<HashMap<u64, Option<Texture>>> = RefCell::new(HashMap::new());
+    }
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    data.hash(&mut h);
+    let key = h.finish();
+    if let Some(t) = DECODED.with(|d| d.borrow().get(&key).cloned()) {
+        return t;
+    }
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(data.trim())
-        .ok()?;
-    Texture::decode_png(&bytes).ok()
+        .ok();
+    let tex = bytes.and_then(|b| Texture::decode_png(&b).ok());
+    DECODED.with(|d| {
+        let mut d = d.borrow_mut();
+        if d.len() >= 256 {
+            d.clear();
+        }
+        d.insert(key, tex.clone());
+    });
+    tex
 }
 
 fn acct_row(s: &mut State, a: &Value, view: &Value, info: &Value) -> AcctRow {
@@ -1224,7 +1244,8 @@ fn paint_figure(s: &mut State, force: bool) {
     }
     // A forced frame (first, resized, still) draws here; animation frames draw on a worker so scrolling and clicks never
     // wait for them. shortcut: a thread per frame; keep one worker if spawning ever shows in a profile.
-    let img = if force {
+    // shortcut: headless tests (no window draws reported) keep the forced frame synchronous
+    let img = if force && DRAWN.load(Ordering::Relaxed) == 0 {
         let t0 = Instant::now();
         let (px, w, h) = f.render(now);
         let img = rgba_image(px, w, h);
@@ -2472,7 +2493,12 @@ fn draw_ember(s: &mut State) {
 /// Select tile `i` in the hero without leaving Home.
 fn ember_pick(i: i32) -> bool {
     with(|s| {
-        let Some(id) = s.home.instances.get(i as usize).map(|v| s_of(v, "id").to_string()) else {
+        let Some(id) = s
+            .home
+            .instances
+            .get(i as usize)
+            .map(|v| s_of(v, "id").to_string())
+        else {
             return false;
         };
         if s.home.current.as_deref() != Some(id.as_str()) {
@@ -2525,17 +2551,33 @@ fn draw_art(s: &mut State) {
             continue;
         }
         let radius = 28.0 * scale * key.1 as f32 / (lw * scale);
-        let Some(img) = art::bake(name, key.1, key.2, radius, scrim) else {
-            continue;
-        };
-        let (iw, ih) = img.dimensions();
-        let img = rgba_image(img.as_raw(), iw as usize, ih as usize);
-        s.home.art[slot] = Some(key);
-        if slot == 0 {
-            u.set_home_hero_art(img);
-        } else {
-            u.set_home_news_art(img);
-        }
+        s.home.art[slot] = Some(key); // in flight: the same size is not baked twice
+        std::thread::spawn(move || {
+            let baked = art::bake(name, key.1, key.2, radius, scrim).and_then(|img| {
+                let (iw, ih) = img.dimensions();
+                rgba_pixels(img.as_raw(), iw as usize, ih as usize)
+            });
+            let _ = slint::invoke_from_event_loop(move || {
+                with(|s| {
+                    let Some(px) = baked else {
+                        if s.home.art[slot] == Some(key) {
+                            s.home.art[slot] = None;
+                        }
+                        return;
+                    };
+                    if s.home.art[slot] != Some(key) {
+                        return; // a newer size was asked for meanwhile
+                    }
+                    let Some(w) = s.win.upgrade() else { return };
+                    let u = w.global::<U4>();
+                    if slot == 0 {
+                        u.set_home_hero_art(Image::from_rgba8(px));
+                    } else {
+                        u.set_home_news_art(Image::from_rgba8(px));
+                    }
+                });
+            });
+        });
     }
 }
 
@@ -2785,6 +2827,10 @@ fn draw_account_card(s: &mut State) {
 }
 
 fn start_home_figure(s: &mut State) {
+    start_home_figure_with(s, true);
+}
+
+fn start_home_figure_with(s: &mut State, flat_ok: bool) {
     let prefs = hm::hero_prefs(s.core.store.get().ui(), false);
     let Some(w) = s.win.upgrade() else { return };
     let u = w.global::<U4>();
@@ -2810,13 +2856,34 @@ fn start_home_figure(s: &mut State) {
             .filter(|p| p.is_file())
     };
     let choice = crate::hero_extra::skin_choice(&ui, &|n| file(n).is_some());
-    if let crate::hero_extra::SkinChoice::Flat(n) = &choice {
+    if let (true, crate::hero_extra::SkinChoice::Flat(n)) = (flat_ok, &choice) {
         let px = |v: f64| (v * window_scale(s)).round() as u32;
-        if let Some(img) = file(n).and_then(|p| flat_picture(&p, px(300.0), px(260.0))) {
-            u.set_home_figure(img);
-            u.set_home_figure_on(true);
+        if let Some(p) = file(n) {
+            // a cutout is one still picture: no frames, no timer. It decodes on a worker; the figure shows once it is
+            // there, and a picture that does not decode falls back to the painted figure.
+            let (w_, h_) = (px(300.0), px(260.0));
             s.fig = None;
-            return; // a cutout is one still picture: no frames, no timer
+            u.set_home_figure(Image::default());
+            u.set_home_figure_on(true);
+            std::thread::spawn(move || {
+                let px = flat_pixels(&p, w_, h_);
+                let _ = slint::invoke_from_event_loop(move || {
+                    with(|s| {
+                        if s.route != "home" || s.fig.is_some() {
+                            return;
+                        }
+                        match px {
+                            Some(px) => {
+                                if let Some(w) = s.win.upgrade() {
+                                    w.global::<U4>().set_home_figure(Image::from_rgba8(px));
+                                }
+                            }
+                            None => start_home_figure_with(s, false),
+                        }
+                    });
+                });
+            });
+            return;
         }
     }
     let (mut slim, mut cape) = (false, None);
@@ -2890,13 +2957,9 @@ fn start_home_figure(s: &mut State) {
 }
 
 /// A picture decoded at display size (a stored cutout can be 2048 px; the window shows 300 logical).
-fn flat_picture(path: &std::path::Path, w: u32, h: u32) -> Option<Image> {
+fn flat_pixels(path: &std::path::Path, w: u32, h: u32) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
     let img = image::open(path).ok()?.thumbnail(w, h).to_rgba8();
-    Some(rgba_image(
-        img.as_raw(),
-        img.width() as usize,
-        img.height() as usize,
-    ))
+    rgba_pixels(img.as_raw(), img.width() as usize, img.height() as usize)
 }
 
 /// hero/outside_cursor.js: while the setting is on and the backend can, watch the cursor; once it has left the window the
