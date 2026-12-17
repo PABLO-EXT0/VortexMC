@@ -362,7 +362,7 @@ fn row(item: &ResultItem, icon_paths: &HashMap<String, Option<PathBuf>>) -> Disc
         category: item.category.as_str().into(),
         updated: item.relative_updated.as_str().into(),
         icon: path
-            .and_then(|p| slint::Image::load_from_path(&p).ok())
+            .and_then(vx_ui_core::image_file::load_image)
             .unwrap_or_default(),
         installed: item.installed,
         compatible: item.compatible != Some(false),

@@ -27,7 +27,7 @@ impl Instance {
     pub fn cover_image(&self) -> Option<slint::Image> {
         self.cover
             .as_deref()
-            .and_then(|path| slint::Image::load_from_path(std::path::Path::new(path)).ok())
+            .and_then(vx_ui_core::image_file::load_image)
     }
 }
 

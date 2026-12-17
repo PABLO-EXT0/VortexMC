@@ -11,4 +11,4 @@ png="0.18"
 serde_json.workspace=true
 slint = { workspace = true }
 [build-dependencies]
-slint-build="1.19"
+slint-build = { version = "1.19", default-features = false, features = ["compat-1-18"] }

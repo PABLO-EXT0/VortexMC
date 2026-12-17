@@ -216,7 +216,7 @@ fn player_image((rgba, width, height): PlayerPixels) -> slint::Image {
 
 /// Builds a slint::Image, so call it only on the UI thread. Missing media stays `None`.
 pub fn image_from_path(path: &str) -> Option<slint::Image> {
-    slint::Image::load_from_path(std::path::Path::new(path)).ok()
+    vx_ui_core::image_file::load_image(path)
 }
 
 /// Decode the backend's `data:image/png;base64,...` custom-icon representation.

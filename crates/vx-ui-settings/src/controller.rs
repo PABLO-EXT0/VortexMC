@@ -182,7 +182,7 @@ fn push(ui: &AppWindow, m: &SettingsModel) {
     let images: Vec<Image> = m
         .wallpapers
         .iter()
-        .map(|w| Image::load_from_path(std::path::Path::new(&w.path)).unwrap_or_default())
+        .map(|w| vx_ui_core::image_file::load_image(&w.path).unwrap_or_default())
         .collect();
     s.set_theme_preview(
         m.wallpapers
