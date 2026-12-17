@@ -346,7 +346,7 @@ impl Server {
         if up {
             let restart = ActSpec::new("restart", &tr("horizon_server.restart"), "secondary");
             // the VortexMC card has one circling arrow: Refresh (Restart is named)
-            head.acts.push(if crate::u6host::unified() {
+            head.acts.push(if crate::skin::unified() {
                 restart
             } else {
                 restart.icon("refresh-cw")

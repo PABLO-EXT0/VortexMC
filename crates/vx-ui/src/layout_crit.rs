@@ -8,13 +8,10 @@ use crate::shell::ui::{AppWindow, CritData, LayoutTheme};
 use serde_json::Value;
 use slint::{ComponentHandle, Image, Rgba8Pixel, SharedPixelBuffer};
 use std::cell::RefCell;
-use std::sync::atomic::{AtomicBool, Ordering};
-
-static ON: AtomicBool = AtomicBool::new(false);
 
 /// Whether Crit is the layout on screen (the Instances page lays its cards out Crit's way).
 pub fn on() -> bool {
-    ON.load(Ordering::Relaxed)
+    crate::skin::crit_on()
 }
 
 /// Which of Crit's five loader buttons (Vanilla, Fabric, Forge, NeoForge, Horizon) a form shows as chosen; -1 for a loader the row has no
@@ -135,7 +132,7 @@ pub fn paint(
     account: &str,
     behind: &str,
 ) {
-    ON.store(on, Ordering::Relaxed);
+    crate::skin::set_crit_on(on);
     let g = win.global::<CritData>();
     g.set_on(on);
     if !on {

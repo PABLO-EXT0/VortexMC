@@ -1945,13 +1945,7 @@ impl Host {
     }
 }
 
-/// The VortexMC layout is on screen: Prism, XMCL, Crit and Leather keep their own Discover behaviour.
-pub(crate) fn unified() -> bool {
-    !(crate::skin::prism_on()
-        || crate::skin::leather_on()
-        || crate::layout_xmcl::on()
-        || crate::layout_crit::on())
-}
+pub(crate) use crate::skin::unified;
 
 fn error_snap(page: &str, e: &ApiError) -> Snap {
     Snap {

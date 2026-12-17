@@ -125,6 +125,33 @@ pub fn set_prism_on(on: bool) {
     PRISM_ON.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
+static XMCL_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// XMCL is the layout on screen.
+pub fn xmcl_on() -> bool {
+    XMCL_ON.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_xmcl_on(on: bool) {
+    XMCL_ON.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+static CRIT_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Crit is the layout on screen.
+pub fn crit_on() -> bool {
+    CRIT_ON.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_crit_on(on: bool) {
+    CRIT_ON.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The VortexMC layout is on screen: Prism, XMCL, Crit and Leather keep their own Discover behaviour.
+pub fn unified() -> bool {
+    !(prism_on() || leather_on() || xmcl_on() || crit_on())
+}
+
 /// How many tiles of `tile_w` with `gap` between fit in `avail` (at least one).
 pub fn tile_cols(avail: f64, tile_w: f64, gap: f64) -> usize {
     (((avail + gap) / (tile_w + gap)).floor() as usize).max(1)

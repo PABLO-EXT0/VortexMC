@@ -180,7 +180,7 @@ fn tile(key: &str, size: f32) -> Option<slint::Image> {
 
 /// The picture of a block icon: the VortexMC layout's tile, else the pixel art.
 pub fn block_image(key: &str, size: f32) -> slint::Image {
-    if crate::u6host::unified() {
+    if crate::skin::unified() {
         if let Some(i) = tile(key, size) {
             return i;
         }
