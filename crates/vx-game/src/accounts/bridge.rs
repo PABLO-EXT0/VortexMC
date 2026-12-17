@@ -121,6 +121,11 @@ pub fn register(reg: &mut Registry, s: &Arc<AccountServices>) {
             &require_str(a.get(0), "name", 80, false)?,
             &require_str(a.get(1), "data", 1 << 22, false)?,
             &require_str(a.get(2), "variant", 16, false)?,
+            if a.get(3).is_null() {
+                None
+            } else {
+                Some(require_str(a.get(3), "origin_id", 128, false)?)
+            },
         )
     });
     add!("delete_saved_skin", |s, a| {

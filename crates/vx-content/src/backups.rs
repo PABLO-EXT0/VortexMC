@@ -5,6 +5,7 @@
 use crate::progress::Progress;
 use crate::worlds::{IsActive, Worlds};
 use crate::{free_bytes, fsx};
+use base64::Engine;
 use regex::Regex;
 use serde_json::{json, Value};
 use std::io::{Read, Write};
@@ -165,9 +166,14 @@ impl Backups {
                 json!("world")
             };
             let created = meta["created"].as_f64().unwrap_or(0.0);
+            let thumbnail = if kind == "world" {
+                backup_thumbnail(&zip)
+            } else {
+                Value::Null
+            };
             found.push(json!({"id": stem, "kind": kind, "label": text(&meta["label"], 80),
                 "world": text(&meta["world"], 200), "created": created, "size": md.len(),
-                "files": meta["files"].as_i64().unwrap_or(0), "mc_version": text(&meta["mc_version"], 32)}));
+                "thumbnail": thumbnail, "files": meta["files"].as_i64().unwrap_or(0), "mc_version": text(&meta["mc_version"], 32)}));
         }
         found.sort_by(|a, b| {
             b["created"]
@@ -501,4 +507,29 @@ impl Backups {
         });
         r.map_err(|e| VxError::fs(format!("Could not delete the backup: {e}")))
     }
+}
+
+fn backup_thumbnail(path: &Path) -> Value {
+    let Ok(file) = std::fs::File::open(path) else {
+        return Value::Null;
+    };
+    let Ok(mut zip) = zip::ZipArchive::new(file) else {
+        return Value::Null;
+    };
+    for i in 0..zip.len() {
+        let Ok(mut entry) = zip.by_index(i) else {
+            continue;
+        };
+        if !entry.name().ends_with("/icon.png") && entry.name() != "icon.png" {
+            continue;
+        }
+        if entry.size() > 2 * 1024 * 1024 {
+            return Value::Null;
+        }
+        let mut bytes = Vec::with_capacity(entry.size() as usize);
+        if entry.read_to_end(&mut bytes).is_ok() && bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+            return json!(base64::engine::general_purpose::STANDARD.encode(bytes));
+        }
+    }
+    Value::Null
 }

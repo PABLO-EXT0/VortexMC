@@ -36,6 +36,23 @@ const UI: &[(&str, Node)] = &[
     ("community_url", V(CommunityUrl)),
     ("instance_notice_key", V(Int(0, 9_007_199_254_740_991))),
     ("instance_notice_until", V(Int(0, 9_007_199_254_740_991))),
+    (
+        "home",
+        G(&[
+            ("selected_instance", V(Text(64))),
+            ("java_major", V(Int(8, 99))),
+        ]),
+    ),
+    (
+        "instances",
+        G(&[
+            (
+                "filter_tab",
+                V(Enum(&["all", "modded", "vanilla", "horizon"])),
+            ),
+            ("last_install_to", V(Text(64))),
+        ]),
+    ),
 ];
 
 pub const SCHEMA: &[(&str, Node)] = &[
@@ -97,7 +114,8 @@ pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
     let ui = json!({
         "tabs_order": [], "tabs_hidden": [], "reduced_motion": false, "language": "en", "splash": true, "lite": false,
         "title_bar": cfg!(windows), "palette_recent": [], "instances_view": "grid", "instances_sort": "recent",
-        "track_outside": false, "community_url": ""
+        "track_outside": false, "community_url": "", "home": {"selected_instance": "", "java_major": 21},
+        "instances": {"filter_tab": "all", "last_install_to": ""}
     });
     json!({
         "ui": ui,

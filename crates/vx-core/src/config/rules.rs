@@ -35,6 +35,7 @@ re!(PALETTE_ID, r"^[a-z]{2,8}:[A-Za-z0-9_.-]{1,64}\z");
 pub enum Rule {
     Enum(&'static [&'static str]),
     Bool,
+    Text(usize),
     Int(i64, i64),
     TabIds,
     HiddenTabs,
@@ -82,6 +83,10 @@ impl Rule {
                 .as_bool()
                 .map(Value::Bool)
                 .ok_or_else(|| "must be true or false".into()),
+            Rule::Text(max) => match x.as_str() {
+                Some(s) if chars(s) <= max => Ok(Value::String(s.to_string())),
+                _ => Err(format!("must be text of up to {max} characters")),
+            },
             Rule::Int(lo, hi) => match is_int(x) {
                 Some(i) if (lo as i128) <= i && i <= hi as i128 => Ok(x.clone()),
                 _ => Err(format!("must be an integer from {lo} to {hi}")),

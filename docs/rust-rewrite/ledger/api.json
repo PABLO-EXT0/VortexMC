@@ -45,8 +45,17 @@
    "varargs": false
   },
   "shape": {
-   "return_keys": [],
-   "doc": ""
+   "return_keys": [
+    "ui",
+    "launcher",
+    "downloads",
+    "trash",
+    "world_trash",
+    "session",
+    "window",
+    "onboarding"
+   ],
+   "doc": "Includes persisted ui.home.selected_instance and ui.instances.filter_tab/last_install_to/java_major settings."
   }
  },
  {
@@ -604,7 +613,17 @@
    "varargs": false
   },
   "shape": {
-   "return_keys": [],
+   "return_keys": [
+    "state",
+    "current",
+    "latest",
+    "released",
+    "notes",
+    "asset",
+    "can_install",
+    "checked_at",
+    "message"
+   ],
    "doc": "Ask the release page now (the automatic check runs at most every 6 hours). Network errors come back as state=error."
   }
  },
@@ -733,8 +752,15 @@
    "varargs": false
   },
   "shape": {
-   "return_keys": [],
-   "doc": "One page of results. params: query, kind, sources, mc_version, loader, category, sort, page, show_incompatible."
+   "return_keys": [
+    "hits",
+    "page",
+    "total",
+    "errors",
+    "has_more",
+    "stale"
+   ],
+   "doc": "Pass params.instance_id to annotate each hit with installed and installing booleans."
   }
  },
  {
@@ -848,8 +874,15 @@
    "varargs": false
   },
   "shape": {
-   "return_keys": [],
-   "doc": "Download and install a project with its required dependencies. Runs as a task."
+   "return_keys": [
+    "id",
+    "name",
+    "state",
+    "progress",
+    "message",
+    "public"
+   ],
+   "doc": "Active installs retain source/project/instance identifiers for Discover state overlays."
   }
  },
  {
@@ -1119,7 +1152,20 @@
    "varargs": false
   },
   "shape": {
-   "return_keys": [],
+   "return_keys": [
+    "total",
+    "exact",
+    "free",
+    "disk_total",
+    "categories",
+    "horizon_parts",
+    "instances",
+    "worlds",
+    "world_count",
+    "more_worlds",
+    "seconds",
+    "scanned_at"
+   ],
    "doc": "Read-only: where the space goes (folders, each instance, the biggest worlds). Measures the disk, so it can take"
   },
   "phase_locked": true
@@ -1236,7 +1282,7 @@
     "instances",
     "broken"
    ],
-   "doc": ""
+   "doc": "Includes each instance record\u2019s last_played and playtime_s alongside media facts and state."
   },
   "phase_locked": true
  },
@@ -1447,17 +1493,21 @@
    "args": [
     "instance_id",
     "confirmed",
-    "quick"
+    "quick",
+    "server_address"
    ],
    "defaults": {
     "confirmed": "False",
-    "quick": "None"
+    "quick": "None",
+    "server_address": "None"
    },
    "varargs": false
   },
   "shape": {
-   "return_keys": [],
-   "doc": "Starts the game. Red findings stop it (error code launch_blocked) until called again with confirmed=true."
+   "return_keys": [
+    "task_id"
+   ],
+   "doc": "Starts the game; optional server_address resolves through Quick Play and requires a version advertising quickPlayPath."
   }
  },
  {
@@ -3281,8 +3331,13 @@
    "varargs": false
   },
   "shape": {
-   "return_keys": [],
-   "doc": ""
+   "return_keys": [
+    "channel",
+    "value",
+    "newest",
+    "options"
+   ],
+   "doc": "Installed build options include byte size."
   }
  },
  {
@@ -4956,8 +5011,11 @@
    "varargs": false
   },
   "shape": {
-   "return_keys": [],
-   "doc": ""
+   "return_keys": [
+    "t",
+    "action"
+   ],
+   "doc": "Audit actions serve as filter kinds; list entries include their event timestamp and action."
   }
  },
  {
@@ -5209,8 +5267,15 @@
    "varargs": false
   },
   "shape": {
-   "return_keys": [],
-   "doc": ""
+   "return_keys": [
+    "id",
+    "name",
+    "variant",
+    "saved",
+    "origin_id",
+    "data"
+   ],
+   "doc": "Saved skin image data is included as base64; origin_id links to its catalog entry when saved from the catalog."
   }
  },
  {
@@ -5227,10 +5292,12 @@
    "args": [
     "name",
     "data",
-    "variant"
+    "variant",
+    "origin_id"
    ],
    "defaults": {
-    "variant": "'classic'"
+    "variant": "'classic'",
+    "origin_id": "None"
    },
    "varargs": false
   },
@@ -5613,8 +5680,18 @@
    "varargs": false
   },
   "shape": {
-   "return_keys": [],
-   "doc": ""
+   "return_keys": [
+    "id",
+    "kind",
+    "label",
+    "world",
+    "created",
+    "size",
+    "thumbnail",
+    "files",
+    "mc_version"
+   ],
+   "doc": "Each entry includes archive bytes and an optional base64 PNG world icon thumbnail."
   }
  },
  {
@@ -5688,6 +5765,75 @@
   "shape": {
    "return_keys": [],
    "doc": ""
+  }
+ },
+ {
+  "id": "api/list_live_downloads",
+  "kind": "api",
+  "source": "vortexmc/api_feel.py (native extension)",
+  "phase": "native-ui",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/bridge.rs",
+  "test": "tests/golden_bridge/list_live_downloads.json",
+  "notes": "Active download tasks with icon, name, percent and byte counters.",
+  "signature": {
+   "class": "FeelApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "id",
+    "name",
+    "icon",
+    "percent",
+    "bytes_done",
+    "bytes_total"
+   ],
+   "doc": "Active downloads for the header panel."
+  }
+ },
+ {
+  "id": "api/pause_all_downloads",
+  "kind": "api",
+  "source": "vortexmc/api_feel.py (native extension)",
+  "phase": "native-ui",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/bridge.rs",
+  "test": "tests/golden_bridge/pause_all_downloads.json",
+  "notes": "Pauses active download tasks while keeping partial files.",
+  "signature": {
+   "class": "FeelApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "paused"
+   ],
+   "doc": "Pauses all active downloads."
+  }
+ },
+ {
+  "id": "api/resume_all_downloads",
+  "kind": "api",
+  "source": "vortexmc/api_feel.py (native extension)",
+  "phase": "native-ui",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/bridge.rs",
+  "test": "tests/golden_bridge/resume_all_downloads.json",
+  "notes": "Alias to resume_downloads(None).",
+  "signature": {
+   "class": "FeelApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Resumes all paused or interrupted downloads."
   }
  }
 ]

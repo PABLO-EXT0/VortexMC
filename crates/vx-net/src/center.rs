@@ -94,6 +94,31 @@ impl DownloadCenter {
         json!({"groups": idle, "resumable": resumable, "policy": policy})
     }
 
+    /// Downloads currently running through the task manager, with byte progress for the header panel.
+    pub fn live(&self) -> Value {
+        Value::Array(self.tasks.list().into_iter().filter(|t| t["state"] == "running" && t["public"]["download"] == true).map(|t| {
+            json!({"id":t["id"],"name":t["name"],"icon":t["public"]["icon"],"percent":t["public"]["percent"],
+                "bytes_done":t["public"]["bytes_done"],"bytes_total":t["public"]["bytes_total"]})
+        }).collect())
+    }
+
+    pub fn pause_all(&self) -> VxResult<usize> {
+        let rows = self.tasks.list();
+        let mut count = 0;
+        for row in rows {
+            if row["state"] == "running" && row["public"]["download"] == true {
+                if self.pause(row["id"].as_str().unwrap_or(""))? {
+                    count += 1;
+                }
+            }
+        }
+        Ok(count)
+    }
+
+    pub fn resume_all(self: &Arc<Self>) -> VxResult<Value> {
+        self.resume(None)
+    }
+
     fn items(&self, group: Option<&str>, include: &[&str]) -> Vec<Item> {
         self.queue
             .resumable(group, include)

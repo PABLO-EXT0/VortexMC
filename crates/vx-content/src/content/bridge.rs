@@ -122,7 +122,7 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let query = text(&p, "query", "", QUERY_MAX)?;
         let mc = version(&p, "mc_version")?;
         let page = require_int(p.get("page").unwrap_or(&json!(0)), "page", 0, 200)?;
-        s.content.search(&super::SearchArgs {
+        let mut result = s.content.search(&super::SearchArgs {
             query: &query,
             kind: &kind,
             sources: &sources,
@@ -132,7 +132,32 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             sort: &sort,
             page,
             show_incompatible: p.get("show_incompatible") == Some(&json!(true)),
-        })
+        })?;
+        if let Some(instance_id) = p
+            .get("instance_id")
+            .and_then(Value::as_str)
+            .filter(|x| !x.is_empty())
+        {
+            s.launch.instances.get(instance_id)?;
+            if let Some(hits) = result["hits"].as_array_mut() {
+                let tasks = s.ctx.tasks.list();
+                for hit in hits {
+                    let source = hit["source"].as_str().unwrap_or("");
+                    let project = hit["project_id"].as_str().unwrap_or("");
+                    hit["installed"] = json!(s
+                        .content
+                        .store
+                        .find(instance_id, source, project)?
+                        .is_some());
+                    hit["installing"] = json!(tasks.iter().any(|t| t["state"] == "running"
+                        && t["public"]["discover_install"] == true
+                        && t["public"]["instance_id"] == instance_id
+                        && t["public"]["source"] == source
+                        && t["public"]["project_id"] == project));
+                }
+            }
+        }
+        Ok(result)
     });
     add!("list_content_categories", |s, a| Ok(json!(s
         .content
@@ -185,10 +210,12 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             .to_string();
         let (s2, force) = (st.clone(), a.get(6) == &json!(true));
         let anyway = a.get(7) == &json!(true);
+        let (source_tag, project_tag, instance_tag) = (src.clone(), pid.clone(), i.clone());
         Ok(st
             .ctx
             .tasks
             .start(&format!("Adding to {name}"), true, move |t| {
+                t.set_public(json!({"discover_install":true,"source":source_tag,"project_id":project_tag,"instance_id":instance_tag}));
                 s2.content
                     .install_with(&i, &src, &pid, &kind, &vid, &world, force, t, "", anyway)
             })

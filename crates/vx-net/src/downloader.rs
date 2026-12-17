@@ -226,6 +226,8 @@ impl Progress {
             }
         }
         let (lo, hi) = self.span;
+        task.merge_public(serde_json::json!({"download":true,"icon":"download","percent":(frac * 100.0).round() as u32,
+            "bytes_done":self.bytes.max(0),"bytes_total":self.total,"files_done":self.finished,"files_total":self.count}));
         task.update(Some(lo + (hi - lo) * frac), Some(&msg), None);
     }
 }
@@ -335,6 +337,9 @@ impl Downloader {
 
     /// Fetch whatever is missing. Returns how many files were downloaded.
     pub fn run(&self, items: &[Item], task: Option<&Task>, opts: RunOpts) -> VxResult<usize> {
+        if let Some(task) = task {
+            task.merge_public(serde_json::json!({"download":true,"icon":"download","percent":0,"bytes_done":0,"bytes_total":items.iter().map(|i|i.size.unwrap_or(0)).sum::<u64>()}));
+        }
         let _guard = loop {
             match self.busy.try_lock() {
                 Ok(g) => break g,

@@ -18,7 +18,15 @@
      "instances_view": "grid",
      "instances_sort": "recent",
      "track_outside": false,
-     "community_url": ""
+     "community_url": "",
+     "home": {
+      "selected_instance": "",
+      "java_major": 21
+     },
+     "instances": {
+      "filter_tab": "all",
+      "last_install_to": ""
+     }
     },
     "launcher": {
      "minimize_on_launch": false,

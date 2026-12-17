@@ -32,12 +32,23 @@ pub fn register(
     add!("launch_instance", |s, a| {
         let iid = a.str_max(0, "instance_id", 64)?;
         let mut resolved = None;
-        if !a.get(2).is_null() {
-            let q = require_dict(a.get(2), "quick")?;
-            let req: serde_json::Map<String, Value> = ["kind", "folder", "index", "id"]
-                .iter()
-                .map(|k| (k.to_string(), q.get(*k).cloned().unwrap_or(Value::Null)))
-                .collect();
+        let address = if a.get(3).is_null() {
+            None
+        } else {
+            Some(a.str_max(3, "server_address", 255)?)
+        };
+        if !a.get(2).is_null() || address.is_some() {
+            let quick = if let Some(address) = &address {
+                json!({"kind":"server","address":address})
+            } else {
+                a.get(2).clone()
+            };
+            let q = require_dict(&quick, "quick")?;
+            let mut req: serde_json::Map<String, Value> =
+                ["kind", "folder", "index", "id", "address"]
+                    .iter()
+                    .map(|k| (k.to_string(), q.get(*k).cloned().unwrap_or(Value::Null)))
+                    .collect();
             let Some(resolve) = s.quickplay.get() else {
                 return Err(VxError::validation(
                     "Quick play is not available in this build yet",
