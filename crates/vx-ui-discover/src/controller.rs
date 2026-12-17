@@ -347,6 +347,9 @@ fn install(ui: &AppWindow, bridge: &Bridge, id: &str) {
     );
 }
 
+/// Result icons are drawn at 52 px (2x = 104).
+const ICON_SIDE: u32 = 104;
+
 fn row(item: &ResultItem, icon_paths: &HashMap<String, Option<PathBuf>>) -> DiscoverResult {
     // A picture URL is blank until its background fetch lands; a local path loads directly.
     let path = if is_url(&item.icon) {
@@ -362,7 +365,7 @@ fn row(item: &ResultItem, icon_paths: &HashMap<String, Option<PathBuf>>) -> Disc
         category: item.category.as_str().into(),
         updated: item.relative_updated.as_str().into(),
         icon: path
-            .and_then(vx_ui_core::image_file::load_image)
+            .and_then(|p| vx_ui_core::imgcache::load_image(&p, ICON_SIDE))
             .unwrap_or_default(),
         installed: item.installed,
         compatible: item.compatible != Some(false),
