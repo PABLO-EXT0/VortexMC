@@ -65,6 +65,11 @@ fn with_shell<R>(f: impl FnOnce(&mut Shell) -> R) -> Option<R> {
         .map(|s| f(&mut s.borrow_mut()))
 }
 
+/// Repaint the rail, bars and glass (a worker finished something they show).
+pub fn repaint_chrome() {
+    with_shell(|s| crate::shell_layout::paint_chrome(&s.win, &s.core.theme.lock().unwrap()));
+}
+
 /// Navigate from a page (U5): deferred to the event loop, so a page can ask while it holds its own state.
 pub fn go(hash: &str) {
     let h = hash.to_string();

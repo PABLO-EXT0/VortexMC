@@ -1161,9 +1161,11 @@ impl Ctl {
             }
             Act::KeepSource(call) => self.keep_source(call, false),
             Act::Sound(name, vol) => {
-                if let Some(samples) = crate::kit::sound::render(name, vol) {
-                    crate::kit::sound::play_async(samples);
-                }
+                std::thread::spawn(move || {
+                    if let Some(samples) = crate::kit::sound::render(name, vol) {
+                        crate::kit::sound::play_async(samples);
+                    }
+                });
             }
             Act::JavaMajor(n) => {
                 if let Some(p) = self.pg() {

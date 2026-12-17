@@ -180,36 +180,45 @@ impl Core {
         let st = self.store.get();
         let ui = st.ui();
         let day = crate::scenes::local_day();
-        let layer = (ui["accent"].as_str().unwrap_or("#f7a830").eq_ignore_ascii_case("#f7a830"))
-            .then(|| crate::scenes::selected(ui, day))
-            .flatten()
-            .and_then(|i| {
-                #[cfg(feature = "gui")]
-                {
-                    crate::scenes::decode(i)
-                }
-                #[cfg(not(feature = "gui"))]
-                {
-                    let _ = i;
-                    None
-                }
-            })
-            .map(|p| {
-                let [r, g, b] = crate::accent::pick(&p.data, day);
-                let mut m = Map::new();
-                m.insert("accent".into(), json!(format!("#{r:02x}{g:02x}{b:02x}")));
-                m
-            });
-        let mut l = self.layers.lock().unwrap();
-        if l.of("scene-accent") == layer.as_ref() {
-            return;
-        }
-        l.set("scene-accent", layer);
-        drop(l);
-        self.apply_ui(ui);
-        if let Some(f) = self.repaint.lock().unwrap().clone() {
-            f();
-        }
+        let scene = (ui["accent"]
+            .as_str()
+            .unwrap_or("#f7a830")
+            .eq_ignore_ascii_case("#f7a830"))
+        .then(|| crate::scenes::selected(ui, day))
+        .flatten();
+        let me = self.clone();
+        let ui = ui.clone();
+        // the JPG decode runs on a worker, like the auto-tint bridge calls
+        std::thread::spawn(move || {
+            let layer = scene
+                .and_then(|i| {
+                    #[cfg(feature = "gui")]
+                    {
+                        crate::scenes::decode(i)
+                    }
+                    #[cfg(not(feature = "gui"))]
+                    {
+                        let _ = i;
+                        None
+                    }
+                })
+                .map(|p| {
+                    let [r, g, b] = crate::accent::pick(&p.data, day);
+                    let mut m = Map::new();
+                    m.insert("accent".into(), json!(format!("#{r:02x}{g:02x}{b:02x}")));
+                    m
+                });
+            let mut l = me.layers.lock().unwrap();
+            if l.of("scene-accent") == layer.as_ref() {
+                return;
+            }
+            l.set("scene-accent", layer);
+            drop(l);
+            me.apply_ui(&ui);
+            if let Some(f) = me.repaint.lock().unwrap().clone() {
+                f();
+            }
+        });
     }
 
     /// `refreshAutoTint`: ask the source for a hue (a bridge call off the UI thread), then set or clear the layer.

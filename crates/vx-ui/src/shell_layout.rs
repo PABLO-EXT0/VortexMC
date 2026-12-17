@@ -255,23 +255,46 @@ fn sync_wallpaper(ui: &Value) {
         Some(i) => format!("scene:{i}"),
         None => ui["bg_image"].as_str().unwrap_or("").to_string(),
     };
-    STATE.with(|s| {
+    let dir = STATE.with(|s| {
         let mut s = s.borrow_mut();
         if s.wallpaper_name == name {
-            return;
+            return None;
         }
-        s.wallpaper = match (scene, &s.backgrounds_dir, name.is_empty()) {
-            (Some(i), _, _) => crate::scenes::decode(i).map(|mut p| {
+        s.wallpaper_name = name.clone();
+        if scene.is_none() && (name.is_empty() || s.backgrounds_dir.is_none()) {
+            s.wallpaper = None;
+            s.wallpaper_gen += 1;
+            return None;
+        }
+        Some(s.backgrounds_dir.clone())
+    });
+    let Some(dir) = dir else { return };
+    // the file read and decode run on a worker; the state stays on the UI thread and the chrome repaints when it lands
+    std::thread::spawn(move || {
+        let p = match (scene, dir) {
+            (Some(i), _) => crate::scenes::decode(i).map(|mut p| {
                 while p.w.max(p.h) > WALLPAPER_MAX {
                     p = glass::half(&p);
                 }
                 p
             }),
-            (None, Some(dir), false) => load_wallpaper(dir, &name),
+            (None, Some(dir)) => load_wallpaper(&dir, &name),
             _ => None,
         };
-        s.wallpaper_name = name;
-        s.wallpaper_gen += 1;
+        let _ = slint::invoke_from_event_loop(move || {
+            let current = STATE.with(|s| {
+                let mut s = s.borrow_mut();
+                let current = s.wallpaper_name == name;
+                if current {
+                    s.wallpaper = p;
+                    s.wallpaper_gen += 1;
+                }
+                current
+            });
+            if current {
+                crate::shell::repaint_chrome();
+            }
+        });
     });
 }
 

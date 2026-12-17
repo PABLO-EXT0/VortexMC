@@ -1977,16 +1977,21 @@ impl Ctl {
         let Some(path) = pics::shot_path(&self.data_dir, &self.page_id(), &name) else {
             return;
         };
-        match screenshots::wallpaper_b64(&path) {
-            Err(e) => self.toast_error(&e),
-            Ok(b64) => self.run_global(screenshots::set_background(&b64), |c, r| match r {
-                Ok(cfg) => {
-                    c.core.adopt_config(cfg);
-                    c.toast_ok(&t("shots.wallpaper_set"));
-                }
-                Err(e) => c.toast_error(&e.message),
-            }),
-        }
+        std::thread::spawn(move || {
+            let b64 = screenshots::wallpaper_b64(&path);
+            let _ = slint::invoke_from_event_loop(move || {
+                super::with_ctl(|c| match b64 {
+                    Err(e) => c.toast_error(&e),
+                    Ok(b64) => c.run_global(screenshots::set_background(&b64), |c, r| match r {
+                        Ok(cfg) => {
+                            c.core.adopt_config(cfg);
+                            c.toast_ok(&t("shots.wallpaper_set"));
+                        }
+                        Err(e) => c.toast_error(&e.message),
+                    }),
+                });
+            });
+        });
     }
 
     fn viewer_draw(
@@ -3465,57 +3470,68 @@ impl Ctl {
                 });
             }
             ("bg-path", FieldEv::Commit(path)) if !path.trim().is_empty() => {
-                use base64::Engine;
-                match u5::appearance::read_look_file(&path, true) {
-                    Err(e) => self.toast_error(&e),
-                    Ok(bytes) => {
-                        let rid = u5::appearance::own_id(&id);
-                        let b64 = base64::engine::general_purpose::STANDARD.encode(bytes);
-                        self.run_global(u5::appearance::set_look_background(&rid, &b64), |c, r| {
-                            match r {
-                                Ok(cfg) => {
-                                    c.core.adopt_config(cfg);
-                                    c.render_instance();
-                                }
-                                Err(e) => c.toast_error(&e.message),
+                let rid = u5::appearance::own_id(&id);
+                std::thread::spawn(move || {
+                    use base64::Engine;
+                    let bytes = u5::appearance::read_look_file(&path, true);
+                    let _ = slint::invoke_from_event_loop(move || {
+                        super::with_ctl(|c| match bytes {
+                            Err(e) => c.toast_error(&e),
+                            Ok(bytes) => {
+                                let b64 = base64::engine::general_purpose::STANDARD.encode(bytes);
+                                c.run_global(
+                                    u5::appearance::set_look_background(&rid, &b64),
+                                    |c, r| match r {
+                                        Ok(cfg) => {
+                                            c.core.adopt_config(cfg);
+                                            c.render_instance();
+                                        }
+                                        Err(e) => c.toast_error(&e.message),
+                                    },
+                                );
                             }
                         });
-                    }
-                }
+                    });
+                });
             }
             ("look-import", FieldEv::Commit(path)) if !path.trim().is_empty() => {
-                match u5::appearance::read_look_file(&path, false) {
-                    Err(e) => self.toast_error(&e),
-                    Ok(bytes) => {
-                        let before: Vec<String> = ui["presets"]
-                            .as_array()
-                            .map(|a| {
-                                a.iter()
-                                    .filter_map(|p| p["id"].as_str().map(String::from))
-                                    .collect()
-                            })
-                            .unwrap_or_default();
-                        let text = String::from_utf8_lossy(&bytes).into_owned();
-                        let file = std::path::Path::new(path.trim())
-                            .file_name()
-                            .map_or(String::new(), |n| n.to_string_lossy().into_owned());
-                        self.run_global(
-                            u5::appearance::import_preset(&text),
-                            move |c, r| match r {
-                                Ok(cfg) => {
-                                    let added = u5::appearance::imported_id(&before, &cfg);
-                                    c.core.adopt_config(cfg);
-                                    if let Some(pid) = added {
-                                        c.bind_look(&pid);
-                                    }
-                                    c.toast_ok(&u5::appearance::imported_toast(&file));
-                                    c.render_instance();
-                                }
-                                Err(e) => c.toast_error(&e.message),
-                            },
-                        );
-                    }
-                }
+                let before: Vec<String> = ui["presets"]
+                    .as_array()
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(|p| p["id"].as_str().map(String::from))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                std::thread::spawn(move || {
+                    let bytes = u5::appearance::read_look_file(&path, false);
+                    let _ = slint::invoke_from_event_loop(move || {
+                        super::with_ctl(|c| match bytes {
+                            Err(e) => c.toast_error(&e),
+                            Ok(bytes) => {
+                                let text = String::from_utf8_lossy(&bytes).into_owned();
+                                let file = std::path::Path::new(path.trim())
+                                    .file_name()
+                                    .map_or(String::new(), |n| n.to_string_lossy().into_owned());
+                                c.run_global(
+                                    u5::appearance::import_preset(&text),
+                                    move |c, r| match r {
+                                        Ok(cfg) => {
+                                            let added = u5::appearance::imported_id(&before, &cfg);
+                                            c.core.adopt_config(cfg);
+                                            if let Some(pid) = added {
+                                                c.bind_look(&pid);
+                                            }
+                                            c.toast_ok(&u5::appearance::imported_toast(&file));
+                                            c.render_instance();
+                                        }
+                                        Err(e) => c.toast_error(&e.message),
+                                    },
+                                );
+                            }
+                        });
+                    });
+                });
             }
             ("bg-clear", FieldEv::Press) => {
                 let rid = u5::appearance::own_id(&id);
