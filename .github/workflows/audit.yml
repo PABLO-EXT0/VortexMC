@@ -21,11 +21,11 @@ jobs:
     env:
       CARGO_TERM_COLOR: always
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       # Pinned, locked installs of the two tools (compiled from crates.io; no third-party action involved).
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cargo/bin
           key: audit-tools-${{ runner.os }}-deny-0.22.3-audit-0.23.0
