@@ -36,7 +36,7 @@ vx-ui-settings = { workspace = true, optional = true }
 vx-ui-downloads = { workspace = true, optional = true }
 vx-ui-notifications = { workspace = true, optional = true }
 vx-ui-panels = { workspace = true, optional = true }
-slint = { version = "1.19", default-features = false, features = ["unstable-winit-030"] }
+slint = { workspace = true }
 serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true

@@ -6,4 +6,4 @@ license-file.workspace=true
 [dependencies]
 serde_json.workspace=true
 vx-ui-bridge.workspace=true
-slint={version="1.19",default-features=false,features=["std"]}
+slint = { workspace = true }

@@ -10,4 +10,4 @@ base64 = "0.22"
 png = "0.18"
 vx-ui-bridge.workspace = true
 vx-ui-core.workspace = true
-slint = { version = "1.19", default-features = false, features = ["std"] }
+slint = { workspace = true }

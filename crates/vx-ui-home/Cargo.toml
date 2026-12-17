@@ -9,4 +9,4 @@ serde_json.workspace = true
 vx-ui-bridge.workspace = true
 vx-ui-core.workspace = true
 vx-ui-skin.workspace = true
-slint = { version = "1.19", default-features = false, features = ["std", "image-default-formats"] }
+slint = { workspace = true, features = ["image-default-formats"] }

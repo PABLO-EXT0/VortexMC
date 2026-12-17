@@ -8,4 +8,4 @@ license-file.workspace = true
 serde_json.workspace = true
 vx-ui-bridge.workspace = true
 vx-ui-core.workspace = true
-slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2"] }
+slint = { workspace = true }

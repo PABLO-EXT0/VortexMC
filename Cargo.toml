@@ -15,6 +15,7 @@ thiserror = "2"
 anyhow = "1"
 tracing = "0.1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "io-util", "net", "process", "signal"] }
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit-wayland", "backend-winit-x11", "renderer-software", "accessibility", "unstable-winit-030"] }
 vx-core = { path = "crates/vx-core" }
 vx-net = { path = "crates/vx-net" }
 vx-game = { path = "crates/vx-game" }
