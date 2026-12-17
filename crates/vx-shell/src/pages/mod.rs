@@ -26,5 +26,6 @@ pub fn attach(ui: &AppWindow, bridge: Bridge) -> Box<dyn std::any::Any> {
     instances::attach(ui, &bridge);
     let panel_timer = panels::attach(ui, &bridge);
     vx_ui_discover::attach(ui, &bridge);
+    vx_ui_settings::attach(ui, &bridge);
     Box::new((frame, panel_timer))
 }
