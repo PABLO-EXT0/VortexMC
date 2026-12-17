@@ -93,6 +93,8 @@ export component AppWindow inherits Window {
     InstanceMorePage {
         visible: Nav.route == "instance" && (Nav.instance-tab == "saves" || Nav.instance-tab == "diagnostics" || Nav.instance-tab == "settings");
         x: 0px; instance-id: Nav.instance-id;
+        // Nav tabs are saves/diagnostics/settings; the page's section names are Worlds (saves), Diagnostics, Settings.
+        section: Nav.instance-tab == "diagnostics" ? "Diagnostics" : Nav.instance-tab == "settings" ? "Settings" : "Worlds";
         y: root.lift(self.visible);
         animate y { duration: ControlStyle.page; easing: ease-out-quart; }
     }
