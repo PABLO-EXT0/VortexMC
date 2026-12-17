@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { HomeStyle } from "style.slint";
 
@@ -80,7 +81,7 @@ export component HomeInstanceCard inherits Rectangle {
     }
     if root.selected: Rectangle {
         x: 29px; y: parent.height - 95px; width: parent.width - 57px; height: 68px;
-        border-radius: 10px; background: launch-area.pressed ? #FFE0A0FF : (launch-area.has-hover || launch-keys.has-focus ? #FFE2A6FF : Tokens.accent);
+        border-radius: 10px; background: launch-area.pressed ? #FFE0A0FF : (launch-area.has-hover || launch-keys.has-focus ? #FFE2A6FF : Tokens.accent); animate background { duration: ControlStyle.fast; easing: ease-out; }
         border-width: launch-keys.has-focus ? HomeStyle.focus-width : 0px;
         border-color: Tokens.ink;
         property<string> button-label: root.instance-state == "broken" ? "Unavailable" : (root.running ? "Stop" : (root.launch-state == "launching" ? "Launching…" : (root.launch-state == "error" ? "Try again" : "Launch")));
@@ -113,6 +114,7 @@ export component HomeInstanceCard inherits Rectangle {
     if !root.selected: Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         background: card-area.pressed ? #FFFFFF20 : (card-area.has-hover || card-keys.has-focus ? HomeStyle.hover-fill : #FFFFFF00);
+        animate background { duration: ControlStyle.fast; easing: ease-out; }
         border-radius: HomeStyle.card-radius;
         card-area := TouchArea {
             x: 0px; y: 0px; width: parent.width; height: parent.height;

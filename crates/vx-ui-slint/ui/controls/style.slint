@@ -30,6 +30,12 @@ export global ControlStyle {
     out property<length> radius-menu: 12px;
     out property<length> control-height: 44px;
     out property<length> ring: 2px;
-    out property<duration> fast: 120ms;
-    out property<duration> normal: 160ms;
+    // Motion. reduced-motion (Settings > Motion, or forced still for screenshots) drops every duration to 0.
+    in-out property<bool> reduced-motion: false;
+    out property<duration> fast: root.reduced-motion ? 0ms : 120ms;
+    out property<duration> normal: root.reduced-motion ? 0ms : 160ms;
+    out property<duration> page: root.reduced-motion ? 0ms : 200ms;
+    out property<duration> slow: root.reduced-motion ? 0ms : 260ms;
+    // How far a page or popover travels as it appears.
+    out property<length> rise: 10px;
 }

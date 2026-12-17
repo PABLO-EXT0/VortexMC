@@ -1,5 +1,6 @@
 use super::model;
 use slint::ComponentHandle;
+use std::rc::Rc;
 use vx_ui_bridge::Bridge;
 use vx_ui_core::upgrade_in_event_loop as on_ui;
 use vx_ui_panels as p;
@@ -42,6 +43,27 @@ fn load_notifications(ui: &AppWindow, c: &p::PanelController) {
     });
 }
 
+/// Same transfers as on screen: update the rows in place so each progress bar glides to its new value.
+/// A different set of transfers replaces the model.
+fn set_live_rows(s: &PanelsState, rows: Vec<PanelLiveDownload>) {
+    use slint::Model;
+    let current = s.get_live_downloads();
+    let same = current.row_count() == rows.len()
+        && rows
+            .iter()
+            .enumerate()
+            .all(|(i, r)| current.row_data(i).is_some_and(|c| c.id == r.id));
+    if same {
+        for (i, r) in rows.into_iter().enumerate() {
+            if current.row_data(i).as_ref() != Some(&r) {
+                current.set_row_data(i, r);
+            }
+        }
+    } else {
+        s.set_live_downloads(model(rows));
+    }
+}
+
 fn load_downloads(ui: &AppWindow, c: &p::PanelController) {
     let w = ui.as_weak();
     c.load_downloads(move |result| {
@@ -49,22 +71,22 @@ fn load_downloads(ui: &AppWindow, c: &p::PanelController) {
             Ok(v) => {
                 let s = ui.global::<PanelsState>();
                 s.set_any_resumable(v.resumable > 0);
-                s.set_live_downloads(model(
-                    v.live
-                        .into_iter()
-                        .map(|r| PanelLiveDownload {
-                            id: r.id.into(),
-                            title: r.title.into(),
-                            detail: r.detail.into(),
-                            percent: r
-                                .percent
-                                .map(|p| format!("{p}%"))
-                                .unwrap_or_default()
-                                .into(),
-                            fraction: r.fraction,
-                        })
-                        .collect(),
-                ));
+                let rows: Vec<PanelLiveDownload> = v
+                    .live
+                    .into_iter()
+                    .map(|r| PanelLiveDownload {
+                        id: r.id.into(),
+                        title: r.title.into(),
+                        detail: r.detail.into(),
+                        percent: r
+                            .percent
+                            .map(|p| format!("{p}%"))
+                            .unwrap_or_default()
+                            .into(),
+                        fraction: r.fraction,
+                    })
+                    .collect();
+                set_live_rows(&s, rows);
                 s.set_stopped_groups(model(
                     v.stopped
                         .into_iter()
@@ -174,15 +196,35 @@ fn act(
     );
 }
 
-pub fn attach(ui: &AppWindow, bridge: &Bridge) -> slint::Timer {
+pub fn attach(ui: &AppWindow, bridge: &Bridge) -> Rc<slint::Timer> {
     let c = p::PanelController::new(bridge.clone());
     let s = ui.global::<PanelsState>();
 
-    let (w, cc) = (ui.as_weak(), c.clone());
+    // Live transfers change every second, so keep the open Downloads panel current.
+    // The poll runs only while that panel is open, so an idle launcher does not wake up for it.
+    let timer = Rc::new(slint::Timer::default());
+    let (w, cc, tt) = (ui.as_weak(), c.clone(), Rc::downgrade(&timer));
     ui.global::<Nav>().on_panel_opened(move |name| {
         if let Some(ui) = w.upgrade() {
             ui.global::<PanelsState>().set_loading(true);
             load_panel(&ui, &cc, name.as_str());
+        }
+        if let (Some(t), true) = (tt.upgrade(), name == "downloads") {
+            let (w, cc, stop) = (w.clone(), cc.clone(), tt.clone());
+            t.start(
+                slint::TimerMode::Repeated,
+                std::time::Duration::from_secs(2),
+                move || match w.upgrade() {
+                    Some(ui) if ui.global::<Nav>().get_active_panel() == "downloads" => {
+                        load_downloads(&ui, &cc);
+                    }
+                    _ => {
+                        if let Some(t) = stop.upgrade() {
+                            t.stop();
+                        }
+                    }
+                },
+            );
         }
     });
     // The bell dot comes from the notification list, so refresh it whenever the page changes.
@@ -269,19 +311,5 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) -> slint::Timer {
     });
 
     load_notifications(ui, &c);
-    // Live transfers change every second, so keep the open Downloads panel current.
-    let timer = slint::Timer::default();
-    let (w, cc) = (ui.as_weak(), c);
-    timer.start(
-        slint::TimerMode::Repeated,
-        std::time::Duration::from_secs(2),
-        move || {
-            if let Some(ui) = w.upgrade() {
-                if ui.global::<Nav>().get_active_panel() == "downloads" {
-                    load_downloads(&ui, &cc);
-                }
-            }
-        },
-    );
     timer
 }

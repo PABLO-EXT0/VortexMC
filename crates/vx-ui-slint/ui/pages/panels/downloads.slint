@@ -118,6 +118,8 @@ export component DownloadsPanel inherits PanelFrame {
                     x: 0px;
                     y: 0px;
                     width: parent.width * max(0, min(1, item.fraction));
+                    // The panel refreshes every 2 s; glide between reports instead of jumping.
+                    animate width { duration: ControlStyle.reduced-motion ? 0ms : 1800ms; easing: linear; }
                     height: parent.height;
                     border-radius: 3px;
                     background: root.accent;

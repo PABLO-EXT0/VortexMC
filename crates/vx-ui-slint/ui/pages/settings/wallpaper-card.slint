@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { SettingsState } from "state.slint";
 import { Icons } from "../../icons/icons.slint";
 import { Tokens } from "../../tokens.slint";
@@ -24,6 +25,7 @@ export component WallpaperCard inherits Rectangle {
     }
     Rectangle { width: 280px; height: 168px; border-radius: 12px; background: transparent;
         border-color: area.has-hover || keys.has-focus ? Tokens.accent : (root.active ? Tokens.accent : #FFFFFF30);
+        animate border-color { duration: ControlStyle.fast; easing: ease-out; }
         border-width: area.has-hover || root.active || keys.has-focus ? 2px : 1px;
     }
     Rectangle { x: 1px; y: 191px; width: 17px; height: 17px; border-radius: 9px; background: root.dot; }
@@ -33,7 +35,7 @@ export component WallpaperCard inherits Rectangle {
     }
     keys := FocusScope { key-pressed(event) => { if (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; } reject } }
     area := TouchArea { width: 280px; height: 168px; mouse-cursor: pointer; clicked => { keys.focus(); root.clicked(); } }
-    Rectangle { visible: root.removable; opacity: area.has-hover || rm.has-hover ? 1 : 0; x: 246px; y: 8px; width: 26px; height: 26px; border-radius: 13px; background: #101216CC;
+    Rectangle { visible: root.removable; opacity: area.has-hover || rm.has-hover ? 1 : 0; animate opacity { duration: ControlStyle.fast; easing: ease-out; } x: 246px; y: 8px; width: 26px; height: 26px; border-radius: 13px; background: #101216CC;
         Image { x: 6px; y: 6px; width: 14px; height: 14px; source: Icons.x; colorize: #F0F0F2FF; }
         rm := TouchArea { mouse-cursor: pointer; clicked => { root.remove(); } }
     }

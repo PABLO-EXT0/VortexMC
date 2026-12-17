@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { MoreStyle } from "./style.slint";
 
@@ -36,6 +37,7 @@ export component SavesPanel inherits Rectangle {
             background: transparent;
             Text { text: tab.name;
                 color: root.section == tab.name ? Tokens.accent : (tab-area.has-hover ? #D7D9DFFF : MoreStyle.muted);
+                animate color { duration: ControlStyle.fast; easing: ease-out; }
                 font-size: 20px; font-weight: root.section == tab.name ? 600 : 400; vertical-alignment: center; }
             if root.section == tab.name: Rectangle { x: 0px; y: 50px; width: parent.width; height: 3px; background: Tokens.accent; }
             tab-area := TouchArea { width: parent.width; height: 52px; clicked => { root.section-changed(tab.name); } }
@@ -43,7 +45,7 @@ export component SavesPanel inherits Rectangle {
 
         Rectangle {
             x: parent.width - 236px; y: 25px; width: 197px; height: 49px;
-            border-radius: MoreStyle.control-radius; background: header-area.has-hover ? MoreStyle.control-hover : MoreStyle.control;
+            border-radius: MoreStyle.control-radius; background: header-area.has-hover ? MoreStyle.control-hover : MoreStyle.control; animate background { duration: ControlStyle.fast; easing: ease-out; }
             Text { width: parent.width; height: parent.height; text: root.header-label;
                 color: MoreStyle.text; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
             header-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.header-action(root.section); } }
@@ -62,7 +64,7 @@ export component SavesPanel inherits Rectangle {
             Text { x: 0px; y: 139px; width: parent.width; text: "Could not load this collection";
                 color: MoreStyle.danger; font-size: 18px; horizontal-alignment: center; }
             Rectangle { x: parent.width / 2 - 72px; y: 183px; width: 144px; height: 44px;
-                border-radius: MoreStyle.control-radius; background: retry-area.has-hover ? MoreStyle.control-hover : MoreStyle.control;
+                border-radius: MoreStyle.control-radius; background: retry-area.has-hover ? MoreStyle.control-hover : MoreStyle.control; animate background { duration: ControlStyle.fast; easing: ease-out; }
                 Text { width: parent.width; height: parent.height; text: "Try again"; color: MoreStyle.text;
                     font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
                 retry-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.retry(); } }
@@ -98,13 +100,13 @@ export component SavesPanel inherits Rectangle {
             // On Servers this button is Join; the frame launches the instance for that server index.
             Rectangle {
                 x: parent.width - 225px; y: 45px; width: 166px; height: 49px;
-                border-radius: MoreStyle.control-radius; background: action-area.has-hover ? MoreStyle.control-hover : action-area.pressed ? MoreStyle.control-pressed : MoreStyle.control;
+                border-radius: MoreStyle.control-radius; background: action-area.has-hover ? MoreStyle.control-hover : action-area.pressed ? MoreStyle.control-pressed : MoreStyle.control; animate background { duration: ControlStyle.fast; easing: ease-out; }
                 Text { width: parent.width; height: parent.height; text: root.action-label;
                     color: MoreStyle.text; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
                 action-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.row-action(root.section, row.id); } }
             }
             Text { x: parent.width - 39px; y: 45px; width: 36px; height: 49px; text: "⋮";
-                color: menu-area.has-hover ? Tokens.accent : MoreStyle.text; font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
+                color: menu-area.has-hover ? Tokens.accent : MoreStyle.text; animate color { duration: ControlStyle.fast; easing: ease-out; } font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
             menu-area := TouchArea { x: parent.width - 39px; y: 45px; width: 36px; height: 49px;
                 clicked => { root.menu-id = root.menu-id == row.id ? "" : row.id; root.row-menu(root.section, row.id); } }
             if root.menu-id == row.id: Rectangle {
@@ -112,7 +114,7 @@ export component SavesPanel inherits Rectangle {
                 border-radius: 12px; background: #1A1D23F2; border-width: 1px; border-color: #38404BFF;
                 for action[j] in root.menu-actions: Rectangle {
                     x: 4px; y: 4px + j * 42px; width: parent.width - 8px; height: 38px;
-                    border-radius: 8px; background: item-area.has-hover ? #FFFFFF22 : transparent;
+                    border-radius: 8px; background: item-area.has-hover ? #FFFFFF22 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; }
                     Text { x: 12px; width: parent.width - 24px; height: parent.height; text: action;
                         color: action == "Delete" || action == "Remove" ? MoreStyle.danger : MoreStyle.text; font-size: 15px; vertical-alignment: center; }
                     item-area := TouchArea { width: parent.width; height: parent.height;
