@@ -4,7 +4,7 @@ import { SettingsStyle } from "style.slint";
 
 export component PageTitle inherits Text {
     in property<string> value;
-    x: 42px; y: 38px; text: root.value; color: #F7F5F2FF; font-size: 32px; font-weight: 700; font-family: "Inter";
+    x: 42px; y: 38px; text: root.value; color: Tokens.ink; font-size: 32px; font-weight: 700;
 }
 
 export component Rule inherits Rectangle {
@@ -47,7 +47,7 @@ export component ActionControl inherits Rectangle {
     // A popup draws above the rows below it; an inline list would be covered by them.
     popup := PopupWindow {
         x: 0px; y: root.height + 4px; width: root.width; height: min(root.options.length, 8) * 38px + 2px;
-        Rectangle { background: #16181CFF; border-color: #FFFFFF40; border-width: 1px; border-radius: 9px; }
+        Rectangle { background: #16181CFF; border-color: Tokens.divider; border-width: 1px; border-radius: 9px; }
         Flickable {
             viewport-height: root.options.length * 38px;
             for option[index] in root.options: Rectangle {
@@ -136,8 +136,8 @@ export component NumberStep inherits Rectangle {
     border-color: #FFFFFF30; border-width: 1px; border-radius: 8px;
     opacity: root.disabled ? 0.5 : 1;
     Text { width: 212px; height: 44px; text: "" + root.value + " px"; color: #F0F0F2FF; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
-    if dec.has-hover || inc.has-hover: Text { x: 12px; width: 20px; height: 44px; text: "−"; color: #B5B8C0FF; font-size: 20px; vertical-alignment: center; }
-    if dec.has-hover || inc.has-hover: Text { x: 180px; width: 20px; height: 44px; text: "+"; color: #B5B8C0FF; font-size: 20px; horizontal-alignment: right; vertical-alignment: center; }
+    if dec.has-hover || inc.has-hover: Text { x: 12px; width: 20px; height: 44px; text: "−"; color: Tokens.muted; font-size: 20px; vertical-alignment: center; }
+    if dec.has-hover || inc.has-hover: Text { x: 180px; width: 20px; height: 44px; text: "+"; color: Tokens.muted; font-size: 20px; horizontal-alignment: right; vertical-alignment: center; }
     dec := TouchArea { width: 106px; height: 44px; enabled: !root.disabled; mouse-cursor: pointer;
         clicked => { root.value = max(root.minimum, root.value - 1); root.changed(root.value); } }
     inc := TouchArea { x: 106px; width: 106px; height: 44px; enabled: !root.disabled; mouse-cursor: pointer;
@@ -190,5 +190,5 @@ export component EmptyState inherits Rectangle {
     in property<string> detail: "Items will appear here when available.";
     width: SettingsStyle.content-width; height: 180px; background: #101216FF; border-color: #FFFFFF20; border-width: 1px; border-radius: 12px;
     Text { x: 24px; y: 48px; width: parent.width - 48px; text: root.title; color: #F0F0F2FF; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
-    Text { x: 24px; y: 82px; width: parent.width - 48px; text: root.detail; color: #B5B8C0FF; font-size: 16px; horizontal-alignment: center; }
+    Text { x: 24px; y: 82px; width: parent.width - 48px; text: root.detail; color: Tokens.muted; font-size: 16px; horizontal-alignment: center; }
 }

@@ -69,7 +69,7 @@ export component Header inherits Rectangle {
         x: 38px * root.ui-scale; y: 21px * root.ui-scale;
         width: 44px * root.ui-scale; height: 44px * root.ui-scale;
         border-radius: 12px * root.ui-scale;
-        background: @linear-gradient(135deg, #FFE9AEFF 0%, #FFD277FF 55%, #C8893AFF 100%);
+        background: @linear-gradient(135deg, #FFE9AEFF 0%, Tokens.accent 55%, #C8893AFF 100%);
         Text {
             text: "V"; color: #1A1408FF; font-family: "Space Grotesk"; font-weight: 700;
             font-size: 28px * root.ui-scale; horizontal-alignment: center; vertical-alignment: center;
@@ -77,7 +77,7 @@ export component Header inherits Rectangle {
     }
     Text {
         x: 95px * root.ui-scale; height: root.chrome-height;
-        text: "VortexMC"; color: Tokens.ink; font-family: "Inter"; font-weight: 600;
+        text: "VortexMC"; color: Tokens.ink; font-weight: 600;
         font-size: 22px * root.ui-scale; vertical-alignment: center;
     }
 
@@ -98,7 +98,7 @@ export component Header inherits Rectangle {
         Text {
             x: 6px * root.ui-scale; width: parent.width - 12px * root.ui-scale; height: parent.height;
             text: tab.label; color: root.route == tab.id ? Tokens.accent : Tokens.ink;
-            font-family: "Inter"; font-size: 20px * root.ui-scale; font-weight: 500;
+ font-size: 20px * root.ui-scale; font-weight: 500;
             vertical-alignment: center;
         }
         if root.route == tab.id: Rectangle {
@@ -157,7 +157,7 @@ export component Header inherits Rectangle {
         }
         Text {
             x: 47px * root.ui-scale; height: parent.height; width: 66px * root.ui-scale;
-            text: root.account-name; color: Tokens.ink; font-family: "Inter"; font-weight: 600;
+            text: root.account-name; color: Tokens.ink; font-weight: 600;
             font-size: 19px * root.ui-scale; vertical-alignment: center; overflow: elide;
         }
         Image {

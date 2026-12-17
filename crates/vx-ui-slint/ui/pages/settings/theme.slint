@@ -11,7 +11,7 @@ export component ThemePanel inherits Rectangle {
     Rectangle {
         width: 889px; height: 176px; background: #28282AFF; border-color: #FFFFFF30; border-width: 1px; border-radius: 14px; clip: true;
         Image { source: SettingsState.theme-preview; width: 889px; height: 176px; image-fit: ImageFit.cover; }
-        Rectangle { x: 21px; y: 25px; width: 331px; height: 127px; background: #101216D9; border-color: #FFFFFF18; border-width: 1px; border-radius: 10px;
+        Rectangle { x: 21px; y: 25px; width: 331px; height: 127px; background: #101216D9; border-color: Tokens.hairline; border-width: 1px; border-radius: 10px;
             // Name comes from the signed-in account; with none, a plain greeting.
             Text { x: 21px; y: 17px; width: 289px; text: SettingsState.account-name == "" ? "Welcome" : "Hello, " + SettingsState.account-name; color: #FFFFFFFF; font-size: 24px; font-weight: 700; overflow: elide; }
             Rectangle { x: 21px; y: 65px; width: 142px; height: 44px; background: Tokens.accent; border-radius: 8px; }

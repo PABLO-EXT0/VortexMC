@@ -19,15 +19,15 @@ export component DiscoverResultsPanel inherits Rectangle {
     callback create-horizon-request;
     background: Style.panel; border-radius: 22px; border-width: 1px; border-color: #FFFFFF14; clip: true;
 
-    Rectangle { x: 471px; y: 21px; width: 1px; height: 532px; background: #FFFFFF1A; }
-    Rectangle { x: 929px; y: 21px; width: 1px; height: 532px; background: #FFFFFF1A; }
+    Rectangle { x: 471px; y: 21px; width: 1px; height: 532px; background: Tokens.hover; }
+    Rectangle { x: 929px; y: 21px; width: 1px; height: 532px; background: Tokens.hover; }
     if root.result-state == "loading": Flickable {
         x: 26px; y: 16px; width: parent.width - 44px; height: parent.height - 34px;
         content-width: self.width; content-height: 540px;
         for i in 15: Rectangle {
             x: Math.mod(i, 3) * 458px; y: floor(i / 3) * 108px; width: 458px; height: 108px; background: transparent;
             Rectangle { x: 5px; y: 21px; width: 54px; height: 54px; border-radius: 10px; background: #FFFFFF12; }
-            Rectangle { x: 73px; y: 22px; width: 155px; height: 13px; border-radius: 6px; background: #FFFFFF18; }
+            Rectangle { x: 73px; y: 22px; width: 155px; height: 13px; border-radius: 6px; background: Tokens.hairline; }
             Rectangle { x: 73px; y: 46px; width: 104px; height: 10px; border-radius: 5px; background: #FFFFFF10; }
             Rectangle { x: 73px; y: 67px; width: 128px; height: 9px; border-radius: 5px; background: #FFFFFF0D; }
             Rectangle { x: 316px; y: 25px; width: 105px; height: 44px; border-radius: 8px; background: #FFFFFF0D; }
@@ -35,7 +35,7 @@ export component DiscoverResultsPanel inherits Rectangle {
     }
     if root.result-state == "empty": VerticalLayout {
         x: 24px; y: 26px; width: parent.width - 48px; height: parent.height - 52px; alignment: center; spacing: 10px;
-        Text { text: "No projects found"; color: #F7F5F2FF; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
+        Text { text: "No projects found"; color: Tokens.ink; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
         Text { text: "Try another search or adjust your filters."; color: Style.muted; font-size: 16px; horizontal-alignment: center; }
     }
     if root.result-state == "error": VerticalLayout {
@@ -46,13 +46,13 @@ export component DiscoverResultsPanel inherits Rectangle {
     }
     if root.result-state == "no-horizon": VerticalLayout {
         x: 24px; y: 26px; width: parent.width - 48px; height: parent.height - 52px; alignment: center; spacing: 10px;
-        Text { text: "No Horizon instance available"; color: #F7F5F2FF; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
+        Text { text: "No Horizon instance available"; color: Tokens.ink; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
         Text { text: "Create a Horizon instance to browse and install native mods."; color: Style.muted; font-size: 16px; horizontal-alignment: center; }
         DiscoverButton { width: 184px; height: 40px; label: "Create Horizon instance"; accent: true; clicked => { root.create-horizon-request(); } }
     }
     if root.result-state == "ready" && root.results.length == 0: VerticalLayout {
         x: 24px; y: 26px; width: parent.width - 48px; height: parent.height - 52px; alignment: center; spacing: 10px;
-        Text { text: "No projects found"; color: #F7F5F2FF; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
+        Text { text: "No projects found"; color: Tokens.ink; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
         Text { text: "Try another search or adjust your filters."; color: Style.muted; font-size: 16px; horizontal-alignment: center; }
     }
     if root.result-state == "ready" && root.results.length > 0: Flickable {

@@ -19,8 +19,8 @@ export component InstanceActionButton inherits Rectangle {
     accessible-action-default => { if (!root.disabled) { root.clicked(); } }
     Text {
         text: root.label; width: parent.width - 16px; height: parent.height;
-        x: 8px; color: root.danger ? InstanceStyle.danger : root.primary ? #25211BFF : #F7F5F2FF;
-        font-family: "Inter"; font-size: 15px; font-weight: root.primary ? 600 : 500;
+        x: 8px; color: root.danger ? InstanceStyle.danger : root.primary ? #25211BFF : Tokens.ink;
+ font-size: 15px; font-weight: root.primary ? 600 : 500;
         horizontal-alignment: center; vertical-alignment: center; overflow: elide;
     }
     fs := FocusScope {

@@ -1,6 +1,7 @@
+import { Tokens } from "../../tokens.slint";
 export global SettingsMoreStyle {
     out property<color> panel: #14161aFF;
-    out property<color> border: #ffffff18;
+    out property<color> border: Tokens.hairline;
     out property<color> muted: #b0b0b6FF;
     out property<color> divider: #ffffff14;
     out property<length> row-height: 86px;
@@ -11,7 +12,7 @@ export global SettingsMoreStyle {
     out property<length> panel-gap: 20px;
     out property<length> radius-panel: 20px;
     out property<color> hover: #ffffff10;
-    out property<color> pressed: #ffffff1a;
+    out property<color> pressed: Tokens.hover;
     out property<color> danger: #f08a7aFF;
     out property<color> success: #7ed69aFF;
 }

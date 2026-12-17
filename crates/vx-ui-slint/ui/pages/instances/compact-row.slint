@@ -26,12 +26,12 @@ export component InstanceCompactRow inherits Rectangle {
         x: 36px; y: 24px; width: 56px; height: 56px; border-color: #FFFFFF30; border-width: 1px; border-radius: 8px; clip: true;
         Image { width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
     }
-    Text { font-family: "Inter"; x: 112px; y: 25px; width: 420px; height: 27px; text: root.name; color: Tokens.ink; font-size: 20px; font-weight: 700; overflow: elide; }
-    Text { font-family: "Inter"; x: 112px; y: 58px; width: 420px; height: 24px; text: root.loader + "   /   " + root.version; color: Tokens.muted; font-size: 16px; overflow: elide; }
-    Text { font-family: "Inter"; x: 606px; y: 0; width: 270px; height: 104px;
+    Text { x: 112px; y: 25px; width: 420px; height: 27px; text: root.name; color: Tokens.ink; font-size: 20px; font-weight: 700; overflow: elide; }
+    Text { x: 112px; y: 58px; width: 420px; height: 24px; text: root.loader + "   /   " + root.version; color: Tokens.muted; font-size: 16px; overflow: elide; }
+    Text { x: 606px; y: 0; width: 270px; height: 104px;
         text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.running ? "Playing" : root.playtime + " played";
         color: root.broken ? #FF7777FF : root.running ? Tokens.accent : Tokens.ink; font-size: 17px; font-weight: 600; vertical-alignment: center; }
-    Text { font-family: "Inter"; x: 888px; y: 0; width: 250px; height: 104px; text: root.last-played; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
+    Text { x: 888px; y: 0; width: 250px; height: 104px; text: root.last-played; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
 
     // Play / stop: hit box x = width - 182px, centre x = 1232 (mockup).
     if play-area.has-hover || play-area.pressed || play-focus.has-focus: Rectangle { x: parent.width - 182px; y: 30px; width: 44px; height: 44px; border-radius: 10px;

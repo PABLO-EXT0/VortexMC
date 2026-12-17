@@ -7,7 +7,7 @@ export component DiscoverButton inherits Rectangle {
     in property <bool> disabled: false;
     callback clicked;
     border-radius: 9px;
-    background: root.disabled ? #FFFFFF0A : (area.pressed ? #FFFFFF20 : (area.has-hover ? (root.accent ? Tokens.accent.brighter(0.08) : #FFFFFF1A) : (root.accent ? Tokens.accent : #FFFFFF12)));
+    background: root.disabled ? #FFFFFF0A : (area.pressed ? #FFFFFF20 : (area.has-hover ? (root.accent ? Tokens.accent.brighter(0.08) : Tokens.hover) : (root.accent ? Tokens.accent : #FFFFFF12)));
     border-width: root.accent ? 0px : 1px;
     border-color: #FFFFFF24;
     Text { text: root.label; color: root.disabled ? #AAA197FF : (root.accent ? #211A12FF : Style.text); font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
@@ -23,9 +23,9 @@ export component DiscoverFilterControl inherits Rectangle {
     callback clicked;
     height: 49px;
     border-radius: 10px;
-    background: area.pressed ? #FFFFFF18 : (area.has-hover ? #FFFFFF14 : #FFFFFF0D);
+    background: area.pressed ? Tokens.hairline : (area.has-hover ? #FFFFFF14 : #FFFFFF0D);
     border-width: 1px;
-    border-color: root.opened ? Tokens.accent.with-alpha(0.65) : #FFFFFF1A;
+    border-color: root.opened ? Tokens.accent.with-alpha(0.65) : Tokens.hover;
     Text { x: 13px; width: parent.width - 39px; height: parent.height; text: root.value; color: root.disabled ? #968D82FF : Style.text; font-size: 17px; vertical-alignment: center; overflow: elide; }
     Text { x: parent.width - 30px; width: 18px; height: parent.height; text: root.opened ? "⌃" : "⌄"; color: #CFC6BAFF; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
     area := TouchArea { enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer; clicked => { root.clicked(); } }
@@ -54,9 +54,9 @@ export component DiscoverFilterPanel inherits Rectangle {
 
     Text { x: 38px; y: 38px; text: "Discover"; color: #FFFFFFFF; font-size: 36px; font-weight: 700; font-family: "Space Grotesk"; }
     Rectangle {
-        x: 279px; y: 35px; width: 506px; height: 49px; background: #FFFFFF0D; border-radius: 10px; border-width: 1px; border-color: ti.has-focus ? Tokens.accent : #FFFFFF1A;
+        x: 279px; y: 35px; width: 506px; height: 49px; background: #FFFFFF0D; border-radius: 10px; border-width: 1px; border-color: ti.has-focus ? Tokens.accent : Tokens.hover;
         if root.search-text == "": Text { x: 53px; y: 3px; width: parent.width - 60px; height: parent.height - 6px; text: "Search projects"; color: Tokens.muted; font-size: 18px; vertical-alignment: center; }
-        TextInput { x: 53px; y: 3px; width: parent.width - 60px; height: parent.height - 6px; text: root.search-text; color: #F7F5F2FF; font-size: 18px; single-line: true; accepted => { root.search-request(self.text); } edited => { root.search-edited(self.text); } }
+        TextInput { x: 53px; y: 3px; width: parent.width - 60px; height: parent.height - 6px; text: root.search-text; color: Tokens.ink; font-size: 18px; single-line: true; accepted => { root.search-request(self.text); } edited => { root.search-edited(self.text); } }
         Text { x: 17px; width: 25px; height: parent.height; text: "⌕"; color: #B9B0A5FF; font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
         ti := FocusScope { focus-on-click: false; }
     }
