@@ -1,0 +1,86 @@
+import { MoreRow, SavesPanel } from "./instance_more/saves.slint";
+import { DiagnosticsPanel } from "./instance_more/diagnostics.slint";
+import { SettingsPanel } from "./instance_more/settings.slint";
+
+export component InstanceMorePage inherits Rectangle {
+    in property<string> instance-id;
+    in property<string> section: "Worlds";
+    in property<[MoreRow]> rows;
+    in property<[MoreRow]> diagnostic-rows;
+    in property<[MoreRow]> ignored-rows;
+    in property<[string]> findings;
+    in property<[string]> ignored;
+    in property<string> status: "ready";
+    in property<string> summary: "All good";
+    in property<string> last-check: "Not checked yet";
+    in property<bool> checking: false;
+    in property<bool> saving: false;
+    in-out property<bool> show-ignored: false;
+    in-out property<string> instance-name: "";
+    in-out property<string> memory-mb: "4096";
+    in-out property<string> java-path: "";
+    in-out property<string> jvm-args: "";
+    in-out property<string> window-width: "0";
+    in-out property<string> window-height: "0";
+    in-out property<string> appearance-preset: "Automatic";
+    in property<string> original-name: "";
+    in property<string> original-memory-mb: "";
+    in property<string> original-java-path: "";
+    in property<string> original-jvm-args: "";
+    in property<string> original-window-width: "";
+    in property<string> original-window-height: "";
+    in-out property<string> open-menu-id: "";
+
+    callback section-changed(string);
+    callback header-action(string);
+    callback row-action(string, string);
+    callback row-menu(string, string);
+    callback row-menu-action(string, string, string);
+    callback retry;
+    callback run-check;
+    callback launch-safe-mode;
+    callback open-content(string);
+    callback ignore-warning(string);
+    callback restore-warning(string);
+    callback save-settings(string, string, string, string, string, string, string);
+    callback cancel-settings;
+    callback delete-instance;
+    callback maintenance(string);
+
+    background: transparent;
+    if root.section == "Worlds" || root.section == "Screenshots" || root.section == "Servers" || root.section == "Backups": SavesPanel {
+        x: 86px; y: 332px; width: 1392px; height: 574px;
+        section: root.section; rows: root.rows; status: root.status; menu-id <=> root.open-menu-id;
+        section-changed(tab) => { root.section-changed(tab); }
+        header-action(tab) => { root.header-action(tab); }
+        row-action(tab, id) => { root.row-action(tab, id); }
+        row-menu(tab, id) => { root.row-menu(tab, id); }
+        row-menu-action(tab, id, action) => { root.row-menu-action(tab, id, action); }
+        retry => { root.retry(); }
+    }
+    if root.section == "Diagnostics": DiagnosticsPanel {
+        x: 86px; y: 332px; width: 1392px; height: 574px;
+        findings: root.diagnostic-rows; ignored: root.ignored-rows; summary: root.summary; last-check: root.last-check;
+        checking: root.checking; status: root.status; show-ignored <=> root.show-ignored;
+        run-check => { root.run-check(); }
+        launch-safe-mode => { root.launch-safe-mode(); }
+        open-content(id) => { root.open-content(id); }
+        ignore(id) => { root.ignore-warning(id); }
+        restore(id) => { root.restore-warning(id); }
+        retry => { root.retry(); }
+    }
+    if root.section == "Settings": SettingsPanel {
+        x: 86px; y: 332px; width: 1392px; height: 672px;
+        instance-id: root.instance-id; instance-name <=> root.instance-name; memory-mb <=> root.memory-mb;
+        java-path <=> root.java-path; jvm-args <=> root.jvm-args; window-width <=> root.window-width;
+        window-height <=> root.window-height; appearance-preset <=> root.appearance-preset;
+        original-name: root.original-name; original-memory-mb: root.original-memory-mb;
+        original-java-path: root.original-java-path; original-jvm-args: root.original-jvm-args;
+        original-window-width: root.original-window-width; original-window-height: root.original-window-height;
+        saving: root.saving;
+        save(name, memory, java, args, width, height, appearance) => { root.save-settings(name, memory, java, args, width, height, appearance); }
+        cancel => { root.cancel-settings(); }
+        delete-instance => { root.delete-instance(); }
+        maintenance(action) => { root.maintenance(action); }
+    }
+}

@@ -1,0 +1,11 @@
+[package]
+name = "vx-ui-instance_more"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+vx-ui-bridge.workspace = true
+vx-ui-core.workspace = true
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2"] }
