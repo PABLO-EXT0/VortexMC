@@ -70,7 +70,7 @@ export component SettingsMorePage inherits Rectangle {
     Rectangle {
         x: 0px; width: 371px; height: parent.height; border-radius: 20px;
         background: SettingsMoreStyle.panel; border-color: SettingsMoreStyle.border; border-width: 1px;
-        Text { x: 35px; y: 42px; text: "Settings"; color: #f5f5f6FF; font-size: 34px; font-weight: 700; }
+        Text { x: 35px; y: 42px; text: "Settings"; color: #f5f5f6FF; font-family: "Space Grotesk"; font-size: 34px; font-weight: 700; }
         Rectangle {
             x: 30px; y: 99px; width: parent.width - 60px; height: 49px; border-radius: 10px;
             background: #101114FF; border-color: #ffffff25; border-width: 1px;
@@ -90,7 +90,7 @@ export component SettingsMorePage inherits Rectangle {
     Rectangle {
         x: 391px; width: 973px; height: parent.height; border-radius: 20px;
         background: SettingsMoreStyle.panel; border-color: SettingsMoreStyle.border; border-width: 1px;
-        Text { x: 42px; y: 38px; text: root.section == "Usage" ? "Storage" : root.section == "Audit log" ? "Security & privacy" : root.section; color: #f5f5f6FF; font-size: 32px; font-weight: 700; }
+        Text { x: 42px; y: 38px; text: root.section == "Usage" ? "Storage" : root.section == "Audit log" ? "Security & privacy" : root.section; color: #f5f5f6FF; font-family: "Space Grotesk"; font-size: 32px; font-weight: 700; }
         Rectangle { x: 42px; y: 108px; width: parent.width - 84px; height: 1px; background: SettingsMoreStyle.divider; }
         if root.section == "Launcher" : LauncherSection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: root.accent; minimize: root.cfg-minimize; prefetch: root.cfg-prefetch; tray: root.cfg-tray; close-to-tray: root.cfg-close-to-tray; discord-rpc: root.cfg-discord-rpc; discord-detail: root.launcher-discord-detail; setting-changed(key, value) => { root.setting-changed(key, value); } action-requested(name) => { root.action-requested(name); } }
         if root.section == "Java" : JavaSection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: root.accent; selected-major: root.java-major; runtime-one: root.java-runtime-one; runtime-two: root.java-runtime-two; runtime-one-id: root.java-runtime-one-id; runtime-two-id: root.java-runtime-two-id; setting-changed(key, value) => { root.setting-changed(key, value); } action-requested(name) => { root.action-requested(name); } }

@@ -96,7 +96,7 @@ export component HorizonPage inherits Rectangle {
     }
 
     GlassCard { x: 0px; y: 298px; width: 1391px; height: 168px;
-        Text { x: 39px; y: 25px; text: "Horizon instances"; color: #F7F5F2FF; font-family: "Inter"; font-size: 24px; font-weight: 600; }
+        Text { x: 39px; y: 25px; text: "Horizon instances"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; }
         Text { x: 1224px; y: 31px; width: 110px; text: "Instances  ›"; color: Tokens.accent; font-family: "Inter"; font-size: 18px; font-weight: 600; horizontal-alignment: right; }
         TouchArea { x: 1215px; y: 18px; width: 130px; height: 40px; clicked => { root.open-instances(); } }
         if root.instances.length == 0: Text { x: 39px; y: 91px; text: "No Horizon instances yet"; color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; }
@@ -121,7 +121,7 @@ export component HorizonPage inherits Rectangle {
     }
 
     GlassCard { x: 0px; y: 487px; width: 653px; height: 350px;
-        Text { x: 39px; y: 37px; text: "Installed builds"; color: #F7F5F2FF; font-family: "Inter"; font-size: 24px; font-weight: 600; }
+        Text { x: 39px; y: 37px; text: "Installed builds"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; }
         if root.builds.length == 0: Text { x: 39px; y: 112px; text: "No installed builds"; color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; }
         for build[index] in root.builds: Rectangle {
             visible: index < 3;
@@ -139,7 +139,7 @@ export component HorizonPage inherits Rectangle {
     }
 
     GlassCard { x: 673px; y: 487px; width: 718px; height: 350px;
-        Text { x: 40px; y: 37px; text: "Disk use"; color: #F7F5F2FF; font-family: "Inter"; font-size: 24px; font-weight: 600; }
+        Text { x: 40px; y: 37px; text: "Disk use"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; }
         if root.disk-rows.length == 0: Text { x: 40px; y: 112px; text: "Disk usage is unavailable"; color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; }
         for row[index] in root.disk-rows: Rectangle {
             x: 40px; y: 92px + index * 48px; width: 627px; height: 36px;
@@ -152,7 +152,7 @@ export component HorizonPage inherits Rectangle {
         x: 0px; y: 0px; width: 100%; height: 100%; background: #00000099;
         Rectangle {
             x: 620px; y: 330px; width: 520px; height: 210px; border-radius: 18px; background: #1B1D22FF; border-color: #3A3E46FF; border-width: 1px;
-            Text { x: 32px; y: 30px; text: "Remove this Horizon build?"; color: #F7F5F2FF; font-family: "Inter"; font-size: 23px; font-weight: 700; }
+            Text { x: 32px; y: 30px; text: "Remove this Horizon build?"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 23px; font-weight: 700; }
             Text { x: 32px; y: 75px; text: "Horizon instances using it may no longer be ready."; color: #B5B8C0FF; font-family: "Inter"; font-size: 15px; }
             ActionButton { x: 190px; y: 128px; width: 130px; height: 46px; label: "Cancel"; clicked => { root.pending-remove-build-id = ""; } }
             ActionButton { x: 335px; y: 128px; width: 150px; height: 46px; label: "Remove"; primary: true;

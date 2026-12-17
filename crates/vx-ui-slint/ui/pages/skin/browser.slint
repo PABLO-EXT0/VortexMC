@@ -67,7 +67,7 @@ export component SkinBrowser inherits Rectangle {
     Text {
         x: 38px; y: 105px;
         text: root.category == "Capes" ? "Available capes" : (root.view == "Catalog" ? "Suggested skins" : "Saved skins");
-        color: Tokens.ink; font-size: 24px; font-weight: 700;
+        color: Tokens.ink; font-family: "Space Grotesk"; font-size: 24px; font-weight: 700;
     }
     if root.content-state != "ready" || root.card-names.length == 0: Rectangle {
         x: 38px; y: 157px; width: 1258px; height: 258px; border-radius: 15px;

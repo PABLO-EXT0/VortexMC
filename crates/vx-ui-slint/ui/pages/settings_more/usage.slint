@@ -15,7 +15,7 @@ export component UsageSection inherits Rectangle {
     in property<float> trash-fill: 0.02;
     callback back-clicked();
     callback action-requested(string);
-    Text { x: 0px; y: 43px; text: "Disk usage"; color: #f0f0f2FF; font-size: 24px; font-weight: 600; }
+    Text { x: 0px; y: 43px; text: "Disk usage"; color: #f0f0f2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; }
     UsageBar { x: 0px; y: 116px; width: parent.width; height: 15px; instances-fill: root.instances-fill; worlds-fill: root.worlds-fill; java-fill: root.java-fill; backups-fill: root.backups-fill; screenshots-fill: root.screenshots-fill; trash-fill: root.trash-fill; accent: root.accent; }
     UsageLegendRow { y: 189px; width: parent.width; label: "Instances"; value: root.instances-size; tint: root.accent; }
     UsageLegendRow { y: 260px; width: parent.width; label: "Worlds"; value: root.worlds-size; tint: #c8a0f0FF; }

@@ -7,7 +7,7 @@ export component DownloadsSection inherits Rectangle {
     in-out property<string> resume-label: root.resume == "auto" ? "Resume automatically" : root.resume == "off" ? "Leave paused" : "Ask me";
     callback setting-changed(string, string);
     callback action-requested(string);
-    Text { x: 0px; y: 45px; text: "Network"; color: #f0f0f2FF; font-size: 22px; font-weight: 600; }
+    Text { x: 0px; y: 45px; text: "Network"; color: #f0f0f2FF; font-family: "Space Grotesk"; font-size: 22px; font-weight: 600; }
     SettingRow { y: 85px; row-height: 94px; width: parent.width; label: "Parallel downloads"; value: root.parallel; key: "downloads.max_parallel"; stepper: true; accent: root.accent; activated(key) => { root.action-requested(key); } }
     SettingRow { y: 179px; row-height: 94px; width: parent.width; label: "Interrupted downloads after restart"; value: root.resume-label; key: "downloads.resume"; action: "select:downloads.resume"; dropdown: true; accent: root.accent; last: true; activated(key) => { root.menu-open = !root.menu-open; } }
     Text { x: 0px; y: 307px; text: "Fewer parallel downloads can help on slower connections."; color: #b0b0b6FF; font-size: 17px; }

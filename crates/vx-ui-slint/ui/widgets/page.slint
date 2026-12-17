@@ -1,0 +1,8 @@
+// Shared page scaffold: title text at the top, then the page's own children.
+export component Page inherits Rectangle {
+    in property<float> ui-scale: 1;
+    in property<string> title: "";
+    background: transparent;
+    Text { text: root.title; color: #FFFFFFFF; font-family: "Space Grotesk"; font-size: 34px * root.ui-scale; font-weight: 700; }
+    @children
+}

@@ -87,7 +87,7 @@ export component ContentPanel inherits Rectangle {
         }
     }
     Rectangle { x: 39px; y: 224px; width: 1312px; height: 1px; background: InstanceStyle.divider; }
-    Text { x: 39px; y: 258px; text: "Installed / " + root.item-names.length; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 24px; font-weight: 600; }
+    Text { x: 39px; y: 258px; text: "Installed / " + root.item-names.length; color: InstanceStyle.primary-text; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; }
     InstanceActionButton { x: 953px; y: 251px; width: 216px; height: 48px; label: root.operation-state == "checking" ? "Checking…" : "Check for updates"; disabled: root.operation-state != "" || root.list-state != "ready"; clicked => { root.check-updates(); } }
     InstanceActionButton { x: 1183px; y: 251px; width: 169px; height: 48px; label: "Open folder"; clicked => { root.open-folder(); } }
 

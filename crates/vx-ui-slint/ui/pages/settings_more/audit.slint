@@ -13,7 +13,7 @@ export component AuditLogSection inherits Rectangle {
     in property<string> time-five: "";
     callback back-clicked();
     callback action-requested(string);
-    Text { x: 0px; y: 45px; text: "Audit log"; color: #f0f0f2FF; font-size: 24px; font-weight: 600; }
+    Text { x: 0px; y: 45px; text: "Audit log"; color: #f0f0f2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; }
     Rectangle { x: 0px; y: 111px; width: 519px; height: 49px; border-radius: 9px; background: #101114FF; border-color: #ffffff25; border-width: 1px; Text { x: 16px; y: 12px; text: "⌕"; color: #c8c8ccFF; font-size: 20px; } TextInput { x: 43px; y: 13px; width: parent.width - 55px; text <=> root.query; color: #efeff1FF; font-size: 17px; } }
     Rectangle { x: 539px; y: 111px; width: 345px; height: 49px; border-radius: 9px; background: #25272cFF; border-color: #ffffff1c; border-width: 1px; Text { x: 18px; y: 0px; height: parent.height; vertical-alignment: center; text: "All events"; color: #f0f0f2FF; font-size: 17px; } Text { x: parent.width - 30px; y: 0px; height: parent.height; vertical-alignment: center; text: "⌄"; color: #c8c8ccFF; font-size: 17px; } TouchArea { clicked => { root.action-requested("audit-filter"); } } }
     AuditRow { y: 184px; width: parent.width; event: root.event-one; timestamp: root.time-one; visible: root.query == "" || root.event-one.contains(root.query); }

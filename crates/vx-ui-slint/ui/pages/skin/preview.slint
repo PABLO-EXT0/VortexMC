@@ -65,7 +65,7 @@ export component SkinPreview inherits Rectangle {
     Text { x: 38px; y: 344px; width: 278px; text: "Drag to rotate 360°"; color: Tokens.muted; font-size: 15px; horizontal-alignment: center; }
 
     Text { x: 333px; y: 37px; text: root.player-name == "" ? "Skin preview" : root.player-name;
-        color: Tokens.ink; font-size: 34px; font-weight: 700; }
+        color: Tokens.ink; font-family: "Space Grotesk"; font-size: 34px; font-weight: 700; }
     Text { x: 333px; y: 115px; text: "Skin file"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
     SkinButton {
         x: 504px; y: 99px; width: 192px; label: "Choose PNG"; enabled: root.account-ready && !root.busy;

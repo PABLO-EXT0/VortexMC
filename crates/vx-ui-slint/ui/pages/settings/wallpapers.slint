@@ -12,7 +12,7 @@ export component WallpapersPanel inherits Rectangle {
     x: 42px; y: 174px; width: 889px; height: 630px; background: transparent;
     SettingRow { y: 0px; height: SettingsStyle.row-pitch-tight; label: "Rotate wallpaper"; kind: "select"; value <=> SettingsState.wallpaper-rotate; options: ["Off", "Hourly", "Daily", "Weekly", "On launch"]; changed(key, value) => { root.changed("appearance.wallpaper_rotate", value); } }
     SettingRow { y: SettingsStyle.row-pitch-tight; height: SettingsStyle.row-pitch-tight; label: "Match accent to wallpaper"; kind: "toggle"; checked <=> SettingsState.match-accent; show-rule: false; changed(key, value) => { root.changed("appearance.wallpaper_match_accent", value); } }
-    Text { y: 206px; height: 30px; text: "Rotation library"; color: #F7F5F2FF; font-size: 24px; font-weight: 600; vertical-alignment: center; }
+    Text { y: 206px; height: 30px; text: "Rotation library"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; vertical-alignment: center; }
     add := Rectangle {
         x: 686px; y: 197px; width: 203px; height: 47px; border-radius: 8px;
         background: add-area.pressed || add-area.has-hover ? #303238FF : #25272CFF; border-color: add-keys.has-focus ? Tokens.accent : #FFFFFF30; border-width: add-keys.has-focus ? 2px : 1px;

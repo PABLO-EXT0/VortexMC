@@ -37,7 +37,7 @@ export component TabOrderView inherits Rectangle {
     width: 973px; height: 850px; background: transparent;
     PageTitle { value: "Interface"; }
     Rule { x: 42px; y: 109px; }
-    Text { x: 42px; y: 157px; height: 30px; text: "Tab order and visibility"; color: #F7F5F2FF; font-size: 24px; font-weight: 600; vertical-alignment: center; }
+    Text { x: 42px; y: 157px; height: 30px; text: "Tab order and visibility"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; vertical-alignment: center; }
     for label[index] in SettingsState.tab-labels: TabOrderRow {
         x: 42px; y: 214px + index * SettingsStyle.row-pitch; title: label; shown: SettingsState.tab-visible[index];
         first: index == 0; last: index == SettingsState.tab-labels.length - 1;

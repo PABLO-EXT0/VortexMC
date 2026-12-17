@@ -14,7 +14,7 @@ export component JavaSection inherits Rectangle {
         for major[index] in ["21", "17", "8"] : Rectangle { y: index * 44px; width: parent.width; height: 44px; background: root.selected-major == major ? #ffbc7918 : transparent; Text { x: 18px; y: 12px; text: major; color: root.selected-major == major ? root.accent : #efeff1FF; font-size: 17px; } TouchArea { clicked => { root.selected-major = major; root.major-menu-open = false; } } }
     }
     SettingRow { y: 108px; row-height: 86px; last: true; width: parent.width; label: "Managed runtime"; value: "Install"; key: "install_java"; action: "install_java:" + root.selected-major; accent: root.accent; disabled: root.selected-major == ""; activated(key) => { root.action-requested(key); } }
-    Text { x: 0px; y: 248px; text: "Detected runtimes"; color: #f0f0f2FF; font-size: 24px; font-weight: 600; }
+    Text { x: 0px; y: 248px; text: "Detected runtimes"; color: #f0f0f2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; }
     RuntimeRow { y: 315px; width: parent.width; name: root.runtime-one; subtitle: "Detected Java runtime"; runtime-id: root.runtime-one-id; accent: root.accent; action-requested(name) => { root.action-requested(name); } visible: root.runtime-one != ""; }
     RuntimeRow { y: 429px; width: parent.width; name: root.runtime-two; subtitle: "Detected Java runtime"; runtime-id: root.runtime-two-id; accent: root.accent; action-requested(name) => { root.action-requested(name); } visible: root.runtime-two != ""; }
     Text { x: 0px; y: 293px; text: "No runtimes detected"; visible: root.runtime-one == ""; color: #b0b0b6FF; font-size: 18px; }
