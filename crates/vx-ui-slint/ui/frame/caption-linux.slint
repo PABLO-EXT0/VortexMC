@@ -17,18 +17,18 @@ export component CaptionLinux inherits Rectangle {
         accessible-label: "Minimize";
         accessible-action-default => { root.minimize(); }
         clicked => { root.minimize(); }
-        Rectangle { width: parent.width; height: parent.height; border-radius: 20px; background: min-btn.has-hover ? #38404C : #2A303B; }
+        Rectangle { width: parent.width; height: parent.height; border-radius: 20px; background: min-btn.has-hover ? #38404CFF : #2A303BFF; }
         Path {
             x: 12px; y: 12px; width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
             commands: "M 1.5 8 L 14.5 8";
-            fill: transparent; stroke: #E5E8ED; stroke-width: 1.5px;
+            fill: transparent; stroke: #E5E8EDFF; stroke-width: 1.5px;
         }
         Tooltip { text: "Minimize"; }
         min-focus := FocusScope {
             focus-on-click: false;
             key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.minimize(); return accept; } reject }
         }
-        if min-focus.has-focus: Rectangle { x: 1px; y: 1px; width: 38px; height: 38px; border-radius: 19px; border-width: 1px; border-color: #FFD166; background: transparent; }
+        if min-focus.has-focus: Rectangle { x: 1px; y: 1px; width: 38px; height: 38px; border-radius: 19px; border-width: 1px; border-color: #FFD166FF; background: transparent; }
     }
     max-btn := TouchArea {
         x: 58px; y: 23px; width: 40px; height: 40px;
@@ -37,18 +37,18 @@ export component CaptionLinux inherits Rectangle {
         accessible-label: root.maximized ? "Restore" : "Maximize";
         accessible-action-default => { root.maximize(); }
         clicked => { root.maximize(); }
-        Rectangle { width: parent.width; height: parent.height; border-radius: 20px; background: max-btn.has-hover ? #38404C : #2A303B; }
+        Rectangle { width: parent.width; height: parent.height; border-radius: 20px; background: max-btn.has-hover ? #38404CFF : #2A303BFF; }
         Path {
             x: 12px; y: 12px; width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
             commands: root.maximized ? "M 4 1.5 L 14.5 1.5 L 14.5 12 M 1.5 4 L 12 4 L 12 14.5 L 1.5 14.5 Z" : "M 1.5 1.5 L 14.5 1.5 L 14.5 14.5 L 1.5 14.5 Z";
-            fill: transparent; stroke: #E5E8ED; stroke-width: 1.5px;
+            fill: transparent; stroke: #E5E8EDFF; stroke-width: 1.5px;
         }
         Tooltip { text: root.maximized ? "Restore" : "Maximize"; }
         max-focus := FocusScope {
             focus-on-click: false;
             key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.maximize(); return accept; } reject }
         }
-        if max-focus.has-focus: Rectangle { x: 1px; y: 1px; width: 38px; height: 38px; border-radius: 19px; border-width: 1px; border-color: #FFD166; background: transparent; }
+        if max-focus.has-focus: Rectangle { x: 1px; y: 1px; width: 38px; height: 38px; border-radius: 19px; border-width: 1px; border-color: #FFD166FF; background: transparent; }
     }
     close-btn := TouchArea {
         x: 116px; y: 23px; width: 40px; height: 40px;
@@ -57,17 +57,17 @@ export component CaptionLinux inherits Rectangle {
         accessible-label: "Close";
         accessible-action-default => { root.close(); }
         clicked => { root.close(); }
-        Rectangle { width: parent.width; height: parent.height; border-radius: 20px; background: close-btn.has-hover ? #E5534B : #2A303B; }
+        Rectangle { width: parent.width; height: parent.height; border-radius: 20px; background: close-btn.has-hover ? #E5534BFF : #2A303BFF; }
         Path {
             x: 12px; y: 12px; width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
             commands: "M 2.5 2.5 L 13.5 13.5 M 13.5 2.5 L 2.5 13.5";
-            fill: transparent; stroke: #E5E8ED; stroke-width: 1.5px;
+            fill: transparent; stroke: #E5E8EDFF; stroke-width: 1.5px;
         }
         Tooltip { text: "Close"; }
         close-focus := FocusScope {
             focus-on-click: false;
             key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.close(); return accept; } reject }
         }
-        if close-focus.has-focus: Rectangle { x: 1px; y: 1px; width: 38px; height: 38px; border-radius: 19px; border-width: 1px; border-color: #FFD166; background: transparent; }
+        if close-focus.has-focus: Rectangle { x: 1px; y: 1px; width: 38px; height: 38px; border-radius: 19px; border-width: 1px; border-color: #FFD166FF; background: transparent; }
     }
 }

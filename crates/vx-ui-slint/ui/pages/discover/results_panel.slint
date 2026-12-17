@@ -35,24 +35,24 @@ export component DiscoverResultsPanel inherits Rectangle {
     }
     if root.result-state == "empty": VerticalLayout {
         x: 24px; y: 26px; width: parent.width - 48px; height: parent.height - 52px; alignment: center; spacing: 10px;
-        Text { text: "No projects found"; color: #F7F5F2; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
+        Text { text: "No projects found"; color: #F7F5F2FF; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
         Text { text: "Try another search or adjust your filters."; color: Style.muted; font-size: 16px; horizontal-alignment: center; }
     }
     if root.result-state == "error": VerticalLayout {
         x: 24px; y: 26px; width: parent.width - 48px; height: parent.height - 52px; alignment: center; spacing: 10px;
-        Text { text: "Could not reach the source"; color: #F0A29A; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
+        Text { text: "Could not reach the source"; color: #F0A29AFF; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
         Text { text: "Check your connection and try again."; color: Style.muted; font-size: 16px; horizontal-alignment: center; }
         DiscoverButton { width: 112px; height: 40px; label: "Try again"; clicked => { root.retry-request(); } }
     }
     if root.result-state == "no-horizon": VerticalLayout {
         x: 24px; y: 26px; width: parent.width - 48px; height: parent.height - 52px; alignment: center; spacing: 10px;
-        Text { text: "No Horizon instance available"; color: #F7F5F2; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
+        Text { text: "No Horizon instance available"; color: #F7F5F2FF; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
         Text { text: "Create a Horizon instance to browse and install native mods."; color: Style.muted; font-size: 16px; horizontal-alignment: center; }
         DiscoverButton { width: 184px; height: 40px; label: "Create Horizon instance"; accent: true; clicked => { root.create-horizon-request(); } }
     }
     if root.result-state == "ready" && root.results.length == 0: VerticalLayout {
         x: 24px; y: 26px; width: parent.width - 48px; height: parent.height - 52px; alignment: center; spacing: 10px;
-        Text { text: "No projects found"; color: #F7F5F2; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
+        Text { text: "No projects found"; color: #F7F5F2FF; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
         Text { text: "Try another search or adjust your filters."; color: Style.muted; font-size: 16px; horizontal-alignment: center; }
     }
     if root.result-state == "ready" && root.results.length > 0: Flickable {
@@ -72,6 +72,6 @@ export component DiscoverResultsPanel inherits Rectangle {
     // The thin thumb is a deliberate visual affordance; Flickable owns actual scrolling.
     if root.result-state == "ready" && root.results.length > 0: Rectangle {
         x: parent.width - 13px; y: 30px; width: 5px; height: parent.height - 60px; border-radius: 3px; background: #FFFFFF0A;
-        Rectangle { x: 0px; y: 0px; width: parent.width; height: min(90px, parent.height); border-radius: 3px; background: #77736D; }
+        Rectangle { x: 0px; y: 0px; width: parent.width; height: min(90px, parent.height); border-radius: 3px; background: #77736DFF; }
     }
 }

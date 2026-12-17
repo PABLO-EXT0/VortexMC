@@ -14,8 +14,8 @@ export component AppearanceView inherits Rectangle {
     for tab[index] in ["Theme", "Wallpapers", "Presets"]: Rectangle {
         x: index == 0 ? 42px : (index == 1 ? 144px : 286px);
         y: 116px; width: index == 0 ? 65px : (index == 1 ? 106px : 70px); height: 43px;
-        background: tab-area.has-hover && SettingsState.subsection != tab ? #12FFFFFF : transparent; border-radius: 6px;
-        Text { width: parent.width; height: 38px; text: tab; color: SettingsState.subsection == tab ? Tokens.accent : #C7C7CB; font-size: 19px; font-weight: SettingsState.subsection == tab ? 600 : 500; vertical-alignment: center; }
+        background: tab-area.has-hover && SettingsState.subsection != tab ? #FFFFFF12 : transparent; border-radius: 6px;
+        Text { width: parent.width; height: 38px; text: tab; color: SettingsState.subsection == tab ? Tokens.accent : #C7C7CBFF; font-size: 19px; font-weight: SettingsState.subsection == tab ? 600 : 500; vertical-alignment: center; }
         Rectangle { y: 40px; width: parent.width; height: 3px; background: SettingsState.subsection == tab ? Tokens.accent : transparent; }
         tab-area := TouchArea { mouse-cursor: pointer; clicked => { SettingsState.subsection = tab; } }
     }

@@ -7,7 +7,7 @@ export component WallpaperCard inherits Rectangle {
     in property<string> card-id;
     in property<string> title;
     in property<image> picture;
-    in property<color> dot: #FFBC79;
+    in property<color> dot: #FFBC79FF;
     in property<bool> active: false;
     in property<bool> removable: false;
     callback clicked();
@@ -23,18 +23,18 @@ export component WallpaperCard inherits Rectangle {
         Image { width: 280px; height: 168px; source: root.shown; image-fit: ImageFit.cover; }
     }
     Rectangle { width: 280px; height: 168px; border-radius: 12px; background: transparent;
-        border-color: area.has-hover || keys.has-focus ? Tokens.accent : (root.active ? Tokens.accent : #30FFFFFF);
+        border-color: area.has-hover || keys.has-focus ? Tokens.accent : (root.active ? Tokens.accent : #FFFFFF30);
         border-width: area.has-hover || root.active || keys.has-focus ? 2px : 1px;
     }
     Rectangle { x: 1px; y: 191px; width: 17px; height: 17px; border-radius: 9px; background: root.dot; }
-    Text { x: 28px; y: 184px; width: 200px; height: 32px; text: root.title; color: #F0F0F2; font-size: 17px; vertical-alignment: center; overflow: elide; }
+    Text { x: 28px; y: 184px; width: 200px; height: 32px; text: root.title; color: #F0F0F2FF; font-size: 17px; vertical-alignment: center; overflow: elide; }
     if root.active: Rectangle { x: 247px; y: 187px; width: 22px; height: 22px; border-radius: 11px; background: Tokens.accent;
-        Image { x: 4px; y: 4px; width: 14px; height: 14px; source: Icons.check; colorize: #101216; }
+        Image { x: 4px; y: 4px; width: 14px; height: 14px; source: Icons.check; colorize: #101216FF; }
     }
     keys := FocusScope { key-pressed(event) => { if (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; } reject } }
     area := TouchArea { width: 280px; height: 168px; mouse-cursor: pointer; clicked => { keys.focus(); root.clicked(); } }
     Rectangle { visible: root.removable; opacity: area.has-hover || rm.has-hover ? 1 : 0; x: 246px; y: 8px; width: 26px; height: 26px; border-radius: 13px; background: #CC101216;
-        Image { x: 6px; y: 6px; width: 14px; height: 14px; source: Icons.x; colorize: #F0F0F2; }
+        Image { x: 6px; y: 6px; width: 14px; height: 14px; source: Icons.x; colorize: #F0F0F2FF; }
         rm := TouchArea { mouse-cursor: pointer; clicked => { root.remove(); } }
     }
 }

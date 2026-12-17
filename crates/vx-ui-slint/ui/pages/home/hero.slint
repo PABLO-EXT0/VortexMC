@@ -24,7 +24,7 @@ export component HomeHero inherits Rectangle {
         color: HomeStyle.text-primary; font-family: "Space Grotesk"; font-size: 54px; font-weight: 700;
     }
     // Status dot in the mockup's green, followed by the account type (owner decision).
-    Rectangle { x: 247px; y: 210px; width: 8px; height: 8px; border-radius: 4px; background: #99DFB1; }
+    Rectangle { x: 247px; y: 210px; width: 8px; height: 8px; border-radius: 4px; background: #99DFB1FF; }
     Text {
         x: 268px; y: 200px; width: 240px; height: 26px;
         text: root.account-type == "" ? "Offline" : root.account-type;

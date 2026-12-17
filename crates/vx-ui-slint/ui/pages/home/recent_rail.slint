@@ -46,12 +46,12 @@ export component RecentRail inherits Rectangle {
         x: 0px; y: 457px; width: parent.width; height: 398px;
         border-radius: HomeStyle.card-radius; background: #22181AC0;
         border-width: 1px; border-color: #FF777766;
-        Text { x: 32px; y: 28px; text: "Could not load recently played"; color: #FFFFFF; font-size: 21px; font-weight: 700; }
-        Text { x: 32px; y: 66px; width: parent.width * 0.75; text: root.error-text; color: #FFD0D0; font-size: 17px; wrap: word-wrap; }
+        Text { x: 32px; y: 28px; text: "Could not load recently played"; color: #FFFFFFFF; font-size: 21px; font-weight: 700; }
+        Text { x: 32px; y: 66px; width: parent.width * 0.75; text: root.error-text; color: #FFD0D0FF; font-size: 17px; wrap: word-wrap; }
         Rectangle {
             x: 32px; y: 118px; width: 130px; height: 42px; border-radius: 8px;
-            background: retry-area.pressed ? #FFE0A0 : Tokens.accent;
-            Text { text: "Retry"; color: #181818; font-size: 16px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; width: parent.width; height: parent.height; }
+            background: retry-area.pressed ? #FFE0A0FF : Tokens.accent;
+            Text { text: "Retry"; color: #181818FF; font-size: 16px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; width: parent.width; height: parent.height; }
             retry-area := TouchArea { mouse-cursor: pointer; clicked => { root.retry-clicked(); } }
             retry-keys := FocusScope { focus-on-click: false; key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.retry-clicked(); return accept; } reject } }
         }
@@ -60,12 +60,12 @@ export component RecentRail inherits Rectangle {
         x: 0px; y: 457px; width: parent.width; height: 398px;
         border-radius: HomeStyle.card-radius; background: #0E1117A0;
         border-width: 1px; border-color: HomeStyle.light-border;
-        Text { x: 32px; y: 28px; text: "No recently played instances"; color: #FFFFFF; font-size: 21px; font-weight: 700; }
+        Text { x: 32px; y: 28px; text: "No recently played instances"; color: #FFFFFFFF; font-size: 21px; font-weight: 700; }
         Text { x: 32px; y: 66px; width: parent.width * 0.72; text: "Launch an instance once and it will appear here."; color: #FFFFFFC0; font-size: 17px; }
         Rectangle {
             x: 32px; y: 118px; width: 170px; height: 46px; border-radius: 9px;
             background: Tokens.accent;
-            Text { text: "+  Create instance"; color: #181818; font-size: 16px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; width: parent.width; height: parent.height; }
+            Text { text: "+  Create instance"; color: #181818FF; font-size: 16px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; width: parent.width; height: parent.height; }
             TouchArea { mouse-cursor: pointer; clicked => { root.create(); } }
         }
     }

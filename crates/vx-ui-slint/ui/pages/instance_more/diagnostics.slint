@@ -24,7 +24,7 @@ export component DiagnosticsPanel inherits Rectangle {
         Rectangle {
             height: 166px; border-radius: MoreStyle.panel-radius; background: MoreStyle.panel;
             border-width: 1px; border-color: MoreStyle.panel-border;
-            Text { x: 39px; y: 38px; text: root.summary; color: root.summary == "All good" ? #8FD5A7 : Tokens.accent;
+            Text { x: 39px; y: 38px; text: root.summary; color: root.summary == "All good" ? #8FD5A7FF : Tokens.accent;
                 font-size: 28px; font-weight: 600; }
             Text { x: 39px; y: 90px; text: "Last check  /  " + root.last-check; color: MoreStyle.muted; font-size: 17px; }
             Rectangle { x: parent.width - 473px; y: 59px; width: 217px; height: 49px;
@@ -34,9 +34,9 @@ export component DiagnosticsPanel inherits Rectangle {
                 safe-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.launch-safe-mode(); } }
             }
             Rectangle { x: parent.width - 237px; y: 59px; width: 198px; height: 49px;
-                border-radius: MoreStyle.control-radius; background: root.checking ? #667078 : run-area.has-hover ? #FFD08F : Tokens.accent;
+                border-radius: MoreStyle.control-radius; background: root.checking ? #667078FF : run-area.has-hover ? #FFD08FFF : Tokens.accent;
                 Text { width: parent.width; height: parent.height; text: root.checking ? "Checking…" : "Run check";
-                    color: #17191E; font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                    color: #17191EFF; font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
                 run-area := TouchArea { width: parent.width; height: parent.height; enabled: !root.checking;
                     clicked => { root.run-check(); } }
             }
@@ -74,9 +74,9 @@ export component DiagnosticsPanel inherits Rectangle {
                 visible: root.status == "ready";
                 x: 39px; y: 112px + i * 208px; width: parent.width - 78px; height: 208px; background: transparent;
                 Rectangle { x: 0px; y: 19px; width: 55px; height: 55px; border-radius: 12px;
-                    background: root.show-ignored ? #332C46 : #344E68; border-width: 1px; border-color: #24FFFFFF; }
+                    background: root.show-ignored ? #332C46FF : #344E68FF; border-width: 1px; border-color: #FFFFFF24; }
                 Text { x: 0px; y: 19px; width: 55px; height: 55px; text: root.show-ignored ? "⚒" : "▣";
-                    color: root.show-ignored ? #C1A7FF : Tokens.accent; font-size: 26px; horizontal-alignment: center; vertical-alignment: center; }
+                    color: root.show-ignored ? #C1A7FFFF : Tokens.accent; font-size: 26px; horizontal-alignment: center; vertical-alignment: center; }
                 Text { x: 75px; y: 19px; width: parent.width - 400px; height: 30px;
                     text: row.title == "" ? "Health finding" : row.title; color: MoreStyle.text; font-size: 21px; font-weight: 600; vertical-alignment: center; }
                 Text { x: 75px; y: 51px; width: parent.width - 120px; height: 48px;
@@ -89,8 +89,8 @@ export component DiagnosticsPanel inherits Rectangle {
                 }
                 if !root.show-ignored: Rectangle {
                     x: 0px; y: 138px; width: 197px; height: 49px; border-radius: MoreStyle.control-radius;
-                    background: open-area.has-hover ? #FFD08F : Tokens.accent;
-                    Text { width: parent.width; height: parent.height; text: "Open content"; color: #17191E; font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                    background: open-area.has-hover ? #FFD08FFF : Tokens.accent;
+                    Text { width: parent.width; height: parent.height; text: "Open content"; color: #17191EFF; font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
                     open-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.open-content(row.id); } }
                 }
                 if !root.show-ignored: Rectangle {

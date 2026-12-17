@@ -209,7 +209,7 @@ export component CheckBox inherits Rectangle {
     animate opacity { duration: ControlStyle.normal; }
     Rectangle {
         x: 0px; y: 4px; width: 16px; height: 16px; border-radius: 4px;
-        background: root.checked ? ControlStyle.accent : (box-area.has-hover ? ControlStyle.hover : #121B22);
+        background: root.checked ? ControlStyle.accent : (box-area.has-hover ? ControlStyle.hover : #121B22FF);
         border-width: (root.focused || kbd.has-focus) ? 2px : 1px;
         border-color: (root.focused || kbd.has-focus) ? ControlStyle.accent : ControlStyle.edge;
         animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
@@ -245,7 +245,7 @@ export component RadioOption inherits Rectangle {
         x: 0px; y: 4px; width: 16px; height: 16px; border-radius: 8px;
         border-width: (root.focused || kbd.has-focus) ? 2px : 1px;
         border-color: (root.focused || kbd.has-focus) ? ControlStyle.accent : ControlStyle.edge;
-        background: radio-area.has-hover ? ControlStyle.hover : #121B22;
+        background: radio-area.has-hover ? ControlStyle.hover : #121B22FF;
         animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
         if root.selected: Rectangle {
             x: 4px; y: 4px; width: 8px; height: 8px; border-radius: 4px; background: ControlStyle.accent;

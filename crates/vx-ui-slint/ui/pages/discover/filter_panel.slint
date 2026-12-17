@@ -10,7 +10,7 @@ export component DiscoverButton inherits Rectangle {
     background: root.disabled ? #FFFFFF0A : (area.pressed ? #FFFFFF20 : (area.has-hover ? (root.accent ? Tokens.accent.brighter(0.08) : #FFFFFF1A) : (root.accent ? Tokens.accent : #FFFFFF12)));
     border-width: root.accent ? 0px : 1px;
     border-color: #FFFFFF24;
-    Text { text: root.label; color: root.disabled ? #AAA197 : (root.accent ? #211A12 : Style.text); font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+    Text { text: root.label; color: root.disabled ? #AAA197FF : (root.accent ? #211A12FF : Style.text); font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
     area := TouchArea { enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer; clicked => { root.clicked(); } }
     focus-ring := FocusScope { focus-on-click: false; key-pressed(event) => { if event.text == Key.Return || event.text == Key.Space { if !root.disabled { root.clicked(); } accept } else { reject } } }
     if focus-ring.has-focus: Rectangle { border-radius: 9px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
@@ -26,8 +26,8 @@ export component DiscoverFilterControl inherits Rectangle {
     background: area.pressed ? #FFFFFF18 : (area.has-hover ? #FFFFFF14 : #FFFFFF0D);
     border-width: 1px;
     border-color: root.opened ? Tokens.accent.with-alpha(0.65) : #FFFFFF1A;
-    Text { x: 13px; width: parent.width - 39px; height: parent.height; text: root.value; color: root.disabled ? #968D82 : Style.text; font-size: 17px; vertical-alignment: center; overflow: elide; }
-    Text { x: parent.width - 30px; width: 18px; height: parent.height; text: root.opened ? "⌃" : "⌄"; color: #CFC6BA; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+    Text { x: 13px; width: parent.width - 39px; height: parent.height; text: root.value; color: root.disabled ? #968D82FF : Style.text; font-size: 17px; vertical-alignment: center; overflow: elide; }
+    Text { x: parent.width - 30px; width: 18px; height: parent.height; text: root.opened ? "⌃" : "⌄"; color: #CFC6BAFF; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
     area := TouchArea { enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer; clicked => { root.clicked(); } }
     focus-ring := FocusScope { focus-on-click: false; key-pressed(event) => { if event.text == Key.Return || event.text == Key.Space { if !root.disabled { root.clicked(); } accept } else { reject } } }
     if focus-ring.has-focus: Rectangle { border-radius: 10px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
@@ -52,24 +52,24 @@ export component DiscoverFilterPanel inherits Rectangle {
     callback instance-open;
     background: Style.panel; border-radius: 22px; border-width: 1px; border-color: #FFFFFF14;
 
-    Text { x: 38px; y: 38px; text: "Discover"; color: #FFFFFF; font-size: 36px; font-weight: 700; font-family: "Space Grotesk"; }
+    Text { x: 38px; y: 38px; text: "Discover"; color: #FFFFFFFF; font-size: 36px; font-weight: 700; font-family: "Space Grotesk"; }
     Rectangle {
         x: 279px; y: 35px; width: 506px; height: 49px; background: #FFFFFF0D; border-radius: 10px; border-width: 1px; border-color: ti.has-focus ? Tokens.accent : #FFFFFF1A;
         if root.search-text == "": Text { x: 53px; y: 3px; width: parent.width - 60px; height: parent.height - 6px; text: "Search projects"; color: Tokens.muted; font-size: 18px; vertical-alignment: center; }
-        TextInput { x: 53px; y: 3px; width: parent.width - 60px; height: parent.height - 6px; text: root.search-text; color: #F7F5F2; font-size: 18px; single-line: true; accepted => { root.search-request(self.text); } edited => { root.search-edited(self.text); } }
-        Text { x: 17px; width: 25px; height: parent.height; text: "⌕"; color: #B9B0A5; font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
+        TextInput { x: 53px; y: 3px; width: parent.width - 60px; height: parent.height - 6px; text: root.search-text; color: #F7F5F2FF; font-size: 18px; single-line: true; accepted => { root.search-request(self.text); } edited => { root.search-edited(self.text); } }
+        Text { x: 17px; width: 25px; height: parent.height; text: "⌕"; color: #B9B0A5FF; font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
         ti := FocusScope { focus-on-click: false; }
     }
     DiscoverButton { x: 798px; y: 35px; width: 111px; height: 49px; label: "Search"; accent: true; clicked => { root.search-request(root.search-text); } }
     Text { x: 963px; y: 35px; width: 82px; height: 49px; text: "Install to"; color: Style.muted; font-size: 16px; vertical-alignment: center; }
     DiscoverFilterControl { x: 1055px; y: 35px; width: 291px; value: root.instance-name == "" ? "Choose instance" : root.instance-name; opened: root.open-menu == "instance"; disabled: root.instance-disabled; clicked => { root.instance-open(); } }
 
-    Text { x: 39px; y: 109px; width: 223px; height: 22px; text: "Content"; color: #CFC6BA; font-size: 17px; font-weight: 600; }
-    Text { x: 279px; y: 109px; width: 176px; height: 22px; text: "Loader"; color: #CFC6BA; font-size: 17px; font-weight: 600; }
-    Text { x: 472px; y: 109px; width: 168px; height: 22px; text: "Minecraft"; color: #CFC6BA; font-size: 17px; font-weight: 600; }
-    Text { x: 658px; y: 109px; width: 259px; height: 22px; text: "Category"; color: #CFC6BA; font-size: 17px; font-weight: 600; }
-    Text { x: 935px; y: 109px; width: 201px; height: 22px; text: "Source"; color: #CFC6BA; font-size: 17px; font-weight: 600; }
-    Text { x: 1153px; y: 109px; width: 237px; height: 22px; text: "Sort by"; color: #CFC6BA; font-size: 17px; font-weight: 600; }
+    Text { x: 39px; y: 109px; width: 223px; height: 22px; text: "Content"; color: #CFC6BAFF; font-size: 17px; font-weight: 600; }
+    Text { x: 279px; y: 109px; width: 176px; height: 22px; text: "Loader"; color: #CFC6BAFF; font-size: 17px; font-weight: 600; }
+    Text { x: 472px; y: 109px; width: 168px; height: 22px; text: "Minecraft"; color: #CFC6BAFF; font-size: 17px; font-weight: 600; }
+    Text { x: 658px; y: 109px; width: 259px; height: 22px; text: "Category"; color: #CFC6BAFF; font-size: 17px; font-weight: 600; }
+    Text { x: 935px; y: 109px; width: 201px; height: 22px; text: "Source"; color: #CFC6BAFF; font-size: 17px; font-weight: 600; }
+    Text { x: 1153px; y: 109px; width: 237px; height: 22px; text: "Sort by"; color: #CFC6BAFF; font-size: 17px; font-weight: 600; }
     DiscoverFilterControl { x: 38px; y: 135px; width: 223px; value: root.content-value; opened: root.open-menu == "content"; clicked => { root.filter-open("content"); } }
     DiscoverFilterControl { x: 278px; y: 135px; width: 176px; value: root.loader-value; opened: root.open-menu == "loader"; clicked => { root.filter-open("loader"); } }
     DiscoverFilterControl { x: 472px; y: 135px; width: 168px; value: root.minecraft-value; opened: root.open-menu == "minecraft"; clicked => { root.filter-open("minecraft"); } }
@@ -79,12 +79,12 @@ export component DiscoverFilterPanel inherits Rectangle {
 
     Rectangle {
         x: 38px; y: 213px; width: 48px; height: 26px; border-radius: 13px;
-        background: root.show-incompatible ? Tokens.accent : #5A554E;
-        Rectangle { x: root.show-incompatible ? 25px : 3px; y: 3px; width: 20px; height: 20px; border-radius: 10px; background: #FFFFFF; }
+        background: root.show-incompatible ? Tokens.accent : #5A554EFF;
+        Rectangle { x: root.show-incompatible ? 25px : 3px; y: 3px; width: 20px; height: 20px; border-radius: 10px; background: #FFFFFFFF; }
         TouchArea { mouse-cursor: pointer; clicked => { root.toggle-incompatible(!root.show-incompatible); } }
         focus-ring := FocusScope { focus-on-click: false; }
         if focus-ring.has-focus: Rectangle { border-radius: 13px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
     }
-    Text { x: 103px; y: 208px; width: 290px; height: 32px; text: "Show incompatible results"; color: #D7CFC4; font-size: 16px; vertical-alignment: center; }
+    Text { x: 103px; y: 208px; width: 290px; height: 32px; text: "Show incompatible results"; color: #D7CFC4FF; font-size: 16px; vertical-alignment: center; }
     Text { x: 869px; y: 208px; width: 521px; height: 32px; text: root.instance-name == "" ? "Select an instance to see compatibility" : "Compatible with " + root.instance-name; color: Style.muted; font-size: 15px; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
 }

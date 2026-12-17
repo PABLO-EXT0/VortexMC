@@ -12,12 +12,12 @@ export component WallpapersPanel inherits Rectangle {
     x: 42px; y: 174px; width: 889px; height: 630px; background: transparent;
     SettingRow { y: 0px; height: SettingsStyle.row-pitch-tight; label: "Rotate wallpaper"; kind: "select"; value <=> SettingsState.wallpaper-rotate; options: ["Off", "Hourly", "Daily", "Weekly", "On launch"]; changed(key, value) => { root.changed("appearance.wallpaper_rotate", value); } }
     SettingRow { y: SettingsStyle.row-pitch-tight; height: SettingsStyle.row-pitch-tight; label: "Match accent to wallpaper"; kind: "toggle"; checked <=> SettingsState.match-accent; show-rule: false; changed(key, value) => { root.changed("appearance.wallpaper_match_accent", value); } }
-    Text { y: 206px; height: 30px; text: "Rotation library"; color: #F7F5F2; font-size: 24px; font-weight: 600; vertical-alignment: center; }
+    Text { y: 206px; height: 30px; text: "Rotation library"; color: #F7F5F2FF; font-size: 24px; font-weight: 600; vertical-alignment: center; }
     add := Rectangle {
         x: 686px; y: 197px; width: 203px; height: 47px; border-radius: 8px;
-        background: add-area.pressed || add-area.has-hover ? #303238 : #25272C; border-color: add-keys.has-focus ? Tokens.accent : #30FFFFFF; border-width: add-keys.has-focus ? 2px : 1px;
-        Image { x: 18px; y: 14px; width: 19px; height: 19px; source: Icons.plus; colorize: #F0F0F2; }
-        Text { x: 40px; width: parent.width - 52px; height: parent.height; text: "Add image"; color: #F0F0F2; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+        background: add-area.pressed || add-area.has-hover ? #303238FF : #25272CFF; border-color: add-keys.has-focus ? Tokens.accent : #FFFFFF30; border-width: add-keys.has-focus ? 2px : 1px;
+        Image { x: 18px; y: 14px; width: 19px; height: 19px; source: Icons.plus; colorize: #F0F0F2FF; }
+        Text { x: 40px; width: parent.width - 52px; height: parent.height; text: "Add image"; color: #F0F0F2FF; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
         add-keys := FocusScope { key-pressed(event) => { if (event.text == Key.Return || event.text == " ") { root.action("add_wallpaper", ""); return accept; } reject } }
         add-area := TouchArea { mouse-cursor: pointer; clicked => { add-keys.focus(); root.action("add_wallpaper", ""); } }
     }
@@ -32,9 +32,9 @@ export component WallpapersPanel inherits Rectangle {
             remove => { root.action("remove_wallpaper", id); }
         }
     }
-    if SettingsState.wallpaper-state == "loading": Text { x: 0px; y: 278px; width: 889px; height: 200px; text: "Loading wallpapers…"; color: #B5B8C0; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+    if SettingsState.wallpaper-state == "loading": Text { x: 0px; y: 278px; width: 889px; height: 200px; text: "Loading wallpapers…"; color: #B5B8C0FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
     if SettingsState.wallpaper-state == "error": Rectangle { x: 0px; y: 278px; width: 889px; height: 200px;
-        Text { y: 60px; width: parent.width; text: "Could not load wallpapers"; color: #F08A7A; font-size: 18px; horizontal-alignment: center; }
+        Text { y: 60px; width: parent.width; text: "Could not load wallpapers"; color: #F08A7AFF; font-size: 18px; horizontal-alignment: center; }
         TouchArea { x: 383px; y: 104px; width: 123px; height: 44px; mouse-cursor: pointer; clicked => { SettingsState.retry(); } Text { width: parent.width; height: parent.height; text: "Try again"; color: Tokens.accent; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } }
     }
     if SettingsState.wallpaper-state == "ready" && SettingsState.wallpaper-ids.length == 0: EmptyState { x: 0px; y: 300px; height: 170px; title: "No wallpapers yet"; detail: "Use Add image to put a PNG or JPEG in the rotation."; }

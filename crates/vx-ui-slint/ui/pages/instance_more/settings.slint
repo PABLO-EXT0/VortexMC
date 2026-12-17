@@ -35,7 +35,7 @@ export component SettingsPanel inherits Rectangle {
 
         for label[i] in ["Instance name", "Appearance preset", "Memory limit", "Java path", "JVM arguments", "Window size"]: Rectangle {
             x: 39px; y: 16px + i * 84px; width: parent.width - 78px; height: 84px; background: transparent;
-            Rectangle { x: 0px; y: 83px; width: parent.width; height: 1px; background: #2A2D35; }
+            Rectangle { x: 0px; y: 83px; width: parent.width; height: 1px; background: #2A2D35FF; }
             Text { x: 0px; y: 0px; width: 500px; height: 84px; text: label; color: MoreStyle.text; font-size: 20px; vertical-alignment: center; }
         }
 
@@ -59,7 +59,7 @@ export component SettingsPanel inherits Rectangle {
         Rectangle {
             x: parent.width - 257px; y: 456px; width: 212px; height: 44px;
             border-radius: MoreStyle.control-radius; background: MoreStyle.control; border-width: 1px;
-            border-color: (width-input.has-focus || height-input.has-focus) ? Tokens.accent : #3A3C42;
+            border-color: (width-input.has-focus || height-input.has-focus) ? Tokens.accent : #3A3C42FF;
             width-input := TextInput { x: 6px; y: 0px; width: 88px; height: 44px; text <=> root.window-width;
                 color: MoreStyle.text; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
             Text { x: 94px; y: 0px; width: 24px; height: 44px; text: "×"; color: MoreStyle.muted; font-size: 16px;
@@ -73,7 +73,7 @@ export component SettingsPanel inherits Rectangle {
             color: MoreStyle.danger; font-size: 15px; wrap: word-wrap;
         }
 
-        delete-text := Text { x: 39px; y: 584px; text: "Delete instance"; color: delete-area.has-hover ? #FFB3AD : MoreStyle.danger;
+        delete-text := Text { x: 39px; y: 584px; text: "Delete instance"; color: delete-area.has-hover ? #FFB3ADFF : MoreStyle.danger;
             font-size: 17px; vertical-alignment: center; }
         delete-area := TouchArea { x: 39px; y: 576px; width: 150px; height: 36px; clicked => { root.delete-instance(); } }
 
@@ -83,9 +83,9 @@ export component SettingsPanel inherits Rectangle {
             cancel-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.cancel(); } }
         }
         Rectangle { x: parent.width - 238px; y: 573px; width: 192px; height: 49px; border-radius: MoreStyle.control-radius;
-            background: root.dirty && !root.saving ? (save-area.has-hover ? #FFD08F : Tokens.accent) : #766B5E;
+            background: root.dirty && !root.saving ? (save-area.has-hover ? #FFD08FFF : Tokens.accent) : #766B5EFF;
             Text { width: parent.width; height: parent.height; text: root.saving ? "Saving…" : "Save changes";
-                color: root.dirty && !root.saving ? #17191E : #35312C; font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                color: root.dirty && !root.saving ? #17191EFF : #35312CFF; font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
             save-area := TouchArea { width: parent.width; height: parent.height; enabled: root.dirty && !root.saving;
                 clicked => { root.save(root.instance-name, root.memory-mb, root.java-path, root.jvm-args, root.window-width, root.window-height, root.appearance-preset); } }
         }

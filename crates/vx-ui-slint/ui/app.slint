@@ -25,7 +25,7 @@ import "../assets/fonts/Inter.ttf";
 import "../assets/fonts/SpaceGrotesk.ttf";
 export component AppWindow inherits Window {
     title: Chrome.window-title; no-frame: true; resize-border-width: 6px; preferred-width: 1920px; preferred-height: 1080px; min-width: 960px; min-height: 540px;
-    background: #10131A;
+    background: #10131AFF;
     in-out property<string> route <=> Nav.route;
     in-out property<string> refresh-result <=> Chrome.refresh-result;
     in-out property<bool> window-maximized: false;
@@ -62,7 +62,7 @@ export component AppWindow inherits Window {
             VerticalLayout {
                 padding: 14px; spacing: 0px;
                 for name in ["Northstar", "Cherry Grove", "Better Adventures", "Sky Factory", "Winterhold", "Create Workshop"]: Text {
-                    text: name; color: #F7F5F2; font-family: "Inter"; font-size: 19px * root.ui-scale; vertical-alignment: center; height: 44px * root.ui-scale;
+                    text: name; color: #F7F5F2FF; font-family: "Inter"; font-size: 19px * root.ui-scale; vertical-alignment: center; height: 44px * root.ui-scale;
                 }
             }
         }

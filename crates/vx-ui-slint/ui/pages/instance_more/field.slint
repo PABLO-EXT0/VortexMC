@@ -12,7 +12,7 @@ export component FieldBox inherits Rectangle {
     border-radius: MoreStyle.control-radius;
     background: MoreStyle.control;
     border-width: 1px;
-    border-color: input.has-focus ? Tokens.accent : #3A3C42;
+    border-color: input.has-focus ? Tokens.accent : #3A3C42FF;
 
     input := TextInput {
         x: 12px;
@@ -56,7 +56,7 @@ export component DropdownBox inherits Rectangle {
     border-radius: MoreStyle.control-radius;
     background: area.has-hover ? MoreStyle.control-hover : MoreStyle.control;
     border-width: 1px;
-    border-color: (area.has-hover || root.open) ? Tokens.accent : #3A3C42;
+    border-color: (area.has-hover || root.open) ? Tokens.accent : #3A3C42FF;
 
     Text {
         x: 12px;
@@ -94,7 +94,7 @@ export component OptionList inherits Rectangle {
     border-radius: 12px;
     background: #F21A1D23;
     border-width: 1px;
-    border-color: #38404B;
+    border-color: #38404BFF;
 
     for option[j] in root.options: Rectangle {
         x: 4px;
@@ -102,7 +102,7 @@ export component OptionList inherits Rectangle {
         width: parent.width - 8px;
         height: 40px;
         border-radius: 8px;
-        background: item.has-hover ? #22FFFFFF : transparent;
+        background: item.has-hover ? #FFFFFF22 : transparent;
 
         Text {
             x: 12px;

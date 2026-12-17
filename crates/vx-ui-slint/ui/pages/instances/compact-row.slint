@@ -19,11 +19,11 @@ export component InstanceCompactRow inherits Rectangle {
     callback settings-requested(string);
     callback open-requested(string);
     property<bool> hovered: row-area.has-hover;
-    background: hovered ? #12FFFFFF : transparent;
+    background: hovered ? #FFFFFF12 : transparent;
 
-    if hovered: Rectangle { x: 16px; y: 8px; width: parent.width - 32px; height: 88px; background: #0FFFFFFF; border-radius: 11px; }
+    if hovered: Rectangle { x: 16px; y: 8px; width: parent.width - 32px; height: 88px; background: #FFFFFF0F; border-radius: 11px; }
     Rectangle {
-        x: 36px; y: 24px; width: 56px; height: 56px; border-color: #30FFFFFF; border-width: 1px; border-radius: 8px; clip: true;
+        x: 36px; y: 24px; width: 56px; height: 56px; border-color: #FFFFFF30; border-width: 1px; border-radius: 8px; clip: true;
         Image { width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
     }
     Text { font-family: "Inter"; x: 112px; y: 25px; width: 420px; height: 27px; text: root.name; color: Tokens.ink; font-size: 20px; font-weight: 700; overflow: elide; }
@@ -35,13 +35,13 @@ export component InstanceCompactRow inherits Rectangle {
 
     // Play / stop: hit box x = width - 182px, centre x = 1232 (mockup).
     if play-area.has-hover || play-area.pressed || play-focus.has-focus: Rectangle { x: parent.width - 182px; y: 30px; width: 44px; height: 44px; border-radius: 10px;
-        background: play-area.pressed ? #28FFFFFF : #14FFFFFF; }
+        background: play-area.pressed ? #FFFFFF28 : #FFFFFF14; }
     Image { x: parent.width - 170px; y: 42px; width: 20px; height: 20px; opacity: play-area.enabled ? 1 : 0.4;
         colorize: root.broken ? #FF7777FF : Tokens.accent;
         source: root.broken ? Icons.refresh-cw : root.installing ? Icons.loader-circle : root.running ? Icons.square : Icons.play; }
     // Settings: hit box x = width - 119px, centre x = 1295 (mockup).
     if settings-area.has-hover || settings-area.pressed || settings-focus.has-focus: Rectangle { x: parent.width - 119px; y: 30px; width: 44px; height: 44px; border-radius: 10px;
-        background: settings-area.pressed ? #28FFFFFF : #14FFFFFF; }
+        background: settings-area.pressed ? #FFFFFF28 : #FFFFFF14; }
     Image { x: parent.width - 107px; y: 42px; width: 20px; height: 20px; colorize: Tokens.ink; source: Icons.settings; }
 
     row-area := TouchArea { x: 16px; y: 8px; width: parent.width - 198px; height: 88px; clicked => { root.open-requested(root.instance-id); } }
@@ -66,5 +66,5 @@ export component InstanceCompactRow inherits Rectangle {
     }
     if play-focus.has-focus: Rectangle { x: parent.width - 182px; y: 30px; width: 44px; height: 44px; border-width: 2px; border-color: Tokens.accent; border-radius: 10px; background: transparent; }
     if settings-focus.has-focus: Rectangle { x: parent.width - 119px; y: 30px; width: 44px; height: 44px; border-width: 2px; border-color: Tokens.accent; border-radius: 10px; background: transparent; }
-    if root.row-index > 0: Rectangle { x: 36px; y: 0px; width: parent.width - 108px; height: 1px; background: #20FFFFFF; }
+    if root.row-index > 0: Rectangle { x: 36px; y: 0px; width: parent.width - 108px; height: 1px; background: #FFFFFF20; }
 }

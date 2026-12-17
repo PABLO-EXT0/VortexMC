@@ -15,7 +15,7 @@ export component Button inherits Rectangle {
     border-radius: ControlStyle.radius-control;
     background: root.kind == "primary"
         ? (root.down || action.pressed ? ControlStyle.accent.darker(0.14) : (root.hovered || action.has-hover ? ControlStyle.accent.brighter(0.08) : ControlStyle.accent))
-        : (root.down || action.pressed ? ControlStyle.pressed : (root.hovered || action.has-hover ? ControlStyle.hover : (root.kind == "secondary" ? #16FFFFFF : #00000000)));
+        : (root.down || action.pressed ? ControlStyle.pressed : (root.hovered || action.has-hover ? ControlStyle.hover : (root.kind == "secondary" ? #FFFFFF16 : #00000000)));
     border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : (root.kind == "secondary" ? 1px : 0px);
     border-color: (root.focused || kbd.has-focus) ? (root.kind == "primary" ? ControlStyle.text : ControlStyle.accent) : ControlStyle.edge;
     opacity: root.disabled ? 0.44 : 1;
@@ -92,7 +92,7 @@ export component PillTabs inherits Rectangle {
     callback selected-changed(int);
     height: 34px;
     min-width: 120px;
-    background: #10191F;
+    background: #10191FFF;
     border-radius: 17px;
     border-width: (root.focused || tabs-focus.has-focus) ? ControlStyle.ring : 0px;
     border-color: ControlStyle.accent;
@@ -104,8 +104,8 @@ export component PillTabs inherits Rectangle {
         height: parent.height;
         border-radius: 16px;
         background: root.selected == index
-            ? (tab.pressed || root.pressed-index == index ? #30FFFFFF : #25FFFFFF)
-            : (tab.pressed || root.pressed-index == index ? #1CFFFFFF
+            ? (tab.pressed || root.pressed-index == index ? #FFFFFF30 : #FFFFFF25)
+            : (tab.pressed || root.pressed-index == index ? #FFFFFF1C
                 : (tab.has-hover || root.hovered-index == index ? ControlStyle.hover : #00000000));
         animate background { duration: ControlStyle.normal; easing: ease-out; }
         Text {
@@ -145,7 +145,7 @@ export component Segmented inherits Rectangle {
     callback selected-changed(int);
     height: 32px;
     min-width: 120px;
-    background: #10191F;
+    background: #10191FFF;
     border-radius: 8px;
     border-width: 1px;
     border-color: ControlStyle.edge;
@@ -157,8 +157,8 @@ export component Segmented inherits Rectangle {
         height: parent.height;
         border-radius: 7px;
         background: root.selected == index
-            ? (tab.pressed || root.pressed-index == index ? #40FFFFFF : #32FFFFFF)
-            : (tab.pressed || root.pressed-index == index ? #1CFFFFFF
+            ? (tab.pressed || root.pressed-index == index ? #FFFFFF40 : #FFFFFF32)
+            : (tab.pressed || root.pressed-index == index ? #FFFFFF1C
                 : (tab.has-hover || root.hovered-index == index ? ControlStyle.hover : #00000000));
         animate background { duration: ControlStyle.normal; easing: ease-out; }
         Text {

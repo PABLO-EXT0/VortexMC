@@ -149,7 +149,7 @@ export component ScrollArea inherits Rectangle {
     }
     Rectangle {
         x: parent.width - 6px; y: 4px + root.thumb-top; width: 4px; height: root.thumb-len; border-radius: 2px;
-        background: rail.pressed ? #FFFFFFFF : #9EFFFFFF;
+        background: rail.pressed ? #FFFFFFFF : #FFFFFF9E;
         opacity: (root.max-scroll > 0px && (root.hovered || viewport.has-hover || rail.has-hover || rail.pressed)) ? 1 : 0;
         animate background, opacity { duration: ControlStyle.fast; easing: ease-out; }
     }

@@ -19,7 +19,7 @@ export component InstanceCard inherits Rectangle {
     callback open-requested(string);
     property<bool> hovered: card-area.has-hover || open-area.has-hover || launch-area.has-hover || settings-area.has-hover;
     background: hovered ? #EF292A2E : open-area.pressed ? #F827282C : #E51D1E21;
-    border-color: hovered ? #60FFFFFF : #28FFFFFF;
+    border-color: hovered ? #FFFFFF60 : #FFFFFF28;
     border-width: 1px;
     border-radius: 17px;
     clip: true;
@@ -36,14 +36,14 @@ export component InstanceCard inherits Rectangle {
 
     // Play / stop button, centre x = width - 78px.
     Rectangle { x: parent.width - 99px; y: 169px; width: 42px; height: 42px; border-radius: 9px;
-        background: !launch-area.enabled ? transparent : launch-area.pressed ? #28FFFFFF : launch-area.has-hover ? #14FFFFFF : transparent; }
+        background: !launch-area.enabled ? transparent : launch-area.pressed ? #FFFFFF28 : launch-area.has-hover ? #FFFFFF14 : transparent; }
     Image { x: parent.width - 88px; y: 180px; width: 20px; height: 20px; opacity: launch-area.enabled ? 1 : 0.4;
         colorize: root.broken ? #FF7777FF : Tokens.accent;
         source: root.broken ? Icons.refresh-cw : root.installing ? Icons.loader-circle : root.running ? Icons.square : Icons.play; }
 
     // Settings button, centre x = width - 31px.
     Rectangle { x: parent.width - 52px; y: 169px; width: 42px; height: 42px; border-radius: 9px;
-        background: settings-area.pressed ? #28FFFFFF : settings-area.has-hover ? #14FFFFFF : transparent; }
+        background: settings-area.pressed ? #FFFFFF28 : settings-area.has-hover ? #FFFFFF14 : transparent; }
     Image { x: parent.width - 41px; y: 180px; width: 20px; height: 20px; colorize: Tokens.ink; source: Icons.settings; }
 
     open-scope := FocusScope {

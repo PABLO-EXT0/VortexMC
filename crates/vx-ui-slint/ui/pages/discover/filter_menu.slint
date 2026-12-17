@@ -18,7 +18,7 @@ export component DiscoverFilterMenu inherits Rectangle {
         for option[i] in root.options: Rectangle {
             y: i * 47px; width: parent.width; height: 47px; border-radius: 7px;
             background: row.has-hover ? #FFFFFF0F : transparent;
-            Text { x: 16px; width: parent.width - 45px; height: parent.height; text: option; color: option == root.value ? Tokens.accent : #F2ECE5; font-size: 17px; vertical-alignment: center; overflow: elide; }
+            Text { x: 16px; width: parent.width - 45px; height: parent.height; text: option; color: option == root.value ? Tokens.accent : #F2ECE5FF; font-size: 17px; vertical-alignment: center; overflow: elide; }
             if option == root.value: Text { x: parent.width - 34px; width: 22px; height: parent.height; text: "✓"; color: Tokens.accent; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
             row := TouchArea { mouse-cursor: pointer; clicked => { root.chose(option); } }
         }

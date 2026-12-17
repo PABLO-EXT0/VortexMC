@@ -10,7 +10,7 @@ export component Chip inherits Rectangle {
     callback clicked();
     callback remove();
     width: 92px; height: 28px; border-radius: 14px;
-    background: root.selected ? #32FFFFFF : ((root.hovered || label-area.has-hover) ? ControlStyle.hover : #1CFFFFFF);
+    background: root.selected ? #FFFFFF32 : ((root.hovered || label-area.has-hover) ? ControlStyle.hover : #FFFFFF1C);
     border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : 1px;
     border-color: (root.selected || root.focused || kbd.has-focus) ? ControlStyle.accent : ControlStyle.edge;
     opacity: root.disabled ? 0.45 : 1;
@@ -46,11 +46,11 @@ export component Badge inherits Rectangle {
     in property<string> label: "Ready";
     in property<string> tone: "accent";
     width: 68px; height: 22px; border-radius: 11px;
-    background: root.tone == "success" ? #2A63C27E : root.tone == "warning" ? #2AF0B84F : root.tone == "danger" ? #2AFD736F : #2AFFFFFF;
+    background: root.tone == "success" ? #2A63C27E : root.tone == "warning" ? #2AF0B84F : root.tone == "danger" ? #2AFD736F : #FFFFFF2A;
     Text {
         x: 8px; width: parent.width - 16px; height: parent.height;
         text: root.label;
-        color: root.tone == "success" ? ControlStyle.success : root.tone == "warning" ? ControlStyle.warning : root.tone == "danger" ? #FF9995 : ControlStyle.text;
+        color: root.tone == "success" ? ControlStyle.success : root.tone == "warning" ? ControlStyle.warning : root.tone == "danger" ? #FF9995FF : ControlStyle.text;
         font-family: "Inter"; font-size: 11px; font-weight: 600;
         horizontal-alignment: center; vertical-alignment: center;
     }
@@ -61,7 +61,7 @@ export component ProgressBar inherits Rectangle {
     in property<float> value: 0.62;
     in property<bool> indeterminate: false;
     in property<bool> disabled: false;
-    height: 5px; background: #35FFFFFF; border-radius: 3px; clip: true;
+    height: 5px; background: #FFFFFF35; border-radius: 3px; clip: true;
     opacity: root.disabled ? 0.42 : 1;
     Rectangle {
         width: root.indeterminate ? parent.width * 0.3 : parent.width * min(1, max(0, root.value));
@@ -80,7 +80,7 @@ export component ProgressRing inherits Rectangle {
     width: root.diameter; height: root.diameter;
     Rectangle {
         x: 4px; y: 4px; width: parent.width - 8px; height: parent.height - 8px;
-        border-radius: parent.width / 2; border-width: 4px; border-color: #42FFFFFF; background: #00000000;
+        border-radius: parent.width / 2; border-width: 4px; border-color: #FFFFFF42; background: #00000000;
     }
     Path {
         width: root.diameter; height: root.diameter;
@@ -125,12 +125,12 @@ export component Avatar inherits Rectangle {
 // Loading placeholder with a moving highlight. Set width and height on the instance.
 export component Skeleton inherits Rectangle {
     in property<length> radius: 6px;
-    border-radius: root.radius; background: #24FFFFFF; clip: true;
+    border-radius: root.radius; background: #FFFFFF24; clip: true;
     Rectangle {
         width: parent.width * 0.5;
         height: parent.height;
         x: (mod(animation-tick(), 1400) / 1400) * (parent.width + self.width) - self.width;
-        background: @linear-gradient(90deg, #00FFFFFF 0%, #18FFFFFF 50%, #00FFFFFF 100%);
+        background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF18 50%, #FFFFFF00 100%);
     }
 }
 
@@ -142,7 +142,7 @@ export component EmptyState inherits Rectangle {
     in property<string> action-label: "";
     callback action();
     Rectangle {
-        x: (parent.width - 52px) / 2; y: 0px; width: 52px; height: 52px; border-radius: 16px; background: #20FFFFFF;
+        x: (parent.width - 52px) / 2; y: 0px; width: 52px; height: 52px; border-radius: 16px; background: #FFFFFF20;
         Text { width: parent.width; height: parent.height; text: root.icon; color: ControlStyle.accent; font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
     }
     Text {

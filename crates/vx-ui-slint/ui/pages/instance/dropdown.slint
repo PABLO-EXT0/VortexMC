@@ -7,7 +7,7 @@ export component InstanceDropdown inherits Rectangle {
     in property<bool> disabled: false;
     callback clicked();
     out property<bool> focused: fs.has-focus;
-    background: area.pressed ? #30343D : area.has-hover ? #30343D : InstanceStyle.control;
+    background: area.pressed ? #30343DFF : area.has-hover ? #30343DFF : InstanceStyle.control;
     border-color: root.focused ? Tokens.accent : InstanceStyle.control-border;
     border-width: root.focused ? 2px : 1px;
     border-radius: 10px;
@@ -17,12 +17,12 @@ export component InstanceDropdown inherits Rectangle {
     accessible-action-default => { if (!root.disabled) { root.clicked(); } }
     Text {
         x: 20px; y: 0px; width: parent.width - 56px; height: parent.height;
-        text: root.value; color: #F7F5F2; font-family: "Inter"; font-size: 15px;
+        text: root.value; color: #F7F5F2FF; font-family: "Inter"; font-size: 15px;
         vertical-alignment: center; overflow: elide;
     }
     Text {
         x: parent.width - 35px; y: 0px; width: 20px; height: parent.height;
-        text: "▾"; color: #D8D8DC; font-family: "Inter"; font-size: 15px;
+        text: "▾"; color: #D8D8DCFF; font-family: "Inter"; font-size: 15px;
         horizontal-alignment: center; vertical-alignment: center;
     }
     fs := FocusScope {

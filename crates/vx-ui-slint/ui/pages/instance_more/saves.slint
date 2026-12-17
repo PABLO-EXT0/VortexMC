@@ -35,7 +35,7 @@ export component SavesPanel inherits Rectangle {
             x: tab.x; y: 25px; width: tab.w; height: 54px;
             background: transparent;
             Text { text: tab.name;
-                color: root.section == tab.name ? Tokens.accent : (tab-area.has-hover ? #D7D9DF : MoreStyle.muted);
+                color: root.section == tab.name ? Tokens.accent : (tab-area.has-hover ? #D7D9DFFF : MoreStyle.muted);
                 font-size: 20px; font-weight: root.section == tab.name ? 600 : 400; vertical-alignment: center; }
             if root.section == tab.name: Rectangle { x: 0px; y: 50px; width: parent.width; height: 3px; background: Tokens.accent; }
             tab-area := TouchArea { width: parent.width; height: 52px; clicked => { root.section-changed(tab.name); } }
@@ -53,9 +53,9 @@ export component SavesPanel inherits Rectangle {
             x: 39px; y: 112px; width: parent.width - 78px; height: 430px; background: transparent;
             Text { x: 0px; y: 140px; width: parent.width; text: "Loading collection…";
                 color: MoreStyle.muted; font-size: 18px; horizontal-alignment: center; }
-            Rectangle { x: 0px; y: 190px; width: parent.width; height: 1px; background: #18FFFFFF; }
-            Rectangle { x: 0px; y: 222px; width: parent.width; height: 1px; background: #18FFFFFF; }
-            Rectangle { x: 0px; y: 254px; width: parent.width; height: 1px; background: #18FFFFFF; }
+            Rectangle { x: 0px; y: 190px; width: parent.width; height: 1px; background: #FFFFFF18; }
+            Rectangle { x: 0px; y: 222px; width: parent.width; height: 1px; background: #FFFFFF18; }
+            Rectangle { x: 0px; y: 254px; width: parent.width; height: 1px; background: #FFFFFF18; }
         }
         if root.status == "error": Rectangle {
             x: 39px; y: 112px; width: parent.width - 78px; height: 430px; background: transparent;
@@ -84,8 +84,8 @@ export component SavesPanel inherits Rectangle {
             visible: root.status == "ready" && root.rows.length > 0;
             x: 39px; y: 96px + i * 144px; width: parent.width - 78px; height: 144px; background: transparent;
             Rectangle { x: 0px; y: 15px; width: 193px; height: 108px; border-radius: 8px;
-                background: root.section == "Screenshots" ? #18212B : root.section == "Servers" ? #19232A : root.section == "Backups" ? #24202E : #202622;
-                border-width: 1px; border-color: #24FFFFFF; }
+                background: root.section == "Screenshots" ? #18212BFF : root.section == "Servers" ? #19232AFF : root.section == "Backups" ? #24202EFF : #202622FF;
+                border-width: 1px; border-color: #FFFFFF24; }
             Text { x: 0px; y: 15px; width: 193px; height: 108px;
                 text: root.section == "Worlds" ? "▧" : root.section == "Screenshots" ? "▣" : root.section == "Servers" ? "⌁" : "◷";
                 color: Tokens.accent; font-size: 30px; horizontal-alignment: center; vertical-alignment: center; }
@@ -109,10 +109,10 @@ export component SavesPanel inherits Rectangle {
                 clicked => { root.menu-id = root.menu-id == row.id ? "" : row.id; root.row-menu(root.section, row.id); } }
             if root.menu-id == row.id: Rectangle {
                 x: parent.width - 238px; y: 99px; width: 230px; height: root.menu-count * 42px;
-                border-radius: 12px; background: #F21A1D23; border-width: 1px; border-color: #38404B;
+                border-radius: 12px; background: #F21A1D23; border-width: 1px; border-color: #38404BFF;
                 for action[j] in root.menu-actions: Rectangle {
                     x: 4px; y: 4px + j * 42px; width: parent.width - 8px; height: 38px;
-                    border-radius: 8px; background: item-area.has-hover ? #22FFFFFF : transparent;
+                    border-radius: 8px; background: item-area.has-hover ? #FFFFFF22 : transparent;
                     Text { x: 12px; width: parent.width - 24px; height: parent.height; text: action;
                         color: action == "Delete" || action == "Remove" ? MoreStyle.danger : MoreStyle.text; font-size: 15px; vertical-alignment: center; }
                     item-area := TouchArea { width: parent.width; height: parent.height;

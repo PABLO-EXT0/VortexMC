@@ -8,7 +8,7 @@ import { ControlStates } from "gallery-states.slint";
 // Screenshot gallery: every shared control in its states. CI captures this component.
 // Section 1 is actions, 2 inputs, 3 tags and status; ControlStates adds rows, panels and menus.
 export component ControlsGallery inherits Rectangle {
-    width: 1440px; height: 1440px; background: #10171D;
+    width: 1440px; height: 1440px; background: #10171DFF;
     Text { x: 32px; y: 22px; text: "Shared controls"; color: ControlStyle.text; font-family: "Space Grotesk"; font-size: 30px; font-weight: 700; }
     Text { x: 32px; y: 66px; text: "Normal  ·  Hover  ·  Pressed  ·  Keyboard focus  ·  Disabled"; color: ControlStyle.muted; font-family: "Inter"; font-size: 13px; }
 
@@ -55,7 +55,7 @@ export component ControlsGallery inherits Rectangle {
     ProgressBar { x: 32px; y: 704px; width: 320px; value: 0.36; disabled: true; }
     ProgressRing { x: 378px; y: 666px; value: 0.74; }
     Avatar { x: 452px; y: 670px; initials: "PX"; }
-    Avatar { x: 502px; y: 674px; initials: "MC"; size: 32px; fill: #75BBD0; }
+    Avatar { x: 502px; y: 674px; initials: "MC"; size: 32px; fill: #75BBD0FF; }
     Skeleton { x: 570px; y: 676px; width: 190px; height: 14px; }
     Skeleton { x: 570px; y: 700px; width: 128px; height: 10px; radius: 5px; }
     Tooltip { x: 790px; y: 672px; text: "Updated a moment ago"; }

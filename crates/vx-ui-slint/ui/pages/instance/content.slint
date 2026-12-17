@@ -48,7 +48,7 @@ export component ContentPanel inherits Rectangle {
         background: tab-area.has-hover ? #FFFFFF0D : transparent;
         border-color: tab-focus.has-focus ? Tokens.accent : transparent;
         border-width: tab-focus.has-focus ? 2px : 0px;
-        Text { x: 8px; y: 0px; width: parent.width - 16px; height: parent.height; text: tab.label; color: root.selected-content == tab.id ? Tokens.accent : #D8D8DC; font-family: "Inter"; font-size: 17px; font-weight: root.selected-content == tab.id ? 600 : 500; vertical-alignment: center; horizontal-alignment: left; }
+        Text { x: 8px; y: 0px; width: parent.width - 16px; height: parent.height; text: tab.label; color: root.selected-content == tab.id ? Tokens.accent : #D8D8DCFF; font-family: "Inter"; font-size: 17px; font-weight: root.selected-content == tab.id ? 600 : 500; vertical-alignment: center; horizontal-alignment: left; }
         if root.selected-content == tab.id: Rectangle { x: 8px; y: 48px; width: tab.w; height: 3px; background: Tokens.accent; }
         tab-focus := FocusScope {
             width: parent.width; height: parent.height;
@@ -81,7 +81,7 @@ export component ContentPanel inherits Rectangle {
         x: 503px; y: 196px; width: 219px; height: 149px; background: #EB191C23; border-color: InstanceStyle.control-border; border-width: 1px; border-radius: 14px;
         for option[i] in ["Performance", "Dev", "Release"]: Rectangle {
             x: 0px; y: 4px + i * 47px; width: 219px; height: 47px; background: option-area.has-hover ? #FFFFFF0D : transparent;
-            Text { x: 19px; y: 0px; width: 160px; height: parent.height; text: option; color: option == root.build-profile ? Tokens.accent : #F7F5F2; font-family: "Inter"; font-size: 15px; vertical-alignment: center; }
+            Text { x: 19px; y: 0px; width: 160px; height: parent.height; text: option; color: option == root.build-profile ? Tokens.accent : #F7F5F2FF; font-family: "Inter"; font-size: 15px; vertical-alignment: center; }
             if option == root.build-profile: Text { x: parent.width - 36px; y: 0px; width: 20px; height: parent.height; text: "✓"; color: Tokens.accent; font-family: "Inter"; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
             option-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.select-profile(option); } }
         }
@@ -96,28 +96,28 @@ export component ContentPanel inherits Rectangle {
         visible: i >= root.item-scroll-offset && i < root.item-scroll-offset + 3;
         background: row-area.has-hover ? #FFFFFF09 : transparent;
         // The glyph stays under the thumbnail, so it shows whenever no image has loaded.
-        Rectangle { x: 0px; y: 23px; width: 56px; height: 56px; background: #30343D; border-radius: 8px;
+        Rectangle { x: 0px; y: 23px; width: 56px; height: 56px; background: #30343DFF; border-radius: 8px;
             Text { width: 56px; height: 56px; text: root.selected-content == "mods" ? "◆" : root.selected-content == "shaders" ? "✧" : "▧"; color: Tokens.accent; font-family: "Inter"; font-size: 23px; horizontal-alignment: center; vertical-alignment: center; }
             if i < root.item-thumbnails.length: Image { x: 0px; y: 0px; width: 56px; height: 56px; source: root.item-thumbnails[i]; }
         }
         Text { x: 76px; y: 22px; width: 760px; text: row; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 21px; font-weight: 600; overflow: elide; }
         Text { x: 76px; y: 55px; width: 760px; text: i < root.item-details.length ? root.item-details[i] : ""; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 17px; overflow: elide; }
         InstanceItemToggle { x: 1017px; y: 33px; label: "Enable " + row; checked: i < root.item-enabled.length && root.item-enabled[i]; changed(value) => { if i < root.item-files.length { root.toggle-item(root.item-files[i], value); } } }
-        Text { x: 1131px; y: 40px; width: 28px; height: 30px; text: "▣"; color: reveal-area.has-hover ? Tokens.accent : #D8D8DC; font-family: "Inter"; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; }
+        Text { x: 1131px; y: 40px; width: 28px; height: 30px; text: "▣"; color: reveal-area.has-hover ? Tokens.accent : #D8D8DCFF; font-family: "Inter"; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; }
         reveal-area := TouchArea { x: 1117px; y: 33px; width: 56px; height: 44px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Open folder for " + row; clicked => { if i < root.item-files.length { root.reveal-item(root.item-files[i]); } } }
-        Text { x: 1202px; y: 40px; width: 28px; height: 30px; text: "ⓘ"; color: info-area.has-hover ? Tokens.accent : #D8D8DC; font-family: "Inter"; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; }
+        Text { x: 1202px; y: 40px; width: 28px; height: 30px; text: "ⓘ"; color: info-area.has-hover ? Tokens.accent : #D8D8DCFF; font-family: "Inter"; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; }
         info-area := TouchArea { x: 1188px; y: 33px; width: 56px; height: 44px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Information for " + row; clicked => { if i < root.item-files.length { root.show-information(root.item-files[i]); } } }
-        Text { x: 1277px; y: 40px; width: 20px; height: 30px; text: "▤"; color: remove-area.has-hover ? InstanceStyle.danger : #D8D8DC; font-family: "Inter"; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; }
+        Text { x: 1277px; y: 40px; width: 20px; height: 30px; text: "▤"; color: remove-area.has-hover ? InstanceStyle.danger : #D8D8DCFF; font-family: "Inter"; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; }
         remove-area := TouchArea { x: 1263px; y: 33px; width: 49px; height: 44px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Remove " + row; clicked => { if i < root.item-files.length { root.remove-item(root.item-files[i]); } } }
         Rectangle { x: 0px; y: 110px; width: 1312px; height: 1px; background: InstanceStyle.divider; }
         row-area := TouchArea { x: 0px; y: 0px; width: 960px; height: 110px; }
     }
     if root.list-state == "loading": Text { x: 39px; y: 355px; width: 1312px; text: "Loading installed content…"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 17px; horizontal-alignment: center; }
-    if root.list-state == "failed": Text { x: 39px; y: 340px; width: 1312px; text: root.error-message == "" ? "Could not load installed content. Try again." : root.error-message; color: #FF7979; font-family: "Inter"; font-size: 17px; horizontal-alignment: center; wrap: word-wrap; }
+    if root.list-state == "failed": Text { x: 39px; y: 340px; width: 1312px; text: root.error-message == "" ? "Could not load installed content. Try again." : root.error-message; color: #FF7979FF; font-family: "Inter"; font-size: 17px; horizontal-alignment: center; wrap: word-wrap; }
     if root.list-state == "empty" || (root.list-state == "ready" && root.item-names.length == 0): Text { x: 39px; y: 340px; width: 1312px; text: root.selected-content == "mods" ? "No mods installed yet" : root.selected-content == "shaders" ? "No shaders installed yet" : "No resource packs installed yet"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 17px; horizontal-alignment: center; }
     if root.item-names.length > 3: Rectangle {
         x: 1250px; y: 644px; width: 103px; height: 28px; background: InstanceStyle.control; border-radius: 8px;
-        Text { width: 103px; height: 28px; text: "↑   ↓"; color: #D8D8DC; font-family: "Inter"; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
+        Text { width: 103px; height: 28px; text: "↑   ↓"; color: #D8D8DCFF; font-family: "Inter"; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
         TouchArea { x: 0px; y: 0px; width: 50px; height: 28px; enabled: root.item-scroll-offset > 0; clicked => { root.scroll-items(root.item-scroll-offset - 1); } }
         TouchArea { x: 53px; y: 0px; width: 50px; height: 28px; enabled: root.item-scroll-offset + 3 < root.item-names.length; clicked => { root.scroll-items(root.item-scroll-offset + 1); } }
     }

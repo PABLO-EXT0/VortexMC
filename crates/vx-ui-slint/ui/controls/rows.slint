@@ -13,13 +13,13 @@ export component ListRow inherits Rectangle {
     callback trailing-action();
     height: 56px;
     border-radius: 10px;
-    background: root.selected ? #1EFFFFFF : ((root.hovered || row-area.has-hover) ? ControlStyle.hover : #00000000);
+    background: root.selected ? #FFFFFF1E : ((root.hovered || row-area.has-hover) ? ControlStyle.hover : #00000000);
     border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : 0px;
     border-color: ControlStyle.accent;
     opacity: root.disabled ? 0.45 : 1;
     animate background, opacity { duration: ControlStyle.normal; easing: ease-out; }
     Rectangle {
-        x: 10px; y: 5px; width: 46px; height: 46px; border-radius: 9px; background: #24FFFFFF;
+        x: 10px; y: 5px; width: 46px; height: 46px; border-radius: 9px; background: #FFFFFF24;
         Text { width: parent.width; height: parent.height; text: root.leading-icon; color: ControlStyle.accent; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; }
     }
     Text {
@@ -59,7 +59,7 @@ export component SettingsRow inherits Rectangle {
     in property<bool> hovered: false;
     in property<bool> focused: false;
     height: 80px;
-    background: root.hovered ? #0CFFFFFF : #00000000;
+    background: root.hovered ? #FFFFFF0C : #00000000;
     opacity: root.disabled ? 0.48 : 1;
     animate background, opacity { duration: ControlStyle.normal; }
     Text {
@@ -75,7 +75,7 @@ export component SettingsRow inherits Rectangle {
         background: #00000000;
         @children
     }
-    Rectangle { x: 18px; y: parent.height - 1px; width: parent.width - 36px; height: 1px; background: #18FFFFFF; }
+    Rectangle { x: 18px; y: parent.height - 1px; width: parent.width - 36px; height: 1px; background: #FFFFFF18; }
     if root.focused: Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         border-width: ControlStyle.ring; border-color: ControlStyle.accent; background: #00000000; border-radius: 10px;

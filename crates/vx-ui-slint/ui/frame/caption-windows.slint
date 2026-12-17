@@ -23,14 +23,14 @@ export component CaptionWindows inherits Rectangle {
             x: (parent.width - 16px) / 2; y: (parent.height - 16px) / 2;
             width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
             commands: "M 1.5 8 L 14.5 8";
-            fill: transparent; stroke: #F4F5F7; stroke-width: 1.5px;
+            fill: transparent; stroke: #F4F5F7FF; stroke-width: 1.5px;
         }
         Tooltip { text: "Minimize"; }
         min-focus := FocusScope {
             focus-on-click: false;
             key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.minimize(); return accept; } reject }
         }
-        if min-focus.has-focus: Rectangle { x: 3px; y: 3px; width: parent.width - 6px; height: parent.height - 6px; border-width: 1px; border-color: #FFD166; background: transparent; }
+        if min-focus.has-focus: Rectangle { x: 3px; y: 3px; width: parent.width - 6px; height: parent.height - 6px; border-width: 1px; border-color: #FFD166FF; background: transparent; }
     }
     max-btn := TouchArea {
         x: 67px; y: 0px; width: 67px; height: parent.height;
@@ -44,14 +44,14 @@ export component CaptionWindows inherits Rectangle {
             x: (parent.width - 16px) / 2; y: (parent.height - 16px) / 2;
             width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
             commands: root.maximized ? "M 4 1.5 L 14.5 1.5 L 14.5 12 M 1.5 4 L 12 4 L 12 14.5 L 1.5 14.5 Z" : "M 1.5 1.5 L 14.5 1.5 L 14.5 14.5 L 1.5 14.5 Z";
-            fill: transparent; stroke: #F4F5F7; stroke-width: 1.5px;
+            fill: transparent; stroke: #F4F5F7FF; stroke-width: 1.5px;
         }
         Tooltip { text: root.maximized ? "Restore" : "Maximize"; }
         max-focus := FocusScope {
             focus-on-click: false;
             key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.maximize(); return accept; } reject }
         }
-        if max-focus.has-focus: Rectangle { x: 3px; y: 3px; width: parent.width - 6px; height: parent.height - 6px; border-width: 1px; border-color: #FFD166; background: transparent; }
+        if max-focus.has-focus: Rectangle { x: 3px; y: 3px; width: parent.width - 6px; height: parent.height - 6px; border-width: 1px; border-color: #FFD166FF; background: transparent; }
     }
     close-btn := TouchArea {
         x: 134px; y: 0px; width: 67px; height: parent.height;
@@ -60,18 +60,18 @@ export component CaptionWindows inherits Rectangle {
         accessible-label: "Close";
         accessible-action-default => { root.close(); }
         clicked => { root.close(); }
-        Rectangle { width: parent.width; height: parent.height; background: close-btn.has-hover ? #C42B1C : transparent; }
+        Rectangle { width: parent.width; height: parent.height; background: close-btn.has-hover ? #E81123FF : transparent; }
         Path {
             x: (parent.width - 16px) / 2; y: (parent.height - 16px) / 2;
             width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
             commands: "M 2 2 L 14 14 M 14 2 L 2 14";
-            fill: transparent; stroke: close-btn.has-hover ? #FFFFFF : #F4F5F7; stroke-width: 1.5px;
+            fill: transparent; stroke: close-btn.has-hover ? #FFFFFFFF : #F4F5F7FF; stroke-width: 1.5px;
         }
         Tooltip { text: "Close"; }
         close-focus := FocusScope {
             focus-on-click: false;
             key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.close(); return accept; } reject }
         }
-        if close-focus.has-focus: Rectangle { x: 3px; y: 3px; width: parent.width - 6px; height: parent.height - 6px; border-width: 1px; border-color: #FFD166; background: transparent; }
+        if close-focus.has-focus: Rectangle { x: 3px; y: 3px; width: parent.width - 6px; height: parent.height - 6px; border-width: 1px; border-color: #FFD166FF; background: transparent; }
     }
 }

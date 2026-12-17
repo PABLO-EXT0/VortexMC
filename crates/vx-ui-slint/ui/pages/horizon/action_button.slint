@@ -5,11 +5,11 @@ export component ActionButton inherits Rectangle {
     in property<bool> primary: false;
     in property<bool> disabled: false;
     callback clicked();
-    background: root.disabled ? #22252B : (area.pressed ? (root.primary ? #E5A75F : #202329) : (area.has-hover ? (root.primary ? #FFC98C : #353941) : (root.primary ? Tokens.accent : #2B2F36)));
-    border-color: root.primary ? Tokens.accent : #3A3E46;
+    background: root.disabled ? #22252BFF : (area.pressed ? (root.primary ? #E5A75FFF : #202329FF) : (area.has-hover ? (root.primary ? #FFC98CFF : #353941FF) : (root.primary ? Tokens.accent : #2B2F36FF)));
+    border-color: root.primary ? Tokens.accent : #3A3E46FF;
     border-width: 1px;
     border-radius: 10px;
-    Text { text: root.label; color: root.disabled ? #777B84 : (root.primary ? #1A1208 : #F7F5F2); font-family: "Inter"; font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+    Text { text: root.label; color: root.disabled ? #777B84FF : (root.primary ? #1A1208FF : #F7F5F2FF); font-family: "Inter"; font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
     area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { focus.focus(); root.clicked(); } }
     focus := FocusScope {
         focus-on-click: false;
