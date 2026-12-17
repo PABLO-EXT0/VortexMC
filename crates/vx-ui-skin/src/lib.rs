@@ -6,6 +6,7 @@
 //! host drives it with a timer only while the viewer is visible, and drops it (and its buffers) when the page closes.
 
 pub mod motion;
+pub mod page;
 
 use crate::motion::{step_spring, Spring, SpringState};
 
