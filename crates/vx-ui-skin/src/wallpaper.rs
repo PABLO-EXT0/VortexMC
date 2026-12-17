@@ -28,6 +28,10 @@ pub fn accent(pixels: &Pixels) -> (u8, u8, u8) {
     }
     best.1
 }
+/// Largest decoded wallpaper; bundled art is stored at this size.
+const WALLPAPER_MAX_WIDTH: u32 = 2560;
+const WALLPAPER_MAX_HEIGHT: u32 = 1440;
+
 static CACHE: OnceLock<Mutex<HashMap<(PathBuf, u32), Pixels>>> = OnceLock::new();
 
 /// Decode a wallpaper path and pre-blur it for glass panels. Call from a worker thread.
@@ -59,7 +63,14 @@ pub fn load_blurred_bytes(cache_key: &str, bytes: &[u8], radius: u32) -> Option<
     limits.max_alloc = Some(256 * 1024 * 1024);
     reader.limits(limits);
     let image = reader.decode().ok()?;
-    let image = image.resize(1920, 1080, FilterType::Triangle).to_rgba8();
+    // Fit inside 2560x1440 (covers 1920x1080 at 1.33x HiDPI) with Lanczos3 so upscaled sources stay smooth.
+    let image = image
+        .resize(
+            WALLPAPER_MAX_WIDTH,
+            WALLPAPER_MAX_HEIGHT,
+            FilterType::Lanczos3,
+        )
+        .to_rgba8();
     let (width, height) = (image.width(), image.height());
     let rgba = if radius == 0 {
         image.into_raw()

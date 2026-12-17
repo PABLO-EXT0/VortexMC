@@ -61,7 +61,7 @@ pub fn run(
         .name("vx-wallpaper".into())
         .spawn(move || {
             let bundled = || {
-                let bytes = include_bytes!("../assets/wallpaper.png");
+                let bytes = include_bytes!("../assets/wallpaper.webp");
                 (
                     vx_ui_skin::wallpaper::load_blurred_bytes("bundled-windmill", bytes, 0),
                     vx_ui_skin::wallpaper::load_blurred_bytes("bundled-windmill", bytes, 18),
