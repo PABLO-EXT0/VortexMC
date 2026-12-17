@@ -1,6 +1,8 @@
 import { Tokens } from "../tokens.slint";
+import { ProgressBar, Skeleton } from "../controls/indicators.slint";
 import { GlassCard } from "horizon/glass_card.slint";
 import { ActionButton } from "horizon/action_button.slint";
+import { LinkHit } from "horizon/link_hit.slint";
 
 export struct HorizonBuild {
     id: string,
@@ -25,6 +27,7 @@ export struct HorizonInstance {
     has-cover: bool,
 }
 
+// Coordinates are on the 1920x1080 canvas, measured from mockup 25 with the page origin at (86, 161).
 export component HorizonPage inherits Rectangle {
     in property<float> ui-scale: 1;
     in property<string> update-label: "Check for new build";
@@ -58,56 +61,60 @@ export component HorizonPage inherits Rectangle {
     callback retry-step();
     background: transparent;
 
-    GlassCard { x: 0px; y: -3px; width: 1391px; height: 115px;
-        Text { x: 39px; y: 32px; text: "Horizon"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 36px; font-weight: 700; vertical-alignment: center; }
+    GlassCard { x: 0px; y: 0px; width: 1380px; height: 115px;
+        Text { x: 39px; y: 0px; width: 400px; height: 115px; text: "Horizon"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 36px; font-weight: 700; vertical-alignment: center; }
         ActionButton { x: 1089px; y: 33px; width: 252px; height: 48px; label: root.update-label; primary: true; disabled: root.busy;
             clicked => { if (root.update-available) { root.install-update(); } else { root.check-update(); } }
         }
-        if root.loading: Text { x: 570px; y: 40px; width: 360px; height: 32px; text: "Loading Horizon details…"; color: Tokens.muted; font-family: "Inter"; font-size: 15px; vertical-alignment: center; }
+        if root.loading: Text { x: 570px; y: 28px; width: 360px; height: 32px; text: "Loading Horizon details…"; color: Tokens.muted; font-family: "Inter"; font-size: 15px; vertical-alignment: center; }
+        if root.loading: ProgressBar { x: 570px; y: 68px; width: 200px; indeterminate: true; }
         if root.error-text != "": Text { x: 570px; y: 40px; width: 480px; height: 32px; text: root.error-text; color: #FF8A83FF; font-family: "Inter"; font-size: 15px; vertical-alignment: center; overflow: elide; }
     }
 
-    GlassCard { x: 0px; y: 131px; width: 1391px; height: 148px;
+    GlassCard { x: 0px; y: 134px; width: 1380px; height: 148px;
         for step in [0, 1, 2, 3]: Rectangle {
             x: 44px + step * 344px; y: 51px; width: 44px; height: 44px; border-radius: 22px;
             background: (step == 0 && root.player-done) || (step == 1 && root.tools-done) || (step == 2 && root.prepared-done) || (step == 3 && root.played-done) ? Tokens.accent : (root.current-step == step ? #55575CFF : #36383DFF);
             Text { text: (step == 3 && root.current-step == 3) ? "▶" : ((step == 0 && root.player-done) || (step == 1 && root.tools-done) || (step == 2 && root.prepared-done) || (step == 3 && root.played-done) ? "✓" : "•"); color: #17191EFF; font-size: 22px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-            TouchArea { clicked => { root.setup-step(step); } }
         }
-        for step in [0, 1, 2, 3]: Text {
-            x: 106px + step * 344px; y: 52px; width: 180px; height: 44px;
-            text: step == 0 ? "Create player" : (step == 1 ? "Install tools" : (step == 2 ? "Prepare game" : "Play"));
-            color: #F7F5F2FF; font-family: "Inter"; font-size: 21px; font-weight: 600; vertical-alignment: center;
-            TouchArea { clicked => { root.setup-step(step); } }
+        for step in [0, 1, 2, 3]: LinkHit {
+            x: 44px + step * 344px; y: 46px; width: 240px; height: 54px; radius: 10px;
+            clicked => { root.setup-step(step); }
+            Text {
+                x: 62px; y: 6px; width: 170px; height: 44px;
+                text: step == 0 ? "Create player" : (step == 1 ? "Install tools" : (step == 2 ? "Prepare game" : "Play"));
+                color: #F7F5F2FF; font-family: "Inter"; font-size: 21px; font-weight: 600; vertical-alignment: center;
+            }
         }
         for step in [0, 1, 2]: Rectangle { x: 278px + step * 344px; y: 72px; width: 78px; height: 2px; background: Tokens.accent; }
         if root.busy: Rectangle {
-            x: 1125px; y: 111px; width: 215px; height: 24px; background: transparent;
-            Text { x: 0px; y: 0px; width: 22px; height: 22px; text: "◌"; color: Tokens.accent; font-size: 20px; vertical-alignment: center; }
-            Text { x: 28px; y: 0px; text: "Working…"; color: Tokens.accent; font-family: "Inter"; font-size: 14px; vertical-alignment: center; }
-            Rectangle { x: 0px; y: 22px; width: 210px; height: 2px; background: #45474DFF; Rectangle { width: min(root.task-progress, 210px); height: 2px; background: Tokens.accent; } }
+            x: 1125px; y: 104px; width: 215px; height: 26px; background: transparent;
+            Text { x: 0px; y: 0px; width: 215px; height: 20px; text: "Working…"; color: Tokens.accent; font-family: "Inter"; font-size: 14px; vertical-alignment: center; }
+            ProgressBar { x: 0px; y: 22px; width: 215px; indeterminate: true; }
         }
         if root.error-text != "": Rectangle {
             x: 39px; y: 107px; width: 580px; height: 30px; background: transparent;
-            Text { x: 0px; y: 0px; width: 400px; text: root.error-text; color: #FF8A83FF; font-family: "Inter"; font-size: 14px; vertical-alignment: center; }
-            Text { x: 420px; y: 0px; text: "Retry"; color: Tokens.accent; font-family: "Inter"; font-size: 14px; font-weight: 600; vertical-alignment: center; }
-            TouchArea { x: 410px; y: 0px; width: 80px; height: 28px; clicked => { root.retry-step(); } }
+            Text { x: 0px; y: 0px; width: 400px; text: root.error-text; color: #FF8A83FF; font-family: "Inter"; font-size: 14px; vertical-alignment: center; overflow: elide; }
+            LinkHit { x: 420px; y: 0px; width: 70px; height: 30px; radius: 6px; clicked => { root.retry-step(); }
+                Text { width: 100%; height: 100%; text: "Retry"; color: Tokens.accent; font-family: "Inter"; font-size: 14px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            }
         }
     }
 
-    GlassCard { x: 0px; y: 298px; width: 1391px; height: 168px;
-        Text { x: 39px; y: 25px; text: "Horizon instances"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; }
-        Text { x: 1224px; y: 31px; width: 110px; text: "Instances  ›"; color: Tokens.accent; font-family: "Inter"; font-size: 18px; font-weight: 600; horizontal-alignment: right; }
-        TouchArea { x: 1215px; y: 18px; width: 130px; height: 40px; clicked => { root.open-instances(); } }
-        if root.instances.length == 0: Text { x: 39px; y: 91px; text: "No Horizon instances yet"; color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; }
+    GlassCard { x: 0px; y: 300px; width: 1380px; height: 170px;
+        Text { x: 39px; y: 26px; text: "Horizon instances"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; }
+        LinkHit { x: 1210px; y: 20px; width: 130px; height: 40px; radius: 8px; clicked => { root.open-instances(); }
+            Text { width: 100%; height: 100%; text: "Instances  ›"; color: Tokens.accent; font-family: "Inter"; font-size: 18px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
+        }
+        if root.instances.length == 0 && !root.loading: Text { x: 39px; y: 91px; text: "No Horizon instances yet"; color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; }
         if root.instances.length == 1: Rectangle {
-            x: 39px; y: 81px; width: 56px; height: 56px; border-radius: 8px; background: #414955FF;
+            x: 39px; y: 82px; width: 56px; height: 56px; border-radius: 8px; background: #414955FF;
             if root.instances[0].has-cover: Image { source: root.instances[0].cover; width: 56px; height: 56px; image-fit: ImageFit.cover; }
             if !root.instances[0].has-cover: Text { text: "✦"; color: Tokens.accent; font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
             Text { x: 75px; y: 0px; text: root.instances[0].name; color: #F7F5F2FF; font-family: "Inter"; font-size: 22px; font-weight: 700; vertical-alignment: top; }
-            Text { x: 75px; y: 30px; text: root.instances[0].version + "  /  " + root.instances[0].build + "  /  " + (root.instances[0].ready ? "Ready" : "Setup needed"); color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; vertical-alignment: top; }
+            Text { x: 75px; y: 33px; text: root.instances[0].version + "  /  " + root.instances[0].build + "  /  " + (root.instances[0].ready ? "Ready" : "Setup needed"); color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; vertical-alignment: top; }
         }
-        if root.instances.length == 1: ActionButton { x: 1207px; y: 83px; width: 134px; height: 48px; label: "Open"; clicked => { root.open-instance(root.instances[0].id); } }
+        if root.instances.length == 1: ActionButton { x: 1207px; y: 85px; width: 134px; height: 48px; label: "Open"; clicked => { root.open-instance(root.instances[0].id); } }
         for instance[index] in root.instances: Rectangle {
             visible: root.instances.length > 1 && index < 3;
             x: 39px; y: 65px + index * 31px; width: 1302px; height: 30px; background: transparent;
@@ -116,42 +123,50 @@ export component HorizonPage inherits Rectangle {
             Text { x: 42px; y: 0px; width: 200px; height: 30px; text: instance.name; color: #F7F5F2FF; font-family: "Inter"; font-size: 17px; font-weight: 600; vertical-alignment: center; overflow: elide; }
             Text { x: 250px; y: 0px; width: 870px; height: 30px; text: instance.version + "  /  " + instance.build + "  /  " + (instance.ready ? "Ready" : "Setup needed"); color: #B5B8C0FF; font-family: "Inter"; font-size: 15px; vertical-alignment: center; overflow: elide; }
             Text { x: 1190px; y: 0px; width: 110px; height: 30px; text: "Open  ›"; color: Tokens.accent; font-family: "Inter"; font-size: 15px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
-            TouchArea { clicked => { root.open-instance(instance.id); } }
+            LinkHit { width: 100%; height: 100%; radius: 6px; clicked => { root.open-instance(instance.id); } }
         }
     }
 
-    GlassCard { x: 0px; y: 487px; width: 653px; height: 350px;
-        Text { x: 39px; y: 37px; text: "Installed builds"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; }
-        if root.builds.length == 0: Text { x: 39px; y: 112px; text: "No installed builds"; color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; }
+    GlassCard { x: 0px; y: 489px; width: 653px; height: 351px;
+        Text { x: 39px; y: 34px; text: "Installed builds"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; }
+        if root.builds.length == 0 && !root.loading: Text { x: 39px; y: 103px; text: "No installed builds"; color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; }
+        for placeholder[index] in [0, 1, 2]: Skeleton {
+            visible: root.loading; x: 39px; y: 103px + index * 80px; width: 575px; height: 40px; radius: 8px;
+        }
         for build[index] in root.builds: Rectangle {
             visible: index < 3;
-            x: 39px; y: 112px + index * 80px; width: 575px; height: 52px; background: transparent;
-            Text { x: 0px; y: 0px; width: 240px; text: build.name; color: #F7F5F2FF; font-family: "Inter"; font-size: 20px; vertical-alignment: center; overflow: elide; }
-            Text { x: 250px; y: 0px; width: 130px; text: build.version; color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; vertical-alignment: center; }
-            Text { x: 390px; y: 0px; width: 145px; text: build.in-use ? "In use" : build.size; color: build.in-use ? Tokens.accent : #B5B8C0FF; font-family: "Inter"; font-size: 17px; horizontal-alignment: right; vertical-alignment: center; }
-            if !build.in-use: Rectangle {
-                x: 545px; y: 7px; width: 30px; height: 36px; border-radius: 6px; background: #2B2F36FF;
-                Text { text: "×"; color: #F7F5F2FF; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; }
-                TouchArea { clicked => { root.pending-remove-build-id = build.id; } }
+            x: 39px; y: 103px + index * 80px; width: 575px; height: 52px; background: transparent;
+            Text { x: 0px; y: 0px; width: 240px; height: 52px; text: build.name; color: #F7F5F2FF; font-family: "Inter"; font-size: 20px; vertical-alignment: center; overflow: elide; }
+            Text { x: 250px; y: 0px; width: 130px; height: 52px; text: build.version; color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; vertical-alignment: center; }
+            Text { x: 430px; y: 0px; width: 138px; height: 52px; text: build.in-use ? "In use" : build.size; color: build.in-use ? Tokens.accent : #B5B8C0FF; font-family: "Inter"; font-size: 17px; horizontal-alignment: right; vertical-alignment: center; }
+            if !build.in-use: LinkHit {
+                x: 580px; y: 12px; width: 28px; height: 28px; radius: 6px;
+                clicked => { root.pending-remove-build-id = build.id; }
+                Rectangle { width: 100%; height: 100%; border-radius: 6px; background: #2B2F36FF;
+                    Text { width: 100%; height: 100%; text: "×"; color: #F7F5F2FF; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
+                }
             }
         }
         if root.builds.length > 3: Text { x: 39px; y: 322px; text: "+ " + (root.builds.length - 3) + " more builds"; color: #B5B8C0FF; font-family: "Inter"; font-size: 13px; }
     }
 
-    GlassCard { x: 673px; y: 487px; width: 718px; height: 350px;
-        Text { x: 40px; y: 37px; text: "Disk use"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; }
-        if root.disk-rows.length == 0: Text { x: 40px; y: 112px; text: "Disk usage is unavailable"; color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; }
+    GlassCard { x: 672px; y: 489px; width: 708px; height: 351px;
+        Text { x: 40px; y: 34px; text: "Disk use"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; }
+        if root.disk-rows.length == 0 && !root.loading: Text { x: 40px; y: 106px; text: "Disk usage is unavailable"; color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; }
+        for placeholder[index] in [0, 1, 2, 3, 4]: Skeleton {
+            visible: root.loading; x: 40px; y: 94px + index * 48px; width: 629px; height: 28px; radius: 6px;
+        }
         for row[index] in root.disk-rows: Rectangle {
-            x: 40px; y: 92px + index * 48px; width: 627px; height: 36px;
+            x: 40px; y: 94px + index * 48px; width: 629px; height: 36px;
             Text { x: 0px; y: 0px; width: 420px; text: row.label; color: #B5B8C0FF; font-family: "Inter"; font-size: 19px; vertical-alignment: center; }
-            Text { x: 420px; y: 0px; width: 207px; text: row.value; color: #F7F5F2FF; font-family: "Inter"; font-size: 19px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
+            Text { x: 422px; y: 0px; width: 207px; text: row.value; color: #F7F5F2FF; font-family: "Inter"; font-size: 19px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
         }
     }
 
     if root.pending-remove-build-id != "": Rectangle {
         x: 0px; y: 0px; width: 100%; height: 100%; background: #00000099;
         Rectangle {
-            x: 620px; y: 330px; width: 520px; height: 210px; border-radius: 18px; background: #1B1D22FF; border-color: #3A3E46FF; border-width: 1px;
+            x: 430px; y: 354px; width: 520px; height: 210px; border-radius: 18px; background: #1B1D22FF; border-color: #3A3E46FF; border-width: 1px;
             Text { x: 32px; y: 30px; text: "Remove this Horizon build?"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 23px; font-weight: 700; }
             Text { x: 32px; y: 75px; text: "Horizon instances using it may no longer be ready."; color: #B5B8C0FF; font-family: "Inter"; font-size: 15px; }
             ActionButton { x: 190px; y: 128px; width: 130px; height: 46px; label: "Cancel"; clicked => { root.pending-remove-build-id = ""; } }
