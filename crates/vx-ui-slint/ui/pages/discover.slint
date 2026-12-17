@@ -1,6 +1,122 @@
+import { Tokens } from "../tokens.slint";
+import { DiscoverStyle as Style } from "pages/discover/style.slint";
+import { DiscoverFilterPanel } from "pages/discover/filter_panel.slint";
+import { DiscoverResultsPanel } from "pages/discover/results_panel.slint";
+import { DiscoverFilterMenu } from "pages/discover/filter_menu.slint";
+import { DiscoverResult } from "pages/discover/model.slint";
+
 export component DiscoverPage inherits Rectangle {
     in property<float> ui-scale: 1;
-    in property<string> title: "Discover";
-    background: transparent;
-    Text { text: root.title; color: #FFFFFF; font-size: 34px * root.ui-scale; font-weight: 700; }
+    in-out property <[DiscoverResult]> results: [];
+    in-out property <string> search-text: "";
+    in-out property <string> instance-name: "";
+    in-out property <string> instance-id: "";
+    in-out property <string> content-value: "Mods";
+    in-out property <string> loader-value: "Fabric";
+    in-out property <string> minecraft-value: "1.21.1";
+    in-out property <string> category-value: "All categories";
+    in-out property <string> source-value: "CurseForge";
+    in-out property <string> sort-value: "Relevance";
+    in-out property <string> open-menu: "";
+    in-out property <bool> show-incompatible: false;
+    in-out property <string> result-state: "loading";
+    in-out property <string> installing-id: "";
+    in-out property <string> install-error-id: "";
+    in-out property <string> install-error-message: "Install failed. Try again.";
+    in property <[string]> instances: [];
+    in property <[string]> instance-ids: [];
+    in property <[string]> horizon-instances: [];
+    in property <[string]> horizon-instance-ids: [];
+    in property <[string]> versions: ["1.21.1", "1.21", "1.20.6", "1.20.1"];
+    in property <[string]> categories: ["All categories", "Adventure", "RPG", "API and library", "Bug fixes", "Magic", "Biomes", "Automation"];
+    callback search-request(string);
+    callback filter-changed(string, string);
+    callback instance-selected(string, string);
+    callback install-request(string);
+    callback load-more-request;
+    callback create-horizon-request;
+    callback create-instance-request;
+    width: 1746px; height: 934px; background: transparent;
+
+    TouchArea { width: root.width; height: root.height; clicked => { root.open-menu = ""; } }
+    DiscoverFilterPanel {
+        x: -1px; y: -3px; width: 1392px; height: 262px;
+        search-text: root.search-text; instance-name: root.instance-name;
+        content-value: root.content-value; loader-value: root.loader-value; minecraft-value: root.minecraft-value;
+        category-value: root.category-value; source-value: root.source-value; sort-value: root.sort-value;
+        open-menu: root.open-menu; show-incompatible: root.show-incompatible;
+        instance-disabled: root.loader-value == "Horizon" && root.horizon-instances.length == 0;
+        search-edited(value) => { root.search-text = value; }
+        search-request(query) => { root.result-state = "loading"; root.search-request(query); }
+        filter-open(menu) => { root.open-menu = root.open-menu == menu ? "" : menu; }
+        instance-open => { root.open-menu = root.open-menu == "instance" ? "" : "instance"; }
+        toggle-incompatible(value) => { root.show-incompatible = value; root.filter-changed("show-incompatible", value ? "true" : "false"); root.result-state = "loading"; root.search-request(root.search-text); }
+    }
+    DiscoverResultsPanel {
+        x: -1px; y: 285px; width: 1392px; height: 575px;
+        results: root.results; state: root.result-state;
+        install-enabled: root.instance-id != "" && !(root.loader-value == "Horizon" && root.horizon-instances.length == 0);
+        show-incompatible: root.show-incompatible; installing-id: root.installing-id;
+        install-error-id: root.install-error-id; install-error-message: root.install-error-message;
+        install-request(id) => { root.install-request(id); }
+        load-more-request => { root.load-more-request(); }
+        retry-request => { root.result-state = "loading"; root.search-request(root.search-text); }
+        create-horizon-request => { root.create-horizon-request(); }
+    }
+
+    if root.open-menu != "": DiscoverFilterMenu {
+        anchor-x: (root.open-menu == "content" ? 38px : root.open-menu == "loader" ? 259px : root.open-menu == "minecraft" ? 480px : root.open-menu == "category" ? 701px : root.open-menu == "source" ? 922px : root.open-menu == "sort" ? 1143px : 1055px) - 1px;
+        anchor-y: root.open-menu == "instance" ? 87px : 187px;
+        menu-width: root.open-menu == "instance" ? 291px : 204px;
+        max-height: root.open-menu == "category" ? 390px : root.open-menu == "minecraft" ? 390px : root.open-menu == "instance" ? 344px : 300px;
+        menu-kind: root.open-menu;
+        options: root.menu-options;
+        value: root.selected-value;
+        chose(option) => { root.select-option(root.open-menu, option); }
+    }
+    if root.open-menu != "": TouchArea {
+        x: 0px; y: 0px; width: 35px; height: 934px; clicked => { root.open-menu = ""; }
+    }
+    if root.install-error-id != "": Rectangle {
+        x: 26px; y: 830px; width: 720px; height: 38px; border-radius: 8px; background: #5B2626E8; border-width: 1px; border-color: #F0A29A88;
+        Text { x: 12px; width: parent.width - 24px; height: parent.height; text: root.install-error-message; color: #FFE2DD; font-size: 15px; vertical-alignment: center; overflow: elide; }
+    }
+    FocusScope { focus-on-click: false; key-pressed(event) => { if event.text == Key.Escape && root.open-menu != "" { root.open-menu = ""; accept } } }
+
+    property <[string]> menu-options: root.open-menu == "content" ? ["Mods", "Modpacks", "Shaders", "Resource packs", "Data packs", "Worlds", "Horizon mods"]
+        : root.open-menu == "loader" ? ["Fabric", "Quilt", "Forge", "NeoForge", "Horizon"]
+        : root.open-menu == "minecraft" ? root.versions
+        : root.open-menu == "category" ? root.categories
+        : root.open-menu == "source" ? (root.loader-value == "Horizon" ? ["Horizon"] : ["CurseForge", "Modrinth"])
+        : root.open-menu == "sort" ? ["Relevance", "Downloads", "Recently updated", "Newest"]
+        : root.loader-value == "Horizon" ? (root.horizon-instances.length > 0 ? root.horizon-instances : ["No Horizon instance", "Create Horizon instance"])
+        : (root.instances.length > 0 ? root.instances : ["No instances available", "Create instance"]);
+    property <string> selected-value: root.open-menu == "content" ? root.content-value : root.open-menu == "loader" ? root.loader-value : root.open-menu == "minecraft" ? root.minecraft-value : root.open-menu == "category" ? root.category-value : root.open-menu == "source" ? root.source-value : root.open-menu == "sort" ? root.sort-value : root.instance-name;
+    function select-option(menu: string, option: string) {
+        if menu == "content" { root.content-value = option; }
+        else if menu == "loader" { root.loader-value = option; }
+        else if menu == "minecraft" { root.minecraft-value = option; }
+        else if menu == "category" { root.category-value = option; }
+        else if menu == "source" { root.source-value = option; }
+        else if menu == "sort" { root.sort-value = option; }
+        else if option == "Create Horizon instance" { root.create-horizon-request(); root.open-menu = ""; return; }
+        else if option == "Create instance" { root.create-instance-request(); root.open-menu = ""; return; }
+        else if option != "No Horizon instance" && option != "No instances available" {
+            root.instance-name = option;
+            if root.loader-value == "Horizon" {
+                root.instance-id = root.horizon-instance-ids.length > 0 ? root.horizon-instance-ids[0] : "";
+            } else {
+                root.instance-id = root.instance-ids.length > 0 ? root.instance-ids[0] : "";
+            }
+            root.instance-selected(root.instance-name, root.instance-id);
+        }
+        if menu == "loader" && option == "Horizon" { root.content-value = "Horizon mods"; root.source-value = "Horizon"; root.instance-name = root.horizon-instances.length > 0 ? root.horizon-instances[0] : "No Horizon instance"; root.instance-id = root.horizon-instance-ids.length > 0 ? root.horizon-instance-ids[0] : ""; }
+        else if menu == "content" && option == "Horizon mods" { root.loader-value = "Horizon"; root.source-value = "Horizon"; root.instance-name = root.horizon-instances.length > 0 ? root.horizon-instances[0] : "No Horizon instance"; root.instance-id = root.horizon-instance-ids.length > 0 ? root.horizon-instance-ids[0] : ""; }
+        else if menu == "content" && root.loader-value == "Horizon" { root.loader-value = "Fabric"; root.source-value = "CurseForge"; }
+        else if menu == "loader" && root.loader-value != "Horizon" && root.source-value == "Horizon" { root.content-value = "Mods"; root.source-value = "CurseForge"; }
+        root.open-menu = "";
+        root.filter-changed(menu, option);
+        root.result-state = root.loader-value == "Horizon" && root.horizon-instances.length == 0 ? "no-horizon" : "loading";
+        if root.result-state == "loading" { root.search-request(root.search-text); }
+    }
 }
