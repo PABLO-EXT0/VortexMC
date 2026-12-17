@@ -147,8 +147,8 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
                     hit["installed"] = json!(s
                         .content
                         .store
-                        .find(instance_id, source, project)?
-                        .is_some());
+                        .find(instance_id, source, project)
+                        .is_ok_and(|found| found.is_some()));
                     hit["installing"] = json!(tasks.iter().any(|t| t["state"] == "running"
                         && t["public"]["discover_install"] == true
                         && t["public"]["instance_id"] == instance_id

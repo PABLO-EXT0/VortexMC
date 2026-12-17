@@ -356,11 +356,7 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
     });
     add!("horizon_prepare", |s, a| {
         s.sessions.require_owner()?;
-        let id = if a.get(0).is_null() {
-            String::new()
-        } else {
-            a.str_max(0, "build_id", 64)?
-        };
+        let id = opt_str(a, 0, "build_id", 64)?;
         s.horizon.check_build_id(&id)?;
         let h = s.horizon.clone();
         Ok(s.ctx

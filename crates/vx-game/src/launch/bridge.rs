@@ -44,11 +44,10 @@ pub fn register(
                 a.get(2).clone()
             };
             let q = require_dict(&quick, "quick")?;
-            let mut req: serde_json::Map<String, Value> =
-                ["kind", "folder", "index", "id", "address"]
-                    .iter()
-                    .map(|k| (k.to_string(), q.get(*k).cloned().unwrap_or(Value::Null)))
-                    .collect();
+            let req: serde_json::Map<String, Value> = ["kind", "folder", "index", "id", "address"]
+                .iter()
+                .map(|k| (k.to_string(), q.get(*k).cloned().unwrap_or(Value::Null)))
+                .collect();
             let Some(resolve) = s.quickplay.get() else {
                 return Err(VxError::validation(
                     "Quick play is not available in this build yet",

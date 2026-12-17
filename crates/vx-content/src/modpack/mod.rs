@@ -86,8 +86,6 @@ pub struct Modpacks {
     pub is_active: IsActive,
     pub files: Arc<PackFiles>,
     pub audit: Option<Arc<AuditLog>>,
-    /// Called with the instance name once a modpack install succeeds.
-    pub on_installed: Option<Box<dyn Fn(&str) + Send + Sync>>,
     dl: Arc<Downloader>,
     look: Arc<dyn Lookups>,
     archive_host_ok: Box<dyn Fn(&str) -> bool + Send + Sync>,
@@ -160,7 +158,6 @@ impl Modpacks {
             is_active,
             files,
             audit: None,
-            on_installed: None,
             dl,
             look,
             archive_host_ok,
@@ -528,7 +525,6 @@ impl Modpacks {
         })?;
         let iid = instance["id"].as_str().unwrap_or("").to_string();
         let (me, handle) = (self.clone(), handle.to_string());
-        let inst_name = instance["name"].as_str().unwrap_or("").to_string();
         let job: Job = Box::new(move |task| {
             let stage = me.paths.tmp_dir().join(format!(
                 "modpack-{}",
@@ -585,11 +581,6 @@ impl Modpacks {
             }
             let _ = std::fs::remove_dir_all(&stage);
             me.files.drop_handle(&handle);
-            if r.is_ok() {
-                if let Some(f) = &me.on_installed {
-                    f(&inst_name);
-                }
-            }
             r
         });
         Ok((instance, job))

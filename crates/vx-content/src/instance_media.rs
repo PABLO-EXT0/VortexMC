@@ -4,12 +4,33 @@ use serde_json::{json, Value};
 use std::path::Path;
 use std::time::SystemTime;
 
-fn entries(dir: &Path) -> Vec<(std::fs::DirEntry, std::fs::Metadata)> {
+fn entries(
+    dir: &Path,
+    directories: bool,
+    screenshots_only: bool,
+) -> Vec<(std::fs::DirEntry, std::fs::Metadata)> {
     let Ok(rd) = std::fs::read_dir(dir) else {
         return Vec::new();
     };
     rd.flatten()
-        .filter_map(|e| e.metadata().ok().map(|m| (e, m)))
+        .filter_map(|e| {
+            if screenshots_only
+                && !e
+                    .path()
+                    .extension()
+                    .and_then(|x| x.to_str())
+                    .is_some_and(|x| {
+                        matches!(x.to_ascii_lowercase().as_str(), "png" | "jpg" | "jpeg")
+                    })
+            {
+                return None;
+            }
+            let is_dir = e.file_type().ok()?.is_dir();
+            if is_dir != directories {
+                return None;
+            }
+            e.metadata().ok().map(|m| (e, m))
+        })
         .collect()
 }
 
@@ -20,22 +41,8 @@ fn newest<T>(items: impl Iterator<Item = (SystemTime, T)>) -> Option<T> {
 /// `world_count`, `screenshot_count` and `cover` (absolute path or null) for a game folder.
 /// One `read_dir` each for `saves` and `screenshots`; any error counts as 0 / null.
 pub fn media_facts(game_dir: &Path) -> Value {
-    let shots: Vec<_> = entries(&game_dir.join("screenshots"))
-        .into_iter()
-        .filter(|(e, m)| {
-            m.is_file()
-                && e.path()
-                    .extension()
-                    .and_then(|x| x.to_str())
-                    .is_some_and(|x| {
-                        matches!(x.to_ascii_lowercase().as_str(), "png" | "jpg" | "jpeg")
-                    })
-        })
-        .collect();
-    let worlds: Vec<_> = entries(&game_dir.join("saves"))
-        .into_iter()
-        .filter(|(_, m)| m.is_dir())
-        .collect();
+    let shots: Vec<_> = entries(&game_dir.join("screenshots"), false, true);
+    let worlds: Vec<_> = entries(&game_dir.join("saves"), true, false);
     let mtime = |m: &std::fs::Metadata| m.modified().unwrap_or(SystemTime::UNIX_EPOCH);
     // shortcut: world recency is the folder mtime, not level.dat's LastPlayed; upgrade if that proves too coarse
     let cover = newest(shots.iter().map(|(e, m)| (mtime(m), e.path()))).or_else(|| {

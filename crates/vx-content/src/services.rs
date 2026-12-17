@@ -324,18 +324,6 @@ impl ContentServices {
             pack_files.clone(),
         );
         modpacks.audit = Some(audit.clone());
-        let n = notifications.clone();
-        modpacks.on_installed = Some(Box::new(move |name| {
-            n.add(
-                "download",
-                "Modpack added",
-                name,
-                Add {
-                    tone: "success",
-                    ..Default::default()
-                },
-            );
-        }));
         modpacks.set_audit(audit.clone());
         let exporter = Exporter {
             paths: paths.clone(),

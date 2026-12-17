@@ -147,6 +147,7 @@ impl Backups {
             .unwrap_or_default();
         notes.sort();
         let mut found = Vec::new();
+        let mut thumbnail_bytes = 0usize;
         for n in notes {
             let Some(stem) = n.strip_suffix(".json") else {
                 continue;
@@ -167,7 +168,7 @@ impl Backups {
             };
             let created = meta["created"].as_f64().unwrap_or(0.0);
             let thumbnail = if kind == "world" {
-                backup_thumbnail(&zip)
+                backup_thumbnail(&zip, &mut thumbnail_bytes)
             } else {
                 Value::Null
             };
@@ -509,7 +510,12 @@ impl Backups {
     }
 }
 
-fn backup_thumbnail(path: &Path) -> Value {
+fn backup_thumbnail(path: &Path, total_bytes: &mut usize) -> Value {
+    const THUMBNAIL_LIMIT: usize = 256 * 1024;
+    const LISTING_LIMIT: usize = 4 * 1024 * 1024;
+    if *total_bytes >= LISTING_LIMIT {
+        return Value::Null;
+    }
     let Ok(file) = std::fs::File::open(path) else {
         return Value::Null;
     };
@@ -523,11 +529,14 @@ fn backup_thumbnail(path: &Path) -> Value {
         if !entry.name().ends_with("/icon.png") && entry.name() != "icon.png" {
             continue;
         }
-        if entry.size() > 2 * 1024 * 1024 {
-            return Value::Null;
+        if entry.size() > THUMBNAIL_LIMIT as u64
+            || *total_bytes + entry.size() as usize > LISTING_LIMIT
+        {
+            continue;
         }
         let mut bytes = Vec::with_capacity(entry.size() as usize);
         if entry.read_to_end(&mut bytes).is_ok() && bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+            *total_bytes += bytes.len();
             return json!(base64::engine::general_purpose::STANDARD.encode(bytes));
         }
     }
