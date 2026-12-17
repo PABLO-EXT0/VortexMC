@@ -37,8 +37,10 @@ fn set_look(ctx: &AppContext, preset_id: &Value, name: Option<&str>) -> VxResult
             if p["id"] == json!(pid) {
                 let mut values = p["values"].as_object().cloned().unwrap_or_default();
                 values.shift_remove("bg_image");
+                values.shift_remove("wallpaper_custom");
                 if let Some(n) = name {
                     values.insert("bg_image".into(), json!(n));
+                    values.insert("wallpaper_custom".into(), json!(true));
                 }
                 p["values"] = Value::Object(values);
             }
@@ -105,7 +107,10 @@ pub fn register(reg: &mut Registry, ctx: &Arc<AppContext>) {
     let c = ctx.clone();
     reg.add("set_background", move |a| {
         let name = svc::save_background(&c.paths.backgrounds_dir(), a.get(0))?;
-        match c.config.update(&json!({"ui": {"bg_image": name}})) {
+        match c
+            .config
+            .update(&json!({"ui": {"bg_image": name, "wallpaper_custom": true}}))
+        {
             Ok(config) => {
                 tidy(&c, &config);
                 Ok(config)
@@ -118,7 +123,9 @@ pub fn register(reg: &mut Registry, ctx: &Arc<AppContext>) {
     });
     let c = ctx.clone();
     reg.add("clear_background", move |_| {
-        let config = c.config.update(&json!({"ui": {"bg_image": ""}}))?;
+        let config = c
+            .config
+            .update(&json!({"ui": {"bg_image": "", "wallpaper_custom": true}}))?;
         tidy(&c, &config);
         Ok(config)
     });

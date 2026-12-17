@@ -845,11 +845,16 @@ impl Host {
             std::thread::spawn(move || api.call("list_installed_content", vec![json!(id)]).ok())
         });
         let res = self.api.call(method, args);
-        if let Some(h) = installed {
-            let list = h.join().ok().flatten();
-            d.lock().unwrap().apply_installed(list);
-        }
-        let applied = d.lock().unwrap().apply(tok, reset, res);
+        let list = installed.and_then(|h| h.join().ok().flatten());
+        let applied = {
+            let mut g = d.lock().unwrap();
+            let applied = g.apply(tok, reset, res);
+            // A slower request for a previous target must not add its installed badges.
+            if applied != Applied::Ignored {
+                g.apply_installed(list);
+            }
+            applied
+        };
         if applied != Applied::Ignored {
             self.snapshot_discover();
         }
@@ -1020,17 +1025,19 @@ impl Host {
             let target = key
                 .bytes()
                 .fold(7u64, |h, b| h.wrapping_mul(31).wrapping_add(b as u64));
-            let a = self
-                .prefetch
-                .lock()
-                .unwrap()
-                .enter(ms(), target, spec, enabled);
-            let me = self.clone();
-            std::thread::spawn(move || {
-                std::thread::sleep(std::time::Duration::from_millis(prefetch::DELAY_MS + 5));
-                let a = me.prefetch.lock().unwrap().tick(ms());
-                me.run_prefetch(a);
-            });
+            let (a, deadline) = {
+                let mut p = self.prefetch.lock().unwrap();
+                let a = p.enter(ms(), target, spec, enabled);
+                (a, p.deadline())
+            };
+            if deadline.is_some() {
+                let me = self.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(prefetch::DELAY_MS + 5));
+                    let a = me.prefetch.lock().unwrap().tick(ms());
+                    me.run_prefetch(a);
+                });
+            }
             a
         } else {
             self.prefetch.lock().unwrap().leave(false)

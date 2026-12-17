@@ -5,6 +5,7 @@
 
 import { Motion, Appear, Press, Nudge, StateLayer, Spinner, Mark, Slider, Spot } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
+import { LayoutTheme, Panel as GlassPanel } from "glass.slint";
 
 export global IconSet {
     // Lucide sprite glyph, block icon, project glyph and the progress ring are drawn by Rust (icons.rs) as SVG.
@@ -45,7 +46,7 @@ export struct PaletteLine { kind: string, label: string, hint: string, icon: str
 // to its parent, so cards under it came out too short and the text ran over the next card (native.rs owner shots).
 export component WrapText inherits Rectangle {
     in property <string> text;
-    in property <brush> ink: Theme.text-2;
+    in property <brush> ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2);
     in property <length> font-size: Theme.fs-md;
     in property <int> font-weight: 400;
     in property <TextHorizontalAlignment> horizontal-alignment: left;
@@ -137,6 +138,36 @@ export component Ring inherits Rectangle {
 }
 
 // buttons.css: .btn variants (secondary, primary, ghost, danger, danger-quiet), sizes, busy, progress fill, success.
+// the row of a button's face: its spinner, check, icon and label (nudge-x/y move the icon with the cursor)
+component BtnRow inherits HorizontalLayout {
+    in property <bool> busy;
+    in property <bool> success;
+    in property <string> icon;
+    in property <string> label;
+    in property <bool> icon-only;
+    in property <color> ink;
+    in property <string> size;
+    in property <length> nudge-x;
+    in property <length> nudge-y;
+    padding-left: root.icon-only ? 0px : root.size == "sm" ? Theme.space-3 : Theme.space-4;
+    padding-right: root.icon-only ? 0px : root.size == "sm" ? Theme.space-3 : Theme.space-4;
+    spacing: Theme.space-2;
+    alignment: center;
+    if root.busy: Spinner { ink: root.ink; y: (parent.height - self.height) / 2; }
+    if root.success: Icon { name: "check"; tint: root.ink; y: (parent.height - self.height) / 2; }
+    if root.icon != "" && !root.success && !root.busy: Rectangle {
+        width: 16px;
+        Icon { name: root.icon; tint: root.ink; x: root.nudge-x; y: (parent.height - self.height) / 2 + root.nudge-y; }
+    }
+    if root.label != "" && !root.icon-only: Text {
+        text: root.label;
+        color: root.ink;
+        font-size: root.size == "sm" ? Theme.fs-sm : root.size == "xl" ? Theme.fs-xl : root.size == "lg" ? Theme.fs-lg : Theme.fs-md;
+        font-weight: root.size == "xl" ? 600 : 500;
+        vertical-alignment: center;
+    }
+}
+
 export component Btn inherits Rectangle {
     in property <string> label;
     in property <string> icon;
@@ -159,15 +190,15 @@ export component Btn inherits Rectangle {
     animate sw { duration: root.snap ? 0ms : Theme.dur-2; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
     changed swap => { if Motion.rich && root.swap != "" { root.snap = true; root.sw = 0; root.snap = false; root.sw = 1; } }
     property <bool> muted-primary: root.disabled && !root.busy && root.progress < 0 && root.variant == "primary";
-    property <color> bg: root.muted-primary ? Theme.surface-2 : root.variant == "primary" ? Theme.accent : root.variant == "danger" ? Theme.danger : root.variant == "secondary" ? Theme.surface-2 : transparent;
-    property <color> ink: root.muted-primary ? Theme.text-3 : root.variant == "primary" ? Theme.on-accent : root.variant == "danger" ? Theme.on-danger : root.variant == "danger-quiet" ? Theme.danger : Theme.text-1;
+    property <color> bg: root.muted-primary ? (LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-2) : root.variant == "primary" ? Theme.accent : root.variant == "danger" ? Theme.danger : root.variant == "secondary" ? (LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-2) : transparent;
+    property <color> ink: root.muted-primary ? (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3) : root.variant == "primary" ? Theme.on-accent : root.variant == "danger" ? Theme.on-danger : root.variant == "danger-quiet" ? Theme.danger : Theme.text-1;
     property <bool> live: !root.disabled && !root.busy && root.progress < 0;
     height: root.size == "sm" ? Theme.control-h-sm : root.size == "xl" ? 60px : root.size == "lg" ? Theme.control-h-lg : Theme.control-h;
     min-width: root.icon-only ? self.height : bl.preferred-width;
     // XMCL (Vuetify): buttons and their hover, pressed and focus layers are pills
     border-radius: Skin.xmcl ? self.height / 2 : Skin.btn-r;
     // with Motion.rich the face below draws these instead, so it can move while the clickable area stays still
-    property <color> edge: root.muted-primary ? Theme.border : root.variant == "secondary" ? (root.live && (area.pressed || root.force == "active") ? Theme.accent.with-alpha(0.7) : root.live && (area.has-hover || root.force == "hover") ? Theme.text-2.with-alpha(0.5) : Theme.border) : root.variant == "danger-quiet" ? Theme.danger : transparent;
+    property <color> edge: root.muted-primary ? (LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border) : root.variant == "secondary" ? (root.live && (area.pressed || root.force == "active") ? Theme.accent.with-alpha(0.7) : root.live && (area.has-hover || root.force == "hover") ? (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2).with-alpha(0.5) : LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border) : root.variant == "danger-quiet" ? Theme.danger : transparent;
     background: Motion.rich ? transparent : root.bg;
     border-width: 1phx;
     border-color: Motion.rich ? transparent : root.edge;
@@ -220,7 +251,7 @@ export component Btn inherits Rectangle {
             y: 1px;
             width: max(0px, parent.width - parent.border-radius * 2);
             height: 1px;
-            background: root.variant == "primary" ? #ffffff28 : #ffffff12;
+            background: root.variant == "primary" ? #ffffff28 : (LayoutTheme.vortex-glass ? #ffffff40 : #ffffff12);
         }
         Rectangle { // progress fill grows inside, the width never changes
             visible: root.progress >= 0;
@@ -243,24 +274,16 @@ export component Btn inherits Rectangle {
         Rectangle { // slides in from the right and fades up after a `swap`
             x: 7px * (1 - root.sw);
             opacity: root.sw;
-            bl := HorizontalLayout {
-                padding-left: root.icon-only ? 0px : root.size == "sm" ? Theme.space-3 : Theme.space-4;
-                padding-right: root.icon-only ? 0px : root.size == "sm" ? Theme.space-3 : Theme.space-4;
-                spacing: Theme.space-2;
-                alignment: center;
-                if root.busy: Spinner { ink: root.ink; y: (parent.height - self.height) / 2; }
-                if root.success: Icon { name: "check"; tint: root.ink; y: (parent.height - self.height) / 2; }
-                if root.icon != "" && !root.success && !root.busy: Rectangle {
-                    width: 16px;
-                    Icon { name: root.icon; tint: root.ink; x: nudge.dx; y: (parent.height - self.height) / 2 + nudge.dy; }
-                }
-                if root.label != "" && !root.icon-only: Text {
-                    text: root.label;
-                    color: root.ink;
-                    font-size: root.size == "sm" ? Theme.fs-sm : root.size == "xl" ? Theme.fs-xl : root.size == "lg" ? Theme.fs-lg : Theme.fs-md;
-                    font-weight: root.size == "xl" ? 600 : 500;
-                    vertical-alignment: center;
-                }
+            bl := BtnRow {
+                busy: root.busy;
+                success: root.success;
+                icon: root.icon;
+                label: root.label;
+                icon-only: root.icon-only;
+                ink: root.ink;
+                size: root.size;
+                nudge-x: nudge.dx;
+                nudge-y: nudge.dy;
             }
         }
     }
@@ -276,7 +299,7 @@ export component Btn inherits Rectangle {
             reject
         }
     }
-    Ring { w: parent.width; h: parent.height; on: fs.has-focus || root.force == "focus"; r: Skin.xmcl ? root.height / 2 : Theme.radius-sm; }
+    Ring { w: parent.width; h: parent.height; on: fs.has-focus || root.force == "focus"; r: Skin.xmcl ? root.height / 2 : LayoutTheme.vortex-glass ? Theme.radius : Theme.radius-sm; }
 }
 
 // A button that stays on or off (aria-pressed).
@@ -287,9 +310,9 @@ export component ToggleBtn inherits Rectangle {
     callback toggled(bool);
     height: Theme.control-h;
     border-radius: Theme.radius-sm;
-    background: root.pressed ? Theme.accent-soft : Theme.surface-2;
+    background: root.pressed ? Theme.accent-soft : (LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-2);
     border-width: 1phx;
-    border-color: root.pressed ? Theme.accent : ta.has-hover ? Theme.text-2.with-alpha(0.5) : Theme.border;
+    border-color: root.pressed ? Theme.accent : ta.has-hover ? (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2).with-alpha(0.5) : (LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border);
     animate background, border-color { duration: Theme.dur-2; }
     accessible-role: checkbox;
     accessible-label: root.label;
@@ -301,7 +324,7 @@ export component ToggleBtn inherits Rectangle {
         y: 1px;
         width: max(0px, parent.width - Theme.radius-sm * 2);
         height: 1px;
-        background: #ffffff12;
+        background: (LayoutTheme.vortex-glass ? #ffffff40 : #ffffff12);
     }
     HorizontalLayout {
         padding-left: Theme.space-4;
@@ -327,11 +350,11 @@ export component Badge inherits Rectangle {
     in property <string> kind: ""; // ok | warn | bad | info | accent
     in property <bool> dot: false;
     in property <bool> live: false;
-    property <color> ink: root.kind == "ok" ? Theme.ok : root.kind == "warn" ? Theme.warn : root.kind == "bad" ? Theme.danger : root.kind == "info" ? Theme.info : root.kind == "accent" ? Theme.accent-text : Theme.text-2;
+    property <color> ink: root.kind == "ok" ? Theme.ok : root.kind == "warn" ? Theme.warn : root.kind == "bad" ? Theme.danger : root.kind == "info" ? Theme.info : root.kind == "accent" ? Theme.accent-text : (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2);
     height: Skin.prism ? 18px : 22px;
     max-width: 170px;
     border-radius: Skin.prism ? 0px : 11px;
-    background: root.kind == "ok" ? Theme.ok-soft : root.kind == "warn" ? Theme.warn-soft : root.kind == "bad" ? Theme.danger-soft : root.kind == "info" ? Theme.info-soft : root.kind == "accent" ? Theme.accent-soft : Theme.surface-3;
+    background: root.kind == "ok" ? Theme.ok-soft : root.kind == "warn" ? Theme.warn-soft : root.kind == "bad" ? Theme.danger-soft : root.kind == "info" ? Theme.info-soft : root.kind == "accent" ? Theme.accent-soft : LayoutTheme.vortex-glass ? Theme.vortex-fill-hover : Theme.surface-3;
     accessible-role: AccessibleRole.text;
     accessible-label: root.text;
     HorizontalLayout {
@@ -363,9 +386,9 @@ export component Chip inherits Rectangle {
     height: Theme.control-h-sm;
     min-width: cl.preferred-width;
     border-radius: Skin.prism ? 0px : Theme.control-h-sm / 2;
-    background: root.pressed ? Theme.accent-soft : Theme.surface-2;
+    background: root.pressed ? Theme.accent-soft : (LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-2);
     border-width: 1phx;
-    border-color: root.pressed ? Theme.accent : !root.removable && ta.has-hover ? Theme.text-2.with-alpha(0.5) : Theme.border;
+    border-color: root.pressed ? Theme.accent : !root.removable && ta.has-hover ? (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2).with-alpha(0.5) : (LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border);
     animate background, border-color { duration: Theme.dur-2; }
     accessible-role: AccessibleRole.button;
     accessible-label: root.label;
@@ -381,7 +404,7 @@ export component Chip inherits Rectangle {
             width: 20px;
             accessible-role: button;
             accessible-label: "Remove " + root.label;
-            Icon { name: "x"; size: 14px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+            Icon { name: "x"; size: 14px; tint: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
             TouchArea { mouse-cursor: pointer; clicked => { root.removed(); } }
         }
     }
@@ -395,7 +418,7 @@ export component Banner inherits Rectangle {
     callback dismissed;
     property <color> ink: root.kind == "success" ? Theme.ok : root.kind == "warning" ? Theme.warn : root.kind == "danger" ? Theme.danger : root.kind == "offline" ? Theme.warn : Theme.info;
     background: root.kind == "success" ? Theme.ok-soft : root.kind == "warning" || root.kind == "offline" ? Theme.warn-soft : root.kind == "danger" ? Theme.danger-soft : Theme.info-soft;
-    border-radius: Skin.prism ? 0px : Theme.radius-sm;
+    border-radius: Skin.prism ? 0px : (LayoutTheme.vortex-glass ? Theme.radius : Theme.radius-sm);
     border-width: 1phx;
     border-color: root.ink.with-alpha(0.4);
     accessible-role: groupbox;
@@ -405,7 +428,7 @@ export component Banner inherits Rectangle {
         y: 1px;
         width: max(0px, parent.width - Theme.radius-sm * 2);
         height: 1px;
-        background: #ffffff12;
+        background: (LayoutTheme.vortex-glass ? #ffffff40 : #ffffff12);
     }
     HorizontalLayout {
         padding: Theme.space-3;
@@ -414,13 +437,13 @@ export component Banner inherits Rectangle {
         VerticalLayout {
             spacing: 2px;
             if root.title != "": WrapText { text: root.title; ink: Theme.text-1; font-weight: 600; }
-            if root.body != "": WrapText { text: root.body; ink: Theme.text-2; }
+            if root.body != "": WrapText { text: root.body; ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); }
         }
         if root.dismissable: Rectangle {
             width: 24px;
             accessible-role: button;
             accessible-label: "Dismiss";
-            Icon { name: "x"; size: 16px; tint: Theme.text-2; }
+            Icon { name: "x"; size: 16px; tint: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); }
             TouchArea { mouse-cursor: pointer; clicked => { root.dismissed(); } }
         }
     }
@@ -432,7 +455,7 @@ export component ProgressBar inherits Rectangle {
     in property <string> label: "Progress";
     height: 6px;
     border-radius: 3px;
-    background: Theme.surface-3;
+    background: LayoutTheme.vortex-glass ? Theme.vortex-fill-hover : Theme.surface-3;
     clip: true;
     accessible-role: progress-indicator;
     accessible-label: root.label;
@@ -469,7 +492,7 @@ export component Skeleton inherits Rectangle {
     height: 12px;
     width: root.short ? 60% : 100%;
     border-radius: 6px;
-    background: Theme.surface-3;
+    background: LayoutTheme.vortex-glass ? Theme.vortex-fill-hover : Theme.surface-3;
     property <float> glow: 0;
     opacity: 0.55 + root.glow * 0.45;
     animate glow { duration: 1100ms; iteration-count: -1; easing: ease-in-out; }
@@ -494,9 +517,9 @@ export component Field inherits Rectangle {
     callback committed(string);
     height: Theme.control-h;
     border-radius: Theme.radius-sm;
-    background: Skin.prism ? Theme.bg : Theme.surface-1;
+    background: Skin.prism ? Theme.bg : (LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-1);
     border-width: 1phx;
-    border-color: root.invalid ? Theme.danger : ti.has-focus ? Theme.accent : Theme.border;
+    border-color: root.invalid ? Theme.danger : ti.has-focus ? Theme.accent : (LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border);
     animate border-color { duration: Theme.dur-2; }
     opacity: root.disabled ? 0.45 : 1;
     HorizontalLayout {
@@ -510,12 +533,12 @@ export component Field inherits Rectangle {
                 text: root.label;
                 x: 0;
                 horizontal-alignment: left;
-                color: ti.has-focus ? Theme.accent-text : Theme.text-3;
+                color: ti.has-focus ? Theme.accent-text : (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3);
                 font-size: (ti.has-focus || root.text != "") ? Theme.fs-xs : Theme.fs-md;
                 y: (ti.has-focus || root.text != "") ? 2px : (parent.height - self.height) / 2;
                 animate y, font-size { duration: Theme.dur-2; easing: ease-out; }
             }
-            if !root.float && root.text == "": Text { text: root.placeholder; x: 0; width: parent.width; overflow: elide; horizontal-alignment: left; color: Theme.text-3; y: (parent.height - self.height) / 2; }
+            if !root.float && root.text == "": Text { text: root.placeholder; x: 0; width: parent.width; overflow: elide; horizontal-alignment: left; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); y: (parent.height - self.height) / 2; }
             ti := TextInput {
                 text <=> root.text;
                 enabled: !root.disabled;
@@ -541,7 +564,7 @@ export component Field inherits Rectangle {
             width: 22px;
             accessible-role: button;
             accessible-label: "Clear";
-            Icon { name: "x"; size: 14px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+            Icon { name: "x"; size: 14px; tint: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
             TouchArea { mouse-cursor: pointer; clicked => { root.text = ""; root.edited(""); root.committed(""); ti.focus(); } }
         }
     }
@@ -562,9 +585,9 @@ export component Stepper inherits Rectangle {
     callback key(string);
     height: Theme.control-h;
     border-radius: Theme.radius-sm;
-    background: Skin.prism ? Theme.bg : Theme.surface-1;
+    background: Skin.prism ? Theme.bg : (LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-1);
     border-width: 1phx;
-    border-color: root.invalid ? Theme.danger : Theme.border;
+    border-color: root.invalid ? Theme.danger : (LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border);
     HorizontalLayout {
         padding: 2px;
         spacing: 2px;
@@ -602,7 +625,7 @@ export component Stepper inherits Rectangle {
                 reject
             }
         }
-        if root.unit != "": Text { text: root.unit; color: Theme.text-3; vertical-alignment: center; }
+        if root.unit != "": Text { text: root.unit; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); vertical-alignment: center; }
         Rectangle {
             width: 30px;
             opacity: root.plus-disabled ? 0.45 : 1;
@@ -632,8 +655,8 @@ export component TabsRow inherits Rectangle {
     accessible-label: root.label;
     property <Spot> spot;
     property <bool> gliding: Motion.rich && root.spot.w > 0px;
-    Rectangle { y: parent.height - 1px; height: 1phx; background: Theme.border; }
-    if root.gliding: Slider { to: root.spot; Rectangle { y: parent.height - 2px; height: 2px; background: Theme.accent; } }
+    Rectangle { y: parent.height - 1px; height: 1phx; background: LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border; }
+    if root.gliding: Slider { to: root.spot; Rectangle { y: parent.height - 2px; height: 2px; background: LayoutTheme.vortex-glass ? Theme.vortex-text-1 : Theme.accent; } }
     HorizontalLayout {
         spacing: Theme.space-1;
         alignment: start;
@@ -648,15 +671,15 @@ export component TabsRow inherits Rectangle {
             HorizontalLayout {
                 alignment: center;
                 spacing: 6px;
-                lab := Text { text: t.text; color: tab.on ? Theme.accent-text : Theme.text-2; font-weight: tab.on ? 600 : 500; vertical-alignment: center; }
+                lab := Text { text: t.text; color: tab.on ? Theme.accent-text : (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-weight: tab.on ? 600 : 500; vertical-alignment: center; }
                 if t.count > 0: Rectangle {
                     width: 20px; height: 18px; y: (parent.height - self.height) / 2; border-radius: 9px;
-                    background: t.alert ? Theme.danger : Theme.surface-3;
-                    Text { text: t.count; color: t.alert ? Theme.on-danger : Theme.text-2; font-size: Theme.fs-xs; }
+                    background: t.alert ? Theme.danger : (LayoutTheme.vortex-glass ? Theme.vortex-fill-hover : Theme.surface-3);
+                    Text { text: t.count; color: t.alert ? Theme.on-danger : (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-xs; }
                 }
             }
             // the underline grows out from the middle of the chosen tab
-            Rectangle { y: parent.height - 2px; height: 2px; width: tab.on && !root.gliding ? parent.width : 0px; x: (parent.width - self.width) / 2; background: Theme.accent; animate width, x { duration: Theme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); } }
+            Rectangle { y: parent.height - 2px; height: 2px; width: tab.on && !root.gliding ? parent.width : 0px; x: (parent.width - self.width) / 2; background: LayoutTheme.vortex-glass ? Theme.vortex-text-1 : Theme.accent; animate width, x { duration: Theme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); } }
             StateLayer { height: parent.height - 3px; y: 0px; border-radius: Theme.radius-sm; hovered: tba.has-hover && !tab.on; down: tba.pressed; }
             tba := TouchArea { enabled: !t.disabled; mouse-cursor: pointer; clicked => { Sfx.cue("click"); root.chose(t.id); } }
             fs := FocusScope { focus-on-click: false;
@@ -687,9 +710,9 @@ export component Segmented inherits Rectangle {
     callback chose(int);
     height: Theme.control-h;
     border-radius: Theme.radius-sm;
-    background: Skin.prism ? Theme.surface-1 : Theme.bg;
+    background: Skin.prism ? Theme.surface-1 : (LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.bg);
     border-width: 1phx;
-    border-color: Theme.border;
+    border-color: LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border;
     accessible-role: groupbox;
     accessible-label: root.label;
     HorizontalLayout {
@@ -697,9 +720,9 @@ export component Segmented inherits Rectangle {
         spacing: 2px;
         for o[i] in root.options: Rectangle {
             border-radius: Theme.radius-sm - 2px;
-            background: i == root.current ? Theme.surface-3 : seg-ta.has-hover ? Theme.surface-1 : transparent;
+            background: i == root.current ? (LayoutTheme.vortex-glass ? Theme.vortex-fill-hover : Theme.surface-3) : seg-ta.has-hover ? (LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-1) : transparent;
             border-width: 1phx;
-            border-color: i == root.current ? Theme.border : seg-ta.has-hover ? Theme.border.with-alpha(0.5) : transparent;
+            border-color: i == root.current ? (LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border) : seg-ta.has-hover ? Theme.border.with-alpha(0.5) : transparent;
             animate background, border-color { duration: Theme.dur-2; }
             accessible-role: radio-button;
             accessible-label: o;
@@ -710,19 +733,45 @@ export component Segmented inherits Rectangle {
                 y: 1px;
                 width: max(0px, parent.width - (Theme.radius-sm - 2px) * 2);
                 height: 1px;
-                background: #ffffff12;
+                background: (LayoutTheme.vortex-glass ? #ffffff40 : #ffffff12);
             }
             HorizontalLayout {
                 padding-left: root.labels ? Theme.space-2 : Theme.space-3;
                 padding-right: root.labels ? Theme.space-2 : Theme.space-3;
                 spacing: Theme.space-1;
                 alignment: root.labels ? center : stretch;
-                if root.icons.length > i: Icon { name: root.icons[i]; size: root.labels ? 16px : 18px; tint: i == root.current ? Theme.text-1 : Theme.text-2; y: (parent.height - self.height) / 2; }
-                if root.labels || root.icons.length <= i: Text { text: o; color: i == root.current ? Theme.text-1 : Theme.text-2; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
+                if root.icons.length > i: Icon { name: root.icons[i]; size: root.labels ? 16px : 18px; tint: i == root.current ? Theme.text-1 : (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); y: (parent.height - self.height) / 2; }
+                if root.labels || root.icons.length <= i: Text { text: o; color: i == root.current ? Theme.text-1 : (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
             }
             seg-ta := TouchArea { mouse-cursor: pointer; clicked => { Sfx.cue("click"); root.current = i; root.chose(i); } }
         }
     }
+}
+
+// the box (or disc) of a check or radio: its rim, fill, tick, dash or dot
+component CheckBox inherits Rectangle {
+    in property <bool> checked;
+    in property <bool> indeterminate;
+    in property <bool> radio;
+    in property <bool> modern;
+    width: Skin.prism ? 13px : root.modern && !root.radio ? 20px : 18px;
+    height: self.width;
+    border-radius: root.radio ? self.height / 2 : Skin.prism ? 0px : root.modern ? 6px : 5px;
+    border-width: Skin.prism && root.radio ? 0phx : root.modern && !root.radio ? 1.5px : 1phx;
+    // an empty box of the VortexMC layout needs a rim that can be seen on a card (WCAG 3:1)
+    border-color: Skin.prism ? Theme.border : (root.checked || root.indeterminate) ? Theme.accent : Skin.xmcl || Skin.crit || Skin.leather ? Theme.border : (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3);
+    background: Skin.prism ? Theme.bg : (root.checked || root.indeterminate) && !root.radio ? Theme.accent : (LayoutTheme.vortex-glass ? Theme.vortex-fill-hover : Theme.surface-1);
+    if root.checked && !root.radio: Icon { name: "check"; plain: true; size: Skin.prism ? 11px : 14px; tint: Skin.prism ? Theme.text-1 : Theme.on-accent; x: root.modern ? (parent.width - self.width) / 2 : 1px; y: root.modern ? (parent.height - self.height) / 2 : 1px; }
+    if root.indeterminate && !root.checked: Rectangle { width: 10px; height: 2px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; background: Skin.prism ? Theme.text-1 : Theme.on-accent; }
+    if root.radio && root.checked: Rectangle { width: Skin.prism ? 5px : 8px; height: Skin.prism ? 5px : 8px; border-radius: self.height / 2; background: Skin.prism ? (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2) : Theme.accent; }
+}
+
+// the label and hint beside a check's box
+component CheckText inherits VerticalLayout {
+    in property <string> label;
+    in property <string> hint;
+    WrapText { text: root.label; ink: Theme.text-1; }
+    if root.hint != "": WrapText { text: root.hint; ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); font-size: Theme.fs-sm; }
 }
 
 export component Check inherits Rectangle {
@@ -748,23 +797,11 @@ export component Check inherits Rectangle {
     HorizontalLayout {
         spacing: Theme.space-2;
         // Prism (Settings.png): a dark box with a pale tick, a dark disc with a grey dot; the accent only on the row
-        Rectangle {
-            width: Skin.prism ? 13px : root.modern && !root.radio ? 20px : 18px;
-            height: self.width;
+        CheckBox {
+            checked: root.checked; indeterminate: root.indeterminate; radio: root.radio; modern: root.modern;
             y: Skin.prism ? 2px : root.modern && root.bare && !root.corner ? (parent.height - self.height) / 2 : root.modern && !root.radio ? 0px : 1px;
-            border-radius: root.radio ? self.height / 2 : Skin.prism ? 0px : root.modern ? 6px : 5px;
-            border-width: Skin.prism && root.radio ? 0phx : root.modern && !root.radio ? 1.5px : 1phx;
-            // an empty box of the VortexMC layout needs a rim that can be seen on a card (WCAG 3:1)
-            border-color: Skin.prism ? Theme.border : (root.checked || root.indeterminate) ? Theme.accent : Skin.xmcl || Skin.crit || Skin.leather ? Theme.border : Theme.text-3;
-            background: Skin.prism ? Theme.bg : (root.checked || root.indeterminate) && !root.radio ? Theme.accent : Theme.surface-1;
-            if root.checked && !root.radio: Icon { name: "check"; plain: true; size: Skin.prism ? 11px : 14px; tint: Skin.prism ? Theme.text-1 : Theme.on-accent; x: root.modern ? (parent.width - self.width) / 2 : 1px; y: root.modern ? (parent.height - self.height) / 2 : 1px; }
-            if root.indeterminate && !root.checked: Rectangle { width: 10px; height: 2px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; background: Skin.prism ? Theme.text-1 : Theme.on-accent; }
-            if root.radio && root.checked: Rectangle { width: Skin.prism ? 5px : 8px; height: Skin.prism ? 5px : 8px; border-radius: self.height / 2; background: Skin.prism ? Theme.text-2 : Theme.accent; }
         }
-        if !root.bare: VerticalLayout {
-            WrapText { text: root.label; ink: Theme.text-1; }
-            if root.hint != "": WrapText { text: root.hint; ink: Theme.text-3; font-size: Theme.fs-sm; }
-        }
+        if !root.bare: CheckText { label: root.label; hint: root.hint; }
     }
     TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.checked = !root.checked; Sfx.cue(root.checked ? "toggle-on" : "toggle-off"); root.toggled(root.checked); } }
     fs := FocusScope { focus-on-click: false; enabled: !root.disabled; key-pressed(e) => { if e.text == " " { root.checked = !root.checked; root.toggled(root.checked); return accept; } reject } }
@@ -787,8 +824,8 @@ export component Radio inherits Rectangle {
         spacing: Theme.space-2;
         Rectangle {
             width: 18px; height: 18px; y: 1px; border-radius: 9px; border-width: 1phx;
-            border-color: root.checked ? Theme.accent : Theme.border;
-            background: Theme.surface-1;
+            border-color: root.checked ? Theme.accent : LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.border;
+            background: LayoutTheme.vortex-glass ? Theme.vortex-fill-hover : Theme.surface-1;
             if root.checked: Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.accent; }
         }
         WrapText { text: root.label; ink: Theme.text-1; }
@@ -808,9 +845,9 @@ export component Switch inherits Rectangle {
     width: Skin.prism ? 13px : Skin.xmcl ? 52px : 40px;
     height: Skin.prism ? 13px : Skin.xmcl ? 32px : 22px;
     border-radius: Skin.prism ? 0px : self.height / 2;
-    border-width: Skin.prism ? 1phx : 0phx;
-    border-color: Skin.prism ? Theme.border : root.checked ? Theme.accent : Theme.border;
-    background: Skin.prism ? Theme.bg : root.checked ? (Skin.xmcl ? Theme.accent.darker(0.35) : Theme.accent) : (Skin.xmcl ? #6b6b6b : Theme.surface-3);
+    border-width: Skin.prism || LayoutTheme.vortex-glass ? 1phx : 0phx;
+    border-color: Skin.prism ? Theme.border : root.checked ? Theme.accent : (LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border);
+    background: Skin.prism ? Theme.bg : root.checked ? (Skin.xmcl ? Theme.accent.darker(0.35) : Theme.accent) : (Skin.xmcl ? #6b6b6b : LayoutTheme.vortex-glass ? Theme.vortex-fill-down : Theme.surface-3);
     opacity: root.disabled ? 0.45 : 1;
     animate background { duration: Theme.dur-2; }
     accessible-role: switch;
@@ -826,7 +863,7 @@ export component Switch inherits Rectangle {
         width: self.d;
         height: self.d;
         border-radius: self.d / 2;
-        background: Skin.xmcl ? #d0bcff : root.checked ? Theme.on-accent : Theme.text-2;
+        background: Skin.xmcl ? #d0bcff : root.checked ? Theme.on-accent : (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2);
         // the thumb eases across with the standard curve, no overshoot
         animate x { duration: Motion.rich ? Theme.dur-3 : Theme.dur-2; easing: cubic-bezier(0.2, 0, 0, 1); }
     }
@@ -852,7 +889,7 @@ export component SliderBar inherits Rectangle {
     accessible-value: root.text;
     accessible-value-minimum: 0;
     accessible-value-maximum: 100;
-    Rectangle { x: 0px; y: (parent.height - (root.flat ? 4px : 6px)) / 2; width: parent.width; height: root.flat ? 4px : 6px; border-radius: 3px; background: Theme.surface-3; }
+    Rectangle { x: 0px; y: (parent.height - (root.flat ? 4px : 6px)) / 2; width: parent.width; height: root.flat ? 4px : 6px; border-radius: 3px; background: LayoutTheme.vortex-glass ? Theme.vortex-fill-hover : Theme.surface-3; }
     if !root.flat: Rectangle { x: 0px; y: (parent.height - 6px) / 2; height: 6px; border-radius: 3px; width: parent.width * root.value; background: Theme.accent; }
     Rectangle {
         x: (parent.width - (root.flat ? 14px : 18px)) * root.value;
@@ -918,20 +955,21 @@ export component MenuView inherits Rectangle {
     in property <bool> inert: false;       // takes no more input
     changed inert => { if !self.inert { fs.focus(); } }
     min-width: Skin.prism ? 120px : 200px;
-    background: Theme.surface-2;
+    background: LayoutTheme.vortex-glass ? transparent : Theme.surface-2;
     border-radius: Skin.prism ? 0px : Theme.radius;
     border-width: 1phx;
-    border-color: Theme.border;
+    border-color: LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border;
     // only a menu that stays up through a look change (the preset menu) is seen cross-fading
     animate background, border-color { duration: Theme.dur-3; }
     accessible-role: list;
     accessible-label: root.label;
+    if LayoutTheme.vortex-glass: GlassPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Theme.radius; }
     if !Skin.prism: Rectangle {
         x: Theme.radius;
         y: 1px;
         width: max(0px, parent.width - Theme.radius * 2);
         height: 1px;
-        background: #ffffff12;
+        background: (LayoutTheme.vortex-glass ? #ffffff40 : #ffffff12);
     }
     VerticalLayout {
         padding: Skin.prism ? 2px : 6px;
@@ -943,11 +981,11 @@ export component MenuView inherits Rectangle {
             text <=> root.query;
             edited(t) => { root.typed(t); }
         }
-        if root.rows.length == 0: Text { text: root.empty-text; color: Theme.text-3; }
+        if root.rows.length == 0: Text { text: root.empty-text; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); }
         for r[i] in root.rows: Rectangle {
             height: r.kind == "sep" ? (Skin.prism ? 5px : 9px) : r.kind == "group" ? (Skin.prism ? 22px : 26px) : r.meta != "" ? 44px : Skin.prism ? 25px : 32px;
             if r.kind == "sep": Rectangle { y: Skin.prism ? 2px : 4px; height: 1phx; background: Theme.border; }
-            if r.kind == "group": Text { text: r.label; color: Theme.text-3; font-size: Theme.fs-xs; font-weight: 600; x: 8px; vertical-alignment: bottom; }
+            if r.kind == "group": Text { text: r.label; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); font-size: Theme.fs-xs; font-weight: 600; x: 8px; vertical-alignment: bottom; }
             if r.kind == "item": Rectangle {
                 border-radius: Skin.prism ? 0px : Theme.radius-sm;
                 background: r.current ? (r.danger ? Theme.danger-soft : Theme.accent-soft) : transparent;
@@ -981,15 +1019,15 @@ export component MenuView inherits Rectangle {
                             y: (parent.height - self.height) / 2;
                         }
                     }
-                    if r.icon != "": Icon { name: r.icon; tint: r.danger ? Theme.danger : Theme.text-2; y: (parent.height - self.height) / 2; }
+                    if r.icon != "": Icon { name: r.icon; tint: r.danger ? Theme.danger : (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); y: (parent.height - self.height) / 2; }
                     VerticalLayout {
                         alignment: center;
                         Text { text: r.label; color: r.danger ? Theme.danger : Theme.text-1; overflow: elide; }
-                        if r.meta != "": Text { text: r.meta; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; }
+                        if r.meta != "": Text { text: r.meta; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); font-size: Theme.fs-xs; overflow: elide; }
                     }
                     if r.swatch.length == 3: Rectangle { horizontal-stretch: 1000; }   // keeps the Alt+n hints in one right-hand column
                     if r.badge != "": Text { text: r.badge; color: Theme.accent-text; font-size: Theme.fs-xs; vertical-alignment: center; }
-                    if r.hint != "": Text { text: r.hint; color: Theme.text-3; font-size: Theme.fs-xs; vertical-alignment: center; }
+                    if r.hint != "": Text { text: r.hint; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); font-size: Theme.fs-xs; vertical-alignment: center; }
                     if r.more: Rectangle {
                         width: 16px;
                         more := Nudge { icon: "chevron-right"; on: ta.has-hover || r.current; }
@@ -1037,9 +1075,9 @@ export component SelectFace inherits Rectangle {
     callback open(bool);
     height: Theme.control-h;
     border-radius: Theme.radius-sm;
-    background: Theme.surface-1;
+    background: LayoutTheme.vortex-glass ? ((!root.disabled && (face.pressed || root.force == "active")) ? Theme.vortex-fill-down : (!root.disabled && (face.has-hover || root.force == "hover")) ? Theme.vortex-fill-hover : Theme.vortex-fill) : Theme.surface-1;
     border-width: 1phx;
-    border-color: root.invalid ? Theme.danger : (root.expanded || fs.has-focus) ? Theme.accent : (!root.disabled && (face.has-hover || root.force == "hover")) ? Theme.text-2.with-alpha(0.5) : Theme.border;
+    border-color: root.invalid ? Theme.danger : (root.expanded || fs.has-focus) ? Theme.accent : (!root.disabled && (face.has-hover || root.force == "hover")) ? (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2).with-alpha(0.5) : (LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border);
     animate border-color { duration: Theme.dur-2; }
     opacity: root.disabled ? 0.45 : 1;
     accessible-role: combobox;
@@ -1053,14 +1091,14 @@ export component SelectFace inherits Rectangle {
         y: 1px;
         width: max(0px, parent.width - Theme.radius-sm * 2);
         height: 1px;
-        background: #ffffff12;
+        background: (LayoutTheme.vortex-glass ? #ffffff40 : #ffffff12);
     }
     StateLayer { border-radius: parent.border-radius; hovered: !root.disabled && (face.has-hover || root.force == "hover"); down: !root.disabled && (face.pressed || root.force == "active"); }
     HorizontalLayout {
         padding-left: Theme.space-3;
         padding-right: Theme.space-2;
         spacing: Theme.space-2;
-        Text { text: root.text; color: root.placeholder ? Theme.text-3 : Theme.text-1; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        Text { text: root.text; color: root.placeholder ? (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3) : Theme.text-1; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
         Icon { name: "chevron-down"; tint: Theme.text-3; y: (parent.height - self.height) / 2 + chevron.dy; }
     }
     chevron := Nudge { icon: "chevron-down"; on: !root.disabled && face.has-hover; }
@@ -1104,21 +1142,82 @@ export component Elev inherits Rectangle {
             y: 1px;
             width: max(0px, parent.width - root.r * 2);
             height: 1px;
-            background: #ffffff12;
+            background: (LayoutTheme.vortex-glass ? #ffffff40 : #ffffff12);
         }
     }
 }
 
 export component Popover inherits Rectangle {
     in property <string> label;
-    background: Theme.surface-2;
+    background: LayoutTheme.vortex-glass ? transparent : Theme.surface-2;
     border-radius: Theme.radius;
     border-width: 1phx;
     border-color: Theme.border;
     accessible-role: groupbox;
     accessible-label: root.label;
-    Elev { width: parent.width; height: parent.height; r: Theme.radius; k: 1; fill: root.background; edge-w: root.border-width; edge: root.border-color; }
+    Elev { width: parent.width; height: parent.height; r: Theme.radius; k: LayoutTheme.vortex-glass ? 0 : 1; fill: root.background; edge-w: root.border-width; edge: root.border-color; }
+    if LayoutTheme.vortex-glass: GlassPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Theme.radius; }
     VerticalLayout { padding: Theme.space-3; @children }
+}
+
+// the title row of a dialog: the XMCL mark, the title (and subtitle), the XMCL head pill, and the close button
+component DialogHead inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> mark;
+    in property <string> subtitle;
+    in property <string> head-label;
+    in property <string> close-label;
+    in property <bool> cinema;
+    callback closed;
+    callback head-act;
+    spacing: Theme.space-3;
+    if Skin.xmcl && root.mark != "": Rectangle {
+        width: 40px;
+        height: 40px;
+        y: 0px;
+        border-radius: 12px;
+        background: Theme.accent.with-alpha(0.16);
+        Icon { name: root.mark; size: 20px; tint: Theme.accent-text; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        min-width: 0px; // a long title is cut with an ellipsis, it never widens the dialog
+        alignment: center;
+        Text { overflow: elide; text: root.title; color: Theme.text-1; font-size: Skin.prism ? 15px : Skin.xmcl ? 16px : root.cinema ? 22px : Theme.fs-lg; font-weight: Skin.prism ? 700 : Skin.xmcl ? 500 : 600; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; vertical-alignment: center; }
+        if Skin.xmcl && root.subtitle != "": Text { text: root.subtitle; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; overflow: elide; }
+    }
+    if Skin.xmcl && root.head-label != "": Rectangle {
+        height: 32px;
+        y: 4px;
+        width: hl.preferred-width + 32px;
+        border-radius: 16px;
+        background: Theme.accent.with-alpha(0.16);
+        accessible-role: button;
+        accessible-label: root.head-label;
+        hl := Text { text: root.head-label; color: Theme.accent-text; font-size: Theme.fs-sm; font-weight: 500; x: 16px; vertical-alignment: center; }
+        TouchArea { mouse-cursor: pointer; clicked => { root.head-act(); } }
+    }
+    Rectangle {
+        width: Theme.control-h-sm;
+        height: Theme.control-h-sm;
+        y: root.cinema ? (parent.height - self.height) / 2 : 0px;
+        border-radius: root.cinema ? self.height / 2 : 0px;
+        background: root.cinema ? Theme.surface-2 : transparent;
+        accessible-role: button;
+        accessible-label: root.close-label;
+        accessible-action-default => { root.closed(); }
+        Icon { name: "x"; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; tint: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); }
+        TouchArea { mouse-cursor: pointer; clicked => { root.closed(); } }
+        close-focus := FocusScope {
+            focus-on-click: false;
+            enabled: LayoutTheme.vortex-glass;
+            key-pressed(e) => {
+                if e.text == Key.Return || e.text == " " { root.closed(); return accept; }
+                reject
+            }
+        }
+        if LayoutTheme.vortex-glass: Ring { w: parent.width; h: parent.height; on: close-focus.has-focus; r: parent.height / 2; }
+    }
 }
 
 // A dialog: title, body, actions. Shapes: modal | wide | drawer | sheet. The overlay/focus trap is kit::dialog + overlay.
@@ -1144,51 +1243,21 @@ export component DialogFrame inherits Rectangle {
     border-color: Skin.prism ? Theme.accent-text : Theme.border;
     accessible-role: groupbox;
     accessible-label: root.title;
-    if root.shape != "drawer" && !Skin.prism: Elev { width: parent.width; height: parent.height; r: Skin.xmcl ? 32px : Theme.radius-lg; k: 1.4; fill: root.background; edge-w: root.border-width; edge: root.border-color; }
+    if root.shape != "drawer" && !Skin.prism: Elev { width: parent.width; height: parent.height; r: Skin.xmcl ? 32px : Theme.radius-lg; k: LayoutTheme.vortex-glass ? 0 : 1.4; fill: root.background; edge-w: root.border-width; edge: root.border-color; }
     // a dialog takes the keyboard when it opens: Tab starts inside it, not on the page behind
     FocusScope { width: 0px; height: 0px; init => { self.focus(); } }
     VerticalLayout {
         padding: root.cinema ? 28px : Theme.space-5;
         spacing: Theme.space-4;
-        HorizontalLayout {
-            spacing: Theme.space-3;
-            if Skin.xmcl && root.mark != "": Rectangle {
-                width: 40px;
-                height: 40px;
-                y: 0px;
-                border-radius: 12px;
-                background: Theme.accent.with-alpha(0.16);
-                Icon { name: root.mark; size: 20px; tint: Theme.accent-text; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
-            }
-            VerticalLayout {
-                horizontal-stretch: 1;
-                min-width: 0px; // a long title is cut with an ellipsis, it never widens the dialog
-                alignment: center;
-                Text { overflow: elide; text: root.title; color: Theme.text-1; font-size: Skin.prism ? 15px : Skin.xmcl ? 16px : root.cinema ? 22px : Theme.fs-lg; font-weight: Skin.prism ? 700 : Skin.xmcl ? 500 : 600; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; vertical-alignment: center; }
-                if Skin.xmcl && root.subtitle != "": Text { text: root.subtitle; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
-            }
-            if Skin.xmcl && root.head-label != "": Rectangle {
-                height: 32px;
-                y: 4px;
-                width: hl.preferred-width + 32px;
-                border-radius: 16px;
-                background: Theme.accent.with-alpha(0.16);
-                accessible-role: button;
-                accessible-label: root.head-label;
-                hl := Text { text: root.head-label; color: Theme.accent-text; font-size: Theme.fs-sm; font-weight: 500; x: 16px; vertical-alignment: center; }
-                TouchArea { mouse-cursor: pointer; clicked => { root.head-act(); } }
-            }
-            Rectangle {
-                width: Theme.control-h-sm;
-                height: Theme.control-h-sm;
-                y: root.cinema ? (parent.height - self.height) / 2 : 0px;
-                border-radius: root.cinema ? self.height / 2 : 0px;
-                background: root.cinema ? Theme.surface-2 : transparent;
-                accessible-role: button;
-                accessible-label: root.close-label;
-                Icon { name: "x"; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; tint: Theme.text-2; }
-                TouchArea { mouse-cursor: pointer; clicked => { root.closed(); } }
-            }
+        DialogHead {
+            title: root.title;
+            mark: root.mark;
+            subtitle: root.subtitle;
+            head-label: root.head-label;
+            close-label: root.close-label;
+            cinema: root.cinema;
+            closed => { root.closed(); }
+            head-act => { root.head-act(); }
         }
         if Skin.xmcl: Rectangle { height: 1phx; background: Theme.border; }
         @children
@@ -1223,7 +1292,7 @@ export component ToastView inherits Rectangle {
     clip: true;
     accessible-role: groupbox;
     accessible-label: root.message;
-    Rectangle { x: Theme.radius; y: 1px; width: max(0px, parent.width - Theme.radius * 2); height: 1px; background: #ffffff12; }
+    Rectangle { x: Theme.radius; y: 1px; width: max(0px, parent.width - Theme.radius * 2); height: 1px; background: (LayoutTheme.vortex-glass ? #ffffff40 : #ffffff12); }
     init => { if root.kind == "success" || root.kind == "error" { Sfx.cue(root.kind); } }
     HorizontalLayout {
         padding: Theme.space-3;
@@ -1235,19 +1304,20 @@ export component ToastView inherits Rectangle {
             width: Theme.control-h-sm;
             accessible-role: button;
             accessible-label: root.dismiss-label;
-            Icon { name: "x"; size: 16px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+            Icon { name: "x"; size: 16px; tint: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
             TouchArea { mouse-cursor: pointer; clicked => { root.dismissed(); } }
         }
     }
-    Rectangle { y: parent.height - 2px; height: 2px; width: parent.width * clamp(root.left, 0, 1); background: root.ink; }
+    // under the glass the rounded toast keeps this bar inside its corners
+    Rectangle { x: LayoutTheme.vortex-glass ? Theme.radius-card : 0px; y: parent.height - 2px; height: 2px; width: (LayoutTheme.vortex-glass ? parent.width - Theme.radius-card * 2 : parent.width) * clamp(root.left, 0, 1); background: root.ink; }
 }
 
 export component TooltipView inherits Rectangle {
     in property <string> text;
-    background: Theme.surface-3;
-    border-radius: Theme.radius-sm;
+    background: LayoutTheme.vortex-glass ? LayoutTheme.glass-tint : Theme.surface-3;
+    border-radius: LayoutTheme.vortex-glass ? Theme.radius : Theme.radius-sm;
     border-width: 1phx;
-    border-color: Theme.border;
+    border-color: LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border;
     accessible-role: AccessibleRole.text;
     accessible-label: root.text;
     width: t.preferred-width + 16px;
@@ -1302,12 +1372,12 @@ export component StatTile inherits Rectangle {
     height: 104px;
     accessible-role: groupbox;
     accessible-label: root.label + " " + root.spoken;
-    Rectangle { x: Theme.radius; y: 1px; width: max(0px, parent.width - Theme.radius * 2); height: 1px; background: #ffffff12; }
+    Rectangle { x: Theme.radius; y: 1px; width: max(0px, parent.width - Theme.radius * 2); height: 1px; background: (LayoutTheme.vortex-glass ? #ffffff40 : #ffffff12); }
     VerticalLayout {
         padding: Theme.space-4;
         spacing: Theme.space-2;
         HorizontalLayout {
-            Text { text: root.label; color: Theme.text-2; font-size: Theme.fs-sm; horizontal-stretch: 1; }
+            Text { text: root.label; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; horizontal-stretch: 1; }
             if root.icon != "": Icon { name: root.icon; size: 16px; tint: Theme.text-3; }
         }
         if root.loading: Skeleton { }
@@ -1316,7 +1386,7 @@ export component StatTile inherits Rectangle {
             spacing: 4px;
             alignment: start;
             if root.delta-icon != "": Icon { name: root.delta-icon; size: 16px; tint: root.up ? Theme.ok : Theme.danger; }
-            Text { text: root.delta-text; color: root.up ? Theme.ok : root.down ? Theme.danger : Theme.text-2; font-size: Theme.fs-sm; }
+            Text { text: root.delta-text; color: root.up ? Theme.ok : root.down ? Theme.danger : (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); font-size: Theme.fs-sm; }
         }
     }
 }
@@ -1329,13 +1399,13 @@ export component EmptyCard inherits Rectangle {
     in property <bool> danger: false;
     in property <bool> flat: false;
     max-height: root.flat ? 100000px : 320px;
-    background: root.flat ? transparent : Theme.surface-1;
-    border-radius: Theme.radius;
+    background: root.flat ? transparent : (LayoutTheme.vortex-glass ? Theme.vortex-fill : Theme.surface-1);
+    border-radius: LayoutTheme.vortex-glass ? Theme.radius-card : Theme.radius;
     border-width: root.flat ? 0px : 1phx;
-    border-color: Theme.border;
+    border-color: LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border;
     accessible-role: groupbox;
     accessible-label: root.title + ". " + root.body;
-    if !root.flat && !Skin.prism: Rectangle { x: Theme.radius; y: 1px; width: max(0px, parent.width - Theme.radius * 2); height: 1px; background: #ffffff12; }
+    if !root.flat && !Skin.prism: Rectangle { x: Theme.radius; y: 1px; width: max(0px, parent.width - Theme.radius * 2); height: 1px; background: (LayoutTheme.vortex-glass ? #ffffff40 : #ffffff12); }
     VerticalLayout {
         padding: Theme.space-6;
         spacing: Theme.space-2;
@@ -1351,7 +1421,7 @@ export component EmptyCard inherits Rectangle {
             }
         }
         WrapText { text: root.title; ink: Theme.text-1; font-size: Theme.fs-lg; font-weight: 600; horizontal-alignment: center; }
-        WrapText { text: root.body; ink: Theme.text-2; horizontal-alignment: center; }
+        WrapText { text: root.body; ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); horizontal-alignment: center; }
         @children
     }
 }
@@ -1382,18 +1452,18 @@ export component TaskRowView inherits Rectangle {
     HorizontalLayout {
         padding: Theme.space-3;
         spacing: Theme.space-3;
-        Icon { name: root.icon; tint: root.failed ? Theme.danger : Theme.text-2; y: 2px; }
+        Icon { name: root.icon; tint: root.failed ? Theme.danger : (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); y: 2px; }
         VerticalLayout {
             spacing: 4px;
             horizontal-stretch: 1;
             HorizontalLayout {
                 Text { text: root.name; color: Theme.text-1; font-weight: 600; horizontal-stretch: 1; overflow: elide; }
-                if root.show-pct: Text { text: root.pct-text; color: Theme.text-3; }
+                if root.show-pct: Text { text: root.pct-text; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); }
             }
             if root.bar-visible: ProgressBar { value: root.value; label: root.name; }
             HorizontalLayout {
-                Text { text: root.step; color: root.failed ? Theme.danger : Theme.text-3; font-size: Theme.fs-sm; horizontal-stretch: 1; overflow: elide; }
-                if root.rate != "": Text { text: root.rate; color: Theme.text-3; font-size: Theme.fs-sm; }
+                Text { text: root.step; color: root.failed ? Theme.danger : (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); font-size: Theme.fs-sm; horizontal-stretch: 1; overflow: elide; }
+                if root.rate != "": Text { text: root.rate; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); font-size: Theme.fs-sm; }
             }
         }
         if root.pause: Btn { icon: "pause"; icon-only: true; size: "sm"; variant: "ghost"; a11y: root.pause-label; clicked => { root.paused(); } }
@@ -1414,12 +1484,12 @@ export component TaskPill inherits Rectangle {
     border-radius: Theme.radius-sm;
     background: Theme.surface-2;
     border-width: 1phx;
-    border-color: root.mode == "failed" ? Theme.danger : tp-ta.has-hover ? Theme.text-2.with-alpha(0.5) : Theme.border;
+    border-color: root.mode == "failed" ? Theme.danger : tp-ta.has-hover ? (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2).with-alpha(0.5) : Theme.border;
     animate border-color { duration: Theme.dur-2; }
     accessible-role: button;
     accessible-label: root.aria;
     accessible-action-default => { root.clicked(); }
-    if !Skin.prism: Rectangle { x: Theme.radius-sm; y: 1px; width: max(0px, parent.width - Theme.radius-sm * 2); height: 1px; background: #ffffff12; }
+    if !Skin.prism: Rectangle { x: Theme.radius-sm; y: 1px; width: max(0px, parent.width - Theme.radius-sm * 2); height: 1px; background: (LayoutTheme.vortex-glass ? #ffffff40 : #ffffff12); }
     StateLayer { border-radius: parent.border-radius; hovered: tp-ta.has-hover; down: tp-ta.pressed; }
     HorizontalLayout {
         padding-left: Theme.space-2;
@@ -1427,7 +1497,7 @@ export component TaskPill inherits Rectangle {
         spacing: 6px;
         alignment: center;
         if root.mode == "running": ProgressRing { size: 18px; value: root.value; y: (parent.height - self.height) / 2; }
-        if root.icon != "": Icon { name: root.icon; tint: root.mode == "failed" ? Theme.danger : Theme.text-2; y: (parent.height - self.height) / 2; }
+        if root.icon != "": Icon { name: root.icon; tint: root.mode == "failed" ? Theme.danger : (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); y: (parent.height - self.height) / 2; }
         if root.text != "": Text { text: root.text; color: Theme.text-1; font-size: Theme.fs-sm; vertical-alignment: center; }
     }
     tp-ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
@@ -1453,16 +1523,16 @@ export component NotifyRowView inherits Rectangle {
     HorizontalLayout {
         padding: Theme.space-3;
         spacing: Theme.space-3;
-        Icon { name: root.icon; tint: Theme.text-2; y: 2px; }
+        Icon { name: root.icon; tint: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); y: 2px; }
         VerticalLayout {
             spacing: 2px;
             horizontal-stretch: 1;
             WrapText { text: root.title; ink: Theme.text-1; font-weight: 600; }
-            if root.body != "": WrapText { text: root.body; ink: Theme.text-2; }
+            if root.body != "": WrapText { text: root.body; ink: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); }
             HorizontalLayout {
                 spacing: 6px;
                 alignment: start;
-                Text { text: root.meta; color: Theme.text-3; font-size: Theme.fs-xs; }
+                Text { text: root.meta; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); font-size: Theme.fs-xs; }
                 if root.unread: Rectangle { width: 6px; height: 6px; y: 4px; border-radius: 3px; background: Theme.accent; }
             }
             if root.action-label != "": HorizontalLayout { alignment: start; Btn { label: root.action-label; size: "sm"; clicked => { root.action(); } } }
@@ -1496,7 +1566,7 @@ export component PaletteView inherits Rectangle {
     border-color: Theme.border;
     accessible-role: groupbox;
     accessible-label: "Command palette";
-    Rectangle { x: Theme.radius-lg; y: 1px; width: max(0px, parent.width - Theme.radius-lg * 2); height: 1px; background: #ffffff12; }
+    Rectangle { x: Theme.radius-lg; y: 1px; width: max(0px, parent.width - Theme.radius-lg * 2); height: 1px; background: (LayoutTheme.vortex-glass ? #ffffff40 : #ffffff12); }
     VerticalLayout {
         padding: Theme.space-2;
         spacing: Theme.space-2;
@@ -1507,10 +1577,10 @@ export component PaletteView inherits Rectangle {
             text <=> root.query;
             edited(t) => { root.typed(t); }
         }
-        if root.lines.length == 0: Text { text: root.empty-text; color: Theme.text-3; }
+        if root.lines.length == 0: Text { text: root.empty-text; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); }
         for l[i] in root.lines: Rectangle {
             height: l.kind == "group" ? 26px : 36px;
-            if l.kind == "group": Text { text: l.label; color: Theme.text-3; font-size: Theme.fs-xs; font-weight: 600; x: 10px; vertical-alignment: bottom; }
+            if l.kind == "group": Text { text: l.label; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); font-size: Theme.fs-xs; font-weight: 600; x: 10px; vertical-alignment: bottom; }
             if l.kind == "item": Rectangle {
                 border-radius: Theme.radius-sm;
                 background: l.current ? Theme.accent-soft : transparent;
@@ -1522,9 +1592,9 @@ export component PaletteView inherits Rectangle {
                     padding-left: 10px;
                     padding-right: 10px;
                     spacing: 10px;
-                    Icon { name: l.icon; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+                    Icon { name: l.icon; tint: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); y: (parent.height - self.height) / 2; }
                     Text { text: l.label; color: Theme.text-1; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
-                    if l.hint != "": Text { text: l.hint; color: Theme.text-3; font-size: Theme.fs-sm; vertical-alignment: center; }
+                    if l.hint != "": Text { text: l.hint; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); font-size: Theme.fs-sm; vertical-alignment: center; }
                 }
                 TouchArea {
                     pointer-event(e) => { if e.kind == PointerEventKind.move { root.hover(i); } }
@@ -1532,7 +1602,7 @@ export component PaletteView inherits Rectangle {
                 }
             }
         }
-        Text { text: root.status; color: Theme.text-3; font-size: Theme.fs-xs; accessible-role: AccessibleRole.text; }
+        Text { text: root.status; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); font-size: Theme.fs-xs; accessible-role: AccessibleRole.text; }
     }
     fs := FocusScope { focus-on-click: false;
         key-pressed(e) => {
@@ -1644,7 +1714,7 @@ export component ColorPickerView inherits Rectangle {
             alignment: start;
             accessible-role: groupbox;
             accessible-label: "Recent colors";
-            if root.recent.length == 0: Text { text: root.recent-empty; color: Theme.text-3; font-size: Theme.fs-sm; }
+            if root.recent.length == 0: Text { text: root.recent-empty; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); font-size: Theme.fs-sm; }
             for c[i] in root.recent: Rectangle {
                 width: 22px;
                 height: 22px;
@@ -1670,7 +1740,7 @@ export component DropBox inherits Rectangle {
     height: 120px;
     border-radius: Theme.radius;
     border-width: 2px;
-    border-color: root.state == "over" ? Theme.accent : root.state == "reject" || root.state == "error" ? Theme.danger : root.state == "done" ? Theme.ok : (!root.disabled && dt.has-hover) ? Theme.text-2.with-alpha(0.5) : Theme.border;
+    border-color: root.state == "over" ? Theme.accent : root.state == "reject" || root.state == "error" ? Theme.danger : root.state == "done" ? Theme.ok : (!root.disabled && dt.has-hover) ? (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2).with-alpha(0.5) : Theme.border;
     background: root.state == "over" ? Theme.accent-soft : root.state == "reject" ? Theme.danger-soft : Theme.surface-1;
     animate background, border-color { duration: Theme.dur-2; }
     opacity: root.disabled ? 0.45 : 1;
@@ -1683,9 +1753,9 @@ export component DropBox inherits Rectangle {
     VerticalLayout {
         alignment: center;
         spacing: 4px;
-        HorizontalLayout { alignment: center; if root.state == "busy": ProgressRing { size: 24px; } if root.state != "busy": Icon { name: root.state == "done" ? "circle-check" : root.state == "error" ? "circle-x" : "upload"; size: 24px; tint: root.state == "error" ? Theme.danger : Theme.text-2; } }
+        HorizontalLayout { alignment: center; if root.state == "busy": ProgressRing { size: 24px; } if root.state != "busy": Icon { name: root.state == "done" ? "circle-check" : root.state == "error" ? "circle-x" : "upload"; size: 24px; tint: root.state == "error" ? Theme.danger : (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); } }
         Text { text: root.title; color: Theme.text-1; font-weight: 600; horizontal-alignment: center; }
-        WrapText { text: root.hint; ink: root.state == "error" ? Theme.danger : Theme.text-3; font-size: Theme.fs-sm; horizontal-alignment: center; }
+        WrapText { text: root.hint; ink: root.state == "error" ? Theme.danger : (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); font-size: Theme.fs-sm; horizontal-alignment: center; }
     }
     dt := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.activated(); } }
     fs := FocusScope { focus-on-click: false; enabled: !root.disabled; key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.activated(); return accept; } reject } }
@@ -1706,7 +1776,7 @@ export component WorldRowView inherits Rectangle {
     border-color: Theme.border;
     accessible-role: list-item;
     accessible-label: root.title + ". " + root.meta;
-    Rectangle { x: Theme.radius-sm; y: 1px; width: max(0px, parent.width - Theme.radius-sm * 2); height: 1px; background: #ffffff12; }
+    Rectangle { x: Theme.radius-sm; y: 1px; width: max(0px, parent.width - Theme.radius-sm * 2); height: 1px; background: (LayoutTheme.vortex-glass ? #ffffff40 : #ffffff12); }
     HorizontalLayout {
         padding: Theme.space-3;
         spacing: Theme.space-3;
@@ -1723,7 +1793,7 @@ export component WorldRowView inherits Rectangle {
             alignment: center;
             horizontal-stretch: 1;
             Text { text: root.title; color: Theme.text-1; font-weight: 500; overflow: elide; }
-            Text { text: root.meta; color: Theme.text-3; font-size: Theme.fs-sm; overflow: elide; }
+            Text { text: root.meta; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); font-size: Theme.fs-sm; overflow: elide; }
         }
         for f in root.flags: Badge { text: f; kind: "info"; dot: true; y: (parent.height - self.height) / 2; }
     }
@@ -1757,12 +1827,12 @@ export component MdView inherits Rectangle {
         spacing: Theme.space-2;
         for l in root.lines: HorizontalLayout {
             spacing: 6px;
-            if l.kind == "item": Text { text: "\u{2022}"; color: Theme.text-3; }
+            if l.kind == "item": Text { text: "\u{2022}"; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); }
             Text {
                 text: l.text;
                 wrap: word-wrap;
                 horizontal-stretch: 1;
-                color: l.kind == "heading" ? Theme.text-1 : Theme.text-2;
+                color: l.kind == "heading" ? Theme.text-1 : (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2);
                 font-size: l.kind == "heading" ? Theme.fs-lg : Theme.fs-md;
                 font-weight: l.kind == "heading" ? 600 : 400;
             }
@@ -1816,7 +1886,7 @@ export component PageHeader inherits HorizontalLayout {
     VerticalLayout {
         horizontal-stretch: 1;
         Text { text: root.title; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-xl; font-weight: 700; accessible-role: AccessibleRole.text; }
-        if root.subtitle != "": Text { text: root.subtitle; color: Theme.text-2; }
+        if root.subtitle != "": Text { text: root.subtitle; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2); }
     }
     @children
 }
@@ -1852,14 +1922,14 @@ export component VList inherits Rectangle {
                 background: Theme.surface-1;
                 border-width: 1phx;
                 border-color: Theme.border;
-                Rectangle { x: Theme.radius-sm; y: 1px; width: max(0px, parent.width - Theme.radius-sm * 2); height: 1px; background: #ffffff12; }
+                Rectangle { x: Theme.radius-sm; y: 1px; width: max(0px, parent.width - Theme.radius-sm * 2); height: 1px; background: (LayoutTheme.vortex-glass ? #ffffff40 : #ffffff12); }
                 HorizontalLayout {
                     padding-left: Theme.space-3;
                     spacing: Theme.space-3;
                     VerticalLayout {
                         alignment: center;
                         Text { text: r.title; color: Theme.text-1; overflow: elide; }
-                        Text { text: r.meta; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; }
+                        Text { text: r.meta; color: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-3); font-size: Theme.fs-xs; overflow: elide; }
                     }
                 }
             }
@@ -1905,7 +1975,7 @@ export component PScrollbar inherits Rectangle {
             x: 3px; y: 4px; width: 8px; height: 6px;
             viewbox-width: 8; viewbox-height: 6;
             commands: up ? "M 0 6 L 4 0 L 8 6 Z" : "M 0 0 L 8 0 L 4 6 Z";
-            fill: Theme.text-2;
+            fill: (LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2);
         }
         ba := TouchArea { clicked => { root.scroll-to(clamp(root.offset + (up ? -48px : 48px), 0px, root.range)); } }
     }

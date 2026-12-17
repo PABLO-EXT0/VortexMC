@@ -88,6 +88,7 @@ pub struct Card {
     pub builds: Option<Value>,
     pub mods_line: String,
     pub status: Option<Value>,
+    pub checking: bool,
 }
 
 impl Card {
@@ -104,8 +105,8 @@ impl Card {
         st(&self.instance, "id")
     }
 
-    /// `load(force)`: the builds and the mods found, and (Nightly) the update status.
-    pub fn load(&mut self, api: &dyn Api, ui: &dyn Ui, force: bool) {
+    /// Read installed builds and mods without contacting the release source.
+    pub fn load_local(&mut self, api: &dyn Api, ui: &dyn Ui) -> bool {
         let run = |s: &mut Self| -> Result<(), crate::bridge::ApiError> {
             let view = api.call("horizon_instance_builds", vec![json!(s.id())])?;
             let found = api.call("horizon_mods", vec![json!(s.id())])?;
@@ -122,30 +123,64 @@ impl Card {
                     &[("join", &names.join(", "))],
                 )
             };
-            if s.nightly() {
-                s.status =
-                    Some(api.call("horizon_channel_status", vec![json!(s.id()), json!(force)])?);
-            }
             Ok(())
         };
         if let Err(e) = run(self) {
             fail(ui, &e);
+            return false;
+        }
+        true
+    }
+
+    /// Read the Nightly release status separately from local data.
+    pub fn check_status(
+        &self,
+        api: &dyn Api,
+        force: bool,
+    ) -> Result<Value, crate::bridge::ApiError> {
+        api.call(
+            "horizon_channel_status",
+            vec![json!(self.id()), json!(force)],
+        )
+    }
+
+    /// Synchronous convenience for headless flows.
+    pub fn load(&mut self, api: &dyn Api, ui: &dyn Ui, force: bool) {
+        if self.load_local(api, ui) && self.nightly() {
+            match self.check_status(api, force) {
+                Ok(status) => self.status = Some(status),
+                Err(e) => fail(ui, &e),
+            }
         }
     }
 
     /// Choose a build ("" = the newest installed): saved on the instance, then the card reloads.
     pub fn choose_build(&mut self, api: &dyn Api, ui: &dyn Ui, value: &str) {
+        if self.choose_build_only(api, ui, value) {
+            self.load(api, ui, false);
+        }
+    }
+
+    pub fn choose_build_only(&mut self, api: &dyn Api, ui: &dyn Ui, value: &str) -> bool {
         match api.call(
             "update_instance",
             vec![json!(self.id()), json!({"horizon_build": value})],
         ) {
-            Ok(_) => self.load(api, ui, false),
-            Err(e) => fail(ui, &e),
+            Ok(_) => true,
+            Err(e) => {
+                fail(ui, &e);
+                false
+            }
         }
     }
 
     /// The Update button: the task, a toast, then the card reloads with a forced check.
     pub fn run_update(&mut self, api: &dyn Api, ui: &dyn Ui, tasks: &dyn Tasks) {
+        self.run_update_only(api, ui, tasks);
+        self.load(api, ui, true);
+    }
+
+    pub fn run_update_only(&mut self, api: &dyn Api, ui: &dyn Ui, tasks: &dyn Tasks) {
         let run = || -> Result<(), crate::bridge::ApiError> {
             let task = api.call("horizon_update_instance", vec![json!(self.id())])?;
             let end = tasks.wait(st(&task, "id"));
@@ -159,15 +194,20 @@ impl Card {
         if let Err(e) = run() {
             fail(ui, &e);
         }
-        self.load(api, ui, true);
     }
 
     pub fn set_auto(&mut self, api: &dyn Api, ui: &dyn Ui, on: bool) {
-        if let Err(e) = api.call(
+        match api.call(
             "update_instance",
             vec![json!(self.id()), json!({"horizon_auto_update": on})],
         ) {
-            fail(ui, &e);
+            Ok(_) => {
+                self.instance["horizon_auto_update"] = json!(on);
+                if let Some(status) = self.status.as_mut() {
+                    status["auto_update"] = json!(on);
+                }
+            }
+            Err(e) => fail(ui, &e),
         }
     }
 
@@ -243,7 +283,22 @@ impl Card {
             }
         }
         if self.nightly() {
-            if let Some(s) = &self.status {
+            if self.checking {
+                rows.push(RowSpec::note(&tr("instance_mods.checking_for_updates")));
+            }
+            if self.status.is_none() {
+                let mut r = RowSpec::row("channel-update", &tr("channel.check"));
+                r.acts = vec![ActSpec::new("check", &tr("channel.check"), "secondary")];
+                r.acts[0].enabled = !self.checking;
+                r.toggle = if bo(&self.instance, "horizon_auto_update") {
+                    "on"
+                } else {
+                    "off"
+                }
+                .into();
+                r.toggle_label = tr("channel.auto");
+                rows.push(r);
+            } else if let Some(s) = &self.status {
                 let text = if !st(s, "error").is_empty() {
                     st(s, "error").to_string()
                 } else if bo(s, "update_available") {
@@ -264,7 +319,12 @@ impl Card {
                 } else {
                     ActSpec::new("check", &tr("channel.check"), "secondary").icon("refresh-cw")
                 }];
-                r.toggle = if bo(s, "auto_update") { "on" } else { "off" }.into();
+                let auto = if s.get("auto_update").is_some() {
+                    bo(s, "auto_update")
+                } else {
+                    bo(&self.instance, "horizon_auto_update")
+                };
+                r.toggle = if auto { "on" } else { "off" }.into();
                 r.toggle_label = tr("channel.auto");
                 rows.push(r);
             }
@@ -436,6 +496,31 @@ mod tests {
         );
         assert_eq!(rows[3].title, "Mods here: lumen_hud");
         assert_eq!(rows[4], c.rows().pop().unwrap(), "same buttons");
+    }
+
+    #[test]
+    fn nightly_local_data_does_not_wait_for_release_status() {
+        crate::i18n::set_locale("en");
+        let api = FakeApi::new();
+        api.ok(
+            "horizon_instance_builds",
+            json!({"channel": "nightly", "options": []}),
+        );
+        api.ok("horizon_mods", json!([]));
+        api.ok("horizon_channel_status", json!({"update_available": true}));
+        let mut c = Card::new(nightly());
+        assert!(c.load_local(&api, &FakeUi::default()));
+        assert!(c.builds.is_some());
+        assert!(c.status.is_none());
+        assert!(api.calls("horizon_channel_status").is_empty());
+        assert_eq!(
+            c.check_status(&api, true).unwrap()["update_available"],
+            true
+        );
+        assert_eq!(
+            api.calls("horizon_channel_status"),
+            vec![vec![json!("i2"), json!(true)]]
+        );
     }
 
     #[test]

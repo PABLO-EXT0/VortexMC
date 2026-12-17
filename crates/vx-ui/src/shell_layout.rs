@@ -2,13 +2,16 @@
 //! "switch layout live" is. Also the glass textures (`glass.rs`) and a headless renderer for the golden screenshots.
 //! Nothing here is per frame: `paint_chrome` runs when the look, the layout, the page or the window size changes.
 
-use crate::glass::{self, Pixels, Textures};
+use crate::glass::{self, Pixels};
 use crate::layouts::{self, Chrome, NavItem};
 use crate::shell::ui::{AppWindow, LayoutTheme, NavEntry};
 use crate::theme::Theme;
 use serde_json::Value;
-use slint::{ComponentHandle, Image, ModelRc, SharedPixelBuffer, SharedString, VecModel};
+use slint::{
+    ComponentHandle, Image, ModelRc, SharedPixelBuffer, SharedString, Timer, TimerMode, VecModel,
+};
 use std::cell::RefCell;
+use std::time::Duration;
 
 thread_local! {
     /// Golden renders and tests draw the final colours at once.
@@ -23,11 +26,17 @@ struct State {
     layout: String,
     /// (look key, size) the textures were made for.
     tex_key: String,
-    tex: Option<Textures>,
+    tex: Option<(Image, Image, i32)>,
     /// A decoded wallpaper, when the player chose one (set by the host after loading `bg_image`).
     wallpaper: Option<Pixels>,
     wallpaper_gen: u64,
     wallpaper_name: String,
+    /// The window's first paint is not a change of picture, so it never fades.
+    synced: bool,
+    /// A change is fading: the cover is up and `fade` lands the latest pick (`fade_ui`: its ui and size) under it.
+    fading: bool,
+    fade: Timer,
+    fade_ui: Option<(Value, (usize, usize))>,
     backgrounds_dir: Option<std::path::PathBuf>,
     os_reduced_transparency: bool,
     /// `list_instances` for Crit's rail, the user's pick (Home's own) and the active profile (Skins opens for it).
@@ -247,21 +256,103 @@ fn load_wallpaper(dir: &std::path::Path, name: &str) -> Option<Pixels> {
     Some(p)
 }
 
-/// The picture of `ui.bg_image` follows the setting: loaded when it changes, dropped when it is cleared.
-fn sync_wallpaper(ui: &Value) {
-    let name = ui["bg_image"].as_str().unwrap_or("").to_string();
+/// The picture of `ui.bg_image` follows the setting: loaded when it changes, dropped when it is cleared. With `fade_ms`
+/// the change first covers the window; `fade_done` lands the picture once the cover is full.
+fn sync_wallpaper(win: &AppWindow, ui: &Value, size: (usize, usize), fade_ms: Option<u64>) {
+    let scene = crate::scenes::selected(ui, vx_core::config::local_day());
+    let name = scene.map(|i| format!("builtin:{i}")).unwrap_or_else(|| {
+        if crate::scenes::custom_active(ui) {
+            ui["bg_image"].as_str().unwrap_or("").to_string()
+        } else {
+            String::new()
+        }
+    });
+    let g = win.global::<LayoutTheme>();
+    let first = STATE.with(|s| !std::mem::replace(&mut s.borrow_mut().synced, true));
+    let (same, fading) = STATE.with(|s| {
+        let s = s.borrow();
+        (s.wallpaper_name == name, s.fading)
+    });
+    if same {
+        // back on the picture on show: a fade under way is dropped
+        if fading {
+            STATE.with(|s| cancel_fade(&mut s.borrow_mut()));
+            win.set_wallpaper_cover(false);
+        }
+        return;
+    }
+    if let (Some(ms), false) = (fade_ms, first) {
+        let was = STATE.with(|s| {
+            let mut s = s.borrow_mut();
+            s.fade_ui = Some((ui.clone(), size));
+            std::mem::replace(&mut s.fading, true)
+        });
+        if !was {
+            let weak = win.as_weak();
+            STATE.with(|s| {
+                s.borrow().fade.start(
+                    TimerMode::SingleShot,
+                    Duration::from_millis(ms),
+                    move || fade_done(&weak),
+                )
+            });
+        }
+        win.set_wallpaper_cover(true);
+        return;
+    }
+    // the old picture lets go before the new one decodes; nothing is drawn in between
+    g.set_backdrop(Image::default());
+    g.set_glass(Image::default());
+    win.set_wallpaper_cover(false);
     STATE.with(|s| {
         let mut s = s.borrow_mut();
-        if s.wallpaper_name == name {
-            return;
-        }
+        cancel_fade(&mut s);
+        s.wallpaper = None;
+        s.tex = None;
+        s.tex_key.clear();
         s.wallpaper = match (&s.backgrounds_dir, name.is_empty()) {
+            _ if scene.is_some() => scene.and_then(crate::scenes::decode),
             (Some(dir), false) => load_wallpaper(dir, &name),
             _ => None,
         };
         s.wallpaper_name = name;
         s.wallpaper_gen += 1;
     });
+}
+
+/// Drops a fade under way: its timer stops and the latest pick is not landed.
+fn cancel_fade(s: &mut State) {
+    if s.fading {
+        s.fade.stop();
+    }
+    s.fading = false;
+    s.fade_ui = None;
+}
+
+/// The cover is full: the latest pick lands under it, its textures are made, then the cover lifts.
+fn fade_done(win: &slint::Weak<AppWindow>) {
+    let Some(win) = win.upgrade() else { return };
+    let Some((ui, size)) = STATE.with(|s| {
+        let mut s = s.borrow_mut();
+        s.fading = false;
+        s.fade_ui.take()
+    }) else {
+        return;
+    };
+    sync_wallpaper(&win, &ui, size, None);
+    let g = win.global::<LayoutTheme>();
+    if let Some((backdrop, glass, scale)) = textures(size.0, size.1, &ui) {
+        g.set_tex_scale(scale);
+        g.set_backdrop(backdrop);
+        g.set_glass(glass);
+    }
+    win.set_wallpaper_cover(false);
+}
+
+/// The cover's time for a picture change (`None`: it lands at once). The swap waits a few frames past the cover's own
+/// time, so the cover is full before the picture changes.
+fn fade_ms(on_glass: bool, d2: f64, lite: bool, still: bool) -> Option<u64> {
+    (on_glass && d2 > 0.0 && !lite && !still).then_some(d2 as u64 + 50)
 }
 
 pub fn set_os_reduced_transparency(on: bool) {
@@ -314,7 +405,7 @@ fn hex(c: slint::Color) -> String {
 }
 
 /// Make (or reuse) the glass textures for this look and size.
-fn textures(win_w: usize, win_h: usize, ui: &Value) -> Option<Textures> {
+fn textures(win_w: usize, win_h: usize, ui: &Value) -> Option<(Image, Image, i32)> {
     STATE.with(|s| {
         let mut s = s.borrow_mut();
         let key = format!(
@@ -345,12 +436,18 @@ fn textures(win_w: usize, win_h: usize, ui: &Value) -> Option<Textures> {
             .join(",")
         );
         if s.tex_key != key {
-            s.tex = Some(glass::render(
+            let tex = glass::render(
                 ui,
                 win_w,
                 win_h,
                 s.wallpaper.as_ref(),
                 s.os_reduced_transparency,
+            );
+            // Clone Slint handles on page changes, never the underlying pixel arrays.
+            s.tex = Some((
+                image_of(&tex.backdrop),
+                tex.glass.as_ref().map(image_of).unwrap_or_default(),
+                tex.scale as i32,
             ));
             s.tex_key = key;
         }
@@ -419,6 +516,7 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
     all.extend(ch.foot.clone());
     let sel_all = entries(&all, &route, &text2, &on);
     g.set_has_tab(sel_all[..ch.items.len()].iter().any(|e| e.selected));
+    g.set_account_in_tabs(ch.items.iter().any(|item| item.id == "accounts"));
     g.set_items(ModelRc::new(VecModel::from(
         sel_all[..ch.items.len()].to_vec(),
     )));
@@ -546,7 +644,13 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
     g.set_fs_md(len(t, "--fs-md", 14.0));
     g.set_fs_xl(len(t, "--fs-xl", 20.0));
     let glass_on = t.attr("glass") == Some("on");
-    sync_wallpaper(ui);
+    let fade = fade_ms(
+        ch.layout == "vortex" && glass_on && !switched && !INSTANT.with(|i| i.get()),
+        mo.d2,
+        t.attr("lite") == Some("on"),
+        ui["motion_mode"] == "motionless",
+    );
+    sync_wallpaper(win, ui, (w, h), fade);
     g.set_glass_on(glass_on);
     let has_picture = STATE.with(|s| s.borrow().wallpaper.is_some());
     // backdrop.css draws the three accent glows behind every solid look too (not AMOLED or high contrast): the default layout shows them
@@ -572,13 +676,10 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
         ));
     }
     if backdrop_on {
-        if let Some(tex) = textures(w, h, ui) {
-            g.set_tex_scale(tex.scale as i32);
-            g.set_backdrop(image_of(&tex.backdrop));
-            match (&tex.glass, glass_on) {
-                (Some(gl), true) => g.set_glass(image_of(gl)),
-                _ => g.set_glass(Image::default()),
-            }
+        if let Some((backdrop, glass, scale)) = textures(w, h, ui) {
+            g.set_tex_scale(scale);
+            g.set_backdrop(backdrop);
+            g.set_glass(if glass_on { glass } else { Image::default() });
         }
     } else {
         // free both buffers: a solid look with no picture costs nothing
@@ -1008,5 +1109,19 @@ mod landing_tests {
         );
         assert_eq!(f("#/horizon"), "#/horizon");
         assert_eq!(f("#/horizon?tab=server"), "#/horizon?tab=server");
+    }
+}
+
+#[cfg(test)]
+mod fade_tests {
+    use super::fade_ms;
+
+    #[test]
+    fn a_picture_change_fades_only_on_glass_with_full_motion() {
+        assert_eq!(fade_ms(true, 150.0, false, false), Some(200));
+        assert_eq!(fade_ms(false, 150.0, false, false), None);
+        assert_eq!(fade_ms(true, 0.0, false, false), None);
+        assert_eq!(fade_ms(true, 150.0, true, false), None);
+        assert_eq!(fade_ms(true, 150.0, false, true), None);
     }
 }

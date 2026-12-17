@@ -1035,6 +1035,19 @@ pub fn run(host: NativeHost) -> Result<(), String> {
     }
 
     // development: VORTEXMC_UI_SNAPSHOT=/path/out.ppm writes the rendered window after VORTEXMC_UI_SNAPSHOT_MS (default 3500)
+    let day_timer = Timer::default();
+    let last_day = std::cell::Cell::new(vx_core::config::local_day());
+    day_timer.start(TimerMode::Repeated, Duration::from_secs(60), move || {
+        let day = vx_core::config::local_day();
+        if last_day.replace(day) != day {
+            with_shell(|s| {
+                let t = s.core.theme.lock().unwrap();
+                if t.ui()["wallpaper_mode"] == "daily" {
+                    crate::shell_layout::paint_chrome(&s.win, &t);
+                }
+            });
+        }
+    });
     let snap_timer = Timer::default();
     if let Ok(path) = std::env::var("VORTEXMC_UI_SNAPSHOT") {
         let ms = std::env::var("VORTEXMC_UI_SNAPSHOT_MS")

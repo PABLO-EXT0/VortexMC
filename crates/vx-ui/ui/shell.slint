@@ -30,7 +30,7 @@ import { U7Page, PrismAccounts, SData, SNav, SHit } from "settings.slint";
 import { VortexInstances } from "vortex_instances.slint";
 import { IData, InstancesPage, InstancePage, U5Dialog, U5Toast, U5Menu, IGroup, IAside, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField } from "instances.slint";
 import { VortexInstance } from "vortex_instance.slint";
-import { PagesU4, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu, HomeTile } from "pages_u4.slint";
+import { PagesU4, U4Dialogs, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu, HomeTile } from "pages_u4.slint";
 import "../assets/fonts/inter-latin-wght-normal.ttf";
 import "../assets/fonts/onest-latin-wght-normal.ttf";
 import "../assets/fonts/bricolage-grotesque-latin-wght-normal.ttf";
@@ -102,6 +102,7 @@ export component AppWindow inherits Window {
     in property <string> maximize-label: "Maximize";
     in property <string> close-label: "Close";
     in property <string> status: "";
+    in property <bool> wallpaper-cover: false; // the cover of a wallpaper fade (shell_layout.rs)
     in property <string> page-title: "";
     in property <string> error-title: "";
     in property <string> error-text: "";
@@ -176,6 +177,7 @@ export component AppWindow inherits Window {
         if root.standalone-caption: Rectangle { height: Theme.titlebar-h; }
         LayoutChrome {
           caption-reserved: root.inline-caption ? root.caption-width : 0px;
+          cover-on: root.wallpaper-cover;
           vertical-stretch: 1;
           Rectangle {
             background: LayoutTheme.backdrop-on ? transparent : Theme.bg;
@@ -209,7 +211,7 @@ export component AppWindow inherits Window {
             // Crit's pattern (or the Home artwork) behind every page
             if CritData.on: CritBack { home: (U4.route == "home" && IData.page == "") || (Skin.modal && CritData.behind == "home"); }
             // the Instances page: its own route, and (once only) the window Prism's Settings dialog floats over
-            if IData.page == "instances" && !Skin.prism && !Skin.xmcl && !Skin.crit && !Skin.leather && !CritData.on: Slide { VortexInstances { width: parent.width; height: parent.height; } }
+            if IData.page == "instances" && !Skin.prism && !Skin.xmcl && !Skin.crit && !Skin.leather && !CritData.on: Slide { fade: LayoutTheme.vortex-glass; VortexInstances { width: parent.width; height: parent.height; } }
             if (IData.page == "instances" && (Skin.prism || Skin.xmcl) && !CritData.on) || (Skin.modal-prism && IData.page != "instance"): InstancesPage {
                 x: Skin.modal ? 0px : (Skin.centred ? (parent.width - self.width) / 2 : 0px);
                 width: Skin.modal ? parent.width : (Skin.col-max > 0px ? min(parent.width, Skin.col-max + Skin.page-pad * 2) : parent.width);
@@ -363,16 +365,16 @@ export component AppWindow inherits Window {
                     if root.u6-visible && (Skin.leather || CritData.on) && U6Data.page == "discover": LeatherDiscover { width: parent.width; height: parent.height; }
                     if U4.route == "accounts" && Skin.leather: LeatherAccounts { width: parent.width; height: parent.height; }
                     if root.u6-visible && Skin.prism && U6Data.page == "discover": PrismDiscover { width: parent.width; height: parent.height; }
-                    if root.u6-host && !U6Data.embedded: Slide { U6Host { width: parent.width; height: parent.height; } }
+                    if root.u6-host && !U6Data.embedded: Slide { fade: LayoutTheme.vortex-glass; U6Host { width: parent.width; height: parent.height; } }
                     if root.u6-host && U6Data.embedded: U6Host { }   // embedded in a page: it does not slide
                     if IData.page == "instances" && Skin.leather: LeatherInstances { width: parent.width; height: parent.height; }
                     if IData.page == "instances" && CritData.on: CritInstances { }
                     if CritData.new-open: CritNew { width: parent.width; height: parent.height; }
-                    if IData.page == "instance" && !Skin.xmcl && !CritData.on && !IData.grouped: Slide { InstancePage { width: parent.width; height: parent.height; } }
-                    if IData.page == "instance" && IData.grouped: Slide { VortexInstance { width: parent.width; height: parent.height; } }
+                    if IData.page == "instance" && !Skin.xmcl && !CritData.on && !IData.grouped: Slide { fade: LayoutTheme.vortex-glass; InstancePage { width: parent.width; height: parent.height; } }
+                    if IData.page == "instance" && IData.grouped: Slide { fade: LayoutTheme.vortex-glass; VortexInstance { width: parent.width; height: parent.height; } }
                     if IData.page == "instance" && CritData.on && !CritData.new-open: CritInstance { }   // New instance over an instance modal: one modal at a time
                     if IData.page == "instance" && Skin.xmcl: XmclInstance { }
-                    if (IData.page == "settings" && !(CritData.on && CritData.frame == "settings")) || IData.page == "security" || IData.page == "design" || IData.page == "themelab": Slide { U7Page { width: parent.width; height: parent.height; } }   // U7
+                    if (IData.page == "settings" && !(CritData.on && CritData.frame == "settings")) || IData.page == "security" || IData.page == "design" || IData.page == "themelab": Slide { fade: LayoutTheme.vortex-glass; U7Page { width: parent.width; height: parent.height; } }   // U7
                     if CritData.on && CritData.frame == "settings" && IData.page == "settings": CritSettings { width: parent.width; height: parent.height; }
                     if U4.route == "accounts" && Skin.prism: PrismAccounts { width: parent.width; height: parent.height; }
                     if U4.route == "home" && Skin.xmcl: XmclHome { width: parent.width; height: parent.height; }
@@ -455,6 +457,8 @@ export component AppWindow inherits Window {
     // dialogs are laid out below a drawn title bar, so it never hides their head
     property <length> bar-h: root.standalone-caption ? Theme.titlebar-h : 0px;
     if !CritData.new-open && !(IData.dialog-prism-new && IData.dialog-open): U5Dialog { y: shell-fs.bar-h; height: parent.height - self.y; }
+    // the U4 dialogs on glass: on this layer like U5Dialog, so the Scrim also dims the top bar (glass off: PagesU4 draws them)
+    if LayoutTheme.vortex-glass: U4Dialogs { y: shell-fs.bar-h; height: parent.height - self.y; width: parent.width; }
     if IData.dialog-prism-new && IData.dialog-open: Rectangle {
         y: shell-fs.bar-h;
         height: parent.height - self.y;
@@ -510,12 +514,12 @@ export component AppWindow inherits Window {
     }
 
     if root.bar: Rectangle {
-        x: root.inline-caption ? parent.width - self.width : 0px;
-        y: 0px;
+        x: root.inline-caption ? parent.width - self.width - (LayoutTheme.vortex-glass ? 10px : 0px) : 0px;
+        y: root.inline-caption && LayoutTheme.vortex-glass ? 8px : 0px;
         width: root.inline-caption ? root.caption-width : parent.width;
-        height: root.inline-caption ? LayoutTheme.top-h : Theme.titlebar-h;
+        height: root.inline-caption ? LayoutTheme.top-h - (LayoutTheme.vortex-glass ? 12px : 0px) : Theme.titlebar-h;
         background: root.inline-caption ? transparent : Theme.surface-1;
-        if root.inline-caption: Panel {
+        if root.inline-caption && !LayoutTheme.vortex-glass: Panel {
             panel-fill: LayoutTheme.layout == "vortex" && LayoutTheme.backdrop-on ? transparent : LayoutTheme.bar-fill;
             edge-bottom: LayoutTheme.layout != "vortex" && !Skin.xmcl && !Skin.leather;
         }

@@ -3,13 +3,14 @@
 // Cards are the plain translucent fills of glass.css "repeated items"; pages animate their own colours (Decisions.md 6).
 
 import { Motion, Appear, Slide, Rise, Nudge } from "motion.slint";
+import { Panel, LayoutTheme } from "glass.slint";
 import { Theme, Skin } from "theme.slint";
 import { WrapText, Btn, Badge, Banner, Field, Icon, EmptyCard, ProgressBar, ProgressRing, Skeleton, Segmented, DialogFrame, DialogActions, StatTile, SignalBars, Chip, IconSet } from "kit.slint";
 
 export struct MarkRow { label: string, kind: string, dot: bool }
 export struct AcctRow { id: string, name: string, kind: string, marks: [MarkRow], face: image, has-face: bool, letter: string, again: bool, out: bool }
 // a generic row: instances, servers, quick tiles, right-now rows, library cards
-export struct CardRow { id: string, title: string, sub: string, text: string, state: string, letter: string, face: image, has-face: bool, flag: bool, flag2: bool, progress: float, level: int }
+export struct CardRow { id: string, title: string, sub: string, text: string, state: string, letter: string, face: image, has-face: bool, flag: bool, flag2: bool, progress: float, level: int, glyph: string }
 export struct StatRow { label: string, value: string, icon: string, loading: bool }
 export struct StepRow { label: string, state: string }
 export struct KV { k: string, v: string }
@@ -188,6 +189,7 @@ export global U4 {
     in property <string> home-title;
     in property <string> home-meta;
     in property <string> home-health;
+    in property <string> home-ready-label;
     in property <string> home-health-kind;
     in property <bool> home-has-instance;
     in property <string> launch-label;
@@ -255,6 +257,7 @@ export global U4 {
     in property <string> servers-sub;
     in property <string> servers-refresh;
     in property <string> servers-add;
+    in property <string> servers-join;
     in property <bool> servers-busy;
     in property <bool> servers-loading;
     in property <string> servers-empty-title;
@@ -434,24 +437,47 @@ export global U4 {
     callback wz-name-submit();
 }
 
-export component Card inherits Rectangle {
+export component Card inherits Panel {
     in property <bool> quiet: false;
-    background: Theme.surface-1.with-alpha(quiet ? 0.5 : 0.85);
-    border-radius: Skin.card-r;
-    border-width: 1phx;
+    panel-fill: Theme.surface-1.with-alpha(quiet ? 0.5 : 0.85);
+    // under glass the Panel's own light edge is the border: a dark rule here showed through its translucent edge
+    border-radius: LayoutTheme.vortex-glass ? Theme.radius-card : Skin.card-r;
+    border-width: LayoutTheme.vortex-glass ? 0px : 1phx;
     border-color: Skin.rule;
-    animate background { duration: Theme.dur-3; }
+}
+
+
+// the glass surface of a panel that is not a Card: it fills its parent, under the children
+component GlassSheet inherits Panel {
+}
+
+// the dialog frame: on glass its surface is the GlassSheet behind it (see PagesU4), not the frame's own fill
+component GDialog inherits DialogFrame {
+    background: LayoutTheme.vortex-glass ? transparent : Theme.surface-1;
+}
+
+// an empty state on glass: one glass card holds the text (EmptyCard, flat) and whatever is put under it
+component GlassEmpty inherits Rectangle {
+    in property <string> icon;
+    in property <string> title;
+    in property <string> body;
+    in property <bool> danger: false;
+    GlassSheet { width: parent.width; height: parent.height; border-radius: Theme.radius-card; }
+    VerticalLayout {
+        EmptyCard { flat: true; icon: root.icon; title: root.title; body: root.body; danger: root.danger; }
+        @children
+    }
 }
 
 export component H3 inherits Text {
-    color: Theme.text-1;
+    color: LayoutTheme.vortex-glass ? Theme.vortex-text-1 : Theme.text-1;
     font-size: Theme.fs-lg;
     font-weight: 600;
     font-family: Theme.font-display;
 }
 
 export component Dim inherits WrapText {
-    ink: Theme.text-2;
+    ink: LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2;
 }
 
 // the face of a player: the skin's head drawn pixel-crisp, or the lettered tile
@@ -463,7 +489,7 @@ export component Face inherits Rectangle {
     width: root.size;
     height: root.size;
     border-radius: Theme.radius-sm;
-    background: Theme.surface-3;
+    background: LayoutTheme.vortex-glass ? #ffffff1f : Theme.surface-3;
     clip: true;
     accessible-role: none;
     if root.on: Image { source: root.face; width: root.size; height: root.size; image-rendering: pixelated; image-fit: fill; }
@@ -479,7 +505,8 @@ component MarkList inherits HorizontalLayout {
 
 component Page inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
-    opacity: enter.t;
+    // under glass the shell's Slide already fades the page in: a second fade here would fade it twice
+    opacity: LayoutTheme.vortex-glass ? 1 : enter.t;
     // a scrolling page body with the app's page padding
     clip: true;
     // the VortexMC layout: a page title, on the same lines as its other pages (24 px sides)
@@ -490,6 +517,19 @@ component Page inherits Rectangle {
         changed viewport-y => { U4.scroll-pulse(); }
         content-height: inner.preferred-height + Skin.page-pad * 2;
         content-width: root.width;
+        // the title's scrim under the glass gate, in the viewport so it scrolls with the title: a bell of strips that
+        // fades to nothing at the top, bottom and right, so no edge shows (U6Host draws the Discover title the same way)
+        if LayoutTheme.vortex-glass && root.cinema && root.title != "": Rectangle {
+            x: 0px;
+            y: Skin.page-pad - 28px;
+            width: root.side + max(0px, (root.width - root.side * 2 - 1100px) / 2) + min(root.width * 0.6, 560px);
+            height: 120px;
+            for i in 20: Rectangle {
+                y: i * 6px;
+                height: 6px;
+                background: @linear-gradient(90deg, #07050c.with-alpha(0.7 * Math.pow(4 * ((i + 0.5) / 20) * (1 - (i + 0.5) / 20), 2)) 0%, #07050c00 100%);
+            }
+        }
         inner := VerticalLayout {
             width: root.width;
             padding: Skin.page-pad;
@@ -497,7 +537,7 @@ component Page inherits Rectangle {
             padding-right: root.side + max(0px, (root.width - root.side * 2 - 1100px) / 2);
             spacing: Theme.space-4;
             alignment: root.cinema ? LayoutAlignment.start : LayoutAlignment.stretch;
-            if root.cinema && root.title != "": Text { text: root.title; color: Theme.text-1; font-family: Theme.font-display; font-size: 28px; font-weight: 700; accessible-role: text; }
+            if root.cinema && root.title != "": Text { text: root.title; color: LayoutTheme.vortex-glass ? Theme.vortex-text-1 : Theme.text-1; font-family: Theme.font-display; font-size: LayoutTheme.vortex-glass ? 42px : 28px; font-weight: 700; accessible-role: text; }
             @children
         }
     }
@@ -514,7 +554,7 @@ component AcctRowView inherits Rectangle {
     callback skin();
     property <bool> cinema: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
     height: 64px;
-    background: root.cinema ? Theme.surface-2 : Theme.surface-1.with-alpha(0.6);
+    background: root.cinema ? (LayoutTheme.vortex-glass ? #ffffff14 : Theme.surface-2) : Theme.surface-1.with-alpha(0.6);
     border-radius: Theme.radius-sm;
     accessible-role: groupbox;
     accessible-label: root.acct.name;
@@ -534,8 +574,8 @@ component AcctRowView inherits Rectangle {
             alignment: end;
             if root.acct.again: Btn { label: U4.t-sign-in-again; size: "sm"; clicked => { root.again(); } y: (parent.height - self.height) / 2; }
             Btn { label: U4.t-use; size: "sm"; clicked => { root.use(); } y: (parent.height - self.height) / 2; }
-            Btn { label: U4.t-skin; size: "sm"; variant: "secondary"; clicked => { root.skin(); } y: (parent.height - self.height) / 2; }
-            if root.acct.out: Btn { label: U4.t-sign-out; size: "sm"; variant: "secondary"; clicked => { root.out(); } y: (parent.height - self.height) / 2; }
+            Btn { label: U4.t-skin; size: "sm"; clicked => { root.skin(); } y: (parent.height - self.height) / 2; }
+            if root.acct.out: Btn { label: U4.t-sign-out; size: "sm"; clicked => { root.out(); } y: (parent.height - self.height) / 2; }
             Btn { icon: "trash-2"; icon-only: true; size: "sm"; variant: "danger-quiet"; a11y: U4.t-remove + " " + root.acct.name; clicked => { root.remove(); } y: (parent.height - self.height) / 2; }
         }
     }
@@ -546,13 +586,15 @@ component PlateActs inherits HorizontalLayout {
     alignment: end;
     if U4.plate.again: Btn { label: U4.t-sign-in-again; variant: "primary"; clicked => { U4.acct-again(U4.plate.id); } y: (parent.height - self.height) / 2; }
     Btn { label: U4.t-skin; icon: "palette"; clicked => { U4.acct-skin(U4.plate.id); } y: (parent.height - self.height) / 2; }
-    if U4.plate.out: Btn { label: U4.t-sign-out; variant: "secondary"; clicked => { U4.acct-out(U4.plate.id); } y: (parent.height - self.height) / 2; }
+    if U4.plate.out: Btn { label: U4.t-sign-out; clicked => { U4.acct-out(U4.plate.id); } y: (parent.height - self.height) / 2; }
     Btn { label: U4.t-remove; variant: "danger-quiet"; a11y: U4.t-remove + " " + U4.plate.name; clicked => { U4.acct-remove(U4.plate.id); } y: (parent.height - self.height) / 2; }
 }
 
 component PlateWho inherits VerticalLayout {
     alignment: center;
     spacing: Theme.space-2;
+    // the account in use, named as such on glass
+    if LayoutTheme.vortex-glass: Text { text: U4.t-playing-as.to-uppercase(); color: Theme.vortex-text-2; font-size: Theme.fs-xs; font-weight: 700; letter-spacing: 0.9px; }
     Text { text: U4.plate.name; color: Theme.text-1; font-size: Theme.fs-2xl; font-weight: 700; font-family: Theme.font-display; overflow: elide; accessible-role: text; }
     MarkList { marks: U4.plate.marks; }
 }
@@ -571,7 +613,7 @@ component AcctCard inherits Card {
         alignment: start;
         Text { text: root.title; color: Theme.text-1; font-size: Theme.fs-md; font-weight: 600; wrap: word-wrap; accessible-role: text; }
         if root.body != "": Dim { text: root.body; }
-        if root.button != "": HorizontalLayout { alignment: start; Btn { label: root.button; variant: root.primary ? "primary" : "secondary"; clicked => { root.pressed(); } } }
+        if root.button != "": HorizontalLayout { alignment: start; if root.primary: Btn { label: root.button; variant: "primary"; clicked => { root.pressed(); } } if !root.primary: Btn { label: root.button; clicked => { root.pressed(); } } }
         if root.note != "": HorizontalLayout { spacing: Theme.space-2; Icon { name: "lock"; tint: Theme.text-3; } Dim { text: root.note; font-size: Theme.fs-sm; } }
     }
 }
@@ -677,7 +719,8 @@ component AccountsPage inherits Page {
                 if root.avail <= 560px: PlateActs { alignment: start; }
             }
         }
-        if !U4.has-plate: EmptyCard { icon: "user"; title: U4.empty-title; body: U4.empty-body; }
+        if !U4.has-plate && LayoutTheme.vortex-glass: GlassEmpty { icon: "user"; title: U4.empty-title; body: U4.empty-body; }
+        if !U4.has-plate && !LayoutTheme.vortex-glass: EmptyCard { icon: "user"; title: U4.empty-title; body: U4.empty-body; }
         if U4.plate-banner-title != "": Banner { kind: "warning"; title: U4.plate-banner-title; body: U4.plate-banner-body; }
         // others waiting alongside sign-in cards; keep both columns balanced
         if U4.others.length > 0 && root.wide: HorizontalLayout {
@@ -719,9 +762,12 @@ component AccountsPage inherits Page {
 component SkinPage inherits Page {
     title: U4.page-title;
     property <length> half: (min(root.width - (root.cinema ? 24px : Skin.page-pad) * 2, 1100px) - Theme.space-4) / 2;
-    if U4.skin-state == "empty": VerticalLayout {
+    if U4.skin-state == "empty" && !LayoutTheme.vortex-glass: VerticalLayout {
         EmptyCard { icon: "user"; title: U4.empty-title; body: U4.empty-body; danger: U4.confirm-danger; }
         Btn { label: U4.all-accounts; variant: "primary"; clicked => { U4.acct-skin(""); } }
+    }
+    if U4.skin-state == "empty" && LayoutTheme.vortex-glass: GlassEmpty { icon: "user"; title: U4.empty-title; body: U4.empty-body; danger: U4.confirm-danger;
+        HorizontalLayout { padding-bottom: Theme.space-6; alignment: center; Btn { label: U4.all-accounts; variant: "primary"; clicked => { U4.acct-skin(""); } } }
     }
     if U4.skin-state == "ready": VerticalLayout {
         spacing: Theme.space-4;
@@ -796,7 +842,7 @@ component SkinPage inherits Page {
                             spacing: Theme.space-2;
                             alignment: start;
                             Btn { label: U4.skin-open-label; icon: "external-link"; variant: "primary"; clicked => { U4.skin-open-clicked(); } }
-                            Btn { label: U4.skin-refresh-label; variant: "secondary"; clicked => { U4.skin-refresh-clicked(); } }
+                            Btn { label: U4.skin-refresh-label; clicked => { U4.skin-refresh-clicked(); } }
                         }
                         if !U4.skin-managed: HorizontalLayout {
                             spacing: Theme.space-3;
@@ -807,8 +853,8 @@ component SkinPage inherits Page {
                             spacing: Theme.space-2;
                             alignment: start;
                             Btn { label: U4.skin-choose; icon: "upload"; disabled: !U4.skin-choose-on; clicked => { U4.skin-choose-clicked(); } }
-                            if U4.skin-picked: Btn { label: U4.skin-discard; variant: "secondary"; clicked => { U4.skin-discard-clicked(); } }
-                            Btn { label: U4.skin-reset; variant: "secondary"; disabled: !U4.skin-reset-on; clicked => { U4.skin-reset-clicked(); } }
+                            if U4.skin-picked: Btn { label: U4.skin-discard; clicked => { U4.skin-discard-clicked(); } }
+                            Btn { label: U4.skin-reset; disabled: !U4.skin-reset-on; clicked => { U4.skin-reset-clicked(); } }
                         }
                         if !U4.skin-managed: Dim { text: U4.skin-hint; }
                         if !U4.skin-managed && U4.skin-note != "": Dim { text: U4.skin-note; }
@@ -849,7 +895,7 @@ component SkinPage inherits Page {
                         y: floor(i / parent.cols) * 198px;
                         width: parent.cw;
                         height: 190px;
-                        background: Theme.surface-2;
+                        background: LayoutTheme.vortex-glass ? #ffffff14 : Theme.surface-2;
                         border-radius: Theme.radius-sm;
                         border-width: c.flag ? 2px : 0px;
                         border-color: Theme.accent;
@@ -885,7 +931,7 @@ component StatTile inherits Rectangle {
     in property <StatRow> s;
     horizontal-stretch: 1;
     height: 100px;
-    background: Theme.surface-2.with-alpha(0.6);
+    background: LayoutTheme.vortex-glass ? #ffffff14 : Theme.surface-2.with-alpha(0.6);
     border-width: 1phx;
     border-color: Theme.border;
     border-radius: Theme.radius-sm;
@@ -961,7 +1007,7 @@ export component HomeLaunch inherits VerticalLayout {
                 max-width: root.bw * 1.3;
                 clip: true;
                 height: root.bh;
-                background: Theme.surface-2;
+                background: LayoutTheme.vortex-glass ? #ffffff14 : Theme.surface-2;
                 border-top-left-radius: 0px;
                 border-bottom-left-radius: 0px;
                 border-top-right-radius: Theme.radius-lg;
@@ -1077,7 +1123,7 @@ export component HomeServersCard inherits Card {
             }
             for s[i] in U4.servers: Rectangle {
                 height: 64px;
-                background: Theme.surface-2.with-alpha(0.6);
+                background: LayoutTheme.vortex-glass ? #ffffff14 : Theme.surface-2.with-alpha(0.6);
                 border-radius: Theme.radius-sm;
                 accessible-role: groupbox;
                 accessible-label: s.title;
@@ -1090,7 +1136,9 @@ export component HomeServersCard inherits Card {
                         HorizontalLayout { spacing: Theme.space-2; Text { text: s.title; color: Theme.text-1; font-weight: 600; overflow: elide; horizontal-stretch: 1; } Text { text: s.text; color: s.state == "online" ? Theme.ok : Theme.text-3; font-size: Theme.fs-sm; } }
                         HorizontalLayout { spacing: Theme.space-2; if s.level > 0: SignalBars { level: s.level; label: s.sub; } Text { text: s.sub; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; } }
                     }
-                    Btn { label: "Join"; icon: "play"; size: "sm"; variant: "primary"; disabled: !s.flag; a11y: s.id; clicked => { U4.server-join(i); } y: (parent.height - self.height) / 2; }
+                    // under glass a spacer takes the spare width, so Join keeps its own width on the right
+                    if LayoutTheme.vortex-glass: Rectangle { horizontal-stretch: 1; }
+                    Btn { label: U4.servers-join; icon: "play"; size: "sm"; variant: "primary"; disabled: !s.flag; a11y: U4.servers-join + " " + s.title; clicked => { U4.server-join(i); } y: (parent.height - self.height) / 2; }
                     Btn { icon: "trash-2"; icon-only: true; size: "sm"; variant: "ghost"; a11y: U4.t-remove + " " + s.title; clicked => { U4.server-remove(i); } y: (parent.height - self.height) / 2; }
                 }
             }
@@ -1100,7 +1148,7 @@ export component HomeServersCard inherits Card {
 // The Servers route outside Crit (Crit draws its own): the servers card of Home as a page, in the 980 px column.
 component ServersPage inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
-    opacity: enter.t;
+    opacity: LayoutTheme.vortex-glass ? 1 : enter.t;
     property <length> colw: min(root.width - 56px, 980px);
     Flickable {
         x: (root.width - root.colw) / 2;
@@ -1635,9 +1683,381 @@ component NewsTile inherits Tile {
     }
 }
 
+// The Vortex home keeps the landscape visible around the controls.
+component SceneGlass inherits Panel {
+    panel-fill: Theme.surface-1.with-alpha(0.95);
+    border-width: 1phx;
+    border-color: Theme.border;
+    border-radius: 22px;
+}
+
+component SceneLaunch inherits SceneGlass {
+    property <bool> compact: self.width < 400px || self.height < 300px;
+    // the glass launch menu opens below the title row, using these (the slot is always there, so its place can be read)
+    out property <length> title-x: title-slot.x;
+    out property <length> title-bottom: title-slot.y + title-slot.height;
+    VerticalLayout {
+        padding: root.compact ? 16px : 30px;
+        spacing: root.compact ? 7px : 14px;
+        alignment: center;
+        if U4.home-has-instance: Text {
+            text: U4.home-eyebrow.to-uppercase();
+            color: Theme.text-2;
+            font-size: 15px;
+            font-weight: 600;
+            overflow: elide;
+        }
+        // the slot is always there so the glass launch menu can read the title row's place; it is empty with no instance
+        title-slot := Rectangle {
+            height: U4.home-has-instance ? (root.compact ? 38px : 52px) : 0px;
+            if U4.home-has-instance: title-row := Rectangle {
+                height: root.compact ? 38px : 52px;
+                accessible-role: button;
+                accessible-label: U4.launch-menu-label + " " + U4.launch-name;
+                accessible-action-default => { U4.home-pick-toggle(); }
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: start;
+                    Text {
+                        text: U4.launch-name;
+                        color: Theme.text-1;
+                        font-size: root.compact ? 27px : 38px;
+                        font-weight: 700;
+                        font-family: Theme.font-display;
+                        overflow: elide;
+                        vertical-alignment: center;
+                        horizontal-stretch: 0;
+                    }
+                    Icon { name: "chevron-down"; size: 22px; tint: Theme.text-1; y: (parent.height - self.height) / 2; }
+                }
+                TouchArea { mouse-cursor: pointer; clicked => { U4.home-pick-toggle(); } }
+                FocusScope {
+                    focus-on-click: false;
+                    key-pressed(e) => { if e.text == Key.Return || e.text == " " { U4.home-pick-toggle(); return accept; } reject }
+                }
+            }
+        }
+        if U4.home-has-instance: Text {
+            text: U4.launch-sub;
+            color: Theme.text-2;
+            font-size: root.compact ? 15px : 19px;
+            overflow: elide;
+        }
+        if U4.home-has-instance && U4.panel-kind != "failed": HorizontalLayout {
+            spacing: 9px;
+            alignment: start;
+            Rectangle {
+                width: 10px; height: 10px; border-radius: 5px;
+                y: (parent.height - self.height) / 2;
+                background: U4.panel-kind == "failed" ? Theme.danger : U4.panel-kind == "preparing" ? Theme.warn : Theme.ok;
+            }
+            Text {
+                text: U4.panel-kind == "running" ? U4.launch-state-label + " · " + U4.run-time : U4.panel-kind == "preparing" ? U4.launch-step : U4.panel-kind == "failed" ? U4.fail-text : U4.home-health != "" ? U4.home-health : U4.home-ready-label;
+                color: Theme.text-1;
+                font-size: 17px;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+        }
+        if U4.panel-kind == "failed": WrapText {
+            text: U4.fail-text; ink: Theme.danger; font-size: Theme.fs-sm;
+        }
+        if U4.panel-kind == "preparing": HorizontalLayout {
+            spacing: 8px; alignment: start;
+            for step in U4.steps: Text {
+                text: (step.state == "done" ? "✓ " : step.state == "active" ? "● " : "○ ") + step.label;
+                color: step.state == "todo" ? Theme.text-3 : Theme.text-1;
+                font-size: Theme.fs-xs; overflow: elide;
+            }
+        }
+        if U4.panel-kind == "preparing": Rectangle {
+            height: 4px; border-radius: 2px; background: #ffffff30;
+            Rectangle { width: parent.width * clamp(U4.launch-fill, 0, 1); height: parent.height; border-radius: 2px; background: Theme.accent; }
+        }
+        if U4.home-has-instance: HorizontalLayout {
+            spacing: 10px;
+            Btn {
+                label: U4.panel-kind == "running" || U4.panel-kind == "preparing" ? U4.stop-label : U4.launch-label;
+                icon: U4.panel-kind == "running" || U4.panel-kind == "preparing" ? "square" : "play";
+                variant: U4.panel-kind == "running" || U4.panel-kind == "preparing" ? "danger" : "primary";
+                size: "lg";
+                horizontal-stretch: 1;
+                clicked => { if U4.panel-kind == "running" || U4.panel-kind == "preparing" { U4.home-stop(); } else { U4.home-launch(); } }
+            }
+            // glass: the "..." button opens the instance; off glass it stays the external-link button
+            Btn { icon: LayoutTheme.vortex-glass ? "ellipsis" : "external-link"; icon-only: true; size: "lg"; a11y: U4.inst-title; clicked => { U4.home-open-instance(); } }
+        }
+        if U4.panel-kind == "failed": HorizontalLayout {
+            spacing: 6px;
+            Btn { label: U4.repair-label; size: "sm"; clicked => { U4.home-repair(); } }
+            Btn { label: U4.console-label; size: "sm"; clicked => { U4.home-console(); } }
+            Btn { icon: "x"; icon-only: true; size: "sm"; a11y: U4.dismiss-label; clicked => { U4.home-dismiss(); } }
+        }
+        if U4.panel-kind == "running": Btn { label: U4.console-label; icon: "terminal"; size: "sm"; clicked => { U4.home-console(); } }
+        if !U4.home-has-instance: Heading { text: U4.first-title; color: Theme.text-1; font-size: 27px; wrap: word-wrap; }
+        if !U4.home-has-instance: Text { text: U4.first-body; color: Theme.text-2; wrap: word-wrap; }
+        if !U4.home-has-instance: Btn { label: U4.new-instance-label; icon: "plus"; variant: "primary"; clicked => { U4.first-new(); } }
+        if !U4.home-has-instance: Btn { label: U4.import-label; icon: "package"; size: "sm"; clicked => { U4.first-import(); } }
+    }
+}
+
+// the launch menu's panel: its host gives the corner (left, top); it stays inside the host's height and scrolls past it
+component LaunchMenu inherits Rectangle {
+    in property <length> left;
+    in property <length> top;
+    // the room the menu may fill: its host's size
+    in property <length> room-w;
+    in property <length> room-h;
+    // with Motion.rich it also rises 8px into place
+    menu-in := Appear { time: LayoutTheme.vortex-glass ? Theme.dur-3 : Theme.dur-2; from-y: Motion.rich && !Motion.still ? 8px : 0px; }
+    opacity: menu-in.t;
+    x: max(0px, min(root.left, root.room-w - self.width));
+    // Keep the menu reachable after a resize or scroll, even when the title is near an edge.
+    y: max(0px, min(root.top + menu-in.dy, root.room-h - min(160px, root.room-h) - 16px));
+    width: max(0px, min(320px, root.room-w - 32px));
+    height: max(0px, min(root.room-h - self.y - 16px, U4.launch-menu.length * 32px + 16px));
+    background: LayoutTheme.vortex-glass ? transparent : Theme.surface-1;
+    border-radius: LayoutTheme.vortex-glass ? Theme.radius-card : Theme.radius;
+    border-width: 1phx;
+    border-color: LayoutTheme.vortex-glass ? Theme.vortex-outline : Theme.border;
+    if LayoutTheme.vortex-glass: GlassSheet { width: parent.width; height: parent.height; border-radius: Theme.radius-card; }
+    accessible-role: list;
+    accessible-label: U4.launch-menu-label;
+    fs := FocusScope { focus-on-click: false;
+        init => { self.focus(); }
+        key-pressed(e) => {
+            if e.text == Key.UpArrow || e.text == Key.DownArrow || e.text == Key.Return || e.text == Key.Escape {
+                U4.launch-menu-key(e.text);
+                return accept;
+            }
+            reject
+        }
+    }
+    property <int> highlighted: U4.launch-menu-hl;
+    property <length> highlighted-top: 8px + root.highlighted * 32px;
+    changed highlighted => {
+        if root.highlighted-top < -menu-list.content-y {
+            menu-list.content-y = -root.highlighted-top;
+        } else if root.highlighted-top + 32px > -menu-list.content-y + menu-list.height {
+            menu-list.content-y = -max(0px, root.highlighted-top + 32px - menu-list.height);
+        }
+    }
+    menu-list := Flickable {
+        width: parent.width;
+        height: parent.height;
+        content-width: self.width;
+        content-height: menu-rows.preferred-height;
+        menu-rows := VerticalLayout {
+            width: parent.width;
+            padding: 8px;
+            for r[i] in U4.launch-menu: Rectangle {
+                height: 32px;
+                background: i == U4.launch-menu-hl ? (LayoutTheme.vortex-glass ? #ffffff1f : Theme.surface-3) : transparent;
+                border-radius: 6px;
+                accessible-role: list-item;
+                accessible-label: r.label;
+                accessible-checked: r.checked;
+                HorizontalLayout {
+                    padding-left: Theme.space-2;
+                    spacing: Theme.space-2;
+                    if r.icon != "": Icon { name: r.icon; size: 16px; y: (parent.height - self.height) / 2; tint: Theme.text-2; }
+                    Text { text: (r.checked ? "\u{2713} " : "") + r.label; color: r.group ? Theme.text-3 : r.disabled ? Theme.text-3 : Theme.text-1; font-size: r.group ? Theme.fs-xs : Theme.fs-md; font-weight: r.group ? 600 : 400; overflow: elide; vertical-alignment: center; }
+                }
+                if !r.group && !r.disabled: TouchArea { mouse-cursor: pointer; clicked => { U4.launch-menu-chose(i); } }
+            }
+        }
+    }
+}
+
+component SceneHome inherits Rectangle {
+    property <bool> compact: root.width < 1050px || root.height < 680px;
+    property <length> card-w: min(580px, max(280px, root.width * 0.39));
+    property <length> figure-w: min(root.width * 0.29, root.height * 0.42);
+    property <length> figure-h: root.height * (root.compact ? 0.55 : 0.72);
+    property <length> dock-w: min(root.width - 32px, max(300px, min(920px, U4.quick-tiles.length * 140px + 180px)));
+    scene-scroll := Flickable {
+        width: parent.width;
+        height: parent.height;
+        content-width: root.width;
+        changed viewport-y => { U4.scroll-pulse(); }
+        content-height: root.height + details.preferred-height + 32px;
+        Rectangle {
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            height: root.height;
+            notices := VerticalLayout {
+                x: root.compact ? 16px : root.width * 0.062;
+                y: 8px;
+                width: root.width - 2 * self.x;
+                spacing: 4px;
+                if U4.banner-title != "": SceneGlass {
+                    height: 38px;
+                    HorizontalLayout {
+                        padding-left: 12px; padding-right: 8px; spacing: 8px;
+                        Icon { name: "info"; tint: Theme.info; y: (parent.height - self.height) / 2; }
+                        Text { text: U4.banner-title; color: Theme.text-1; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; }
+                        Btn { label: U4.banner-action; size: "sm"; clicked => { U4.banner-open(); } }
+                    }
+                }
+                if U4.notice-title != "": SceneGlass {
+                    height: 38px;
+                    HorizontalLayout {
+                        padding-left: 12px; padding-right: 8px; spacing: 8px;
+                        Icon { name: "triangle-alert"; tint: Theme.warn; y: (parent.height - self.height) / 2; }
+                        Text { text: U4.notice-title; color: Theme.text-1; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; }
+                        Btn { label: U4.notice-show-help; size: "sm"; clicked => {
+                            U4.notice-help-open = true;
+                            scene-scroll.content-y = -root.height;
+                        } }
+                        Btn { icon: "x"; icon-only: true; size: "sm"; a11y: U4.notice-dismiss; clicked => { U4.notice-dismiss-clicked(); } }
+                    }
+                }
+            }
+            sl := SceneLaunch {
+                x: root.compact ? 16px : root.width * 0.062;
+                y: max(root.height * (root.compact ? 0.16 : 0.23), notices.preferred-height + 16px);
+                width: root.compact ? min(root.width * 0.56, 400px) : root.card-w;
+                height: max(120px, min(root.height - self.y - 88px, U4.panel-kind == "failed" ? 340px : root.compact ? 270px : 340px));
+            }
+            if U4.account-has && U4.home-figure-on: HomeFigure {
+                x: root.compact ? root.width * 0.62 : root.width * 0.65;
+                y: root.compact ? root.height * 0.10 : root.height * 0.05;
+                width: root.compact ? root.width * 0.34 : root.width * 0.31;
+                height: root.figure-h;
+            }
+            if U4.account-has && !U4.home-figure-on: Face {
+                x: root.width * 0.74; y: root.height * 0.30;
+                size: min(96px, root.width * 0.17);
+                face: U4.account-face; on: U4.account-face-on; letter: U4.account-letter;
+            }
+            if !U4.account-has: SceneGlass {
+                x: root.width * 0.62;
+                y: root.height * 0.30;
+                width: root.width * 0.35;
+                height: min(170px, root.height * 0.42);
+                VerticalLayout {
+                    padding: 14px; spacing: 8px; alignment: center;
+                    Text { text: U4.account-add-title; color: Theme.text-1; font-weight: 600; wrap: word-wrap; }
+                    Text { text: U4.account-add-text; color: Theme.text-2; font-size: Theme.fs-sm; wrap: word-wrap; }
+                    Btn { label: U4.account-add-title; icon: "plus"; variant: "primary"; size: "sm"; clicked => { U4.account-manage-clicked(); } }
+                }
+            }
+            if U4.account-has: SceneGlass {
+                x: root.width * (root.compact ? 0.79 : 0.805) - self.width / 2;
+                y: root.height * (root.compact ? 0.68 : 0.78);
+                width: min(220px, root.width * 0.33);
+                height: 38px;
+                panel-fill: Theme.surface-1.with-alpha(0.82);
+                border-radius: 19px;
+                accessible-role: button;
+                accessible-label: U4.account-name + " · " + U4.skin-label;
+                accessible-action-default => { U4.nametag-clicked(); }
+                Text { text: U4.account-name + "  ·  " + U4.skin-label; color: Theme.text-1; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+                TouchArea { mouse-cursor: pointer; clicked => { U4.nametag-clicked(); } }
+            }
+            SceneGlass {
+                x: (root.width - self.width) / 2;
+                y: root.height - self.height - 18px;
+                width: root.dock-w;
+                height: 62px;
+                HorizontalLayout {
+                    padding: 8px;
+                    spacing: 4px;
+                    alignment: center;
+                    for q[i] in U4.quick-tiles: Rectangle {
+                        width: (root.dock-w - 24px) / (U4.quick-tiles.length + 1);
+                        height: 46px;
+                        border-radius: 12px;
+                        background: hit.has-hover ? #ffffff18 : transparent;
+                        if LayoutTheme.vortex-glass && i > 0: Rectangle { x: 0; y: 12px; width: 1px; height: parent.height - 24px; background: Theme.vortex-outline; }
+                        accessible-role: button; accessible-label: q.title;
+                        accessible-action-default => { U4.quick-tile(i); }
+                        HorizontalLayout {
+                            padding: 5px; spacing: 7px; alignment: center;
+                            Rectangle {
+                                width: 30px; height: 30px; border-radius: 6px;
+                                background: q.has-face || q.state != "" || (LayoutTheme.vortex-glass && q.glyph != "") ? transparent : LayoutTheme.vortex-glass ? Theme.accent-soft : #689c43;
+                                if q.has-face: Image { source: q.face; width: parent.width; height: parent.height; image-fit: cover; }
+                                if !q.has-face && q.state != "": Image { source: IconSet.block(q.state, 30px); width: parent.width; height: parent.height; }
+                                if !q.has-face && q.state == "" && LayoutTheme.vortex-glass && q.glyph != "": Image { source: IconSet.glyph(q.glyph, 22px); width: 22px; height: 22px; x: 4px; y: 4px; colorize: Theme.text-1; }
+                                if !q.has-face && q.state == "" && !(LayoutTheme.vortex-glass && q.glyph != ""): Text { text: q.letter; color: LayoutTheme.vortex-glass ? Theme.vortex-text-1 : Theme.text-1; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                            }
+                            Text { text: q.title; color: Theme.text-1; font-size: 15px; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; }
+                        }
+                        hit := TouchArea { mouse-cursor: pointer; clicked => { U4.quick-tile(i); } }
+                    }
+                    Rectangle {
+                        width: (root.dock-w - 24px) / (U4.quick-tiles.length + 1);
+                        height: 46px;
+                        border-radius: 12px;
+                        background: add-hit.has-hover ? #ffffff18 : transparent;
+                        if LayoutTheme.vortex-glass && U4.quick-tiles.length > 0: Rectangle { x: 0; y: 12px; width: 1px; height: parent.height - 24px; background: Theme.vortex-outline; }
+                        accessible-role: button; accessible-label: U4.new-instance-label;
+                        accessible-action-default => { U4.quick-add(); }
+                        HorizontalLayout {
+                            spacing: 6px; alignment: center;
+                            Icon { name: "plus"; size: 18px; tint: Theme.text-1; y: (parent.height - self.height) / 2; }
+                            Text { text: U4.new-instance-label; color: Theme.text-1; font-size: 15px; overflow: elide; vertical-alignment: center; }
+                        }
+                        add-hit := TouchArea { mouse-cursor: pointer; clicked => { U4.quick-add(); } }
+                    }
+                }
+            }
+        }
+        details := VerticalLayout {
+            y: root.height;
+            width: root.width;
+            padding: 24px;
+            spacing: 16px;
+            if U4.notice-title != "": VerticalLayout {
+                spacing: 6px;
+                Banner { kind: "warning"; title: U4.notice-title; body: U4.notice-body; }
+                HorizontalLayout {
+                    alignment: start; spacing: 6px;
+                    Btn { label: U4.notice-help-open ? U4.notice-hide-help : U4.notice-show-help; size: "sm"; clicked => { U4.notice-help-open = !U4.notice-help-open; } }
+                    Btn { label: U4.notice-snooze; size: "sm"; clicked => { U4.notice-snooze-clicked(); } }
+                    Btn { label: U4.notice-dismiss; size: "sm"; clicked => { U4.notice-dismiss-clicked(); } }
+                }
+                if U4.notice-help-open: VerticalLayout {
+                    WrapText { text: U4.notice-fix; ink: Theme.text-2; }
+                    HorizontalLayout {
+                        alignment: start; spacing: 6px;
+                        Btn { label: U4.notice-folder; size: "sm"; clicked => { U4.notice-folder-clicked(); } }
+                        Btn { label: U4.notice-retry; size: "sm"; clicked => { U4.notice-retry-clicked(); } }
+                    }
+                }
+            }
+            HorizontalLayout {
+                height: 220px;
+                spacing: 16px;
+                WeekTile { horizontal-stretch: 1; }
+                ModsTile { width: (details.width - 64px) * 0.25; }
+                NewsTile { horizontal-stretch: 2; }
+            }
+            if U4.now-rows.length > 0: HomeNowCard { }
+            HomeInstCard { }
+            HomeServersCard { }
+            if U4.community-host != "": HomeCommCard { }
+        }
+    }
+    // glass: the launch menu opens under the title row, left-aligned with it (its scroll stays with the page)
+    if U4.launch-menu-open && !Skin.leather && LayoutTheme.vortex-glass: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        TouchArea { clicked => { U4.launch-menu-close(); } }
+        LaunchMenu {
+            left: max(16px, min(sl.x + sl.title-x, parent.width - min(320px, parent.width - 32px) - 16px));
+            top: sl.y + sl.title-bottom + scene-scroll.content-y + 8px;
+            room-w: parent.width;
+            room-h: parent.height;
+        }
+    }
+}
+
 component HomePage inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
-    opacity: enter.t;
+    opacity: LayoutTheme.vortex-glass ? 1 : enter.t;
     clip: true;
     property <length> gap: 16px;
     property <length> cw: min(root.width - 48px, 1500px);
@@ -1662,7 +2082,8 @@ component HomePage inherits Rectangle {
         height: root.height * 0.52;
         background: @radial-gradient(circle, Theme.accent.with-alpha(Theme.bg.red > 128 ? 0.04 : 0.07) 0%, transparent 70%);
     }
-    if !Skin.leather && !Skin.xmcl: Flickable {
+    if LayoutTheme.layout == "vortex": SceneHome { width: parent.width; height: parent.height; }
+    if LayoutTheme.layout != "vortex" && !Skin.leather && !Skin.xmcl: Flickable {
         changed viewport-y => { U4.scroll-pulse(); }
         content-height: inner.preferred-height;
         content-width: root.width;
@@ -1729,7 +2150,7 @@ component Scrim inherits Rectangle {
     TouchArea { clicked => { root.dismiss(); } }
 }
 
-component MsDialog inherits DialogFrame {
+component MsDialog inherits GDialog {
     title: U4.dialog-title;
     close-label: U4.close-label;
     closed => { U4.dialog-close(); }
@@ -1741,7 +2162,7 @@ component MsDialog inherits DialogFrame {
             for s[i] in U4.ms-steps: WrapText { text: (i + 1) + ". " + s; ink: i == 0 ? Theme.text-1 : Theme.text-2; }
             Rectangle {
                 height: 56px;
-                background: Theme.surface-2;
+                background: LayoutTheme.vortex-glass ? #ffffff14 : Theme.surface-2;
                 border-radius: Theme.radius-sm;
                 accessible-role: text;
                 accessible-label: U4.ms-code;
@@ -1767,7 +2188,7 @@ component MsDialog inherits DialogFrame {
     }
 }
 
-component ElyDialog inherits DialogFrame {
+component ElyDialog inherits GDialog {
     title: U4.dialog-title;
     close-label: U4.close-label;
     closed => { U4.dialog-close(); }
@@ -1785,7 +2206,7 @@ component ElyDialog inherits DialogFrame {
     }
 }
 
-component ConfirmDialog inherits DialogFrame {
+component ConfirmDialog inherits GDialog {
     title: U4.dialog-title;
     close-label: U4.close-label;
     closed => { U4.dialog-close(); }
@@ -1799,7 +2220,7 @@ component ConfirmDialog inherits DialogFrame {
     }
 }
 
-component ServerDialog inherits DialogFrame {
+component ServerDialog inherits GDialog {
     title: U4.dialog-title;
     close-label: U4.close-label;
     closed => { U4.dialog-close(); }
@@ -1818,7 +2239,8 @@ component ServerDialog inherits DialogFrame {
 component Wizard inherits Rectangle {
     width: 720px;
     height: wz.preferred-height;
-    background: Theme.surface-1;
+    background: LayoutTheme.vortex-glass ? transparent : Theme.surface-1;
+    if LayoutTheme.vortex-glass: GlassSheet { width: parent.width; height: parent.height; border-radius: Theme.radius-lg; }
     border-radius: Theme.radius-lg;
     border-width: 1phx;
     border-color: Theme.border;
@@ -1886,30 +2308,30 @@ component Wizard inherits Rectangle {
                 }
                 if U4.wz-step == "folder": VerticalLayout {
                     spacing: Theme.space-3;
-                    Rectangle { background: Theme.surface-2; border-radius: Theme.radius-sm; height: 56px; HorizontalLayout { padding: Theme.space-3; spacing: Theme.space-3; Icon { name: "folder"; y: (parent.height - self.height) / 2; tint: Theme.accent-text; } VerticalLayout { alignment: center; Text { text: U4.wz-folder-label; color: Theme.text-3; font-size: Theme.fs-xs; } Text { text: U4.wz-folder-path; color: Theme.text-1; overflow: elide; font-family: "monospace"; } } } }
+                    Rectangle { background: LayoutTheme.vortex-glass ? #ffffff14 : Theme.surface-2; border-radius: Theme.radius-sm; height: 56px; HorizontalLayout { padding: Theme.space-3; spacing: Theme.space-3; Icon { name: "folder"; y: (parent.height - self.height) / 2; tint: Theme.accent-text; } VerticalLayout { alignment: center; Text { text: U4.wz-folder-label; color: Theme.text-3; font-size: Theme.fs-xs; } Text { text: U4.wz-folder-path; color: Theme.text-1; overflow: elide; font-family: "monospace"; } } } }
                     HorizontalLayout { spacing: Theme.space-2; alignment: start; Btn { label: U4.wz-folder-choose; icon: "folder-open"; size: "sm"; clicked => { U4.wz-folder-choose-clicked(); } } Btn { label: U4.wz-folder-open; icon: "external-link"; size: "sm"; clicked => { U4.wz-folder-open-clicked(); } } if U4.wz-folder-default-on: Btn { label: U4.wz-folder-default; icon: "rotate-ccw"; size: "sm"; clicked => { U4.wz-folder-default-clicked(); } } }
                     if U4.wz-folder-warn != "": Banner { kind: "warning"; title: U4.wz-folder-warn; }
                 }
                 if U4.wz-step == "profile": VerticalLayout {
                     spacing: Theme.space-3;
-                    if U4.wz-have: Rectangle { background: Theme.surface-2; border-radius: Theme.radius-sm; height: 56px; VerticalLayout { padding: Theme.space-3; alignment: center; Text { text: U4.wz-have-name; color: Theme.text-1; font-weight: 600; } Text { text: U4.wz-have-text; color: Theme.text-3; font-size: Theme.fs-sm; } } }
+                    if U4.wz-have: Rectangle { background: LayoutTheme.vortex-glass ? #ffffff14 : Theme.surface-2; border-radius: Theme.radius-sm; height: 56px; VerticalLayout { padding: Theme.space-3; alignment: center; Text { text: U4.wz-have-name; color: Theme.text-1; font-weight: 600; } Text { text: U4.wz-have-text; color: Theme.text-3; font-size: Theme.fs-sm; } } }
                     if !U4.wz-have: VerticalLayout { spacing: 4px; Text { text: U4.wz-name-label; color: Theme.text-2; font-size: Theme.fs-sm; } Field { label: U4.wz-name-label; placeholder: U4.wz-name-label; text <=> U4.wz-name; invalid: U4.wz-name-error != ""; committed(s) => { U4.wz-name-submit(); } } Text { text: U4.wz-name-error != "" ? U4.wz-name-error : U4.wz-name-hint; color: U4.wz-name-error != "" ? Theme.danger : Theme.text-3; font-size: Theme.fs-sm; wrap: word-wrap; accessible-role: text; } }
                 }
                 if U4.wz-step == "import": VerticalLayout {
                     spacing: Theme.space-3;
                     if U4.wz-import-state == "loading": VerticalLayout { spacing: Theme.space-2; Skeleton { height: 16px; } Skeleton { short: true; height: 16px; } }
                     if U4.wz-import-state == "failed": Banner { kind: "warning"; title: U4.wz-error-title; body: U4.wz-error-body; }
-                    if U4.wz-import-state == "found" || U4.wz-import-state == "nothing": Rectangle { background: Theme.surface-2; border-radius: Theme.radius-sm; HorizontalLayout { padding: Theme.space-3; spacing: Theme.space-3; VerticalLayout { horizontal-stretch: 1; alignment: center; WrapText { text: U4.wz-import-title; ink: Theme.text-1; font-weight: 600; } Dim { text: U4.wz-import-text; } } Btn { label: U4.wz-import-button; icon: "folder-open"; clicked => { U4.wz-import-clicked(); } y: (parent.height - self.height) / 2; } } }
+                    if U4.wz-import-state == "found" || U4.wz-import-state == "nothing": Rectangle { background: LayoutTheme.vortex-glass ? #ffffff14 : Theme.surface-2; border-radius: Theme.radius-sm; HorizontalLayout { padding: Theme.space-3; spacing: Theme.space-3; VerticalLayout { horizontal-stretch: 1; alignment: center; WrapText { text: U4.wz-import-title; ink: Theme.text-1; font-weight: 600; } Dim { text: U4.wz-import-text; } } Btn { label: U4.wz-import-button; icon: "folder-open"; clicked => { U4.wz-import-clicked(); } y: (parent.height - self.height) / 2; } } }
                 }
                 if U4.wz-step == "instance": VerticalLayout {
                     spacing: Theme.space-3;
                     if U4.wz-inst-state == "loading": VerticalLayout { spacing: Theme.space-2; Skeleton { height: 16px; } Skeleton { height: 16px; } Skeleton { short: true; height: 16px; } }
                     if U4.wz-inst-state == "failed": Banner { kind: "danger"; title: U4.wz-error-title; body: U4.wz-error-body; }
-                    if U4.wz-inst-state == "done": Rectangle { background: Theme.surface-2; border-radius: Theme.radius-sm; height: 56px; HorizontalLayout { padding: Theme.space-3; spacing: Theme.space-3; Icon { name: "box"; y: (parent.height - self.height) / 2; tint: Theme.accent-text; } VerticalLayout { alignment: center; Text { text: U4.wz-inst-name; color: Theme.text-1; font-weight: 600; } Text { text: U4.wz-inst-text; color: Theme.text-3; font-size: Theme.fs-sm; } } } }
+                    if U4.wz-inst-state == "done": Rectangle { background: LayoutTheme.vortex-glass ? #ffffff14 : Theme.surface-2; border-radius: Theme.radius-sm; height: 56px; HorizontalLayout { padding: Theme.space-3; spacing: Theme.space-3; Icon { name: "box"; y: (parent.height - self.height) / 2; tint: Theme.accent-text; } VerticalLayout { alignment: center; Text { text: U4.wz-inst-name; color: Theme.text-1; font-weight: 600; } Text { text: U4.wz-inst-text; color: Theme.text-3; font-size: Theme.fs-sm; } } } }
                     if U4.wz-inst-state == "form": VerticalLayout {
                         spacing: Theme.space-3;
                         Text { text: U4.wz-type-label; color: Theme.text-2; font-size: Theme.fs-sm; }
-                        Rectangle { height: 2 * 64px + 8px; for t[i] in U4.wz-types: Rectangle { x: mod(i, 2) * 290px; y: floor(i / 2) * 72px; width: 282px; height: 64px; border-radius: Theme.radius-sm; background: Theme.surface-2; border-width: i == U4.wz-type ? 2px : 1px; border-color: i == U4.wz-type ? Theme.accent : Theme.border; accessible-role: radio-button; accessible-label: t.title; accessible-checked: i == U4.wz-type; HorizontalLayout { padding: Theme.space-3; spacing: Theme.space-3; Icon { name: t.icon; tint: Theme.accent-text; y: (parent.height - self.height) / 2; } VerticalLayout { horizontal-stretch: 1; alignment: center; Text { text: t.title; color: Theme.text-1; font-weight: 600; } Text { text: t.text; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; } } } TouchArea { mouse-cursor: pointer; clicked => { U4.wz-type-chose(i); } } } }
+                        Rectangle { height: 2 * 64px + 8px; for t[i] in U4.wz-types: Rectangle { x: mod(i, 2) * 290px; y: floor(i / 2) * 72px; width: 282px; height: 64px; border-radius: Theme.radius-sm; background: LayoutTheme.vortex-glass ? #ffffff14 : Theme.surface-2; border-width: i == U4.wz-type ? 2px : 1px; border-color: i == U4.wz-type ? Theme.accent : Theme.border; accessible-role: radio-button; accessible-label: t.title; accessible-checked: i == U4.wz-type; HorizontalLayout { padding: Theme.space-3; spacing: Theme.space-3; Icon { name: t.icon; tint: Theme.accent-text; y: (parent.height - self.height) / 2; } VerticalLayout { horizontal-stretch: 1; alignment: center; Text { text: t.title; color: Theme.text-1; font-weight: 600; } Text { text: t.text; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; } } } TouchArea { mouse-cursor: pointer; clicked => { U4.wz-type-chose(i); } } } }
                         VerticalLayout { spacing: 4px; Text { text: U4.wz-iname-label; color: Theme.text-2; font-size: Theme.fs-sm; } Field { label: U4.wz-iname-label; placeholder: U4.wz-iname-placeholder; text <=> U4.wz-iname; } }
                         if U4.wz-error-title != "": Banner { kind: "danger"; title: U4.wz-error-title; body: U4.wz-error-body; }
                     }
@@ -1929,64 +2351,65 @@ component Wizard inherits Rectangle {
     }
 }
 
+// The U4 dialogs (sign-in, Ely.by, confirm, server) and the setup wizard. With glass off PagesU4 draws them; with glass
+// shell.slint draws them on the window layer, like U5Dialog, so the Scrim dims the top bar too. Never both.
+export component U4Dialogs inherits Rectangle {
+    if U4.dialog != "none" && U4.dialog != "": Rectangle {
+        Scrim { dismiss => { if U4.dialog != "wizard" { U4.dialog-close(); } } }
+        if U4.dialog == "ms": Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: max(20px, (parent.height - self.height) / 3);
+            width: ms-d.width;
+            height: ms-d.height;
+            if LayoutTheme.vortex-glass: GlassSheet { width: parent.width; height: parent.height; border-radius: Theme.radius-lg; }
+            ms-d := MsDialog { height: self.preferred-height; }
+        }
+        if U4.dialog == "ely": Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: max(20px, (parent.height - self.height) / 3);
+            width: ely-d.width;
+            height: ely-d.height;
+            if LayoutTheme.vortex-glass: GlassSheet { width: parent.width; height: parent.height; border-radius: Theme.radius-lg; }
+            ely-d := ElyDialog { height: self.preferred-height; }
+        }
+        if U4.dialog == "confirm": Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: max(20px, (parent.height - self.height) / 3);
+            width: confirm-d.width;
+            height: confirm-d.height;
+            if LayoutTheme.vortex-glass: GlassSheet { width: parent.width; height: parent.height; border-radius: Theme.radius-lg; }
+            confirm-d := ConfirmDialog { height: self.preferred-height; }
+        }
+        if U4.dialog == "server": Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: max(20px, (parent.height - self.height) / 3);
+            width: server-d.width;
+            height: server-d.height;
+            if LayoutTheme.vortex-glass: GlassSheet { width: parent.width; height: parent.height; border-radius: Theme.radius-lg; }
+            server-d := ServerDialog { height: self.preferred-height; }
+        }
+        if U4.dialog == "wizard": Wizard { x: (parent.width - self.width) / 2; y: max(10px, (parent.height - self.height) / 2); }
+    }
+}
+
 // The page outlet: what the content area shows for the routes of U4, and the dialogs over it.
 export component PagesU4 inherits Rectangle {
     in property <bool> show-pages: U4.route == "home" || U4.route == "accounts" || U4.route == "skin" || U4.route == "servers";
     // a layout that draws its own Home, Accounts and Skins (Crit)
     in property <bool> home-custom: false;
-    if U4.route == "home" && !root.home-custom: Slide { HomePage { width: parent.width; height: parent.height; } }
-    if U4.route == "accounts" && !Skin.prism && !Skin.leather && !root.home-custom: Slide { AccountsPage { width: parent.width; height: parent.height; } }
-    if U4.route == "servers" && !root.home-custom: Slide { ServersPage { width: parent.width; height: parent.height; } }
-    if U4.route == "skin" && !root.home-custom: Slide { SkinPage { width: parent.width; height: parent.height; } }
-    // the launch menu: instance switch, launch profile, start straight into a world or server; arrows move, Enter chooses, Esc closes
-    if U4.launch-menu-open && U4.route == "home" && !Skin.leather: Rectangle {
+    if U4.route == "home" && !root.home-custom: Slide { fade: LayoutTheme.vortex-glass; HomePage { width: parent.width; height: parent.height; } }
+    if U4.route == "accounts" && !Skin.prism && !Skin.leather && !root.home-custom: Slide { fade: LayoutTheme.vortex-glass; AccountsPage { width: parent.width; height: parent.height; } }
+    if U4.route == "servers" && !root.home-custom: Slide { fade: LayoutTheme.vortex-glass; ServersPage { width: parent.width; height: parent.height; } }
+    if U4.route == "skin" && !root.home-custom: Slide { fade: LayoutTheme.vortex-glass; SkinPage { width: parent.width; height: parent.height; } }
+    if U4.launch-menu-open && U4.route == "home" && !Skin.leather && !LayoutTheme.vortex-glass: Rectangle {
         TouchArea { clicked => { U4.launch-menu-close(); } }
-        Rectangle {
-            // with Motion.rich it also rises 8px into place
-            menu-in := Appear { time: Theme.dur-2; from-y: Motion.rich && !Motion.still ? 8px : 0px; }
-            opacity: menu-in.t;
-            x: (parent.width - self.width) / 2;
-            y: parent.height / 2 + menu-in.dy;
-            width: 320px;
-            height: min(parent.height / 2 - 20px, U4.launch-menu.length * 32px + 16px);
-            background: Theme.surface-1;
-            border-radius: Theme.radius;
-            border-width: 1phx;
-            border-color: Theme.border;
-            accessible-role: list;
-            accessible-label: U4.launch-menu-label;
-            fs := FocusScope { focus-on-click: false;
-                init => { self.focus(); }
-                key-pressed(e) => { U4.launch-menu-key(e.text); accept }
-            }
-            Flickable {
-                VerticalLayout {
-                    padding: 8px;
-                    for r[i] in U4.launch-menu: Rectangle {
-                        height: 32px;
-                        background: i == U4.launch-menu-hl ? Theme.surface-3 : transparent;
-                        border-radius: 6px;
-                        accessible-role: list-item;
-                        accessible-label: r.label;
-                        accessible-checked: r.checked;
-                        HorizontalLayout {
-                            padding-left: Theme.space-2;
-                            spacing: Theme.space-2;
-                            if r.icon != "": Icon { name: r.icon; size: 16px; y: (parent.height - self.height) / 2; tint: Theme.text-2; }
-                            Text { text: (r.checked ? "\u{2713} " : "") + r.label; color: r.group ? Theme.text-3 : r.disabled ? Theme.text-3 : Theme.text-1; font-size: r.group ? Theme.fs-xs : Theme.fs-md; font-weight: r.group ? 600 : 400; overflow: elide; vertical-alignment: center; }
-                        }
-                        if !r.group && !r.disabled: TouchArea { mouse-cursor: pointer; clicked => { U4.launch-menu-chose(i); } }
-                    }
-                }
-            }
+        LaunchMenu {
+            left: Skin.look == "vortexlayout" ? (parent.width < 1050px ? 16px : parent.width * 0.062) : (parent.width - min(320px, parent.width - 32px)) / 2;
+            top: Skin.look == "vortexlayout" ? parent.height * 0.30 : parent.height / 2;
+            room-w: parent.width;
+            room-h: parent.height;
         }
     }
-    if U4.dialog != "none" && U4.dialog != "": Rectangle {
-        Scrim { dismiss => { if U4.dialog != "wizard" { U4.dialog-close(); } } }
-        if U4.dialog == "ms": MsDialog { x: (parent.width - self.width) / 2; y: max(20px, (parent.height - self.height) / 3); height: self.preferred-height; }
-        if U4.dialog == "ely": ElyDialog { x: (parent.width - self.width) / 2; y: max(20px, (parent.height - self.height) / 3); height: self.preferred-height; }
-        if U4.dialog == "confirm": ConfirmDialog { x: (parent.width - self.width) / 2; y: max(20px, (parent.height - self.height) / 3); height: self.preferred-height; }
-        if U4.dialog == "server": ServerDialog { x: (parent.width - self.width) / 2; y: max(20px, (parent.height - self.height) / 3); height: self.preferred-height; }
-        if U4.dialog == "wizard": Wizard { x: (parent.width - self.width) / 2; y: max(10px, (parent.height - self.height) / 2); }
-    }
+    // with glass off the dialogs are drawn here; with glass shell.slint draws them on the window layer
+    if !LayoutTheme.vortex-glass: U4Dialogs { width: parent.width; height: parent.height; }
 }

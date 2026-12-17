@@ -305,14 +305,14 @@ pub fn horizon_available() -> bool {
     ))
 }
 
-/// The VortexMC top bar: the pages in the redesign's order unless the player saved their own (`ordered`), Skins before
+/// The VortexMC top bar: the pages in the mock-up's order unless the player saved their own (`ordered`), Skin last after
 /// Accounts, Settings as the foot icon. A page below one of these keeps it selected.
 fn vortex_items(mut tabs: Vec<NavItem>, ordered: bool) -> (Vec<NavItem>, Vec<NavItem>) {
     const ORDER: [&str; 6] = [
         "home",
         "instances",
-        "discover",
         "horizon",
+        "discover",
         "accounts",
         "settings",
     ];
@@ -321,12 +321,17 @@ fn vortex_items(mut tabs: Vec<NavItem>, ordered: bool) -> (Vec<NavItem>, Vec<Nav
         tabs.sort_by_key(|t| ORDER.iter().position(|o| *o == t.id));
     }
     if let Some(skin) = routes::by_id("skin") {
-        let at = tabs.iter().position(|t| t.id == "accounts");
         let mut item = route_item(skin);
         item.icon = "shirt".into();
-        tabs.insert(at.unwrap_or(tabs.len()), item);
+        tabs.push(item);
     }
     for tab in &mut tabs {
+        // the mock-up's outline icons for these two (the other layouts keep the route icons)
+        match tab.id.as_str() {
+            "instances" => tab.icon = "layers".into(),
+            "horizon" => tab.icon = "trending-up".into(),
+            _ => {}
+        }
         tab.pages.extend(
             routes::ROUTES
                 .iter()
@@ -563,7 +568,7 @@ mod tests {
         );
         assert_eq!(pick("leatherlayout")["accent"], "#e8e8ea");
         assert_eq!(pick("xmcllayout")["accent"], "#4caf50");
-        assert_eq!(pick("vortex")["accent"], "#f7a830");
+        assert_eq!(pick("vortex")["accent"], "#cf9aff");
     }
 
     fn chrome_for(ui: Value) -> Chrome {
@@ -583,10 +588,10 @@ mod tests {
             [
                 "home",
                 "instances",
-                "discover",
                 "horizon",
-                "skin",
-                "accounts"
+                "discover",
+                "accounts",
+                "skin"
             ]
         );
         assert_eq!(ids(&v.foot), ["settings"]);

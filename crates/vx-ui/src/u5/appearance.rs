@@ -132,6 +132,7 @@ pub fn enable(ui: &Value, instance_id: &str, instance_name: &str) -> Result<Valu
             .unwrap_or_default(),
     };
     values.remove("bg_image");
+    values.remove("wallpaper_custom");
     let mut out: Vec<Value> = list
         .into_iter()
         .filter(|p| p["id"] != rid.as_str())

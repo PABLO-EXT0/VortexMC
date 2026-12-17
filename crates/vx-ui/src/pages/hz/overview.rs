@@ -25,31 +25,32 @@ impl Entry {
     }
 }
 
-/// Every Horizon instance. Local calls only; one that cannot be read keeps its row and says why.
+/// Read the instance list first so the overview can draw immediately.
 pub fn gather(api: &dyn Api) -> Result<Vec<Entry>, ApiError> {
     let list = api.call("list_instances", vec![])?;
     Ok(al(&list, "instances")
         .iter()
         .filter(|i| i["type"] == "horizon")
-        .map(|i| {
-            let mut e = Entry {
-                instance: i.clone(),
-                ..Entry::default()
-            };
-            let id = json!(st(i, "id"));
-            if e.native() {
-                match api.call("horizon_native_view", vec![id.clone()]) {
-                    Ok(v) => e.view = Some(v),
-                    Err(x) => e.error = x.message,
-                }
-            }
-            match api.call("check_health", vec![id]) {
-                Ok(r) => e.findings = al(&r, "findings").to_vec(),
-                Err(x) => e.error = x.message,
-            }
-            e
+        .map(|i| Entry {
+            instance: i.clone(),
+            ..Entry::default()
         })
         .collect())
+}
+
+/// Read the details of one listed instance. Errors remain attached to its row.
+pub fn enrich(api: &dyn Api, e: &mut Entry) {
+    let id = json!(st(&e.instance, "id"));
+    if e.native() {
+        match api.call("horizon_native_view", vec![id.clone()]) {
+            Ok(v) => e.view = Some(v),
+            Err(x) => e.error = x.message,
+        }
+    }
+    match api.call("check_health", vec![id]) {
+        Ok(r) => e.findings = al(&r, "findings").to_vec(),
+        Err(x) => e.error = x.message,
+    }
 }
 
 /// The message for a download source that did not answer (offline, or the release is gone).
@@ -272,6 +273,45 @@ mod tests {
     use crate::pages::port::testkit::*;
     use std::collections::BTreeMap;
 
+    #[test]
+    fn overview_lists_instances_without_waiting_for_checks() {
+        use std::sync::{mpsc, Mutex};
+        use std::time::Duration;
+        struct DelayedApi {
+            release: Mutex<mpsc::Receiver<()>>,
+        }
+        impl Api for DelayedApi {
+            fn call(&self, name: &str, _: Vec<Value>) -> Result<Value, ApiError> {
+                match name {
+                    "list_instances" => Ok(json!({"instances": [
+                        {"id": "n", "type": "horizon", "horizon_channel": "native"}
+                    ]})),
+                    "horizon_native_view" | "check_health" => {
+                        let _ = self.release.lock().unwrap().recv();
+                        Ok(json!({}))
+                    }
+                    _ => panic!("unexpected call {name}"),
+                }
+            }
+        }
+        let (release, wait) = mpsc::channel();
+        let (done, result) = mpsc::channel();
+        let (started, ready) = mpsc::channel();
+        std::thread::spawn(move || {
+            let api = DelayedApi {
+                release: Mutex::new(wait),
+            };
+            started.send(()).unwrap();
+            done.send(gather(&api)).unwrap();
+        });
+        ready.recv().unwrap();
+        let initial = result.recv_timeout(Duration::from_secs(2));
+        // Disconnecting also releases any subsequent checks in the old implementation.
+        drop(release);
+        assert!(initial.is_ok(), "initial list waited for instance checks");
+        assert_eq!(initial.unwrap().unwrap().len(), 1);
+    }
+
     fn status() -> Value {
         json!({"step": "ready", "owner": true, "supported": true, "builds": [
             {"id": "n1", "title": "Nightly 2026-11-04", "horizon": "a1", "minecraft": "26.3", "launch_api": 3, "prepared": true}]})
@@ -304,7 +344,8 @@ mod tests {
     fn every_horizon_instance_is_read_and_nothing_is_built() {
         crate::i18n::set_locale("en");
         let api = api();
-        let list = gather(&api).unwrap();
+        let mut list = gather(&api).unwrap();
+        list.iter_mut().for_each(|e| enrich(&api, e));
         assert_eq!(list.len(), 2);
         // the Nightly plays unmodified: only the Native one has a mods view
         assert_eq!(api.calls("horizon_native_view"), vec![vec![json!("n")]]);
@@ -335,14 +376,17 @@ mod tests {
         crate::i18n::set_locale("en");
         let api = api();
         api.set("horizon_native_view", Err(err("fs", "damaged")));
-        let list = gather(&api).unwrap();
+        let mut list = gather(&api).unwrap();
+        list.iter_mut().for_each(|e| enrich(&api, e));
         assert_eq!(instance_row(&list[0], &status()).sub, "damaged");
     }
 
     #[test]
     fn overview_holds_instances_and_disk_and_the_server_tab_holds_neither() {
         crate::i18n::set_locale("en");
-        let list = gather(&api()).unwrap();
+        let api = api();
+        let mut list = gather(&api).unwrap();
+        list.iter_mut().for_each(|e| enrich(&api, e));
         let disk = json!({"free": 1024u64 * 1024, "categories": [{"key": "horizon", "size": 2048}],
             "instances": [{"id": "n", "size": 1024}, {"id": "v", "size": 999_999}]});
         let mut rt = runtime::Runtime {

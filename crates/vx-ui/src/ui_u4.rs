@@ -1583,6 +1583,7 @@ fn cape_cards(s: &State) -> Vec<CardRow> {
             flag2: active,
             progress: 0.0,
             level: 0,
+            glyph: ss(""),
         }
     };
     if let Some(owned) = p.capes_owned() {
@@ -1664,6 +1665,7 @@ fn draw_library(s: &mut State) {
                     flag2: false,
                     progress: 0.0,
                     level: 0,
+                    glyph: ss(""),
                 }
             })
             .collect()
@@ -2067,6 +2069,7 @@ fn home_static_texts(u: &U4<'_>) {
     u.set_week_title(t("home.played_this_week").into());
     u.set_mods_title(t("home_info.mods_installed").into());
     u.set_recent_title(t("home.recent").into());
+    u.set_home_ready_label(t("common.ready_to_play").into());
     u.set_launch_label(t("home_launch.launch").into());
     u.set_stop_label(t("common.stop").into());
     u.set_launch_menu_label(t("home_launch.instance").into());
@@ -2086,6 +2089,7 @@ fn home_static_texts(u: &U4<'_>) {
     u.set_servers_sub(t("home_servers.servers_you_add_here_nothing_is").into());
     u.set_servers_refresh(t("home_servers.refresh").into());
     u.set_servers_add(t("home_servers.add_server").into());
+    u.set_servers_join(t("home_servers.join").into());
     u.set_servers_empty_title(t("home_servers.no_servers_yet").into());
     u.set_servers_empty_body(t("home_servers.add_a_server_you_play_on").into());
     u.set_account_title(t("accountmenu.account").into());
@@ -2238,19 +2242,34 @@ fn select_current(s: &mut State) {
     let q = hm::quick_row(&s.home.instances, s.home.current.as_deref());
     u.set_quick_tiles(ModelRc::new(VecModel::from(
         q.iter()
-            .map(|i| CardRow {
-                id: ss(s_of(i, "id")),
-                title: ss(s_of(i, "name")),
-                sub: ss(""),
-                text: ss(""),
-                state: ss(""),
-                letter: ss(hm::mark_letter(s_of(i, "name"))),
-                face: Image::default(),
-                has_face: false,
-                flag: false,
-                flag2: false,
-                progress: 0.0,
-                level: 0,
+            .map(|i| {
+                use crate::kit::instance_icon::{face, Face};
+                let data = s_of(i, "icon_data").split_once(',').map_or("", |(_, d)| d);
+                let mut pic = None;
+                let mut block = String::new();
+                let mut glyph = "";
+                match face(s_of(i, "icon"), !data.is_empty()) {
+                    Face::Custom => {
+                        pic = decode_b64_png(data).map(|t| rgba_image(&t.data, t.w, t.h));
+                    }
+                    Face::Block(k) => block = k,
+                    Face::Glyph(g) => glyph = g,
+                }
+                CardRow {
+                    id: ss(s_of(i, "id")),
+                    title: ss(s_of(i, "name")),
+                    sub: ss(""),
+                    text: ss(""),
+                    state: ss(block),
+                    letter: ss(hm::mark_letter(s_of(i, "name"))),
+                    has_face: pic.is_some(),
+                    face: pic.unwrap_or_default(),
+                    flag: false,
+                    flag2: false,
+                    progress: 0.0,
+                    level: 0,
+                    glyph: ss(glyph),
+                }
             })
             .collect::<Vec<_>>(),
     )));
@@ -2550,6 +2569,7 @@ fn draw_home_live(s: &mut State) {
                     flag2: false,
                     progress: 0.0,
                     level: 0,
+                    glyph: ss(""),
                 },
                 hm::NowRow::Download {
                     id,
@@ -2569,6 +2589,7 @@ fn draw_home_live(s: &mut State) {
                     flag2: false,
                     progress: progress.unwrap_or(-1.0) as f32,
                     level: 0,
+                    glyph: ss(""),
                 },
             })
             .collect::<Vec<_>>(),
@@ -2641,6 +2662,7 @@ fn draw_instances(s: &mut State) {
                 flag2: false,
                 progress: 0.0,
                 level: 0,
+                glyph: ss(""),
             }
         })
         .collect();
@@ -2679,6 +2701,7 @@ fn draw_account_card(s: &mut State) {
                         flag2: false,
                         progress: 0.0,
                         level: 0,
+                        glyph: ss(""),
                     }
                 })
                 .collect();
@@ -2764,6 +2787,7 @@ fn start_home_figure(s: &mut State) {
         0.0,
     );
     let mut f = f;
+    f.set_showcase(crate::layouts::layout_of(s.core.store.get().ui()) == "vortex");
     f.set_still(prefs.reduced || figure_still(s));
     f.wake(s.started.elapsed().as_secs_f64() * 1000.0, 0.0);
     if s.home_px.0 > 1.0 && s.home_px.1 > 1.0 {
@@ -2776,18 +2800,27 @@ fn start_home_figure(s: &mut State) {
     // the account's own skin replaces the painted one once it is known
     if let Some(a) = active.filter(|_| !custom) {
         if !s_of(&a, "skin_url").is_empty() {
+            let id = s_of(&a, "id").to_string();
+            let url = s_of(&a, "skin_url").to_string();
+            let slim = s_of(&a, "variant") == "slim";
             call(
                 s,
                 "get_account_skin",
-                vec![json!(s_of(&a, "id"))],
-                |s, r| {
+                vec![json!(id.clone())],
+                move |s, r| {
+                    // Ignore a response for a previous account or a page that has since closed.
+                    let current = acc::active_account(&s.core.store.get().accounts)
+                        .is_some_and(|a| s_of(a, "id") == id && s_of(a, "skin_url") == url);
+                    if s.route != "home" || !current {
+                        return;
+                    }
                     if let (Some(tex), Some(f)) = (
                         r.ok()
                             .and_then(|v| v["data"].as_str().and_then(decode_b64_png)),
                         s.fig.as_mut(),
                     ) {
                         let now = s.started.elapsed().as_secs_f64() * 1000.0;
-                        f.set_skin(now, tex, false);
+                        f.set_skin(now, tex, slim);
                         wake_fig(s);
                     }
                 },
@@ -3013,6 +3046,7 @@ fn draw_servers(s: &mut State) {
                 flag2: false,
                 progress: 0.0,
                 level,
+                glyph: ss(""),
             }
         })
         .collect();

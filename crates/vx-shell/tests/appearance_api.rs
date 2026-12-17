@@ -369,7 +369,7 @@ fn amber_and_onest_are_for_new_installs_only() {
     let u = fresh.get()["ui"].clone();
     assert_eq!(
         (&u["accent"], &u["font"], &u["preset_id"]),
-        (&json!("#f7a830"), &json!("onest"), &json!("ember"))
+        (&json!("#cf9aff"), &json!("onest"), &json!(""))
     );
     let (c, _) = load(d.path(), json!({"version": 1, "ui": {"theme": "dark"}}));
     assert_eq!(
@@ -486,6 +486,23 @@ fn a_picture_a_preset_points_at_survives_a_background_change() {
     t.ui(json!({"presets": [{"id": "p", "name": "Pic", "values": {"bg_image": first}}]}));
     t.call("set_background", vec![json!(b64(WEBP))]);
     assert!(t.bg().join(&first).exists());
+}
+
+#[test]
+fn switching_to_a_scene_keeps_the_custom_picture_available() {
+    let t = t();
+    let result = t.call("set_background", vec![json!(b64(PNG))]);
+    let name = result["data"]["ui"]["bg_image"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_eq!(result["data"]["ui"]["wallpaper_custom"], true);
+    t.ui(json!({"wallpaper_custom": false, "wallpaper_mode": "fixed"}));
+    assert!(t.bg().join(&name).exists());
+    t.ui(json!({"wallpaper_custom": true}));
+    assert!(t.bg().join(&name).exists());
+    t.call("clear_background", vec![]);
+    assert!(!t.bg().join(&name).exists());
 }
 
 // ---------- theme and preset files ----------

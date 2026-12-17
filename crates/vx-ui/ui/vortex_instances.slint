@@ -4,29 +4,33 @@
 
 import { Appear, Rise, Motion, Mark, Press, Slider, Spot } from "motion.slint";
 import { Theme } from "theme.slint";
+import { Panel, LayoutTheme } from "glass.slint";
 import { Btn, Icon, IconSet, StatusChip, Banner, EmptyCard, Field, Segmented, ProgressBar, Sfx } from "kit.slint";
 import { IData, ICard, SelectBox } from "instances.slint";
 
+// The solid look stays under glass off (LayoutTheme.vortex-glass false): its colours are kept there.
 component IconTile inherits Rectangle {
     in property <ICard> c;
     in property <length> s: 52px;
     width: root.s;
     height: root.s;
     border-radius: 12px;
-    background: root.c.block != "" ? transparent : #171b24;
+    background: root.c.block != "" ? transparent : LayoutTheme.vortex-glass ? Theme.vortex-fill : #171b24;
     clip: true;
     if root.c.has-icon-pic: Image { source: root.c.icon-pic; width: 100%; height: 100%; image-fit: cover; image-rendering: pixelated; }
     if !root.c.has-icon-pic && root.c.block != "": Image { source: IconSet.block(root.c.block, root.s); width: 100%; height: 100%; }
-    if !root.c.has-icon-pic && root.c.block == "": Icon { name: root.c.icon-glyph == "" ? "box" : root.c.icon-glyph; size: root.s / 2; tint: #f3f5f9; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    if !root.c.has-icon-pic && root.c.block == "": Icon { name: root.c.icon-glyph == "" ? "box" : root.c.icon-glyph; size: root.s / 2; tint: LayoutTheme.vortex-glass ? Theme.vortex-text-1 : #f3f5f9; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
 }
 
-// A chip over the picture needs a card behind its soft fill.
-component OnPicture inherits Rectangle {
+// A chip over the picture: glass (Panel) with a soft fill behind it, so it reads on any picture.
+component OnPicture inherits Panel {
     in property <ICard> c;
     width: chip.preferred-width;
     height: chip.preferred-height;
-    background: Theme.surface-1;
+    panel-fill: Theme.surface-1;
     border-radius: self.height / 2;
+    // the glass panel draws its blur, not panel-fill: a dark tint under the chip keeps its text readable on bright art
+    if LayoutTheme.vortex-glass: Rectangle { background: #0a0e14f0; border-radius: root.border-radius; }
     chip := StatusChip { text: root.c.status-label; kind: root.c.status-kind; dot: true; width: parent.width; height: parent.height; }
 }
 
@@ -36,6 +40,7 @@ component RoundPlay inherits Rectangle {
     in property <bool> shown: true;
     // the pointer is on the disc (it takes the hover from the card's own area)
     in-out property <bool> over;
+    property <color> ink: LayoutTheme.vortex-glass ? Theme.vortex-text-1 : Theme.text-1;
     width: 44px;
     height: 44px;
     accessible-role: button;
@@ -46,15 +51,17 @@ component RoundPlay inherits Rectangle {
         width: parent.width;
         height: parent.height;
         border-radius: 22px;
-        background: root.c.play-primary ? (ta.has-hover ? Theme.accent.brighter(0.08) : Theme.accent) : ta.has-hover ? Theme.surface-3 : Theme.surface-2;
+        background: root.c.play-primary ? (ta.has-hover ? Theme.accent.brighter(0.08) : Theme.accent)
+            : LayoutTheme.vortex-glass ? (ta.has-hover ? Theme.vortex-text-1.with-alpha(0.24) : Theme.vortex-text-1.with-alpha(0.16))
+            : ta.has-hover ? Theme.surface-3 : Theme.surface-2;
         border-width: root.c.play-primary ? 0px : 1phx;
-        border-color: Theme.border;
+        border-color: LayoutTheme.vortex-glass ? LayoutTheme.glass-edge : Theme.border;
         opacity: (root.c.play-enabled ? 1 : 0.5) * (Motion.rich && !root.shown && !ta.has-hover ? 0.88 : 1);
         y: Motion.rich && (root.shown || ta.has-hover) ? -1px : 0px;
         animate background { duration: Theme.dur-1; }
         animate opacity { duration: Theme.dur-2; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
         animate y { duration: Theme.dur-2; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
-        Icon { name: root.c.play-icon; size: 18px; tint: root.c.play-primary ? Theme.on-accent : Theme.text-1; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+        Icon { name: root.c.play-icon; size: 18px; tint: root.c.play-primary ? Theme.on-accent : root.ink; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
     }
     ta := TouchArea { enabled: root.c.play-enabled; mouse-cursor: pointer; changed has-hover => { root.over = self.has-hover; } clicked => { Sfx.cue("click"); IData.act("card", root.c.key, "play"); } }
     fs := FocusScope {
@@ -70,6 +77,8 @@ component MoreButton inherits Btn {
     icon: "ellipsis";
     icon-only: true;
     size: "sm";
+    // the glass wrapper behind it shows through (a ghost button has no fill of its own)
+    variant: LayoutTheme.vortex-glass ? "ghost" : "secondary";
     a11y: IData.more-label + " " + root.c.name;
     clicked => { IData.anchor(self.absolute-position.x, self.absolute-position.y, self.width, self.height); IData.act("card", root.c.key, "menu"); }
 }
@@ -83,6 +92,10 @@ component CinemaCard inherits Rectangle {
     // this root stays put (it is the hit area, the grid places it); `body` is what draws and rises on hover
     property <bool> over-play;
     property <bool> hot: ta.has-hover || root.over-play || open.has-focus;
+    property <color> ink-1: LayoutTheme.vortex-glass ? Theme.vortex-text-1 : Theme.text-1;
+    property <color> ink-2: LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2;
+    // the glass card has the theme's card corner; the solid look keeps its 14 px
+    property <length> corner: !LayoutTheme.vortex-glass ? 14px : root.list ? Theme.radius-lg : Theme.radius-card;
     accessible-role: AccessibleRole.groupbox;
     accessible-label: root.c.name;
     accessible-action-default => { IData.act("card", root.c.key, "open"); }
@@ -104,22 +117,26 @@ component CinemaCard inherits Rectangle {
     property <bool> lean: Motion.rich && Motion.tilt && ta.has-hover;
     property <length> tx: root.lean ? clamp((ta.mouse-x / max(root.width, 1px) - 0.5) * 6px, -3px, 3px) : 0px;
     property <length> ty: root.lean ? clamp((ta.mouse-y / max(root.height, 1px) - 0.5) * 6px, -3px, 3px) : 0px;
-    body := Rectangle {
+    body := Panel {
         x: root.tx;
         y: press.dy + root.ty + arrive.dy;
         opacity: arrive.t;
         animate x, y { duration: Theme.dur-1; }
         width: parent.width;
         height: parent.height;
-        border-radius: 14px;
+        border-radius: root.corner;
         clip: true;
-        background: ta.has-hover || root.over-play ? Theme.surface-2 : Theme.surface-1;
-        animate background { duration: Theme.dur-1; }
+        // the glass card takes the Panel's press state: a slight hover lift and the press dip
+        interactive: LayoutTheme.vortex-glass;
+        hovered: root.hot;
+        down: ta.pressed;
+        panel-fill: ta.has-hover || root.over-play ? Theme.surface-2.with-alpha(0.92) : Theme.surface-1.with-alpha(0.86);
     if !root.list: VerticalLayout {
         Rectangle {
             vertical-stretch: 1;
-            border-top-left-radius: 14px;
-            border-top-right-radius: 14px;
+            // the picture follows the card's top corners (its art is cut to the same radius)
+            border-top-left-radius: root.corner;
+            border-top-right-radius: root.corner;
             clip: true;
             Image { source: root.c.art; width: 100%; height: 100%; image-fit: cover; accessible-role: none; }
             Rectangle {
@@ -132,13 +149,13 @@ component CinemaCard inherits Rectangle {
                 background: @linear-gradient(180deg, transparent 0%, foot.with-alpha(0.5) 55%, foot 100%);
             }
             if !root.quiet: OnPicture { c: root.c; x: 10px; y: 10px; }
-            Rectangle {
+            Panel {
                 x: parent.width - self.width - 10px;
                 y: 10px;
                 width: 28px;
                 height: 28px;
                 border-radius: Theme.radius-sm;
-                background: Theme.surface-1;
+                panel-fill: Theme.surface-1.with-alpha(0.94);
                 MoreButton { c: root.c; width: parent.width; height: parent.height; }
             }
         }
@@ -153,9 +170,9 @@ component CinemaCard inherits Rectangle {
                 min-width: 0px;
                 alignment: center;
                 spacing: 3px;
-                Text { text: root.c.name; color: Theme.text-1; font-weight: 600; overflow: elide; }
-                Text { text: root.c.ver; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
-                Text { text: root.c.meta; color: Theme.text-2; font-size: Theme.fs-xs; overflow: elide; }
+                Text { text: root.c.name; color: root.ink-1; font-size: LayoutTheme.vortex-glass ? Theme.fs-xl : Theme.fs-md; font-weight: 600; overflow: elide; }
+                Text { text: root.c.ver; color: root.ink-2; font-size: Theme.fs-sm; overflow: elide; }
+                Text { text: root.c.meta; color: root.ink-2; font-size: Theme.fs-xs; overflow: elide; }
             }
             VerticalLayout { alignment: center; RoundPlay { c: root.c; shown: root.hot; over <=> root.over-play; } }
         }
@@ -170,11 +187,11 @@ component CinemaCard inherits Rectangle {
             min-width: 0px;
             alignment: center;
             spacing: 3px;
-            Text { text: root.c.name; color: Theme.text-1; font-weight: 600; overflow: elide; }
-            Text { text: root.c.ver; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
+            Text { text: root.c.name; color: root.ink-1; font-size: Theme.fs-md; font-weight: 600; overflow: elide; }
+            Text { text: root.c.ver; color: root.ink-2; font-size: Theme.fs-sm; overflow: elide; }
         }
         if !root.quiet: VerticalLayout { alignment: center; horizontal-stretch: 0; StatusChip { text: root.c.status-label; kind: root.c.status-kind; dot: true; } }
-        if root.width > 560px: VerticalLayout { alignment: center; Text { text: root.c.meta; color: Theme.text-2; font-size: Theme.fs-xs; horizontal-alignment: right; } }
+        if root.width > 560px: VerticalLayout { alignment: center; Text { text: root.c.meta; color: root.ink-2; font-size: Theme.fs-xs; horizontal-alignment: right; } }
         VerticalLayout { alignment: center; MoreButton { c: root.c; variant: "ghost"; } }
         VerticalLayout { alignment: center; RoundPlay { c: root.c; shown: root.hot; over <=> root.over-play; } }
     }
@@ -184,49 +201,50 @@ component CinemaCard inherits Rectangle {
         y: 1px;
         width: parent.width - 20px;
         height: 1px;
-        background: root.hot ? #ffffff24 : #ffffff14;
+        background: LayoutTheme.vortex-glass ? (root.hot ? Theme.vortex-outline : LayoutTheme.glass-edge) : root.hot ? #ffffff24 : #ffffff14;
         animate background { duration: Theme.dur-2; }
     }
     Rectangle {
         width: parent.width;
         height: parent.height;
-        border-radius: 14px;
+        border-radius: root.corner;
         border-width: 1phx;
-        border-color: Motion.rich && root.hot ? Theme.border.brighter(0.5) : Theme.border;
+        border-color: Motion.rich && root.hot ? Theme.accent-text.with-alpha(0.7) : LayoutTheme.glass-on ? LayoutTheme.glass-edge : Theme.border;
         animate border-color { duration: Theme.dur-2; }
     }
-    if open.has-focus: Rectangle { border-width: 2px; border-color: Theme.accent; border-radius: 14px; }
+    if open.has-focus: Rectangle { border-width: 2px; border-color: Theme.accent; border-radius: root.corner; }
     }
 }
 
 // the loader filter: joined pills, one pressed
-component FilterPills inherits Rectangle {
+component FilterPills inherits Panel {
     height: Theme.control-h;
     width: row.preferred-width;
     border-radius: self.height / 2;
-    background: Theme.surface-1;
+    panel-fill: Theme.surface-1.with-alpha(0.88);
     border-width: 1phx;
-    border-color: Theme.border;
+    border-color: LayoutTheme.vortex-glass ? LayoutTheme.glass-edge : Theme.border;
     accessible-role: groupbox;
     accessible-label: IData.filter-label;
     property <Spot> spot;
     property <bool> gliding: Motion.rich && root.spot.w > 0px;
-    if root.gliding: Slider { to: root.spot; border-radius: self.height / 2; background: Theme.surface-3; border-width: 1phx; border-color: Theme.border; }
+    property <color> ink: LayoutTheme.vortex-glass ? Theme.vortex-text-1 : Theme.text-1;
+    if root.gliding: Slider { to: root.spot; border-radius: self.height / 2; background: LayoutTheme.vortex-glass ? Theme.vortex-text-1.with-alpha(0.16) : Theme.surface-3; border-width: 1phx; border-color: LayoutTheme.vortex-glass ? LayoutTheme.glass-edge : Theme.border; }
     row := HorizontalLayout {
         padding: 3px;
         spacing: 2px;
         for f in IData.chips: pill := Rectangle {
             width: pt.preferred-width + 24px;
             border-radius: self.height / 2;
-            background: f.on ? (root.gliding ? transparent : Theme.surface-3) : ta.has-hover ? Theme.surface-2 : transparent;
+            background: f.on ? (root.gliding ? transparent : LayoutTheme.vortex-glass ? Theme.vortex-text-1.with-alpha(0.16) : Theme.surface-3) : ta.has-hover ? (LayoutTheme.vortex-glass ? Theme.vortex-text-1.with-alpha(0.08) : Theme.surface-2) : transparent;
             border-width: f.on && !root.gliding ? 1phx : 0px;
-            border-color: Theme.border;
+            border-color: LayoutTheme.vortex-glass ? LayoutTheme.glass-edge : Theme.border;
             accessible-role: button;
             accessible-label: f.label;
             accessible-checkable: true;
             accessible-checked: f.on;
             accessible-action-default => { IData.chip("filter", f.id); }
-            pt := Text { text: f.label; color: f.on || ta.has-hover ? Theme.text-1 : Theme.text-2; animate color { duration: Motion.rich ? Theme.dur-3 : 0ms; } font-weight: 600; font-size: Theme.fs-sm; horizontal-alignment: center; vertical-alignment: center; width: parent.width; height: parent.height; }
+            pt := Text { text: f.label; color: f.on || ta.has-hover ? root.ink : LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2; animate color { duration: Motion.rich ? Theme.dur-3 : 0ms; } font-weight: 600; font-size: Theme.fs-sm; horizontal-alignment: center; vertical-alignment: center; width: parent.width; height: parent.height; }
             ta := TouchArea { mouse-cursor: pointer; clicked => { Sfx.cue("click"); IData.chip("filter", f.id); } }
             fs := FocusScope {
                 focus-on-click: false;
@@ -246,6 +264,16 @@ component SearchBox inherits Field {
     edited(v) => { IData.text-edited("search", v); }
 }
 
+// An empty state on glass: the kit's card, drawn flat over a glass panel of its size (the solid look keeps its card).
+component EmptyGlass inherits Rectangle {
+    in property <string> icon;
+    in property <string> title;
+    in property <string> body;
+    height: card.preferred-height;
+    if LayoutTheme.vortex-glass: Panel { width: parent.width; height: parent.height; border-radius: Theme.radius-card; }
+    card := EmptyCard { x: 0px; y: 0px; width: parent.width; icon: root.icon; title: root.title; body: root.body; flat: LayoutTheme.vortex-glass; }
+}
+
 export component VortexInstances inherits Rectangle {
     enter := Appear { time: Theme.dur-2; }
     opacity: enter.t;
@@ -254,6 +282,8 @@ export component VortexInstances inherits Rectangle {
     Timer { interval: 500ms; running: root.fresh; triggered => { root.fresh = false; } }
     changed width => { IData.resized("instances", self.width); }
     init => { IData.resized("instances", self.width); }
+    property <color> ink-1: LayoutTheme.vortex-glass ? Theme.vortex-text-1 : Theme.text-1;
+    property <color> ink-2: LayoutTheme.vortex-glass ? Theme.vortex-text-2 : Theme.text-2;
     // the filters share a line with search, sort and view while they fit
     property <bool> one-line: min(self.width, 1100px) >= 980px; // narrower, the view toggle ran off the window
     VerticalLayout {
@@ -262,7 +292,7 @@ export component VortexInstances inherits Rectangle {
         padding-top: 20px;
         padding-bottom: IData.empty || IData.no-match ? 24px : 0px;
         spacing: Theme.space-3;
-        HorizontalLayout {
+        if !LayoutTheme.vortex-glass: HorizontalLayout {
             vertical-stretch: 0; // spare height belongs under the content, never in the header
             spacing: Theme.space-3;
             VerticalLayout { alignment: center; Text { text: IData.list-title; color: Theme.text-1; font-family: Theme.font-display; font-size: 28px; font-weight: 700; accessible-role: text; } }
@@ -276,9 +306,49 @@ export component VortexInstances inherits Rectangle {
             VerticalLayout { alignment: center; Btn { label: IData.import-label; icon: "upload"; clicked => { IData.act("page", "", "import"); } } }
             VerticalLayout { alignment: center; Btn { label: IData.new-label; icon: "plus"; variant: "primary"; clicked => { IData.act("page", "", "new"); } } }
         }
+        // the header and its tools share one glass bar: the title row, then the filters, search, sort and view on one line
+        if LayoutTheme.vortex-glass: bar := Panel {
+            height: bar-lay.preferred-height;
+            border-radius: Theme.radius-lg;
+            panel-fill: transparent;
+            bar-lay := VerticalLayout {
+                padding: Theme.space-3;
+                spacing: Theme.space-3;
+                HorizontalLayout {
+                    vertical-stretch: 0; // spare height belongs under the content, never in the header
+                    spacing: Theme.space-3;
+                    VerticalLayout { alignment: center; Text { text: IData.list-title; color: root.ink-1; font-family: Theme.font-display; font-size: 28px; font-weight: 700; accessible-role: text; } }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                        alignment: center;
+                        // sits on the title's baseline
+                        Text { text: IData.count; color: root.ink-2; overflow: elide; accessible-role: text; }
+                    }
+                    VerticalLayout { alignment: center; Btn { label: IData.import-label; icon: "upload"; clicked => { IData.act("page", "", "import"); } } }
+                    VerticalLayout { alignment: center; Btn { label: IData.new-label; icon: "plus"; variant: "primary"; clicked => { IData.act("page", "", "new"); } } }
+                }
+                // Six filters can appear together. Give them their own row when
+                // the search, sort and view controls would squeeze them out.
+                if IData.many && IData.chips-visible && root.width < 1100px: HorizontalLayout {
+                    alignment: start;
+                    height: Theme.control-h;
+                    FilterPills { }
+                }
+                if IData.many: HorizontalLayout {
+                    height: Theme.control-h;
+                    spacing: Theme.space-3;
+                    if IData.chips-visible && root.width >= 1100px: FilterPills { }
+                    Rectangle { horizontal-stretch: 1; }
+                    SearchBox { horizontal-stretch: 0; preferred-width: 260px; min-width: 180px; height: Theme.control-h; }
+                    SelectBox { options: IData.sort-options; current: IData.sort-index; label: "Sort"; scope: "sort"; w: 170px; }
+                    Segmented { options: IData.view-options; icons: ["layout-grid", "list"]; current: IData.view-index; label: "View"; chose(i) => { IData.choose("view", i); } }
+                }
+            }
+        }
         if IData.notice-title != "": Banner { kind: "warning"; title: IData.notice-title; body: IData.notice-body; }
-        if IData.many && !root.one-line && IData.chips-visible: HorizontalLayout { alignment: start; FilterPills { } }
-        if IData.many: HorizontalLayout {
+        if !LayoutTheme.vortex-glass && IData.many && !root.one-line && IData.chips-visible: HorizontalLayout { alignment: start; FilterPills { } }
+        if !LayoutTheme.vortex-glass && IData.many: HorizontalLayout {
             height: Theme.control-h;
             spacing: Theme.space-3;
             if root.one-line && IData.chips-visible: FilterPills { }
@@ -287,9 +357,11 @@ export component VortexInstances inherits Rectangle {
             SelectBox { options: IData.sort-options; current: IData.sort-index; label: "Sort"; scope: "sort"; w: 170px; }
             Segmented { options: IData.view-options; icons: ["layout-grid", "list"]; current: IData.view-index; label: "View"; chose(i) => { IData.choose("view", i); } }
         }
-        if IData.empty: EmptyCard { icon: "box"; title: IData.empty-title; body: IData.empty-body; }
+        if IData.empty && LayoutTheme.vortex-glass: EmptyGlass { icon: "box"; title: IData.empty-title; body: IData.empty-body; }
+        if IData.empty && !LayoutTheme.vortex-glass: EmptyCard { icon: "box"; title: IData.empty-title; body: IData.empty-body; }
         if IData.no-match: VerticalLayout {
-            EmptyCard { icon: "search"; title: IData.empty-title; body: IData.empty-body; }
+            if LayoutTheme.vortex-glass: EmptyGlass { icon: "search"; title: IData.empty-title; body: IData.empty-body; }
+            if !LayoutTheme.vortex-glass: EmptyCard { icon: "search"; title: IData.empty-title; body: IData.empty-body; }
             HorizontalLayout { alignment: center; Btn { label: IData.clear-label; clicked => { IData.act("page", "", "clear"); } } }
         }
         // the empty card stops at its own height; this takes the rest

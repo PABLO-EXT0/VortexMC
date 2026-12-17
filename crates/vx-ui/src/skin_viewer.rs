@@ -106,8 +106,10 @@ fn hat_is_solid(t: &Texture) -> bool {
 }
 
 /// Where each bone turns from (a shoulder, a hip, the neck, the top of the cape).
-pub fn pivots(slim: bool) -> [(&'static str, V3); 7] {
-    let ax = 4.0 + if slim { 3.0 } else { 4.0 } / 2.0;
+pub const BONE_COUNT: usize = 9;
+
+pub fn pivots(slim: bool) -> [(&'static str, V3); BONE_COUNT] {
+    let ax = 4.0 + (if slim { 3.0 } else { 4.0 }) / 2.0;
     [
         ("head", [0.0, -8.0, 0.0]),
         ("body", [0.0, 0.0, 0.0]),
@@ -116,6 +118,8 @@ pub fn pivots(slim: bool) -> [(&'static str, V3); 7] {
         ("legR", [-2.0, 4.0, 0.0]),
         ("legL", [2.0, 4.0, 0.0]),
         ("cape", [0.0, -8.0, -2.0]),
+        ("forearmR", [-ax, 0.0, 0.0]),
+        ("forearmL", [ax, 0.0, 0.0]),
     ]
 }
 
@@ -128,6 +132,8 @@ pub enum Bone {
     LegR,
     LegL,
     Cape,
+    ForearmR,
+    ForearmL,
 }
 impl Bone {
     fn pivot(self, slim: bool) -> V3 {
@@ -462,7 +468,57 @@ pub fn build_faces(skin: &Texture, slim: bool, cape: Option<&Texture>) -> Vec<Fa
             false,
         );
     }
-    faces
+    split_arm_faces(faces)
+}
+
+/// Divide each arm and sleeve at the elbow while keeping the original skin UVs.
+/// The two small joint faces close the gap when the forearm turns.
+fn split_arm_faces(faces: Vec<Face>) -> Vec<Face> {
+    let mut result = Vec::with_capacity(faces.len() + 24);
+    for f in faces {
+        let lower = match f.bone {
+            Bone::ArmR => Bone::ForearmR,
+            Bone::ArmL => Bone::ForearmL,
+            _ => {
+                result.push(f);
+                continue;
+            }
+        };
+        if f.n[1] == 0.0 {
+            let mut bottom = f.clone();
+            for (p, v) in bottom.p0.iter_mut().zip(f.v) {
+                *p += v * 0.5;
+            }
+            for v in &mut bottom.v {
+                *v *= 0.5;
+            }
+            bottom.bone = lower;
+            bottom.ry += f.rh / 2;
+            bottom.rh -= f.rh / 2;
+            let mut top = f;
+            for v in &mut top.v {
+                *v *= 0.5;
+            }
+            top.rh /= 2;
+            result.push(top);
+            result.push(bottom);
+        } else {
+            let mut joint = f.clone();
+            joint.p0[1] = 0.0;
+            if f.n[1] < 0.0 {
+                joint.bone = lower;
+            } else {
+                joint.bone = f.bone;
+            }
+            let mut outer = f;
+            if outer.n[1] > 0.0 {
+                outer.bone = lower;
+            }
+            result.push(outer);
+            result.push(joint);
+        }
+    }
+    result
 }
 
 fn norm(v: V3) -> V3 {
@@ -501,12 +557,14 @@ pub struct Pose {
     pub yaw: f64,
     pub pitch: f64,
     /// Bone matrices; a bone not listed stays still.
-    pub bones: [Option<M3>; 7],
+    pub bones: [Option<M3>; BONE_COUNT],
     /// Share (0..1) of the height the figure fills.
     pub fit: f64,
     /// Skin pixels, + = down.
     pub lift: f64,
     pub rim: [f64; 3],
+    pub roll: f64,
+    pub showcase: bool,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -518,6 +576,7 @@ fn tri(
     f: &Face,
     tex: &Texture,
     m: [f64; 3],
+    light: [f64; 3],
 ) {
     let (w, h) = (b.w as i64, b.h as i64);
     let min_x = a[0].min(bb[0]).min(c[0]).floor().max(0.0) as i64;
@@ -559,9 +618,9 @@ fn tri(
             }
             b.z[i] = iw as f32;
             let o = i * 4;
-            b.px[o] = (tex.data[t] as f64 * m[0]).min(255.0) as u8;
-            b.px[o + 1] = (tex.data[t + 1] as f64 * m[1]).min(255.0) as u8;
-            b.px[o + 2] = (tex.data[t + 2] as f64 * m[2]).min(255.0) as u8;
+            b.px[o] = (tex.data[t] as f64 * m[0] + light[0]).min(255.0) as u8;
+            b.px[o + 1] = (tex.data[t + 1] as f64 * m[1] + light[1]).min(255.0) as u8;
+            b.px[o + 2] = (tex.data[t + 2] as f64 * m[2] + light[2]).min(255.0) as u8;
             b.px[o + 3] = 255;
         }
     }
@@ -581,28 +640,44 @@ pub fn draw_frame(
     b.px.fill(0);
     b.z.fill(0.0);
     const DIST: f64 = 100.0;
-    let cam = mul(&rx(pose.pitch), &ry(pose.yaw));
+    let cam = mul(&rz(pose.roll), &mul(&rx(pose.pitch), &ry(pose.yaw)));
     let (wf, hf) = (b.w as f64, b.h as f64);
     let f = (pose.fit * hf / 32.0).min(pose.fit * wf / 20.0) * DIST;
     let (cx, cy) = (wf / 2.0, hf / 2.0 + pose.lift * f / DIST);
     for fc in faces {
         let m = pose.bones[fc.bone as usize];
         let p = fc.bone.pivot(slim);
-        let place = |q: V3| -> V3 {
-            let r = match &m {
-                Some(mm) => {
-                    let d = app(mm, [q[0] - p[0], q[1] - p[1], q[2] - p[2]]);
-                    [d[0] + p[0], d[1] + p[1], d[2] + p[2]]
+        let parent = match fc.bone {
+            Bone::ForearmR => Some(Bone::ArmR),
+            Bone::ForearmL => Some(Bone::ArmL),
+            _ => None,
+        };
+        let rotate_about = |q: V3, rotation: Option<M3>, pivot: V3| -> V3 {
+            match rotation {
+                Some(r) => {
+                    let d = app(&r, [q[0] - pivot[0], q[1] - pivot[1], q[2] - pivot[2]]);
+                    [d[0] + pivot[0], d[1] + pivot[1], d[2] + pivot[2]]
                 }
                 None => q,
-            };
+            }
+        };
+        let place = |q: V3| -> V3 {
+            let mut r = rotate_about(q, m, p);
+            if let Some(upper) = parent {
+                r = rotate_about(r, pose.bones[upper as usize], upper.pivot(slim));
+            }
             let v = app(&cam, r);
             [v[0], v[1], DIST - v[2]]
         };
-        let n = match &m {
+        let mut n = match &m {
             Some(mm) => app(mm, fc.n),
             None => fc.n,
         };
+        if let Some(upper) = parent {
+            if let Some(rotation) = pose.bones[upper as usize] {
+                n = app(&rotation, n);
+            }
+        }
         let mut nv = app(&cam, n);
         nv[2] = -nv[2];
         let pt = |du: f64, dv: f64| {
@@ -639,9 +714,17 @@ pub fn draw_frame(
             s + 0.5 * back * pose.rim[1],
             s + 0.5 * back * pose.rim[2],
         ];
+        // A little reflected light keeps the silhouette legible on very dark skins.
+        // Ordinary viewers retain their original lighting.
+        let edge = if pose.showcase { back * 13.0 } else { 0.0 };
+        let light = [
+            edge * (0.72 + 0.28 * pose.rim[0]),
+            edge * (0.72 + 0.28 * pose.rim[1]),
+            edge * (0.72 + 0.28 * pose.rim[2]),
+        ];
         let tex = if fc.cape { cape.unwrap_or(skin) } else { skin };
-        tri(b, ca, cb, cc, fc, tex, mm);
-        tri(b, ca, cc, cd, fc, tex, mm);
+        tri(b, ca, cb, cc, fc, tex, mm, light);
+        tri(b, ca, cc, cd, fc, tex, mm, light);
     }
 }
 
@@ -816,6 +899,7 @@ pub struct Figure {
     wave: f64,
     held: bool,
     pose_amount: f64,
+    showcase: bool,
     buf: Buffer,
     active: bool,
     /// Reduced motion and Lite: nothing moves by itself, a frame is drawn only after a change (`dirty`).
@@ -867,6 +951,7 @@ impl Figure {
             wave: 0.0,
             held: false,
             pose_amount: 0.0,
+            showcase: false,
             buf: Buffer::default(),
             active: true,
             still: false,
@@ -914,9 +999,18 @@ impl Figure {
     }
 
     fn pose(&self, now: f64) -> Pose {
-        let sw = self.phase.sin() * SWING;
+        let sw = if self.showcase {
+            0.0
+        } else {
+            self.phase.sin() * SWING
+        };
         let p = self.pose_amount;
-        let mut bones: [Option<M3>; 7] = [None; 7];
+        let breath = if self.showcase && !self.still {
+            (self.phase * 0.38).sin()
+        } else {
+            0.0
+        };
+        let mut bones: [Option<M3>; BONE_COUNT] = [None; BONE_COUNT];
         bones[Bone::Head as usize] = Some(mul(
             &ry((self.look.yaw.x - self.look.body.x).clamp(-1.2, 1.2)),
             &rx(-self.look.pitch.x),
@@ -939,15 +1033,43 @@ impl Figure {
             }
         }
         bones[Bone::ArmR as usize] = Some(arm_r);
+        if self.showcase {
+            if self.wave == 0.0 {
+                bones[Bone::ArmR as usize] = Some(mul(
+                    &rz(0.10 + 0.025 * breath + 0.12 * p),
+                    &rx(0.10 + 0.16 * p),
+                ));
+            }
+            bones[Bone::ArmL as usize] = Some(mul(
+                &rz(-0.15 - 0.025 * breath - 0.18 * p),
+                &rx(-0.16 + 0.25 * p),
+            ));
+            bones[Bone::ForearmR as usize] = Some(rx(0.24 + 0.3 * p));
+            bones[Bone::ForearmL as usize] = Some(rx(0.13 + 0.3 * p));
+            bones[Bone::LegR as usize] = Some(mul(&rz(0.035), &rx(-0.07)));
+            bones[Bone::LegL as usize] = Some(mul(&rz(-0.025), &rx(0.055)));
+        }
         let _ = IDENT;
         Pose {
-            yaw: self.yaw + self.look.body.x,
+            yaw: self.yaw + self.look.body.x + if self.showcase { -0.10 } else { 0.0 },
             pitch: self.tilt,
             bones,
             fit: self.fit,
             lift: self.lift_px,
             rim: self.rim,
+            roll: if self.showcase {
+                0.035 + 0.008 * breath
+            } else {
+                0.0
+            },
+            showcase: self.showcase,
         }
+    }
+
+    /// Use a relaxed full-body pose for the Home showcase.
+    pub fn set_showcase(&mut self, on: bool) {
+        self.showcase = on;
+        self.dirty = true;
     }
 
     /// Draw the current pose now; returns the RGBA bytes and their size.
@@ -1230,16 +1352,82 @@ mod tests {
 
     #[test]
     fn face_counts_match_the_js_model() {
-        // modern: 6 parts + hat + 5 overlays = 12 boxes * 6 faces; legacy: 6 parts (+ no solid hat) ; cape adds one box
-        assert_eq!(build_faces(&skin(64), false, None).len(), 12 * 6);
+        // Each arm and sleeve has six additional faces after splitting at the elbow.
+        assert_eq!(build_faces(&skin(64), false, None).len(), 12 * 6 + 4 * 6);
         let legacy = build_faces(&skin(32), false, None).len();
-        assert!(legacy == 6 * 6 || legacy == 7 * 6, "{legacy}");
-        assert_eq!(build_faces(&skin(64), true, Some(&skin(32))).len(), 13 * 6);
+        assert!(
+            legacy == 6 * 6 + 2 * 6 || legacy == 7 * 6 + 2 * 6,
+            "{legacy}"
+        );
+        assert_eq!(
+            build_faces(&skin(64), true, Some(&skin(32))).len(),
+            13 * 6 + 4 * 6
+        );
         // a legacy skin with a solid (opaque) hat area has no hat layer; one with a see-through area keeps it
-        assert_eq!(build_faces(&skin(32), false, None).len(), 6 * 6);
+        assert_eq!(build_faces(&skin(32), false, None).len(), 6 * 6 + 2 * 6);
         let mut open = skin(32);
         open.data[40 * 4 + 3] = 0;
-        assert_eq!(build_faces(&open, false, None).len(), 7 * 6);
+        assert_eq!(build_faces(&open, false, None).len(), 7 * 6 + 2 * 6);
+    }
+
+    #[test]
+    fn elbow_splits_preserve_the_skin_and_sleeve_uvs() {
+        for slim in [false, true] {
+            for height in [32, 64] {
+                let t = skin(height);
+                let faces = build_faces(&t, slim, None);
+                for (upper, lower) in [(Bone::ArmR, Bone::ForearmR), (Bone::ArmL, Bone::ForearmL)] {
+                    let sides: Vec<_> = faces
+                        .iter()
+                        .filter(|f| f.bone == upper && f.n[1] == 0.0)
+                        .collect();
+                    assert_eq!(sides.len(), if height == 64 { 8 } else { 4 });
+                    for top in sides {
+                        assert_eq!(top.rh, 6);
+                        assert_eq!(
+                            top.rw,
+                            if top.n[0] != 0.0 {
+                                4
+                            } else if slim {
+                                3
+                            } else {
+                                4
+                            }
+                        );
+                        let bottom = faces
+                            .iter()
+                            .find(|f| {
+                                f.bone == lower
+                                    && f.n == top.n
+                                    && f.rx == top.rx
+                                    && f.ry == top.ry + top.rh
+                            })
+                            .expect("lower half follows the upper half in the atlas");
+                        assert_eq!(bottom.rh, top.rh);
+                        assert_eq!(bottom.flip, top.flip);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn showcase_is_relaxed_and_still_mode_stays_fixed() {
+        let mut f = Figure::new(200.0, 300.0, 1.0, skin(64), true, "", None, -0.6, 0.8, 0.0);
+        f.set_showcase(true);
+        f.set_still(true);
+        let a = f.pose(0.0);
+        f.phase = 1.0;
+        let b = f.pose(1000.0);
+        assert!(a.showcase && a.roll != 0.0);
+        assert_eq!(a.roll, b.roll);
+        assert_eq!(a.bones, b.bones);
+        assert!(a.bones[Bone::ForearmR as usize].is_some());
+        assert!(a.bones[Bone::ForearmL as usize].is_some());
+        f.set_still(false);
+        assert_ne!(a.roll, f.pose(1000.0).roll);
+        f.set_showcase(false);
+        assert!(f.pose(1000.0).bones[Bone::ForearmR as usize].is_none());
     }
 
     #[test]
@@ -1251,10 +1439,12 @@ mod tests {
         let pose = Pose {
             yaw: -0.6,
             pitch: -0.14,
-            bones: [None; 7],
+            bones: [None; BONE_COUNT],
             fit: 0.85,
             lift: 0.0,
             rim: [1.0; 3],
+            roll: 0.0,
+            showcase: false,
         };
         draw_frame(&mut b, &faces, &t, None, false, &pose);
         let n = covered(&b);
@@ -1274,10 +1464,12 @@ mod tests {
         let pose = |yaw| Pose {
             yaw,
             pitch: 0.0,
-            bones: [None; 7],
+            bones: [None; BONE_COUNT],
             fit: 0.85,
             lift: 0.0,
             rim: [1.0; 3],
+            roll: 0.0,
+            showcase: false,
         };
         let (mut a, mut c, mut d) = (Buffer::default(), Buffer::default(), Buffer::default());
         for b in [&mut a, &mut c, &mut d] {
@@ -1314,10 +1506,12 @@ mod tests {
             &Pose {
                 yaw: 0.0,
                 pitch: 0.0,
-                bones: [None; 7],
+                bones: [None; BONE_COUNT],
                 fit: 0.85,
                 lift: 0.0,
                 rim: [1.0; 3],
+                roll: 0.0,
+                showcase: false,
             },
         );
         assert_eq!(covered(&b), 0);
