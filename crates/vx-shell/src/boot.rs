@@ -1,119 +1,11 @@
-//! Start-up pieces from main.py: the boot query (first paint already themed), window background, frame mode,
-//! placement on screens (services/window_state.py) and the command line.
+//! Start-up pieces from main.py: frame mode, placement on screens (services/window_state.py) and the command line.
 
 use std::path::Path;
 
 use serde_json::{json, Value};
-use vx_core::config::{ConfigStore, DEFAULTS};
+use vx_core::config::ConfigStore;
 
-/// Window background before the page paints (avoids a white flash). Keep in sync with theme CSS.
-pub const WINDOW_BG: &[(&str, &str)] = &[
-    ("dark", "#081116"),
-    ("light", "#f1f5f8"),
-    ("amoled", "#000000"),
-    ("glass-dark", "#081116"),
-    ("glass-light", "#e6edf2"),
-    ("high-contrast", "#000000"),
-];
 pub const MIN_SIZE: (i64, i64) = (900, 600);
-pub const BOOT_LOOK: &[(&str, &str)] = &[
-    ("surface_style", "surface"),
-    ("tint_hue", "hue"),
-    ("tint_strength", "strength"),
-    ("warmth", "warmth"),
-    ("glass_blur", "gblur"),
-    ("glass_opacity", "gopacity"),
-    ("glass_sat", "gsat"),
-    ("border_strength", "border"),
-    ("shadow_strength", "shadow"),
-    ("ui_scale", "scale"),
-];
-
-/// Python's `str(value)` for the query.
-fn qs(v: &Value) -> String {
-    vx_core::config::rules::py_str(v)
-}
-
-/// `urllib.parse.quote_plus`
-pub fn quote_plus(s: &str) -> String {
-    let mut out = String::new();
-    for b in s.bytes() {
-        match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'_' | b'.' | b'-' | b'~' => {
-                out.push(b as char)
-            }
-            b' ' => out.push('+'),
-            _ => out.push_str(&format!("%{b:02X}")),
-        }
-    }
-    out
-}
-
-/// Appearance passed in the URL so the first paint is already themed (read by preboot.js).
-pub fn boot_query(ui_in: &Value, splash: bool) -> String {
-    let mut ui = DEFAULTS["ui"].clone();
-    if let Some(m) = ui_in.as_object() {
-        for (k, v) in m {
-            ui[k.as_str()] = v.clone();
-        }
-    }
-    let mut q: Vec<(String, String)> = Vec::new();
-    for key in [
-        "theme", "accent", "nav", "density", "radius", "font", "bg_blur", "bg_dim",
-    ] {
-        q.push((key.into(), qs(&ui[key])));
-    }
-    let on = |k: &str| vx_core::bridge::truthy(&ui[k]);
-    q.push((
-        "motion".into(),
-        if on("reduced_motion") {
-            "reduced"
-        } else {
-            "full"
-        }
-        .into(),
-    ));
-    q.push(("glass".into(), qs(&ui["glass_intensity"])));
-    q.push((
-        "transparency".into(),
-        if on("reduced_transparency") {
-            "reduced"
-        } else {
-            "full"
-        }
-        .into(),
-    ));
-    q.push(("lite".into(), if on("lite") { "1" } else { "0" }.into()));
-    if ui["layout"] != "vortex" {
-        q.push(("layout".into(), qs(&ui["layout"])));
-    }
-    let show = splash && on("splash") && !on("lite") && !on("reduced_motion");
-    q.push(("splash".into(), if show { "1" } else { "0" }.into()));
-    if on("bg_image") {
-        q.push(("bg_image".into(), qs(&ui["bg_image"])));
-    }
-    for (key, name) in BOOT_LOOK {
-        if ui[*key] != DEFAULTS["ui"][*key] {
-            q.push(((*name).into(), qs(&ui[*key])));
-        }
-    }
-    if on("nav_compact") {
-        q.push(("rail".into(), "compact".into()));
-    }
-    if on("title_bar") {
-        q.push(("titlebar".into(), "1".into()));
-    }
-    if on("colors") {
-        q.push((
-            "colors".into(),
-            vx_core::pyjson::dumps(&ui["colors"], vx_core::pyjson::Style::Compact),
-        ));
-    }
-    q.iter()
-        .map(|(k, v)| format!("{}={}", quote_plus(k), quote_plus(v)))
-        .collect::<Vec<_>>()
-        .join("&")
-}
 
 /// The drawn title bar replaces the system one (`frameless`); only `.pywebview-drag-region` moves the window.
 pub fn frameless(ui: &Value) -> bool {
@@ -136,18 +28,6 @@ pub fn adopt_title_bar(config: &ConfigStore, data_dir: &Path, windows: bool) {
     if let Err(e) = std::fs::write(&marker, b"") {
         tracing::warn!("Could not remember the title bar upgrade: {e}");
     }
-}
-
-pub fn window_bg(ui: &Value) -> String {
-    if let Some(bg) = ui["colors"]["bg"].as_str().filter(|s| !s.is_empty()) {
-        return bg.to_string();
-    }
-    let theme = ui["theme"].as_str().unwrap_or("dark");
-    WINDOW_BG
-        .iter()
-        .find(|(t, _)| *t == theme)
-        .map(|(_, c)| c.to_string())
-        .unwrap_or_else(|| "#081116".into())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

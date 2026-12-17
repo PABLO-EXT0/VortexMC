@@ -2,9 +2,7 @@
 //! pack kind, and that the slots are empty until a window installs them (so a headless run answers like Python's no-window
 //! case) and filled afterwards.
 
-use vx_shell::dialogs::{
-    appearance_types, chosen, command, pack_types, parse_type, Kind, Platform,
-};
+use vx_shell::dialogs::{chosen, command, pack_types, parse_type, Kind, Platform};
 
 #[test]
 fn pywebview_file_types_are_read_as_label_and_globs() {
@@ -116,21 +114,12 @@ fn slots_are_empty_until_a_window_installs_them() {
     ] {
         assert_eq!(call(m)["ok"], false, "{m}");
     }
-    let pick = || {
-        vx_shell::dispatch::dispatch(
-            &app.registry,
-            "pick_appearance_file",
-            vec![serde_json::json!("theme")],
-        )
-    };
-    assert_eq!(pick()["ok"], false);
     assert!(app.imports.pick_folder.lock().unwrap().is_none());
     vx_shell::dialogs::install(&app);
     for filled in [
         app.imports.pick_folder.lock().unwrap().is_some(),
         app.imports.pick_zip.lock().unwrap().is_some(),
         app.home.pick_folder.lock().unwrap().is_some(),
-        app.home.pick_file.lock().unwrap().is_some(),
         app.content.pick_modpack.lock().unwrap().is_some(),
         app.content.pick_pack.lock().unwrap().is_some(),
         app.content.save_dialog.lock().unwrap().is_some(),
@@ -138,42 +127,6 @@ fn slots_are_empty_until_a_window_installs_them() {
     ] {
         assert!(filled);
     }
-    // the picked path comes back as text, a closed dialog as null
-    *app.home.pick_file.lock().unwrap() = Some(std::sync::Arc::new(|types| {
-        Ok(match types[0] {
-            "Theme files (*.json)" => Some("/tmp/my theme.json".into()),
-            "Minecraft skin (*.png)" => Some("/tmp/fixture skin.png".into()),
-            _ => None,
-        })
-    }));
-    assert_eq!(pick()["data"], "/tmp/my theme.json");
-    let skin = vx_shell::dispatch::dispatch(
-        &app.registry,
-        "pick_appearance_file",
-        vec![serde_json::json!("player-skin")],
-    );
-    assert_eq!(skin["data"], "/tmp/fixture skin.png");
-    let other = vx_shell::dispatch::dispatch(
-        &app.registry,
-        "pick_appearance_file",
-        vec![serde_json::json!("background")],
-    );
-    assert!(other["ok"] == true && other["data"].is_null(), "{other}");
-}
-
-#[test]
-fn the_appearance_imports_have_their_own_file_types() {
-    assert_eq!(
-        parse_type(appearance_types("theme").unwrap()[0]).1,
-        ["*.json"]
-    );
-    assert!(parse_type(appearance_types("background").unwrap()[0])
-        .1
-        .contains(&"*.webp".to_string()));
-    let types = appearance_types("player-skin").unwrap();
-    assert_eq!(types.len(), 1);
-    assert_eq!(parse_type(types[0]).1, ["*.png"]);
-    assert_eq!(appearance_types("skin"), None);
 }
 
 #[cfg(unix)]

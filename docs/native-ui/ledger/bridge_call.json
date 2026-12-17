@@ -2384,40 +2384,40 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/appearance.js:67",
   "phase": "U5",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u5/appearance.rs",
-  "test": "cargo test -p vx-ui u5::appearance",
-  "notes": ""
+  "test": null,
+  "notes": "Removed 2026-12-17: the owner dropped the appearance back end (the new UI starts from scratch). The backend method is gone. "
  },
  {
   "id": "bridge_call/pages/instance/appearance:import_preset",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/appearance.js:75",
   "phase": "U5",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u5/appearance.rs",
-  "test": "cargo test -p vx-ui u5::appearance::tests::look_files_are_checked_before_they_reach_the_backend",
-  "notes": "Built after the owner's rule (Decisions.md 20): Import look: a path box in the Appearance tab (no file-dialog crate: it would load GTK or a portal for one button); the file is size-checked, sent to import_preset and bound to the instance."
+  "test": null,
+  "notes": "Removed 2026-12-17: the owner dropped the appearance back end (the new UI starts from scratch). The backend method is gone. Built after the owner's rule (Decisions.md 20): Import look: a path box in the Appearance tab (no file-dialog crate: it would load GTK or a portal for one button); the file is size-checked, sent to import_preset and bound to the instance."
  },
  {
   "id": "bridge_call/pages/instance/appearance:set_look_background",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/appearance.js:92",
   "phase": "U5",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u5/appearance.rs",
-  "test": "cargo test -p vx-ui u5::appearance::tests::look_files_are_checked_before_they_reach_the_backend",
-  "notes": "Built after the owner's rule (Decisions.md 20): Wallpaper: a path box under the wallpaper row; size (10 MB) and picture signature are checked, then set_look_background(rid, base64)."
+  "test": null,
+  "notes": "Removed 2026-12-17: the owner dropped the appearance back end (the new UI starts from scratch). The backend method is gone. Built after the owner's rule (Decisions.md 20): Wallpaper: a path box under the wallpaper row; size (10 MB) and picture signature are checked, then set_look_background(rid, base64)."
  },
  {
   "id": "bridge_call/pages/instance/appearance:clear_look_background",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/appearance.js:95",
   "phase": "U5",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u5/appearance.rs",
-  "test": "cargo test -p vx-ui u5::appearance",
-  "notes": ""
+  "test": null,
+  "notes": "Removed 2026-12-17: the owner dropped the appearance back end (the new UI starts from scratch). The backend method is gone. "
  },
  {
   "id": "bridge_call/pages/instance/backups:restore_backup",
@@ -3274,10 +3274,10 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/screenshots.js:68",
   "phase": "U5",
-  "status": "done",
+  "status": "n/a",
   "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
-  "test": "cargo test -p vx-ui u5::screenshots::tests::a_screenshot_becomes_a_small_jpeg_wallpaper",
-  "notes": "Built after the owner's rule (Decisions.md 20): 'Set as wallpaper' in the viewer: the picture is re-encoded (no metadata, 2560 px, JPEG 0.88) on a worker and sent to set_background."
+  "test": null,
+  "notes": "Removed 2026-12-17: the owner dropped the appearance back end (the new UI starts from scratch). The backend method is gone. Built after the owner's rule (Decisions.md 20): 'Set as wallpaper' in the viewer: the picture is re-encoded (no metadata, 2560 px, JPEG 0.88) on a worker and sent to set_background."
  },
  {
   "id": "bridge_call/pages/instance/screenshots:list_screenshots",

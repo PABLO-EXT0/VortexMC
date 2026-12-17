@@ -18,15 +18,12 @@ pub const METHODS: &[&str] = &[
     "get_data_folder",
     "choose_data_folder",
     "reset_data_folder",
-    "set_custom_skin",
-    "clear_custom_skin",
     "get_home_stats",
     "get_integrations",
     "get_release_notes",
     "check_for_updates",
     "install_update",
     "report_startup",
-    "pick_appearance_file",
 ];
 
 /// How long the installer has to start before the window closes out of its way.
@@ -36,17 +33,12 @@ pub const INSTALLER_QUIT_DELAY: Duration = Duration::from_secs(2);
 pub type FolderDialog =
     Arc<dyn Fn() -> vx_core::VxResult<Option<std::path::PathBuf>> + Send + Sync>;
 
-/// The system open-file dialog for the given file types (None when cancelled), wired like `FolderDialog`.
-pub type FileDialog =
-    Arc<dyn Fn(&[&str]) -> vx_core::VxResult<Option<std::path::PathBuf>> + Send + Sync>;
-
 pub struct Home {
     pub updater: Arc<Updater>,
     pub release_notes: Arc<ReleaseNotes>,
     pub onboarding: vx_home::onboarding::Onboarding,
     pub data_folder: vx_home::data_folder::DataFolder,
     pub pick_folder: std::sync::Mutex<Option<FolderDialog>>,
-    pub pick_file: std::sync::Mutex<Option<FileDialog>>,
 }
 
 impl Home {
@@ -72,7 +64,6 @@ impl Home {
             },
             data_folder: vx_home::data_folder::DataFolder::new(&app_ctx.paths.root, None),
             pick_folder: Default::default(),
-            pick_file: Default::default(),
         }
     }
 
@@ -132,39 +123,7 @@ pub fn register(reg: &mut Registry, app: &App) {
         }
     });
     let h = app.home.clone();
-    reg.add("pick_appearance_file", move |a| {
-        // a theme or background picture chosen in the system dialog: its path, or null if cancelled
-        let kind = require_str(a.get(0), "kind", 16, false)?;
-        let types = crate::dialogs::appearance_types(&kind)
-            .ok_or_else(|| vx_core::VxError::validation("Unknown file kind"))?;
-        let pick = h.pick_file.lock().unwrap().clone().ok_or_else(|| {
-            vx_core::VxError::validation("Choosing a file is not available here.")
-        })?;
-        Ok(pick(types)?.map_or(Value::Null, |p| json!(p.to_string_lossy())))
-    });
-    let h = app.home.clone();
     reg.add("reset_data_folder", move |_| h.data_folder.reset());
-    let (ctx, store) = (app.ctx.clone(), app.content.content.store.clone());
-    let _ = store; // read per instance below
-    let c = app.ctx.clone();
-    reg.add("set_custom_skin", move |a| {
-        let kind = require_str(a.get(0), "kind", 8, false)?;
-        let name =
-            vx_home::home_media::save_skin_file(&c.paths.backgrounds_dir(), &kind, a.get(1))?;
-        let key = vx_home::home_media::file_key(&kind).unwrap_or("skin_file");
-        let config = c.config.update(&json!({"ui": {key: name}}))?;
-        vx_home::bridge::tidy(&c, &config);
-        Ok(config)
-    });
-    let c = app.ctx.clone();
-    reg.add("clear_custom_skin", move |a| {
-        let kind = require_str(a.get(0), "kind", 8, false)?;
-        let key = vx_home::home_media::file_key(&kind)
-            .ok_or_else(|| vx_core::VxError::validation("Unknown skin file kind"))?;
-        let config = c.config.update(&json!({"ui": {key: ""}}))?;
-        vx_home::bridge::tidy(&c, &config);
-        Ok(config)
-    });
     let (instances, store) = (
         app.launch.instances.clone(),
         app.content.content.store.clone(),
@@ -177,7 +136,6 @@ pub fn register(reg: &mut Registry, app: &App) {
         stats["recent_play"] = json!(instances.recent_play());
         Ok(stats)
     });
-    let _ = ctx;
     let (home, presence, taskbar, tray) = (
         app.home.clone(),
         app.presence.clone(),

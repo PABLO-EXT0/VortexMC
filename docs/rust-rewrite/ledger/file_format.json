@@ -14,20 +14,20 @@
   "kind": "file_format",
   "source": "vortexmc/services/appearance.py:24",
   "phase": "10",
-  "status": "done",
-  "rust_path": "crates/vx-home/src/bridge.rs",
-  "test": "crates/vx-shell/tests/appearance_api.rs",
-  "notes": ""
+  "status": "n/a",
+  "rust_path": null,
+  "test": null,
+  "notes": "Removed 2026-12-17: the owner dropped the appearance back end (the new UI starts from scratch)."
  },
  {
   "id": "file_format/appearance:.vortextheme.json",
   "kind": "file_format",
   "source": "vortexmc/services/appearance.py:21",
   "phase": "10",
-  "status": "done",
-  "rust_path": "crates/vx-home/src/bridge.rs",
-  "test": "crates/vx-shell/tests/appearance_api.rs",
-  "notes": ""
+  "status": "n/a",
+  "rust_path": null,
+  "test": null,
+  "notes": "Removed 2026-12-17: the owner dropped the appearance back end (the new UI starts from scratch)."
  },
  {
   "id": "file_format/backups:content.json",

@@ -7,7 +7,7 @@ use vx_core::config::ConfigStore;
 
 #[test]
 fn old_settings_upgrade_without_changing_the_window() {
-    let raw = json!({"version": 3, "ui": {"theme": "light", "nav": "top"}});
+    let raw = json!({"version": 3, "ui": {"splash": false, "instances_view": "list"}});
     let out = vx_core::config::migrate::migrate(raw.as_object().unwrap()).unwrap();
     assert!(out["version"] == vx_core::config::CONFIG_VERSION && out["version"] == 7);
     assert_eq!(out["ui"], raw["ui"]);

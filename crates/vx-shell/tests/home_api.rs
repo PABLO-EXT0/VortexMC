@@ -1,7 +1,6 @@
 //! Ports of test_onboarding.py, test_home_media.py (backend), test_api.py, test_feel_api.py, test_hero_backend.py and the
 //! bridge half of test_notifications.py. Each test builds its own app on its own data folder; nothing reaches a network.
 
-use base64::Engine;
 use serde_json::{json, Value};
 use std::sync::Arc;
 use vx_core::context::AppContext;
@@ -66,10 +65,6 @@ fn flate2_free_zlib(raw: &[u8]) -> Vec<u8> {
     }
     out.extend(((b << 16) | a).to_be_bytes());
     out
-}
-
-fn b64(d: &[u8]) -> String {
-    base64::engine::general_purpose::STANDARD.encode(d)
 }
 
 struct T {
@@ -275,75 +270,6 @@ fn metadata_is_stripped_and_pixels_stay() {
 }
 
 #[test]
-fn skin_files_are_checked_from_their_bytes() {
-    let d = tempfile::tempdir().unwrap();
-    let cases: Vec<(&str, Vec<u8>, bool)> = vec![
-        ("skin", png(64, 64), true),
-        ("skin", png(64, 32), true),
-        ("skin", png(32, 32), false),
-        ("cape", png(64, 32), true),
-        ("cape", png(64, 64), false),
-        ("flat", png(300, 500), true),
-        ("flat", png(3000, 10), false),
-        ("skin", [b"GIF89a".as_slice(), &[0u8; 40]].concat(), false),
-        ("nope", png(64, 64), false),
-    ];
-    for (kind, data, ok) in cases {
-        let r = vx_home::home_media::save_skin_file(d.path(), kind, &json!(b64(&data)));
-        if ok {
-            let name = r.unwrap();
-            assert!(
-                d.path().join(&name).is_file() && name.ends_with(".png") && name.len() == 20,
-                "{kind}"
-            );
-        } else {
-            assert_eq!(r.unwrap_err().code, "validation", "{kind}");
-        }
-    }
-}
-
-#[test]
-fn skin_size_cap_and_damaged_base64() {
-    let d = tempfile::tempdir().unwrap();
-    assert!(vx_home::home_media::save_skin_file(
-        d.path(),
-        "skin",
-        &json!("A".repeat(2 * 1024 * 1024))
-    )
-    .is_err());
-    assert!(
-        vx_home::home_media::save_skin_file(d.path(), "skin", &json!("@@@not base64@@@")).is_err()
-    );
-}
-
-#[test]
-fn custom_skin_through_the_bridge_points_the_setting_at_the_file_and_clears_it() {
-    let t = t();
-    let r = t.call(
-        "set_custom_skin",
-        vec![json!("skin"), json!(b64(&png(64, 64)))],
-    );
-    let name = r["data"]["ui"]["skin_file"].as_str().unwrap().to_string();
-    assert!(t.app.ctx.paths.backgrounds_dir().join(&name).is_file());
-    assert_eq!(
-        t.call(
-            "set_custom_skin",
-            vec![json!("nope"), json!(b64(&png(64, 64)))]
-        )["ok"],
-        false
-    );
-    assert_eq!(
-        t.call("clear_custom_skin", vec![json!("skin")])["data"]["ui"]["skin_file"],
-        ""
-    );
-    assert!(!t.app.ctx.paths.backgrounds_dir().join(&name).exists()); // unreferenced files are tidied away
-    assert_eq!(
-        t.call("clear_custom_skin", vec![json!("nope")])["ok"],
-        false
-    );
-}
-
-#[test]
 fn stats_add_up_and_survive_a_bad_instance() {
     let mods = |i: &Value| if i["id"] == "b" { None } else { Some(3) };
     let rows = [
@@ -359,19 +285,6 @@ fn stats_add_up_and_survive_a_bad_instance() {
         t.call("get_home_stats", vec![])["data"],
         json!({"playtime_s": 0, "instances": 0, "launches": 0, "mods": 0, "recent_play": []})
     );
-}
-
-#[test]
-fn settings_rules_refuse_urls_and_css() {
-    use vx_core::config::rules::{check_values, PRESET_RULES};
-    for bad in [
-        json!({"skin_file": "https://x.test/a.png"}),
-        json!({"skin_source": "web"}),
-        json!({"bg_blur": 99}),
-        json!({"bg_image": "../up.png"}),
-    ] {
-        assert!(check_values(&bad, PRESET_RULES).is_err(), "{bad}");
-    }
 }
 
 #[test]
@@ -396,16 +309,25 @@ fn community_link_is_https_only() {
 }
 
 #[test]
-fn migration_keeps_the_players_look() {
-    let raw = json!({"version": 4, "ui": {"theme": "light", "accent": "#123456", "backdrop": "image", "bg_image": "a.png"}});
-    let out = vx_core::config::migrate::migrate(raw.as_object().unwrap()).unwrap();
-    // the picture stays; the old Home picture choice (backdrop) is retired: there is one static backdrop now
-    assert_eq!(out["version"], vx_core::config::CONFIG_VERSION);
-    assert_eq!(out["version"], 7);
-    assert_eq!(
-        out["ui"],
-        json!({"theme": "light", "accent": "#123456", "bg_image": "a.png"})
-    );
+fn migration_drops_the_retired_look_settings() {
+    // the appearance settings are gone: an old file still loads and keeps its other settings
+    let d = tempfile::tempdir().unwrap();
+    let path = d.path().join("config.json");
+    std::fs::write(
+        &path,
+        json!({"version": 4, "ui": {"theme": "light", "accent": "#123456", "backdrop": "image", "bg_image": "a.png", "splash": false}})
+            .to_string(),
+    )
+    .unwrap();
+    let c = vx_core::config::ConfigStore::new(&path);
+    c.load();
+    assert_eq!(c.get()["version"], vx_core::config::CONFIG_VERSION);
+    let ui = c.get()["ui"].clone();
+    assert_eq!(ui["splash"], false);
+    for k in ["theme", "accent", "backdrop", "bg_image"] {
+        assert!(ui.get(k).is_none(), "{k}");
+    }
+    assert!(c.warnings().is_empty(), "{:?}", c.warnings());
 }
 
 // ---------- test_api ----------
@@ -459,8 +381,6 @@ fn unset_instance_warning_reminder_keeps_the_legacy_config_shape() {
     config.load();
     assert_eq!(config.get()["ui"]["instance_notice_key"], 17);
     assert_eq!(config.get()["ui"]["instance_notice_until"], 2_000_000_000);
-    let reset = t.call("reset_appearance", vec![])["data"]["ui"].clone();
-    assert_eq!(reset["instance_notice_until"], 2_000_000_000);
     let cleared = t.call(
         "set_config",
         vec![json!({"ui": {"instance_notice_until": 0}})],
@@ -475,11 +395,19 @@ fn unset_instance_warning_reminder_keeps_the_legacy_config_shape() {
 fn set_config_roundtrip_and_errors() {
     let t = t();
     assert_eq!(
-        t.call("set_config", vec![json!({"ui": {"theme": "light"}})])["data"]["ui"]["theme"],
-        "light"
+        t.call(
+            "set_config",
+            vec![json!({"ui": {"instances_view": "list"}})]
+        )["data"]["ui"]["instances_view"],
+        "list"
     );
-    let bad = t.call("set_config", vec![json!({"ui": {"theme": "nope"}})]);
-    assert!(bad["ok"] == false && bad["error"]["code"] == "validation");
+    for patch in [
+        json!({"ui": {"instances_view": "nope"}}),
+        json!({"ui": {"theme": "light"}}), // the appearance settings are gone
+    ] {
+        let bad = t.call("set_config", vec![patch]);
+        assert!(bad["ok"] == false && bad["error"]["code"] == "validation");
+    }
     assert_eq!(
         t.call("set_config", vec![json!("notadict")])["error"]["code"],
         "validation"
@@ -738,36 +666,19 @@ fn integrations_report_the_taskbar_backend() {
 #[test]
 fn new_settings_exist_with_safe_defaults_hero() {
     let ui = &vx_core::config::DEFAULTS["ui"];
+    for k in ["splash", "lite", "reduced_motion"] {
+        assert!(ui.get(k).is_some(), "{k}");
+    }
     for k in [
-        "splash",
-        "lite",
         "hero",
         "hero_skin",
         "sound",
         "sound_volume",
-    ] {
-        assert!(ui.get(k).is_some(), "{k}");
-    }
-    for k in [
         "hero_particles",
-        "hero_parallax",
-        "hero_cycle",
-        "hero_tint",
-        "hero_accent_app",
     ] {
         assert!(ui.get(k).is_none(), "{k}");
     }
-    assert!(ui["sound"] == false && ui["lite"] == false); // sound off by default
-}
-
-#[test]
-fn boot_query_splash_rules() {
-    use vx_shell::boot::boot_query;
-    assert!(boot_query(&json!({}), true).contains("splash=1"));
-    assert!(boot_query(&json!({"splash": false}), false).contains("splash=0")); // the player turned it off
-    assert!(boot_query(&json!({"lite": true}), false).contains("splash=0")); // Lite never shows it
-    assert!(boot_query(&json!({}), false).contains("splash=0")); // CLI and deep-link starts
-    assert!(boot_query(&json!({"lite": true}), false).contains("lite=1"));
+    assert!(ui["splash"] == true && ui["lite"] == false && ui["reduced_motion"] == false);
 }
 
 #[test]

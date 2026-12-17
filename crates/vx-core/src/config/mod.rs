@@ -22,67 +22,18 @@ pub enum Node {
 use Node::{Group as G, Rule as V};
 
 const UI: &[(&str, Node)] = &[
-    ("theme", V(Enum(THEMES))),
-    ("accent", V(Hex)),
-    ("colors", V(Colors)),
-    ("nav", V(Enum(&["sidebar", "top"]))),
     ("tabs_order", V(TabIds)),
     ("tabs_hidden", V(HiddenTabs)),
-    ("density", V(Enum(&["comfortable", "compact"]))),
-    ("radius", V(Int(0, 24))),
-    ("font", V(Enum(FONTS))),
-    ("bg_image", V(Background)),
-    ("bg_blur", V(Int(0, 30))),
-    ("bg_dim", V(Int(0, 90))),
-    ("glass_intensity", V(Int(0, 100))),
-    ("reduced_transparency", V(Bool)),
     ("reduced_motion", V(Bool)),
-    ("motion_mode", V(Enum(&["animated", "motionless"]))),
     ("language", V(Enum(&["en"]))),
     ("splash", V(Bool)),
     ("lite", V(Bool)),
-    ("hero", V(Bool)),
-    ("hero_skin", V(Bool)),
-    ("sound", V(Bool)),
-    ("sound_volume", V(Int(0, 100))),
-    ("pointer_effects", V(Bool)),
-    ("follow_system_motion", V(Bool)),
-    ("layout", V(Enum(LAYOUTS))),
-    ("nav_compact", V(Bool)),
     ("title_bar", V(Bool)),
     ("palette_recent", V(PaletteRecent)),
     ("instances_view", V(Enum(&["grid", "list"]))),
     ("instances_sort", V(Enum(&["recent", "name", "played"]))),
-    ("wallpaper_mode", V(Enum(&["daily", "fixed", "off"]))),
-    ("wallpaper_epoch", V(Int(0, 10_000_000))),
-    ("wallpaper_index", V(Int(0, 3))),
-    ("wallpaper_custom", V(Bool)),
-    // APPEARANCE_SCHEMA
-    ("theme_id", V(RecordId)),
-    ("preset_id", V(RecordId)),
-    ("themes", V(ThemeRecords)),
-    ("presets", V(PresetRecords)),
-    ("instance_presets", V(Bindings)),
-    ("page_accents", V(PageAccents)),
-    ("prismlayout", V(PrismLayout)),
     ("track_outside", V(Bool)),
     ("community_url", V(CommunityUrl)),
-    ("tint_hue", V(Int(0, 360))),
-    ("tint_strength", V(Int(0, 100))),
-    ("warmth", V(Int(-100, 100))),
-    ("surface_style", V(Enum(SURFACES))),
-    ("glass_blur", V(Int(-1, 40))),
-    ("glass_opacity", V(Int(-1, 100))),
-    ("glass_sat", V(Int(100, 240))),
-    ("border_strength", V(Int(0, 100))),
-    ("shadow_strength", V(Int(0, 200))),
-    ("ui_scale", V(Int(80, 130))),
-    ("tint_auto", V(Enum(TINT_SOURCES))),
-    ("skin_source", V(Enum(SKIN_SOURCES))),
-    ("skin_file", V(Background)),
-    ("skin_variant", V(Enum(&["classic", "slim"]))),
-    ("cape_file", V(Background)),
-    ("flat_file", V(Background)),
     ("instance_notice_key", V(Int(0, 9_007_199_254_740_991))),
     ("instance_notice_until", V(Int(0, 9_007_199_254_740_991))),
 ];
@@ -141,31 +92,13 @@ pub const SCHEMA: &[(&str, Node)] = &[
     ),
 ];
 
-/// APPEARANCE_DEFAULTS, in Python's order.
-pub fn appearance_defaults() -> Value {
-    json!({
-        "theme_id": "dark", "preset_id": "ember", "themes": [], "presets": [], "instance_presets": {}, "page_accents": {},
-        "prismlayout": {}, "tint_hue": 72, "tint_strength": 0, "tint_auto": "off", "warmth": 0, "surface_style": "auto",
-        "glass_blur": -1, "glass_opacity": -1, "glass_sat": 180, "border_strength": 50, "shadow_strength": 100,
-        "ui_scale": 100, "skin_source": "account", "skin_file": "", "skin_variant": "classic", "cape_file": "",
-        "flat_file": "", "track_outside": false, "community_url": ""
-    })
-}
-
 /// DEFAULTS, in Python's order.
 pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
-    let mut ui = json!({
-        "theme": "dark", "accent": "#f7a830", "colors": {}, "nav": "sidebar", "tabs_order": [], "tabs_hidden": [],
-        "density": "comfortable", "radius": 12, "font": "onest", "bg_image": "", "bg_blur": 8, "bg_dim": 45,
-        "glass_intensity": 60, "reduced_transparency": false, "reduced_motion": false, "motion_mode": "animated", "language": "en",
-        "splash": true, "lite": false, "hero": true, "hero_skin": true, "sound": false, "sound_volume": 40,
-        "pointer_effects": true, "follow_system_motion": true, "layout": "vortex", "nav_compact": false,
+    let ui = json!({
+        "tabs_order": [], "tabs_hidden": [], "reduced_motion": false, "language": "en", "splash": true, "lite": false,
         "title_bar": cfg!(windows), "palette_recent": [], "instances_view": "grid", "instances_sort": "recent",
-        "wallpaper_mode": "daily", "wallpaper_epoch": 0, "wallpaper_index": 0, "wallpaper_custom": true
+        "track_outside": false, "community_url": ""
     });
-    for (k, v) in appearance_defaults().as_object().unwrap() {
-        ui[k] = v.clone();
-    }
     json!({
         "ui": ui,
         "launcher": {"minimize_on_launch": false, "check_updates": true, "tray": false, "close_to_tray": false,
@@ -419,9 +352,4 @@ pub fn microsoft_login_enabled() -> bool {
 /// The owner lock wall (default off): VORTEX_OWNER_GATE, then `.env`, then config.local.json.
 pub fn owner_gate_enabled() -> bool {
     env_flag("VORTEX_OWNER_GATE", "owner_gate_enabled", false)
-}
-
-/// The data-file name pattern for stored backgrounds (`/media/` and `ui.bg_image`).
-pub fn background_name_ok(s: &str) -> bool {
-    rules::background_name_ok(s)
 }
