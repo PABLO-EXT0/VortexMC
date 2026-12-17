@@ -13,10 +13,6 @@ use crate::pages::home as hm;
 use crate::pages::login::{self, ElyForm, ElyOutcome, MsLogin, View as MsView};
 use crate::pages::skin::{self as sk, Library, SkinPage};
 use crate::pages::wizard as wz;
-use crate::shell::ui::{
-    AcctRow, AppWindow, CardRow, ChoiceRow, EmberData, EmberInst, HomeTile, MarkRow, NoteRow,
-    StatRow, StepRow, KV, U4,
-};
 use crate::skin_viewer::{look_target, Figure, Texture};
 use serde_json::{json, Value};
 use slint::{
@@ -29,6 +25,10 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+use vx_ui_slint::{
+    AcctRow, AppWindow, CardRow, ChoiceRow, EmberData, EmberInst, HomeTile, MarkRow, NoteRow,
+    StatRow, StepRow, KV, U4,
+};
 
 type Ctl = Rc<RefCell<State>>;
 
@@ -2171,7 +2171,7 @@ fn draw_home_static(s: &mut State) {
             date.clone()
         };
         u.set_log_date(shown.into());
-        w.global::<crate::shell::ui::CritData>()
+        w.global::<vx_ui_slint::CritData>()
             .set_log_date(crate::layout_crit::nice_date(date).into());
     }
     if let Some((ver, ..)) = &s.home.notes {
@@ -3213,7 +3213,7 @@ fn home_launch_call(s: &mut State, id: &str, confirmed: bool, quick: Option<Valu
 
 /// A hero cue through the shared sound engine (it checks `ui.sound`, the volume and Lite itself).
 fn u_cue(w: &AppWindow, name: &str) {
-    w.global::<crate::shell::ui::Sfx>().invoke_cue(name.into());
+    w.global::<vx_ui_slint::Sfx>().invoke_cue(name.into());
 }
 
 pub(crate) fn home_launch() {
@@ -3288,8 +3288,8 @@ pub(crate) fn home_pick_toggle() {
         }
     });
 }
-fn menu_row(r: &hm::LaunchRow) -> crate::shell::ui::RowMenu {
-    crate::shell::ui::RowMenu {
+fn menu_row(r: &hm::LaunchRow) -> vx_ui_slint::RowMenu {
+    vx_ui_slint::RowMenu {
         meta: ss(&r.ver),
         inst: r.radio && r.group.is_none() && !r.ver.is_empty(),
         horizon: r.horizon_badge,
@@ -4295,7 +4295,7 @@ fn create_instance(s: &mut State) {
 }
 
 fn install_icons(win: &AppWindow) {
-    use crate::shell::ui::IconSet;
+    use vx_ui_slint::IconSet;
     fn img(svg: Option<String>) -> Image {
         svg.and_then(|s| Image::load_from_svg_data(s.as_bytes()).ok())
             .unwrap_or_default()

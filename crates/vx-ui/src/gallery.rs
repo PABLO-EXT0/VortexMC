@@ -9,13 +9,13 @@ use crate::kit::palette::{self, Out, PItem, Palette, Run};
 use crate::kit::shortcuts::Key;
 use crate::kit::stat;
 use crate::kit::vlist::VList;
-use crate::shell::ui::{
-    AppWindow, GalleryData, IconSet, MenuRow, PaletteLine, Sfx, Swatch, TabInfo, VRow,
-};
 use slint::{ComponentHandle, Image, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
+use vx_ui_slint::{
+    AppWindow, GalleryData, IconSet, MenuRow, PaletteLine, Sfx, Swatch, TabInfo, VRow,
+};
 
 fn svg_image(svg: Option<String>) -> Image {
     svg.and_then(|s| Image::load_from_svg_data(s.as_bytes()).ok())

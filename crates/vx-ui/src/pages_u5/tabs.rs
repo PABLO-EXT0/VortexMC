@@ -5,7 +5,6 @@ use super::{act, field, model, ss, Ctl, FieldEv};
 use crate::i18n::t;
 use crate::layout_calls::Kind as PackKind;
 use crate::models::{equal, put, sync};
-use crate::shell::ui::{IAside, IBadge, IData, IFilter, IGroup, ILine, IRow, IShot, IShotRow};
 use crate::u5::{
     self, backups, console, health, issues, modpack, mods, pics, repair, screenshots, servers,
     settings, worlds,
@@ -13,6 +12,7 @@ use crate::u5::{
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer};
 use std::collections::BTreeMap;
+use vx_ui_slint::{IAside, IBadge, IData, IFilter, IGroup, ILine, IRow, IShot, IShotRow};
 
 fn image_of(d: &pics::Decoded) -> Image {
     Image::from_rgba8(SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(
@@ -31,9 +31,9 @@ fn row() -> IRow {
 }
 
 /// A sheet's fields as cards: a `cardbreak` field starts the next card; headings inside a card are its sections.
-fn groups(fields: Vec<crate::shell::ui::IField>, break_every_head: bool) -> Vec<IGroup> {
+fn groups(fields: Vec<vx_ui_slint::IField>, break_every_head: bool) -> Vec<IGroup> {
     let mut out: Vec<IGroup> = vec![];
-    let mut cur: Vec<crate::shell::ui::IField> = vec![];
+    let mut cur: Vec<vx_ui_slint::IField> = vec![];
     for f in fields {
         let kind = f.kind.to_string();
         if kind == "cardbreak" || (break_every_head && kind == "head" && !cur.is_empty()) {
@@ -656,7 +656,7 @@ impl Ctl {
             });
             return self.render_mods();
         }
-        w.global::<crate::shell::ui::LeatherData>()
+        w.global::<vx_ui_slint::LeatherData>()
             .set_addons_tab(i32::from(p.prism.addons_tab));
         if p.horizon && p.prism.addons_tab == 0 {
             // a Horizon instance keeps its mods in the dialog too (horizon_native_view)
@@ -676,7 +676,7 @@ impl Ctl {
             };
             [p.mods.mods().len().to_string(), n("resource"), n("shader")]
         };
-        w.global::<crate::shell::ui::LeatherData>()
+        w.global::<vx_ui_slint::LeatherData>()
             .set_addons_counts(model(counts.iter().map(|c| ss(c)).collect()));
         if p.prism.addons_tab > 0 {
             return self.render_crit_packs(running);
@@ -734,7 +734,7 @@ impl Ctl {
         // the window: only rows near the view are widgets (the 300-mod budget). mods.css: in a list of 600 px or less the
         // marks and the update button go under the name, which makes that row taller.
         let n = rows.len();
-        let pad = f64::from(w.global::<crate::shell::ui::Skin>().get_page_pad());
+        let pad = f64::from(w.global::<vx_ui_slint::Skin>().get_page_pad());
         // the grouped page runs the window's width on the top bar's 24 px line; the others cap at 1100
         let panel = if p.grouped {
             f64::from(self.width) - 48.0
@@ -865,15 +865,13 @@ impl Ctl {
         // the aside: loader, packs, modpack
         let lc = u5::loader::card(&p.instance);
         let pk = u5::content::packs();
-        let card = |title: &str,
-                    text: String,
-                    buttons: Vec<crate::shell::ui::IField>,
-                    inline: bool| IAside {
-            title: ss(title),
-            text: ss(&text),
-            buttons: model(buttons),
-            inline,
-        };
+        let card =
+            |title: &str, text: String, buttons: Vec<vx_ui_slint::IField>, inline: bool| IAside {
+                title: ss(title),
+                text: ss(&text),
+                buttons: model(buttons),
+                inline,
+            };
         let mut b = field("button", "loader", &lc.button);
         b.enabled = !running;
         let mut pb = field("button", "packs", &pk.open);
@@ -1691,7 +1689,7 @@ impl Ctl {
 
     /// XMCL's content-card banner: the newest screenshots' thumbnails (the Screenshots tab's cache and decoder), up to four.
     pub(super) fn xm_banner(&mut self) {
-        use crate::shell::ui::{Skin, XShot, XM};
+        use vx_ui_slint::{Skin, XShot, XM};
         let Some(w) = self.ui() else { return };
         if !w.global::<Skin>().get_xmcl() {
             return;
@@ -2950,7 +2948,7 @@ impl Ctl {
                 }
             }
         }
-        if w.global::<crate::shell::ui::Skin>().get_xmcl() {
+        if w.global::<vx_ui_slint::Skin>().get_xmcl() {
             // XMCL's Versions card: what the instance runs, and the loader picker behind one button
             let loader = p.instance["loader"].as_str().unwrap_or("");
             f.push(field("cardbreak", "", ""));
@@ -3513,9 +3511,8 @@ impl Ctl {
                                 let file = std::path::Path::new(path.trim())
                                     .file_name()
                                     .map_or(String::new(), |n| n.to_string_lossy().into_owned());
-                                c.run_global(
-                                    u5::appearance::import_preset(&text),
-                                    move |c, r| match r {
+                                c.run_global(u5::appearance::import_preset(&text), move |c, r| {
+                                    match r {
                                         Ok(cfg) => {
                                             let added = u5::appearance::imported_id(&before, &cfg);
                                             c.core.adopt_config(cfg);
@@ -3526,8 +3523,8 @@ impl Ctl {
                                             c.render_instance();
                                         }
                                         Err(e) => c.toast_error(&e.message),
-                                    },
-                                );
+                                    }
+                                });
                             }
                         });
                     });
@@ -4065,7 +4062,7 @@ impl Ctl {
         // Prism's console search is a find box that steps through hits instead of filtering (logpage.js)
         let prism_find = self
             .ui()
-            .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_prism());
+            .is_some_and(|w| w.global::<vx_ui_slint::Skin>().get_prism());
         let Some(p) = self.page.as_mut() else { return };
         match scope {
             "mods" => p.mods.filter = v.into(),
@@ -4186,9 +4183,8 @@ impl Ctl {
                     .contains(&q)
             })
             .collect();
-        w.global::<crate::shell::ui::LeatherData>()
-            .set_addons_tab(0);
-        w.global::<crate::shell::ui::LeatherData>()
+        w.global::<vx_ui_slint::LeatherData>().set_addons_tab(0);
+        w.global::<vx_ui_slint::LeatherData>()
             .set_addons_counts(model(vec![ss(&all.len().to_string())]));
         d.set_mods_title(ss(&t("common.mods")));
         d.set_mods_sub(ss(&crate::i18n::t_count(

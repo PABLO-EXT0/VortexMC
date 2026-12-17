@@ -4,7 +4,7 @@ use super::{model, ss, Ctl, FieldEv};
 use crate::kit::play::{self, Inst};
 use crate::kit::tasks::parse_tasks;
 use crate::models::put;
-use crate::shell::ui::{IData, IStep, ITile, TabInfo, IKV};
+use vx_ui_slint::{IData, IStep, ITile, TabInfo, IKV};
 
 /// The height of the grouped page's header picture (`vortex_instance.slint` draws the same).
 const CINEMA_BANNER: u32 = 148;
@@ -153,7 +153,8 @@ impl Ctl {
             d.set_grouped(crate::u6host::unified());
             d.set_not_found_title(ss(""));
             d.set_loading(true);
-            w.global::<crate::shell::ui::RiftData>().set_selected_key(ss(&id));
+            w.global::<vx_ui_slint::RiftData>()
+                .set_selected_key(ss(&id));
         }
         let idc = id.clone();
         self.run(crate::u5::loader::get_instance(&id), move |c, r| match r {
@@ -233,7 +234,7 @@ impl Ctl {
                         let whole = c.page.as_ref().is_some_and(|p| p.tab == "console")
                             || crate::skin::prism_on()
                             || c.ui()
-                                .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_xmcl());
+                                .is_some_and(|w| w.global::<vx_ui_slint::Skin>().get_xmcl());
                         if running && whole {
                             c.render_instance();
                         } else if running {
@@ -400,7 +401,7 @@ impl Ctl {
         d.set_status_label(ss(&plate.status.label));
         d.set_clock(ss(plate.clock.as_deref().unwrap_or("")));
         d.set_more_label(ss(&plate.more_label));
-        if w.global::<crate::shell::ui::Skin>().get_xmcl() {
+        if w.global::<vx_ui_slint::Skin>().get_xmcl() {
             // the title strip is on every tab; Overview fills the counts when its tiles load
             let (_, rows) = overview::details(&p.instance, super::now_s() as i64, super::offset());
             let last = rows.last().map(|r| r.1.clone()).unwrap_or_default();
@@ -654,7 +655,7 @@ impl Ctl {
         d.set_health_button(ss(&hc.button));
         let (title, rows) = overview::details(&p.instance, super::now_s() as i64, super::offset());
         d.set_details_title(ss(&title));
-        if w.global::<crate::shell::ui::Skin>().get_xmcl() {
+        if w.global::<vx_ui_slint::Skin>().get_xmcl() {
             let last = rows.last().map(|r| r.1.clone()).unwrap_or_default();
             crate::layout_xmcl::instance(&w, &p.instance, &last, &xm_tiles);
         }

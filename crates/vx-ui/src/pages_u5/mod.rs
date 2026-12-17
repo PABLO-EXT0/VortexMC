@@ -15,7 +15,6 @@ mod versions;
 use crate::bridge::ApiError;
 use crate::core::Core;
 use crate::kit::tasks::{wait_task, Waited};
-use crate::shell::ui::{AppWindow, IAct, IData, IField, IconSet};
 use crate::u5::{self, Call};
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Image, ModelRc, SharedString, Timer, TimerMode, VecModel, Weak};
@@ -25,6 +24,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
+use vx_ui_slint::{AppWindow, IAct, IData, IField, IconSet};
 
 pub(crate) type Then = Box<dyn FnOnce(&mut Ctl, Result<Value, ApiError>)>;
 pub(crate) type UndoFn = Box<dyn FnOnce(&mut Ctl)>;
@@ -183,12 +183,12 @@ impl Ctl {
     /// reset the current tab and scroll, and add an entry to navigation history.
     fn refresh_page(&mut self) {
         let Some(win) = self.ui() else { return };
-        let u4 = win.global::<crate::shell::ui::U4>();
+        let u4 = win.global::<vx_ui_slint::U4>();
         let dialog = u4.get_dialog();
         if self.dlg.is_some()
             || (!dialog.is_empty() && dialog != "none")
-            || win.global::<crate::shell::ui::Skin>().get_modal()
-            || win.global::<crate::shell::ui::U6Data>().get_dlg_open()
+            || win.global::<vx_ui_slint::Skin>().get_modal()
+            || win.global::<vx_ui_slint::U6Data>().get_dlg_open()
             || self
                 .last_refresh
                 .is_some_and(|(tok, t)| self.token == tok && t.elapsed() < Duration::from_secs(2))
@@ -467,7 +467,7 @@ impl Ctl {
         if crit
             || self
                 .ui()
-                .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_prism())
+                .is_some_and(|w| w.global::<vx_ui_slint::Skin>().get_prism())
         {
             self.mount_instances();
             if let Some(w) = self.ui() {
@@ -677,7 +677,7 @@ fn wire(win: &AppWindow) {
             }
         });
     });
-    let b = win.global::<crate::shell::ui::Bodies>();
+    let b = win.global::<vx_ui_slint::Bodies>();
     b.on_key(|scope, key, ctrl, shift, alt| {
         let (scope, key) = (scope.to_string(), key.to_string());
         with_ctl(|c| c.on_body_key(&scope, &key, ctrl, shift, alt));
@@ -704,12 +704,12 @@ fn wire(win: &AppWindow) {
         let id = id.to_string();
         with_ctl(|c| c.on_bar(&id));
     });
-    win.global::<crate::shell::ui::PrismData>().on_act(|id| {
+    win.global::<vx_ui_slint::PrismData>().on_act(|id| {
         let id = id.to_string();
         with_ctl(|c| c.on_prism_act(&id));
     });
     {
-        let pd = win.global::<crate::shell::ui::PrismData>();
+        let pd = win.global::<vx_ui_slint::PrismData>();
         pd.on_t_pick(|i| {
             with_ctl(|c| c.prism_pick(i));
         });
@@ -725,7 +725,7 @@ fn wire(win: &AppWindow) {
             with_ctl(|c| c.prism_notes(&q));
         });
     }
-    win.global::<crate::shell::ui::PrismData>()
+    win.global::<vx_ui_slint::PrismData>()
         .on_menu(|id, x, y, w, h| {
             let id = id.to_string();
             with_ctl(|c| c.prism_menu(&id, (x, y, w, h)));
@@ -884,9 +884,7 @@ pub mod testing {
         use slint::Model;
         with_ctl(|c| {
             c.ui().map_or(0, |w| {
-                w.global::<crate::shell::ui::Bodies>()
-                    .get_rows()
-                    .row_count()
+                w.global::<vx_ui_slint::Bodies>().get_rows().row_count()
             })
         })
         .unwrap_or(0)
@@ -898,12 +896,12 @@ pub mod testing {
         with_ctl(|c| {
             c.new_instance_dialog();
             let found = c.ui().and_then(|w| {
-                let d = w.global::<crate::shell::ui::IData>();
+                let d = w.global::<vx_ui_slint::IData>();
                 let f = d.get_dialog_fields().iter().find(|f| f.key == "loader")?;
                 Some(f.icons.iter().map(|i| i.to_string()).collect())
             });
             c.ui()
-                .inspect(|w| w.global::<crate::shell::ui::IData>().set_dialog_open(false));
+                .inspect(|w| w.global::<vx_ui_slint::IData>().set_dialog_open(false));
             found.unwrap_or_default()
         })
         .unwrap_or_default()
@@ -916,13 +914,13 @@ pub mod testing {
             c.new_instance_dialog();
             let rows = |c: &Ctl| {
                 c.ui()
-                    .map(|w| w.global::<crate::shell::ui::IData>().get_dialog_fields())
+                    .map(|w| w.global::<vx_ui_slint::IData>().get_dialog_fields())
             };
             let before = rows(c);
             c.on_field("dialog", "name", FieldEv::Edit("My world".into()));
             let after = rows(c);
             c.ui()
-                .inspect(|w| w.global::<crate::shell::ui::IData>().set_dialog_open(false));
+                .inspect(|w| w.global::<vx_ui_slint::IData>().set_dialog_open(false));
             before.as_ref().is_some_and(|b| b.row_count() > 1) && before == after
         })
         .unwrap_or(false)
@@ -932,7 +930,7 @@ pub mod testing {
     pub fn escape_with_a_menu_over_a_dialog(win: &AppWindow) -> (bool, bool) {
         use slint::platform::{Key, WindowEvent};
         with_ctl(|c| c.new_instance_dialog());
-        let d = win.global::<crate::shell::ui::IData>();
+        let d = win.global::<vx_ui_slint::IData>();
         d.set_pmenu_open(true);
         let text = slint::SharedString::from(Key::Escape);
         win.window()

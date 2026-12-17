@@ -4,10 +4,10 @@ use super::{model, ss, Ctl};
 use crate::kit::play::{self, Inst};
 use crate::kit::tasks::parse_tasks;
 use crate::models::{put, sync};
-use crate::shell::ui::{ICard, ICardRow, IData, IFilter};
 use crate::u5::{card, instances, query};
 use serde_json::Value;
 use slint::{ComponentHandle, Model, ModelRc};
+use vx_ui_slint::{ICard, ICardRow, IData, IFilter};
 
 pub(crate) struct List {
     pub list: Vec<Value>,
@@ -106,7 +106,7 @@ impl Ctl {
         });
         if let Some(w) = self.ui() {
             w.global::<IData>().set_page(ss("instances"));
-            let r = w.global::<crate::shell::ui::RiftData>();
+            let r = w.global::<vx_ui_slint::RiftData>();
             r.set_selected_key(ss(""));
             r.set_list_loading(true);
         }
@@ -157,7 +157,7 @@ impl Ctl {
                 c.render_instances();
                 c.start_card_clock();
                 if let Some(w) = c.ui() {
-                    w.global::<crate::shell::ui::RiftData>().set_list_loading(false);
+                    w.global::<vx_ui_slint::RiftData>().set_list_loading(false);
                 }
             }
             Err(e) => c.toast_error(&e.message),
@@ -351,7 +351,7 @@ impl Ctl {
             })
             .collect();
         // Prism has one view (tiles, instances.slint): a saved "list" view of another layout must not leave it empty
-        if w.global::<crate::shell::ui::Skin>().get_prism() {
+        if w.global::<vx_ui_slint::Skin>().get_prism() {
             self.render_tiles(&cards);
             let _ = &mut ui_state;
             return;
@@ -368,7 +368,7 @@ impl Ctl {
                     key: ss(crate::layout_crit::CREATE_KEY),
                     ..Default::default()
                 });
-                w.global::<crate::shell::ui::CritData>()
+                w.global::<vx_ui_slint::CritData>()
                     .set_dash(crate::layout_crit::dashed(cw, 150.0));
             }
             d.set_card_width(cw);
@@ -411,7 +411,7 @@ impl Ctl {
                 cinema_art(&mut self.card_art, c, i, cw, scale, view != "list");
             }
             // Rift's list takes the same cards as one flat column
-            w.global::<crate::shell::ui::RiftData>()
+            w.global::<vx_ui_slint::RiftData>()
                 .set_items(model(cards.clone()));
         }
         d.set_card_width(cw);

@@ -6,14 +6,14 @@
 use crate::imgcache::{fit, shrink, Entry, ImageCache, Pixels, DEFAULT_BUDGET};
 use crate::models::{equal, put, sync};
 pub use crate::pages::snap::*;
-use crate::shell::ui::{
-    AppWindow, TabInfo, U6Act, U6ActRow, U6Block, U6Card, U6Data, U6Filt, U6Notice, U6Row, U6Tag,
-};
 use slint::{
     ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel,
 };
 use std::cell::RefCell;
 use std::collections::HashMap;
+use vx_ui_slint::{
+    AppWindow, TabInfo, U6Act, U6ActRow, U6Block, U6Card, U6Data, U6Filt, U6Notice, U6Row, U6Tag,
+};
 
 pub const OVERSCAN_ROWS: usize = 1;
 /// Pictures are decoded for a 48 px box at up to 2x scale.
@@ -643,7 +643,7 @@ pub fn apply_form(win: &AppWindow, form: Option<&dyn crate::pages::dialogs::Form
 
 /// Crit's Import page (`CritData.import-open`) in place of the wizard's first screen; `None` hands the screen back to the dialog.
 fn import_page(win: &AppWindow, page: Option<crate::pages::dialogs::ImportPage>) {
-    use crate::shell::ui::{CritData, CritImpGroup, CritImpRow, LayoutTheme};
+    use vx_ui_slint::{CritData, CritImpGroup, CritImpRow, LayoutTheme};
     let g = win.global::<CritData>();
     g.set_import_open(page.is_some());
     win.global::<LayoutTheme>()

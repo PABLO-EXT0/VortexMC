@@ -4,11 +4,11 @@
 
 use crate::glass::{self, Pixels, Textures};
 use crate::layouts::{self, Chrome, NavItem};
-use crate::shell::ui::{AppWindow, LayoutTheme, NavEntry};
 use crate::theme::Theme;
 use serde_json::Value;
 use slint::{ComponentHandle, Image, ModelRc, SharedPixelBuffer, SharedString, VecModel};
 use std::cell::RefCell;
+use vx_ui_slint::{AppWindow, LayoutTheme, NavEntry};
 
 thread_local! {
     /// Golden renders and tests draw the final colours at once.
@@ -572,7 +572,7 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
         "--accent-soft",
         slint::Color::from_argb_u8(31, 247, 168, 48),
     ));
-    let base = win.global::<crate::shell::ui::Theme>();
+    let base = win.global::<vx_ui_slint::Theme>();
     g.set_font_sans(base.get_font_sans());
     g.set_font_display(base.get_font_display());
     g.set_radius(len(t, "--radius", 12.0));
@@ -649,7 +649,7 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
 pub fn install(win: &AppWindow, go: impl Fn(String) + 'static) {
     let go = std::rc::Rc::new(go);
     let rail_go = go.clone();
-    win.global::<crate::shell::ui::XM>()
+    win.global::<vx_ui_slint::XM>()
         .on_rail(move |a| match a.as_str() {
             "back" => {
                 if let Some(h) = history_target(-1) {
@@ -663,7 +663,7 @@ pub fn install(win: &AppWindow, go: impl Fn(String) + 'static) {
                 }
             }
         });
-    win.global::<crate::shell::ui::XM>()
+    win.global::<vx_ui_slint::XM>()
         .on_bar(|id| crate::pages_u5::bar_act(id.as_str()));
     win.global::<LayoutTheme>().on_preset_menu(|x, y, w, h| {
         crate::pages_u5::with_ctl(|c| c.preset_menu((x, y, w, h)));
@@ -684,7 +684,7 @@ pub fn install(win: &AppWindow, go: impl Fn(String) + 'static) {
 pub fn install_history(win: &AppWindow, go: impl Fn(String) + 'static) {
     let go = std::rc::Rc::new(go);
     let back = go.clone();
-    win.global::<crate::shell::ui::Skin>()
+    win.global::<vx_ui_slint::Skin>()
         .on_modal_close(move || back(behind()));
     win.global::<LayoutTheme>().on_history_step(move |step| {
         if let Some(h) = history_target(step) {
@@ -870,16 +870,15 @@ fn paint_skin(
     let k = crate::skin::skin(layout, t);
     let edge = (matches!(layout, "critlayout" | "leatherlayout") && route == "home")
         || (layout == "leatherlayout" && route == "accounts");
-    let g = win.global::<crate::shell::ui::Skin>();
+    let g = win.global::<vx_ui_slint::Skin>();
     let modal = crate::layout_pages::modal_spec(layout, route).filter(|m| m.size != "leather");
     if route != "instance" {
         crate::layout_leather::set_addons_view(false);
     }
-    win.global::<crate::shell::ui::LeatherData>()
-        .set_addons_view(
-            matches!(layout, "leatherlayout" | "critlayout")
-                && crate::layout_leather::addons_view(route),
-        );
+    win.global::<vx_ui_slint::LeatherData>().set_addons_view(
+        matches!(layout, "leatherlayout" | "critlayout")
+            && crate::layout_leather::addons_view(route),
+    );
     g.set_modal(modal.is_some());
     g.set_modal_wide(modal.as_ref().is_some_and(|m| m.size == "wide"));
     g.set_modal_full(modal.as_ref().is_some_and(|m| m.size == "host"));
@@ -923,11 +922,11 @@ fn paint_skin(
         } else {
             crate::prism_bars::toolbar()
         };
-        let b = win.global::<crate::shell::ui::Bodies>();
+        let b = win.global::<vx_ui_slint::Bodies>();
         b.set_bar_items(ModelRc::new(VecModel::from(
             buttons
                 .into_iter()
-                .map(|x| crate::shell::ui::BItem {
+                .map(|x| vx_ui_slint::BItem {
                     id: x.id.into(),
                     label: x.label.into(),
                     icon: x.icon.into(),
@@ -936,12 +935,12 @@ fn paint_skin(
                 .collect::<Vec<_>>(),
         )));
         b.set_news_line(crate::prism_bars::news_line(&win.get_version()).into());
-        let pd = win.global::<crate::shell::ui::PrismData>();
+        let pd = win.global::<vx_ui_slint::PrismData>();
         pd.set_win_close(crate::i18n::t("common.close").into());
         pd.set_ok_label(crate::i18n::t("prismlayout.ok").into());
         pd.set_cancel_label(crate::i18n::t("common.cancel").into());
         pd.set_help_label(crate::i18n::t("prismlayout.help").into());
-        let sd = win.global::<crate::shell::ui::SData>();
+        let sd = win.global::<vx_ui_slint::SData>();
         let pl: Vec<slint::SharedString> = [
             "add_microsoft",
             "add_offline",
@@ -1017,7 +1016,7 @@ fn paint_skin(
     crate::layout_leather::paint(win, k.look == "leatherlayout", k.look == "critlayout");
     crate::skin::set_prism_on(k.look == "prismlayout");
     // Prism draws square, XMCL (Vuetify) rounder than the theme: every shared card, field and chip reads these three
-    let th = win.global::<crate::shell::ui::Theme>();
+    let th = win.global::<vx_ui_slint::Theme>();
     let (r, sm, lg) = if k.prism {
         (0.0, 0.0, 0.0)
     } else if k.xmcl {

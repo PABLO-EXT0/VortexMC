@@ -11,7 +11,6 @@ use crate::pages::packs::{DroppedFile, Mounted, Packs, Tab};
 use crate::pages::port::*;
 use crate::pages::snap::{discover_options, discover_snap, packs_snap, trash_snap, Snap};
 use crate::pages::trash::{self, ItemsPanel, WorldsPanel};
-use crate::shell::ui::{AppWindow, U6Data};
 use crate::u6view::{self, Icons};
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Weak};
@@ -19,6 +18,7 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex};
+use vx_ui_slint::{AppWindow, U6Data};
 
 mod u8host;
 
@@ -551,7 +551,7 @@ impl Host {
                     };
                     (id, label, sub, icon, on)
                 })
-                .map(|(id, label, sub, icon, on)| crate::shell::ui::U6Act {
+                .map(|(id, label, sub, icon, on)| vx_ui_slint::U6Act {
                     id: id.into(),
                     label: label.into(),
                     icon: icon.into(),

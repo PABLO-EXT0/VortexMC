@@ -4,10 +4,10 @@
 use super::{act, field, model, ss, Ctl, FieldEv};
 use crate::i18n::t;
 use crate::kit::menu::{Entry, Item};
-use crate::shell::ui::{IAct, IData, IField};
 use crate::u5::{self, new_instance as ni, removal};
 use serde_json::Value;
 use slint::{ComponentHandle, Model, ModelRc};
+use vx_ui_slint::{IAct, IData, IField};
 
 pub(crate) type ActFn = Box<dyn FnMut(&mut Ctl, &str)>;
 pub(crate) type CloseFn = Box<dyn FnOnce(&mut Ctl)>;
@@ -70,7 +70,7 @@ impl Ctl {
         d.set_dialog_mark(ss(mark));
         d.set_dialog_subtitle(ss(""));
         d.set_dialog_head(ss(""));
-        d.set_dialog_tasks(model(Vec::<crate::shell::ui::ITaskCard>::new()));
+        d.set_dialog_tasks(model(Vec::<vx_ui_slint::ITaskCard>::new()));
         d.set_dialog_body(ss(body));
         d.set_dialog_close_label(ss(&t("common.close")));
         d.set_dialog_fields(model(fields.clone()));
@@ -198,7 +198,7 @@ impl Ctl {
         items: Vec<(Entry, Option<T>)>,
         pick: impl FnMut(&mut Ctl, T) + 'static,
     ) {
-        use crate::shell::ui::MenuRow;
+        use vx_ui_slint::MenuRow;
         let Some(w) = self.ui() else { return };
         let blank = || MenuRow {
             kind: "".into(),
@@ -337,7 +337,7 @@ impl Ctl {
         let Some(w) = self.ui() else { return false };
         let d = w.global::<IData>();
         let rows = d.get_pmenu_rows();
-        if w.global::<crate::shell::ui::Theme>().get_dur_3() <= 0
+        if w.global::<vx_ui_slint::Theme>().get_dur_3() <= 0
             || rows.row_data(i).is_none_or(|r| r.swatch.row_count() == 0)
         {
             return false;
@@ -359,7 +359,7 @@ impl Ctl {
         let w = self.ui()?;
         let d = w.global::<IData>();
         if scope == "u7" {
-            let d = w.global::<crate::shell::ui::SData>();
+            let d = w.global::<vx_ui_slint::SData>();
             return d.get_fields().iter().find(|f| f.key == key).map(|f| {
                 f.options
                     .iter()
@@ -767,7 +767,7 @@ impl Ctl {
         // XMCL's Create Game (xmcllayout/create.js): the same form with its title and its two import buttons
         let xm = self
             .ui()
-            .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_xmcl());
+            .is_some_and(|w| w.global::<vx_ui_slint::Skin>().get_xmcl());
         let cg = crate::layout_pages::create_game();
         let mut buttons = vec![];
         if xm {
@@ -850,7 +850,7 @@ impl Ctl {
 
     /// Prism's own Add Instance window (layout_prism_new.slint) stands in for the form dialog under the Prism layout.
     fn new_prism_open(&mut self) {
-        use crate::shell::ui::{PNew, PSrc, Skin};
+        use vx_ui_slint::{PNew, PSrc, Skin};
         let Some(w) = self.ui() else { return };
         if !w.global::<Skin>().get_prism() || w.global::<Skin>().get_xmcl() {
             return;
@@ -1000,7 +1000,7 @@ impl Ctl {
         let mut fields = vec![];
         if self
             .ui()
-            .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_xmcl())
+            .is_some_and(|w| w.global::<vx_ui_slint::Skin>().get_xmcl())
         {
             let cg = crate::layout_pages::create_game();
             if let Some(w) = self.ui() {
@@ -1237,14 +1237,13 @@ impl Ctl {
         let loader = crate::layout_crit::new_loader(form.ty == ni::Type::Horizon, &form.loader);
         drop(s);
         if let Some(w) = self.ui() {
-            w.global::<crate::shell::ui::CritData>()
-                .set_new_loader(loader);
+            w.global::<vx_ui_slint::CritData>().set_new_loader(loader);
         }
         self.dialog_fields(fields);
         let mut buttons = vec![];
         if self
             .ui()
-            .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_xmcl())
+            .is_some_and(|w| w.global::<vx_ui_slint::Skin>().get_xmcl())
         {
             let cg = crate::layout_pages::create_game();
             buttons.push(plain(cg.footer_action.0, &t(cg.footer_action.1)));

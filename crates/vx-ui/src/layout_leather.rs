@@ -3,8 +3,8 @@
 //! webview, which checks that every key is used there): they are English only.
 
 use crate::i18n::t;
-use crate::shell::ui::{AppWindow, LeatherData};
 use slint::ComponentHandle;
+use vx_ui_slint::{AppWindow, LeatherData};
 
 // Crit draws the same Addons body as Leather (Reference/Addons.png is the same page), so it shares the flag and the strings,
 // without the page title (the bar already says "Addons").

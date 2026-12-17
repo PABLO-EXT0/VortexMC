@@ -1,9 +1,9 @@
 //! Dev-only layout check (feature `uicheck`, built with `SLINT_EMIT_DEBUG_INFO=1`): after a page paints, walks every visible
 //! element and reports any whose rect leaves the window or its enclosing `Card` sideways. Run by `cargo xtask uicheck`.
-use crate::shell::ui::AppWindow;
 use i_slint_backend_testing::{ElementHandle, ElementQuery};
 use slint::ComponentHandle;
 use std::ops::ControlFlow;
+use vx_ui_slint::AppWindow;
 
 const EPS: f32 = 1.5;
 

@@ -4,10 +4,10 @@
 
 use crate::i18n::t;
 use crate::kit::play;
-use crate::shell::ui::{AppWindow, CritData, LayoutTheme};
 use serde_json::Value;
 use slint::{ComponentHandle, Image, Rgba8Pixel, SharedPixelBuffer};
 use std::cell::RefCell;
+use vx_ui_slint::{AppWindow, CritData, LayoutTheme};
 
 /// Whether Crit is the layout on screen (the Instances page lays its cards out Crit's way).
 pub fn on() -> bool {

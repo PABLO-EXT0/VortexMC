@@ -3,9 +3,9 @@
 
 use super::{model, ss, Ctl};
 use crate::i18n::{t, t_with};
-use crate::shell::ui::{PAct, PrismData};
 use serde_json::Value;
 use slint::ComponentHandle;
+use vx_ui_slint::{PAct, PrismData};
 
 pub(super) fn act(id: &str, label: &str, icon: &str, arrow: bool, enabled: bool) -> PAct {
     PAct {
@@ -380,16 +380,16 @@ impl Ctl {
     /// VortexMC's own, the title strip and the foot line. Other layouts keep `tabs` as they are.
     pub(crate) fn prism_tabs(
         &self,
-        w: &crate::shell::ui::AppWindow,
-        tabs: Vec<crate::shell::ui::TabInfo>,
+        w: &vx_ui_slint::AppWindow,
+        tabs: Vec<vx_ui_slint::TabInfo>,
         name: &str,
         sub: &str,
         running: bool,
-    ) -> Vec<crate::shell::ui::TabInfo> {
-        if w.global::<crate::shell::ui::Skin>().get_xmcl() {
+    ) -> Vec<vx_ui_slint::TabInfo> {
+        if w.global::<vx_ui_slint::Skin>().get_xmcl() {
             // XMCL's "Instance settings" menu: General, Modpack, Launch server, Appearance, then VortexMC's other tabs
             let horizon = self.page.as_ref().is_some_and(|p| p.horizon);
-            let named = |id: &str, text: String| crate::shell::ui::TabInfo {
+            let named = |id: &str, text: String| vx_ui_slint::TabInfo {
                 id: ss(id),
                 text: ss(&text),
                 disabled: false,
@@ -408,7 +408,7 @@ impl Ctl {
             out.extend(rest.into_iter().filter(|x| x.id != "settings"));
             return out;
         }
-        if !w.global::<crate::shell::ui::Skin>().get_prism() {
+        if !w.global::<vx_ui_slint::Skin>().get_prism() {
             return tabs;
         }
         let d = w.global::<PrismData>();
@@ -430,7 +430,7 @@ impl Ctl {
                 x
             })
         };
-        let head = crate::shell::ui::TabInfo {
+        let head = vx_ui_slint::TabInfo {
             id: ss(""),
             text: ss(&t("prismlayout.vortex_group")),
             disabled: true,
@@ -438,7 +438,7 @@ impl Ctl {
             alert: false,
         };
         // Prism's own pages have no native tab to rename: they are made here
-        let own = |id: &str, text: String| crate::shell::ui::TabInfo {
+        let own = |id: &str, text: String| vx_ui_slint::TabInfo {
             id: ss(id),
             text: ss(&text),
             disabled: false,

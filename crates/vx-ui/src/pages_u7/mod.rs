@@ -4,13 +4,13 @@
 //! bridge plumbing, one extra field (`u7`).
 
 use crate::pages_u5::{act, model, now_s, offset, ss, with_ctl, Ctl, FieldEv};
-use crate::shell::ui::{IData, IField, IGroup, SData, SHit, SNav, TabInfo};
 use crate::theme_editor::ThemeEditor;
 use crate::u7::{
     self, design, lab, sections, security, settings, updates, Act, Call, Done, Ev, Fld,
 };
 use serde_json::{json, Map, Value};
 use slint::{Color, ComponentHandle, Model, ModelRc};
+use vx_ui_slint::{IData, IField, IGroup, SData, SHit, SNav, TabInfo};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) enum Kind {
@@ -354,7 +354,7 @@ impl Ctl {
             d.set_groups_r(model(vec![]));
             d.set_groups_b(model(vec![]));
             // Prism's Accounts page is the only page that follows Settings in the same dialog: it keeps the page list
-            let prism = w.global::<crate::shell::ui::Skin>().get_prism();
+            let prism = w.global::<vx_ui_slint::Skin>().get_prism();
             d.set_nav(model(if prism {
                 prism_nav("accounts", &sections::groups())
             } else {
@@ -380,7 +380,7 @@ impl Ctl {
             Kind::Settings
                 if self
                     .ui()
-                    .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_prism())
+                    .is_some_and(|w| w.global::<vx_ui_slint::Skin>().get_prism())
                     && !query.contains_key("focus")
                     && query.get("section").is_none_or(|v| {
                         u7::prismset::pick(v).is_some() || sections::ids().contains(&v.as_str())
@@ -398,7 +398,7 @@ impl Ctl {
                 // Crit opens on General (the launcher section), not on the first section of the shared list
                 let crit = self
                     .ui()
-                    .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_crit());
+                    .is_some_and(|w| w.global::<vx_ui_slint::Skin>().get_crit());
                 let sec = query.get("section").map(String::as_str);
                 sections::pick(
                     query.get("focus").map(String::as_str),
@@ -668,8 +668,8 @@ impl Ctl {
     pub fn render_u7(&mut self) {
         self.sync_env();
         let Some(w) = self.ui() else { return };
-        let crit = w.global::<crate::shell::ui::Skin>().get_crit();
-        let prism = w.global::<crate::shell::ui::Skin>().get_prism();
+        let crit = w.global::<vx_ui_slint::Skin>().get_crit();
+        let prism = w.global::<vx_ui_slint::Skin>().get_prism();
         let (rows, head, title, hint, nav, tabs, tab, has_search, searching, hits, preview) = {
             let t = tok(self);
             let Some(p) = self.u7.as_ref() else { return };
@@ -906,7 +906,7 @@ impl Ctl {
     pub fn u7_nav(&mut self, id: &str) {
         let prism = self
             .ui()
-            .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_prism());
+            .is_some_and(|w| w.global::<vx_ui_slint::Skin>().get_prism());
         // Prism's Accounts page is a route of its own (the table); leaving it, or entering it, changes the route
         if prism && (id == "accounts" || self.u7.is_none()) {
             let h = if id == "accounts" {
@@ -919,7 +919,7 @@ impl Ctl {
         }
         let crit = self
             .ui()
-            .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_crit());
+            .is_some_and(|w| w.global::<vx_ui_slint::Skin>().get_crit());
         let Some(p) = self.pg() else { return };
         if p.kind == Kind::Settings {
             // a Crit page is its first section plus the ones that join it
@@ -1109,7 +1109,7 @@ impl Ctl {
             }
             Act::Main(id) => {
                 if let Some(w) = self.ui() {
-                    w.global::<crate::shell::ui::LayoutTheme>()
+                    w.global::<vx_ui_slint::LayoutTheme>()
                         .invoke_pick_instance(id.as_str().into());
                 }
                 self.sync_env();
@@ -1760,7 +1760,7 @@ fn health_round() {
 }
 
 /// Wire the page's own callbacks (called by `pages_u5::install`).
-pub(crate) fn wire(win: &crate::shell::ui::AppWindow) {
+pub(crate) fn wire(win: &vx_ui_slint::AppWindow) {
     let d = win.global::<SData>();
     d.on_nav_chose(|id| {
         let id = id.to_string();

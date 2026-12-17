@@ -6,9 +6,9 @@ use super::{model, ss, Ctl};
 use crate::kit::palette::{self, Line, Out, Palette, Run};
 use crate::kit::play::Inst;
 use crate::kit::shortcuts::{self, Action, Key};
-use crate::shell::ui::{Bodies, IData, PaletteLine, Skin};
 use serde_json::{json, Value};
 use slint::ComponentHandle;
+use vx_ui_slint::{Bodies, IData, PaletteLine, Skin};
 
 fn tre(k: &str) -> String {
     crate::i18n::t(k)
@@ -40,7 +40,7 @@ impl Ctl {
             && !alt
             && !dialog_open
             && !w.global::<Skin>().get_modal()
-            && !w.global::<crate::shell::ui::U6Data>().get_dlg_open()
+            && !w.global::<vx_ui_slint::U6Data>().get_dlg_open()
         {
             self.refresh_page();
             return true;
@@ -72,7 +72,7 @@ impl Ctl {
             shift,
         };
         // a text field has focus: Ctrl+Z and "?" stay with it (`TextFocus` is set by the kit's text field)
-        let typing = w.global::<crate::shell::ui::TextFocus>().get_on();
+        let typing = w.global::<vx_ui_slint::TextFocus>().get_on();
         let Some(a) = shortcuts::resolve(k, typing, dialog_open, can_undo) else {
             return false;
         };
@@ -564,7 +564,7 @@ impl Ctl {
         use crate::kit::tasks::{parse_tasks, row_view};
         let xmcl = self
             .ui()
-            .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_xmcl());
+            .is_some_and(|w| w.global::<vx_ui_slint::Skin>().get_xmcl());
         let mut all = parse_tasks(&self.core.store.get().tasks);
         // XMCL's Task Manager (xmcllayout/tasks.js): the status line first, newest first, finished rows clearable
         let mut head = String::new();
@@ -587,11 +587,11 @@ impl Ctl {
             all.retain(|t| keep.contains(&t.id));
             all.sort_by(|a, b| b.started.total_cmp(&a.started));
         }
-        let cards: Vec<crate::shell::ui::ITaskCard> = if xmcl {
+        let cards: Vec<vx_ui_slint::ITaskCard> = if xmcl {
             all.iter()
                 .map(|t| {
                     let v = row_view(t);
-                    crate::shell::ui::ITaskCard {
+                    vx_ui_slint::ITaskCard {
                         kind: v.state.to_uppercase().into(),
                         name: v.name.clone().into(),
                         step: format!("{} {}", v.step, v.rate).trim().into(),

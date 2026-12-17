@@ -5,9 +5,9 @@
 use super::{model, ss, Ctl};
 use crate::layout_pages::{keys::Mods, keys::TypeAhead, prism};
 use crate::models::{equal, sync};
-use crate::shell::ui::{Bodies, IData, PRow, PTile, Skin};
 use crate::tile_view::{self, Act, Keys, Metrics};
 use slint::ComponentHandle;
+use vx_ui_slint::{Bodies, IData, PRow, PTile, Skin};
 
 /// The view's own state: what is selected, what was typed.
 #[derive(Default)]
@@ -24,7 +24,7 @@ fn now_ms() -> u64 {
 
 impl Ctl {
     /// Prism's grouped tiles for the instances the page shows (`ids` in the order the sort gave).
-    pub(crate) fn render_tiles(&mut self, cards: &[crate::shell::ui::ICard]) {
+    pub(crate) fn render_tiles(&mut self, cards: &[vx_ui_slint::ICard]) {
         let Some(w) = self.ui() else { return };
         let sk = w.global::<Skin>();
         let ui = self.ui_config();
@@ -413,7 +413,7 @@ impl Ctl {
         use slint::Model;
         let Some(w) = self.ui() else { return };
         let d = w.global::<IData>();
-        let rows: Vec<crate::shell::ui::IRow> = match scope {
+        let rows: Vec<vx_ui_slint::IRow> = match scope {
             "mods" => d.get_mod_rows().iter().collect(),
             _ => return,
         };

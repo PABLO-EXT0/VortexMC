@@ -5,10 +5,10 @@
 use super::{act, model, ss, Ctl};
 use crate::i18n::{t, t_count, t_with};
 use crate::layout_calls::Kind;
-use crate::shell::ui::{IBadge, IData, IRow};
 use serde_json::Value;
 use slint::ComponentHandle;
 use std::cell::RefCell;
+use vx_ui_slint::{IBadge, IData, IRow};
 
 /// Crit lists the newest 150 builds of a project.
 const CAP: usize = 150;
