@@ -170,7 +170,7 @@ impl HorizonMods {
             HashSet::new()
         };
         for row in rows.iter_mut() {
-            let project = registry.project(crate::pystr(&row["id"]));
+            let project = registry.project(&crate::pystr(&row["id"]));
             row["compat"] = check(row, &game, &base, split.contains(&crate::pystr(&row["id"])));
             row["update"] = if row["error"].is_null() {
                 self.update_of(&registry, &sources, row, &game)
