@@ -83,6 +83,7 @@ fn options_read() {
 
 fn native(i: &str, horizon: &str, hooks: Option<i64>) -> Native {
     Native {
+        flat: false,
         id: i.into(),
         version: "1".into(),
         game: "26.3".into(),

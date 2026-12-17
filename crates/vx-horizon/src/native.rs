@@ -82,6 +82,16 @@ fn natives(found: &[crate::store::NativeFile]) -> Vec<Native> {
     found.iter().map(|(_, n, _)| n.clone()).collect()
 }
 
+/// The legacy source rebuild cannot compile an SDK package. Never send one through it.
+fn unsupported_sdk(found: &[crate::store::NativeFile]) -> Option<String> {
+    found.iter().find(|(_, native, _)| native.flat).map(|(_, native, _)| {
+        format!(
+            "{} uses the Horizon SDK native format. This VortexMC build cannot compile that format yet. Turn it off to prepare the game.",
+            native.id
+        )
+    })
+}
+
 impl HorizonNative {
     pub fn new(
         paths: &vx_core::paths::Paths,
@@ -235,6 +245,9 @@ impl HorizonNative {
         options: Option<&Options>,
     ) -> VxResult<(Option<Plan>, Value)> {
         let found = store.enabled_native()?;
+        if let Some(message) = unsupported_sdk(&found) {
+            return Err(VxError::validation(message));
+        }
         let base = self.base(instance, store)?;
         let options = options
             .cloned()
@@ -306,6 +319,9 @@ impl HorizonNative {
         let state = read_state(store);
         if on.is_empty() {
             return json!({"state": "plain"});
+        }
+        if let Some(message) = unsupported_sdk(on) {
+            return json!({"state": "failed", "error": message});
         }
         let wanted = match clean_profile(state.get("profile").unwrap_or(&Value::Null)) {
             p if p.is_empty() => DEFAULT_PROFILE.to_string(),

@@ -31,6 +31,10 @@ pub const FOLDERS: &[(&str, &str, &str)] = &[
 ];
 pub const TOGGLES: &[&str] = &["native", "content"];
 
+fn native_suffix(suf: &str) -> bool {
+    matches!(suf, ".hnmod" | ".hmod")
+}
+
 pub fn folder_of(kind: &str) -> (&'static str, &'static str) {
     let f = FOLDERS.iter().find(|f| f.0 == kind).expect("known kind");
     (f.1, f.2)
@@ -210,7 +214,11 @@ impl ModStore {
             }
             for path in list_dir(&dir) {
                 let name = name_of(&path);
-                if is_link(&path) || !path.is_file() || suffix(&name).to_lowercase() != *suf {
+                let ext = suffix(&name).to_lowercase();
+                if is_link(&path)
+                    || !path.is_file()
+                    || !(ext == *suf || (*kind == "native" && native_suffix(&ext)))
+                {
                     continue;
                 }
                 out.push(self.row(kind, &path, &format!("{folder}/{name}"), &on, &sources));
@@ -237,6 +245,9 @@ impl ModStore {
             "horizon": "", "mixins": "", "hooks": null, "author": "", "description": "", "capabilities": [],
             "side": "", "api": "", "game": "",
         });
+        // Installed files are named after their id. Keep a broken enabled file
+        // visible as enabled so the player can turn it off before replacing it.
+        row["enabled"] = json!(TOGGLES.contains(&kind) && on.contains(&stem(&name_of(path))));
         let info = match read_file(path) {
             Ok(i) => i,
             Err(e) if crate::is_validation(&e) => {
@@ -248,6 +259,13 @@ impl ModStore {
                 return row;
             }
         };
+        if info.kind != kind {
+            row["error"] = json!(format!(
+                "This file is a {} mod, not a {kind} mod.",
+                info.kind
+            ));
+            return row;
+        }
         row["name"] = json!(info.name);
         row["id"] = json!(info.id);
         row["version"] = json!(info.version);
@@ -279,10 +297,16 @@ impl ModStore {
         let mut out = Vec::new();
         for path in list_dir(&self.game_dir.join(NATIVE_DIR)) {
             let name = name_of(&path);
-            if is_link(&path) || suffix(&name).to_lowercase() != ".hnmod" {
+            if !native_suffix(&suffix(&name).to_lowercase()) {
                 continue;
             }
             let stem_on = on.contains(&stem(&name));
+            if is_link(&path) {
+                if stem_on {
+                    return Err(bad(format!("{name}: native mod is a symbolic link")));
+                }
+                continue;
+            }
             let info = match read_file(&path) {
                 Ok(i) => i,
                 Err(e) if crate::is_validation(&e) => {
@@ -293,6 +317,12 @@ impl ModStore {
                 }
                 Err(e) => return Err(e),
             };
+            if info.kind != "native" {
+                if stem_on || on.contains(&info.id) {
+                    return Err(bad(format!("{name}: expected a native mod")));
+                }
+                continue;
+            }
             if let Some(n) = info.native {
                 if on.contains(&info.id) {
                     out.push((path, n, info.sha256));
@@ -306,16 +336,19 @@ impl ModStore {
     pub fn all_native(&self) -> Vec<NativeFile> {
         let mut out = Vec::new();
         for path in list_dir(&self.game_dir.join(NATIVE_DIR)) {
-            if is_link(&path) || suffix(&name_of(&path)).to_lowercase() != ".hnmod" {
+            if is_link(&path) || !native_suffix(&suffix(&name_of(&path)).to_lowercase()) {
                 continue;
             }
             if let Ok(Info {
+                kind,
                 native: Some(n),
                 sha256,
                 ..
             }) = read_file(&path)
             {
-                out.push((path, n, sha256));
+                if kind == "native" {
+                    out.push((path, n, sha256));
+                }
             }
         }
         out
@@ -355,9 +388,25 @@ impl ModStore {
                 ));
             }
         }
-        let (folder, suf) = folder_of(&info.kind);
+        let (folder, mut suf) = folder_of(&info.kind);
+        if info.native.as_ref().is_some_and(|n| n.flat) {
+            suf = ".hmod";
+        }
         let relative = format!("{folder}/{}{suf}", info.id);
         let target = safe_join(&self.game_dir, &relative)?;
+        if info.kind == "native" {
+            let other_suffix = if suf == ".hmod" { ".hnmod" } else { ".hmod" };
+            let other = safe_join(
+                &self.game_dir,
+                &format!("{folder}/{}{other_suffix}", info.id),
+            )?;
+            if other.exists() {
+                return Err(VxError::validation(format!(
+                    "{} is already installed in another native format. Remove it first to replace it.",
+                    name_of(&other)
+                )));
+            }
+        }
         if target.exists()
             && !self
                 .sources()
@@ -416,8 +465,9 @@ impl ModStore {
 
     fn path(&self, relative: &str) -> VxResult<(PathBuf, &'static str)> {
         for (kind, folder, suf) in FOLDERS {
+            let ext = suffix(relative).to_lowercase();
             if relative.starts_with(&format!("{folder}/"))
-                && relative.ends_with(suf)
+                && (ext == *suf || (*kind == "native" && native_suffix(&ext)))
                 && relative.matches('/').count() == 1
             {
                 let path = safe_join(&self.game_dir, relative)?;
@@ -437,7 +487,19 @@ impl ModStore {
                 "Only mods can be turned on and off here",
             ));
         }
-        let info = read_file(&path)?;
+        let info = match read_file(&path) {
+            Ok(info) => info,
+            Err(_) if !on && ID.is_match(&stem(&name_of(&path))) => {
+                return set_enabled(&self.game_dir, &stem(&name_of(&path)), false);
+            }
+            Err(e) => return Err(e),
+        };
+        if info.kind != kind {
+            return Err(bad(format!(
+                "This file is a {} mod, not a {kind} mod.",
+                info.kind
+            )));
+        }
         if let Some(n) = info
             .native
             .as_ref()
@@ -505,4 +567,89 @@ fn a_temp_folder_is_private_and_new() {
 /// Is this file name one VortexMC reads as a Horizon mod?
 pub fn is_mod_name(name: &str) -> bool {
     kind_of(&suffix(name)).is_some()
+}
+
+#[cfg(test)]
+mod native_store_tests {
+    use super::*;
+    use std::io::Write;
+
+    const H: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const M: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
+    fn zip(path: &Path, entries: &[(&str, &str)]) {
+        let mut zip = zip::ZipWriter::new(std::fs::File::create(path).unwrap());
+        for (name, body) in entries {
+            zip.start_file(*name, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            zip.write_all(body.as_bytes()).unwrap();
+        }
+        zip.finish().unwrap();
+    }
+
+    #[test]
+    fn flat_and_legacy_native_install_discover_and_toggle() {
+        let tmp = tempfile::tempdir().unwrap();
+        let game = tmp.path().join("game");
+        std::fs::create_dir(&game).unwrap();
+        let flat = tmp.path().join("download.hmod");
+        let manifest = format!(
+            "id = \"flat\"\nversion = \"1\"\napi = \"0.2\"\ncapabilities = [\"native\"]\n[native]\ngame = \"26.3\"\nhorizon = \"{H}\"\nmixins = \"{M}\"\n"
+        );
+        zip(
+            &flat,
+            &[
+                ("horizon-mod.toml", &manifest),
+                ("Cargo.toml", ""),
+                ("src/lib.rs", ""),
+            ],
+        );
+        let legacy = tmp.path().join("download.hnmod");
+        let native = json!({"schema": 1, "id": "legacy", "version": "1", "game": "26.3", "horizon": H, "mixins": M}).to_string();
+        let mixin = format!("[mod]\nid = \"legacy\"\nversion = \"1\"\n[compatibility]\nhorizon_revision = \"{H}\"\n");
+        zip(
+            &legacy,
+            &[
+                ("horizon-native.json", &native),
+                ("mixins/legacy/horizon-mixin.toml", &mixin),
+            ],
+        );
+        let store = ModStore::new(&game);
+        store.add(&flat, &json!({"source": "local"}), "").unwrap();
+        store.add(&legacy, &json!({"source": "local"}), "").unwrap();
+        assert!(store
+            .path_of("horizon-native-mods/flat.hmod")
+            .unwrap()
+            .is_file());
+        assert!(store
+            .path_of("horizon-native-mods/legacy.hnmod")
+            .unwrap()
+            .is_file());
+        assert_eq!(store.rows().len(), 2);
+        assert_eq!(store.all_native().len(), 2);
+        assert_eq!(store.enabled_native().unwrap().len(), 2);
+        store
+            .toggle("horizon-native-mods/flat.hmod", false)
+            .unwrap();
+        assert_eq!(store.enabled_native().unwrap().len(), 1);
+        store.toggle("horizon-native-mods/flat.hmod", true).unwrap();
+        assert_eq!(store.enabled_native().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn broken_enabled_native_fails_closed_and_can_be_disabled() {
+        let tmp = tempfile::tempdir().unwrap();
+        let store = ModStore::new(tmp.path());
+        std::fs::create_dir(tmp.path().join(NATIVE_DIR)).unwrap();
+        std::fs::write(tmp.path().join(NATIVE_DIR).join("broken.hmod"), b"invalid").unwrap();
+        set_enabled(tmp.path(), "broken", true).unwrap();
+        assert!(store.enabled_native().is_err());
+        let rows = store.rows();
+        assert_eq!(rows[0]["enabled"], true);
+        assert!(!rows[0]["error"].is_null());
+        store
+            .toggle("horizon-native-mods/broken.hmod", false)
+            .unwrap();
+        assert!(store.enabled_native().unwrap().is_empty());
+    }
 }

@@ -68,6 +68,8 @@ pub fn stem(name: &str) -> String {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Native {
+    /// A flat SDK package (.hmod), as opposed to a legacy mixin bundle.
+    pub flat: bool,
     pub id: String,
     pub version: String,
     pub game: String,
@@ -366,6 +368,7 @@ fn read_native(z: &mut Zip, files: &[Entry]) -> VxResult<Native> {
         .map(|(_, t)| t.to_string())
         .collect();
     Ok(Native {
+        flat: false,
         id: id.into(),
         version: version.unwrap().into(),
         game: game.unwrap().into(),
@@ -374,6 +377,104 @@ fn read_native(z: &mut Zip, files: &[Entry]) -> VxResult<Native> {
         hooks,
         crates: mixin.get("crate").is_some(),
         unsupported,
+    })
+}
+
+/// Read the native pins from the flat SDK manifest. The content API is a separate field.
+fn read_flat_native(z: &mut Zip, files: &[Entry]) -> VxResult<Info> {
+    let data = manifest(z, files, CONTENT)?;
+    let (id, version) = id_version(&data, CONTENT)?;
+    let reserved = matches!(
+        id.as_str(),
+        "minecraft" | "c" | "horizon" | "con" | "prn" | "aux" | "nul"
+    ) || (id.len() == 4
+        && (id.starts_with("com") || id.starts_with("lpt"))
+        && matches!(id.as_bytes()[3], b'1'..=b'9'));
+    if reserved
+        || data["api"].as_str() != Some("0.2")
+        || !data["capabilities"].is_array()
+        || data.get("wasm").is_some()
+    {
+        return Err(bad(
+            "The native package has an invalid manifest or content API",
+        ));
+    }
+    let native = &data["native"];
+    let game = native["game"]
+        .as_str()
+        .filter(|s| !s.is_empty() && s.len() <= 16);
+    let horizon = native["horizon"].as_str().filter(|s| REVISION.is_match(s));
+    let mixins = native["mixins"].as_str().filter(|s| REVISION.is_match(s));
+    let (Some(game), Some(horizon), Some(mixins)) = (game, horizon, mixins) else {
+        return Err(bad(
+            "The native package must pin its game and exact Horizon and horizon-mixins commits",
+        ));
+    };
+    let allowed_native = [
+        "game",
+        "horizon",
+        "mixins",
+        "mixin",
+        "module",
+        "bridge",
+        "state",
+        "loop",
+        "world_control",
+    ];
+    if !native.is_object()
+        || native
+            .as_object()
+            .unwrap()
+            .keys()
+            .any(|k| !allowed_native.contains(&k.as_str()))
+    {
+        return Err(bad("The native package has unknown native fields"));
+    }
+    for key in ["mixin", "module", "bridge", "state", "loop"] {
+        if native.get(key).is_some_and(|v| !v.is_array()) {
+            return Err(bad("The native package has an invalid native declaration"));
+        }
+    }
+    if native.get("world_control").is_some_and(|v| !v.is_boolean()) {
+        return Err(bad(
+            "The native package has an invalid world_control declaration",
+        ));
+    }
+    for e in files {
+        if e.name == "mod.wasm" || !content_allowed(&e.name) {
+            return Err(bad(format!(
+                "The mod holds an unexpected file: {}",
+                short(&e.name)
+            )));
+        }
+    }
+    if !files.iter().any(|e| e.name == "Cargo.toml")
+        || !files.iter().any(|e| e.name == "src/lib.rs")
+    {
+        return Err(bad(
+            "The native package must include Cargo.toml and src/lib.rs",
+        ));
+    }
+    let name = name_of(&data, &id);
+    Ok(Info {
+        kind: "native".into(),
+        id: id.clone(),
+        name,
+        version: version.clone(),
+        sha256: String::new(),
+        size: 0,
+        native: Some(Native {
+            flat: true,
+            id,
+            version,
+            game: game.into(),
+            horizon: horizon.into(),
+            mixins: mixins.into(),
+            hooks: None,
+            crates: false,
+            unsupported: vec![],
+        }),
+        manifest: data,
     })
 }
 
@@ -443,9 +544,18 @@ pub fn read_file(path: &Path) -> VxResult<Info> {
     )
     .map_err(unreadable)?;
     if files.iter().any(|e| e.name == MANIFEST) {
-        return Err(bad(
-            "A .hmod with native code is not supported yet. Use the mod's .hnmod file.",
-        ));
+        return Err(bad("A .hmod with a legacy native manifest contains native code and must use .hnmod"));
+    }
+    if kind == "content" {
+        let data = manifest(&mut z, &files, CONTENT)?;
+        if data.get("native").is_some() {
+            let native_files =
+                entries(&mut z, MAX_NATIVE_ENTRIES, MAX_FILE, MAX_FILE).map_err(unreadable)?;
+            let mut info = read_flat_native(&mut z, &native_files).map_err(unreadable)?;
+            info.sha256 = sha256;
+            info.size = size;
+            return Ok(info);
+        }
     }
     let r = match kind {
         "content" => content(&mut z, &files),
@@ -627,6 +737,9 @@ pub fn unpack_native(path: &Path, dest: &Path) -> VxResult<Native> {
     let Some(native) = info.native else {
         return Err(bad("This is not a native mod"));
     };
+    if native.flat {
+        return Err(bad("Flat native packages require the SDK build pipeline"));
+    }
     let prefix = format!("mixins/{}/", info.id);
     let mut z = open_zip(path)?;
     for e in entries(&mut z, MAX_NATIVE_ENTRIES, MAX_FILE, MAX_FILE)? {

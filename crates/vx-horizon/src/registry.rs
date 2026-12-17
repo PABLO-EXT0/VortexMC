@@ -463,6 +463,18 @@ impl Registry {
                 "The file says it is a different mod than the registry lists",
             ));
         }
+        let expected_kind = match project["kind"].as_str() {
+            Some("native-mod") => Some("native"),
+            Some("mod") => Some("content"),
+            Some("modpack") => Some("pack"),
+            Some("shader") if path.extension().is_some_and(|e| e == "hshader") => Some("shader"),
+            _ => None,
+        };
+        if expected_kind.is_some_and(|kind| info.kind != kind) {
+            return Err(bad(
+                "The file is a different kind of mod than the registry lists",
+            ));
+        }
         if let Some(n) = &info.native {
             let game_ok = version.get("game").is_none_or(Value::is_null)
                 || version["game"] == n.game.as_str();

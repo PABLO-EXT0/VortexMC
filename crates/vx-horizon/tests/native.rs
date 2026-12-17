@@ -29,6 +29,7 @@ fn write_zip(path: &Path, entries: &[(&str, &str)]) -> PathBuf {
 
 fn native(id: &str, horizon: &str, hooks: Option<i64>, mixins: &str) -> Native {
     Native {
+        flat: false,
         id: id.into(),
         version: "1".into(),
         game: "26.3".into(),
