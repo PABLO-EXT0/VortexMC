@@ -19,8 +19,8 @@ export component DiscoverResultsPanel inherits Rectangle {
     callback create-horizon-request;
     background: Style.panel; border-radius: 22px; border-width: 1px; border-color: #FFFFFF14; clip: true;
 
-    Rectangle { x: 471px; y: 21px; width: 1px; height: 532px; background: #FFFFFF1A; }
-    Rectangle { x: 929px; y: 21px; width: 1px; height: 532px; background: #FFFFFF1A; }
+    Rectangle { x: 471px; y: 27px; width: 1px; height: 505px; background: #FFFFFF1A; visible: root.result-state == "ready" && root.results.length > 0; }
+    Rectangle { x: 929px; y: 27px; width: 1px; height: 505px; background: #FFFFFF1A; visible: root.result-state == "ready" && root.results.length > 0; }
     if root.result-state == "loading": Flickable {
         x: 26px; y: 16px; width: parent.width - 44px; height: parent.height - 34px;
         content-width: self.width; content-height: 540px;
@@ -42,13 +42,19 @@ export component DiscoverResultsPanel inherits Rectangle {
         x: 24px; y: 26px; width: parent.width - 48px; height: parent.height - 52px; alignment: center; spacing: 10px;
         Text { text: "Could not reach the source"; color: #F0A29AFF; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
         Text { text: "Check your connection and try again."; color: Style.muted; font-size: 16px; horizontal-alignment: center; }
-        DiscoverButton { width: 112px; height: 40px; label: "Try again"; clicked => { root.retry-request(); } }
+        HorizontalLayout {
+            alignment: center;
+            DiscoverButton { width: 112px; height: 40px; label: "Try again"; clicked => { root.retry-request(); } }
+        }
     }
     if root.result-state == "no-horizon": VerticalLayout {
         x: 24px; y: 26px; width: parent.width - 48px; height: parent.height - 52px; alignment: center; spacing: 10px;
         Text { text: "No Horizon instance available"; color: #F7F5F2FF; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
         Text { text: "Create a Horizon instance to browse and install native mods."; color: Style.muted; font-size: 16px; horizontal-alignment: center; }
-        DiscoverButton { width: 184px; height: 40px; label: "Create Horizon instance"; accent: true; clicked => { root.create-horizon-request(); } }
+        HorizontalLayout {
+            alignment: center;
+            DiscoverButton { width: 184px; height: 40px; label: "Create Horizon instance"; accent: true; clicked => { root.create-horizon-request(); } }
+        }
     }
     if root.result-state == "ready" && root.results.length == 0: VerticalLayout {
         x: 24px; y: 26px; width: parent.width - 48px; height: parent.height - 52px; alignment: center; spacing: 10px;

@@ -36,7 +36,7 @@ export component DiscoverPage inherits Rectangle {
 
     TouchArea { width: root.width; height: root.height; clicked => { root.open-menu = ""; } }
     DiscoverFilterPanel {
-        x: -1px; y: -3px; width: 1392px; height: 262px;
+        x: -1px; y: 4px; width: 1428px; height: 262px;
         search-text: root.search-text; instance-name: root.instance-name;
         content-value: root.content-value; loader-value: root.loader-value; minecraft-value: root.minecraft-value;
         category-value: root.category-value; source-value: root.source-value; sort-value: root.sort-value;
@@ -49,7 +49,7 @@ export component DiscoverPage inherits Rectangle {
         toggle-incompatible(value) => { root.show-incompatible = value; DiscoverState.filter-changed("show-incompatible", value ? "true" : "false"); root.result-state = "loading"; DiscoverState.search-request(root.search-text); }
     }
     DiscoverResultsPanel {
-        x: -1px; y: 285px; width: 1392px; height: 575px;
+        x: -1px; y: 285px; width: 1428px; height: 575px;
         results: root.results; result-state: root.result-state; loading-more: root.loading-more;
         install-enabled: root.instance-id != "" && !(root.loader-value == "Horizon" && root.horizon-instances.length == 0);
         show-incompatible: root.show-incompatible; installing-id: root.installing-id;
@@ -65,9 +65,9 @@ export component DiscoverPage inherits Rectangle {
     }
     if root.open-menu != "": DiscoverFilterMenu {
         anchor-x: root.open-menu == "content" ? 37px : root.open-menu == "loader" ? 277px : root.open-menu == "minecraft" ? 471px : root.open-menu == "category" ? 657px : root.open-menu == "source" ? 934px : root.open-menu == "sort" ? 1152px : 1054px;
-        anchor-y: root.open-menu == "instance" ? 87px : 187px;
-        menu-width: root.open-menu == "content" ? 223px : root.open-menu == "loader" ? 176px : root.open-menu == "minecraft" ? 168px : root.open-menu == "category" ? 259px : root.open-menu == "source" ? 201px : root.open-menu == "sort" ? 237px : 291px;
-        panel-max-height: root.open-menu == "category" ? 390px : root.open-menu == "minecraft" ? 390px : root.open-menu == "instance" ? 344px : 300px;
+        anchor-y: root.open-menu == "instance" ? 87px : 186px;
+        menu-width: root.open-menu == "content" ? 223px : root.open-menu == "loader" ? 176px : root.open-menu == "minecraft" ? 168px : root.open-menu == "category" ? 259px : root.open-menu == "source" ? 200px : root.open-menu == "sort" ? 237px : 335px;
+        panel-max-height: 390px;
         menu-kind: root.open-menu;
         options: root.menu-options;
         value: root.selected-value;
