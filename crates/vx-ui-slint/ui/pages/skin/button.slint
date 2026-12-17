@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { SkinStyle } from "style.slint";
 
@@ -15,6 +16,7 @@ export component SkinButton inherits Rectangle {
         : area.pressed ? SkinStyle.control-pressed
         : area.has-hover ? SkinStyle.control-hover
         : SkinStyle.control;
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
     border-width: root.focused || focus-scope.has-focus ? 2px : (root.kind == "primary" ? 0px : 1px);
     border-color: root.focused || focus-scope.has-focus ? Tokens.accent : SkinStyle.border;
 

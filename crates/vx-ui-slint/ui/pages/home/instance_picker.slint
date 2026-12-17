@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { HomeStyle } from "style.slint";
 import { HomeInstance } from "types.slint";
@@ -23,6 +24,7 @@ export component InstancePicker inherits Rectangle {
             for instance[i] in root.instances: Rectangle {
                 x: 1px; y: i * 47px; width: parent.width - 2px; height: 47px;
                 background: row-area.has-hover || row-keys.has-focus ? #FFFFFF14 : #00000000;
+                animate background { duration: ControlStyle.fast; easing: ease-out; }
                 Text {
                     x: 20px; y: 0px; width: parent.width - 74px; height: parent.height;
                     text: instance.name; color: instance.id == root.selected-id ? Tokens.accent : #FFFFFFE8;
@@ -45,6 +47,7 @@ export component InstancePicker inherits Rectangle {
             Rectangle {
                 x: 1px; y: root.instances.length * 47px; width: parent.width - 2px; height: 47px;
                 background: create-area.has-hover || create-keys.has-focus ? #FFFFFF14 : #00000000;
+                animate background { duration: ControlStyle.fast; easing: ease-out; }
                 Text { x: 20px; y: 0px; width: parent.width - 40px; height: parent.height; text: "Create Workshop";
                     color: #FFFFFFD8; font-size: 19px; vertical-alignment: center; }
                 create-area := TouchArea { mouse-cursor: pointer; clicked => { root.create(); root.close(); } }

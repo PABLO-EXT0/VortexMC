@@ -76,7 +76,11 @@ export component PanelsPage inherits Rectangle {
 
     if root.active-panel == "instances" && root.ready: InstancePicker {
         x: 113px;
-        y: 463px;
+        property<bool> shown: false;
+        init => { self.shown = true; }
+        y: 463px - (self.shown ? 0px : ControlStyle.rise);
+        opacity: self.shown ? 1 : 0;
+        animate y, opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
         rows: root.instances;
         selected: root.selected-instance;
         accent: root.accent;
@@ -84,7 +88,11 @@ export component PanelsPage inherits Rectangle {
     }
     if root.active-panel == "downloads": DownloadsPanel {
         x: 990px;
-        y: 96px;
+        property<bool> shown: false;
+        init => { self.shown = true; }
+        y: 96px - (self.shown ? 0px : ControlStyle.rise);
+        opacity: self.shown ? 1 : 0;
+        animate y, opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
         live: root.live-downloads;
         stopped: root.stopped-groups;
         any-resumable: root.any-resumable;
@@ -99,7 +107,11 @@ export component PanelsPage inherits Rectangle {
     }
     if root.active-panel == "notifications": NotificationsPanel {
         x: 1050px;
-        y: 96px;
+        property<bool> shown: false;
+        init => { self.shown = true; }
+        y: 96px - (self.shown ? 0px : ControlStyle.rise);
+        opacity: self.shown ? 1 : 0;
+        animate y, opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
         rows: root.notifications;
         unread-count: root.unread-count;
         loading: root.loading;
@@ -112,7 +124,11 @@ export component PanelsPage inherits Rectangle {
     }
     if root.active-panel == "account" && root.ready: AccountMenu {
         x: 1405px;
-        y: 96px;
+        property<bool> shown: false;
+        init => { self.shown = true; }
+        y: 96px - (self.shown ? 0px : ControlStyle.rise);
+        opacity: self.shown ? 1 : 0;
+        animate y, opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
         accounts: root.accounts;
         accent: root.accent;
         chosen(id) => { root.activate-account(id); }
@@ -120,13 +136,21 @@ export component PanelsPage inherits Rectangle {
     }
     if root.active-panel == "settings" && root.ready: SettingsMenu {
         x: 1176px;
-        y: 96px;
+        property<bool> shown: false;
+        init => { self.shown = true; }
+        y: 96px - (self.shown ? 0px : ControlStyle.rise);
+        opacity: self.shown ? 1 : 0;
+        animate y, opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
         accent: root.accent;
         open-settings(section) => { root.open-settings(section); }
     }
     if root.active-panel == "refresh" && root.ready: RefreshMenu {
         x: 1223px;
-        y: 96px;
+        property<bool> shown: false;
+        init => { self.shown = true; }
+        y: 96px - (self.shown ? 0px : ControlStyle.rise);
+        opacity: self.shown ? 1 : 0;
+        animate y, opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
         accent: root.accent;
         status: root.update-status;
         busy: root.checking-updates;

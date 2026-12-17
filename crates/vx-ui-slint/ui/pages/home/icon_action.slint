@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { HomeStyle } from "style.slint";
 
@@ -8,6 +9,7 @@ export component HomeIconAction inherits Rectangle {
     callback clicked();
     width: 42px; height: 50px; border-radius: 25px;
     background: area.pressed ? #FFFFFF28 : (area.has-hover || keys.has-focus ? #FFFFFF1C : #00000000);
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
     border-width: keys.has-focus ? HomeStyle.focus-width : 0px;
     border-color: Tokens.accent;
     Text {

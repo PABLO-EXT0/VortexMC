@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
 import { SettingsStyle } from "style.slint";
@@ -22,6 +23,7 @@ export component ActionControl inherits Rectangle {
     callback changed(string);
     width: SettingsStyle.control-width; height: SettingsStyle.control-height;
     background: root.disabled ? #141619FF : (area.pressed || area.has-hover ? #303238FF : #25272CFF);
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
     border-color: keys.has-focus ? root.accent : #FFFFFF30;
     border-width: keys.has-focus ? 2px : 1px;
     border-radius: 8px;
@@ -53,6 +55,7 @@ export component ActionControl inherits Rectangle {
             for option[index] in root.options: Rectangle {
                 y: index * 38px; width: root.width; height: 38px;
                 background: option == root.value ? #FFFFFF24 : option-area.has-hover ? #FFFFFF16 : transparent;
+                animate background { duration: ControlStyle.fast; easing: ease-out; }
                 Text { x: 12px; width: parent.width - 24px; height: 38px; text: option; color: option == root.value ? root.accent : #F0F0F2FF; font-size: 15px; vertical-alignment: center; }
                 option-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer;
                     clicked => { root.value = option; popup.close(); root.changed(option); }
@@ -105,7 +108,7 @@ export component RangeControl inherits Rectangle {
     Rectangle { x: 0px; y: 20px; width: 212px; height: 5px; background: #3A3D44FF; border-radius: 3px; }
     Rectangle { x: 0px; y: 20px; width: (root.value - root.minimum) * 212px / (root.maximum - root.minimum); height: 5px; background: root.accent; border-radius: 3px; }
     Rectangle { x: (root.value - root.minimum) * 212px / (root.maximum - root.minimum) - 8px; y: 14px; width: 16px; height: 16px;
-        background: area.pressed ? #FFFFFFFF : root.accent; border-color: #FFFFFF30; border-width: 1px; border-radius: 8px;
+        background: area.pressed ? #FFFFFFFF : root.accent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-color: #FFFFFF30; border-width: 1px; border-radius: 8px;
     }
     Rectangle { border-width: keys.has-focus ? 2px : 0px; border-color: root.accent; border-radius: 6px; }
     keys := FocusScope { width: parent.width; height: parent.height;
@@ -133,6 +136,7 @@ export component NumberStep inherits Rectangle {
     callback changed(int);
     width: SettingsStyle.control-width; height: SettingsStyle.control-height;
     background: root.disabled ? #141619FF : (dec.has-hover || inc.has-hover ? #303238FF : #25272CFF);
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
     border-color: #FFFFFF30; border-width: 1px; border-radius: 8px;
     opacity: root.disabled ? 0.5 : 1;
     Text { width: 212px; height: 44px; text: "" + root.value + " px"; color: #F0F0F2FF; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }

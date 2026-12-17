@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { HomeStyle } from "style.slint";
 import { HomeIconAction } from "icon_action.slint";
@@ -51,6 +52,7 @@ export component RecentRail inherits Rectangle {
         Rectangle {
             x: 32px; y: 118px; width: 130px; height: 42px; border-radius: 8px;
             background: retry-area.pressed ? #FFE0A0FF : Tokens.accent;
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
             Text { text: "Retry"; color: #181818FF; font-size: 16px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; width: parent.width; height: parent.height; }
             retry-area := TouchArea { mouse-cursor: pointer; clicked => { root.retry-clicked(); } }
             retry-keys := FocusScope { focus-on-click: false; key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.retry-clicked(); return accept; } reject } }
