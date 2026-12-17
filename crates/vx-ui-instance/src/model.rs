@@ -132,7 +132,7 @@ fn rows(value: Option<&Value>) -> Vec<ContentItem> {
             icon: str_at(row, "icon"),
         })
         .collect::<Vec<_>>();
-    result.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    result.sort_by_key(|row| row.name.to_lowercase());
     result
 }
 
@@ -163,7 +163,7 @@ fn health_title(health: &Value) -> String {
     if count == 0 {
         "All good".into()
     } else if red > 0 {
-        format!("{} error{}", red, if red == 1 { "" } else { "s" })
+        format!("{red} error{}", if red == 1 { "" } else { "s" })
     } else if amber > 0 && amber == 1 {
         "1 warning".into()
     } else if amber > 1 {

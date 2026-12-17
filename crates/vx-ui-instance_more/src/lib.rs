@@ -608,58 +608,6 @@ pub fn delete_instance_to_trash(
     bridge.spawn("delete_instance", vec![json!(id), json!("trash")], done);
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn newest_sort_is_stable_on_ties() {
-        let mut r = rows(&[("z", "", 1), ("a", "", 4), ("b", "", 4)]);
-        sort_newest(&mut r);
-        assert_eq!(
-            r.iter().map(|x| x.title.as_str()).collect::<Vec<_>>(),
-            ["a", "b", "z"]
-        );
-    }
-    #[test]
-    fn title_filter_ignores_case_and_outer_space() {
-        let r = rows(&[("East Ridge", "", 1), ("Lake", "", 2)]);
-        assert_eq!(filter_title(&r, " ridge ").len(), 1);
-    }
-    #[test]
-    fn settings_formatters_handle_defaults() {
-        assert_eq!(format_memory(6144), "6144 MB");
-        assert_eq!(format_bytes(1_288_490_189), "1.2 GB");
-        assert_eq!(format_dimensions(1280, 720), "1280 × 720");
-        assert_eq!(format_dimensions(0, 0), "Default");
-        let patch = settings_patch("  Northstar ", "6144", "", "", "1280", "720");
-        assert_eq!(patch["name"], "Northstar");
-        assert_eq!(patch["memory_mb"], 6144);
-        assert!(!settings_need_confirmation("", ""));
-        assert!(settings_need_confirmation("/custom/java", ""));
-    }
-    #[test]
-    fn server_address_drops_ping_suffix() {
-        assert_eq!(
-            server_address("play.example.net / 42 ms / 3/20 players"),
-            "play.example.net"
-        );
-        assert_eq!(server_address("play.example.net"), "play.example.net");
-    }
-    #[test]
-    fn java_options_put_automatic_first_and_skip_blanks() {
-        let value = json!(["/usr/lib/jvm/java-21/bin/java", "", {"path": "/opt/java/bin/java"}]);
-        assert_eq!(
-            java_options(&value),
-            [
-                "Automatic",
-                "/usr/lib/jvm/java-21/bin/java",
-                "/opt/java/bin/java"
-            ]
-        );
-        assert_eq!(java_options(&json!({"items": []})), ["Automatic"]);
-    }
-}
-
 /// Start a world backup using the world folder key returned by `list_worlds`.
 pub fn backup_world(
     bridge: &Bridge,
@@ -741,4 +689,56 @@ pub fn open_world_folder(
     done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
 ) {
     bridge.spawn("open_world_folder", vec![json!(id), json!(folder)], done);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn newest_sort_is_stable_on_ties() {
+        let mut r = rows(&[("z", "", 1), ("a", "", 4), ("b", "", 4)]);
+        sort_newest(&mut r);
+        assert_eq!(
+            r.iter().map(|x| x.title.as_str()).collect::<Vec<_>>(),
+            ["a", "b", "z"]
+        );
+    }
+    #[test]
+    fn title_filter_ignores_case_and_outer_space() {
+        let r = rows(&[("East Ridge", "", 1), ("Lake", "", 2)]);
+        assert_eq!(filter_title(&r, " ridge ").len(), 1);
+    }
+    #[test]
+    fn settings_formatters_handle_defaults() {
+        assert_eq!(format_memory(6144), "6144 MB");
+        assert_eq!(format_bytes(1_288_490_189), "1.2 GB");
+        assert_eq!(format_dimensions(1280, 720), "1280 × 720");
+        assert_eq!(format_dimensions(0, 0), "Default");
+        let patch = settings_patch("  Northstar ", "6144", "", "", "1280", "720");
+        assert_eq!(patch["name"], "Northstar");
+        assert_eq!(patch["memory_mb"], 6144);
+        assert!(!settings_need_confirmation("", ""));
+        assert!(settings_need_confirmation("/custom/java", ""));
+    }
+    #[test]
+    fn server_address_drops_ping_suffix() {
+        assert_eq!(
+            server_address("play.example.net / 42 ms / 3/20 players"),
+            "play.example.net"
+        );
+        assert_eq!(server_address("play.example.net"), "play.example.net");
+    }
+    #[test]
+    fn java_options_put_automatic_first_and_skip_blanks() {
+        let value = json!(["/usr/lib/jvm/java-21/bin/java", "", {"path": "/opt/java/bin/java"}]);
+        assert_eq!(
+            java_options(&value),
+            [
+                "Automatic",
+                "/usr/lib/jvm/java-21/bin/java",
+                "/opt/java/bin/java"
+            ]
+        );
+        assert_eq!(java_options(&json!({"items": []})), ["Automatic"]);
+    }
 }

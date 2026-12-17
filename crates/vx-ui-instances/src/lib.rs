@@ -144,8 +144,8 @@ impl Model {
             .cloned()
             .collect();
         match sort {
-            Sort::Name => rows.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase())),
-            Sort::MostPlayed => rows.sort_by(|a, b| b.playtime_s.cmp(&a.playtime_s)),
+            Sort::Name => rows.sort_by_key(|row| row.name.to_lowercase()),
+            Sort::MostPlayed => rows.sort_by_key(|row| std::cmp::Reverse(row.playtime_s)),
             Sort::RecentlyPlayed => {} // API provides this order.
         }
         rows
