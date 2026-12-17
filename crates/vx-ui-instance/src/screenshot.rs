@@ -1,0 +1,108 @@
+use crate::{ContentItem, InstanceViewModel, PageStatus};
+
+const STATES: &[&str] = &[
+    "default",
+    "empty",
+    "loading",
+    "error",
+    "26-overview",
+    "27-mods",
+    "28-resource-packs",
+    "29-shaders",
+    "30-build-profile",
+    "54-mod-information",
+];
+
+pub fn screenshot_states() -> &'static [&'static str] {
+    STATES
+}
+
+/// Fixed sample content is isolated to screenshot support and never used by the live controller.
+pub fn load_fixture(state: &str) -> Option<InstanceViewModel> {
+    let mut model = InstanceViewModel {
+        instance_id: "fixture-northstar".into(),
+        name: "Northstar".into(),
+        subtitle: "Horizon / 1.21.4".into(),
+        cover: String::new(),
+        instance_type: "horizon".into(),
+        minecraft_version: "1.21.4".into(),
+        loader: "Horizon".into(),
+        playtime: "84h 12m".into(),
+        sessions: "46".into(),
+        worlds: "3".into(),
+        screenshots: "128".into(),
+        last_played: "12 min ago".into(),
+        base_build: "Nightly 184".into(),
+        build_profile: "Performance".into(),
+        health_title: "1 warning".into(),
+        health_detail: "One mod targets a different game version.".into(),
+        health_tone: "warning".into(),
+        mods: vec![
+            item(
+                "Terrain Tools",
+                "terrain-tools-1.4.2.zip",
+                "1.4.2",
+                "1.21.4",
+                true,
+            ),
+            item(
+                "Light Meter",
+                "light-meter-2.0.1.jar",
+                "2.0.1",
+                "1.21.4",
+                true,
+            ),
+            item(
+                "Map Markers",
+                "map-markers-1.8.0.jar",
+                "1.8.0",
+                "1.21.1",
+                false,
+            ),
+        ],
+        resource_packs: vec![
+            item("Soft Leaves", "soft-leaves.zip", "1.4.2", "1.21.4", true),
+            item("Clear Water", "clear-water.zip", "2.0.1", "1.21.4", true),
+            item("Autumn Birch", "autumn-birch.zip", "1.8.0", "1.21.1", false),
+        ],
+        shaders: vec![
+            item("Warm Light", "warm-light.zip", "1.4.2", "1.21.4", true),
+            item("Evening Mist", "evening-mist.zip", "2.0.1", "1.21.4", false),
+            item("Alpine Sky", "alpine-sky.zip", "1.8.0", "1.21.1", false),
+        ],
+        status: PageStatus::Ready,
+    };
+    match state {
+        "default" | "26-overview" | "27-mods" | "28-resource-packs" | "29-shaders"
+        | "30-build-profile" | "54-mod-information" => Some(model),
+        "empty" => {
+            model.mods.clear();
+            model.resource_packs.clear();
+            model.shaders.clear();
+            model.status = PageStatus::Empty;
+            Some(model)
+        }
+        "loading" => {
+            model.status = PageStatus::Loading;
+            Some(model)
+        }
+        "error" => {
+            model.status = PageStatus::Failed;
+            model.health_title = "Could not load instance".into();
+            Some(model)
+        }
+        _ => None,
+    }
+}
+
+fn item(name: &str, file: &str, version: &str, game: &str, enabled: bool) -> ContentItem {
+    ContentItem {
+        id: file.into(),
+        file: file.into(),
+        name: name.into(),
+        version: version.into(),
+        game_version: game.into(),
+        enabled,
+        icon: String::new(),
+    }
+}

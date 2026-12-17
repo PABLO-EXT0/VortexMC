@@ -1,0 +1,97 @@
+import { Tokens } from "../../tokens.slint";
+export component ContentPanel inherits Rectangle {
+    in property<string> selected-content: "mods";
+    in property<bool> is-horizon: true;
+    in property<string> build-profile: "Performance";
+    in property<string> base-build: "";
+    in property<string> loader: "";
+    in property<bool> profile-menu-open: false;
+    in property<int> item-scroll-offset: 0;
+    in property<[string]> item-names: [];
+    in property<[string]> item-details: [];
+    in property<[string]> item-files: [];
+    in property<[bool]> item-enabled: [];
+    callback toggle-item(string, bool);
+    callback show-information(string);
+    callback remove-item(string);
+    callback add-content();
+    callback export-content();
+    callback check-updates();
+    callback open-folder();
+    callback reveal-item(string);
+    callback select-profile(string);
+    callback choose-runtime();
+    callback choose-build();
+    callback check-base();
+    callback prepare-game();
+    callback build-mods();
+    callback scroll-items(int);
+    callback navigate-content(string);
+    background: #E814161C; border-color: #292D35; border-width: 1px; border-radius: 22px;
+    for tab[i] in [{id: "mods", label: "Mods"}, {id: "resource-packs", label: "Resource packs"}, {id: "shaders", label: "Shaders"}]: Rectangle {
+        x: 38px + i * 118px; y: 23px; width: 112px; height: 54px; background: transparent;
+        TouchArea { clicked => { root.navigate-content(tab.id); } }
+        Text { font-family: "Inter"; width: 112px; height: 45px; text: tab.label; color: root.selected-content == tab.id ? Tokens.accent : #D8D8DC; font-size: 17px; font-weight: root.selected-content == tab.id ? 600 : 500; vertical-alignment: center; horizontal-alignment: center; }
+        if root.selected-content == tab.id: Rectangle { x: 8px; y: 45px; width: 96px; height: 2px; background: Tokens.accent; }
+    }
+    Rectangle { x: 964px; y: 25px; width: 172px; height: 48px; background: #242831; border-color: #363A43; border-width: 1px; border-radius: 10px;
+        TouchArea { clicked => { root.export-content(); } }
+        Text { font-family: "Inter"; width: 172px; height: 48px; text: "Export pack"; color: #F7F5F2; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    Rectangle { x: 1151px; y: 25px; width: 202px; height: 48px; background: Tokens.accent; border-radius: 10px;
+        TouchArea { clicked => { root.add-content(); } }
+        Text { font-family: "Inter"; width: 202px; height: 48px; text: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add resource packs"; color: #25211B; font-size: 15px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    Text { font-family: "Inter"; x: 39px; y: 109px; text: "Runtime"; color: #C9C9CF; font-size: 14px; visible: root.is-horizon && root.selected-content == "mods"; }
+    Text { font-family: "Inter"; x: 295px; y: 109px; text: "Base build"; color: #C9C9CF; font-size: 14px; visible: root.is-horizon && root.selected-content == "mods"; }
+    Text { font-family: "Inter"; x: 504px; y: 109px; text: "Build profile"; color: #C9C9CF; font-size: 14px; visible: root.is-horizon && root.selected-content == "mods"; }
+    for control[i] in [{x: 38px, w: 241px, label: "Horizon native"}, {x: 294px, w: 194px, label: "Nightly 184"}, {x: 503px, w: 220px, label: "Performance"}]: Rectangle {
+        x: control.x; y: 138px; width: control.w; height: 48px; background: #242831; border-color: #363A43; border-width: 1px; border-radius: 10px; visible: root.is-horizon && root.selected-content == "mods";
+        TouchArea { clicked => { if i == 0: root.choose-runtime(); if i == 1: root.choose-build(); if i == 2: root.select-profile("__open-menu"); } }
+        Text { font-family: "Inter"; x: 15px; width: parent.width - 30px; height: 48px; text: i == 2 ? root.build-profile + "   ▾" : i == 1 ? (root.base-build == "" ? "Choose build" : root.base-build) + "   ▾" : (root.loader == "" ? control.label : root.loader) + "   ▾"; color: #F7F5F2; font-size: 15px; vertical-alignment: center; }
+    }
+    if root.profile-menu-open && root.is-horizon && root.selected-content == "mods": Rectangle {
+        x: 503px; y: 190px; width: 220px; height: 157px; background: #EB191C23; border-color: #363A43; border-width: 1px; border-radius: 14px;
+        for option[i] in ["Performance", "Dev", "Release"]: Rectangle {
+            x: 0px; y: i * 47px; width: 220px; height: 47px; background: transparent;
+            TouchArea { clicked => { root.select-profile(option); } }
+            Text { font-family: "Inter"; x: 15px; width: 190px; height: 47px; text: option + (option == root.build-profile ? "   ✓" : ""); color: option == root.build-profile ? Tokens.accent : #F7F5F2; font-size: 15px; vertical-alignment: center; }
+        }
+    }
+    for button[i] in [{x: 741px, w: 169px, label: "Check base"}, {x: 928px, w: 186px, label: "Prepare game"}]: Rectangle {
+        x: button.x; y: 138px; width: button.w; height: 48px; background: #242831; border-color: #363A43; border-width: 1px; border-radius: 10px; visible: root.is-horizon && root.selected-content == "mods";
+        TouchArea { clicked => { if i == 0: root.check-base(); if i == 1: root.prepare-game(); } }
+        Text { font-family: "Inter"; width: parent.width; height: 48px; text: button.label; color: #F7F5F2; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    Rectangle { x: 1132px; y: 138px; width: 221px; height: 48px; background: Tokens.accent; border-radius: 10px; visible: root.is-horizon && root.selected-content == "mods"; TouchArea { clicked => { root.build-mods(); } } Text { font-family: "Inter"; width: 221px; height: 48px; text: "Build mods"; color: #25211B; font-size: 15px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; } }
+    Rectangle { x: 38px; y: 223px; width: 1315px; height: 1px; background: #343740; }
+    Text { font-family: "Inter"; x: 39px; y: 252px; text: "Installed / " + item-names.length; color: #FFFFFF; font-size: 24px; font-weight: 600; }
+    Rectangle { x: 953px; y: 245px; width: 216px; height: 48px; background: #242831; border-color: #363A43; border-width: 1px; border-radius: 10px; TouchArea { clicked => { root.check-updates(); } } Text { font-family: "Inter"; width: 216px; height: 48px; text: "Check for updates"; color: #F7F5F2; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; } }
+    Rectangle { x: 1183px; y: 245px; width: 170px; height: 48px; background: #242831; border-color: #363A43; border-width: 1px; border-radius: 10px; TouchArea { clicked => { root.open-folder(); } } Text { font-family: "Inter"; width: 170px; height: 48px; text: "Open folder"; color: #F7F5F2; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; } }
+    for row[i] in item-names: Rectangle {
+        x: 39px; y: 306px + (i - root.item-scroll-offset) * 112px; width: 1314px; height: 111px; background: transparent;
+        visible: i >= root.item-scroll-offset && i < root.item-scroll-offset + 3;
+        Rectangle { x: 0px; y: 17px; width: 56px; height: 56px; background: #30343D; border-radius: 8px; Text { font-family: "Inter"; width: 56px; height: 56px; text: "✦"; color: Tokens.accent; font-size: 22px; horizontal-alignment: center; vertical-alignment: center; } }
+        Text { font-family: "Inter"; x: 76px; y: 20px; width: 760px; text: row; color: #FFFFFF; font-size: 21px; font-weight: 600; overflow: elide; }
+        Text { font-family: "Inter"; x: 76px; y: 49px; width: 760px; text: item-details[i]; color: #C9C9CF; font-size: 17px; overflow: elide; }
+        if root.selected-content == "shaders": Rectangle { x: 1014px; y: 20px; width: 120px; height: 44px; background: transparent; TouchArea { clicked => { root.toggle-item(item-files[i], true); } } Text { font-family: "Inter"; text: item-enabled[i] ? "● Active" : "○ Select"; color: item-enabled[i] ? Tokens.accent : #D8D8DC; font-size: 15px; vertical-alignment: center; } }
+        if root.selected-content != "shaders": Rectangle { x: 1020px; y: 32px; width: 48px; height: 26px; background: item-enabled[i] ? Tokens.accent : #4A4D55; border-radius: 13px;
+            TouchArea { clicked => { root.toggle-item(item-files[i], !item-enabled[i]); } }
+            Rectangle { x: item-enabled[i] ? 24px : 3px; y: 3px; width: 20px; height: 20px; background: #252831; border-radius: 10px; }
+        }
+        Text { font-family: "Inter"; x: 1120px; y: 29px; text: "▣"; color: #D8D8DC; font-size: 20px; }
+        TouchArea { x: 1114px; y: 20px; width: 36px; height: 44px; clicked => { root.reveal-item(item-files[i]); } }
+        Text { font-family: "Inter"; x: 1188px; y: 29px; text: "ⓘ"; color: #D8D8DC; font-size: 20px; }
+        TouchArea { x: 1180px; y: 20px; width: 36px; height: 44px; clicked => { root.show-information(item-files[i]); } }
+        Text { font-family: "Inter"; x: 1259px; y: 29px; text: "▤"; color: #D8D8DC; font-size: 19px; }
+        TouchArea { x: 1252px; y: 20px; width: 36px; height: 44px; clicked => { root.remove-item(item-files[i]); } }
+        Rectangle { x: 0px; y: 110px; width: 1314px; height: 1px; background: #343740; }
+    }
+    if item-names.length == 0: Text { font-family: "Inter"; x: 39px; y: 340px; width: 1315px; text: "No items installed yet"; color: #C9C9CF; font-size: 17px; horizontal-alignment: center; }
+    if item-names.length > 3: Rectangle {
+        x: 1250px; y: 644px; width: 103px; height: 28px; background: #242831; border-radius: 8px;
+        Text { font-family: "Inter"; width: 103px; height: 28px; text: "↑   ↓"; color: #D8D8DC; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
+        TouchArea { x: 0px; y: 0px; width: 50px; height: 28px; clicked => { root.scroll-items(root.item-scroll-offset - 1); } }
+        TouchArea { x: 53px; y: 0px; width: 50px; height: 28px; clicked => { root.scroll-items(root.item-scroll-offset + 1); } }
+    }
+}
