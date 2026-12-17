@@ -5,6 +5,7 @@
 
 import { Motion, Appear, Press, Nudge, StateLayer, Spinner, Mark, Slider, Spot } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
+import { Panel as GlassPanel, LayoutTheme } from "glass.slint";
 
 export global IconSet {
     // Lucide sprite glyph, block icon, project glyph and the progress ring are drawn by Rust (icons.rs) as SVG.
@@ -1138,13 +1139,15 @@ export component DialogFrame inherits Rectangle {
     // the VortexMC layout's dialogs: roomier, with a larger title and a round close button
     property <bool> cinema: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
     width: root.shape == "icons" && root.cinema ? 680px : root.shape == "wide" ? (Skin.xmcl ? 800px : 640px) : root.shape == "drawer" ? 420px : root.shape == "sheet" ? 640px : 460px;
-    background: Theme.surface-1;
+    // Vortex glass: a glass Panel replaces the opaque card and its shadow (the dim scrim is the overlay behind the dialog)
+    background: LayoutTheme.vortex-glass ? transparent : Theme.surface-1;
     border-radius: root.shape == "drawer" || Skin.prism ? 0px : Skin.xmcl ? 32px : Theme.radius-lg;
-    border-width: Skin.prism ? 2px : 1phx;
+    border-width: LayoutTheme.vortex-glass ? 0px : Skin.prism ? 2px : 1phx;
     border-color: Skin.prism ? Theme.accent-text : Theme.border;
     accessible-role: groupbox;
     accessible-label: root.title;
-    if root.shape != "drawer" && !Skin.prism: Elev { width: parent.width; height: parent.height; r: Skin.xmcl ? 32px : Theme.radius-lg; k: 1.4; fill: root.background; edge-w: root.border-width; edge: root.border-color; }
+    if LayoutTheme.vortex-glass: GlassPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: root.shape == "drawer" ? 0px : Theme.radius-lg; }
+    if root.shape != "drawer" && !Skin.prism && !LayoutTheme.vortex-glass: Elev { width: parent.width; height: parent.height; r: Skin.xmcl ? 32px : Theme.radius-lg; k: 1.4; fill: root.background; edge-w: root.border-width; edge: root.border-color; }
     // a dialog takes the keyboard when it opens: Tab starts inside it, not on the page behind
     FocusScope { width: 0px; height: 0px; init => { self.focus(); } }
     VerticalLayout {

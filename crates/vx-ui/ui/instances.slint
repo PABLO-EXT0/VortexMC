@@ -5,6 +5,7 @@
 
 import { Motion, Appear, Mark, Slider, Spot } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
+import { Panel as GlassPanel, LayoutTheme } from "glass.slint";
 import { PrismTiles, SideTabs, SelList, Bodies } from "bodies.slint";
 import { PrismMain, PrismWinTitle, PrismWinButtons, PrismTablePage, PrismNotes, PrismToolbar, PrismData, WinButton } from "layout_prism.slint";
 import { WrapText, MenuRow, MenuView, AnchoredPopup, SelectFace, ToastView, Btn, Chip, Badge, Banner, Icon, Field, Check, Switch, TabsRow, TabInfo, Segmented, SliderBar, ProgressBar, StatusChip, EmptyCard, SignalBars, DialogFrame, Sfx, IconSet, LookThumb } from "kit.slint";
@@ -360,11 +361,12 @@ export component SelectBox inherits Rectangle {
 }
 
 export component Panel inherits Rectangle {
-    // Vortex layout: a frosted tint over the scenery (opaque enough to read on the brightest scene); others unchanged
-    background: Skin.prism ? transparent : Skin.look == "vortexlayout" ? Theme.surface-1.with-alpha(0.84) : Theme.surface-1;
-    border-radius: Skin.look == "vortexlayout" ? Theme.radius-lg : Skin.card-r;
-    border-width: 1phx;
-    border-color: Skin.look == "vortexlayout" ? Theme.text-2.with-alpha(0.28) : Skin.rule;
+    // Vortex glass: the real glass Panel under the content (tint kept strong enough for the brightest scene); others unchanged
+    background: Skin.prism || LayoutTheme.vortex-glass ? transparent : Theme.surface-1;
+    border-radius: LayoutTheme.vortex-glass ? Theme.radius-lg : Skin.card-r;
+    border-width: LayoutTheme.vortex-glass ? 0px : 1phx;
+    border-color: Skin.rule;
+    if LayoutTheme.vortex-glass: GlassPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Theme.radius-lg; }
 }
 
 component Title inherits Text {
@@ -1221,9 +1223,10 @@ export component InstancesPage inherits Rectangle {
 component ConsoleView inherits Rectangle {
     clip: true;
     // Crit's log (Console.png): near-black teal with a teal hairline
-    background: Skin.crit ? #010b0b : Skin.look == "vortexlayout" ? Theme.bg.with-alpha(0.84) : Theme.bg;
+    background: Skin.crit ? #010b0b : LayoutTheme.vortex-glass ? transparent : Theme.bg;
     border-radius: Theme.radius-sm;
     border-width: Skin.crit ? 1px : 0px;
+    if LayoutTheme.vortex-glass: GlassPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Theme.radius-sm; }
     border-color: #0e2626;
     accessible-role: AccessibleRole.list;
     accessible-label: "Console";
@@ -1685,10 +1688,11 @@ component ConsoleTab inherits VerticalLayout {
     }
     if IData.console-empty-title != "": Rectangle {
         vertical-stretch: 1;
-        background: Skin.crit ? #010b0b : Skin.look == "vortexlayout" ? Theme.bg.with-alpha(0.84) : Theme.bg;
+        background: Skin.crit ? #010b0b : LayoutTheme.vortex-glass ? transparent : Theme.bg;
         border-radius: Theme.radius-sm;
         border-width: 1phx;
         border-color: Skin.crit ? #0e2626 : Skin.rule;
+        if LayoutTheme.vortex-glass: GlassPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Theme.radius-sm; }
         EmptyCard { x: 0px; y: 0px; width: parent.width; height: parent.height; icon: "terminal"; title: IData.console-empty-title; body: IData.console-empty-body; flat: true; }
     }
     if IData.console-empty-title == "": ConsoleView { vertical-stretch: 1; }
