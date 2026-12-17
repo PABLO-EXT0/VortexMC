@@ -1,0 +1,27 @@
+import { Tokens } from "../../tokens.slint";
+import { HomeStyle } from "style.slint";
+
+export component HomeIconAction inherits Rectangle {
+    in property<string> glyph;
+    in property<string> label;
+    in property<bool> disabled: false;
+    callback clicked();
+    width: 42px; height: 50px; border-radius: 25px;
+    background: area.pressed ? #FFFFFF28 : (area.has-hover || keys.has-focus ? #FFFFFF1C : #00000000);
+    border-width: keys.has-focus ? HomeStyle.focus-width : 0px;
+    border-color: Tokens.accent;
+    Text {
+        text: root.glyph; color: root.disabled ? #FFFFFF55 : #FFFFFFE8;
+        font-size: 19px; horizontal-alignment: center; vertical-alignment: center;
+        width: parent.width; height: parent.height;
+    }
+    area := TouchArea {
+        enabled: !root.disabled; mouse-cursor: enabled ? pointer : default;
+        accessible-label: root.label;
+        clicked => { root.clicked(); }
+    }
+    keys := FocusScope {
+        enabled: !root.disabled; focus-on-click: false;
+        key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.clicked(); return accept; } reject }
+    }
+}

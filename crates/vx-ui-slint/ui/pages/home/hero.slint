@@ -1,0 +1,35 @@
+import { HomeStyle } from "style.slint";
+
+export component HomeHero inherits Rectangle {
+    in property<string> account-name: "";
+    in property<string> account-type: "";
+    in property<image> player;
+    width: parent.width; height: parent.height;
+    background: transparent;
+
+    // The source is the active account's texture rendered on the CPU by vx-ui-skin.
+    Image { source: root.player; x: 26px; y: 29px; width: 165px; height: 295px; image-fit: contain; }
+    Rectangle {
+        x: 41px; y: 320px; width: 140px; height: 19px; border-radius: 50%;
+        background: #00000066;
+    }
+    Text {
+        x: 245px; y: 120px; width: min(660px, parent.width - 270px); height: 70px;
+        text: "Hello, " + (root.account-name == "" ? "Player" : root.account-name);
+        color: #00000070; font-family: "Space Grotesk"; font-size: 54px; font-weight: 700;
+    }
+    Text {
+        x: 244px; y: 119px; width: min(660px, parent.width - 270px); height: 70px;
+        text: "Hello, " + (root.account-name == "" ? "Player" : root.account-name);
+        color: HomeStyle.text-primary; font-family: "Space Grotesk"; font-size: 54px; font-weight: 700;
+    }
+    Rectangle {
+        x: 244px; y: 198px; width: account-badge.preferred-width + 24px; height: 30px;
+        border-radius: 15px; background: HomeStyle.glass-fill;
+        border-width: 1px; border-color: HomeStyle.light-border;
+        account-badge := Text {
+            x: 12px; y: 5px; text: root.account-type == "" ? "Offline" : root.account-type;
+            color: #FFFFFFE8; font-size: 15px; font-weight: 600;
+        }
+    }
+}

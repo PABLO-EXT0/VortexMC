@@ -1,0 +1,17 @@
+import { HomeStyle } from "style.slint";
+
+export component HomeBackground inherits Rectangle {
+    in property<image> wallpaper;
+    width: parent.width; height: parent.height;
+    x: -87px; y: -60px; width: parent.width + 174px; height: parent.height + 60px;
+    clip: true;
+    Image {
+        source: root.wallpaper;
+        width: parent.width; height: parent.height;
+        image-fit: cover;
+    }
+    Rectangle {
+        y: 460px; width: parent.width; height: max(0px, parent.height - 460px);
+        background: @linear-gradient(180deg, #090B1200 0%, #090B1260 22%, #090B12E8 100%);
+    }
+}

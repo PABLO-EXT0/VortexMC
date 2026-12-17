@@ -10,8 +10,13 @@ use vx_ui_bridge::{ApiError, Bridge};
 pub struct HomeViewModel {
     pub account_name: String,
     pub account_type: String,
+    pub account_id: String,
     pub selected_id: String,
     pub recent: Vec<InstanceViewModel>,
+    pub instances: Vec<InstanceViewModel>,
+    pub launch_state: String,
+    pub picker_open: bool,
+    pub carousel_page: i32,
     pub loading: bool,
     pub error: Option<String>,
 }
@@ -26,6 +31,8 @@ pub struct InstanceViewModel {
     pub played_label: String,
     pub cover: Option<String>,
     pub icon: Option<String>,
+    pub icon_data: Option<String>,
+    pub state: String,
 }
 
 const SCREENSHOT_STATES: &[&str] = &[
@@ -55,6 +62,7 @@ pub fn fixture(state: &str, now: f64) -> HomeViewModel {
         return HomeViewModel {
             account_name: "Pablo".into(),
             account_type: "Microsoft".into(),
+            account_id: "fixture-account".into(),
             ..HomeViewModel::default()
         };
     }
@@ -120,14 +128,19 @@ pub fn fixture(state: &str, now: f64) -> HomeViewModel {
                 played_label: relative_time(now - age, now),
                 cover: Some((*cover).into()),
                 icon: None,
+                icon_data: None,
+                state: "stopped".into(),
             },
         )
         .collect();
+    let instances = recent.clone();
     HomeViewModel {
         account_name: "Pablo".into(),
         account_type: "Microsoft".into(),
+        account_id: "fixture-account".into(),
         selected_id: "northstar".into(),
         recent,
+        instances,
         ..HomeViewModel::default()
     }
 }
@@ -140,12 +153,68 @@ where
     F: FnOnce(T, Result<HomeViewModel, ApiError>) + Send + 'static,
 {
     let account_bridge = bridge.clone();
+    let config_bridge = bridge.clone();
     bridge.spawn("list_instances", vec![], move |instances| {
         account_bridge.spawn("list_accounts", vec![], move |accounts| {
-            let result = combine(instances, accounts, now);
-            vx_ui_core::upgrade_in_event_loop(weak, move |ui| apply(ui, result));
+            config_bridge.spawn("get_config", vec![], move |config| {
+                let result = combine(instances, accounts, config, now);
+                vx_ui_core::upgrade_in_event_loop(weak, move |ui| apply(ui, result));
+            });
         });
     });
+}
+
+/// Fetch and CPU-render the active account's real skin texture for the Home hero.
+/// It returns `None` for accounts without a skin or for an unavailable texture.
+pub fn load_player<T, F>(
+    bridge: Bridge,
+    account_id: String,
+    accent: String,
+    weak: slint::Weak<T>,
+    apply: F,
+) where
+    T: ComponentHandle + 'static,
+    F: FnOnce(T, Result<Option<slint::Image>, String>) + Send + 'static,
+{
+    bridge.spawn("get_account_skin", vec![json!(account_id)], move |skin| {
+        let rendered = skin
+            .map_err(|error| error.message)
+            .and_then(|value| render_player(&value, &accent));
+        vx_ui_core::upgrade_in_event_loop(weak, move |ui| apply(ui, rendered));
+    });
+}
+
+fn render_player(value: &Value, accent: &str) -> Result<Option<slint::Image>, String> {
+    let Some(encoded) = value["data"].as_str() else {
+        return Ok(None);
+    };
+    let Some(texture) = vx_ui_skin::decode_png_b64(encoded) else {
+        return Err("The active account skin could not be decoded".into());
+    };
+    let slim = value["variant"].as_str() == Some("slim");
+    let mut figure = vx_ui_skin::Figure::new(
+        165.0, 295.0, 1.0, texture, slim, accent, None, -0.08, 0.88, 0.0,
+    );
+    let (rgba, width, height) = figure.render(0.0);
+    let mut buffer =
+        slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(width as u32, height as u32);
+    buffer.make_mut_bytes().copy_from_slice(rgba);
+    Ok(Some(slint::Image::from_rgba8(buffer)))
+}
+
+/// Resolve path-backed cover art off the UI thread; missing media remains an empty image.
+pub fn image_from_path(path: &str) -> Option<slint::Image> {
+    slint::Image::load_from_path(std::path::Path::new(path)).ok()
+}
+
+/// Decode the backend's `data:image/png;base64,...` custom-icon representation.
+pub fn image_from_data_uri(data_uri: &str) -> Option<slint::Image> {
+    let encoded = data_uri.split_once(',')?.1;
+    let texture = vx_ui_skin::decode_png_b64(encoded)?;
+    let mut buffer =
+        slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(texture.w as u32, texture.h as u32);
+    buffer.make_mut_bytes().copy_from_slice(&texture.data);
+    Some(slint::Image::from_rgba8(buffer))
 }
 
 /// Launch the selected real instance through the registered backend method.
@@ -161,13 +230,37 @@ pub fn launch(
     );
 }
 
+/// Persist the Home card selection in the approved launcher config key.
+pub fn persist_selection(
+    bridge: &Bridge,
+    instance_id: &str,
+    done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+) {
+    bridge.spawn(
+        "set_config",
+        vec![json!({"home_selected_instance_id": instance_id})],
+        done,
+    );
+}
+
+/// Stop the currently running instance from the Home action button.
+pub fn stop(
+    bridge: &Bridge,
+    instance_id: &str,
+    done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+) {
+    bridge.spawn("stop_instance", vec![json!(instance_id)], done);
+}
+
 fn combine(
     instances: Result<Value, ApiError>,
     accounts: Result<Value, ApiError>,
+    config: Result<Value, ApiError>,
     now: f64,
 ) -> Result<HomeViewModel, ApiError> {
     let instances = instances?;
     let accounts = accounts?;
+    let config = config?;
     let active = accounts["active"].as_str().unwrap_or_default();
     let account = accounts["accounts"]
         .as_array()
@@ -177,9 +270,22 @@ fn combine(
             .as_array()
             .cloned()
             .unwrap_or_default(),
-        "",
+        config["home_selected_instance_id"]
+            .as_str()
+            .unwrap_or_default(),
         now,
     );
+    let configured = config["home_selected_instance_id"]
+        .as_str()
+        .unwrap_or_default();
+    if vm.recent.iter().any(|row| row.id == configured) {
+        vm.selected_id = configured.to_owned();
+        if let Some(position) = vm.recent.iter().position(|row| row.id == configured) {
+            let selected = vm.recent.remove(position);
+            vm.recent.insert(0, selected);
+        }
+    }
+    vm.account_id = active.to_owned();
     if let Some(account) = account {
         vm.account_name = account["name"].as_str().unwrap_or("Player").to_owned();
         vm.account_type = account_type(account["type"].as_str().unwrap_or_default()).to_owned();
@@ -188,6 +294,10 @@ fn combine(
 }
 
 pub fn from_instances(rows: Vec<Value>, selected_id: &str, now: f64) -> HomeViewModel {
+    let instances: Vec<_> = rows
+        .iter()
+        .map(|row| instance_from_value(row, now))
+        .collect();
     let mut rows: Vec<_> = rows
         .into_iter()
         .filter(|row| row["last_played"].as_f64().unwrap_or(0.0) > 0.0)
@@ -202,19 +312,7 @@ pub fn from_instances(rows: Vec<Value>, selected_id: &str, now: f64) -> HomeView
     let mut recent: Vec<_> = rows
         .into_iter()
         .take(5)
-        .map(|row| {
-            let played = row["last_played"].as_f64().unwrap_or(0.0);
-            InstanceViewModel {
-                id: row["id"].as_str().unwrap_or_default().into(),
-                name: row["name"].as_str().unwrap_or("Unnamed instance").into(),
-                loader: display_loader(row["loader"].as_str().unwrap_or("")),
-                version: row["mc_version"].as_str().unwrap_or("").into(),
-                last_played: played,
-                played_label: relative_time(played, now),
-                cover: row["cover"].as_str().map(str::to_owned),
-                icon: row["icon"].as_str().map(str::to_owned),
-            }
-        })
+        .map(|row| instance_from_value(&row, now))
         .collect();
     let chosen = recent
         .iter()
@@ -231,7 +329,24 @@ pub fn from_instances(rows: Vec<Value>, selected_id: &str, now: f64) -> HomeView
     HomeViewModel {
         selected_id: chosen,
         recent,
+        instances,
         ..HomeViewModel::default()
+    }
+}
+
+fn instance_from_value(row: &Value, now: f64) -> InstanceViewModel {
+    let played = row["last_played"].as_f64().unwrap_or(0.0);
+    InstanceViewModel {
+        id: row["id"].as_str().unwrap_or_default().into(),
+        name: row["name"].as_str().unwrap_or("Unnamed instance").into(),
+        loader: display_loader(row["loader"].as_str().unwrap_or("")),
+        version: row["mc_version"].as_str().unwrap_or("").into(),
+        last_played: played,
+        played_label: relative_time(played, now),
+        cover: row["cover"].as_str().map(str::to_owned),
+        icon: row["icon"].as_str().map(str::to_owned),
+        icon_data: row["icon_data"].as_str().map(str::to_owned),
+        state: row["state"].as_str().unwrap_or("stopped").to_owned(),
     }
 }
 
@@ -291,11 +406,14 @@ mod tests {
     #[test]
     fn sorts_filters_unplayed_and_caps_recents_at_five() {
         let rows: Vec<_> = (0..8).map(|i| json!({"id":format!("i{i}"),"name":format!("Inst {i}"),"last_played":i,"loader":"fabric","mc_version":"1.21"})).collect();
-        let vm = from_instances(rows, "i2", 100.0);
+        let vm = from_instances(rows.clone(), "i5", 100.0);
         assert_eq!(vm.recent.len(), 5);
-        assert_eq!(vm.recent[0].id, "i2");
+        assert_eq!(vm.instances.len(), 8);
+        assert_eq!(vm.recent[0].id, "i5");
         assert_eq!(vm.recent[1].id, "i7");
         assert!(!vm.recent.iter().any(|i| i.id == "i0"));
+        let stale_selection = from_instances(rows, "i2", 100.0);
+        assert_eq!(stale_selection.selected_id, "i7");
     }
 
     #[test]
