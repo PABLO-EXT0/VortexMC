@@ -891,7 +891,6 @@ fn host_label(url: &str) -> String {
         .unwrap_or_default()
 }
 
-/// `shutil.move` for a folder: a rename, or a copy and delete across file systems.
 /// Moves a build into place and writes its record last: a build is listed only once it is whole.
 pub fn place_build(top: &Path, dest: &Path, record: &Value) -> VxResult<()> {
     let r = move_dir(top, dest).and_then(|_| write_json(&dest.join(BUILD_FILE), record, false));
@@ -901,6 +900,7 @@ pub fn place_build(top: &Path, dest: &Path, record: &Value) -> VxResult<()> {
     r
 }
 
+/// `shutil.move` for a folder: a rename, or a copy and delete across file systems.
 pub fn move_dir(src: &Path, dst: &Path) -> VxResult<()> {
     if std::fs::rename(src, dst).is_ok() {
         return Ok(());

@@ -567,10 +567,9 @@ impl HorizonNative {
             return Err(VxError::validation("Turn on a native mod first"));
         };
         let (me, iid) = (self.clone(), instance_id.to_string());
-        let guard = BuildingGuard(self.clone());
+        let guard = BuildingGuard(Some(self.clone()));
         let task = tasks.start("Preparing the modded game", true, move |t| {
-            let _guard = guard;
-            me.run(&iid, &store, &plan, base, t)
+            me.run(&iid, &store, &plan, base, t, guard)
         });
         Ok(task.to_value())
     }
@@ -591,11 +590,12 @@ impl HorizonNative {
         plan: &Plan,
         base: Value,
         task: &Task,
+        guard: BuildingGuard,
     ) -> VxResult<Value> {
         let sink = match LogSink::new(&self.builder.at.log()) {
             Ok(s) => s,
             Err(e) => {
-                self.building.store(false, Ordering::SeqCst);
+                guard.finish();
                 self.announce_change(instance_id);
                 return Err(e);
             }
@@ -706,7 +706,7 @@ impl HorizonNative {
         crate::rmtree(&self.builder.at.fresh());
         self.sinks.lock().unwrap().remove(instance_id);
         sink.close();
-        self.building.store(false, Ordering::SeqCst);
+        guard.finish();
         self.announce_change(instance_id);
         out
     }
@@ -926,11 +926,22 @@ pub fn pinned_build(instance: &Value) -> Option<String> {
 }
 
 /// Clears `building` when dropped, so a panic cannot leave builds refused until restart.
-struct BuildingGuard(Arc<HorizonNative>);
+struct BuildingGuard(Option<Arc<HorizonNative>>);
+
+impl BuildingGuard {
+    /// Clears the flag now and disarms Drop, so a later build's flag is never cleared twice.
+    fn finish(mut self) {
+        if let Some(n) = self.0.take() {
+            n.building.store(false, Ordering::SeqCst);
+        }
+    }
+}
 
 impl Drop for BuildingGuard {
     fn drop(&mut self) {
-        self.0.building.store(false, Ordering::SeqCst);
+        if let Some(n) = self.0.take() {
+            n.building.store(false, Ordering::SeqCst);
+        }
     }
 }
 
