@@ -34,7 +34,8 @@ export component Header inherits Rectangle {
     in property<length> chrome-height: 86px;
     in property<image> blurred-wallpaper;
     in property<bool> has-unread: false;
-    in property<string> account-name: "Account";
+    in property<string> account-name: "Sign in";
+    in property<bool> signed-in: false;
     in property<bool> has-avatar: false;
     in property<image> avatar;
     callback navigate(string);
@@ -64,16 +65,11 @@ export component Header inherits Rectangle {
     }
     Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: Tokens.hairline; }
 
-    // Brand: gold mark at x 38-82, wordmark at x 95.
-    Rectangle {
-        x: 38px * root.ui-scale; y: 21px * root.ui-scale;
-        width: 44px * root.ui-scale; height: 44px * root.ui-scale;
-        border-radius: 12px * root.ui-scale;
-        background: @linear-gradient(135deg, #FFE9AEFF 0%, #FFD277FF 55%, #C8893AFF 100%);
-        Text {
-            text: "V"; color: #1A1408FF; font-family: "Space Grotesk"; font-weight: 700;
-            font-size: 28px * root.ui-scale; horizontal-alignment: center; vertical-alignment: center;
-        }
+    // Brand: VortexMC mark at x 38-82 (viewBox 38 24 44 40), wordmark at x 95.
+    Image {
+        x: 38px * root.ui-scale; y: 24px * root.ui-scale;
+        width: 44px * root.ui-scale; height: 40px * root.ui-scale;
+        source: @image-url("../icons/vortex-mark.svg");
     }
     Text {
         x: 95px * root.ui-scale; height: root.chrome-height;
@@ -154,10 +150,19 @@ export component Header inherits Rectangle {
                 source: root.avatar; image-fit: ImageFit.cover;
                 visible: root.has-avatar;
             }
+            // No avatar yet (or signed out): a plain person glyph.
+            Image {
+                x: (parent.width - 18px * root.ui-scale) / 2; y: (parent.height - 18px * root.ui-scale) / 2;
+                width: 18px * root.ui-scale; height: 18px * root.ui-scale;
+                source: @image-url("../icons/user-round.svg"); colorize: Tokens.muted;
+                visible: !root.has-avatar;
+            }
         }
         Text {
             x: 47px * root.ui-scale; height: parent.height; width: 66px * root.ui-scale;
-            text: root.account-name; color: Tokens.ink; font-family: "Inter"; font-weight: 600;
+            text: root.signed-in ? root.account-name : "Sign in";
+            color: root.signed-in ? Tokens.ink : Tokens.muted;
+            font-family: "Inter"; font-weight: 600;
             font-size: 19px * root.ui-scale; vertical-alignment: center; overflow: elide;
         }
         Image {
@@ -171,16 +176,16 @@ export component Header inherits Rectangle {
         width: 1px * root.ui-scale; height: 40px * root.ui-scale; background: Tokens.divider;
     }
 
-    // Window controls: Windows glyphs flush right (x 1719-1920); Linux 40 px circles (centres 1759/1817/1874).
+    // Window controls: Windows glyphs flush right (x 1719-1920); Linux 36 px circles (centres 1759/1817/1874).
     if !root.linux: CaptionWindows {
-        x: parent.width - 201px;
+        x: parent.width - 201px; y: 0px;
         maximized: root.maximized;
         minimize => { root.window-action("minimize"); }
         maximize => { root.window-action("maximize"); }
         close => { root.window-action("close"); }
     }
     if root.linux: CaptionLinux {
-        x: parent.width - 181px;
+        x: parent.width - 181px; y: 0px;
         maximized: root.maximized;
         minimize => { root.window-action("minimize"); }
         maximize => { root.window-action("maximize"); }

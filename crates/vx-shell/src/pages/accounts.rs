@@ -83,10 +83,12 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: acc::AccountsModel) {
             state.set_accounts(model(rows));
         });
     }
-    ui.global::<vx_ui_slint::Chrome>().set_account_name(
+    let chrome = ui.global::<vx_ui_slint::Chrome>();
+    chrome.set_signed_in(active.is_some());
+    chrome.set_account_name(
         active
             .map(|a| a.name)
-            .unwrap_or_else(|| "Account".into())
+            .unwrap_or_else(|| "Sign in".into())
             .into(),
     );
 }

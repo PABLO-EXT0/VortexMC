@@ -35,8 +35,13 @@ fn apply(ui: &AppWindow, vm: HomeViewModel) {
     state.set_instances(model(vm.instances.iter().map(row).collect()));
     state.set_loading(false);
     state.set_error_text(vm.error.clone().unwrap_or_default().into());
-    ui.global::<Chrome>()
-        .set_account_name(vm.account_name.clone().into());
+    let chrome = ui.global::<Chrome>();
+    chrome.set_signed_in(!vm.account_id.is_empty());
+    chrome.set_account_name(if vm.account_id.is_empty() {
+        "Sign in".into()
+    } else {
+        vm.account_name.clone().into()
+    });
 }
 
 fn now() -> f64 {

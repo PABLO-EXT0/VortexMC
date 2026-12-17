@@ -40,7 +40,7 @@ export component AppWindow inherits Window {
     callback window-action(string);
     callback drag-window();
     callback resize-edge(string);
-    Image { source: root.wallpaper; image-fit: ImageFit.cover; width: parent.width; height: parent.height; }
+    Image { x: 0px; y: 0px; source: root.wallpaper; image-fit: ImageFit.cover; width: parent.width; height: parent.height; }
     // Pages stay alive across routes (visible, never `if`) so their state survives navigation.
     Rectangle {
         y: root.chrome-height; height: parent.height - root.chrome-height; width: parent.width;
@@ -75,8 +75,9 @@ export component AppWindow inherits Window {
     }
     PanelsHost { visible: Nav.active-panel != ""; x: 0px; y: 0px; width: parent.width; height: parent.height; }
     Header {
+        x: 0px; y: 0px; width: parent.width;
         route: Nav.route; linux: root.linux; maximized: root.window-maximized; ui-scale: root.ui-scale; chrome-height: root.chrome-height; blurred-wallpaper: root.blurred-wallpaper;
-        has-unread: Chrome.has-unread; account-name: Chrome.account-name; has-avatar: Chrome.has-avatar; avatar: Chrome.avatar;
+        has-unread: Chrome.has-unread; account-name: Chrome.account-name; signed-in: Chrome.signed-in; has-avatar: Chrome.has-avatar; avatar: Chrome.avatar;
         navigate(name) => {
             if (name == "downloads" || name == "notifications" || name == "account") { Nav.open-panel(name); }
             else { Nav.go(name); }
@@ -87,5 +88,5 @@ export component AppWindow inherits Window {
         }
         drag-window => { root.drag-window(); }
     }
-    ResizeEdges { visible: !root.window-maximized; width: parent.width; height: parent.height; resize(edge) => { root.resize-edge(edge); } }
+    ResizeEdges { x: 0px; y: 0px; visible: !root.window-maximized; width: parent.width; height: parent.height; resize(edge) => { root.resize-edge(edge); } }
 }
