@@ -6,7 +6,7 @@ use crate::bridge::{ApiError, Bridge};
 use crate::overlay::{Announcer, Dialogs, Toasts, Tooltips};
 use crate::store::{AppState, AppStore, Store};
 use crate::theme::Theme;
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 use std::sync::{Arc, Mutex};
 use vx_core::events::Subscription;
 
@@ -175,9 +175,47 @@ impl Core {
         }
     }
 
+    /// The wallpaper's accent of the day as the "scene-accent" layer. A user-chosen accent (anything but the stock one) wins.
+    pub fn refresh_scene_accent(self: &Arc<Self>) {
+        let st = self.store.get();
+        let ui = st.ui();
+        let day = crate::scenes::local_day();
+        let layer = (ui["accent"].as_str().unwrap_or("#f7a830").eq_ignore_ascii_case("#f7a830"))
+            .then(|| crate::scenes::selected(ui, day))
+            .flatten()
+            .and_then(|i| {
+                #[cfg(feature = "gui")]
+                {
+                    crate::scenes::decode(i)
+                }
+                #[cfg(not(feature = "gui"))]
+                {
+                    let _ = i;
+                    None
+                }
+            })
+            .map(|p| {
+                let [r, g, b] = crate::accent::pick(&p.data, day);
+                let mut m = Map::new();
+                m.insert("accent".into(), json!(format!("#{r:02x}{g:02x}{b:02x}")));
+                m
+            });
+        let mut l = self.layers.lock().unwrap();
+        if l.of("scene-accent") == layer.as_ref() {
+            return;
+        }
+        l.set("scene-accent", layer);
+        drop(l);
+        self.apply_ui(ui);
+        if let Some(f) = self.repaint.lock().unwrap().clone() {
+            f();
+        }
+    }
+
     /// `refreshAutoTint`: ask the source for a hue (a bridge call off the UI thread), then set or clear the layer.
     pub fn refresh_auto_tint(self: &Arc<Self>) {
         use crate::autotint::{instance_accent, refresh_auto_tint, Sources};
+        self.refresh_scene_accent();
         let asked = self
             .tint_asked
             .fetch_add(1, std::sync::atomic::Ordering::SeqCst)

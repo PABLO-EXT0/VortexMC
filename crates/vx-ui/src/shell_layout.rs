@@ -248,15 +248,26 @@ fn load_wallpaper(dir: &std::path::Path, name: &str) -> Option<Pixels> {
 }
 
 /// The picture of `ui.bg_image` follows the setting: loaded when it changes, dropped when it is cleared.
+/// With no picture of the player's own, today's built-in scene is the wallpaper (see `scenes`).
 fn sync_wallpaper(ui: &Value) {
-    let name = ui["bg_image"].as_str().unwrap_or("").to_string();
+    let scene = crate::scenes::selected(ui, crate::scenes::local_day());
+    let name = match scene {
+        Some(i) => format!("scene:{i}"),
+        None => ui["bg_image"].as_str().unwrap_or("").to_string(),
+    };
     STATE.with(|s| {
         let mut s = s.borrow_mut();
         if s.wallpaper_name == name {
             return;
         }
-        s.wallpaper = match (&s.backgrounds_dir, name.is_empty()) {
-            (Some(dir), false) => load_wallpaper(dir, &name),
+        s.wallpaper = match (scene, &s.backgrounds_dir, name.is_empty()) {
+            (Some(i), _, _) => crate::scenes::decode(i).map(|mut p| {
+                while p.w.max(p.h) > WALLPAPER_MAX {
+                    p = glass::half(&p);
+                }
+                p
+            }),
+            (None, Some(dir), false) => load_wallpaper(dir, &name),
             _ => None,
         };
         s.wallpaper_name = name;
@@ -554,6 +565,11 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
         && !matches!(crate::colorcore::theme_of(ui), "amoled" | "high-contrast");
     let backdrop_on = glass_on || has_picture || glow;
     g.set_backdrop_on(backdrop_on);
+    g.set_scene_name(
+        crate::scenes::selected(ui, crate::scenes::local_day())
+            .map_or("", |i| crate::scenes::NAMES[i])
+            .into(),
+    );
     if glass_on {
         g.set_glass_tint(color(
             t,
@@ -572,7 +588,13 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
         ));
     }
     if backdrop_on {
-        if let Some(tex) = textures(w, h, ui) {
+        let scenic = crate::scenes::selected(ui, crate::scenes::local_day()).is_some();
+        let mut lit = ui.clone();
+        if scenic {
+            lit["bg_blur"] = 0.into();
+            lit["bg_dim"] = 25.into();
+        }
+        if let Some(tex) = textures(w, h, &lit) {
             g.set_tex_scale(tex.scale as i32);
             g.set_backdrop(image_of(&tex.backdrop));
             match (&tex.glass, glass_on) {

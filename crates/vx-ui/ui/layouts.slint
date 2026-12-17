@@ -17,6 +17,11 @@ export { NavEntry }
 
 export global LayoutTheme {
     in property <string> layout: "vortex";
+    in property <bool> account-in-tabs: true;
+    // today's built-in scene ("" when a picture of the player's own, or no scene, is behind the pages)
+    in property <string> scene-name;
+    // read-only: the Vortex layout with glass on (glass.slint's Panel and the Ember/Rift pages gate on it)
+    out property <bool> vortex-glass: root.layout == "vortex" && root.glass-on;
     in property <bool> rail: true;
     in property <length> rail-w: 224px;
     in property <length> top-h: 56px;
@@ -696,7 +701,6 @@ export component LayoutChrome inherits Rectangle {
         chip-clicked => { LayoutTheme.navigate("accounts"); }
         dim: U4.route == "accounts" || Skin.modal;
     }
-    if LayoutTheme.top-h > 0px && LayoutTheme.layout == "vortex": VortexBar { x: 0px; y: 0px; width: root.header-right; shares-caption: root.caption-reserved > 0px; }
     if LayoutTheme.top-h > 0px && LayoutTheme.layout != "vortex" && !Skin.xmcl && !Skin.leather: Bar {
         x: root.bar-x;
         y: 0px;

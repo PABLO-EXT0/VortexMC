@@ -153,6 +153,7 @@ impl Ctl {
             d.set_grouped(crate::u6host::unified());
             d.set_not_found_title(ss(""));
             d.set_loading(true);
+            w.global::<crate::shell::ui::RiftData>().set_selected_key(ss(&id));
         }
         let idc = id.clone();
         self.run(crate::u5::loader::get_instance(&id), move |c, r| match r {

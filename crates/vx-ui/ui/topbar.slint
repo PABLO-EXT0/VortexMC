@@ -101,6 +101,7 @@ export component TopBar inherits Rectangle {
     in property <int> tasks-count: 0;
     in property <string> tasks-label: "Downloads";
     in property <bool> is-maximized: false;
+    in property <bool> controls: true; // false when the OS draws the window buttons
     in property <image> icon-minimize;
     in property <image> icon-maximize;
     in property <image> icon-close;
@@ -233,7 +234,7 @@ export component TopBar inherits Rectangle {
             ca := TouchArea { mouse-cursor: pointer; clicked => { root.account(); } }
         }
         Rectangle { width: Theme.space-1; }
-        HorizontalLayout {
+        if root.controls: HorizontalLayout {
             spacing: 2px;
             accessible-role: groupbox;
             accessible-label: root.window-controls-label;

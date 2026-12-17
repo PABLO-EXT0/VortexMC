@@ -14,7 +14,7 @@ use crate::pages::login::{self, ElyForm, ElyOutcome, MsLogin, View as MsView};
 use crate::pages::skin::{self as sk, Library, SkinPage};
 use crate::pages::wizard as wz;
 use crate::shell::ui::{
-    AcctRow, AppWindow, CardRow, ChoiceRow, HomeTile, MarkRow, NoteRow, StatRow, StepRow, KV, U4,
+    AcctRow, AppWindow, CardRow, ChoiceRow, EmberData, EmberInst, HomeTile, MarkRow, NoteRow, StatRow, StepRow, KV, U4,
 };
 use crate::skin_viewer::{look_target, Figure, Texture};
 use serde_json::{json, Value};
@@ -276,6 +276,7 @@ pub fn install(win: &AppWindow, core: Arc<Core>, go: impl Fn(String) + 'static) 
     CTL.with(|c| *c.borrow_mut() = Some(st.clone()));
     let u = win.global::<U4>();
     wire(&u);
+    wire_ember(&win.global::<EmberData>());
     // events: the login task's states and the games and tasks the Home panel reads
     let b = core.bridge.clone();
     let sub_login = b.on("login", |e| {
@@ -301,6 +302,17 @@ pub fn install(win: &AppWindow, core: Arc<Core>, go: impl Fn(String) + 'static) 
 }
 
 fn store_changed(s: &mut State) {
+    if let Some(w) = s.win.upgrade() {
+        let n = s
+            .core
+            .store
+            .get()
+            .tasks
+            .values()
+            .filter(|t| t["state"] == "running")
+            .count();
+        w.set_tasks_count(n as i32);
+    }
     match s.route.as_str() {
         "accounts" => draw_accounts(s),
         "home" => {
@@ -2405,6 +2417,7 @@ fn draw_recent(s: &mut State) {
         })
         .collect();
     u.set_recent(ModelRc::new(VecModel::from(tiles)));
+    draw_ember(s);
     u.set_recent_all(
         crate::i18n::t_with(
             "home.all_count",
@@ -2412,6 +2425,80 @@ fn draw_recent(s: &mut State) {
         )
         .into(),
     );
+}
+
+/// Ember Home: every instance as a tile (loader and version as the meta line), the current one selected.
+fn draw_ember(s: &mut State) {
+    let Some(w) = s.win.upgrade() else { return };
+    let now = now_secs();
+    let tiles: Vec<EmberInst> = s
+        .home
+        .instances
+        .iter()
+        .map(|i| {
+            use crate::kit::instance_icon::{face, Face};
+            let data = s_of(i, "icon_data").split_once(',').map_or("", |(_, d)| d);
+            let (mut pic, mut glyph) = (None, "box");
+            match face(s_of(i, "icon"), !data.is_empty()) {
+                Face::Custom => {
+                    pic = decode_b64_png(data).map(|t| rgba_image(&t.data, t.w, t.h));
+                }
+                Face::Block(_) => {}
+                Face::Glyph(g) => glyph = g,
+            }
+            EmberInst {
+                name: ss(s_of(i, "name")),
+                meta: ss(play::instance_label(&Inst::from_value(i))),
+                last_played: ss(hm::played_line(i, now, 0)),
+                has_pic: pic.is_some(),
+                pic: pic.unwrap_or_default(),
+                glyph: ss(glyph),
+            }
+        })
+        .collect();
+    let at = s
+        .home
+        .instances
+        .iter()
+        .position(|i| Some(s_of(i, "id")) == s.home.current.as_deref())
+        .map_or(-1, |p| p as i32);
+    let d = w.global::<EmberData>();
+    d.set_instances(ModelRc::new(VecModel::from(tiles)));
+    d.set_selected(at);
+    d.set_empty_title(t("instances.no_instances_yet").into());
+    d.set_create_label(t("common.new_instance").into());
+}
+
+/// Select tile `i` in the hero without leaving Home.
+fn ember_pick(i: i32) -> bool {
+    with(|s| {
+        let Some(id) = s.home.instances.get(i as usize).map(|v| s_of(v, "id").to_string()) else {
+            return false;
+        };
+        if s.home.current.as_deref() != Some(id.as_str()) {
+            s.home.current = Some(id);
+            select_current(s);
+        }
+        true
+    })
+    .unwrap_or(false)
+}
+
+fn wire_ember(d: &EmberData<'_>) {
+    d.on_select(|i| {
+        ember_pick(i);
+    });
+    d.on_play(|i| {
+        if ember_pick(i) {
+            home_launch();
+        }
+    });
+    d.on_stop(|i| {
+        if ember_pick(i) {
+            home_stop();
+        }
+    });
+    d.on_create(go_new_instance);
 }
 
 fn home_recent(i: i32) {

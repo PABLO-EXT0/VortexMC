@@ -16,7 +16,43 @@
 import { Panel as Glass } from "glass.slint";
 import { Theme } from "theme.slint";
 import { Btn, Icon, IconSet, EmptyCard, Field, Sfx } from "kit.slint";
-import { IData, ICard, SelectBox, OverviewTab, ModsTab, WorldsTab, ShotsTabHost, ConsoleTabHost, HealthTab, SheetTab, Panel } from "instances.slint";
+import { IData, ICard, SelectBox, OverviewTab, ModsTab, WorldsTab, ServersCard, ShotsTabHost, ConsoleTabHost, HealthTab, SheetTab, Panel, StaticRows } from "instances.slint";
+import { U6Data, U6Host } from "u6.slint";
+
+// What Rust fills for the page (the flat card list, the chosen key, the screenshot strip).
+export global RiftData {
+    in property <[ICard]> items;
+    in property <string> selected-key;
+    in property <bool> list-loading: false;
+    in property <[image]> shots;
+    in property <string> shots-none: "No screenshots yet";
+}
+
+component DataPacksTab inherits Flickable {
+    content-height: card.preferred-height + Theme.space-4;
+    card := Panel {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: lay.preferred-height;
+        lay := VerticalLayout {
+            padding: Theme.space-4;
+            spacing: Theme.space-3;
+            HorizontalLayout {
+                spacing: Theme.space-3;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    Text { text: IData.packs-title; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-lg; font-weight: 600; accessible-role: text; }
+                    Text { text: IData.packs-sub; color: Theme.text-2; font-size: Theme.fs-sm; wrap: word-wrap; }
+                }
+                VerticalLayout { alignment: center; Btn { label: IData.packs-add; icon: "compass"; variant: "primary"; clicked => { IData.act("datapacks", "", "add"); } } }
+            }
+            if IData.packs-empty-title != "": EmptyCard { icon: "package"; title: IData.packs-empty-title; body: IData.packs-empty; flat: true; }
+            StaticRows { rows: IData.pack-rows; scope: "datapacks"; }
+        }
+    }
+}
 
 component Bone inherits Rectangle {
     background: Theme.text-1.with-alpha(0.10);
@@ -91,7 +127,7 @@ component Tabs inherits Rectangle {
             border-color: Theme.accent;
             accessible-role: tab;
             accessible-label: t.text;
-            accessible-selectable: true;
+            accessible-checkable: true;
             accessible-checked: self.on;
             accessible-action-default => { IData.tab-chose(t.id); }
             tl := Text { text: t.text; color: parent.on ? Theme.text-1 : Theme.text-2; font-size: Theme.fs-md; x: 12px; y: (parent.height - self.height) / 2; }
@@ -108,8 +144,8 @@ export component RiftInstances inherits Rectangle {
     in property <string> shots-none: "No screenshots yet";
     callback select(string);
 
-    changed width => { IData.resized("instances", self.width); }
-    init => { IData.resized("instances", self.width); }
+    // packs and a Horizon instance's mods are drawn by the U6 host
+    property <bool> embedded: U6Data.embedded && (IData.tab == "resourcepacks" || IData.tab == "shaderpacks" || (IData.horizon && IData.tab == "mods"));
 
     property <length> gap: Theme.space-4;
     property <length> list-w: clamp(280px, (root.width - root.gap * 3) * 0.3, 380px);
@@ -179,6 +215,9 @@ export component RiftInstances inherits Rectangle {
             horizontal-stretch: 1;
             min-width: 0px;
             border-radius: Theme.radius-lg;
+            // the tab bodies size themselves from this width (the screenshot grid), not from the whole page
+            changed width => { IData.resized("instance", self.width); }
+            init => { IData.resized("instance", self.width); }
             VerticalLayout {
                 padding: Theme.space-4;
                 spacing: Theme.space-3;
@@ -264,7 +303,10 @@ export component RiftInstances inherits Rectangle {
                         }
                     }
                     // the existing tab bodies, unchanged
-                    if !IData.loading && IData.tab == "mods": ModsTab { }
+                    if !IData.loading && IData.tab == "mods" && !IData.horizon: ModsTab { }
+                    if !IData.loading && root.embedded: U6Host { }
+                    if !IData.loading && IData.tab == "datapacks": DataPacksTab { }
+                    if !IData.loading && IData.tab == "servers": Flickable { content-height: sv.preferred-height + Theme.space-4; sv := VerticalLayout { width: parent.width; alignment: start; ServersCard { } } }
                     if !IData.loading && IData.tab == "worlds": WorldsTab { show-servers: false; }
                     if !IData.loading && IData.tab == "screenshots": Panel { ShotsTabHost { } }
                     if !IData.loading && IData.tab == "console": Panel { ConsoleTabHost { } }

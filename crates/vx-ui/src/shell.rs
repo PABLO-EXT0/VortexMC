@@ -203,6 +203,20 @@ pub(crate) fn paint(win: &AppWindow, t: &TokenTheme) {
     crate::shell_layout::paint_chrome(win, t); // U3: rail, bars, glass
 }
 
+/// The day's scenery and its accent change at local midnight.
+fn arm_midnight(w: slint::Weak<AppWindow>) {
+    slint::Timer::single_shot(
+        Duration::from_secs(crate::scenes::secs_to_midnight()),
+        move || {
+            if let (Some(win), Some(core)) = (w.upgrade(), with_shell(|s| s.core.clone())) {
+                core.refresh_scene_accent();
+                crate::shell_layout::paint_chrome(&win, &core.theme.lock().unwrap());
+            }
+            arm_midnight(w);
+        },
+    );
+}
+
 fn svg_image(svg: Option<String>) -> Image {
     svg.and_then(|s| Image::load_from_svg_data(s.as_bytes()).ok())
         .unwrap_or_default()
@@ -216,6 +230,7 @@ fn set_icons(win: &AppWindow, maximized: bool, color: &str) {
         color,
     )));
     win.set_icon_close(svg_image(crate::icons::svg("x", 16, color)));
+    win.set_icon_downloads(svg_image(crate::icons::svg("download", 16, color)));
     win.set_is_maximized(maximized);
     win.set_maximize_label(
         t(if maximized {
@@ -428,6 +443,7 @@ impl Shell {
                         });
                     });
                 }
+                arm_midnight(self.win.as_weak());
                 if let Some(v) = state.info.as_ref().and_then(|i| i["version"].as_str()) {
                     self.win.set_version(format!("v{v}").into());
                 }
@@ -665,6 +681,8 @@ pub fn run(host: NativeHost) -> Result<(), String> {
     win.set_window_controls_label(t("shell.window_controls").into());
     win.set_minimize_label(t("shell.minimize_window").into());
     win.set_close_label(t("shell.close_window").into());
+    win.set_restore_label(t("shell.restore_window").into());
+    win.set_tasks_label(t("common.downloads").into());
     win.set_brand(svg_image(Some(MARK.to_string())));
     let arc = |d: &str| {
         svg_image(Some(format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 72 72\"><path d=\"{d}\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\"/></svg>")))

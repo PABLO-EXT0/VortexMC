@@ -1934,7 +1934,9 @@ export component PagesU4 inherits Rectangle {
     in property <bool> show-pages: U4.route == "home" || U4.route == "accounts" || U4.route == "skin" || U4.route == "servers";
     // a layout that draws its own Home, Accounts and Skins (Crit)
     in property <bool> home-custom: false;
-    if U4.route == "home" && !root.home-custom: Slide { HomePage { width: parent.width; height: parent.height; } }
+    // the shell draws Ember Home instead
+    in property <bool> ember: false;
+    if U4.route == "home" && !root.home-custom && !root.ember: Slide { HomePage { width: parent.width; height: parent.height; } }
     if U4.route == "accounts" && !Skin.prism && !Skin.leather && !root.home-custom: Slide { AccountsPage { width: parent.width; height: parent.height; } }
     if U4.route == "servers" && !root.home-custom: Slide { ServersPage { width: parent.width; height: parent.height; } }
     if U4.route == "skin" && !root.home-custom: Slide { SkinPage { width: parent.width; height: parent.height; } }

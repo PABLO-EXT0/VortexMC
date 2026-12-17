@@ -13,6 +13,7 @@ pub mod appearance;
 pub mod audit;
 pub mod autotint;
 pub mod accent;
+pub mod scenes;
 mod block_art;
 pub mod bridge;
 pub mod chrome_parts;

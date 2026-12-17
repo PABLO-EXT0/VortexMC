@@ -53,6 +53,10 @@ const UI: &[(&str, Node)] = &[
     ("palette_recent", V(PaletteRecent)),
     ("instances_view", V(Enum(&["grid", "list"]))),
     ("instances_sort", V(Enum(&["recent", "name", "played"]))),
+    ("wallpaper_mode", V(Enum(&["daily", "fixed", "off"]))),
+    ("wallpaper_epoch", V(Int(0, 10_000_000))),
+    ("wallpaper_index", V(Int(0, 3))),
+    ("wallpaper_custom", V(Bool)),
     // APPEARANCE_SCHEMA
     ("theme_id", V(RecordId)),
     ("preset_id", V(RecordId)),
@@ -156,7 +160,8 @@ pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
         "glass_intensity": 60, "reduced_transparency": false, "reduced_motion": false, "motion_mode": "animated", "language": "en",
         "splash": true, "lite": false, "hero": true, "hero_skin": true, "sound": false, "sound_volume": 40,
         "pointer_effects": true, "follow_system_motion": true, "layout": "vortex", "nav_compact": false,
-        "title_bar": cfg!(windows), "palette_recent": [], "instances_view": "grid", "instances_sort": "recent"
+        "title_bar": cfg!(windows), "palette_recent": [], "instances_view": "grid", "instances_sort": "recent",
+        "wallpaper_mode": "daily", "wallpaper_epoch": 0, "wallpaper_index": 0, "wallpaper_custom": true
     });
     for (k, v) in appearance_defaults().as_object().unwrap() {
         ui[k] = v.clone();

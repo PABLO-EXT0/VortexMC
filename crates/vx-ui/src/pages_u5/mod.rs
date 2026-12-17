@@ -426,7 +426,20 @@ impl Ctl {
     }
 
     pub fn mount(&mut self, route: &str, query: &std::collections::BTreeMap<String, String>) {
+        // Rift keeps its list beside the open instance: choosing another one does not reload it
+        let rift = route == "instance" && crate::u6host::unified();
+        let keep = if rift { self.list.take() } else { None };
         self.unmount();
+        if rift {
+            match keep {
+                Some(l) => {
+                    self.list = Some(l);
+                    self.render_instances();
+                    self.refresh_instances();
+                }
+                None => self.mount_instances(),
+            }
+        }
         match route {
             "instances" => self.mount_instances(),
             "instance" => {

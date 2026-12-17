@@ -15,6 +15,22 @@ pub fn custom_active(ui: &Value) -> bool {
             || ui["wallpaper_custom"].as_bool().unwrap_or(true))
 }
 
+/// The local civil day number (days since 1970-01-01 in the local zone; UTC where the zone is unknown).
+pub fn local_day() -> i64 {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64);
+    (now + crate::u5::pics::local_offset(now)).div_euclid(86400)
+}
+
+/// Seconds until the next local midnight (at least 1).
+pub fn secs_to_midnight() -> u64 {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64);
+    (86400 - (now + crate::u5::pics::local_offset(now)).rem_euclid(86400)).max(1) as u64
+}
+
 pub fn selected(ui: &Value, day: i64) -> Option<usize> {
     if crate::layouts::layout_of(ui) != "vortex"
         || matches!(ui["theme"].as_str(), Some("high-contrast" | "amoled"))

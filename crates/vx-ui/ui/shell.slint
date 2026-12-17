@@ -17,6 +17,7 @@ import { LeatherInstances, LeatherDiscover, LeatherAccounts, LeatherViewAddons, 
 export { CritData, CritImpGroup, CritImpRow }
 export { LeatherData }
 export { XM, XInst, XMeta, XRow, XShot }
+export { EmberInst, EmberData, RiftData }
 import { Theme, Skin } from "theme.slint";
 import { Bodies, PTile, PRow } from "bodies.slint";
 import { PrismData, PAct, PTRow, PTCol } from "layout_prism.slint";
@@ -28,6 +29,9 @@ import { U6Host, U6PickView, U6DialogView, U6Data, U6Tag, U6Act, U6ActRow, U6Not
 import { Sfx, Icon, IconSet, TextFocus, PaletteView, MenuRow, TabInfo, PaletteLine, Swatch, VRow } from "kit.slint";
 import { U7Page, PrismAccounts, SData, SNav, SHit } from "settings.slint";
 import { VortexInstances } from "vortex_instances.slint";
+import { TopBar } from "topbar.slint";
+import { EmberHome, EmberInst, EmberData } from "ember_home.slint";
+import { RiftInstances, RiftData } from "rift_instances.slint";
 import { IData, InstancesPage, InstancePage, U5Dialog, U5Toast, U5Menu, IGroup, IAside, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField } from "instances.slint";
 import { VortexInstance } from "vortex_instance.slint";
 import { PagesU4, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu, HomeTile } from "pages_u4.slint";
@@ -109,6 +113,10 @@ export component AppWindow inherits Window {
     in property <image> icon-minimize;
     in property <image> icon-maximize;
     in property <image> icon-close;
+    in property <image> icon-downloads;
+    in property <int> tasks-count: 0;
+    in property <string> tasks-label: "Downloads";
+    in property <string> restore-label: "Restore";
     in property <image> brand;
     in property <image> ring-top;
     in property <image> ring-right;
@@ -128,9 +136,13 @@ export component AppWindow inherits Window {
     // F11, and an Escape that nothing else took, enter and leave fullscreen
     callback set-full(bool);
     property <bool> bar: root.frameless && !root.full-screen;
+    // the glass top bar is the vortex layout's header and carries its own window buttons
+    property <bool> topbar: LayoutTheme.layout == "vortex" && LayoutTheme.top-h > 0px && !root.splash-visible && !root.gallery-visible;
+    // the layouts that keep their own pages (Prism, XMCL, Crit, Leather) do not take Ember or Rift
+    property <bool> unified: LayoutTheme.layout == "vortex" && !Skin.prism && !Skin.xmcl && !Skin.crit && !Skin.leather && !CritData.on;
     property <bool> inline-caption: root.bar && root.integrate-caption && LayoutTheme.top-h > 0px
-        && !root.splash-visible && !root.gallery-visible;
-    property <bool> standalone-caption: root.bar && !root.inline-caption;
+        && !root.splash-visible && !root.gallery-visible && !root.topbar;
+    property <bool> standalone-caption: root.bar && !root.inline-caption && !root.topbar;
     property <length> caption-width: 40px + 3 * root.caption-button-w; // a dedicated drag/resize target
     property <length> caption-button-w: min(Theme.window-btn-w, 36px);
 
@@ -209,7 +221,16 @@ export component AppWindow inherits Window {
             // Crit's pattern (or the Home artwork) behind every page
             if CritData.on: CritBack { home: (U4.route == "home" && IData.page == "") || (Skin.modal && CritData.behind == "home"); }
             // the Instances page: its own route, and (once only) the window Prism's Settings dialog floats over
-            if IData.page == "instances" && !Skin.prism && !Skin.xmcl && !Skin.crit && !Skin.leather && !CritData.on: Slide { VortexInstances { width: parent.width; height: parent.height; } }
+            if (IData.page == "instances" || (IData.page == "instance" && IData.grouped)) && root.unified: RiftInstances {
+                width: parent.width;
+                height: parent.height;
+                items: RiftData.items;
+                selected-key: RiftData.selected-key;
+                list-loading: RiftData.list-loading;
+                shots: RiftData.shots;
+                shots-none: RiftData.shots-none;
+                select(k) => { IData.act("card", k, "open"); }
+            }
             if (IData.page == "instances" && (Skin.prism || Skin.xmcl) && !CritData.on) || (Skin.modal-prism && IData.page != "instance"): InstancesPage {
                 x: Skin.modal ? 0px : (Skin.centred ? (parent.width - self.width) / 2 : 0px);
                 width: Skin.modal ? parent.width : (Skin.col-max > 0px ? min(parent.width, Skin.col-max + Skin.page-pad * 2) : parent.width);
@@ -369,7 +390,7 @@ export component AppWindow inherits Window {
                     if IData.page == "instances" && CritData.on: CritInstances { }
                     if CritData.new-open: CritNew { width: parent.width; height: parent.height; }
                     if IData.page == "instance" && !Skin.xmcl && !CritData.on && !IData.grouped: Slide { InstancePage { width: parent.width; height: parent.height; } }
-                    if IData.page == "instance" && IData.grouped: Slide { VortexInstance { width: parent.width; height: parent.height; } }
+                    if IData.page == "instance" && IData.grouped && !root.unified: Slide { VortexInstance { width: parent.width; height: parent.height; } }
                     if IData.page == "instance" && CritData.on && !CritData.new-open: CritInstance { }   // New instance over an instance modal: one modal at a time
                     if IData.page == "instance" && Skin.xmcl: XmclInstance { }
                     if (IData.page == "settings" && !(CritData.on && CritData.frame == "settings")) || IData.page == "security" || IData.page == "design" || IData.page == "themelab": Slide { U7Page { width: parent.width; height: parent.height; } }   // U7
@@ -381,7 +402,25 @@ export component AppWindow inherits Window {
                     if U4.route == "skin" && CritData.on: CritSkins { width: parent.width; height: parent.height; }
                     if U4.route == "home" && CritData.on && !CritData.new-open: CritHome { width: parent.width; height: parent.height; }
                     if U4.route == "home" && Skin.leather: LeatherHome { width: parent.width; height: parent.height; }
-                    pages-u4 := PagesU4 { width: parent.width; height: parent.height; home-custom: CritData.on; }
+                    pages-u4 := PagesU4 { width: parent.width; height: parent.height; home-custom: CritData.on; ember: root.unified; }
+                    if U4.route == "home" && root.unified: EmberHome {
+                        width: parent.width;
+                        height: parent.height;
+                        instances: EmberData.instances;
+                        selected: EmberData.selected;
+                        phase: U4.launch-phase;
+                        scene-name: LayoutTheme.scene-name;
+                        recent-label: U4.recent-title;
+                        play-label: U4.launch-label;
+                        launching-label: U4.launch-step;
+                        stop-label: U4.stop-label;
+                        empty-title: EmberData.empty-title;
+                        create-label: EmberData.create-label;
+                        select(i) => { EmberData.select(i); }
+                        play(i) => { EmberData.play(i); }
+                        stop(i) => { EmberData.stop(i); }
+                        create() => { EmberData.create(); }
+                    }
                 }
             }
             if (Skin.leather || CritData.on) && LeatherData.addons-view && IData.page == "instance" && IData.tab == "mods": LeatherViewAddons {
@@ -444,6 +483,41 @@ export component AppWindow inherits Window {
         }
     }
 
+    // the glass top bar (vortex layout); drawn above the page, below dialogs
+    if root.topbar: TopBar {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: LayoutTheme.top-h;
+        items: LayoutTheme.items;
+        foot: LayoutTheme.foot;
+        brand: root.brand;
+        app-name: root.app-name;
+        nav-label: LayoutTheme.nav-label;
+        chip-face: LayoutTheme.chip-face;
+        chip-name: LayoutTheme.chip-name;
+        chip-label: LayoutTheme.chip-label;
+        tasks-count: root.tasks-count;
+        tasks-label: root.tasks-label;
+        is-maximized: root.is-maximized;
+        controls: root.bar;
+        icon-minimize: root.icon-minimize;
+        icon-maximize: root.icon-maximize;
+        icon-close: root.icon-close;
+        icon-downloads: root.icon-downloads;
+        window-controls-label: root.window-controls-label;
+        minimize-label: root.minimize-label;
+        maximize-label: root.maximize-label;
+        restore-label: root.restore-label;
+        close-label: root.close-label;
+        navigate(id) => { LayoutTheme.navigate(id); }
+        account => { LayoutTheme.navigate("accounts"); }
+        tasks => { Bodies.bar-act("tasks"); }
+        begin-drag => { root.begin-drag(); }
+        toggle-maximize => { root.toggle-maximize(); }
+        window-action(a) => { root.window-action(a); }
+    }
+
     // the widget kit gallery (U2): VORTEXMC_UI_GALLERY=1
     if root.gallery-visible: Gallery {
         scroll: root.gallery-scroll;
@@ -453,7 +527,7 @@ export component AppWindow inherits Window {
     }
 
     // dialogs are laid out below a drawn title bar, so it never hides their head
-    property <length> bar-h: root.standalone-caption ? Theme.titlebar-h : 0px;
+    property <length> bar-h: root.standalone-caption ? Theme.titlebar-h : root.topbar ? LayoutTheme.top-h : 0px;
     if !CritData.new-open && !(IData.dialog-prism-new && IData.dialog-open): U5Dialog { y: shell-fs.bar-h; height: parent.height - self.y; }
     if IData.dialog-prism-new && IData.dialog-open: Rectangle {
         y: shell-fs.bar-h;
@@ -509,7 +583,7 @@ export component AppWindow inherits Window {
         }
     }
 
-    if root.bar: Rectangle {
+    if root.bar && !root.topbar: Rectangle {
         x: root.inline-caption ? parent.width - self.width : 0px;
         y: 0px;
         width: root.inline-caption ? root.caption-width : parent.width;

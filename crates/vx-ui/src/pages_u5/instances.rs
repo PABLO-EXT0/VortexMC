@@ -106,6 +106,9 @@ impl Ctl {
         });
         if let Some(w) = self.ui() {
             w.global::<IData>().set_page(ss("instances"));
+            let r = w.global::<crate::shell::ui::RiftData>();
+            r.set_selected_key(ss(""));
+            r.set_list_loading(true);
         }
         self.render_instances();
         self.refresh_instances();
@@ -153,6 +156,9 @@ impl Ctl {
                 }
                 c.render_instances();
                 c.start_card_clock();
+                if let Some(w) = c.ui() {
+                    w.global::<crate::shell::ui::RiftData>().set_list_loading(false);
+                }
             }
             Err(e) => c.toast_error(&e.message),
         });
@@ -404,6 +410,9 @@ impl Ctl {
             for (c, i) in cards.iter_mut().zip(&shown) {
                 cinema_art(&mut self.card_art, c, i, cw, scale, view != "list");
             }
+            // Rift's list takes the same cards as one flat column
+            w.global::<crate::shell::ui::RiftData>()
+                .set_items(model(cards.clone()));
         }
         d.set_card_width(cw);
         d.set_card_height(height);

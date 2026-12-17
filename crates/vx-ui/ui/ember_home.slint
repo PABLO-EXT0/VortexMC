@@ -16,6 +16,18 @@ import { Panel, LayoutTheme } from "glass.slint";
 
 export struct EmberInst { name: string, meta: string, last-played: string, pic: image, has-pic: bool, glyph: string }
 
+// What Rust fills for the page and the handlers it answers (ui_u4.rs).
+export global EmberData {
+    in property <[EmberInst]> instances;
+    in property <int> selected: -1;
+    in property <string> empty-title: "No instances yet";
+    in property <string> create-label: "Create an instance";
+    callback select(int);
+    callback play(int);
+    callback stop(int);
+    callback create();
+}
+
 component EmberIcon inherits Rectangle {
     in property <EmberInst> inst;
     in property <length> size: 48px;
@@ -250,16 +262,16 @@ export component EmberHome inherits Rectangle {
                 }
                 if root.instances.length > 0: Flickable {
                     horizontal-stretch: 1;
-                    viewport-width: strip.preferred-width;
-                    viewport-height: self.height;
+                    content-width: strip.preferred-width;
+                    content-height: 64px * root.k;
                     interactive: true;
                     strip := HorizontalLayout {
+                        height: 64px * root.k;
                         spacing: Theme.space-2;
                         for inst[i] in root.instances: EmberTile {
                             inst: inst;
                             current: i == root.selected;
                             play-label: root.play-label;
-                            height: parent.height;
                             picked => { root.select(i); }
                             play => { root.select(i); root.play(i); }
                         }
@@ -281,7 +293,7 @@ export component EmberHome inherits Rectangle {
             height: self.want;
             y: root.height - 88px * root.k - 2 * Theme.space-3 * root.k - hero.height - self.height - Theme.space-1;
             Flickable {
-                viewport-height: list.preferred-height;
+                content-height: list.preferred-height;
                 list := VerticalLayout {
                     padding: Theme.space-1;
                     for inst[i] in root.instances: Rectangle {

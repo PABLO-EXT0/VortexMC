@@ -290,7 +290,7 @@ fn route_item(r: &Route) -> NavItem {
     ni(r.id, r.label_key, r.icon.unwrap_or("circle"), &[r.id])
 }
 
-pub const VORTEX_BAR_H: f64 = 64.0;
+pub const VORTEX_BAR_H: f64 = 48.0;
 
 /// Horizon publishes builds for this computer (the Horizon page's own "supported").
 // shortcut: signing in is not asked here, so a player without a licence still reaches the page that says how to unlock it
@@ -576,7 +576,7 @@ mod tests {
     fn every_layout_has_its_own_chrome_from_the_stylesheet_numbers() {
         let v = chrome_for(json!({"theme": "dark", "layout": "vortex", "nav": "sidebar"}));
         // one top bar whatever the saved nav choice says
-        assert_eq!((v.rail, v.rail_w, v.top_h), (false, 0.0, 64.0));
+        assert_eq!((v.rail, v.rail_w, v.top_h), (false, 0.0, 48.0));
         let ids = |l: &[NavItem]| l.iter().map(|i| i.id.clone()).collect::<Vec<_>>();
         assert_eq!(
             ids(&v.items),
