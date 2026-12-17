@@ -1,0 +1,232 @@
+//! Controller and view model for the instance detail page.
+mod model;
+mod screenshot;
+
+pub use model::{ContentItem, InstanceViewModel, PageStatus, ViewError};
+pub use screenshot::{load_fixture, screenshot_states};
+
+use serde_json::{json, Value};
+use slint::{ComponentHandle, Weak};
+use std::sync::Arc;
+use vx_ui_bridge::Bridge;
+use vx_ui_core::upgrade_in_event_loop;
+
+/// Load real instance data away from the UI thread, then hand the result back
+/// to the component's event loop. Missing optional back-end methods stay empty.
+#[derive(Clone)]
+pub struct InstanceController {
+    bridge: Bridge,
+}
+
+impl InstanceController {
+    pub fn new(bridge: Bridge) -> Self {
+        Self { bridge }
+    }
+
+    pub fn load<T: ComponentHandle + 'static>(
+        &self,
+        weak: Weak<T>,
+        instance_id: String,
+        done: impl FnOnce(T, Result<InstanceViewModel, ViewError>) + Send + 'static,
+    ) {
+        let bridge = self.bridge.clone();
+        bridge.spawn("get_instance", vec![json!(instance_id)], move |instance| {
+            let result = instance
+                .map_err(|e| ViewError::Backend(e.message))
+                .and_then(|instance| {
+                    let mods = if instance["type"] == "horizon" {
+                        Value::Null
+                    } else {
+                        call_required(&bridge, "list_mods", &instance_id)?
+                    };
+                    let packs = call_required(&bridge, "packs_view", &instance_id)?;
+                    let horizon = if instance["type"] == "horizon" {
+                        call_required(&bridge, "horizon_native_view", &instance_id)?
+                    } else {
+                        Value::Null
+                    };
+                    let health = call_optional(&bridge, "check_health", &instance_id);
+                    InstanceViewModel::from_backend(&instance, &mods, &packs, &horizon, &health)
+                });
+            upgrade_in_event_loop(weak, move |ui| done(ui, result));
+        });
+    }
+
+    /// Intent names are fixed here so UI events cannot invoke arbitrary APIs.
+    pub fn perform<T: ComponentHandle + 'static>(
+        &self,
+        weak: Weak<T>,
+        intent: InstanceIntent,
+        done: impl FnOnce(T, Result<Value, ViewError>) + Send + 'static,
+    ) {
+        let (method, args) = intent.call();
+        self.bridge.spawn(method, args, move |result| {
+            let result = result.map_err(|e| ViewError::Backend(e.message));
+            upgrade_in_event_loop(weak, move |ui| done(ui, result));
+        });
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum InstanceIntent {
+    Launch {
+        instance_id: String,
+        confirmed: bool,
+    },
+    ToggleMod {
+        instance_id: String,
+        path: String,
+        enabled: bool,
+    },
+    ToggleHorizonMod {
+        instance_id: String,
+        file: String,
+        enabled: bool,
+    },
+    TogglePack {
+        instance_id: String,
+        pack: String,
+        enabled: bool,
+    },
+    SelectShader {
+        instance_id: String,
+        pack: String,
+    },
+    SetBuildProfile {
+        instance_id: String,
+        profile: String,
+    },
+    CheckUpdates {
+        instance_id: String,
+        horizon: bool,
+    },
+    UpdateMods {
+        instance_id: String,
+        horizon: bool,
+    },
+    RemoveMod {
+        instance_id: String,
+        path: String,
+    },
+    RemoveHorizonMod {
+        instance_id: String,
+        file: String,
+    },
+    RevealMod {
+        instance_id: String,
+        path: String,
+    },
+}
+
+impl InstanceIntent {
+    fn call(&self) -> (&'static str, Vec<Value>) {
+        match self {
+            Self::Launch {
+                instance_id,
+                confirmed,
+            } => (
+                "launch_instance",
+                vec![json!(instance_id), json!(confirmed)],
+            ),
+            Self::ToggleMod {
+                instance_id,
+                path,
+                enabled,
+            } => (
+                "set_mod_enabled",
+                vec![json!(instance_id), json!(path), json!(enabled)],
+            ),
+            Self::ToggleHorizonMod {
+                instance_id,
+                file,
+                enabled,
+            } => (
+                "horizon_native_toggle",
+                vec![json!(instance_id), json!(file), json!(enabled)],
+            ),
+            Self::TogglePack {
+                instance_id,
+                pack,
+                enabled,
+            } => (
+                "set_pack_enabled",
+                vec![json!(instance_id), json!(pack), json!(enabled)],
+            ),
+            Self::SelectShader { instance_id, pack } => {
+                ("set_active_shader", vec![json!(instance_id), json!(pack)])
+            }
+            Self::SetBuildProfile {
+                instance_id,
+                profile,
+            } => (
+                "horizon_native_set_profile",
+                vec![json!(instance_id), json!(profile)],
+            ),
+            Self::CheckUpdates {
+                instance_id,
+                horizon,
+            } => (
+                if *horizon {
+                    "horizon_check_updates"
+                } else {
+                    "check_mod_updates"
+                },
+                vec![json!(instance_id)],
+            ),
+            Self::UpdateMods {
+                instance_id,
+                horizon,
+            } => (
+                if *horizon {
+                    "horizon_update_mods"
+                } else {
+                    "update_mods"
+                },
+                vec![json!(instance_id), Value::Null],
+            ),
+            Self::RemoveMod { instance_id, path } => {
+                ("remove_mod", vec![json!(instance_id), json!(path)])
+            }
+            Self::RemoveHorizonMod { instance_id, file } => (
+                "horizon_native_remove",
+                vec![json!(instance_id), json!(file)],
+            ),
+            Self::RevealMod { instance_id, path } => {
+                ("horizon_reveal_mod", vec![json!(instance_id), json!(path)])
+            }
+        }
+    }
+}
+
+fn call_optional(bridge: &Bridge, method: &str, instance_id: &str) -> Value {
+    bridge
+        .call(method, vec![json!(instance_id)])
+        .unwrap_or(Value::Null)
+}
+
+fn call_required(bridge: &Bridge, method: &str, instance_id: &str) -> Result<Value, ViewError> {
+    bridge
+        .call(method, vec![json!(instance_id)])
+        .map_err(|e| ViewError::Backend(e.message))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn intent_names_and_arguments_match_the_bridge_contract() {
+        let intent = InstanceIntent::ToggleMod {
+            instance_id: "northstar".into(),
+            path: "mods/map.jar".into(),
+            enabled: false,
+        };
+        assert_eq!(
+            intent.call(),
+            (
+                "set_mod_enabled",
+                vec![json!("northstar"), json!("mods/map.jar"), json!(false)]
+            )
+        );
+    }
+}
