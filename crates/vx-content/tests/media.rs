@@ -682,15 +682,18 @@ fn measure_counts_files_skips_links_and_the_report_adds_up() {
     let hz = env.paths.root.join("horizon");
     for (d, n) in [
         ("builds", 10),
-        ("tools", 20),
+        ("prepared", 1),
+        ("native/tools", 20),
+        ("native/rust", 2),
         ("server-jars", 30),
+        ("server", 3),
         ("misc", 5),
     ] {
         std::fs::create_dir_all(hz.join(d)).unwrap();
         std::fs::write(hz.join(d).join("f"), vec![0u8; n]).unwrap();
     }
     let r = StorageUsage::new(env.paths.clone(), env.instances.clone()).report();
-    let want = json!({"builds": 10, "tools": 20, "server": 30, "other": 5});
+    let want = json!({"builds": 11, "tools": 22, "server": 33, "other": 5});
     assert_eq!(r["horizon_parts"], want);
     let row = &r["instances"][0];
     assert!(row["world_count"] == 2 && row["worlds_size"].as_u64().unwrap() == cat("worlds"));

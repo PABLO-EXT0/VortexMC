@@ -135,10 +135,18 @@ impl StorageUsage {
 
     /// Splits the Horizon folder (total `all`) into builds, tools and server jars; the rest is `other`.
     fn horizon_parts(&self, all: u64) -> Value {
-        // Folder names follow vx-horizon: runtime.rs (builds, server-jars) and pipeline.rs Layout (tools).
+        // Folder names follow vx-horizon: runtime.rs (builds, prepared, server-jars, server) and native.rs (native pipeline root).
         let (h, none) = (self.folder("horizon"), HashSet::new());
-        let size = |n: &str| measure(&h.join(n), self.limit, &none).0;
-        let (builds, tools, server) = (size("builds"), size("tools"), size("server-jars"));
+        let size = |ns: &[&str]| -> u64 {
+            ns.iter()
+                .map(|n| measure(&h.join(n), self.limit, &none).0)
+                .sum()
+        };
+        let (builds, tools, server) = (
+            size(&["builds", "prepared"]),
+            size(&["native"]),
+            size(&["server-jars", "server"]),
+        );
         json!({"builds": builds, "tools": tools, "server": server,
             "other": all.saturating_sub(builds + tools + server)})
     }
