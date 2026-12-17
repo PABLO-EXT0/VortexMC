@@ -1,0 +1,92 @@
+import { Tokens } from "../../tokens.slint";
+import { MoreStyle } from "./style.slint";
+
+export component SettingsPanel inherits Rectangle {
+    in property<string> instance-id;
+    in-out property<string> instance-name;
+    in-out property<string> memory-mb;
+    in-out property<string> java-path;
+    in-out property<string> jvm-args;
+    in-out property<string> window-width;
+    in-out property<string> window-height;
+    in-out property<string> appearance-preset: "Automatic";
+    in property<string> original-name: "";
+    in property<string> original-memory-mb: "";
+    in property<string> original-java-path: "";
+    in property<string> original-jvm-args: "";
+    in property<string> original-window-width: "";
+    in property<string> original-window-height: "";
+    in property<bool> saving: false;
+    in-out property<bool> appearance-open: false;
+    callback save(string, string, string, string, string, string, string);
+    callback cancel;
+    callback delete-instance;
+    callback maintenance(string);
+    callback confirm-java(string);
+
+    out property<bool> dirty: root.instance-name != root.original-name || root.memory-mb != root.original-memory-mb || root.java-path != root.original-java-path || root.jvm-args != root.original-jvm-args || root.window-width != root.original-window-width || root.window-height != root.original-window-height;
+    background: transparent;
+    Rectangle {
+        width: parent.width; height: 672px; border-radius: MoreStyle.panel-radius;
+        background: MoreStyle.panel; border-width: 1px; border-color: MoreStyle.panel-border;
+        for label[i] in ["Instance name", "Appearance preset", "Memory limit", "Java path", "JVM arguments", "Window size"]: Rectangle {
+            x: 39px; y: 24px + i * 80px; width: parent.width - 78px; height: 80px; background: transparent;
+            Rectangle { x: 0px; y: 79px; width: parent.width; height: 1px; background: #2A2D35; }
+            Text { x: 0px; y: 0px; width: 500px; height: 80px; text: label; color: MoreStyle.text; font-size: 20px; vertical-alignment: center; }
+            Rectangle { x: parent.width - 218px; y: 12px; width: 212px; height: 44px; border-radius: MoreStyle.control-radius;
+                background: row-area.has-hover ? MoreStyle.control-hover : MoreStyle.control; border-width: 1px; border-color: #3A3C42; }
+            if label == "Instance name": TextInput { x: parent.width - 210px; y: 12px; width: 196px; height: 44px; text <=> root.instance-name;
+                color: MoreStyle.text; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+            if label == "Appearance preset": Text { x: parent.width - 218px; y: 12px; width: 212px; height: 44px; text: root.appearance-preset + "  ⌄";
+                color: MoreStyle.text; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+            if label == "Appearance preset": TouchArea { id: row-area; x: parent.width - 218px; y: 12px; width: 212px; height: 44px; clicked => { root.appearance-open = !root.appearance-open; } }
+            if label == "Appearance preset" && root.appearance-open: Rectangle {
+                x: parent.width - 218px; y: 58px; width: 212px; height: 132px; border-radius: 12px;
+                background: #F21A1D23; border-width: 1px; border-color: #38404B;
+                for option[j] in ["Automatic", "Dark", "Dim"]: Rectangle {
+                    x: 4px; y: 4px + j * 41px; width: parent.width - 8px; height: 40px;
+                    background: option-area.has-hover ? #22FFFFFF : transparent;
+                    Text { x: 12px; width: parent.width - 24px; height: parent.height; text: option;
+                        color: option == root.appearance-preset ? Tokens.accent : MoreStyle.text; font-size: 15px; vertical-alignment: center; }
+                    TouchArea { id: option-area; width: parent.width; height: parent.height; clicked => { root.appearance-preset = option; root.appearance-open = false; } }
+                }
+            }
+            if label == "Memory limit": TextInput { x: parent.width - 210px; y: 12px; width: 153px; height: 44px; text <=> root.memory-mb;
+                color: MoreStyle.text; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; input-type: number; }
+            if label == "Memory limit": Text { x: parent.width - 57px; y: 12px; width: 42px; height: 44px; text: "MB"; color: MoreStyle.muted; font-size: 15px; vertical-alignment: center; }
+            if label == "Java path": TextInput { x: parent.width - 210px; y: 12px; width: 196px; height: 44px; text <=> root.java-path;
+                color: MoreStyle.text; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
+            if label == "JVM arguments": TextInput { x: parent.width - 210px; y: 12px; width: 196px; height: 44px; text <=> root.jvm-args;
+                color: MoreStyle.text; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
+            if label == "Window size": TextInput { x: parent.width - 210px; y: 12px; width: 85px; height: 44px; text <=> root.window-width;
+                color: MoreStyle.text; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; input-type: number; }
+            if label == "Window size": Text { x: parent.width - 125px; y: 12px; width: 20px; height: 44px; text: "×";
+                color: MoreStyle.muted; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+            if label == "Window size": TextInput { x: parent.width - 105px; y: 12px; width: 91px; height: 44px; text <=> root.window-height;
+                color: MoreStyle.text; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; input-type: number; }
+        }
+
+        Text { x: 39px; y: 528px; text: "Maintenance"; color: MoreStyle.muted; font-size: 14px; vertical-alignment: center; }
+        for action[i] in ["Change icon", "Repair", "Verify files"]: Rectangle {
+            x: [139px, 261px, 351px][i]; y: 526px; width: [112px, 78px, 105px][i]; height: 34px;
+            border-radius: 7px; background: action-area.has-hover ? #22FFFFFF : transparent;
+            Text { width: parent.width; height: parent.height; text: action; color: MoreStyle.text; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { id: action-area; width: parent.width; height: parent.height; clicked => { root.maintenance(action); } }
+        }
+        Text { x: 39px; y: 584px; text: "Delete instance"; color: MoreStyle.danger; font-size: 17px; vertical-alignment: center; }
+        TouchArea { x: 39px; y: 576px; width: 150px; height: 36px; clicked => { root.delete-instance(); } }
+
+        Rectangle { x: parent.width - 398px; y: 573px; width: 144px; height: 49px; border-radius: MoreStyle.control-radius;
+            background: cancel-area.has-hover ? MoreStyle.control-hover : MoreStyle.control;
+            Text { width: parent.width; height: parent.height; text: "Cancel"; color: MoreStyle.text; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { id: cancel-area; width: parent.width; height: parent.height; clicked => { root.cancel(); } }
+        }
+        Rectangle { x: parent.width - 237px; y: 573px; width: 198px; height: 49px; border-radius: MoreStyle.control-radius;
+            background: root.dirty && !root.saving ? save-area.has-hover ? #FFD08F : Tokens.accent : #766B5E;
+            Text { width: parent.width; height: parent.height; text: root.saving ? "Saving…" : "Save changes";
+                color: root.dirty && !root.saving ? #17191E : #35312C; font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { id: save-area; width: parent.width; height: parent.height; enabled: root.dirty && !root.saving;
+                clicked => { root.save(root.instance-name, root.memory-mb, root.java-path, root.jvm-args, root.window-width, root.window-height, root.appearance-preset); } }
+        }
+    }
+}
