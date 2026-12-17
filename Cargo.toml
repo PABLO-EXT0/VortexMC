@@ -48,6 +48,16 @@ lto = "thin"
 codegen-units = 4
 strip = true
 
+# vx-ui-slint holds the Slint-generated item tree and bindings. It is one huge compile, so release builds it at
+# opt-level 1 with 16 codegen units on every platform (Linux CI already shipped this; "s" was tried and slows render paths).
+[profile.release.package.vx-ui-slint]
+opt-level = 1
+codegen-units = 16
+
+# Debug info for the generated UI code is huge and never read; CI already turns it off for every crate.
+[profile.dev.package.vx-ui-slint]
+debug = 0
+
 
 # Fast iteration build (headless render tests): `cargo build --profile fastrel -p vx-shell`, binary in target/fastrel/.
 # Real --release stays for shipping and the final RAM measurement.
