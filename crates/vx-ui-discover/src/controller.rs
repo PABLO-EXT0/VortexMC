@@ -8,8 +8,15 @@ use crate::{
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::Arc;
 use vx_ui_bridge::Bridge;
+use vx_ui_core::upgrade_in_event_loop;
 use vx_ui_slint::{AppWindow, DiscoverResult, DiscoverState};
+
+/// Resolves a picture URL to a cached local file (blocking). None leaves the card icon blank.
+pub type IconFn = Arc<dyn Fn(&str) -> Option<PathBuf> + Send + Sync>;
 
 #[derive(Default)]
 struct Ctl {
@@ -18,6 +25,9 @@ struct Ctl {
     gate: SearchGate,
     loading_more: bool,
     failed_id: String,
+    icons: Option<IconFn>,
+    /// Keyed by picture URL. A present key with None means requested and blank (or still loading).
+    icon_paths: HashMap<String, Option<PathBuf>>,
 }
 
 thread_local! {
@@ -29,7 +39,8 @@ fn with<R>(f: impl FnOnce(&mut Ctl) -> R) -> R {
 }
 
 /// Connects the page's callbacks and starts loading instances, versions and categories.
-pub fn attach(ui: &AppWindow, bridge: &Bridge) {
+pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
+    with(|c| c.icons = icons);
     let b = bridge.clone();
     spawn_bootstrap(bridge, ui.as_weak(), move |ui, result| match result {
         Ok((instances, versions)) => apply_bootstrap(&ui, &b, instances, versions),
@@ -144,7 +155,11 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
 /// Mirrors the view-model state onto the page. Called on the UI thread only.
 fn push(ui: &AppWindow) {
     let (rows, state, installing, err_id, err_msg, loading_more, mc) = with(|c| {
-        let rows: Vec<DiscoverResult> = c.vm.visible_results().iter().map(row).collect();
+        let rows: Vec<DiscoverResult> =
+            c.vm.visible_results()
+                .iter()
+                .map(|item| row(item, &c.icon_paths))
+                .collect();
         let err = c.vm.install_error.clone();
         (
             rows,
@@ -175,6 +190,53 @@ fn push(ui: &AppWindow) {
     if !mc.is_empty() {
         ui.global::<DiscoverState>().set_minecraft_value(mc.into());
     }
+    fetch_missing_icons(ui);
+}
+
+fn is_url(icon: &str) -> bool {
+    icon.starts_with("https://") || icon.starts_with("http://")
+}
+
+/// Resolves picture URLs on a worker thread, then re-renders. Each URL is requested once, so a
+/// failed picture stays blank instead of retrying on every push.
+fn fetch_missing_icons(ui: &AppWindow) {
+    let Some((icons, urls)) = with(|c| {
+        let icons = c.icons.clone()?;
+        let mut urls: Vec<String> =
+            c.vm.visible_results()
+                .iter()
+                .map(|i| i.icon.clone())
+                .filter(|u| is_url(u) && !c.icon_paths.contains_key(u))
+                .collect();
+        urls.sort();
+        urls.dedup();
+        for u in &urls {
+            c.icon_paths.insert(u.clone(), None);
+        }
+        Some((icons, urls))
+    }) else {
+        return;
+    };
+    if urls.is_empty() {
+        return;
+    }
+    let weak = ui.as_weak();
+    std::thread::Builder::new()
+        .name("vx-discover-icons".into())
+        .spawn(move || {
+            let found: Vec<(String, Option<PathBuf>)> = urls
+                .into_iter()
+                .map(|u| {
+                    let path = icons(&u);
+                    (u, path)
+                })
+                .collect();
+            upgrade_in_event_loop(weak, move |ui| {
+                with(|c| c.icon_paths.extend(found));
+                push(&ui);
+            });
+        })
+        .ok();
 }
 
 fn apply_bootstrap(
@@ -285,7 +347,13 @@ fn install(ui: &AppWindow, bridge: &Bridge, id: &str) {
     );
 }
 
-fn row(item: &ResultItem) -> DiscoverResult {
+fn row(item: &ResultItem, icon_paths: &HashMap<String, Option<PathBuf>>) -> DiscoverResult {
+    // A picture URL is blank until its background fetch lands; a local path loads directly.
+    let path = if is_url(&item.icon) {
+        icon_paths.get(&item.icon).cloned().flatten()
+    } else {
+        Some(PathBuf::from(&item.icon))
+    };
     DiscoverResult {
         id: item.id.as_str().into(),
         title: item.title.as_str().into(),
@@ -293,7 +361,9 @@ fn row(item: &ResultItem) -> DiscoverResult {
         horizon: item.source == "horizon",
         category: item.category.as_str().into(),
         updated: item.relative_updated.as_str().into(),
-        icon: slint::Image::load_from_path(std::path::Path::new(&item.icon)).unwrap_or_default(),
+        icon: path
+            .and_then(|p| slint::Image::load_from_path(&p).ok())
+            .unwrap_or_default(),
         installed: item.installed,
         compatible: item.compatible != Some(false),
         can_install: item.can_install,

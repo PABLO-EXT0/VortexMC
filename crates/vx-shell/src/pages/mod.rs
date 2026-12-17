@@ -18,14 +18,18 @@ pub(crate) fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
 }
 
 /// Runs on the UI thread before the window shows. The returned guard keeps timers alive.
-pub fn attach(ui: &AppWindow, bridge: Bridge) -> Box<dyn std::any::Any> {
+pub fn attach(
+    ui: &AppWindow,
+    bridge: Bridge,
+    icons: Option<vx_ui_discover::controller::IconFn>,
+) -> Box<dyn std::any::Any> {
     let frame = frame_glue::attach(ui);
     home::attach(ui, &bridge);
     accounts::attach(ui, &bridge);
     horizon::attach(ui, &bridge);
     instances::attach(ui, &bridge);
     let panel_timer = panels::attach(ui, &bridge);
-    vx_ui_discover::attach(ui, &bridge);
+    vx_ui_discover::attach(ui, &bridge, icons);
     vx_ui_settings::attach(ui, &bridge);
     Box::new((frame, panel_timer))
 }

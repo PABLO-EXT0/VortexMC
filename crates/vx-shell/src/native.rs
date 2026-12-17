@@ -237,7 +237,10 @@ pub fn run(
         "registered native UI routes"
     );
     let page_bridge = host.bridge.clone();
-    match vx_ui_slint::shell::run(host, move |ui| crate::pages::attach(ui, page_bridge)) {
+    let page_icons = host.icons.clone();
+    match vx_ui_slint::shell::run(host, move |ui| {
+        crate::pages::attach(ui, page_bridge, page_icons)
+    }) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("{APP_NAME} could not open its window: {e}");
