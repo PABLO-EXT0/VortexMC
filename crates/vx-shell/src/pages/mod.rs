@@ -8,6 +8,7 @@ mod home;
 mod horizon;
 mod instances;
 mod panels;
+mod skin;
 
 use slint::{ModelRc, VecModel};
 use vx_ui_bridge::Bridge;
@@ -28,6 +29,7 @@ pub fn attach(
     accounts::attach(ui, &bridge);
     horizon::attach(ui, &bridge);
     instances::attach(ui, &bridge);
+    skin::attach(ui, &bridge);
     let panel_timer = panels::attach(ui, &bridge);
     vx_ui_discover::attach(ui, &bridge, icons);
     vx_ui_settings::attach(ui, &bridge);

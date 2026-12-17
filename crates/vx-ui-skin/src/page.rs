@@ -228,8 +228,6 @@ impl Model {
             .find(|cape| cape.active)
             .map(|cape| cape.id.clone());
         self.mark_active_cape();
-        self.loading = false;
-        self.error = None;
     }
     pub fn mark_active_cape(&mut self) {
         for card in &mut self.cards {
