@@ -32,7 +32,6 @@ enum Answer {
     NotModified,
 }
 
-/// Query pairs as httpx encodes them: lists repeat the key, booleans are lowercase.
 /// A hostile or broken reset header must not panic `Duration` or park the client for hours.
 fn reset_delay(v: Option<f64>) -> Duration {
     let v = v.filter(|r| r.is_finite()).unwrap_or(1.0);
@@ -52,6 +51,7 @@ mod reset_tests {
     }
 }
 
+/// Query pairs as httpx encodes them: lists repeat the key, booleans are lowercase.
 fn query_pairs(params: &Map<String, Value>) -> Vec<(String, String)> {
     let mut out = Vec::new();
     for (k, v) in params {

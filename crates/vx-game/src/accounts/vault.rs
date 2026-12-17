@@ -5,7 +5,7 @@
 //! first; the pointer last, so a cut write leaves the old generation whole). Python's `keyring` and the `keyring`
 //! crate both store Secret Service items with the `service` and `username` attributes and Credential Manager
 //! targets as `username@service`... see `KeyringRing` for the per-OS note. No keychain, or one that refuses a write:
-//! the tokens stay in memory until the launcher closes, never in a file.
+//! the tokens stay in memory until the launcher closes; an old tokens.json is kept until the keychain accepts its tokens.
 
 use serde_json::{Map, Value};
 use std::collections::HashMap;
