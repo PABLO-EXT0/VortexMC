@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 export component UsageSection inherits Rectangle {
     in property<color> accent;
     in property<string> used-text: "—";
@@ -23,7 +24,7 @@ export component UsageSection inherits Rectangle {
     UsageLegendRow { y: 402px; width: parent.width; label: "Backups"; value: root.backups-size; tint: #7fd6b0FF; }
     UsageLegendRow { y: 473px; width: parent.width; label: "Screenshots"; value: root.screenshots-size; tint: #e8d890FF; }
     UsageLegendRow { y: 544px; width: parent.width; label: "Trash"; value: root.trash-size; tint: #b0b4bcFF; }
-    Rectangle { x: parent.width - 225px; y: 643px; width: 224px; height: 48px; border-radius: 9px; background: #25272cFF; border-color: #ffffff1c; border-width: 1px; Text { width: parent.width; height: parent.height; text: "Open data folder"; color: #f3f3f4FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } TouchArea { clicked => { root.action-requested("open_folder:data"); } } }
+    Rectangle { x: parent.width - 225px; y: 643px; width: 224px; height: 48px; border-radius: 9px; background: open-area.pressed ? #34363cFF : (open-area.has-hover ? #303238FF : #25272cFF); animate background { duration: ControlStyle.fast; easing: ease-out; } border-color: #ffffff1c; border-width: 1px; Text { width: parent.width; height: parent.height; text: "Open data folder"; color: #f3f3f4FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } open-area := TouchArea { mouse-cursor: pointer; clicked => { root.action-requested("open_folder:data"); } } }
 }
 component UsageLegendRow inherits Rectangle {
     in property<string> label; in property<string> value; in property<color> tint;

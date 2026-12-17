@@ -26,8 +26,9 @@ export { PanelInstance, PanelLiveDownload, PanelStoppedGroup, PanelNotification,
 export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult, SettingsState }
 import "../assets/fonts/Inter.ttf";
 import "../assets/fonts/SpaceGrotesk.ttf";
+import { Tokens } from "tokens.slint";
 export component AppWindow inherits Window {
-    title: Chrome.window-title; no-frame: true; resize-border-width: 6px; preferred-width: 1920px; preferred-height: 1080px; min-width: 960px; min-height: 540px;
+    title: Chrome.window-title; default-font-family: "Inter"; no-frame: true; resize-border-width: 6px; preferred-width: 1920px; preferred-height: 1080px; min-width: 960px; min-height: 600px;
     background: #10131AFF;
     in-out property<string> route <=> Nav.route;
     in-out property<string> refresh-result <=> Chrome.refresh-result;
@@ -35,7 +36,7 @@ export component AppWindow inherits Window {
     in-out property<string> screenshot-state: "";
     in property<bool> linux: false;
     property<float> ui-scale: min(root.width / 1920px, root.height / 1080px);
-    property<length> chrome-height: 86px * root.ui-scale;
+    property<length> chrome-height: Tokens.header-height * root.ui-scale;
     in-out property<image> wallpaper: @image-url("../assets/wallpaper-placeholder.png");
     in-out property<image> blurred-wallpaper: @image-url("../assets/wallpaper-placeholder.png");
     // true once the real wallpaper is decoded: it fades in over the placeholder.
@@ -73,19 +74,19 @@ export component AppWindow inherits Window {
         SettingsPage { visible: Nav.route == "settings"; x: 86px * root.ui-scale; y: 57px * root.ui-scale + root.lift(Nav.route == "settings"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
         InstancePage {
             visible: Nav.route == "instance" && (Nav.instance-tab == "overview" || Nav.instance-tab == "content");
-            x: 86px * root.ui-scale; selected-tab: Nav.instance-tab;
+            x: 87px * root.ui-scale; selected-tab: Nav.instance-tab;
             y: 53px * root.ui-scale + root.lift(self.visible);
             animate y { duration: ControlStyle.page; easing: ease-out-quart; }
             navigate-tab(tab) => { Nav.instance-tab = tab; }
         }
         if root.screenshot-state == "dropdown-open": Glass {
             x: 113px * root.ui-scale; y: 463px * root.ui-scale - root.chrome-height; width: 481px * root.ui-scale; height: 298px * root.ui-scale;
-            blurred-image: root.blurred-wallpaper; clip-x: 113; clip-y: 463; clip-width: 481; clip-height: 298;
-            tint: #1A1814EA; border-radius: 14px;
+            blurred-image: root.blurred-wallpaper; clip-x: 113.0 / 1920.0; clip-y: 463.0 / 1080.0; clip-width: 481.0 / 1920.0; clip-height: 298.0 / 1080.0;
+            tint: Tokens.dropdown; border-radius: 14px;
             VerticalLayout {
                 padding: 14px; spacing: 0px;
                 for name in ["Northstar", "Cherry Grove", "Better Adventures", "Sky Factory", "Winterhold", "Create Workshop"]: Text {
-                    text: name; color: #F7F5F2FF; font-family: "Inter"; font-size: 19px * root.ui-scale; vertical-alignment: center; height: 44px * root.ui-scale;
+                    text: name; color: Tokens.ink; font-size: 19px * root.ui-scale; vertical-alignment: center; height: 44px * root.ui-scale;
                 }
             }
         }

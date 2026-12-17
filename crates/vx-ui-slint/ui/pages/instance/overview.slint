@@ -1,4 +1,5 @@
 import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
 export component OverviewPanel inherits Rectangle {
     in property<string> playtime: ""; in property<string> sessions: ""; in property<string> worlds: ""; in property<string> screenshots: "";
     in property<string> minecraft-version: ""; in property<string> loader: ""; in property<string> base-build: ""; in property<string> build-profile: ""; in property<string> last-played: "";
@@ -12,26 +13,26 @@ export component OverviewPanel inherits Rectangle {
     Rectangle { x: 0px; y: 0px; width: 1392px; height: 170px; background: #14161CE8; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
         for stat[i] in [{label: "Time played", value: root.playtime, x: 41px}, {label: "Sessions", value: root.sessions, x: 385px}, {label: "Worlds", value: root.worlds, x: 728px}, {label: "Screenshots", value: root.screenshots, x: 1071px}]: Rectangle {
             x: stat.x; y: 38px; width: 310px; height: 98px; background: transparent;
-            Text { font-family: "Inter"; text: stat.label; x: 0px; y: 0px; color: #C9C9CFFF; font-size: 18px; }
+            Text { text: stat.label; x: 0px; y: 0px; color: #C9C9CFFF; font-size: 18px; }
             Text { font-family: "Space Grotesk"; text: stat.value; x: 0px; y: 48px; color: #FFFFFFFF; font-size: 38px; font-weight: 700; }
         }
     }
     Rectangle { x: 0px; y: 190px; width: 662px; height: 384px; background: #14161CE8; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
         Text { font-family: "Space Grotesk"; x: 40px; y: 41px; text: "Instance health"; color: #FFFFFFFF; font-size: 26px; font-weight: 600; }
-        Text { font-family: "Inter"; x: 44px; y: 122px; width: 30px; height: 26px; text: "⚠"; color: Tokens.accent; font-size: 22px; horizontal-alignment: center; vertical-alignment: center; }
-        Text { font-family: "Inter"; x: 91px; y: 127px; text: root.health-title; color: root.health-tone == "error" ? #FF7979FF : root.health-tone == "good" ? #81D1A8FF : Tokens.accent; font-size: 19px; font-weight: 600; }
-        Text { font-family: "Inter"; x: 40px; y: 185px; width: 580px; text: root.health-detail; color: #F7F5F2FF; font-size: 19px; wrap: word-wrap; }
-        Rectangle { x: 40px; y: 290px; width: 188px; height: 47px; background: Tokens.accent; border-radius: 9px;
-            TouchArea { width: parent.width; height: parent.height; clicked => { root.navigate-tab("diagnostics"); } }
-            Text { font-family: "Inter"; width: 188px; height: 47px; text: "Open health"; color: #25211BFF; font-size: 15px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+        Text { x: 44px; y: 122px; width: 30px; height: 26px; text: "⚠"; color: Tokens.accent; font-size: 22px; horizontal-alignment: center; vertical-alignment: center; }
+        Text { x: 91px; y: 127px; text: root.health-title; color: root.health-tone == "error" ? Tokens.error : root.health-tone == "good" ? #81D1A8FF : Tokens.accent; font-size: 19px; font-weight: 600; }
+        Text { x: 40px; y: 185px; width: 580px; text: root.health-detail; color: Tokens.ink; font-size: 19px; wrap: word-wrap; }
+        Rectangle { x: 40px; y: 290px; width: 188px; height: 47px; background: health-area.pressed ? Tokens.accent.darker(0.15) : (health-area.has-hover ? Tokens.accent.brighter(0.12) : Tokens.accent); animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 9px;
+            health-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.navigate-tab("diagnostics"); } }
+            Text { width: 188px; height: 47px; text: "Open health"; color: #25211BFF; font-size: 15px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
         }
     }
     Rectangle { x: 681px; y: 190px; width: 711px; height: 384px; background: #14161CE8; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
         Text { font-family: "Space Grotesk"; x: 40px; y: 41px; text: "Details"; color: #FFFFFFFF; font-size: 26px; font-weight: 600; }
         for row[i] in (root.is-horizon ? [{label: "Minecraft", value: root.minecraft-version}, {label: "Loader", value: root.loader}, {label: "Base build", value: root.base-build}, {label: "Build profile", value: root.build-profile}, {label: "Last played", value: root.last-played}] : [{label: "Minecraft", value: root.minecraft-version}, {label: "Loader", value: root.loader}, {label: "Instance type", value: root.instance-type}, {label: "Last played", value: root.last-played}]): Rectangle {
             x: 40px; y: 100px + i * 52px; width: 630px; height: 44px; background: transparent;
-            Text { font-family: "Inter"; text: row.label; color: #C9C9CFFF; font-size: 16px; vertical-alignment: center; }
-            Text { font-family: "Inter"; x: 300px; width: 325px; text: row.value; color: #FFFFFFFF; font-size: 16px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
+            Text { text: row.label; color: #C9C9CFFF; font-size: 16px; vertical-alignment: center; }
+            Text { x: 300px; width: 325px; text: row.value; color: #FFFFFFFF; font-size: 16px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
         }
     }
 }

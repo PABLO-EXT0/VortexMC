@@ -8,6 +8,7 @@ import { AboutSection } from "settings_more/about.slint";
 import { AuditLogSection } from "settings_more/audit.slint";
 import { UsageSection } from "settings_more/usage.slint";
 import { SettingsMoreStyle } from "settings_more/style.slint";
+import { ControlStyle } from "../controls/style.slint";
 
 export component SettingsMorePage inherits Rectangle {
     in-out property<string> section: "Launcher";
@@ -106,8 +107,8 @@ export component SettingsMorePage inherits Rectangle {
             Rectangle { x: (parent.width - 420px) / 2; y: (parent.height - 180px) / 2; width: 420px; height: 180px; border-radius: 16px; background: #1b1d22FF; border-color: #ffffff30; border-width: 1px;
                 Text { x: 26px; y: 28px; text: "Confirm this action"; color: #f5f5f6FF; font-size: 22px; font-weight: 600; }
                 Text { x: 26px; y: 68px; width: 360px; text: "This action may remove stored data. Continue?"; color: #b0b0b6FF; font-size: 17px; }
-                Rectangle { x: 184px; y: 119px; width: 96px; height: 40px; border-radius: 8px; background: #25272cFF; Text { width: parent.width; y: 10px; text: "Cancel"; color: #f3f3f4FF; font-size: 16px; horizontal-alignment: center; } TouchArea { clicked => { root.confirm-action = ""; } } }
-                Rectangle { x: 290px; y: 119px; width: 104px; height: 40px; border-radius: 8px; background: #7d3d35FF; Text { width: parent.width; y: 10px; text: "Continue"; color: #ffffffFF; font-size: 16px; horizontal-alignment: center; } TouchArea { clicked => { if root.confirm-action == "confirm:clear_caches" { root.action-requested("clear_caches"); } if root.confirm-action == "confirm:clear_stored_tokens" { root.action-requested("clear_stored_tokens"); } if root.confirm-action == "confirm:clear_audit_log" { root.action-requested("clear_audit_log"); } root.confirm-action = ""; } } }
+                Rectangle { x: 184px; y: 119px; width: 96px; height: 40px; border-radius: 8px; background: cancel-area.pressed ? #34363cFF : (cancel-area.has-hover ? #303238FF : #25272cFF); animate background { duration: ControlStyle.fast; easing: ease-out; } Text { width: parent.width; y: 10px; text: "Cancel"; color: #f3f3f4FF; font-size: 16px; horizontal-alignment: center; } cancel-area := TouchArea { mouse-cursor: pointer; clicked => { root.confirm-action = ""; } } }
+                Rectangle { x: 290px; y: 119px; width: 104px; height: 40px; border-radius: 8px; background: confirm-area.pressed ? #6C332CFF : (confirm-area.has-hover ? #8A463DFF : #7D3D35FF); animate background { duration: ControlStyle.fast; easing: ease-out; } Text { width: parent.width; y: 10px; text: "Continue"; color: #ffffffFF; font-size: 16px; horizontal-alignment: center; } confirm-area := TouchArea { mouse-cursor: pointer; clicked => { if root.confirm-action == "confirm:clear_caches" { root.action-requested("clear_caches"); } if root.confirm-action == "confirm:clear_stored_tokens" { root.action-requested("clear_stored_tokens"); } if root.confirm-action == "confirm:clear_audit_log" { root.action-requested("clear_audit_log"); } root.confirm-action = ""; } } }
             }
         }
     }
@@ -119,9 +120,9 @@ component SettingsNavRow inherits Rectangle {
     in property<color> accent;
     callback clicked();
     height: 46px; border-radius: 8px;
-    background: active ? #3a2f26FF : transparent;
+    background: active ? #3a2f26FF : (nav-area.pressed ? #FFFFFF24 : (nav-area.has-hover ? #FFFFFF16 : transparent)); animate background { duration: ControlStyle.fast; easing: ease-out; }
     Rectangle { width: 3px; height: 24px; y: 11px; background: root.active ? root.accent : transparent; }
     Text { x: 20px; y: 11px; text: "◈"; color: root.active ? root.accent : #a5a6aaFF; font-size: 17px; }
     Text { x: 54px; y: 11px; text: root.label; color: root.active ? root.accent : #efeff1FF; font-size: 19px; font-weight: root.active ? 600 : 400; }
-    TouchArea { clicked => { root.clicked(); } }
+    nav-area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }

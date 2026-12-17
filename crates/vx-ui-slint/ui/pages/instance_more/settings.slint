@@ -85,7 +85,7 @@ export component SettingsPanel inherits Rectangle {
             cancel-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.cancel(); } }
         }
         Rectangle { x: parent.width - 238px; y: 573px; width: 192px; height: 49px; border-radius: MoreStyle.control-radius;
-            background: root.dirty && !root.saving ? (save-area.has-hover ? #FFD08FFF : Tokens.accent) : #766B5EFF;
+            background: root.dirty && !root.saving ? (save-area.has-hover ? Tokens.accent.mix(#FFFFFFFF, 0.8) : Tokens.accent) : #766B5EFF;
             animate background { duration: ControlStyle.fast; easing: ease-out; }
             Text { width: parent.width; height: parent.height; text: root.saving ? "Saving…" : "Save changes";
                 color: root.dirty && !root.saving ? #17191EFF : #35312CFF; font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }

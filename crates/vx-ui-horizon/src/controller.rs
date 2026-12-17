@@ -1,9 +1,11 @@
 use crate::{from_bridge_data, HorizonViewModel};
 use serde_json::{json, Value};
-use std::path::Path;
 use std::sync::Arc;
 use vx_core::events::Subscription;
 use vx_ui_bridge::{ApiError, Bridge};
+
+/// Horizon list covers are drawn at 56 px (2x = 112).
+const COVER_SIDE: u32 = 112;
 
 /// Blocking bridge reads for the Horizon page; call only off the UI thread.
 fn fetch(bridge: &Bridge) -> Result<HorizonViewModel, ApiError> {
@@ -38,7 +40,7 @@ impl Controller {
         if path.is_empty() {
             return None;
         }
-        slint::Image::load_from_path(Path::new(path)).ok()
+        vx_ui_core::imgcache::load_image(std::path::Path::new(path), COVER_SIDE)
     }
 
     /// Refresh the model and deliver it on Slint's event loop before changing UI properties.

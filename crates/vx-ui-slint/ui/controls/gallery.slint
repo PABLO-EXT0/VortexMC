@@ -10,9 +10,9 @@ import { ControlStates } from "gallery-states.slint";
 export component ControlsGallery inherits Rectangle {
     width: 1440px; height: 1440px; background: #10171DFF;
     Text { x: 32px; y: 22px; text: "Shared controls"; color: ControlStyle.text; font-family: "Space Grotesk"; font-size: 30px; font-weight: 700; }
-    Text { x: 32px; y: 66px; text: "Normal  ·  Hover  ·  Pressed  ·  Keyboard focus  ·  Disabled"; color: ControlStyle.muted; font-family: "Inter"; font-size: 13px; }
+    Text { x: 32px; y: 66px; text: "Normal  ·  Hover  ·  Pressed  ·  Keyboard focus  ·  Disabled"; color: ControlStyle.muted; font-size: 13px; }
 
-    Text { x: 32px; y: 112px; text: "Actions"; color: ControlStyle.accent; font-family: "Inter"; font-size: 16px; font-weight: 700; }
+    Text { x: 32px; y: 112px; text: "Actions"; color: ControlStyle.accent; font-size: 16px; font-weight: 700; }
     Button { x: 32px; y: 145px; width: 170px; label: "Launch game"; }
     Button { x: 218px; y: 145px; width: 170px; label: "Secondary"; kind: "secondary"; hovered: true; }
     Button { x: 404px; y: 145px; width: 170px; label: "Ghost"; kind: "ghost"; down: true; }
@@ -27,7 +27,7 @@ export component ControlsGallery inherits Rectangle {
     ToggleSwitch { x: 754px; y: 207px; checked: false; focused: true; }
     ToggleSwitch { x: 808px; y: 207px; checked: true; disabled: true; }
 
-    Text { x: 32px; y: 270px; text: "Inputs and selection"; color: ControlStyle.accent; font-family: "Inter"; font-size: 16px; font-weight: 700; }
+    Text { x: 32px; y: 270px; text: "Inputs and selection"; color: ControlStyle.accent; font-size: 16px; font-weight: 700; }
     ValueSlider { x: 32px; y: 302px; width: 270px; value: 68; }
     ValueSlider { x: 320px; y: 302px; width: 270px; value: 32; disabled: true; }
     TextField { x: 32px; y: 348px; width: 280px; placeholder: "Instance name"; text: "Northstar"; }
@@ -42,7 +42,7 @@ export component ControlsGallery inherits Rectangle {
     Dropdown { x: 32px; y: 504px; width: 300px; value: "Modrinth"; selected-index: 0; options: ["Modrinth", "CurseForge", "All sources"]; }
     Dropdown { x: 350px; y: 504px; width: 300px; value: "Medium"; selected-index: 1; focused: true; options: ["Low", "Medium", "High"]; }
 
-    Text { x: 32px; y: 602px; text: "Tags and status"; color: ControlStyle.accent; font-family: "Inter"; font-size: 16px; font-weight: 700; }
+    Text { x: 32px; y: 602px; text: "Tags and status"; color: ControlStyle.accent; font-size: 16px; font-weight: 700; }
     Chip { x: 32px; y: 632px; label: "Fabric"; selected: true; }
     Chip { x: 140px; y: 632px; label: "1.21.1"; hovered: true; }
     Chip { x: 248px; y: 632px; label: "Focused"; focused: true; }

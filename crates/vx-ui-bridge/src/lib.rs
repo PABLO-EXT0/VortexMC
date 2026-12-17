@@ -7,8 +7,8 @@
 pub mod i18n;
 
 use serde_json::{json, Value};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{mpsc, Arc, LazyLock, Mutex};
 use vx_core::events::{EventBus, Subscription};
 
 /// `dispatch::dispatch(&registry, name, args)` supplied by the shell.
@@ -68,6 +68,71 @@ pub fn unwrap_envelope(name: &str, res: Value) -> Result<Value, ApiError> {
     })
 }
 
+/// Pool size for backend calls: enough to keep the UI's usual calls moving, few enough to keep memory low.
+const POOL_WORKERS: usize = 4;
+
+type Job = Box<dyn FnOnce() + Send>;
+
+/// Long-lived workers that run backend calls. `in_flight` counts jobs that are queued or running; a job is only
+/// queued while fewer than `workers` are in flight, so a queued job always finds a free worker.
+struct Pool {
+    tx: Mutex<mpsc::Sender<Job>>,
+    in_flight: AtomicUsize,
+    workers: usize,
+}
+
+static POOL: LazyLock<Pool> = LazyLock::new(|| {
+    let (tx, rx) = mpsc::channel::<Job>();
+    let rx = Arc::new(Mutex::new(rx));
+    let mut workers = 0;
+    for i in 0..POOL_WORKERS {
+        let rx = rx.clone();
+        let spawned = std::thread::Builder::new()
+            .name(format!("vx-call-pool-{i}"))
+            .spawn(move || loop {
+                // The lock is held only while waiting for a job, not while it runs.
+                let next = rx.lock().unwrap_or_else(|p| p.into_inner()).recv();
+                match next {
+                    Ok(job) => job(),
+                    Err(_) => return,
+                }
+            });
+        if spawned.is_ok() {
+            workers += 1;
+        }
+    }
+    Pool {
+        tx: Mutex::new(tx),
+        in_flight: AtomicUsize::new(0),
+        workers,
+    }
+});
+
+impl Pool {
+    /// Queue `job` on a pool worker, or give it back when no worker is free.
+    fn try_submit(&self, job: Job) -> Result<(), Job> {
+        if self.in_flight.fetch_add(1, Ordering::SeqCst) >= self.workers {
+            self.in_flight.fetch_sub(1, Ordering::SeqCst);
+            return Err(job);
+        }
+        let counted: Job = Box::new(move || {
+            // A panicking call must not kill the worker or leave its slot taken.
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job));
+            POOL.in_flight.fetch_sub(1, Ordering::SeqCst);
+        });
+        let tx = self.tx.lock().unwrap_or_else(|p| p.into_inner());
+        match tx.send(counted) {
+            Ok(()) => Ok(()),
+            // Unreachable while the static pool lives; run the job on its own thread rather than lose it.
+            Err(e) => {
+                self.in_flight.fetch_sub(1, Ordering::SeqCst);
+                std::thread::spawn(e.0);
+                Ok(())
+            }
+        }
+    }
+}
+
 #[derive(Clone)]
 pub struct Bridge {
     call: CallFn,
@@ -112,7 +177,9 @@ impl Bridge {
         self.restarting.clone()
     }
 
-    /// Run a call on its own std thread (like pywebview: one worker per call) and hand the result to `done`.
+    /// Run a call on a worker thread and hand the result to `done`. Calls go to a small shared pool; when every
+    /// pool worker is already busy (a call may block, or start another call), the call gets its own thread, so a
+    /// call that waits on another one can never deadlock.
     pub fn spawn(
         &self,
         name: &str,
@@ -120,14 +187,15 @@ impl Bridge {
         done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
     ) {
         let (me, name) = (self.clone(), name.to_string());
+        let job: Job = Box::new(move || done(me.call(&name, args)));
+        let Err(job) = POOL.try_submit(job) else {
+            return;
+        };
         let spawned = std::thread::Builder::new()
-            .name(format!("vx-call-{name}"))
-            .spawn({
-                let name = name.clone();
-                move || done(me.call(&name, args))
-            });
+            .name("vx-call".into())
+            .spawn(job);
         if let Err(e) = spawned {
-            tracing::error!("could not start a worker for {name}: {e}");
+            tracing::error!("could not start a worker for a backend call: {e}");
         }
     }
 

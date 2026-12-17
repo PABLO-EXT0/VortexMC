@@ -7,7 +7,8 @@ license-file.workspace = true
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
+vx-core.workspace = true
 vx-ui-bridge.workspace = true
 vx-ui-core.workspace = true
 vx-ui-slint.workspace = true
-slint = { workspace = true, features = ["image-default-formats"] }
+slint = { workspace = true }

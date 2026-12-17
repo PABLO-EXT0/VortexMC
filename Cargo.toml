@@ -16,6 +16,7 @@ anyhow = "1"
 tracing = "0.1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "io-util", "net", "process", "signal"] }
 slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit-wayland", "backend-winit-x11", "renderer-software", "accessibility", "unstable-winit-030"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
 vx-core = { path = "crates/vx-core" }
 vx-net = { path = "crates/vx-net" }
 vx-game = { path = "crates/vx-game" }
@@ -30,6 +31,7 @@ vx-ui-bridge = { path = "crates/vx-ui-bridge" }
 vx-ui-core = { path = "crates/vx-ui-core" }
 vx-ui-skin = { path = "crates/vx-ui-skin" }
 vx-ui-slint = { path = "crates/vx-ui-slint" }
+vx-ui-shell = { path = "crates/vx-ui-shell" }
 vx-ui-home = { path = "crates/vx-ui-home" }
 vx-ui-discover = { path = "crates/vx-ui-discover" }
 vx-ui-instances = { path = "crates/vx-ui-instances" }
