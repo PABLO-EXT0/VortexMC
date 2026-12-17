@@ -2,9 +2,9 @@
 //! `attach` must run on the UI thread. View-model state lives in a thread-local on that thread;
 //! worker callbacks carry only owned data and the page's weak handle.
 use crate::{
-    advance_page, kind_from_label, loader_from_label, sort_from_label,
-    source_from_label, spawn_bootstrap, spawn_categories, spawn_install, spawn_search,
-    DiscoverViewModel, Instance, ResultItem, ResultState, SearchGate, SearchResults,
+    advance_page, kind_from_label, loader_from_label, sort_from_label, source_from_label,
+    spawn_bootstrap, spawn_categories, spawn_install, spawn_search, DiscoverViewModel, Instance,
+    ResultItem, ResultState, SearchGate, SearchResults,
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
@@ -45,73 +45,88 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
     });
 
     let (b, w) = (bridge.clone(), ui.as_weak());
-    ui.global::<DiscoverState>().on_search_request(move |query| {
-        let Some(ui) = w.upgrade() else { return };
-        with(|c| c.vm.filters.query = query.to_string());
-        search(&ui, &b);
-    });
+    ui.global::<DiscoverState>()
+        .on_search_request(move |query| {
+            let Some(ui) = w.upgrade() else { return };
+            with(|c| c.vm.filters.query = query.to_string());
+            search(&ui, &b);
+        });
 
     let (b, w) = (bridge.clone(), ui.as_weak());
-    ui.global::<DiscoverState>().on_filter_changed(move |menu, value| {
-        let Some(ui) = w.upgrade() else { return };
-        let (key, mapped) = match menu.as_str() {
-            "content" => ("kind", kind_from_label(&value).to_string()),
-            "loader" => ("loader", loader_from_label(&value).to_string()),
-            "minecraft" => ("mc_version", value.to_string()),
-            "category" => ("category", value.to_string()),
-            "source" => ("source", source_from_label(&value).to_string()),
-            "sort" => ("sort", sort_from_label(&value).to_string()),
-            "show-incompatible" => ("show_incompatible", value.to_string()),
-            _ => return,
-        };
-        with(|c| {
-            c.vm.update_filter(key, &mapped);
-            c.loading_more = false;
-            if menu.as_str() == "loader" || menu.as_str() == "content" {
-                let name = ui.global::<DiscoverState>().get_instance_name();
-                if let Some(instance) = c.instances.iter().find(|i| i.name == name.as_str()).cloned() {
-                    ui.global::<DiscoverState>().set_instance_id(instance.id.as_str().into());
-                    c.vm.select_instance(&instance);
+    ui.global::<DiscoverState>()
+        .on_filter_changed(move |menu, value| {
+            let Some(ui) = w.upgrade() else { return };
+            let (key, mapped) = match menu.as_str() {
+                "content" => ("kind", kind_from_label(&value).to_string()),
+                "loader" => ("loader", loader_from_label(&value).to_string()),
+                "minecraft" => ("mc_version", value.to_string()),
+                "category" => ("category", value.to_string()),
+                "source" => ("source", source_from_label(&value).to_string()),
+                "sort" => ("sort", sort_from_label(&value).to_string()),
+                "show-incompatible" => ("show_incompatible", value.to_string()),
+                _ => return,
+            };
+            with(|c| {
+                c.vm.update_filter(key, &mapped);
+                c.loading_more = false;
+                if menu.as_str() == "loader" || menu.as_str() == "content" {
+                    let name = ui.global::<DiscoverState>().get_instance_name();
+                    if let Some(instance) = c
+                        .instances
+                        .iter()
+                        .find(|i| i.name == name.as_str())
+                        .cloned()
+                    {
+                        ui.global::<DiscoverState>()
+                            .set_instance_id(instance.id.as_str().into());
+                        c.vm.select_instance(&instance);
+                    }
                 }
-            }
-            if c.vm.filters.horizon() && c.vm.filters.instance_id.is_empty() {
-                c.vm.result_state = ResultState::NoHorizonInstance;
-            }
-        });
-        if menu.as_str() == "content" {
-            let kind = kind_from_label(&value).to_string();
-            spawn_categories(&b, ui.as_weak(), kind, |ui, result| {
-                if let Ok(list) = result {
-                    ui.global::<DiscoverState>().set_categories(strings(list));
+                if c.vm.filters.horizon() && c.vm.filters.instance_id.is_empty() {
+                    c.vm.result_state = ResultState::NoHorizonInstance;
                 }
             });
-        }
-        push(&ui);
-    });
+            if menu.as_str() == "content" {
+                let kind = kind_from_label(&value).to_string();
+                spawn_categories(&b, ui.as_weak(), kind, |ui, result| {
+                    if let Ok(list) = result {
+                        ui.global::<DiscoverState>().set_categories(strings(list));
+                    }
+                });
+            }
+            push(&ui);
+        });
 
     let w = ui.as_weak();
-    ui.global::<DiscoverState>().on_instance_selected(move |name, _| {
-        let Some(ui) = w.upgrade() else { return };
-        with(|c| {
-            match c.instances.iter().find(|i| i.name == name.as_str()).cloned() {
-                Some(instance) => {
-                    ui.global::<DiscoverState>().set_instance_id(instance.id.as_str().into());
-                    c.vm.select_instance(&instance);
+    ui.global::<DiscoverState>()
+        .on_instance_selected(move |name, _| {
+            let Some(ui) = w.upgrade() else { return };
+            with(|c| {
+                match c
+                    .instances
+                    .iter()
+                    .find(|i| i.name == name.as_str())
+                    .cloned()
+                {
+                    Some(instance) => {
+                        ui.global::<DiscoverState>()
+                            .set_instance_id(instance.id.as_str().into());
+                        c.vm.select_instance(&instance);
+                    }
+                    None => {
+                        ui.global::<DiscoverState>().set_instance_id("".into());
+                        c.vm.filters.instance_id.clear();
+                        c.vm.results = SearchResults::default();
+                        c.vm.result_state = if c.vm.filters.horizon() {
+                            ResultState::NoHorizonInstance
+                        } else {
+                            ResultState::Loading
+                        };
+                    }
                 }
-                None => {
-                    ui.global::<DiscoverState>().set_instance_id("".into());
-                    c.vm.filters.instance_id.clear();
-                    c.vm.results = SearchResults::default();
-                    c.vm.result_state = if c.vm.filters.horizon() {
-                        ResultState::NoHorizonInstance
-                    } else {
-                        ResultState::Loading
-                    };
-                }
-            }
+            });
+            push(&ui);
         });
-        push(&ui);
-    });
 
     let (b, w) = (bridge.clone(), ui.as_weak());
     ui.global::<DiscoverState>().on_install_request(move |id| {
@@ -135,18 +150,26 @@ fn push(ui: &AppWindow) {
             rows,
             state_name(&c.vm.result_state),
             c.vm.installing_id.clone().unwrap_or_default(),
-            if err.is_some() { c.failed_id.clone() } else { String::new() },
+            if err.is_some() {
+                c.failed_id.clone()
+            } else {
+                String::new()
+            },
             err.unwrap_or_default(),
             c.loading_more,
             c.vm.filters.mc_version.clone(),
         )
     });
-    ui.global::<DiscoverState>().set_results(ModelRc::new(VecModel::from(rows)));
+    ui.global::<DiscoverState>()
+        .set_results(ModelRc::new(VecModel::from(rows)));
     ui.global::<DiscoverState>().set_result_state(state.into());
-    ui.global::<DiscoverState>().set_installing_id(installing.into());
-    ui.global::<DiscoverState>().set_install_error_id(err_id.into());
+    ui.global::<DiscoverState>()
+        .set_installing_id(installing.into());
+    ui.global::<DiscoverState>()
+        .set_install_error_id(err_id.into());
     if !err_msg.is_empty() {
-        ui.global::<DiscoverState>().set_install_error_message(err_msg.into());
+        ui.global::<DiscoverState>()
+            .set_install_error_message(err_msg.into());
     }
     ui.global::<DiscoverState>().set_loading_more(loading_more);
     if !mc.is_empty() {
@@ -154,13 +177,22 @@ fn push(ui: &AppWindow) {
     }
 }
 
-fn apply_bootstrap(ui: &AppWindow, bridge: &Bridge, instances: Vec<Instance>, versions: Vec<String>) {
+fn apply_bootstrap(
+    ui: &AppWindow,
+    bridge: &Bridge,
+    instances: Vec<Instance>,
+    versions: Vec<String>,
+) {
     let (normal, horizon): (Vec<Instance>, Vec<Instance>) =
         instances.into_iter().partition(|i| !i.horizon);
-    ui.global::<DiscoverState>().set_instances(strings(normal.iter().map(|i| i.name.clone())));
-    ui.global::<DiscoverState>().set_instance_ids(strings(normal.iter().map(|i| i.id.clone())));
-    ui.global::<DiscoverState>().set_horizon_instances(strings(horizon.iter().map(|i| i.name.clone())));
-    ui.global::<DiscoverState>().set_horizon_instance_ids(strings(horizon.iter().map(|i| i.id.clone())));
+    ui.global::<DiscoverState>()
+        .set_instances(strings(normal.iter().map(|i| i.name.clone())));
+    ui.global::<DiscoverState>()
+        .set_instance_ids(strings(normal.iter().map(|i| i.id.clone())));
+    ui.global::<DiscoverState>()
+        .set_horizon_instances(strings(horizon.iter().map(|i| i.name.clone())));
+    ui.global::<DiscoverState>()
+        .set_horizon_instance_ids(strings(horizon.iter().map(|i| i.id.clone())));
     ui.global::<DiscoverState>().set_versions(strings(versions));
     with(|c| c.instances = normal.into_iter().chain(horizon).collect());
     search(ui, bridge);
@@ -203,7 +235,9 @@ fn load_more(ui: &AppWindow, bridge: &Bridge) {
         c.loading_more = true;
         Some((c.vm.filters.clone(), c.gate.begin(), c.gate.clone()))
     });
-    let Some((filters, token, gate)) = started else { return };
+    let Some((filters, token, gate)) = started else {
+        return;
+    };
     push(ui);
     spawn_search(bridge, ui.as_weak(), filters, token, gate, |ui, result| {
         with(|c| {
@@ -278,6 +312,9 @@ fn state_name(state: &ResultState) -> &'static str {
 
 fn strings<I: IntoIterator<Item = String>>(items: I) -> ModelRc<SharedString> {
     ModelRc::new(VecModel::from(
-        items.into_iter().map(SharedString::from).collect::<Vec<_>>(),
+        items
+            .into_iter()
+            .map(SharedString::from)
+            .collect::<Vec<_>>(),
     ))
 }

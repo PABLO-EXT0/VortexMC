@@ -89,9 +89,27 @@ fn sample_model() -> InstanceViewModel {
         health_detail: "One mod targets a different game version.".into(),
         health_tone: "warning".into(),
         mods: vec![
-            item("Terrain Tools", "terrain-tools-1.4.2.zip", "1.4.2", "1.21.4", true),
-            item("Light Meter", "light-meter-2.0.1.jar", "2.0.1", "1.21.4", true),
-            item("Map Markers", "map-markers-1.8.0.jar", "1.8.0", "1.21.1", false),
+            item(
+                "Terrain Tools",
+                "terrain-tools-1.4.2.zip",
+                "1.4.2",
+                "1.21.4",
+                true,
+            ),
+            item(
+                "Light Meter",
+                "light-meter-2.0.1.jar",
+                "2.0.1",
+                "1.21.4",
+                true,
+            ),
+            item(
+                "Map Markers",
+                "map-markers-1.8.0.jar",
+                "1.8.0",
+                "1.21.1",
+                false,
+            ),
         ],
         resource_packs: vec![
             item("Soft Leaves", "soft-leaves.zip", "1.4.2", "1.21.4", true),

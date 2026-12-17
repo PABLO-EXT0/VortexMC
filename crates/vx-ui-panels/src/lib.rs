@@ -49,10 +49,7 @@ impl PanelController {
     }
 
     /// Pauses every running download task. Resolves to how many tasks were paused.
-    pub fn pause_all_downloads(
-        &self,
-        done: impl FnOnce(Result<usize, ApiError>) + Send + 'static,
-    ) {
+    pub fn pause_all_downloads(&self, done: impl FnOnce(Result<usize, ApiError>) + Send + 'static) {
         self.bridge
             .spawn("pause_all_downloads", vec![], move |result| {
                 done(result.map(|v| v["paused"].as_u64().unwrap_or(0) as usize));

@@ -142,7 +142,9 @@ mod tests {
     #[test]
     fn empty_fixture_has_no_rows_anywhere() {
         let f = screenshot_fixture("empty").unwrap();
-        assert!(notifications_view_at(&f.notifications, f.now).rows.is_empty());
+        assert!(notifications_view_at(&f.notifications, f.now)
+            .rows
+            .is_empty());
         assert!(live_download_rows(&f.live_downloads).is_empty());
         assert!(accounts_view(&f.accounts).rows.is_empty());
         assert!(instances_view(&f.instances).is_empty());

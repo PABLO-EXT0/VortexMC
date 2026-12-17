@@ -16,13 +16,36 @@ pub type Table = &'static [(&'static str, &'static str)];
 
 pub fn table(key: &str) -> Option<Table> {
     Some(match key {
-        "appearance.blur" => &[("Off", "off"), ("Low", "low"), ("Medium", "medium"), ("High", "high")],
-        "appearance.wallpaper_rotate" => &[("Off", "off"), ("Hourly", "hourly"), ("Daily", "daily"), ("Weekly", "daily"), ("On launch", "on_launch")],
-        "appearance.layout" => &[("VortexMC", "vortexmc"), ("Classic", "wide"), ("Compact", "vortexmc")],
+        "appearance.blur" => &[
+            ("Off", "off"),
+            ("Low", "low"),
+            ("Medium", "medium"),
+            ("High", "high"),
+        ],
+        "appearance.wallpaper_rotate" => &[
+            ("Off", "off"),
+            ("Hourly", "hourly"),
+            ("Daily", "daily"),
+            ("Weekly", "daily"),
+            ("On launch", "on_launch"),
+        ],
+        "appearance.layout" => &[
+            ("VortexMC", "vortexmc"),
+            ("Classic", "wide"),
+            ("Compact", "vortexmc"),
+        ],
         "appearance.navigation" => &[("Top tabs", "top_tabs"), ("Side navigation", "sidebar")],
-        "appearance.density" => &[("Comfortable", "comfortable"), ("Compact", "compact"), ("Spacious", "comfortable")],
+        "appearance.density" => &[
+            ("Comfortable", "comfortable"),
+            ("Compact", "compact"),
+            ("Spacious", "comfortable"),
+        ],
         "appearance.font" => &[("Inter", "inter"), ("System", "system")],
-        "appearance.skin_source" => &[("Active account", "active_account"), ("Microsoft account", "active_account"), ("Offline profile", "default")],
+        "appearance.skin_source" => &[
+            ("Active account", "active_account"),
+            ("Microsoft account", "active_account"),
+            ("Offline profile", "default"),
+        ],
         "launcher.start_on" => &[("Home", "home"), ("Last page", "last")],
         "ui.title_bar" => &[("Integrated", "true"), ("System", "false")],
         _ => return None,
@@ -42,7 +65,18 @@ pub fn label_for(key: &str, config: &Value) -> Option<&'static str> {
 
 /// Lower-case slug a preset name the way the backend names a theme id.
 pub fn slug(name: &str) -> String {
-    let s: String = name.trim().to_lowercase().chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '-' }).collect();
+    let s: String = name
+        .trim()
+        .to_lowercase()
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect();
     s.trim_matches('-').chars().take(64).collect()
 }
 
@@ -61,12 +95,33 @@ fn valid_accent(value: &str) -> bool {
 
 pub fn config_patch(key: &str, value: &str) -> SettingPatch {
     match key {
-        "appearance.reduce_transparency" | "appearance.wallpaper_match_accent" | "appearance.scenery" | "appearance.player_model" | "appearance.sound_enabled" | "ui.splash" | "ui.reduced_motion" | "ui.lite" | "ui.track_outside" => match value.parse::<bool>() {
+        "appearance.reduce_transparency"
+        | "appearance.wallpaper_match_accent"
+        | "appearance.scenery"
+        | "appearance.player_model"
+        | "appearance.sound_enabled"
+        | "ui.splash"
+        | "ui.reduced_motion"
+        | "ui.lite"
+        | "ui.track_outside" => match value.parse::<bool>() {
             Ok(b) => nest(key, json!(b)),
             Err(_) => SettingPatch::Unsupported(format!("Invalid value for {key}")),
         },
-        "appearance.glass" | "appearance.wallpaper_dimming" | "appearance.sound_volume" | "appearance.corner_radius" => match value.parse::<i64>() {
-            Ok(n) => nest(key, json!(n.clamp(0, if key.ends_with("corner_radius") { 24 } else { 100 }))),
+        "appearance.glass"
+        | "appearance.wallpaper_dimming"
+        | "appearance.sound_volume"
+        | "appearance.corner_radius" => match value.parse::<i64>() {
+            Ok(n) => nest(
+                key,
+                json!(n.clamp(
+                    0,
+                    if key.ends_with("corner_radius") {
+                        24
+                    } else {
+                        100
+                    }
+                )),
+            ),
             Err(_) => SettingPatch::Unsupported(format!("Invalid number for {key}")),
         },
         "appearance.accent" if valid_accent(value) => nest(key, json!(value.to_uppercase())),
@@ -78,15 +133,31 @@ pub fn config_patch(key: &str, value: &str) -> SettingPatch {
             _ => SettingPatch::Skip,
         },
         "appearance.wallpaper" => nest(key, json!(value)),
-        "ui.title_bar" | "appearance.blur" | "appearance.wallpaper_rotate" | "appearance.layout" | "appearance.navigation" | "appearance.density" | "appearance.font" | "appearance.skin_source" | "launcher.start_on" => {
+        "ui.title_bar"
+        | "appearance.blur"
+        | "appearance.wallpaper_rotate"
+        | "appearance.layout"
+        | "appearance.navigation"
+        | "appearance.density"
+        | "appearance.font"
+        | "appearance.skin_source"
+        | "launcher.start_on" => {
             match table(key).and_then(|t| t.iter().find(|(l, _)| *l == value)) {
                 Some((_, "true")) if key == "ui.title_bar" => nest(key, json!(true)),
                 Some((_, "false")) if key == "ui.title_bar" => nest(key, json!(false)),
                 Some((_, v)) => nest(key, json!(v)),
-                None => SettingPatch::Unsupported(format!("{value} is not available in this build yet")),
+                None => {
+                    SettingPatch::Unsupported(format!("{value} is not available in this build yet"))
+                }
             }
         }
-        "ui.tabs_order" => nest(key, json!(value.split(',').filter(|id| TAB_IDS.contains(id)).collect::<Vec<_>>())),
+        "ui.tabs_order" => nest(
+            key,
+            json!(value
+                .split(',')
+                .filter(|id| TAB_IDS.contains(id))
+                .collect::<Vec<_>>()),
+        ),
         _ => SettingPatch::Unsupported(format!("The current backend does not support {key}")),
     }
 }
@@ -101,7 +172,15 @@ pub fn tab_patch(config: &Value, operation: &str, tab: &str, value: &str) -> Set
     let Some(id) = tab_id(tab) else {
         return SettingPatch::Unsupported(format!("Unknown tab {tab}"));
     };
-    let strings = |v: &Value| v.as_array().map(|a| a.iter().filter_map(|e| e.as_str().map(str::to_owned)).collect::<Vec<_>>()).unwrap_or_default();
+    let strings = |v: &Value| {
+        v.as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|e| e.as_str().map(str::to_owned))
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default()
+    };
     match operation {
         "move" => {
             let mut order = strings(&config["ui"]["tabs_order"]);
@@ -112,7 +191,11 @@ pub fn tab_patch(config: &Value, operation: &str, tab: &str, value: &str) -> Set
             }
         }
         "visibility" => {
-            let hidden = SettingsModel::hidden_tabs(&strings(&config["ui"]["tabs_hidden"]), id, value == "visible");
+            let hidden = SettingsModel::hidden_tabs(
+                &strings(&config["ui"]["tabs_hidden"]),
+                id,
+                value == "visible",
+            );
             nest("ui.tabs_hidden", json!(hidden))
         }
         _ => SettingPatch::Unsupported(format!("Unknown tab operation {operation}")),

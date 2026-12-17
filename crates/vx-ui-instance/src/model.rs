@@ -275,7 +275,8 @@ mod tests {
     fn health_title_and_tone_follow_the_worst_count() {
         assert_eq!(health_title(&Value::Null), "Health unavailable");
         assert_eq!(health_tone(&Value::Null), "warning");
-        let clean = json!({"findings": [], "summary": {"counts": {"red": 0, "amber": 0, "blue": 0}}});
+        let clean =
+            json!({"findings": [], "summary": {"counts": {"red": 0, "amber": 0, "blue": 0}}});
         assert_eq!(health_title(&clean), "All good");
         assert_eq!(health_tone(&clean), "good");
         let red = json!({"findings": [{"detail": "x"}], "summary": {"counts": {"red": 2, "amber": 1, "blue": 0}}});

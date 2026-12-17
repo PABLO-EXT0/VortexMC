@@ -227,9 +227,10 @@ impl InstanceIntent {
             Self::CheckBase { instance_id } => {
                 ("horizon_native_base_status", vec![json!(instance_id)])
             }
-            Self::ReviewBuild { instance_id } => {
-                ("horizon_native_review", vec![json!(instance_id), Value::Null])
-            }
+            Self::ReviewBuild { instance_id } => (
+                "horizon_native_review",
+                vec![json!(instance_id), Value::Null],
+            ),
             Self::AddHorizonMod { instance_id } => {
                 ("horizon_native_add_file", vec![json!(instance_id)])
             }

@@ -256,7 +256,11 @@ pub fn format_bytes(bytes: u64) -> String {
         return format!("{bytes} B");
     }
     let text = format!("{amount:.1}");
-    format!("{} {}", text.strip_suffix(".0").unwrap_or(text.as_str()), UNITS[unit])
+    format!(
+        "{} {}",
+        text.strip_suffix(".0").unwrap_or(text.as_str()),
+        UNITS[unit]
+    )
 }
 
 pub fn account_label(name: &str, kind: &str) -> String {
@@ -434,8 +438,14 @@ mod tests {
 
     #[test]
     fn updater_result_states_are_presented_without_treating_errors_as_success() {
-        assert_eq!(update_status(&json!({"state":"current"})), "VortexMC is up to date");
-        assert_eq!(update_status(&json!({"state":"error","message":"offline"})), "offline");
+        assert_eq!(
+            update_status(&json!({"state":"current"})),
+            "VortexMC is up to date"
+        );
+        assert_eq!(
+            update_status(&json!({"state":"error","message":"offline"})),
+            "offline"
+        );
     }
 
     #[test]

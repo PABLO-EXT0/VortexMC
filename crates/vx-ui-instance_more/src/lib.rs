@@ -524,7 +524,9 @@ pub fn java_options(value: &Value) -> Vec<String> {
             .filter(|p| !p.is_empty())
             .map(str::to_owned)
     });
-    std::iter::once("Automatic".to_owned()).chain(paths).collect()
+    std::iter::once("Automatic".to_owned())
+        .chain(paths)
+        .collect()
 }
 pub fn repair_instance(
     bridge: &Bridge,
@@ -648,7 +650,11 @@ mod tests {
         let value = json!(["/usr/lib/jvm/java-21/bin/java", "", {"path": "/opt/java/bin/java"}]);
         assert_eq!(
             java_options(&value),
-            ["Automatic", "/usr/lib/jvm/java-21/bin/java", "/opt/java/bin/java"]
+            [
+                "Automatic",
+                "/usr/lib/jvm/java-21/bin/java",
+                "/opt/java/bin/java"
+            ]
         );
         assert_eq!(java_options(&json!({"items": []})), ["Automatic"]);
     }

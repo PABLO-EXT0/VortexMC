@@ -22,7 +22,14 @@ pub const NAVIGATION: &[&str] = &[
     "Updates",
     "About",
 ];
-pub const TAB_IDS: &[&str] = &["home", "discover", "instances", "skin", "accounts", "horizon"];
+pub const TAB_IDS: &[&str] = &[
+    "home",
+    "discover",
+    "instances",
+    "skin",
+    "accounts",
+    "horizon",
+];
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Wallpaper {
@@ -46,7 +53,11 @@ pub struct SettingsModel {
 impl SettingsModel {
     pub fn filter_sections(query: &str, labels: &[&str]) -> Vec<String> {
         let query = query.trim().to_lowercase();
-        labels.iter().filter(|l| l.to_lowercase().contains(&query)).map(|l| (*l).to_owned()).collect()
+        labels
+            .iter()
+            .filter(|l| l.to_lowercase().contains(&query))
+            .map(|l| (*l).to_owned())
+            .collect()
     }
 
     pub fn apply_config(&mut self, value: Value) {
@@ -60,14 +71,27 @@ impl SettingsModel {
             self.error = Some("Wallpaper list response was malformed".into());
             return;
         };
-        self.wallpapers = rows.iter().filter_map(|r| serde_json::from_value(r.clone()).ok()).collect();
-        self.selected_wallpaper = value.get("selected").and_then(Value::as_str).map(str::to_owned);
+        self.wallpapers = rows
+            .iter()
+            .filter_map(|r| serde_json::from_value(r.clone()).ok())
+            .collect();
+        self.selected_wallpaper = value
+            .get("selected")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
         self.error = None;
     }
 
     /// Apply list_appearance_presets output (`{presets:[{name,file}]}`).
     pub fn apply_presets(&mut self, value: &Value) {
-        self.presets = value["presets"].as_array().map(|rows| rows.iter().filter_map(|r| r["name"].as_str().map(str::to_owned)).collect()).unwrap_or_default();
+        self.presets = value["presets"]
+            .as_array()
+            .map(|rows| {
+                rows.iter()
+                    .filter_map(|r| r["name"].as_str().map(str::to_owned))
+                    .collect()
+            })
+            .unwrap_or_default();
     }
 
     /// Move an existing tab by one position, returning false at either boundary.
@@ -75,7 +99,9 @@ impl SettingsModel {
         if order.is_empty() {
             *order = TAB_IDS.iter().map(|id| id.to_string()).collect();
         }
-        let Some(index) = order.iter().position(|name| name == tab) else { return false };
+        let Some(index) = order.iter().position(|name| name == tab) else {
+            return false;
+        };
         let target = match direction {
             "up" if index > 0 => index - 1,
             "down" if index + 1 < order.len() => index + 1,
@@ -88,7 +114,11 @@ impl SettingsModel {
     /// Tabs may be hidden except Home.
     pub fn hidden_tabs(hidden: &[String], tab: &str, is_visible: bool) -> Vec<String> {
         let id = tab.to_lowercase();
-        let mut next: Vec<String> = hidden.iter().filter(|h| h.as_str() != "home").cloned().collect();
+        let mut next: Vec<String> = hidden
+            .iter()
+            .filter(|h| h.as_str() != "home")
+            .cloned()
+            .collect();
         if id == "home" {
             return next;
         }
@@ -102,7 +132,16 @@ impl SettingsModel {
 
     /// Tab ids in display order: the saved order first, then any tab the saved list lacks.
     pub fn tab_order(&self) -> Vec<String> {
-        let mut order: Vec<String> = self.config["ui"]["tabs_order"].as_array().map(|a| a.iter().filter_map(|v| v.as_str()).filter(|id| TAB_IDS.contains(id)).map(str::to_owned).collect()).unwrap_or_default();
+        let mut order: Vec<String> = self.config["ui"]["tabs_order"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str())
+                    .filter(|id| TAB_IDS.contains(id))
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default();
         for id in TAB_IDS {
             if !order.iter().any(|o| o == id) {
                 order.push((*id).into());
@@ -112,12 +151,25 @@ impl SettingsModel {
     }
 
     pub fn tab_hidden(&self, id: &str) -> bool {
-        id != "home" && self.config["ui"]["tabs_hidden"].as_array().is_some_and(|a| a.iter().any(|v| v.as_str() == Some(id)))
+        id != "home"
+            && self.config["ui"]["tabs_hidden"]
+                .as_array()
+                .is_some_and(|a| a.iter().any(|v| v.as_str() == Some(id)))
     }
 }
 
 pub const SCREENSHOT_STATES: &[&str] = &[
-    "default", "empty", "loading", "error", "37-appearance", "38-wallpapers", "39-presets", "40-interface", "41-home-startup", "42-motion-sound", "51-tab-order",
+    "default",
+    "empty",
+    "loading",
+    "error",
+    "37-appearance",
+    "38-wallpapers",
+    "39-presets",
+    "40-interface",
+    "41-home-startup",
+    "42-motion-sound",
+    "51-tab-order",
 ];
 pub fn screenshot_states() -> &'static [&'static str] {
     SCREENSHOT_STATES
@@ -137,9 +189,15 @@ mod tests {
 
     #[test]
     fn section_search_is_case_insensitive_trimmed_and_empty_lists_all() {
-        assert_eq!(SettingsModel::filter_sections("  APP ", &["Appearance", "Interface", "About"]), vec!["Appearance"]);
+        assert_eq!(
+            SettingsModel::filter_sections("  APP ", &["Appearance", "Interface", "About"]),
+            vec!["Appearance"]
+        );
         assert!(SettingsModel::filter_sections("missing", &["Appearance"]).is_empty());
-        assert_eq!(SettingsModel::filter_sections("", &["Appearance", "About"]).len(), 2);
+        assert_eq!(
+            SettingsModel::filter_sections("", &["Appearance", "About"]).len(),
+            2
+        );
     }
 
     #[test]
@@ -153,35 +211,85 @@ mod tests {
 
     #[test]
     fn appearance_keys_use_the_backend_schema() {
-        assert_eq!(patch("appearance.glass", "140"), json!({"appearance":{"glass":100}}));
-        assert_eq!(patch("appearance.corner_radius", "30"), json!({"appearance":{"corner_radius":24}}));
-        assert_eq!(patch("appearance.blur", "High"), json!({"appearance":{"blur":"high"}}));
-        assert_eq!(patch("appearance.accent", "#ffbc79"), json!({"appearance":{"accent":"#FFBC79"}}));
-        assert_eq!(patch("appearance.theme", "Evening Glow"), json!({"appearance":{"theme":"evening-glow"}}));
-        assert_eq!(patch("appearance.layout", "Classic"), json!({"appearance":{"layout":"wide"}}));
-        assert_eq!(patch("appearance.wallpaper_rotate", "Weekly"), json!({"appearance":{"wallpaper_rotate":"daily"}}));
-        assert_eq!(patch("ui.title_bar", "System"), json!({"ui":{"title_bar":false}}));
-        assert_eq!(patch("launcher.start_on", "Last page"), json!({"launcher":{"start_on":"last"}}));
+        assert_eq!(
+            patch("appearance.glass", "140"),
+            json!({"appearance":{"glass":100}})
+        );
+        assert_eq!(
+            patch("appearance.corner_radius", "30"),
+            json!({"appearance":{"corner_radius":24}})
+        );
+        assert_eq!(
+            patch("appearance.blur", "High"),
+            json!({"appearance":{"blur":"high"}})
+        );
+        assert_eq!(
+            patch("appearance.accent", "#ffbc79"),
+            json!({"appearance":{"accent":"#FFBC79"}})
+        );
+        assert_eq!(
+            patch("appearance.theme", "Evening Glow"),
+            json!({"appearance":{"theme":"evening-glow"}})
+        );
+        assert_eq!(
+            patch("appearance.layout", "Classic"),
+            json!({"appearance":{"layout":"wide"}})
+        );
+        assert_eq!(
+            patch("appearance.wallpaper_rotate", "Weekly"),
+            json!({"appearance":{"wallpaper_rotate":"daily"}})
+        );
+        assert_eq!(
+            patch("ui.title_bar", "System"),
+            json!({"ui":{"title_bar":false}})
+        );
+        assert_eq!(
+            patch("launcher.start_on", "Last page"),
+            json!({"launcher":{"start_on":"last"}})
+        );
         assert_eq!(config_patch("appearance.accent", "#FF"), SettingPatch::Skip);
-        assert!(matches!(config_patch("appearance.accent", "nonsense"), SettingPatch::Unsupported(_)));
-        assert!(matches!(config_patch("appearance.font", "Space Grotesk"), SettingPatch::Unsupported(_)));
-        assert!(matches!(config_patch("nope", "x"), SettingPatch::Unsupported(_)));
+        assert!(matches!(
+            config_patch("appearance.accent", "nonsense"),
+            SettingPatch::Unsupported(_)
+        ));
+        assert!(matches!(
+            config_patch("appearance.font", "Space Grotesk"),
+            SettingPatch::Unsupported(_)
+        ));
+        assert!(matches!(
+            config_patch("nope", "x"),
+            SettingPatch::Unsupported(_)
+        ));
     }
 
     #[test]
     fn labels_round_trip_and_pick_the_first_match() {
         let cfg = json!({"appearance":{"density":"comfortable","wallpaper_rotate":"daily"},"ui":{"title_bar":false}});
         assert_eq!(label_for("appearance.density", &cfg), Some("Comfortable"));
-        assert_eq!(label_for("appearance.wallpaper_rotate", &cfg), Some("Daily"));
+        assert_eq!(
+            label_for("appearance.wallpaper_rotate", &cfg),
+            Some("Daily")
+        );
         assert_eq!(label_for("ui.title_bar", &cfg), Some("System"));
     }
 
     #[test]
     fn tab_patches_keep_home_visible_and_swap_order() {
         let cfg = json!({"ui":{"tabs_order":[],"tabs_hidden":["skin"]}});
-        assert_eq!(tab_patch(&cfg, "visibility", "Home", "hidden"), SettingPatch::Supported(json!({"ui":{"tabs_hidden":["skin"]}})));
-        assert_eq!(tab_patch(&cfg, "visibility", "Skin", "visible"), SettingPatch::Supported(json!({"ui":{"tabs_hidden":[]}})));
-        assert_eq!(tab_patch(&cfg, "move", "Discover", "up"), SettingPatch::Supported(json!({"ui":{"tabs_order":["discover","home","instances","skin","accounts","horizon"]}})));
+        assert_eq!(
+            tab_patch(&cfg, "visibility", "Home", "hidden"),
+            SettingPatch::Supported(json!({"ui":{"tabs_hidden":["skin"]}}))
+        );
+        assert_eq!(
+            tab_patch(&cfg, "visibility", "Skin", "visible"),
+            SettingPatch::Supported(json!({"ui":{"tabs_hidden":[]}}))
+        );
+        assert_eq!(
+            tab_patch(&cfg, "move", "Discover", "up"),
+            SettingPatch::Supported(
+                json!({"ui":{"tabs_order":["discover","home","instances","skin","accounts","horizon"]}})
+            )
+        );
         assert_eq!(tab_patch(&cfg, "move", "Home", "up"), SettingPatch::Skip);
     }
 
