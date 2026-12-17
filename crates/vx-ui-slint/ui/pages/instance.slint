@@ -5,6 +5,7 @@ import { OverviewPanel } from "instance/overview.slint";
 import { ContentPanel } from "instance/content.slint";
 import { ModInformationPanel } from "instance/mod_information.slint";
 import { Tokens } from "../tokens.slint";
+import { Icons } from "../icons/icons.slint";
 
 export component InstancePage inherits Rectangle {
     in property<string> instance-id: "";
@@ -82,7 +83,7 @@ export component InstancePage inherits Rectangle {
         background: #14161CE8; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
         Rectangle { x: 36px; y: 34px; width: 48px; height: 52px; border-radius: 10px;
             border-color: back-focus.has-focus ? Tokens.accent : transparent; border-width: back-focus.has-focus ? 2px : 0px;
-            Text { font-family: "Inter"; x: 0px; y: 6px; width: 26px; height: 26px; text: "←"; color: #E5E5EAFF; font-size: 22px; horizontal-alignment: center; vertical-alignment: center; }
+            Image { x: 12px; y: 14px; width: 24px; height: 24px; source: Icons.arrow-left; colorize: #E5E5EAFF; }
             back-focus := FocusScope {
                 width: parent.width; height: parent.height;
                 key-pressed(event) => {
@@ -96,7 +97,7 @@ export component InstancePage inherits Rectangle {
             TouchArea { width: parent.width; height: parent.height; clicked => { root.back(); } }
         }
         Rectangle { x: 89px; y: 30px; width: 56px; height: 56px; background: #30343DFF; border-radius: 8px;
-            Text { font-family: "Inter"; text: "✦"; width: 56px; height: 56px; horizontal-alignment: center; vertical-alignment: center; color: Tokens.accent; font-size: 25px; }
+            Image { x: 14px; y: 14px; width: 28px; height: 28px; source: Icons.box; colorize: Tokens.accent; }
         }
         Image { x: 89px; y: 31px; width: 56px; height: 56px; source: root.cover; }
         Text { font-family: "Space Grotesk"; x: 165px; y: 34px; text: root.instance-name; color: #FFFFFFFF; font-size: 20px; font-weight: 600; }
@@ -114,13 +115,14 @@ export component InstancePage inherits Rectangle {
                 }
             }
             TouchArea { width: parent.width; height: parent.height; clicked => { root.launch-instance(); } }
-            Text { font-family: "Inter"; x: 0px; y: 0px; width: 176px; height: 49px; text: "▶   Launch"; color: #25211BFF; font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            Image { x: 28px; y: 16px; width: 16px; height: 16px; source: Icons.play; colorize: #25211BFF; }
+            Text { font-family: "Inter"; x: 66px; y: 0px; width: 110px; height: 49px; text: "Launch"; color: #25211BFF; font-size: 16px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; }
         }
         // Tab text left edges and widths are measured from mockup 26; the underline sits at page y 158.
-        for tab[i] in [{id: "overview", label: "Overview", x: 39px, w: 87px}, {id: "content", label: "Content", x: 164px, w: 75px}, {id: "saves", label: "Saves", x: 278px, w: 55px}, {id: "diagnostics", label: "Diagnostics", x: 371px, w: 109px}, {id: "settings", label: "Settings", x: 518px, w: 77px}]: Rectangle {
+        for tab[i] in [{id: "overview", label: "Overview", x: 39px, w: 87px}, {id: "content", label: "Content", x: 168px, w: 71px}, {id: "saves", label: "Saves", x: 281px, w: 52px}, {id: "diagnostics", label: "Diagnostics", x: 375px, w: 105px}, {id: "settings", label: "Settings", x: 522px, w: 73px}]: Rectangle {
             x: tab.x - 8px; y: 113px; width: tab.w + 16px; height: 48px; border-radius: 8px; background: transparent;
             border-color: tab-focus.has-focus ? Tokens.accent : transparent; border-width: tab-focus.has-focus ? 2px : 0px;
-            Text { font-family: "Inter"; x: 8px; y: 0px; width: parent.width - 16px; height: 42px; text: tab.label; color: root.selected-tab == tab.id ? Tokens.accent : #D8D8DCFF; font-size: 17px; font-weight: root.selected-tab == tab.id ? 600 : 500; vertical-alignment: center; horizontal-alignment: left; }
+            Text { font-family: "Inter"; x: 8px; y: 0px; width: parent.width - 16px; height: 42px; text: tab.label; color: root.selected-tab == tab.id ? Tokens.accent : #D8D8DCFF; font-size: 19.5px; font-weight: root.selected-tab == tab.id ? 600 : 500; vertical-alignment: center; horizontal-alignment: left; }
             if root.selected-tab == tab.id: Rectangle { x: 8px; y: 45px; width: tab.w; height: 2px; background: Tokens.accent; }
             tab-focus := FocusScope {
                 width: parent.width; height: parent.height;
@@ -159,7 +161,7 @@ export component InstancePage inherits Rectangle {
         navigate-tab(tab) => { root.navigate-tab(tab); }
     }
     if (root.page-status == "ready" || root.page-status == "empty") && root.selected-tab == "content" && root.detail-mode == "mod-information": ModInformationPanel {
-        x: 0px; y: 192px; width: 1392px; height: 497px;
+        x: 0px; y: 192px; width: 1392px; height: 676px;
         mod-name: root.mod-name; mod-version: root.mod-version; mod-file: root.mod-file; mod-game-version: root.mod-game-version; mod-build: root.mod-build; mod-enabled: root.mod-enabled; mod-loader: root.loader;
         mod-icon: root.mod-icon; mod-state: root.mod-state;
         toggle-enabled(enabled) => { root.toggle-mod-information(enabled); }
@@ -195,7 +197,8 @@ export component InstancePage inherits Rectangle {
     Rectangle {
         visible: root.selected-tab != "overview" && root.selected-tab != "content";
         x: 0px; y: 192px; width: 1392px; height: 676px;
-        background: #14161CE8; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
+        // Only the inner panel (InstanceMorePage or a tab view) draws chrome, so the frame stays transparent.
+        background: transparent; border-width: 0px;
         @children
     }
 }

@@ -72,11 +72,18 @@ export component AppWindow inherits Window {
         HorizonHost { visible: Nav.route == "horizon"; x: 86px * root.ui-scale; y: 75px * root.ui-scale + root.lift(Nav.route == "horizon"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
         SettingsPage { visible: Nav.route == "settings"; x: 86px * root.ui-scale; y: 57px * root.ui-scale + root.lift(Nav.route == "settings"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
         InstancePage {
-            visible: Nav.route == "instance" && (Nav.instance-tab == "overview" || Nav.instance-tab == "content");
+            visible: Nav.route == "instance";
             x: 86px * root.ui-scale; selected-tab: Nav.instance-tab;
             y: 53px * root.ui-scale + root.lift(self.visible);
             animate y { duration: ControlStyle.page; easing: ease-out-quart; }
             navigate-tab(tab) => { Nav.instance-tab = tab; }
+            // Saves, Diagnostics and Settings render inside the shared instance header frame.
+            InstanceMorePage {
+                visible: Nav.instance-tab == "saves" || Nav.instance-tab == "diagnostics" || Nav.instance-tab == "settings";
+                x: 0px; y: 0px; width: 1392px; height: 676px; instance-id: Nav.instance-id;
+                // Nav tabs are saves/diagnostics/settings; the page's section names are Worlds (saves), Diagnostics, Settings.
+                section: Nav.instance-tab == "diagnostics" ? "Diagnostics" : Nav.instance-tab == "settings" ? "Settings" : "Worlds";
+            }
         }
         if root.screenshot-state == "dropdown-open": Glass {
             x: 113px * root.ui-scale; y: 463px * root.ui-scale - root.chrome-height; width: 481px * root.ui-scale; height: 298px * root.ui-scale;
@@ -89,14 +96,6 @@ export component AppWindow inherits Window {
                 }
             }
         }
-    }
-    InstanceMorePage {
-        visible: Nav.route == "instance" && (Nav.instance-tab == "saves" || Nav.instance-tab == "diagnostics" || Nav.instance-tab == "settings");
-        x: 0px; instance-id: Nav.instance-id;
-        // Nav tabs are saves/diagnostics/settings; the page's section names are Worlds (saves), Diagnostics, Settings.
-        section: Nav.instance-tab == "diagnostics" ? "Diagnostics" : Nav.instance-tab == "settings" ? "Settings" : "Worlds";
-        y: root.lift(self.visible);
-        animate y { duration: ControlStyle.page; easing: ease-out-quart; }
     }
     PanelsHost { visible: Nav.active-panel != ""; x: 0px; y: 0px; width: parent.width; height: parent.height; }
     Header {

@@ -65,7 +65,7 @@ export component SettingsPanel inherits Rectangle {
                 color: MoreStyle.text; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
             Text { x: 94px; y: 0px; width: 24px; height: 44px; text: "×"; color: MoreStyle.muted; font-size: 16px;
                 horizontal-alignment: center; vertical-alignment: center; }
-            height-input := TextInput { x: 118px; y: 0px; width: 88px; height: 44px; text <=> root.window-height;
+            height-input := TextInput { x: 92px; y: 0px; width: 88px; height: 44px; text <=> root.window-height;
                 color: MoreStyle.text; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
         }
 
@@ -75,7 +75,7 @@ export component SettingsPanel inherits Rectangle {
         }
 
         delete-text := Text { x: 39px; y: 584px; text: "Delete instance"; color: delete-area.has-hover ? #FFB3ADFF : MoreStyle.danger; animate color { duration: ControlStyle.fast; easing: ease-out; }
-            font-size: 17px; vertical-alignment: center; }
+            font-size: 17px; font-weight: 600; vertical-alignment: center; }
         delete-area := TouchArea { x: 39px; y: 576px; width: 150px; height: 36px; clicked => { root.delete-instance(); } }
 
         Rectangle { x: parent.width - 398px; y: 573px; width: 144px; height: 49px; border-radius: MoreStyle.control-radius;

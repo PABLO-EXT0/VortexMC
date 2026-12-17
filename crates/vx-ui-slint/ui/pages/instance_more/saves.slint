@@ -1,6 +1,7 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { MoreStyle } from "./style.slint";
+import { Icons } from "../../icons/icons.slint";
 
 export struct MoreRow { id: string, title: string, detail: string }
 
@@ -28,10 +29,10 @@ export component SavesPanel inherits Rectangle {
         border-radius: MoreStyle.panel-radius; background: MoreStyle.panel;
         border-width: 1px; border-color: MoreStyle.panel-border;
         for tab in [
-            { name: "Worlds", x: 39px, w: 84px },
-            { name: "Screenshots", x: 143px, w: 122px },
-            { name: "Servers", x: 296px, w: 84px },
-            { name: "Backups", x: 404px, w: 90px }
+            { name: "Worlds", x: 39px, w: 66px },
+            { name: "Screenshots", x: 143px, w: 118px },
+            { name: "Servers", x: 293px, w: 66px },
+            { name: "Backups", x: 402px, w: 78px }
         ]: Rectangle {
             x: tab.x; y: 25px; width: tab.w; height: 54px;
             background: transparent;
@@ -72,13 +73,12 @@ export component SavesPanel inherits Rectangle {
         }
         if root.status == "ready" && root.rows.length == 0: Rectangle {
             x: 39px; y: 112px; width: parent.width - 78px; height: 430px; background: transparent;
-            Rectangle { x: parent.width / 2 - 30px; y: 104px; width: 60px; height: 60px; border-radius: 18px; background: #18212630; }
-            Text { x: parent.width / 2 - 28px; y: 104px; width: 56px; height: 60px;
-                text: root.section == "Worlds" ? "▧" : root.section == "Screenshots" ? "▣" : root.section == "Servers" ? "⌁" : "◷";
-                color: Tokens.accent; font-size: 28px; horizontal-alignment: center; vertical-alignment: center; }
-            Text { x: 0px; y: 181px; width: parent.width; text: root.empty-title;
+            Rectangle { x: parent.width / 2 - 30px; y: 147px; width: 60px; height: 60px; border-radius: 18px; background: #18212699; border-width: 1px; border-color: #FFFFFF24; }
+            Image { x: parent.width / 2 - 14px; y: 163px; width: 28px; height: 28px; colorize: Tokens.accent;
+                source: root.section == "Worlds" ? Icons.folder : root.section == "Screenshots" ? Icons.image : root.section == "Servers" ? Icons.server : Icons.database; }
+            Text { x: 0px; y: 224px; width: parent.width; text: root.empty-title;
                 color: MoreStyle.text; font-size: 21px; font-weight: 600; horizontal-alignment: center; }
-            Text { x: 0px; y: 215px; width: parent.width; text: root.empty-detail;
+            Text { x: 0px; y: 258px; width: parent.width; text: root.empty-detail;
                 color: MoreStyle.muted; font-size: 16px; horizontal-alignment: center; }
         }
 
@@ -105,9 +105,9 @@ export component SavesPanel inherits Rectangle {
                     color: MoreStyle.text; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
                 action-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.row-action(root.section, row.id); } }
             }
-            Text { x: parent.width - 39px; y: 45px; width: 36px; height: 49px; text: "⋮";
+            Text { x: parent.width - 39px; y: 41px; width: 36px; height: 49px; text: "⋮";
                 color: menu-area.has-hover ? Tokens.accent : MoreStyle.text; animate color { duration: ControlStyle.fast; easing: ease-out; } font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
-            menu-area := TouchArea { x: parent.width - 39px; y: 45px; width: 36px; height: 49px;
+            menu-area := TouchArea { x: parent.width - 39px; y: 41px; width: 36px; height: 49px;
                 clicked => { root.menu-id = root.menu-id == row.id ? "" : row.id; root.row-menu(root.section, row.id); } }
             if root.menu-id == row.id: Rectangle {
                 x: parent.width - 238px; y: 99px; width: 230px; height: root.menu-count * 42px;

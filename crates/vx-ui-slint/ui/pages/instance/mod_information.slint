@@ -1,4 +1,5 @@
 import { Tokens } from "../../tokens.slint";
+import { InstanceActionButton } from "action_button.slint";
 export component ModInformationPanel inherits Rectangle {
     in property<string> mod-name: ""; in property<string> mod-version: ""; in property<string> mod-file: ""; in property<string> mod-game-version: ""; in property<string> mod-build: ""; in property<string> mod-loader: "Horizon native"; in property<bool> mod-enabled: true;
     in property<image> mod-icon;
@@ -14,9 +15,9 @@ export component ModInformationPanel inherits Rectangle {
     }
     Text { font-family: "Inter"; x: 115px; y: 47px; text: root.mod-name; color: #FFFFFFFF; font-size: 21px; font-weight: 600; visible: root.mod-state == "ready"; }
     Text { font-family: "Inter"; x: 115px; y: 80px; text: root.mod-loader + " / " + root.mod-version; color: #C9C9CFFF; font-size: 16px; visible: root.mod-state == "ready"; }
-    Rectangle { x: 1300px; y: 61px; width: 48px; height: 26px; background: root.mod-enabled ? Tokens.accent : #4A4D55FF; border-radius: 13px; visible: root.mod-state == "ready";
+    Rectangle { x: 1303px; y: 61px; width: 48px; height: 26px; background: root.mod-enabled ? Tokens.accent : #4A4D55FF; border-radius: 13px; visible: root.mod-state == "ready";
         TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.toggle-enabled(!root.mod-enabled); } }
-        Rectangle { x: root.mod-enabled ? 24px : 3px; y: 3px; width: 20px; height: 20px; background: #252831FF; border-radius: 10px; }
+        Rectangle { x: root.mod-enabled ? 25px : 3px; y: 3px; width: 20px; height: 20px; background: #252831FF; border-radius: 10px; }
     }
     Rectangle { x: 39px; y: 145px; width: 1312px; height: 1px; background: #343740FF; }
     if root.mod-state == "loading": Text { font-family: "Inter"; x: 39px; y: 180px; width: 1312px; text: "Loading mod…"; color: #C9C9CFFF; font-size: 17px; horizontal-alignment: center; }
@@ -24,12 +25,11 @@ export component ModInformationPanel inherits Rectangle {
     for row[i] in [{label: "Game version", value: root.mod-game-version}, {label: "Build", value: root.mod-build}, {label: "File", value: root.mod-file}]: Rectangle {
         x: 39px; y: 187px + i * 58px; width: 1312px; height: 46px; background: transparent; visible: root.mod-state == "ready";
         Text { font-family: "Inter"; text: row.label; color: #C9C9CFFF; font-size: 17px; vertical-alignment: center; }
-        Text { font-family: "Inter"; x: 650px; width: 657px; text: row.value; color: #FFFFFFFF; font-size: 17px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
+        Text { font-family: "Inter"; x: 650px; width: 662px; text: row.value; color: #FFFFFFFF; font-size: 17px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
     }
     Rectangle { x: 39px; y: 403px; width: 184px; height: 48px; background: #242831FF; border-color: #363A43FF; border-width: 1px; border-radius: 10px; visible: root.mod-state == "ready";
         TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; accessible-role: button; accessible-label: "Open folder"; clicked => { root.open-folder(); } }
         Text { font-family: "Inter"; width: 184px; height: 48px; text: "Open folder"; color: #F7F5F2FF; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
     }
-    Text { font-family: "Inter"; x: 1193px; y: 403px; width: 153px; height: 48px; text: "Remove mod"; color: #E89590FF; font-size: 15px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; visible: root.mod-state == "ready"; }
-    TouchArea { x: 1193px; y: 403px; width: 153px; height: 48px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Remove mod"; enabled: root.mod-state == "ready"; clicked => { root.remove-mod(); } }
+    InstanceActionButton { x: 1193px; y: 403px; width: 153px; height: 48px; label: "Remove mod"; danger: true; visible: root.mod-state == "ready"; disabled: root.mod-state != "ready"; clicked => { root.remove-mod(); } }
 }

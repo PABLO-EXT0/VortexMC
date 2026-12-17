@@ -1,6 +1,7 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { MoreStyle } from "./style.slint";
+import { Icons } from "../../icons/icons.slint";
 
 // 212 px text box with a focus ring, placeholder text and an optional unit suffix.
 export component FieldBox inherits Rectangle {
@@ -18,10 +19,11 @@ export component FieldBox inherits Rectangle {
     input := TextInput {
         x: 12px;
         y: 0px;
-        width: root.width - 24px - (root.suffix == "" ? 0px : 40px);
+        width: root.width - 24px;
         height: root.height;
         text <=> root.text;
-        color: MoreStyle.text;
+        // With a unit suffix the value and unit are drawn as one centred string while unfocused.
+        color: (root.suffix != "" && !input.has-focus) ? transparent : MoreStyle.text;
         font-size: root.font-size;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -36,13 +38,14 @@ export component FieldBox inherits Rectangle {
         horizontal-alignment: center;
         vertical-alignment: center;
     }
-    if root.suffix != "": Text {
-        x: root.width - 52px;
-        width: 40px;
+    if root.suffix != "" && root.text != "" && !input.has-focus: Text {
+        x: 12px;
+        width: root.width - 24px;
         height: root.height;
-        text: root.suffix;
-        color: MoreStyle.muted;
-        font-size: 15px;
+        text: root.text + " " + root.suffix;
+        color: MoreStyle.text;
+        font-size: root.font-size;
+        horizontal-alignment: center;
         vertical-alignment: center;
     }
 }
@@ -62,24 +65,23 @@ export component DropdownBox inherits Rectangle {
     animate border-color { duration: ControlStyle.fast; easing: ease-out; }
 
     Text {
-        x: 12px;
-        width: root.width - 36px;
+        x: 20px;
+        width: root.width - 56px;
         height: root.height;
         text: root.value;
         color: MoreStyle.text;
         font-size: 17px;
-        horizontal-alignment: center;
+        horizontal-alignment: left;
         vertical-alignment: center;
         overflow: elide;
     }
-    Text {
-        x: root.width - 24px;
+    Image {
+        x: root.width - 33px;
+        y: (root.height - 14px) / 2;
         width: 14px;
-        height: root.height;
-        text: "⌄";
-        color: MoreStyle.muted;
-        font-size: 15px;
-        vertical-alignment: center;
+        height: 14px;
+        source: Icons.chevron-down;
+        colorize: MoreStyle.muted;
     }
     area := TouchArea {
         width: parent.width;
