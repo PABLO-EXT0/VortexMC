@@ -3,11 +3,10 @@
 //! prepare run behind the trust gate.
 
 use crate::browser::{blocked, clean, image_url, Browser};
-use crate::build::groups;
 use crate::compat::{capability_lines, check};
 use crate::history::History;
 use crate::native::{HorizonNative, IsActive};
-use crate::registry::Registry;
+use crate::registry::{Registry, RegistryView};
 use crate::store::{set_enabled, ModStore, NativeFile};
 use crate::Span;
 use serde_json::{json, Value};
@@ -78,22 +77,28 @@ impl HorizonMods {
         }
     }
 
-    fn update_of(&self, store: &ModStore, row: &Value, game: &str) -> Value {
+    fn update_of(
+        &self,
+        registry: &RegistryView,
+        sources: &serde_json::Map<String, Value>,
+        row: &Value,
+        game: &str,
+    ) -> Value {
         let (id, sha) = (crate::pystr(&row["id"]), crate::pystr(&row["sha256"]));
         if !vx_core::bridge::truthy(&row["id"]) || !vx_core::bridge::truthy(&row["sha256"]) {
             return Value::Null;
         }
         // not a registry file (or a version it dropped): never replace it by id alone
-        let Some((project, _)) = self.registry.find_file(&id, &sha) else {
+        let Some((project, _)) = registry.file(&id, &sha) else {
             return Value::Null;
         };
-        let Some(newest) = self.registry.newest(&project, game) else {
+        let Some(newest) = self.registry.newest(project, game) else {
             return Value::Null;
         };
         if newest["file"]["sha256"] == sha.as_str() {
             return Value::Null;
         }
-        let versions = Registry::versions(&project);
+        let versions = Registry::versions(project);
         let at = versions
             .iter()
             .position(|v| v["file"]["sha256"] == sha.as_str())
@@ -103,7 +108,7 @@ impl HorizonMods {
         if at <= newest_at {
             return Value::Null; // newest first: anything else would be a downgrade
         }
-        let note = store.sources().get(&crate::pystr(&row["file"])).cloned();
+        let note = sources.get(&crate::pystr(&row["file"])).cloned();
         let pinned = note
             .as_ref()
             .filter(|n| n.is_object())
@@ -116,18 +121,20 @@ impl HorizonMods {
     }
 
     pub fn rows(&self, instance: &Value, store: &ModStore) -> Vec<Value> {
-        let mut rows = store.rows();
+        let sources = store.sources();
+        let mut rows = store.rows_with_sources(&sources);
+        let registry = RegistryView::new(&self.registry);
         for row in rows.iter_mut() {
             let (id, sha) = (crate::pystr(&row["id"]), crate::pystr(&row["sha256"]));
             let path = store.game_dir.join(crate::pystr(&row["file"]));
             let has = !sha.is_empty();
             row["signature"] = json!(if has {
-                self.registry.signature_status(&id, &sha, &path)
+                registry.signature_status(&id, &sha, &path)
             } else {
                 "unsigned"
             });
             row["revoked"] = if has {
-                json!(self.registry.revoked(&id, &sha, false))
+                json!(registry.revoked(&id, &sha))
             } else {
                 Value::Null
             };
@@ -136,23 +143,29 @@ impl HorizonMods {
             game_of(instance),
             self.base_commit(instance["id"].as_str().unwrap_or("")),
         );
-        let pinned = groups(
-            &on_native(store)
-                .into_iter()
-                .map(|(_, n, _)| n)
-                .collect::<Vec<_>>(),
-        );
+        let mut pinned: Vec<(String, Vec<String>)> = Vec::new();
+        for row in rows.iter().filter(|row| {
+            row["kind"] == "native" && row["enabled"] == true && row["hooks"].is_null()
+        }) {
+            let (horizon, id) = (crate::pystr(&row["horizon"]), crate::pystr(&row["id"]));
+            match pinned
+                .iter_mut()
+                .find(|(commit, _)| commit.as_str() == horizon)
+            {
+                Some((_, ids)) => ids.push(id),
+                None => pinned.push((horizon, vec![id])),
+            }
+        }
         let split: HashSet<String> = if pinned.len() > 1 {
             pinned.iter().flat_map(|(_, ids)| ids.clone()).collect()
         } else {
             HashSet::new()
         };
-        let projects = self.registry.projects(false).unwrap_or_default();
         for row in rows.iter_mut() {
-            let project = projects.iter().find(|p| p["id"] == row["id"]);
+            let project = registry.project(crate::pystr(&row["id"]));
             row["compat"] = check(row, &game, &base, split.contains(&crate::pystr(&row["id"])));
             row["update"] = if row["error"].is_null() {
-                self.update_of(store, row, &game)
+                self.update_of(&registry, &sources, row, &game)
             } else {
                 Value::Null
             };

@@ -201,6 +201,8 @@ impl Ctl {
         self.run(view, move |c, r| {
             if let Ok(v) = r {
                 c.set_build_state(&id, v["status"]["state"].as_str().unwrap_or(""));
+                let count = v["mods"].as_array().map_or(0, Vec::len);
+                c.set_content_counts(&[("mods", count)]);
             }
         });
     }
@@ -564,16 +566,14 @@ impl Ctl {
         let Some(p) = self.page.as_ref() else { return };
         let (id, horizon) = (p.id.clone(), p.horizon);
         let len = |v: &Value| v.as_array().map_or(0, Vec::len);
-        let mods = if horizon {
-            u5::call("horizon_native_view", vec![id.as_str().into()])
-        } else {
-            mods::list_mods(&id)
-        };
-        self.run(mods, move |c, r| {
-            if let Ok(v) = r {
-                c.set_content_counts(&[("mods", len(&v["mods"]))]);
-            }
-        });
+        if !horizon {
+            let mods = mods::list_mods(&id);
+            self.run(mods, move |c, r| {
+                if let Ok(v) = r {
+                    c.set_content_counts(&[("mods", len(&v["mods"]))]);
+                }
+            });
+        }
         let packs = u5::call("packs_view", vec![id.as_str().into()]);
         self.run(packs, move |c, r| {
             if let Ok(v) = r {

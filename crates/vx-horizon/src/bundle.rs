@@ -6,7 +6,7 @@ use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashSet};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::LazyLock;
+use std::sync::{LazyLock, Mutex};
 use vx_core::security::{open_zip, safe_join, walk_central, Zip};
 use vx_core::{VxError, VxResult};
 
@@ -25,6 +25,12 @@ pub const MAX_CONTENT_FILES: usize = 65_536;
 pub const MAX_CONTENT_ENTRY: u64 = 16 * 1024 * 1024;
 pub const MAX_CONTENT_TOTAL: u64 = 512 * 1024 * 1024;
 pub const MAX_RATIO: u64 = 500;
+const LISTING_CACHE_CAP: usize = 512;
+static LISTING_CACHE: LazyLock<Mutex<BTreeMap<(PathBuf, u64, u128), VxResult<Info>>>> =
+    LazyLock::new(|| Mutex::new(BTreeMap::new()));
+#[cfg(test)]
+static LISTING_HASHES: LazyLock<Mutex<BTreeMap<PathBuf, usize>>> =
+    LazyLock::new(|| Mutex::new(BTreeMap::new()));
 const TEXT_NAMES: &[&str] = &["README", "LICENSE", "LICENCE", "COPYING", "NOTICE"];
 const UNSUPPORTED_TABLES: &[(&str, &str)] = &[
     ("api", "a trait mod ([api])"),
@@ -507,6 +513,11 @@ pub fn read_file(path: &Path) -> VxResult<Info> {
     if size > MAX_FILE {
         return Err(bad("Mod files can be 64 MiB at most"));
     }
+    #[cfg(test)]
+    {
+        let canonical = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        *LISTING_HASHES.lock().unwrap().entry(canonical).or_default() += 1;
+    }
     let sha256 = vx_core::security::hash_file(path, "sha256").map_err(|e| {
         bad(format!(
             "Could not read {file_name}: {}",
@@ -544,7 +555,9 @@ pub fn read_file(path: &Path) -> VxResult<Info> {
     )
     .map_err(unreadable)?;
     if files.iter().any(|e| e.name == MANIFEST) {
-        return Err(bad("A .hmod with a legacy native manifest contains native code and must use .hnmod"));
+        return Err(bad(
+            "A .hmod with a legacy native manifest contains native code and must use .hnmod",
+        ));
     }
     if kind == "content" {
         let data = manifest(&mut z, &files, CONTENT)?;
@@ -569,6 +582,45 @@ pub fn read_file(path: &Path) -> VxResult<Info> {
         size,
         ..r
     })
+}
+
+/// A bounded cache used only by the installed-mod listing. The complete archive is still
+/// validated by `read_file`; size and modification time invalidate cached results.
+pub fn read_listed(path: &Path) -> VxResult<Info> {
+    let canonical = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let metadata = std::fs::metadata(path).map_err(|e| {
+        bad(format!(
+            "Could not read {}: {}",
+            name_of_path(path),
+            vx_core::fsutil::os_error(&e, path)
+        ))
+    })?;
+    let modified = metadata
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_nanos());
+    let key = (canonical, metadata.len(), modified);
+    if let Some(info) = LISTING_CACHE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&key)
+    {
+        return info.clone();
+    }
+    let info = read_file(path);
+    let mut cache = LISTING_CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    if cache.len() >= LISTING_CACHE_CAP {
+        cache.clear();
+    }
+    cache.insert(key, info.clone());
+    info
+}
+
+fn name_of_path(path: &Path) -> String {
+    path.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
 }
 
 fn manifest(z: &mut Zip, files: &[Entry], name: &str) -> VxResult<Value> {
@@ -915,6 +967,44 @@ pub fn hooks_needed(mods: &[Native]) -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn listed_files_are_hashed_once_until_their_stamp_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let manifest = b"id = \"cache_test\"\nversion = \"1\"\n";
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        {
+            let mut writer = zip::ZipWriter::new(&mut bytes);
+            writer
+                .start_file("horizon-mod.toml", zip::write::SimpleFileOptions::default())
+                .unwrap();
+            writer.write_all(manifest).unwrap();
+            writer.finish().unwrap();
+        }
+        let archive = bytes.into_inner();
+        let game_dir = dir.path();
+        let mod_dir = game_dir.join(crate::store::CONTENT_DIR);
+        std::fs::create_dir_all(&mod_dir).unwrap();
+        let paths: Vec<_> = (0..200)
+            .map(|i| mod_dir.join(format!("mod_{i}.hmod")))
+            .collect();
+        for path in &paths {
+            std::fs::write(path, &archive).unwrap();
+        }
+        crate::store::ModStore::new(game_dir).rows();
+        crate::store::ModStore::new(game_dir).rows();
+        for path in &paths {
+            let canonical = std::fs::canonicalize(path).unwrap();
+            assert_eq!(LISTING_HASHES.lock().unwrap().get(&canonical), Some(&1));
+        }
+        let changed = &paths[0];
+        let mut changed_bytes = archive;
+        changed_bytes.extend_from_slice(b"changed");
+        std::fs::write(changed, changed_bytes).unwrap();
+        crate::store::ModStore::new(game_dir).rows();
+        let canonical = std::fs::canonicalize(changed).unwrap();
+        assert_eq!(LISTING_HASHES.lock().unwrap().get(&canonical), Some(&2));
+    }
 
     fn write_hmod(path: &Path, entries: &[(&str, &[u8])]) {
         let mut buf = std::io::Cursor::new(Vec::new());

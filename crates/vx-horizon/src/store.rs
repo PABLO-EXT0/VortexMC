@@ -5,7 +5,7 @@
 //! note of where a file came from. It is shown, never trusted: signature status is always worked out from the file.
 
 use crate::bundle::{
-    bad, kind_of, pack_folder, read_file, stem, suffix, Info, Native, CONTENT, ID,
+    bad, kind_of, pack_folder, read_file, read_listed, stem, suffix, Info, Native, CONTENT, ID,
 };
 use crate::{is_link, list_dir, name_of};
 use serde_json::{json, Map, Value};
@@ -205,7 +205,13 @@ impl ModStore {
 
     /// Every Horizon mod file here. A file that fails its checks is listed with why, never hidden or used.
     pub fn rows(&self) -> Vec<Value> {
-        let (on, sources) = (read_enabled(&self.game_dir), self.sources());
+        let sources = self.sources();
+        self.rows_with_sources(&sources)
+    }
+
+    /// Listing with a caller-owned source snapshot, so a composite view can share one JSON read.
+    pub fn rows_with_sources(&self, sources: &Map<String, Value>) -> Vec<Value> {
+        let on = read_enabled(&self.game_dir);
         let mut out = Vec::new();
         for (kind, folder, suf) in FOLDERS {
             let dir = self.game_dir.join(folder);
@@ -221,7 +227,7 @@ impl ModStore {
                 {
                     continue;
                 }
-                out.push(self.row(kind, &path, &format!("{folder}/{name}"), &on, &sources));
+                out.push(self.row(kind, &path, &format!("{folder}/{name}"), &on, sources));
             }
         }
         out
@@ -248,7 +254,7 @@ impl ModStore {
         // Installed files are named after their id. Keep a broken enabled file
         // visible as enabled so the player can turn it off before replacing it.
         row["enabled"] = json!(TOGGLES.contains(&kind) && on.contains(&stem(&name_of(path))));
-        let info = match read_file(path) {
+        let info = match read_listed(path) {
             Ok(i) => i,
             Err(e) if crate::is_validation(&e) => {
                 row["error"] = json!(e.message);
