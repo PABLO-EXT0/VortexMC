@@ -1,9 +1,9 @@
 use crate::{AppWindow, Chrome, Nav, SettingsState, Tokens};
+use slint::winit_030::WinitWindowAccessor;
 use slint::{
     CloseRequestResponse, ComponentHandle, Image, LogicalSize, Rgba8Pixel, SharedPixelBuffer,
 };
 use std::time::Instant;
-use slint::winit_030::WinitWindowAccessor;
 use vx_ui_core::host::{NativeHost, WindowCmd};
 
 fn to_image(pixels: vx_ui_skin::wallpaper::Pixels) -> Image {
