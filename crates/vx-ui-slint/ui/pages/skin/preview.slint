@@ -27,7 +27,7 @@ export component SkinPreview inherits Rectangle {
     Rectangle {
         x: 68px; y: 28px; width: 240px; height: 292px; background: transparent;
         if root.has-preview: Image { width: 240px; height: 292px; source: root.preview-image; image-fit: contain; }
-        else: Rectangle {
+        if !root.has-preview: Rectangle {
             x: 48px; y: 27px; width: 144px; height: 230px; border-radius: 18px;
             background: #44181920;
             Text { x: 0px; y: 70px; width: parent.width; height: 74px;

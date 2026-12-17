@@ -88,11 +88,12 @@ export component SkinBrowser inherits Rectangle {
                 horizontal-alignment: center; vertical-alignment: center; }
         }
     }
-    else: for title[i] in root.card-names: SkinCard {
+    if root.content-state == "ready" && root.card-names.length > 0: for title[i] in root.card-names: SkinCard {
         x: 38px + i * 212px; y: 157px; index: i; title: title;
         cape: root.category == "Capes";
         has-art: root.card-images.length > i;
-        art: root.card-images.length > i ? root.card-images[i] : @image-url("");
+        // Read only when has-art is true, so the out-of-range default is never shown.
+        art: root.card-images[i];
         saved: root.card-saved.length > i && root.card-saved[i];
         enabled: !root.busy;
         apply-enabled: root.account-ready && !root.busy;
