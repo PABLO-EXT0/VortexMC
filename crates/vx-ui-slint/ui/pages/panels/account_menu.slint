@@ -1,0 +1,38 @@
+import { PanelStyle } from "style.slint";
+export component AccountMenu inherits Rectangle {
+    in property<[string]> ids: [];
+    in property<[string]> labels: [];
+    in property<string> active: "";
+    in property<color> accent: PanelStyle.accent;
+    callback chosen(string);
+    callback manage();
+    width: 280px; height: ids.length == 0 ? 138px : 94px + min(ids.length, 5) * 42px;
+    background: PanelStyle.panel-fill; border-color: PanelStyle.panel-border; border-width: 1px; border-radius: 16px;
+    VerticalLayout {
+        padding: 14px; spacing: 4px;
+        Text { text: "Profiles"; color: PanelStyle.muted; font-size: 14px; font-weight: 600; }
+        if root.ids.length == 0: Text { text: "No accounts available"; color: PanelStyle.muted; font-size: 15px; vertical-alignment: center; }
+        if root.ids.length > 0: Flickable {
+            height: min(root.ids.length, 5) * 42px;
+            content-width: self.width; content-height: root.ids.length * 42px;
+            VerticalLayout {
+                width: parent.width; spacing: 0px;
+                for id[i] in root.ids: row-touch := TouchArea {
+                    height: 42px; enabled: id != root.active;
+                    Rectangle { background: row-touch.pressed ? #FFFFFF20 : (row-touch.has-hover ? #FFFFFF14 : transparent); border-radius: 7px; }
+                    Text { x: 10px; text: i < root.labels.length ? root.labels[i] : id; color: id == root.active ? root.accent : PanelStyle.text; font-size: 17px; vertical-alignment: center; overflow: elide; }
+                    if id == root.active: Text { x: parent.width - 26px; text: "✓"; color: root.accent; vertical-alignment: center; }
+                    if row-touch.has-focus: Rectangle { x: 3px; y: 3px; width: parent.width - 6px; height: parent.height - 6px; border-color: root.accent; border-width: 1px; border-radius: 7px; background: transparent; }
+                    clicked => { root.chosen(id); }
+                }
+            }
+        }
+        Rectangle { height: 1px; background: PanelStyle.divider; }
+        manage-touch := TouchArea {
+            height: 36px;
+            Rectangle { background: manage-touch.pressed ? #FFFFFF20 : (manage-touch.has-hover ? #FFFFFF14 : transparent); border-radius: 7px; }
+            Text { x: 4px; text: "Manage accounts"; color: root.accent; font-size: 16px; vertical-alignment: center; }
+            clicked => { root.manage(); }
+        }
+    }
+}

@@ -1,0 +1,11 @@
+import { PanelStyle } from "style.slint";
+export component PanelFrame inherits Rectangle {
+    in property<length> frame-width: PanelStyle.panel-width;
+    in property<length> frame-height: 371px;
+    width: frame-width;
+    height: frame-height;
+    background: PanelStyle.panel-fill;
+    border-color: PanelStyle.panel-border;
+    border-width: 1px;
+    border-radius: 18px;
+}
