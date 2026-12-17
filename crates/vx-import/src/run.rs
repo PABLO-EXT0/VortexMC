@@ -215,7 +215,7 @@ impl Job {
 }
 
 /// `shutil.move` across file systems: copy the tree, then remove it.
-fn move_tree(src: &Path, dst: &Path) -> std::io::Result<()> {
+pub(crate) fn move_tree(src: &Path, dst: &Path) -> std::io::Result<()> {
     fn copy(src: &Path, dst: &Path) -> std::io::Result<()> {
         std::fs::create_dir_all(dst)?;
         for e in std::fs::read_dir(src)? {
