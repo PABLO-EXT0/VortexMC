@@ -14,6 +14,15 @@ name: Build
 
 on:
   workflow_dispatch:
+    inputs:
+      appimage_only:
+        description: Build only the Linux AppImage (skip checks and Windows)
+        type: boolean
+        default: false
+      screenshots:
+        description: Render UI route screenshots after the build
+        type: boolean
+        default: false
   pull_request:
     paths-ignore: ["**.md", "docs/**/*.md"]
   push:
@@ -36,6 +45,7 @@ jobs:
   check:
     # fmt, clippy, tests and the Feature Ledger gate, split across parallel runners for speed.
     # Windows runs the platform tests only (the tray, the taskbar and the Discord named pipe exist only there).
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.appimage_only) }}
     strategy:
       fail-fast: false
       matrix:
@@ -155,7 +165,7 @@ jobs:
 
   windows:
     needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.build == 'true' }}
+    if: ${{ !cancelled() && needs.plan.outputs.build == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.appimage_only) }}
     runs-on: windows-latest
     env:
       # thin LTO + 4 codegen-units cuts release build time and memory without risking runner OOM
@@ -244,6 +254,38 @@ jobs:
           path: |
             dist/*.AppImage
             dist/*-portable.tar.gz
+          if-no-files-found: error
+
+  ui-shots:
+    needs: [plan, linux]
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.screenshots && needs.linux.result == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: VortexMC-linux
+          path: dist
+      - name: Install screenshot tools
+        run: sudo apt-get update && sudo apt-get install -y xvfb imagemagick
+      - name: Render every registered UI route
+        run: |
+          tar -xzf dist/*-portable.tar.gz
+          mkdir -p ui-shots
+          cd dist/VortexMC
+          VORTEXMC_UI_TOUR='/,/instances,/horizon,/discover,/accounts,/instance,/packs,/horizon-project,/skin,/servers,/design,/themelab,/trash,/security,/settings' \
+          VORTEXMC_UI_TOUR_DIR="$GITHUB_WORKSPACE/ui-shots" \
+          VORTEXMC_UI_TOUR_MS=2000 \
+            xvfb-run -a ./VortexMC
+          cd "$GITHUB_WORKSPACE/ui-shots"
+          for shot in ./*.ppm; do
+            [ -e "$shot" ] || { echo 'No UI tour screenshots were rendered' >&2; exit 1; }
+            convert "$shot" "${shot%.ppm}.png"
+            rm "$shot"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui-shots
+          path: ui-shots/*.png
           if-no-files-found: error
 
   release:
