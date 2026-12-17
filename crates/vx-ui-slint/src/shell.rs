@@ -3,6 +3,7 @@ use slint::{
     CloseRequestResponse, ComponentHandle, Image, LogicalSize, Rgba8Pixel, SharedPixelBuffer,
 };
 use std::time::Instant;
+use slint::winit_030::WinitWindowAccessor;
 use vx_ui_core::host::{NativeHost, WindowCmd};
 
 fn to_image(pixels: vx_ui_skin::wallpaper::Pixels) -> Image {
@@ -37,6 +38,27 @@ fn settings_section(id: &str) -> &str {
         "motion" => "Motion & sound",
         other => other,
     }
+}
+
+/// Every page is laid out on this logical canvas. The window scale factor maps it onto the physical window.
+const DESIGN_WIDTH: f64 = 1920.0;
+const DESIGN_HEIGHT: f64 = 1080.0;
+
+/// Sets Slint's scale factor so the 1920x1080 logical canvas fits the physical window (monitor DPI included).
+/// Only dispatches when the factor really changes; the Resized event refreshes the root's logical size,
+/// since a scale-factor change alone does not move the window item.
+fn apply_design_scale(window: &slint::Window, size: slint::PhysicalSize) {
+    let fit = (size.width as f64 / DESIGN_WIDTH).min(size.height as f64 / DESIGN_HEIGHT);
+    let wanted = fit as f32;
+    if (window.scale_factor() - wanted).abs() <= 0.001 {
+        return;
+    }
+    let _ = window.dispatch_event_with_result(slint::platform::WindowEvent::ScaleFactorChanged {
+        scale_factor: wanted,
+    });
+    let _ = window.dispatch_event_with_result(slint::platform::WindowEvent::Resized {
+        size: LogicalSize::new(size.width as f32 / wanted, size.height as f32 / wanted),
+    });
 }
 
 /// Runs the window. `attach` runs once on the UI thread after the window exists and before it shows;
@@ -183,8 +205,16 @@ pub fn run(
         let maximized = native.is_maximized();
         let minimized = native.is_minimized();
         window.set_window_maximized(maximized);
+        // winit's own factor is the monitor's; Slint's factor is ours once the design canvas is applied.
+        let Some(os_scale) = native.with_winit_window(|w| w.scale_factor()) else {
+            return;
+        };
         let size = native.size();
-        let scale = native.scale_factor() as f64;
+        if size.width == 0 || size.height == 0 {
+            return;
+        }
+        apply_design_scale(native, size);
+        let scale = os_scale;
         let current = (
             size.width as f64 / scale,
             size.height as f64 / scale,
@@ -202,9 +232,7 @@ pub fn run(
         }
     });
     {
-        use slint::winit_030::{
-            winit::event::WindowEvent as WinitEvent, EventResult, WinitWindowAccessor,
-        };
+        use slint::winit_030::{winit::event::WindowEvent as WinitEvent, EventResult};
         let report = report.clone();
         ui.window().on_winit_window_event(move |_, event| {
             if matches!(
