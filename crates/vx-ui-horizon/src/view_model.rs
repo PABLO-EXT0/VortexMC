@@ -22,7 +22,7 @@ pub struct BuildRow {
     pub name: String,
     pub version: String,
     pub in_use: bool,
-    /// Per-build byte totals are not currently exposed by the backend.
+    /// Installed bytes, when included by the bridge build record or its per-build map.
     pub size: String,
 }
 
@@ -111,6 +111,10 @@ pub fn from_bridge_data(
         .flatten()
         .map(|row| {
             let id = string(row, "id");
+            let bytes = row["size_bytes"]
+                .as_u64()
+                .or_else(|| row["size"].as_u64())
+                .or_else(|| storage["horizon_parts"]["build_sizes"][&id].as_u64());
             BuildRow {
                 name: row["title"]
                     .as_str()
@@ -120,7 +124,7 @@ pub fn from_bridge_data(
                 version: row["minecraft"].as_str().unwrap_or("—").to_string(),
                 in_use: row["prepared"] == true && used.iter().any(|build| build == &id),
                 id,
-                size: String::new(),
+                size: bytes.map(format_bytes).unwrap_or_default(),
             }
         })
         .collect();
@@ -228,7 +232,11 @@ pub(crate) fn fixture(state: &str) -> Option<HorizonViewModel> {
             name: name.into(),
             version: version.into(),
             in_use,
-            size: String::new(),
+            size: match name {
+                "Nightly 179" => "1.1 GB".into(),
+                "Nightly 161" => "980 MB".into(),
+                _ => String::new(),
+            },
         })
         .collect(),
         disk: [
@@ -321,5 +329,20 @@ mod tests {
         assert_eq!(format_bytes(1024 * 1024), "1 MB");
         assert_eq!(format_bytes(1536 * 1024), "2 MB");
         assert_eq!(format_bytes(3 * 1024 * 1024 * 1024), "3.0 GB");
+    }
+
+    #[test]
+    fn reads_available_per_build_sizes_without_reusing_aggregate_totals() {
+        let vm = from_bridge_data(
+            &json!({"builds":[
+                {"id":"a","title":"A","minecraft":"1.21.4","size_bytes":1073741824},
+                {"id":"b","title":"B","minecraft":"1.21.4"}
+            ]}),
+            &json!({"next":"done"}),
+            &json!({"instances":[]}),
+            &json!({"horizon_parts":{"builds":2147483648,"build_sizes":{"b":524288000}}}),
+        );
+        assert_eq!(vm.builds[0].size, "1.0 GB");
+        assert_eq!(vm.builds[1].size, "500 MB");
     }
 }

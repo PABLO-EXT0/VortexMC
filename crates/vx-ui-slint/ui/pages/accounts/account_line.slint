@@ -1,0 +1,33 @@
+import { Tokens } from "../../tokens.slint";
+import { ProfileButton } from "profile_button.slint";
+
+export struct AccountRow {
+    id: string,
+    name: string,
+    provider: string,
+    avatar: image,
+    has_avatar: bool,
+    avatar_fallback: string,
+    active: bool,
+}
+
+export component AccountLine inherits Rectangle {
+    in property<AccountRow> account;
+    callback make-active(string);
+    callback change-skin(string);
+    callback sign-out(string);
+    callback remove(string);
+    background: transparent;
+    Rectangle {
+        x: 0px; y: 0px; width: 56px; height: 56px; border-radius: 7px; background: #37333B;
+        if account.has_avatar : Image { width: 56px; height: 56px; source: account.avatar; image-fit: contain; image-rendering: pixelated; }
+        if !account.has_avatar : Text { text: account.avatar_fallback; color: #E5E8EE; font-size: 19px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    Text { x: 77px; y: 3px; width: 165px; height: 27px; text: account.name; color: #F7F5F2; font-size: 20px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+    Text { x: 77px; y: 31px; width: 165px; height: 23px; text: account.provider; color: Tokens.muted; font-size: 16px; vertical-alignment: center; }
+    ProfileButton { x: 300px; y: 4px; width: 90px; height: 48px; label: "Use"; clicked => { root.make-active(account.id); } }
+    ProfileButton { x: 400px; y: 4px; width: 140px; height: 48px; label: "Change skin"; clicked => { root.change-skin(account.id); } }
+    if account.provider == "Microsoft" : ProfileButton { x: 550px; y: 4px; width: 120px; height: 48px; label: "Sign out"; clicked => { root.sign-out(account.id); } }
+    Text { x: 674px; y: 4px; width: 104px; height: 48px; text: "Remove"; color: Tokens.accent; font-size: 16px; vertical-alignment: center; horizontal-alignment: right; }
+    TouchArea { x: 674px; y: 4px; width: 104px; height: 48px; mouse-cursor: pointer; clicked => { root.remove(account.id); } }
+}

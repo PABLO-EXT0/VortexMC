@@ -1,5 +1,6 @@
 use crate::{from_bridge_data, HorizonViewModel};
 use serde_json::{json, Value};
+use std::path::Path;
 use std::sync::Arc;
 use vx_core::events::Subscription;
 use vx_ui_bridge::{ApiError, Bridge};
@@ -30,6 +31,14 @@ impl Controller {
                 done(result);
             })
             .ok();
+    }
+
+    /// Load a cover image from the live instance path on the UI thread before assigning it to Slint.
+    pub fn load_cover_image(path: &str) -> Option<slint::Image> {
+        if path.is_empty() {
+            return None;
+        }
+        slint::Image::load_from_path(Path::new(path)).ok()
     }
 
     /// Refresh the model and deliver it on Slint's event loop before changing UI properties.

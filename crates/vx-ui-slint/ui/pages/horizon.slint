@@ -33,13 +33,22 @@ component GlassCard inherits Rectangle {
 component ActionButton inherits Rectangle {
     in property<string> label;
     in property<bool> primary: false;
+    in property<bool> disabled: false;
     callback clicked();
-    background: primary ? Tokens.accent : #2B2F36;
+    background: root.disabled ? #22252B : (area.pressed ? (root.primary ? #E5A75F : #202329) : (area.has-hover ? (root.primary ? #FFC98C : #353941) : (root.primary ? Tokens.accent : #2B2F36)));
     border-color: primary ? Tokens.accent : #3A3E46;
     border-width: 1px;
     border-radius: 10px;
-    Text { text: root.label; color: root.primary ? #1A1208 : #F7F5F2; font-family: "Inter"; font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-    TouchArea { clicked => { root.clicked(); } }
+    Text { text: root.label; color: root.disabled ? #777B84 : (root.primary ? #1A1208 : #F7F5F2); font-family: "Inter"; font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+    area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { focus.focus(); root.clicked(); } }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == " " { if !root.disabled { root.clicked(); } return accept; }
+            reject
+        }
+    }
+    if focus.has-focus: Rectangle { border-radius: 10px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
 }
 
 export component HorizonPage inherits Rectangle {
@@ -73,14 +82,16 @@ export component HorizonPage inherits Rectangle {
     callback retry-step();
     background: transparent;
 
-    GlassCard { x: 0px; y: 15px; width: 1380px; height: 115px;
+    GlassCard { x: 0px; y: -3px; width: 1391px; height: 115px;
         Text { x: 39px; y: 32px; text: "Horizon"; color: #F7F5F2; font-family: "Space Grotesk"; font-size: 36px; font-weight: 700; vertical-alignment: center; }
-        ActionButton { x: 1089px; y: 33px; width: 252px; height: 48px; label: root.update-label; primary: true;
+        ActionButton { x: 1089px; y: 33px; width: 252px; height: 48px; label: root.update-label; primary: true; disabled: root.busy;
             clicked => { if (root.update-available) { root.install-update(); } else { root.check-update(); } }
         }
+        if root.loading: Text { x: 570px; y: 40px; width: 360px; height: 32px; text: "Loading Horizon details…"; color: Tokens.muted; font-family: "Inter"; font-size: 15px; vertical-alignment: center; }
+        if root.error-text != "": Text { x: 570px; y: 40px; width: 480px; height: 32px; text: root.error-text; color: #FF8A83; font-family: "Inter"; font-size: 15px; vertical-alignment: center; overflow: elide; }
     }
 
-    GlassCard { x: 0px; y: 149px; width: 1380px; height: 148px;
+    GlassCard { x: 0px; y: 131px; width: 1391px; height: 148px;
         for step in 0 .. 4: Rectangle {
             x: 44px + step * 344px; y: 51px; width: 44px; height: 44px; border-radius: 22px;
             background: (step == 0 && root.player-done) || (step == 1 && root.tools-done) || (step == 2 && root.prepared-done) || (step == 3 && root.played-done) ? Tokens.accent : (root.current-step == step ? #55575C : #36383D);
@@ -108,7 +119,7 @@ export component HorizonPage inherits Rectangle {
         }
     }
 
-    GlassCard { x: 0px; y: 316px; width: 1380px; height: 168px;
+    GlassCard { x: 0px; y: 298px; width: 1391px; height: 168px;
         Text { x: 39px; y: 25px; text: "Horizon instances"; color: #F7F5F2; font-family: "Inter"; font-size: 24px; font-weight: 600; }
         Text { x: 1224px; y: 31px; width: 110px; text: "Instances  ›"; color: Tokens.accent; font-family: "Inter"; font-size: 18px; font-weight: 600; horizontal-alignment: right; }
         TouchArea { x: 1215px; y: 18px; width: 130px; height: 40px; clicked => { root.open-instances(); } }
@@ -132,7 +143,7 @@ export component HorizonPage inherits Rectangle {
         }
     }
 
-    GlassCard { x: 0px; y: 505px; width: 653px; height: 350px;
+    GlassCard { x: 0px; y: 487px; width: 653px; height: 350px;
         Text { x: 39px; y: 37px; text: "Installed builds"; color: #F7F5F2; font-family: "Inter"; font-size: 24px; font-weight: 600; }
         if root.builds.length == 0: Text { x: 39px; y: 112px; text: "No installed builds"; color: #B5B8C0; font-family: "Inter"; font-size: 17px; }
         for build[index] in root.builds: if index < 3: Rectangle {
@@ -149,7 +160,7 @@ export component HorizonPage inherits Rectangle {
         if root.builds.length > 3: Text { x: 39px; y: 322px; text: "+ " + (root.builds.length - 3) + " more builds"; color: #B5B8C0; font-family: "Inter"; font-size: 13px; }
     }
 
-    GlassCard { x: 673px; y: 505px; width: 707px; height: 350px;
+    GlassCard { x: 673px; y: 487px; width: 718px; height: 350px;
         Text { x: 40px; y: 37px; text: "Disk use"; color: #F7F5F2; font-family: "Inter"; font-size: 24px; font-weight: 600; }
         if root.disk-rows.length == 0: Text { x: 40px; y: 112px; text: "Disk usage is unavailable"; color: #B5B8C0; font-family: "Inter"; font-size: 17px; }
         for row[index] in root.disk-rows: Rectangle {
