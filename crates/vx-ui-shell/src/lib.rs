@@ -1,9 +1,9 @@
-use crate::{AppWindow, Chrome, Tokens};
 use slint::{
     CloseRequestResponse, ComponentHandle, Image, LogicalSize, Rgba8Pixel, SharedPixelBuffer,
 };
 use std::time::Instant;
 use vx_ui_core::host::{NativeHost, WindowCmd};
+use vx_ui_slint::{AppWindow, Chrome, Tokens};
 
 /// Runs the window. `attach` runs once on the UI thread after the window exists and before it shows;
 /// whatever it returns (timers, controllers) stays alive until the window closes.
@@ -50,7 +50,7 @@ pub fn run(
         .name("vx-wallpaper".into())
         .spawn(move || {
             let bundled = || {
-                let bytes = include_bytes!("../assets/wallpaper.png");
+                let bytes = include_bytes!("../../vx-ui-slint/assets/wallpaper.png");
                 (
                     vx_ui_skin::wallpaper::load_blurred_bytes("bundled-windmill", bytes, 0),
                     vx_ui_skin::wallpaper::load_blurred_bytes("bundled-windmill", bytes, 18),

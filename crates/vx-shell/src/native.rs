@@ -238,7 +238,7 @@ pub fn run(
     );
     let page_bridge = host.bridge.clone();
     let page_icons = host.icons.clone();
-    match vx_ui_slint::shell::run(host, move |ui| {
+    match vx_ui_shell::run(host, move |ui| {
         crate::pages::attach(ui, page_bridge, page_icons)
     }) {
         Ok(()) => ExitCode::SUCCESS,
