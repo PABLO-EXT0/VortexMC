@@ -40,6 +40,7 @@ export component InstancePicker inherits PanelFrame {
                 height: parent.height;
                 border-radius: 7px;
                 background: touch.pressed ? PanelStyle.pressed : (touch.has-hover ? PanelStyle.hover : transparent);
+                animate background { duration: ControlStyle.fast; easing: ease-out; }
                 border-width: keys.has-focus ? ControlStyle.ring : 0px;
                 border-color: root.accent;
             }

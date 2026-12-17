@@ -1,3 +1,4 @@
+import { ControlStyle } from "../controls/style.slint";
 import { Tokens } from "../tokens.slint";
 import { InstancesToolbar } from "instances/toolbar.slint";
 import { InstanceCard } from "instances/card.slint";
@@ -96,7 +97,7 @@ export component InstancesPage inherits Rectangle {
             }
             if root.error-message != "" && !root.loading : Rectangle {
                 x: (parent.width - 126px) / 2; y: 278px; width: 126px; height: 42px;
-                background: retry-area.pressed ? #E9A353FF : retry-area.has-hover ? #FFD091FF : Tokens.accent; border-radius: 9px;
+                background: retry-area.pressed ? #E9A353FF : retry-area.has-hover ? #FFD091FF : Tokens.accent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 9px;
                 Text { width: parent.width; height: parent.height; text: "Try again"; color: #17120DFF; font-size: 15px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
                 retry-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.retry-requested(); } }
             }

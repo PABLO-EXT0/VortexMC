@@ -16,6 +16,7 @@ export component PanelButton inherits Rectangle {
     background: root.filled
         ? (touch.pressed ? root.accent.darker(0.14) : (touch.has-hover ? root.accent.brighter(0.08) : root.accent))
         : (touch.pressed ? PanelStyle.pressed : (touch.has-hover ? PanelStyle.hover : #00000000));
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
     border-width: keys.has-focus ? ControlStyle.ring : 0px;
     border-color: root.filled ? PanelStyle.ink : root.accent;
     opacity: root.disabled ? 0.44 : 1;
@@ -56,6 +57,7 @@ export component PanelIconButton inherits Rectangle {
     height: 30px;
     border-radius: 8px;
     background: touch.pressed ? PanelStyle.pressed : (touch.has-hover ? PanelStyle.hover : #00000000);
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
     border-width: keys.has-focus ? ControlStyle.ring : 0px;
     border-color: ControlStyle.accent;
     opacity: root.disabled ? 0.42 : 1;
@@ -66,6 +68,7 @@ export component PanelIconButton inherits Rectangle {
         height: 16px;
         source: root.icon;
         colorize: touch.has-hover ? PanelStyle.ink : root.tint;
+        animate colorize { duration: ControlStyle.fast; easing: ease-out; }
     }
     touch := TouchArea {
         width: parent.width;

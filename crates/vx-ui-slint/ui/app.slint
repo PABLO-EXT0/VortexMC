@@ -8,6 +8,7 @@ import { DiscoverState } from "pages/discover/state.slint";
 import { DiscoverResult } from "pages/discover/model.slint";
 import { SettingsState } from "pages/settings/state.slint";
 import { Glass } from "widgets/glass.slint";
+import { ControlStyle } from "controls/style.slint";
 import { ResizeEdges } from "frame/resize-edges.slint";
 import { Nav, Chrome } from "host/nav.slint";
 import { HomeHost, HomeState } from "host/home.slint";
@@ -37,24 +38,44 @@ export component AppWindow inherits Window {
     property<length> chrome-height: Tokens.header-height * root.ui-scale;
     in-out property<image> wallpaper: @image-url("../assets/wallpaper-placeholder.png");
     in-out property<image> blurred-wallpaper: @image-url("../assets/wallpaper-placeholder.png");
+    // true once the real wallpaper is decoded: it fades in over the placeholder.
+    in-out property<bool> wallpaper-ready: false;
+    // Forces every animation off (the CI screenshot tour sets it so shots never catch a transition).
+    in property<bool> still: false;
     callback window-action(string);
     callback drag-window();
     callback resize-edge(string);
-    Image { source: root.wallpaper; image-fit: ImageFit.cover; width: parent.width; height: parent.height; }
+    property<bool> reduce-motion: SettingsState.reduced-motion || root.still;
+    init => { ControlStyle.reduced-motion = root.reduce-motion; }
+    changed reduce-motion => { ControlStyle.reduced-motion = root.reduce-motion; }
+    // Page switch: the incoming page rises the last few pixels into place (y only; opacity on a whole page
+    // would cost a full-size layer in the software renderer).
+    pure function lift(active: bool) -> length { active ? 0px : ControlStyle.rise * root.ui-scale }
+    Image {
+        visible: wallpaper-image.opacity < 1;
+        source: @image-url("../assets/wallpaper-placeholder.png"); image-fit: ImageFit.cover; width: parent.width; height: parent.height;
+    }
+    wallpaper-image := Image {
+        source: root.wallpaper; image-fit: ImageFit.cover; width: parent.width; height: parent.height;
+        opacity: root.wallpaper-ready ? 1 : 0;
+        animate opacity { duration: ControlStyle.slow; easing: ease-out; }
+    }
     // Pages stay alive across routes (visible, never `if`) so their state survives navigation.
     Rectangle {
         y: root.chrome-height; height: parent.height - root.chrome-height; width: parent.width;
         background: transparent;
-        HomeHost { visible: Nav.route == "home"; x: 87px * root.ui-scale; y: 60px * root.ui-scale; width: max(0px, parent.width - 174px); height: max(0px, parent.height - 60px); ui-scale: root.ui-scale; }
-        DiscoverPage { visible: Nav.route == "discover"; x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
-        InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
-        SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
-        AccountsHost { visible: Nav.route == "accounts"; x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
-        HorizonHost { visible: Nav.route == "horizon"; x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
-        SettingsPage { visible: Nav.route == "settings"; x: 86px * root.ui-scale; y: 57px * root.ui-scale; }
+        HomeHost { visible: Nav.route == "home"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "home"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } width: max(0px, parent.width - 174px); height: max(0px, parent.height - 60px); ui-scale: root.ui-scale; }
+        DiscoverPage { visible: Nav.route == "discover"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "discover"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
+        InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "instances"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
+        SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "skin"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
+        AccountsHost { visible: Nav.route == "accounts"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "accounts"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
+        HorizonHost { visible: Nav.route == "horizon"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "horizon"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
+        SettingsPage { visible: Nav.route == "settings"; x: 86px * root.ui-scale; y: 57px * root.ui-scale + root.lift(Nav.route == "settings"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
         InstancePage {
             visible: Nav.route == "instance" && (Nav.instance-tab == "overview" || Nav.instance-tab == "content");
-            x: 86px * root.ui-scale; y: 53px * root.ui-scale; selected-tab: Nav.instance-tab;
+            x: 86px * root.ui-scale; selected-tab: Nav.instance-tab;
+            y: 53px * root.ui-scale + root.lift(self.visible);
+            animate y { duration: ControlStyle.page; easing: ease-out-quart; }
             navigate-tab(tab) => { Nav.instance-tab = tab; }
         }
         if root.screenshot-state == "dropdown-open": Glass {
@@ -71,7 +92,9 @@ export component AppWindow inherits Window {
     }
     InstanceMorePage {
         visible: Nav.route == "instance" && (Nav.instance-tab == "saves" || Nav.instance-tab == "diagnostics" || Nav.instance-tab == "settings");
-        x: 0px; y: 0px; instance-id: Nav.instance-id;
+        x: 0px; instance-id: Nav.instance-id;
+        y: root.lift(self.visible);
+        animate y { duration: ControlStyle.page; easing: ease-out-quart; }
     }
     PanelsHost { visible: Nav.active-panel != ""; x: 0px; y: 0px; width: parent.width; height: parent.height; }
     Header {

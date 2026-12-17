@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { SettingRow, EmptyState } from "controls.slint";
 import { SettingsState } from "state.slint";
 import { SettingsStyle } from "style.slint";
@@ -15,7 +16,7 @@ export component WallpapersPanel inherits Rectangle {
     Text { y: 206px; height: 30px; text: "Rotation library"; color: Tokens.ink; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; vertical-alignment: center; }
     add := Rectangle {
         x: 686px; y: 197px; width: 203px; height: 47px; border-radius: 8px;
-        background: add-area.pressed || add-area.has-hover ? #303238FF : #25272CFF; border-color: add-keys.has-focus ? Tokens.accent : #FFFFFF30; border-width: add-keys.has-focus ? 2px : 1px;
+        background: add-area.pressed || add-area.has-hover ? #303238FF : #25272CFF; animate background { duration: ControlStyle.fast; easing: ease-out; } border-color: add-keys.has-focus ? Tokens.accent : #FFFFFF30; border-width: add-keys.has-focus ? 2px : 1px;
         Image { x: 18px; y: 14px; width: 19px; height: 19px; source: Icons.plus; colorize: #F0F0F2FF; }
         Text { x: 40px; width: parent.width - 52px; height: parent.height; text: "Add image"; color: #F0F0F2FF; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
         add-keys := FocusScope { key-pressed(event) => { if (event.text == Key.Return || event.text == " ") { root.action("add_wallpaper", ""); return accept; } reject } }

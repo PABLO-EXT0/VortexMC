@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { InstanceStyle } from "style.slint";
 
@@ -10,6 +11,7 @@ export component InstanceActionButton inherits Rectangle {
     out property<bool> focused: fs.has-focus;
     background: root.primary ? (area.pressed ? Tokens.accent.darker(0.08) : area.has-hover ? Tokens.accent.brighter(0.06) : Tokens.accent)
         : area.pressed ? #30343DFF : area.has-hover ? #30343DFF : InstanceStyle.control;
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
     border-color: root.focused ? Tokens.accent : root.primary ? Tokens.accent : InstanceStyle.control-border;
     border-width: root.focused ? 2px : 1px;
     border-radius: 10px;

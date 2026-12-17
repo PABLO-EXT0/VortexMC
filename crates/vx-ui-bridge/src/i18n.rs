@@ -273,11 +273,12 @@ mod tests {
     #[test]
     fn every_key_written_in_the_source_exists() {
         set_locale("en");
+        // Scan every workspace crate (`crates/`), where the keys are written, not only this crate.
         let mut dirs = vec![std::path::PathBuf::from(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/src"
+            "/../"
         ))];
-        let (mut seen, mut missing) = (0, vec![]);
+        let (mut seen, mut missing) = (vec![], vec![]);
         while let Some(d) = dirs.pop() {
             for e in std::fs::read_dir(d).unwrap().flatten() {
                 let p = e.path();
@@ -302,7 +303,7 @@ mod tests {
                                 c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '.'
                             });
                         if own_word && looks_like_a_key {
-                            seen += 1;
+                            seen.push(key.to_owned());
                             if !has_key(key) && !has_key(&format!("{key}.other")) {
                                 missing.push(format!("{key} in {}", p.display()));
                             }
@@ -311,7 +312,13 @@ mod tests {
                 }
             }
         }
-        assert!(seen > 500, "the scan is broken: {seen}");
+        // Sanity check that the scanner works: two keys this crate is known to call must be found.
+        assert!(
+            ["api.unknown_error", "api.bad_response_from_name"]
+                .iter()
+                .all(|k| seen.iter().any(|s| s == k)),
+            "the scan is broken: {seen:?}"
+        );
         assert!(missing.is_empty(), "{missing:#?}");
     }
 

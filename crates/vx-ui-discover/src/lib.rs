@@ -73,7 +73,8 @@ mod tests {
     fn parsing_handles_long_text_and_horizon_install_state() {
         let value = json!({"hits":[{"id":"a","title":"A very long project name","categories":[{"name":"Performance"}],"cannot":"blocked","installed":true}]});
         let parsed = parse_search(&value, true);
-        assert_eq!(parsed.items[0].category, "Performance");
+        // Horizon results carry no category: model.rs blanks it on purpose, like author.
+        assert_eq!(parsed.items[0].category, "");
         assert_eq!(parsed.items[0].compatible, Some(false));
         assert!(parsed.items[0].installed);
         assert!(!parsed.items[0].can_install);
@@ -99,7 +100,7 @@ mod tests {
                 id: "a".into(),
                 ..Default::default()
             }],
-            categories: Vec::new(),
+            categories: parse_categories(&json!([])),
             has_more: true,
             total: 3,
         };
@@ -110,12 +111,13 @@ mod tests {
                     id: "b".into(),
                     ..Default::default()
                 }],
-                categories: Vec::new(),
+                categories: parse_categories(&json!([{"slug":"magic","name":"Magic"}])),
                 has_more: false,
                 total: 3,
             },
         );
         assert_eq!(current.items.len(), 2);
+        assert_eq!(current.categories, vec!["All categories", "Magic"]);
         assert!(!current.has_more);
         let mut filters = Filters::default();
         assert!(advance_page(&mut filters).is_some());

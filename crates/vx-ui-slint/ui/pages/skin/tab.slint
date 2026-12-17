@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 
 export component SkinTab inherits Rectangle {
@@ -7,6 +8,7 @@ export component SkinTab inherits Rectangle {
     callback clicked();
     height: 58px; border-radius: 7px;
     background: area.pressed ? #23262C33 : transparent;
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
 
     focus-scope := FocusScope {
         width: parent.width; height: parent.height;
@@ -19,6 +21,7 @@ export component SkinTab inherits Rectangle {
             clicked => { root.clicked(); }
             Text { text: root.label;
                 color: root.selected ? Tokens.accent : area.pressed ? Tokens.muted : area.has-hover || focus-scope.has-focus ? Tokens.ink : Tokens.muted;
+                animate color { duration: ControlStyle.fast; easing: ease-out; }
                 font-size: 19px; font-weight: 600; vertical-alignment: center; }
             if root.selected || focus-scope.has-focus: Rectangle {
                 x: 0px; y: 54px; width: root.underline-width; height: root.selected ? 3px : 2px;

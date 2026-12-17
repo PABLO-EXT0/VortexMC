@@ -923,6 +923,8 @@ pub fn move_dir(src: &Path, dst: &Path) -> VxResult<()> {
     if std::fs::rename(src, dst).is_ok() {
         return Ok(());
     }
+    // a missing source must fail here: copy_tree would quietly copy nothing
+    std::fs::read_dir(src).map_err(|e| crate::fs_err(&e, src))?;
     copy_tree(src, dst, true)?;
     crate::rmtree(src);
     Ok(())

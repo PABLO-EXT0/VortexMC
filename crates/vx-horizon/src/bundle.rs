@@ -26,9 +26,8 @@ pub const MAX_CONTENT_ENTRY: u64 = 16 * 1024 * 1024;
 pub const MAX_CONTENT_TOTAL: u64 = 512 * 1024 * 1024;
 pub const MAX_RATIO: u64 = 500;
 const LISTING_CACHE_CAP: usize = 512;
-type ListingKey = (PathBuf, u64, u128);
-static LISTING_CACHE: LazyLock<Mutex<BTreeMap<ListingKey, VxResult<Info>>>> =
-    LazyLock::new(|| Mutex::new(BTreeMap::new()));
+type ListingCache = Mutex<BTreeMap<(PathBuf, u64, u128), VxResult<Info>>>;
+static LISTING_CACHE: LazyLock<ListingCache> = LazyLock::new(|| Mutex::new(BTreeMap::new()));
 #[cfg(test)]
 static LISTING_HASHES: LazyLock<Mutex<BTreeMap<PathBuf, usize>>> =
     LazyLock::new(|| Mutex::new(BTreeMap::new()));

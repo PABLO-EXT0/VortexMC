@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 
 export component ProfileButton inherits Rectangle {
@@ -7,6 +8,7 @@ export component ProfileButton inherits Rectangle {
     callback clicked();
     border-radius: 9px;
     background: root.disabled ? #22252BFF : (area.pressed ? (root.primary ? #E5A75FFF : #202329FF) : (area.has-hover ? (root.primary ? #FFC98CFF : #353941FF) : (root.primary ? Tokens.accent : #2B2F36FF)));
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
     border-width: root.primary ? 0px : 1px;
     border-color: #3A3E46FF;
     Text { text: root.label; color: root.disabled ? #777B84FF : (root.primary ? #1A1208FF : Tokens.ink); font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }

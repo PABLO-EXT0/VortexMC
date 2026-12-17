@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
 import { InstancesPageStyle } from "style.slint";
@@ -39,6 +40,7 @@ export component InstancesToolbar inherits Rectangle {
     Rectangle {
         x: 850px; y: 27px; width: 226px; height: 50px;
         background: sort-area.pressed ? #FFFFFF38 : sort-area.has-hover ? #FFFFFF30 : #FFFFFF24;
+        animate background { duration: ControlStyle.fast; easing: ease-out; }
         border-color: sort-focus.has-focus ? Tokens.accent : #FFFFFF30; border-width: sort-focus.has-focus ? 2px : 1px; border-radius: 11px;
         Text { x: 19px; y: 14px; text: root.sort-key == "name" ? "Name" : root.sort-key == "played" ? "Most played" : "Recently played"; color: root.loading ? Tokens.muted : Tokens.ink; font-size: 16px; }
         Image { x: 195px; y: 16px; width: 18px; height: 18px; source: Icons.chevron-down; colorize: Tokens.ink; }
@@ -56,7 +58,7 @@ export component InstancesToolbar inherits Rectangle {
     // New instance
     Rectangle {
         x: 1094px; y: 27px; width: 225px; height: 50px;
-        background: root.loading ? #8F7253FF : new-area.pressed ? #E9A353FF : new-area.has-hover ? #FFD091FF : Tokens.accent; border-radius: 11px;
+        background: root.loading ? #8F7253FF : new-area.pressed ? #E9A353FF : new-area.has-hover ? #FFD091FF : Tokens.accent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 11px;
         border-color: new-focus.has-focus ? #FFFFFFFF : transparent; border-width: new-focus.has-focus ? 2px : 0px;
         Image { x: 36px; y: 15px; width: 20px; height: 20px; source: Icons.plus; colorize: #17120DFF; }
         Text { x: 64px; y: 0; width: 140px; height: parent.height; text: "New instance"; color: #17120DFF; font-size: 17px; font-weight: 700; vertical-alignment: center; }
@@ -72,6 +74,7 @@ export component InstancesToolbar inherits Rectangle {
         x: index == 0 ? 36px : index == 1 ? 98px : index == 2 ? 214px : 316px;
         y: 105px; width: index == 0 ? 62px : index == 1 ? 116px : index == 2 ? 102px : 96px; height: 53px;
         background: tab-area.pressed ? #FFFFFF16 : tab-area.has-hover ? #FFFFFF10 : transparent;
+        animate background { duration: ControlStyle.fast; easing: ease-out; }
         border-color: tab-focus.has-focus ? Tokens.accent : transparent; border-width: tab-focus.has-focus ? 2px : 0px; border-radius: 8px;
         Text { x: 0; y: 13px; text: tab; color: (root.filter-key == "all" && index == 0) || root.filter-key == tab ? Tokens.accent : Tokens.muted; font-size: 20px; font-weight: 600; }
         if (root.filter-key == tab || (root.filter-key == "all" && index == 0)) : Rectangle { x: 0; y: 47px; width: 24px; height: 3px; background: Tokens.accent; border-radius: 2px; }
@@ -86,7 +89,7 @@ export component InstancesToolbar inherits Rectangle {
     }
 
     // View toggles: grid (cards) and list (compact).
-    Rectangle { x: 1214px; y: 108px; width: 44px; height: 42px; background: grid-area.pressed ? #FFFFFF28 : grid-area.has-hover ? #FFFFFF14 : transparent; border-radius: 8px;
+    Rectangle { x: 1214px; y: 108px; width: 44px; height: 42px; background: grid-area.pressed ? #FFFFFF28 : grid-area.has-hover ? #FFFFFF14 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 8px;
         border-color: grid-focus.has-focus ? Tokens.accent : transparent; border-width: grid-focus.has-focus ? 2px : 0px; }
     Image { x: 1224px; y: 117px; width: 24px; height: 24px; source: Icons.layout-grid; colorize: root.compact ? Tokens.muted : Tokens.accent; }
     grid-area := TouchArea { x: 1214px; y: 103px; width: 44px; height: 48px; enabled: !root.loading; clicked => { root.compact = false; root.view-changed(false); } }
@@ -94,7 +97,7 @@ export component InstancesToolbar inherits Rectangle {
         x: 1214px; y: 103px; width: 44px; height: 48px; focus-on-click: false;
         key-pressed(e) => { if (e.text == Key.Return || e.text == " ") && !root.loading { root.compact = false; root.view-changed(false); return accept; } reject }
     }
-    Rectangle { x: 1275px; y: 108px; width: 44px; height: 42px; background: list-area.pressed ? #FFFFFF28 : list-area.has-hover ? #FFFFFF14 : transparent; border-radius: 8px;
+    Rectangle { x: 1275px; y: 108px; width: 44px; height: 42px; background: list-area.pressed ? #FFFFFF28 : list-area.has-hover ? #FFFFFF14 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 8px;
         border-color: list-focus.has-focus ? Tokens.accent : transparent; border-width: list-focus.has-focus ? 2px : 0px; }
     Image { x: 1285px; y: 117px; width: 24px; height: 24px; source: Icons.list; colorize: root.compact ? Tokens.accent : Tokens.muted; }
     list-area := TouchArea { x: 1275px; y: 103px; width: 44px; height: 48px; enabled: !root.loading; clicked => { root.compact = true; root.view-changed(true); } }
@@ -110,6 +113,7 @@ export component InstancesToolbar inherits Rectangle {
         for option[index] in ["Name", "Recently played", "Most played"] : Rectangle {
             x: 0px; y: 6px + index * 47px; width: parent.width; height: 47px;
             background: option-area.pressed ? #FFFFFF28 : option-area.has-hover ? #FFFFFF12 : transparent;
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
             Text { x: 19px; y: 13px; height: 22px; text: option; color: ((root.sort-key == "name" && index == 0) || (root.sort-key == "recent" && index == 1) || (root.sort-key == "played" && index == 2)) ? Tokens.accent : Tokens.ink; font-size: 16px; }
             if ((root.sort-key == "name" && index == 0) || (root.sort-key == "recent" && index == 1) || (root.sort-key == "played" && index == 2)) : Image { x: 194px; y: 15px; width: 16px; height: 16px; source: Icons.check; colorize: Tokens.accent; }
             option-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.sort-key = index == 0 ? "name" : index == 1 ? "recent" : "played"; root.sort-changed(root.sort-key); root.sort-open = false; } }

@@ -267,7 +267,13 @@ pub fn apply_setting(
             });
             return bridge.call("set_config", vec![patch]);
         }
-        _ => return bridge.call("settings_more_unsupported", vec![json!(key)]),
+        _ => {
+            return Err(vx_ui_bridge::ApiError {
+                code: "unsupported_setting".into(),
+                message: format!("unsupported setting: {key}"),
+                details: json!({}),
+            })
+        }
     };
     let mut group_patch = serde_json::Map::new();
     group_patch.insert(field.to_owned(), parsed);
@@ -295,7 +301,13 @@ pub fn step_setting(
         "trash.max_mb" => current
             .saturating_add(direction.saturating_mul(1024))
             .clamp(256, 102400),
-        _ => return bridge.call("settings_more_unsupported", vec![json!(key)]),
+        _ => {
+            return Err(vx_ui_bridge::ApiError {
+                code: "unsupported_setting".into(),
+                message: format!("unsupported setting: {key}"),
+                details: json!({}),
+            })
+        }
     };
     apply_setting(bridge, key, &next.to_string())
 }

@@ -430,12 +430,12 @@ mod tests {
 
     #[test]
     fn relative_time_formats_minutes_days_and_weeks() {
-        assert_eq!(relative_time(940.0, 1000.0), "1 min ago");
-        assert_eq!(relative_time(1000.0 - 86_400.0, 1000.0), "Yesterday");
-        assert_eq!(
-            relative_time(1000.0 - 14.0 * 86_400.0, 1000.0),
-            "2 weeks ago"
-        );
+        // Timestamps must be after the epoch: `0` and anything before `now` is "unknown" (see `relative_time`).
+        let now = 2_000_000.0;
+        assert_eq!(relative_time(now - 30.0, now), "Just now");
+        assert_eq!(relative_time(now - 300.0, now), "5 min ago");
+        assert_eq!(relative_time(now - 86_400.0, now), "Yesterday");
+        assert_eq!(relative_time(now - 14.0 * 86_400.0, now), "2 weeks ago");
     }
 
     #[test]

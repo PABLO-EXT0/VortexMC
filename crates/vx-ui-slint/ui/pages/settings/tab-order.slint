@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { PageTitle, ToggleControl, Rule } from "controls.slint";
 import { SettingsState } from "state.slint";
 import { SettingsStyle } from "style.slint";
@@ -14,14 +15,14 @@ component TabOrderRow inherits Rectangle {
     width: 889px; height: SettingsStyle.row-pitch; background: transparent;
     // Home can be moved but never hidden.
     property<bool> locked: root.title == "Home";
-    Rectangle { width: parent.width; height: parent.height - 1px; background: hover.has-hover ? #FFFFFF0E : transparent; border-radius: 8px; }
+    Rectangle { width: parent.width; height: parent.height - 1px; background: hover.has-hover ? #FFFFFF0E : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 8px; }
     for bar in 3: Rectangle { x: 8px; y: root.height / 2 - 8px + bar * 6px; width: 18px; height: 2px; border-radius: 1px; background: #D7D8DCFF; }
     Text { x: 55px; height: root.height; text: root.title; color: #F0F0F2FF; font-size: 19px; vertical-alignment: center; }
-    up := Rectangle { x: 654px; y: (root.height - 44px) / 2; width: 42px; height: 44px; border-radius: 8px; background: up-area.has-hover && !root.first ? Tokens.hairline : transparent; opacity: root.first ? 0.35 : 1;
+    up := Rectangle { x: 654px; y: (root.height - 44px) / 2; width: 42px; height: 44px; border-radius: 8px; background: up-area.has-hover && !root.first ? Tokens.hairline : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } opacity: root.first ? 0.35 : 1;
         Image { x: 12px; y: 13px; width: 18px; height: 18px; source: Icons.chevron-up; colorize: #D7D8DCFF; }
         up-area := TouchArea { enabled: !root.first; mouse-cursor: root.first ? default : pointer; clicked => { root.moved("up"); } }
     }
-    down := Rectangle { x: 716px; y: (root.height - 44px) / 2; width: 42px; height: 44px; border-radius: 8px; background: down-area.has-hover && !root.last ? Tokens.hairline : transparent; opacity: root.last ? 0.35 : 1;
+    down := Rectangle { x: 716px; y: (root.height - 44px) / 2; width: 42px; height: 44px; border-radius: 8px; background: down-area.has-hover && !root.last ? Tokens.hairline : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } opacity: root.last ? 0.35 : 1;
         Image { x: 12px; y: 13px; width: 18px; height: 18px; source: Icons.chevron-down; colorize: #D7D8DCFF; }
         down-area := TouchArea { enabled: !root.last; mouse-cursor: root.last ? default : pointer; clicked => { root.moved("down"); } }
     }

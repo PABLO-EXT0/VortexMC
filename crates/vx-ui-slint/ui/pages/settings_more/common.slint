@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { SettingsMoreStyle } from "settings_more/style.slint";
 
 export component ActionButton inherits Rectangle {
@@ -9,6 +10,7 @@ export component ActionButton inherits Rectangle {
     callback activated(string);
     height: 44px; border-radius: 9px;
     background: touch.pressed ? #34363cFF : touch.has-hover ? #303238FF : #25272cFF;
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
     border-color: #ffffff1c; border-width: 1px; opacity: root.disabled ? 0.48 : 1;
     Text { width: parent.width - 34px; x: 14px; y: 0px; height: parent.height; text: root.label; color: #f3f3f4FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
     Text { x: parent.width - 28px; y: 0px; height: parent.height; text: "⌄"; color: #c8c8ccFF; font-size: 16px; vertical-alignment: center; visible: root.dropdown; }
