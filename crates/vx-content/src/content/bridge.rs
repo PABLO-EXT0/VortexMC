@@ -142,12 +142,13 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             if let Some(hits) = result["hits"].as_array_mut() {
                 let tasks = s.ctx.tasks.list();
                 for hit in hits {
-                    let source = hit["source"].as_str().unwrap_or("");
-                    let project = hit["project_id"].as_str().unwrap_or("");
+                    // owned copies: `hit` is mutated below while these are still used
+                    let source = hit["source"].as_str().unwrap_or("").to_owned();
+                    let project = hit["project_id"].as_str().unwrap_or("").to_owned();
                     hit["installed"] = json!(s
                         .content
                         .store
-                        .find(instance_id, source, project)
+                        .find(instance_id, &source, &project)
                         .is_ok_and(|found| found.is_some()));
                     hit["installing"] = json!(tasks.iter().any(|t| t["state"] == "running"
                         && t["public"]["discover_install"] == true
