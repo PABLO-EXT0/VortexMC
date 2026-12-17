@@ -3,6 +3,7 @@ import { Tokens } from "../../tokens.slint";
 import { SkinStyle } from "style.slint";
 import { SkinButton } from "button.slint";
 
+// Colours and marks from the Linux mockup for the six cape designs. Other capes get the accent.
 export component SkinCard inherits Rectangle {
     in property<string> title: "";
     in property<image> art;
@@ -13,28 +14,28 @@ export component SkinCard inherits Rectangle {
     in property<bool> apply-enabled: true;
     in property<bool> save-enabled: true;
     in property<int> index: 0;
-    property<color> cape-tone: root.index == 1 || root.title == "Ember" ? #FF8057FF
-        : root.index == 2 || root.title == "Ocean" ? #67B8E8FF
-        : root.index == 3 || root.title == "Amethyst" ? #B78AE8FF
-        : root.index == 4 || root.title == "Ash" ? #B8BBC2FF
-        : root.index == 5 || root.title == "Sage" ? #8FCBA4FF
-        : root.index == 6 || root.title == "Rust" ? #E17C57FF : Tokens.accent;
-    property<string> cape-mark: root.index == 1 || root.title == "Ember" ? "♨"
-        : root.index == 2 || root.title == "Ocean" ? "☼"
-        : root.index == 3 || root.title == "Amethyst" ? "★"
-        : root.index == 4 || root.title == "Ash" ? "⁙"
-        : root.index == 5 || root.title == "Sage" ? "✿"
-        : root.index == 6 || root.title == "Rust" ? "ϟ" : "Ø";
-    property<color> cape-fill: root.index == 1 || root.title == "Ember" ? #68483BFF
-        : root.index == 2 || root.title == "Ocean" ? #355363FF
-        : root.index == 3 || root.title == "Amethyst" ? #514364FF
-        : root.index == 4 || root.title == "Ash" ? #55575EFF
-        : root.index == 5 || root.title == "Sage" ? #405A4BFF
-        : root.index == 6 || root.title == "Rust" ? #654537FF : #34414AFF;
+    property<color> cape-tone: root.title == "Ember" ? #F99061FF
+        : root.title == "Ocean" ? #74BAE6FF
+        : root.title == "Amethyst" ? #BD98ECFF
+        : root.title == "Ash" ? #C6C9D0FF
+        : root.title == "Sage" ? #9BD6A8FF
+        : root.title == "Rust" ? #B56E51FF : Tokens.accent;
+    property<string> cape-mark: root.title == "Ember" ? "♨"
+        : root.title == "Ocean" ? "☼"
+        : root.title == "Amethyst" ? "★"
+        : root.title == "Ash" ? "⁙"
+        : root.title == "Sage" ? "✿"
+        : root.title == "Rust" ? "ϟ" : "Ø";
+    property<color> cape-fill: root.title == "Ember" ? #664031FF
+        : root.title == "Ocean" ? #355062FF
+        : root.title == "Amethyst" ? #504364FF
+        : root.title == "Ash" ? #53555AFF
+        : root.title == "Sage" ? #435A4BFF
+        : root.title == "Rust" ? #5B3B2FFF : #34414AFF;
     callback apply(int);
     callback toggle-saved(int);
 
-    width: 195px; height: 259px; border-radius: 15px;
+    width: 195px; height: 258px; border-radius: 15px;
     background: card-area.pressed ? #17191EFF : card-area.has-hover ? #202329FF : SkinStyle.card;
     animate background { duration: ControlStyle.fast; easing: ease-out; }
     border-color: card-area.has-hover ? #555963FF : SkinStyle.border;
@@ -43,17 +44,22 @@ export component SkinCard inherits Rectangle {
 
     card-area := TouchArea { width: parent.width; height: parent.height; enabled: root.enabled; }
     if root.cape: Rectangle {
-        x: 62px; y: 19px; width: 70px; height: 105px;
+        x: 62px; y: 20px; width: 70px; height: 104px;
         background: root.cape-fill; border-color: root.cape-tone; border-width: 5px;
-        Text { text: root.cape-mark; color: root.cape-tone; font-size: 32px; horizontal-alignment: center; vertical-alignment: center; }
+        Text { text: root.cape-mark; color: root.cape-tone; font-size: 40px; horizontal-alignment: center; vertical-alignment: center; }
     }
-    if !root.cape && root.has-art: Image { x: 44px; y: 16px; width: 108px; height: 112px; source: root.art; image-fit: contain; }
-    if !root.cape && !root.has-art: Text { x: 44px; y: 24px; width: 108px; height: 100px; text: "◈"; color: #8C9099FF; font-size: 40px; horizontal-alignment: center; vertical-alignment: center; }
+    // The head is the top 8x9 texels of the skin's front face, drawn at 12 px per texel.
+    if !root.cape && root.has-art: Image {
+        x: 49px; y: 22px; width: 96px; height: 108px; image-fit: contain;
+        source: root.art; source-clip-x: 8; source-clip-y: 8; source-clip-width: 8; source-clip-height: 9;
+        image-rendering: pixelated;
+    }
+    if !root.cape && !root.has-art: Text { x: 49px; y: 22px; width: 96px; height: 108px; text: "◈"; color: #8C9099FF; font-size: 40px; horizontal-alignment: center; vertical-alignment: center; }
 
-    Text { x: 18px; y: 154px; width: root.cape ? 145px : 136px; height: 28px;
+    Text { x: 18px; y: 151px; width: root.cape ? 145px : 136px; height: 28px;
         text: root.title; color: Tokens.ink; font-size: 18px; font-weight: 600; overflow: elide; vertical-alignment: center; }
-    if !root.cape: heart-focus := FocusScope {
-        x: 151px; y: 148px; width: 30px; height: 32px; enabled: root.save-enabled;
+    heart-focus := FocusScope {
+        x: 150px; y: 145px; width: 30px; height: 32px; enabled: root.save-enabled;
         key-pressed(event) => {
             if event.text == Key.Return || event.text == Key.Space { root.toggle-saved(root.index); accept }
             else { reject }
@@ -65,6 +71,7 @@ export component SkinCard inherits Rectangle {
             border-width: heart-focus.has-focus ? 2px : 0px; border-color: Tokens.accent;
             touch := TouchArea {
                 width: parent.width; height: parent.height;
+                enabled: root.save-enabled;
                 clicked => { root.toggle-saved(root.index); }
                 Text { text: root.saved ? "♥" : "♡";
                     color: root.saved ? Tokens.accent : touch.has-hover || heart-focus.has-focus ? Tokens.ink : Tokens.muted;

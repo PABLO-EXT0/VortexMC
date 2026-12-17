@@ -486,68 +486,8 @@ pub fn screenshot_states() -> &'static [&'static str] {
     SCREENSHOT_STATES
 }
 
-/// Deterministic fixtures are exposed only to screenshot harnesses; production starts with no catalog rows.
-pub fn screenshot_fixture(state: &str) -> Model {
-    let mut m = Model::new();
-    m.player_name = "Pablo".into();
-    m.account_id = Some("screenshot-account".into());
-    let (names, view, category) = match state {
-        "21-skin-my-skins" => (
-            &["Raven", "Scout", "Frost", "Copper", "Nightfall", "Birch"][..],
-            View::Mine,
-            Category::Skins,
-        ),
-        "22-skin-capes" => (
-            &[
-                "Migrator",
-                "Vanilla",
-                "Cherry Blossom",
-                "MCC 15th Year",
-                "TikTok",
-                "Twitch",
-            ][..],
-            View::Catalog,
-            Category::Capes,
-        ),
-        _ => (
-            &["Raven", "Scout", "Frost", "Copper", "Nightfall", "Birch"][..],
-            View::Catalog,
-            Category::Skins,
-        ),
-    };
-    m.view = Some(view);
-    m.category = Some(category);
-    if state == "empty" {
-        m.cards.clear();
-        m.loading = false;
-        m.empty_message = Some("No saved skins yet".into());
-        return m;
-    }
-    if state == "loading" {
-        m.loading = true;
-        return m;
-    }
-    if state == "error" {
-        m.loading = false;
-        m.error = Some("Could not reach the skin catalog".into());
-        return m;
-    }
-    m.cards = names
-        .iter()
-        .enumerate()
-        .map(|(i, n)| Card {
-            id: format!("fixture-{i}"),
-            name: (*n).into(),
-            variant: "classic".into(),
-            texture: None,
-            texture_url: None,
-            saved: view == View::Mine,
-            active: false,
-        })
-        .collect();
-    m.loading = false;
-    m
-}
+pub use crate::fixtures::{screenshot_fixture, screenshot_profile};
+
 /// A persistent CPU figure; callers tick at the renderer's idle cadence and copy rendered RGBA into a Slint image.
 pub struct IdlePreview {
     figure: Figure,

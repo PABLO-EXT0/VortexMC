@@ -55,23 +55,23 @@ export component SkinPreview inherits Rectangle {
         }
     }
     SkinArrow {
-        x: 56px; y: 152px; glyph: "‹"; degrees: -90;
+        x: 52px; y: 157px; glyph: "‹"; degrees: -90;
         clicked(degrees) => { root.rotate(degrees); }
     }
     SkinArrow {
-        x: 244px; y: 152px; glyph: "›"; degrees: 90;
+        x: 240px; y: 157px; glyph: "›"; degrees: 90;
         clicked(degrees) => { root.rotate(degrees); }
     }
-    Text { x: 38px; y: 344px; width: 278px; text: "Drag to rotate 360°"; color: Tokens.muted; font-size: 15px; horizontal-alignment: center; }
+    Text { x: 23px; y: 345px; width: 278px; text: "Drag to rotate 360°"; color: Tokens.muted; font-size: 16px; horizontal-alignment: center; }
 
-    Text { x: 333px; y: 37px; text: root.player-name == "" ? "Skin preview" : root.player-name;
-        color: Tokens.ink; font-family: "Space Grotesk"; font-size: 34px; font-weight: 700; }
-    Text { x: 333px; y: 115px; text: "Skin file"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
+    Text { x: 331px; y: 37px; text: root.player-name == "" ? "Skin preview" : root.player-name;
+        color: Tokens.ink; font-family: "Space Grotesk"; font-size: 36px; font-weight: 700; }
+    Text { x: 331px; y: 113px; text: "Skin file"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
     SkinButton {
         x: 504px; y: 99px; width: 192px; label: "Choose PNG"; enabled: root.account-ready && !root.busy;
         clicked => { root.choose-png(); }
     }
-    Text { x: 333px; y: 190px; text: "Arm model"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
+    Text { x: 331px; y: 186px; text: "Arm model"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
     for model in ["classic", "slim"]: SkinButton {
         x: model == "classic" ? 504px : 657px; y: 174px;
         width: model == "classic" ? 141px : 135px;
