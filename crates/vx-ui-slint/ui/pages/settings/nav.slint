@@ -6,18 +6,18 @@ export component SettingsNav inherits Rectangle {
     in property<string> label;
     in property<bool> active: false;
     callback clicked();
-    width: 351px; height: 46px; border-radius: 9px;
+    width: 330px; height: 46px; border-radius: 9px;
     background: root.active ? Tokens.accent.with-alpha(0.23) : (area.has-hover ? #FFFFFF16 : transparent);
     animate background { duration: ControlStyle.fast; easing: ease-out; }
     border-color: keys.has-focus ? Tokens.accent : transparent; border-width: keys.has-focus ? 2px : 0px;
-    Rectangle { x: 0px; y: 0px; width: 3px; height: 46px; background: root.active ? Tokens.accent : transparent; border-radius: 2px; }
+    Rectangle { x: 0px; y: 11px; width: 3px; height: 24px; background: root.active ? Tokens.accent : transparent; border-radius: 2px; }
     Image { x: 22px; y: 13px; width: 20px; height: 20px; colorize: root.active ? Tokens.accent : #D6D6D9FF;
         source: root.label == "Appearance" ? Icons.palette : root.label == "Interface" ? Icons.layout-grid : root.label == "Home & startup" ? Icons.house
             : root.label == "Motion & sound" ? Icons.volume-2 : root.label == "Launcher" ? Icons.sliders-horizontal : root.label == "Java" ? Icons.cpu
             : root.label == "Downloads" ? Icons.download : root.label == "Storage" ? Icons.database : root.label == "Security & privacy" ? Icons.lock-keyhole
             : root.label == "Updates" ? Icons.refresh-cw : Icons.info;
     }
-    Text { x: 65px; y: 0px; height: 46px; text: root.label; color: root.active ? Tokens.accent : #EEEEF0FF; font-size: 19px; font-weight: root.active ? 600 : 400; vertical-alignment: center; }
+    Text { x: 65px; y: 0px; height: 46px; text: root.label; color: root.active ? Tokens.accent : #EEEEF0FF; font-size: 18px; font-weight: root.active ? 600 : 500; vertical-alignment: center; }
     keys := FocusScope { key-pressed(event) => { if (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; } reject } }
     area := TouchArea { mouse-cursor: pointer; clicked => { keys.focus(); root.clicked(); } }
 }

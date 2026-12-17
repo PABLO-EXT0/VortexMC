@@ -5,7 +5,7 @@ import { SettingsStyle } from "style.slint";
 
 export component PageTitle inherits Text {
     in property<string> value;
-    x: 42px; y: 38px; text: root.value; color: #F7F5F2FF; font-size: 32px; font-weight: 700; font-family: "Inter";
+    x: 42px; y: 40px; text: root.value; color: #F7F5F2FF; font-size: 30px; font-weight: 700; font-family: "Inter";
 }
 
 export component Rule inherits Rectangle {
@@ -51,7 +51,7 @@ export component ActionControl inherits Rectangle {
         x: 0px; y: root.height + 4px; width: root.width; height: min(root.options.length, 8) * 38px + 2px;
         Rectangle { background: #16181CFF; border-color: #FFFFFF40; border-width: 1px; border-radius: 9px; }
         Flickable {
-            viewport-height: root.options.length * 38px;
+            content-height: root.options.length * 38px;
             for option[index] in root.options: Rectangle {
                 y: index * 38px; width: root.width; height: 38px;
                 background: option == root.value ? #FFFFFF24 : option-area.has-hover ? #FFFFFF16 : transparent;
@@ -162,7 +162,7 @@ export component SettingRow inherits Rectangle {
     callback changed(string, string);
     callback action(string);
     width: SettingsStyle.content-width; height: SettingsStyle.row-pitch; background: transparent;
-    Text { x: 0px; y: 0px; height: root.height; text: root.label; color: #F0F0F2FF; font-size: 19px; vertical-alignment: center; }
+    Text { x: 0px; y: 0px; width: 400px; height: root.height; text: root.label; color: #F0F0F2FF; font-size: 20px; horizontal-alignment: left; vertical-alignment: center; }
     if root.kind == "toggle": ToggleControl { x: SettingsStyle.toggle-left; y: (root.height - 28px) / 2; checked <=> root.checked; disabled: root.disabled; accent: root.accent;
         changed(value) => { root.changed(root.label, value ? "true" : "false"); }
     }

@@ -15,7 +15,7 @@ export component InterfaceView inherits Rectangle {
     SettingRow { x: 42px; y: 122.6px + 3 * SettingsStyle.row-pitch; label: "Density"; kind: "select"; value <=> SettingsState.density; options: ["Comfortable", "Compact", "Spacious"]; changed(key, value) => { root.changed("appearance.density", value); } }
     SettingRow { x: 42px; y: 122.6px + 4 * SettingsStyle.row-pitch; label: "Typeface"; kind: "select"; value <=> SettingsState.font; options: ["Inter", "Space Grotesk", "System"]; changed(key, value) => { root.changed("appearance.font", value); } }
     Rectangle { x: 42px; y: 122.6px + 5 * SettingsStyle.row-pitch; width: 889px; height: SettingsStyle.row-pitch;
-        Text { height: parent.height; text: "Corner radius"; color: #F0F0F2FF; font-size: 19px; vertical-alignment: center; }
+        Text { x: 0px; width: 400px; height: parent.height; text: "Corner radius"; color: #F0F0F2FF; font-size: 20px; horizontal-alignment: left; vertical-alignment: center; }
         NumberStep { x: SettingsStyle.control-left; y: (parent.height - 44px) / 2; value <=> SettingsState.corner-radius; changed(value) => { root.changed("appearance.corner_radius", "" + value); } }
         Rule { y: parent.height - 1px; }
     }

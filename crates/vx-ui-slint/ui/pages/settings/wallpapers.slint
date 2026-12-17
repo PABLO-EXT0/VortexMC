@@ -13,9 +13,9 @@ export component WallpapersPanel inherits Rectangle {
     x: 42px; y: 174px; width: 889px; height: 630px; background: transparent;
     SettingRow { y: 0px; height: SettingsStyle.row-pitch-tight; label: "Rotate wallpaper"; kind: "select"; value <=> SettingsState.wallpaper-rotate; options: ["Off", "Hourly", "Daily", "Weekly", "On launch"]; changed(key, value) => { root.changed("appearance.wallpaper_rotate", value); } }
     SettingRow { y: SettingsStyle.row-pitch-tight; height: SettingsStyle.row-pitch-tight; label: "Match accent to wallpaper"; kind: "toggle"; checked <=> SettingsState.match-accent; show-rule: false; changed(key, value) => { root.changed("appearance.wallpaper_match_accent", value); } }
-    Text { y: 206px; height: 30px; text: "Rotation library"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; vertical-alignment: center; }
+    Text { x: 0px; y: 206px; width: 400px; height: 30px; text: "Rotation library"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 22px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; }
     add := Rectangle {
-        x: 686px; y: 197px; width: 203px; height: 47px; border-radius: 8px;
+        x: 686px; y: 196px; width: 203px; height: 48px; border-radius: 8px;
         background: add-area.pressed || add-area.has-hover ? #303238FF : #25272CFF; animate background { duration: ControlStyle.fast; easing: ease-out; } border-color: add-keys.has-focus ? Tokens.accent : #FFFFFF30; border-width: add-keys.has-focus ? 2px : 1px;
         Image { x: 18px; y: 14px; width: 19px; height: 19px; source: Icons.plus; colorize: #F0F0F2FF; }
         Text { x: 40px; width: parent.width - 52px; height: parent.height; text: "Add image"; color: #F0F0F2FF; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
@@ -23,8 +23,8 @@ export component WallpapersPanel inherits Rectangle {
         add-area := TouchArea { mouse-cursor: pointer; clicked => { add-keys.focus(); root.action("add_wallpaper", ""); } }
     }
     Flickable {
-        x: 0px; y: 278px; width: 889px; height: 262px;
-        viewport-width: 889px; viewport-height: max(262px, ceil(SettingsState.wallpaper-ids.length / 3) * 232px);
+        x: 0px; y: 262px; width: 889px; height: 278px;
+        content-width: 889px; content-height: max(262px, ceil(SettingsState.wallpaper-ids.length / 3) * 232px);
         for id[i] in SettingsState.wallpaper-ids: WallpaperCard {
             x: mod(i, 3) * 302px; y: floor(i / 3) * 232px;
             card-id: id; title: SettingsState.wallpaper-names[i]; picture: SettingsState.wallpaper-images[i]; dot: SettingsState.wallpaper-accents[i];

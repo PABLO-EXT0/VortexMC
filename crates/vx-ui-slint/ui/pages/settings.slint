@@ -21,9 +21,9 @@ export component SettingsPage inherits Rectangle {
     }
 
     Rectangle {
-        x: 0px; y: -3px; width: 371px; height: 850px;
+        x: 0px; y: 0px; width: 371px; height: 850px;
         background: #14161AE0; border-color: #FFFFFF24; border-width: 1px; border-radius: 22px;
-        Text { x: 35px; y: 38px; text: "Settings"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 34px; font-weight: 700; }
+        Text { x: 35px; y: 35px; text: "Settings"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 34px; font-weight: 700; }
         Rectangle {
             x: 30px; y: 99px; width: 308px; height: 49px;
             background: #101216FF; border-color: field.has-focus ? Tokens.accent : #FFFFFF2A; border-width: field.has-focus ? 2px : 1px; border-radius: 10px;
@@ -37,17 +37,17 @@ export component SettingsPage inherits Rectangle {
         }
         if SettingsState.no-search-results: Text { x: 31px; y: 188px; width: 300px; text: "No settings found"; color: #B5B8C0FF; font-size: 16px; }
         if root.search == "": Text { x: 32px; y: 169px; text: "PERSONALIZATION"; color: #9699A1FF; font-size: 14px; font-weight: 600; }
-        for item[index] in ["Appearance", "Interface", "Home & startup", "Motion & sound"]: SettingsNav { visible: root.search == ""; x: 20px; y: 198px + index * 46px; label: item; active: item == SettingsState.section || (item == "Interface" && SettingsState.section == "Tab order & visibility"); clicked => { root.select(item); } }
+        for item[index] in ["Appearance", "Interface", "Home & startup", "Motion & sound"]: SettingsNav { visible: root.search == ""; x: 19px; y: 198px + index * 46px; label: item; active: item == SettingsState.section || (item == "Interface" && SettingsState.section == "Tab order & visibility"); clicked => { root.select(item); } }
         if root.search == "": Text { x: 32px; y: 398px; text: "GAME"; color: #9699A1FF; font-size: 14px; font-weight: 600; }
-        for item[index] in ["Launcher", "Java", "Downloads"]: SettingsNav { visible: root.search == ""; x: 20px; y: 424px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
+        for item[index] in ["Launcher", "Java", "Downloads"]: SettingsNav { visible: root.search == ""; x: 19px; y: 424px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
         if root.search == "": Text { x: 32px; y: 577px; text: "DATA"; color: #9699A1FF; font-size: 14px; font-weight: 600; }
-        for item[index] in ["Storage", "Security & privacy"]: SettingsNav { visible: root.search == ""; x: 20px; y: 603px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
+        for item[index] in ["Storage", "Security & privacy"]: SettingsNav { visible: root.search == ""; x: 19px; y: 603px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
         if root.search == "": Text { x: 32px; y: 711px; text: "APPLICATION"; color: #9699A1FF; font-size: 14px; font-weight: 600; }
-        for item[index] in ["Updates", "About"]: SettingsNav { visible: root.search == ""; x: 20px; y: 737px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
-        for item[index] in SettingsState.filtered-sections: SettingsNav { visible: root.search != "" && !SettingsState.no-search-results; x: 20px; y: 169px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
+        for item[index] in ["Updates", "About"]: SettingsNav { visible: root.search == ""; x: 19px; y: 737px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
+        for item[index] in SettingsState.filtered-sections: SettingsNav { visible: root.search != "" && !SettingsState.no-search-results; x: 19px; y: 169px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
     }
     Rectangle {
-        x: 391px; y: -3px; width: 973px; height: 850px;
+        x: 391px; y: 0px; width: 973px; height: 850px;
         background: #14161AE0; border-color: #FFFFFF24; border-width: 1px; border-radius: 22px;
         if SettingsState.section == "Appearance": AppearanceView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
         if SettingsState.section == "Interface": InterfaceView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
