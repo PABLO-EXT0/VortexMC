@@ -1,6 +1,6 @@
 import { PanelStyle } from "style.slint";
 import { PanelFrame } from "frame.slint";
-import { PanelButton, PanelIconButton, PanelTile, PanelState } from "parts.slint";
+import { PanelIconButton, PanelTile, PanelState, PanelLink } from "parts.slint";
 import { PanelNotification } from "types.slint";
 import { Icons } from "../../icons/icons.slint";
 import { ControlStyle } from "../../controls/style.slint";
@@ -32,10 +32,10 @@ export component NotificationsPanel inherits PanelFrame {
         font-weight: 700;
         vertical-alignment: center;
     }
-    PanelButton {
-        x: parent.width - 32px - self.width;
+    PanelLink {
+        // The label's 4 px inset is cancelled so its text ends on the 32 px panel inset.
+        x: parent.width - 28px - self.width;
         y: 26px;
-        width: 124px;
         label: "Mark all read";
         accent: root.accent;
         disabled: !root.ready || root.unread-count == 0;

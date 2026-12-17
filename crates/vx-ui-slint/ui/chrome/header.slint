@@ -75,7 +75,7 @@ export component Header inherits Rectangle {
 
     // Brand: the app icon at x 38-82, centred in the 86 px header; wordmark at x 95.
     Image {
-        x: 38px * root.ui-scale; y: 21px * root.ui-scale;
+        x: 38px * root.ui-scale; y: 23px * root.ui-scale;
         width: 44px * root.ui-scale; height: 44px * root.ui-scale;
         source: @image-url("../icons/app-icon.png");
         image-fit: ImageFit.contain;
@@ -118,7 +118,7 @@ export component Header inherits Rectangle {
             text: tab.label;
             color: root.route == tab.id ? Tokens.accent : (tab-area.has-hover ? Tokens.ink.mix(Tokens.accent, 0.7) : Tokens.ink);
             animate color { duration: ControlStyle.fast; easing: ease-out; }
-            font-family: "Inter"; font-size: 20px * root.ui-scale; font-weight: 500;
+            font-family: "Inter"; font-size: 19.5px * root.ui-scale; font-weight: 500;
             vertical-alignment: center;
         }
     }
@@ -135,21 +135,21 @@ export component Header inherits Rectangle {
         animate opacity { duration: ControlStyle.fast; easing: ease-out; }
     }
 
-    // Right group, positioned from the right edge: settings 1342, refresh 1396, downloads 1450, bell 1502.
+    // Right group, positioned from the right edge by glyph centre: settings 1322, refresh 1382, downloads 1442, bell 1502 (60 px pitch, Linux home mockup).
     HeaderIcon {
-        x: root.width - (1920px - 1342px) * root.ui-scale - 20px * root.ui-scale;
+        x: root.width - (1920px - 1322px) * root.ui-scale - 20px * root.ui-scale;
         y: (root.chrome-height - self.height) / 2;
         icon: @image-url("../icons/settings.svg"); ui-scale: root.ui-scale;
         clicked => { root.navigate("settings"); }
     }
     HeaderIcon {
-        x: root.width - (1920px - 1396px) * root.ui-scale - 20px * root.ui-scale;
+        x: root.width - (1920px - 1382px) * root.ui-scale - 20px * root.ui-scale;
         y: (root.chrome-height - self.height) / 2;
         icon: @image-url("../icons/refresh-cw.svg"); ui-scale: root.ui-scale;
         clicked => { root.window-action("refresh"); }
     }
     HeaderIcon {
-        x: root.width - (1920px - 1450px) * root.ui-scale - 20px * root.ui-scale;
+        x: root.width - (1920px - 1442px) * root.ui-scale - 20px * root.ui-scale;
         y: (root.chrome-height - self.height) / 2;
         icon: @image-url("../icons/download.svg"); ui-scale: root.ui-scale;
         clicked => { root.navigate("downloads"); }
@@ -203,9 +203,10 @@ export component Header inherits Rectangle {
             font-family: "Inter"; font-weight: 600;
             font-size: 19px * root.ui-scale; vertical-alignment: center; overflow: elide;
         }
+        // Chevron centred on x 1677 of the 1920 canvas (account-area starts at 1560).
         Image {
-            x: parent.width - 14px * root.ui-scale; y: (parent.height - 8px * root.ui-scale) / 2;
-            width: 14px * root.ui-scale; height: 8px * root.ui-scale;
+            x: (1677px - 1560px - 9px) * root.ui-scale; y: (parent.height - 10px * root.ui-scale) / 2;
+            width: 18px * root.ui-scale; height: 10px * root.ui-scale;
             source: @image-url("../icons/chevron-down.svg"); colorize: Tokens.ink;
         }
     }

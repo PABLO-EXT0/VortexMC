@@ -172,3 +172,44 @@ export component PanelState inherits Rectangle {
         }
     }
 }
+
+// Text-only action at the right of a panel header (Pause all, Mark all read). No chrome: the mockup shows
+// the label alone, its right edge on the panel's 32 px inset.
+export component PanelLink inherits Rectangle {
+    in property<string> label: "Action";
+    in property<bool> disabled: false;
+    in property<color> accent: ControlStyle.accent;
+    callback clicked();
+    height: 30px;
+    width: label-text.preferred-width + 8px;
+    background: transparent;
+    border-radius: 6px;
+    border-width: keys.has-focus ? ControlStyle.ring : 0px;
+    border-color: root.accent;
+    opacity: root.disabled ? 0.44 : 1;
+    label-text := Text {
+        x: 4px;
+        height: parent.height;
+        text: root.label;
+        color: touch.has-hover && !root.disabled ? root.accent.brighter(0.12) : root.accent;
+        animate color { duration: ControlStyle.fast; easing: ease-out; }
+        font-family: "Inter";
+        font-size: 16px;
+        font-weight: 600;
+        vertical-alignment: center;
+    }
+    touch := TouchArea {
+        width: parent.width;
+        height: parent.height;
+        enabled: !root.disabled;
+        mouse-cursor: pointer;
+        clicked => { keys.focus(); root.clicked(); }
+    }
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if !root.disabled && (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
+            reject
+        }
+    }
+}
