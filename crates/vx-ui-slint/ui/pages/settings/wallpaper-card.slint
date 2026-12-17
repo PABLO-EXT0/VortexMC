@@ -1,0 +1,40 @@
+import { SettingsState } from "state.slint";
+import { Icons } from "../../icons/icons.slint";
+import { Tokens } from "../../tokens.slint";
+
+// One rotation-library card (Linux/38): 280x168 picture, accent dot and name below, check on the active one.
+export component WallpaperCard inherits Rectangle {
+    in property<string> card-id;
+    in property<string> title;
+    in property<image> picture;
+    in property<color> dot: #FFBC79;
+    in property<bool> active: false;
+    in property<bool> removable: false;
+    callback clicked();
+    callback remove();
+    width: 280px; height: 200px; background: transparent;
+    // The backend stores built-ins as webp; when the renderer cannot decode one, show the bundled scene.
+    property<image> shown: root.picture.width > 0 ? root.picture
+        : root.card-id == "lakeside" ? @image-url("assets/lakeside.jpg")
+        : root.card-id == "cherry-dusk" ? @image-url("assets/cherry-dusk.png")
+        : root.card-id == "aurora" ? @image-url("assets/aurora.jpg")
+        : SettingsState.theme-preview;
+    Rectangle { width: 280px; height: 168px; background: root.dot.darker(2.5); border-radius: 12px; clip: true;
+        Image { width: 280px; height: 168px; source: root.shown; image-fit: cover; }
+    }
+    Rectangle { width: 280px; height: 168px; border-radius: 12px; background: transparent;
+        border-color: area.has-hover || keys.has-focus ? Tokens.accent : (root.active ? Tokens.accent : #30FFFFFF);
+        border-width: area.has-hover || root.active || keys.has-focus ? 2px : 1px;
+    }
+    Rectangle { x: 1px; y: 191px; width: 17px; height: 17px; border-radius: 9px; background: root.dot; }
+    Text { x: 28px; y: 184px; width: 200px; height: 32px; text: root.title; color: #F0F0F2; font-size: 17px; vertical-alignment: center; overflow: elide; }
+    if root.active: Rectangle { x: 247px; y: 187px; width: 22px; height: 22px; border-radius: 11px; background: Tokens.accent;
+        Image { x: 4px; y: 4px; width: 14px; height: 14px; source: Icons.check; colorize: #101216; }
+    }
+    keys := FocusScope { key-pressed(event) => { if (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; } reject } }
+    area := TouchArea { width: 280px; height: 168px; mouse-cursor: pointer; clicked => { keys.focus(); root.clicked(); } }
+    Rectangle { visible: root.removable; opacity: area.has-hover || rm.has-hover ? 1 : 0; x: 246px; y: 8px; width: 26px; height: 26px; border-radius: 13px; background: #CC101216;
+        Image { x: 6px; y: 6px; width: 14px; height: 14px; source: Icons.x; colorize: #F0F0F2; }
+        rm := TouchArea { mouse-cursor: pointer; clicked => { root.remove(); } }
+    }
+}

@@ -1,14 +1,18 @@
 import { PageTitle, Rule, SettingRow } from "controls.slint";
+import { SettingsState } from "state.slint";
+import { SettingsStyle } from "style.slint";
+
+// Linux/42: same grid as Interface. Volume and Preview follow the sound switch.
 export component MotionView inherits Rectangle {
-    in-out property<bool> sounds-enabled: true;
-    callback changed(string, string); callback action(string, string);
+    callback changed(string, string);
+    callback action(string, string);
     width: 973px; height: 850px; background: transparent;
     PageTitle { value: "Motion & sound"; }
     Rule { x: 42px; y: 109px; }
-    SettingRow { y: 122px; label: "Reduce motion"; checked: false; kind: "toggle"; changed(key,value) => { root.changed("ui.reduced_motion", value); } }
-    SettingRow { y: 208px; label: "Reduce transparency"; checked: false; kind: "toggle"; changed(key,value) => { root.changed("appearance.reduce_transparency", value); } }
-    SettingRow { y: 294px; label: "Lite mode"; checked: false; kind: "toggle"; changed(key,value) => { root.changed("ui.lite", value); } }
-    SettingRow { y: 380px; label: "Interface sounds"; checked: root.sounds-enabled; kind: "toggle"; changed(key,value) => { root.sounds-enabled = value == "true"; root.changed("sound.enabled", value); } }
-    SettingRow { y: 466px; label: "Volume"; amount: 45; kind: "range"; disabled: !root.sounds-enabled; changed(key,value) => { root.changed("sound.volume", value); } }
-    SettingRow { y: 552px; label: "Preview sound"; value: "Play sound"; kind: "button"; disabled: !root.sounds-enabled; action(key) => { root.action("sound.preview", ""); } }
+    SettingRow { x: 42px; y: 122.6px; label: "Reduce motion"; kind: "toggle"; checked <=> SettingsState.reduced-motion; changed(key, value) => { root.changed("ui.reduced_motion", value); } }
+    SettingRow { x: 42px; y: 122.6px + SettingsStyle.row-pitch; label: "Reduce transparency"; kind: "toggle"; checked <=> SettingsState.reduce-transparency; changed(key, value) => { root.changed("appearance.reduce_transparency", value); } }
+    SettingRow { x: 42px; y: 122.6px + 2 * SettingsStyle.row-pitch; label: "Lite mode"; kind: "toggle"; checked <=> SettingsState.lite; changed(key, value) => { root.changed("ui.lite", value); } }
+    SettingRow { x: 42px; y: 122.6px + 3 * SettingsStyle.row-pitch; label: "Interface sounds"; kind: "toggle"; checked <=> SettingsState.sound-enabled; changed(key, value) => { root.changed("appearance.sound_enabled", value); } }
+    SettingRow { x: 42px; y: 122.6px + 4 * SettingsStyle.row-pitch; label: "Volume"; kind: "range"; amount <=> SettingsState.sound-volume; disabled: !SettingsState.sound-enabled; changed(key, value) => { root.changed("appearance.sound_volume", value); } }
+    SettingRow { x: 42px; y: 122.6px + 5 * SettingsStyle.row-pitch; label: "Preview sound"; value: "Play sound"; disabled: !SettingsState.sound-enabled; show-rule: false; action(key) => { root.action("sound_preview", ""); } }
 }

@@ -1,15 +1,20 @@
 import { PageTitle, Rule, SettingRow } from "controls.slint";
+import { SettingsState } from "state.slint";
+import { SettingsStyle } from "style.slint";
+
+// Linux/41: same grid as Interface.
 export component StartupView inherits Rectangle {
-    callback changed(string, string); callback action(string, string);
+    callback changed(string, string);
+    callback action(string, string);
     width: 973px; height: 850px; background: transparent;
     PageTitle { value: "Home & startup"; }
     Rule { x: 42px; y: 109px; }
-    SettingRow { y: 122px; label: "Start on"; value: "Home"; options: ["Home", "Last page"]; kind: "select"; changed(key,value) => { root.changed("launcher.start_on", value == "Home" ? "home" : "last"); } }
-    SettingRow { y: 208px; label: "Show splash screen"; checked: true; kind: "toggle"; changed(key,value) => { root.changed("ui.splash", value); } }
-    SettingRow { y: 294px; label: "Home scenery"; checked: true; kind: "toggle"; changed(key,value) => { root.changed("home.scenery", value); } }
-    SettingRow { y: 380px; label: "Player model"; checked: true; kind: "toggle"; changed(key,value) => { root.changed("home.player_model", value); } }
-    SettingRow { y: 466px; label: "Skin source"; value: "Active account"; options: ["Active account", "Microsoft account", "Offline profile"]; kind: "select"; changed(key,value) => { root.changed("home.skin_source", value); } }
-    SettingRow { y: 552px; label: "Skin & cape"; value: "Manage skins"; kind: "button"; action(key) => { root.action("navigate", "Skin"); } }
-    SettingRow { y: 638px; label: "Track cursor outside window"; checked: false; kind: "toggle"; changed(key,value) => { root.changed("ui.track_outside", value); } }
-    SettingRow { y: 724px; label: "Community link"; value: "Edit link"; kind: "button"; action(key) => { root.action("edit_community_link", ""); } }
+    SettingRow { x: 42px; y: 122.6px; label: "Start on"; kind: "select"; value <=> SettingsState.start-on; options: ["Home", "Last page"]; changed(key, value) => { root.changed("launcher.start_on", value); } }
+    SettingRow { x: 42px; y: 122.6px + SettingsStyle.row-pitch; label: "Show splash screen"; kind: "toggle"; checked <=> SettingsState.splash; changed(key, value) => { root.changed("ui.splash", value); } }
+    SettingRow { x: 42px; y: 122.6px + 2 * SettingsStyle.row-pitch; label: "Home scenery"; kind: "toggle"; checked <=> SettingsState.scenery; changed(key, value) => { root.changed("appearance.scenery", value); } }
+    SettingRow { x: 42px; y: 122.6px + 3 * SettingsStyle.row-pitch; label: "Player model"; kind: "toggle"; checked <=> SettingsState.player-model; changed(key, value) => { root.changed("appearance.player_model", value); } }
+    SettingRow { x: 42px; y: 122.6px + 4 * SettingsStyle.row-pitch; label: "Skin source"; kind: "select"; value <=> SettingsState.skin-source; options: ["Active account", "Microsoft account", "Offline profile"]; changed(key, value) => { root.changed("appearance.skin_source", value); } }
+    SettingRow { x: 42px; y: 122.6px + 5 * SettingsStyle.row-pitch; label: "Skin & cape"; value: "Manage skins"; action(key) => { root.action("navigate", "Skin"); } }
+    SettingRow { x: 42px; y: 122.6px + 6 * SettingsStyle.row-pitch; label: "Track cursor outside window"; kind: "toggle"; checked <=> SettingsState.track-outside; changed(key, value) => { root.changed("ui.track_outside", value); } }
+    SettingRow { x: 42px; y: 122.6px + 7 * SettingsStyle.row-pitch; label: "Community link"; value: "Edit link"; show-rule: false; action(key) => { root.action("edit_community_link", ""); } }
 }

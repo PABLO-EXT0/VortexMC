@@ -1,29 +1,47 @@
 import { PageTitle, ToggleControl, Rule } from "controls.slint";
+import { SettingsState } from "state.slint";
+import { SettingsStyle } from "style.slint";
+import { Icons } from "../../icons/icons.slint";
+import { Tokens } from "../../tokens.slint";
+
+// Linux/51: hairline at abs y 252, heading at 315, six rows at the 86.4 px pitch from abs y 357.
 export component TabOrderView inherits Rectangle {
-    in-out property<[string]> order: ["Home", "Discover", "Instances", "Skin", "Accounts", "Horizon"];
-    in-out property<[bool]> visible-tabs: [true, true, true, true, true, true];
-    callback changed(string, string); callback action(string, string);
+    callback changed(string, string);
+    callback action(string, string);
     width: 973px; height: 850px; background: transparent;
     PageTitle { value: "Interface"; }
-    Text { x: 42px; y: 160px; text: "Tab order and visibility"; color: #F7F5F2; font-size: 24px; font-weight: 600; }
-    for label[index] in root.order: TabOrderRow {
-        x: 42px; y: 213px + index * 86px; title: label; enabled: root.visible-tabs[index]; first: index == 0; last: index == 5;
-        toggled(value) => { root.visible-tabs[index] = value; root.changed("ui.tabs_hidden", label + ":" + (value ? "visible" : "hidden")); }
+    Rule { x: 42px; y: 109px; }
+    Text { x: 42px; y: 157px; height: 30px; text: "Tab order and visibility"; color: #F7F5F2; font-size: 24px; font-weight: 600; vertical-alignment: center; }
+    for label[index] in SettingsState.tab-labels: TabOrderRow {
+        x: 42px; y: 214px + index * SettingsStyle.row-pitch; title: label; shown: SettingsState.tab-visible[index];
+        first: index == 0; last: index == SettingsState.tab-labels.length - 1;
+        toggled(value) => { root.changed("ui.tabs_hidden", label + ":" + (value ? "visible" : "hidden")); }
         moved(direction) => { root.action("move_tab", label + ":" + direction); }
     }
 }
 
 component TabOrderRow inherits Rectangle {
-    in property<string> title; in property<bool> enabled: true; in property<bool> first: false; in property<bool> last: false;
-    callback toggled(bool); callback moved(string);
-    width: 889px; height: 86px; background: area.has-hover ? #0EFFFFFF : transparent;
-    Text { x: 7px; y: 0px; width: 36px; height: 85px; text: "☷"; color: #D7D8DC; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; }
-    Text { x: 55px; y: 0px; height: 85px; text: root.title; color: #F0F0F2; font-size: 19px; vertical-alignment: center; }
-    Text { x: 650px; y: 18px; width: 42px; height: 48px; text: "⌃"; color: root.first ? #696B72 : #D7D8DC; font-size: 22px; horizontal-alignment: center; vertical-alignment: center; }
-    up-area := TouchArea { x: 650px; y: 18px; width: 42px; height: 48px; enabled: !root.first; mouse-cursor: root.first ? default : pointer; clicked => { root.moved("up"); } }
-    Text { x: 711px; y: 18px; width: 42px; height: 48px; text: "⌄"; color: root.last ? #696B72 : #D7D8DC; font-size: 22px; horizontal-alignment: center; vertical-alignment: center; }
-    down-area := TouchArea { x: 711px; y: 18px; width: 42px; height: 48px; enabled: !root.last; mouse-cursor: root.last ? default : pointer; clicked => { root.moved("down"); } }
-    ToggleControl { x: 837px; y: 29px; checked: root.enabled; changed(value) => { root.toggled(value); } }
-    Rule { y: 85px; }
-    area := TouchArea { width: 620px; height: 85px; }
+    in property<string> title;
+    in property<bool> shown: true;
+    in property<bool> first: false;
+    in property<bool> last: false;
+    callback toggled(bool);
+    callback moved(string);
+    width: 889px; height: SettingsStyle.row-pitch; background: transparent;
+    // Home can be moved but never hidden.
+    property<bool> locked: root.title == "Home";
+    Rectangle { width: parent.width; height: parent.height - 1px; background: hover.has-hover ? #0EFFFFFF : transparent; border-radius: 8px; }
+    for bar in 3: Rectangle { x: 8px; y: root.height / 2 - 8px + bar * 6px; width: 18px; height: 2px; border-radius: 1px; background: #D7D8DC; }
+    Text { x: 55px; height: root.height; text: root.title; color: #F0F0F2; font-size: 19px; vertical-alignment: center; }
+    up := Rectangle { x: 654px; y: (root.height - 44px) / 2; width: 42px; height: 44px; border-radius: 8px; background: up-area.has-hover && !root.first ? #18FFFFFF : transparent; opacity: root.first ? 0.35 : 1;
+        Image { x: 12px; y: 13px; width: 18px; height: 18px; source: Icons.chevron-up; colorize: #D7D8DC; }
+        up-area := TouchArea { enabled: !root.first; mouse-cursor: root.first ? default : pointer; clicked => { root.moved("up"); } }
+    }
+    down := Rectangle { x: 716px; y: (root.height - 44px) / 2; width: 42px; height: 44px; border-radius: 8px; background: down-area.has-hover && !root.last ? #18FFFFFF : transparent; opacity: root.last ? 0.35 : 1;
+        Image { x: 12px; y: 13px; width: 18px; height: 18px; source: Icons.chevron-down; colorize: #D7D8DC; }
+        down-area := TouchArea { enabled: !root.last; mouse-cursor: root.last ? default : pointer; clicked => { root.moved("down"); } }
+    }
+    ToggleControl { x: SettingsStyle.toggle-left; y: (root.height - 28px) / 2; checked: root.shown || root.locked; disabled: root.locked; changed(value) => { root.toggled(value); } }
+    Rule { y: root.height - 1px; }
+    hover := TouchArea { width: 600px; height: root.height; }
 }

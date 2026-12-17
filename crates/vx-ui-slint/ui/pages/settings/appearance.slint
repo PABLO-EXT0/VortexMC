@@ -1,103 +1,25 @@
-import { PageTitle, Rule, SettingRow, ActionControl, RangeControl, ToggleControl, TextFieldControl } from "controls.slint";
+import { PageTitle } from "controls.slint";
+import { ThemePanel } from "theme.slint";
+import { WallpapersPanel } from "wallpapers.slint";
+import { PresetsPanel } from "presets.slint";
+import { SettingsState } from "state.slint";
 import { Tokens } from "../../tokens.slint";
 
 export component AppearanceView inherits Rectangle {
-    in-out property<string> subsection: "Theme";
-    callback subsection-changed(string);
     callback changed(string, string);
     callback action(string, string);
     width: 973px; height: 850px; background: transparent;
-    property<color> accent: Tokens.accent;
     PageTitle { value: "Appearance"; }
+    // Tab x and underline widths are measured from Linux/37-39: Theme 520, Wallpapers 622, Presets 764 (page x 478).
     for tab[index] in ["Theme", "Wallpapers", "Presets"]: Rectangle {
-        x: 42px + index * 101px; y: 116px; width: 90px; height: 43px;
-        background: tab-area.has-hover ? #12FFFFFF : transparent;
-        Text { x: 0px; y: 0px; width: parent.width; height: 38px; text: tab; color: root.subsection == tab ? root.accent : #C7C7CB; font-size: 19px; font-weight: root.subsection == tab ? 600 : 500; vertical-alignment: center; }
-        Rectangle { y: 40px; width: tab == "Wallpapers" ? 90px : 65px; height: 3px; background: root.subsection == tab ? root.accent : transparent; }
-        tab-area := TouchArea { mouse-cursor: pointer; clicked => { root.subsection-changed(tab); } }
+        x: index == 0 ? 42px : (index == 1 ? 144px : 286px);
+        y: 116px; width: index == 0 ? 65px : (index == 1 ? 106px : 70px); height: 43px;
+        background: tab-area.has-hover && SettingsState.subsection != tab ? #12FFFFFF : transparent; border-radius: 6px;
+        Text { width: parent.width; height: 38px; text: tab; color: SettingsState.subsection == tab ? Tokens.accent : #C7C7CB; font-size: 19px; font-weight: SettingsState.subsection == tab ? 600 : 500; vertical-alignment: center; }
+        Rectangle { y: 40px; width: parent.width; height: 3px; background: SettingsState.subsection == tab ? Tokens.accent : transparent; }
+        tab-area := TouchArea { mouse-cursor: pointer; clicked => { SettingsState.subsection = tab; } }
     }
-    if root.subsection == "Theme": ThemePanel { accent: root.accent; changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
-    if root.subsection == "Wallpapers": WallpapersPanel { accent: root.accent; changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
-    if root.subsection == "Presets": PresetsPanel { accent: root.accent; changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
-}
-
-component ThemePanel inherits Rectangle {
-    in property<color> accent: Tokens.accent;
-    callback changed(string, string); callback action(string, string);
-    x: 42px; y: 185px; width: 889px; height: 630px; background: transparent;
-    Rectangle {
-        width: 889px; height: 176px; background: #28282A; border-color: #30FFFFFF; border-width: 1px; border-radius: 14px; clip: true;
-        Image { source: @image-url("assets/lakeside.jpg"); width: 889px; height: 176px; image-fit: cover; }
-        Rectangle { x: 21px; y: 25px; width: 331px; height: 127px; background: #D9101216; border-color: #18FFFFFF; border-width: 1px; border-radius: 10px;
-            Text { x: 21px; y: 17px; text: "Hello, Pablo"; color: #FFFFFF; font-size: 24px; font-weight: 700; }
-            Rectangle { x: 21px; y: 65px; width: 142px; height: 44px; background: root.accent; border-radius: 8px; }
-            Text { x: 21px; y: 65px; width: 142px; height: 44px; text: "▶   Launch"; color: #17191C; font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-        }
-    }
-    Rectangle { y: 191px; width: 889px; height: 87px; background: transparent;
-        Text { y: 0px; height: 86px; text: "Theme"; color: #F0F0F2; font-size: 19px; vertical-alignment: center; }
-        ActionControl { x: 678px; y: 21px; value: "Custom"; options: ["Custom", "Lakeside", "Cherry dusk", "Aurora"]; dropdown: true; accent: root.accent; changed(value) => { root.changed("appearance.theme", value); } clicked => { root.changed("appearance.theme", "Custom"); } } Rule { y: 86px; }
-    }
-    Rectangle { y: 278px; width: 889px; height: 87px;
-        Text { height: 86px; text: "Accent color"; color: #F0F0F2; font-size: 19px; vertical-alignment: center; }
-        Rectangle { x: 640px; y: 32px; width: 22px; height: 22px; background: root.accent; border-color: #60FFFFFF; border-width: 1px; border-radius: 11px; }
-        TextFieldControl { x: 678px; y: 21px; text: "#FFBC79"; accent: root.accent; edited(value) => { root.changed("appearance.accent", value); } } Rule { y: 86px; }
-    }
-    Rectangle { y: 365px; width: 889px; height: 87px;
-        Text { height: 86px; text: "Glass intensity"; color: #F0F0F2; font-size: 19px; vertical-alignment: center; }
-        RangeControl { x: 598px; y: 21px; value: 72; accent: root.accent; changed(value) => { root.changed("appearance.glass", value); } }
-        Text { x: 844px; height: 86px; width: 45px; text: "72%"; color: #F0F0F2; font-size: 17px; horizontal-alignment: right; vertical-alignment: center; } Rule { y: 86px; }
-    }
-    SettingRow { y: 452px; label: "Backdrop blur"; value: "Medium"; options: ["Off", "Low", "Medium", "High"]; kind: "select"; accent: root.accent; changed(key, value) => { root.changed("appearance.blur", value); } }
-    SettingRow { y: 539px; label: "Restore appearance"; value: "Reset"; kind: "button"; accent: root.accent; action(key) => { root.action("reset_appearance", ""); } }
-}
-
-component WallpapersPanel inherits Rectangle {
-    in property<color> accent: Tokens.accent;
-    callback changed(string, string); callback action(string, string);
-    x: 42px; y: 171px; width: 889px; height: 630px; background: transparent;
-    SettingRow { y: 0px; label: "Rotate wallpaper"; value: "Daily"; options: ["Off", "Daily", "Weekly"]; kind: "select"; accent: root.accent; changed(key, value) => { root.changed("appearance.wallpaper_rotate", value); } }
-    SettingRow { y: 87px; label: "Match accent to wallpaper"; checked: true; kind: "toggle"; accent: root.accent; changed(key, value) => { root.changed("appearance.wallpaper_match_accent", value); } }
-    Text { y: 212px; text: "Rotation library"; color: #F7F5F2; font-size: 24px; font-weight: 600; }
-    ActionControl { x: 687px; y: 200px; value: "+ Add image"; accent: root.accent; clicked => { root.action("add_wallpaper", ""); } }
-    WallpaperCard { x: 0px; y: 281px; title: "Lakeside"; wallpaper: @image-url("assets/lakeside.jpg"); tint: #564B3B; active: false; accent: root.accent; clicked => { root.changed("appearance.wallpaper", "lakeside"); } }
-    WallpaperCard { x: 301px; y: 281px; title: "Cherry dusk"; wallpaper: @image-url("assets/cherry-dusk.png"); tint: #533248; active: false; accent: root.accent; clicked => { root.changed("appearance.wallpaper", "cherry-dusk"); } }
-    WallpaperCard { x: 602px; y: 281px; title: "Aurora"; wallpaper: @image-url("assets/aurora.jpg"); tint: #174D58; active: true; accent: root.accent; clicked => { root.changed("appearance.wallpaper", "aurora"); } }
-    Rectangle { y: 554px; width: 889px; height: 70px;
-        Text { y: 0px; height: 70px; text: "Background dimming"; color: #F0F0F2; font-size: 19px; vertical-alignment: center; }
-        RangeControl { x: 598px; y: 13px; value: 35; accent: root.accent; changed(value) => { root.changed("appearance.wallpaper_dimming", value); } }
-        Text { x: 844px; height: 70px; width: 45px; text: "35%"; color: #F0F0F2; font-size: 17px; horizontal-alignment: right; vertical-alignment: center; }
-    }
-}
-
-component WallpaperCard inherits Rectangle {
-    in property<string> title; in property<image> wallpaper; in property<color> tint; in property<bool> active: false; in property<color> accent: #69D9CF; callback clicked();
-    width: 280px; height: 196px; background: transparent;
-    Rectangle { width: 280px; height: 168px; background: root.tint; border-color: area.has-hover ? root.accent : #30FFFFFF; border-width: area.has-hover || root.active ? 2px : 1px; border-radius: 12px; clip: true;
-        Image { width: 280px; height: 168px; source: root.wallpaper; image-fit: cover; }
-    }
-    if root.active: Rectangle { x: 251px; y: 184px; width: 22px; height: 22px; background: root.accent; border-radius: 11px; Text { width: 22px; height: 22px; text: "✓"; color: #101216; font-size: 14px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; } }
-    Text { y: 184px; text: root.title; color: #F0F0F2; font-size: 17px; vertical-alignment: center; }
-    area := TouchArea { width: 280px; height: 168px; mouse-cursor: pointer; clicked => { root.clicked(); } }
-}
-
-component PresetsPanel inherits Rectangle {
-    in property<color> accent: Tokens.accent; callback changed(string, string); callback action(string, string);
-    x: 42px; y: 186px; width: 889px; height: 630px; background: transparent;
-    PresetRow { label: "Current theme"; value: "Custom"; options: ["Custom", "Lakeside", "Cherry dusk", "Aurora"]; select: true; accent: root.accent; changed(value) => { root.changed("appearance.theme", value); } }
-    PresetRow { y: 97px; label: "Theme name"; value: "Lakeside"; field: true; edited(value) => { root.changed("appearance.theme_name", value); } }
-    PresetRow { y: 194px; label: "Save current look"; value: "Save preset"; clicked => { root.action("save_preset", ""); } }
-    PresetRow { y: 291px; label: "Import a theme"; value: "Import"; clicked => { root.action("import_preset", ""); } }
-    PresetRow { y: 388px; label: "Share this theme"; value: "Export"; clicked => { root.action("export_preset", ""); } }
-    PresetRow { y: 485px; label: "Themes folder"; value: "Open folder"; clicked => { root.action("open_presets_folder", ""); } }
-}
-
-component PresetRow inherits Rectangle {
-    in property<string> label; in property<string> value; in property<[string]> options: []; in property<bool> select: false; in property<bool> field: false; in property<color> accent: Tokens.accent;
-    callback clicked(); callback changed(string); callback edited(string);
-    width: 889px; height: 97px; background: transparent;
-    Text { height: 96px; text: root.label; color: #F0F0F2; font-size: 19px; vertical-alignment: center; }
-    if root.field: TextFieldControl { x: 677px; y: 14px; text: root.value; accent: root.accent; edited(value) => { root.edited(value); } }
-    if !root.field: ActionControl { x: 677px; y: 14px; value: root.value; options: root.options; dropdown: root.select; accent: root.accent; changed(value) => { root.changed(value); } clicked => { if root.select { root.changed(root.value); } else { root.clicked(); } } }
-    Rule { y: 96px; }
+    if SettingsState.subsection == "Theme": ThemePanel { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
+    if SettingsState.subsection == "Wallpapers": WallpapersPanel { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
+    if SettingsState.subsection == "Presets": PresetsPanel { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
 }

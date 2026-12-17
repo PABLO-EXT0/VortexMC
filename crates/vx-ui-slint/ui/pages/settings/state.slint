@@ -1,0 +1,60 @@
+// Settings page state. Rust fills it (vx-ui-settings) and reads the callbacks; the views bind to it directly.
+// Needs `export { SettingsState } from "pages/settings/state.slint";` in app.slint so Rust can reach it.
+export global SettingsState {
+    in-out property<string> state: "ready"; // loading | ready | empty | error
+    in-out property<string> save-error: "";
+    in-out property<string> section: "Appearance";
+    in-out property<string> subsection: "Theme";
+    in-out property<string> account-name: "";
+    in-out property<[string]> filtered-sections: [];
+    in-out property<bool> no-search-results: false;
+    // Appearance: theme
+    in-out property<string> theme: "Custom";
+    in-out property<[string]> theme-options: ["Custom"];
+    in-out property<string> theme-name: "";
+    in-out property<string> accent-text: "#FFBC79";
+    in-out property<image> theme-preview;
+    in-out property<int> glass: 72;
+    in-out property<string> blur: "Medium";
+    in-out property<bool> reduce-transparency: false;
+    // Appearance: wallpapers (parallel models, one entry per wallpaper)
+    in-out property<string> wallpaper-state: "ready"; // loading | ready | error
+    in-out property<string> wallpaper-rotate: "Daily";
+    in-out property<bool> match-accent: true;
+    in-out property<int> dimming: 35;
+    in-out property<string> wallpaper-selected: "";
+    in-out property<[string]> wallpaper-ids: [];
+    in-out property<[string]> wallpaper-names: [];
+    in-out property<[image]> wallpaper-images: [];
+    in-out property<[color]> wallpaper-accents: [];
+    in-out property<[bool]> wallpaper-builtin: [];
+    // Presets
+    in-out property<[string]> preset-names: [];
+    // Interface
+    in-out property<string> layout: "VortexMC";
+    in-out property<string> navigation: "Top tabs";
+    in-out property<string> density: "Comfortable";
+    in-out property<string> font: "Inter";
+    in-out property<int> corner-radius: 12;
+    in-out property<string> title-bar: "Integrated";
+    // Home and startup
+    in-out property<string> start-on: "Home";
+    in-out property<bool> splash: true;
+    in-out property<bool> scenery: true;
+    in-out property<bool> player-model: true;
+    in-out property<string> skin-source: "Active account";
+    in-out property<bool> track-outside: false;
+    // Motion and sound
+    in-out property<bool> reduced-motion: false;
+    in-out property<bool> lite: false;
+    in-out property<bool> sound-enabled: true;
+    in-out property<int> sound-volume: 45;
+    // Tab order (parallel models)
+    in-out property<[string]> tab-labels: ["Home", "Discover", "Instances", "Skin", "Accounts", "Horizon"];
+    in-out property<[bool]> tab-visible: [true, true, true, true, true, true];
+
+    callback setting-changed(string, string);
+    callback action(string, string);
+    callback search-changed(string);
+    callback retry();
+}

@@ -1,0 +1,31 @@
+import { Rule, SettingRow, RangeControl, TextFieldControl, ActionControl } from "controls.slint";
+import { SettingsState } from "state.slint";
+import { SettingsStyle } from "style.slint";
+import { Tokens } from "../../tokens.slint";
+
+// Linux/37: banner 176 px tall, then rows at the 86.4 px pitch. Origin: content panel (478, 143) plus (42, 185).
+export component ThemePanel inherits Rectangle {
+    callback changed(string, string);
+    callback action(string, string);
+    x: 42px; y: 185px; width: 889px; height: 630px; background: transparent;
+    Rectangle {
+        width: 889px; height: 176px; background: #28282A; border-color: #30FFFFFF; border-width: 1px; border-radius: 14px; clip: true;
+        Image { source: SettingsState.theme-preview; width: 889px; height: 176px; image-fit: cover; }
+        Rectangle { x: 21px; y: 25px; width: 331px; height: 127px; background: #D9101216; border-color: #18FFFFFF; border-width: 1px; border-radius: 10px;
+            // Name comes from the signed-in account; with none, a plain greeting.
+            Text { x: 21px; y: 17px; width: 289px; text: SettingsState.account-name == "" ? "Welcome" : "Hello, " + SettingsState.account-name; color: #FFFFFF; font-size: 24px; font-weight: 700; overflow: elide; }
+            Rectangle { x: 21px; y: 65px; width: 142px; height: 44px; background: Tokens.accent; border-radius: 8px; }
+            Text { x: 21px; y: 65px; width: 142px; height: 44px; text: "▶   Launch"; color: #17191C; font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+        }
+    }
+    SettingRow { y: 190.6px; label: "Theme"; kind: "select"; value <=> SettingsState.theme; options: SettingsState.theme-options; changed(key, value) => { root.changed("appearance.theme", value); } }
+    Rectangle { y: 190.6px + SettingsStyle.row-pitch; width: 889px; height: SettingsStyle.row-pitch;
+        Text { height: parent.height; text: "Accent color"; color: #F0F0F2; font-size: 19px; vertical-alignment: center; }
+        Rectangle { x: 641px; y: (parent.height - 22px) / 2; width: 22px; height: 22px; background: Tokens.accent; border-color: #60FFFFFF; border-width: 1px; border-radius: 11px; }
+        TextFieldControl { x: SettingsStyle.control-left; y: (parent.height - 44px) / 2; text <=> SettingsState.accent-text; edited(value) => { root.changed("appearance.accent", value); } }
+        Rule { y: parent.height - 1px; }
+    }
+    SettingRow { y: 190.6px + 2 * SettingsStyle.row-pitch; label: "Glass intensity"; kind: "range"; amount <=> SettingsState.glass; changed(key, value) => { root.changed("appearance.glass", value); } }
+    SettingRow { y: 190.6px + 3 * SettingsStyle.row-pitch; label: "Backdrop blur"; kind: "select"; value <=> SettingsState.blur; options: ["Off", "Low", "Medium", "High"]; changed(key, value) => { root.changed("appearance.blur", value); } }
+    SettingRow { y: 190.6px + 4 * SettingsStyle.row-pitch; label: "Restore appearance"; value: "Reset"; kind: "button"; show-rule: false; action(key) => { root.action("reset_appearance", ""); } }
+}

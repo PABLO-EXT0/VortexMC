@@ -1,10 +1,14 @@
 //! Settings page view model and bridge controller.
+mod controller;
+mod patch;
+
+pub use controller::attach;
+pub use patch::{config_patch, label_for, slug, tab_patch, SettingPatch};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
 pub const ROUTE_ID: &str = "settings";
 pub const ROUTE_TITLE: &str = "Settings";
-use serde::{Deserialize, Serialize};
-use serde_json::{json, Map, Value};
-use vx_ui_bridge::{ApiError, Bridge};
-
 pub const NAVIGATION: &[&str] = &[
     "Appearance",
     "Interface",
@@ -18,14 +22,7 @@ pub const NAVIGATION: &[&str] = &[
     "Updates",
     "About",
 ];
-pub const TAB_IDS: &[&str] = &[
-    "home",
-    "discover",
-    "instances",
-    "skin",
-    "accounts",
-    "horizon",
-];
+pub const TAB_IDS: &[&str] = &["home", "discover", "instances", "skin", "accounts", "horizon"];
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Wallpaper {
@@ -40,98 +37,37 @@ pub struct Wallpaper {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SettingsModel {
     pub config: Value,
-    pub values: SettingsValues,
     pub wallpapers: Vec<Wallpaper>,
     pub selected_wallpaper: Option<String>,
     pub presets: Vec<String>,
-    pub filtered_sections: Vec<String>,
-    pub loading: bool,
     pub error: Option<String>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct SettingsValues {
-    pub theme: Option<String>,
-    pub theme_name: Option<String>,
-    pub accent: Option<String>,
-    pub glass: Option<i32>,
-    pub blur: Option<String>,
-    pub wallpaper: Option<String>,
-    pub wallpaper_rotate: Option<String>,
-    pub wallpaper_match_accent: Option<bool>,
-    pub wallpaper_dimming: Option<i32>,
-    pub layout: Option<String>,
-    pub navigation: Option<String>,
-    pub density: Option<String>,
-    pub font: Option<String>,
-    pub corner_radius: Option<i32>,
-    pub start_on: Option<String>,
-    pub splash: Option<bool>,
-    pub scenery: Option<bool>,
-    pub player_model: Option<bool>,
-    pub skin_source: Option<String>,
-    pub track_outside: Option<bool>,
-    pub community_url: Option<String>,
-    pub reduced_motion: Option<bool>,
-    pub reduce_transparency: Option<bool>,
-    pub lite: Option<bool>,
-    pub sound_enabled: Option<bool>,
-    pub sound_volume: Option<i32>,
-    pub title_bar: Option<bool>,
 }
 
 impl SettingsModel {
     pub fn filter_sections(query: &str, labels: &[&str]) -> Vec<String> {
         let query = query.trim().to_lowercase();
-        labels
-            .iter()
-            .filter(|label| label.to_lowercase().contains(&query))
-            .map(|label| (*label).to_owned())
-            .collect()
-    }
-
-    pub fn search(&mut self, query: &str) {
-        self.filtered_sections = Self::filter_sections(query, NAVIGATION);
+        labels.iter().filter(|l| l.to_lowercase().contains(&query)).map(|l| (*l).to_owned()).collect()
     }
 
     pub fn apply_config(&mut self, value: Value) {
-        let ui = &value["ui"];
-        let launcher = &value["launcher"];
-        self.values.splash = ui["splash"].as_bool();
-        self.values.track_outside = ui["track_outside"].as_bool();
-        self.values.reduced_motion = ui["reduced_motion"].as_bool();
-        self.values.lite = ui["lite"].as_bool();
-        self.values.title_bar = ui["title_bar"].as_bool();
-        self.values.community_url = ui["community_url"].as_str().map(str::to_owned);
-        self.values.start_on = launcher["start_on"].as_str().map(str::to_owned);
         self.config = value;
-        self.loading = false;
         self.error = None;
     }
 
-    /// Apply list_wallpapers output without inventing wallpaper rows after failure.
+    /// Apply list_wallpapers output (`{wallpapers, selected}`); a bad shape is an error, never invented rows.
     pub fn apply_wallpapers(&mut self, value: &Value) {
-        let rows = value
-            .as_array()
-            .or_else(|| value.get("wallpapers").and_then(Value::as_array));
-        let Some(rows) = rows else {
+        let Some(rows) = value.get("wallpapers").and_then(Value::as_array) else {
             self.error = Some("Wallpaper list response was malformed".into());
             return;
         };
-        self.wallpapers = rows
-            .iter()
-            .filter_map(|row| serde_json::from_value(row.clone()).ok())
-            .collect();
-        self.selected_wallpaper = value
-            .get("current")
-            .and_then(Value::as_str)
-            .map(str::to_owned);
-        self.loading = false;
+        self.wallpapers = rows.iter().filter_map(|r| serde_json::from_value(r.clone()).ok()).collect();
+        self.selected_wallpaper = value.get("selected").and_then(Value::as_str).map(str::to_owned);
         self.error = None;
     }
 
-    pub fn format_percent(value: i32) -> String {
-        format!("{}%", value.clamp(0, 100))
+    /// Apply list_appearance_presets output (`{presets:[{name,file}]}`).
+    pub fn apply_presets(&mut self, value: &Value) {
+        self.presets = value["presets"].as_array().map(|rows| rows.iter().filter_map(|r| r["name"].as_str().map(str::to_owned)).collect()).unwrap_or_default();
     }
 
     /// Move an existing tab by one position, returning false at either boundary.
@@ -139,9 +75,7 @@ impl SettingsModel {
         if order.is_empty() {
             *order = TAB_IDS.iter().map(|id| id.to_string()).collect();
         }
-        let Some(index) = order.iter().position(|name| name == tab) else {
-            return false;
-        };
+        let Some(index) = order.iter().position(|name| name == tab) else { return false };
         let target = match direction {
             "up" if index > 0 => index - 1,
             "down" if index + 1 < order.len() => index + 1,
@@ -151,17 +85,13 @@ impl SettingsModel {
         true
     }
 
-    /// Tabs may be hidden except Home, matching the accepted settings decision.
+    /// Tabs may be hidden except Home.
     pub fn hidden_tabs(hidden: &[String], tab: &str, is_visible: bool) -> Vec<String> {
-        if tab.eq_ignore_ascii_case("home") {
-            return hidden
-                .iter()
-                .filter(|id| id.as_str() != "home")
-                .cloned()
-                .collect();
-        }
         let id = tab.to_lowercase();
-        let mut next = hidden.to_vec();
+        let mut next: Vec<String> = hidden.iter().filter(|h| h.as_str() != "home").cloned().collect();
+        if id == "home" {
+            return next;
+        }
         if is_visible {
             next.retain(|entry| entry != &id);
         } else if !next.contains(&id) {
@@ -170,253 +100,24 @@ impl SettingsModel {
         next
     }
 
-    /// Set explicit fixture data only for named screenshot states.
-    pub fn set_fixture(&mut self, state: &str) {
-        self.loading = state == "loading";
-        self.error = (state == "error").then(|| "Could not load settings".into());
-        self.wallpapers.clear();
-        self.selected_wallpaper = None;
-        self.presets.clear();
-        if state == "wallpapers" || state == "38-wallpapers" {
-            self.wallpapers = vec![
-                wallpaper("lakeside", "Lakeside", "#FFC079"),
-                wallpaper("cherry-dusk", "Cherry dusk", "#E68AAE"),
-                wallpaper("aurora", "Aurora", "#69D9CF"),
-            ];
-            self.selected_wallpaper = Some("aurora".into());
-        }
-        if state == "presets" || state == "39-presets" {
-            self.presets = vec!["Lakeside".into()];
-        }
-        match state {
-            "37-appearance" => {
-                self.values = SettingsValues {
-                    theme: Some("Custom".into()),
-                    theme_name: Some("Lakeside".into()),
-                    accent: Some("#FFBC79".into()),
-                    glass: Some(72),
-                    blur: Some("Medium".into()),
-                    ..SettingsValues::default()
-                }
+    /// Tab ids in display order: the saved order first, then any tab the saved list lacks.
+    pub fn tab_order(&self) -> Vec<String> {
+        let mut order: Vec<String> = self.config["ui"]["tabs_order"].as_array().map(|a| a.iter().filter_map(|v| v.as_str()).filter(|id| TAB_IDS.contains(id)).map(str::to_owned).collect()).unwrap_or_default();
+        for id in TAB_IDS {
+            if !order.iter().any(|o| o == id) {
+                order.push((*id).into());
             }
-            "38-wallpapers" => {
-                self.values = SettingsValues {
-                    wallpaper: Some("aurora".into()),
-                    wallpaper_rotate: Some("Daily".into()),
-                    wallpaper_match_accent: Some(true),
-                    wallpaper_dimming: Some(35),
-                    ..SettingsValues::default()
-                }
-            }
-            "40-interface" => {
-                self.values = SettingsValues {
-                    layout: Some("VortexMC".into()),
-                    navigation: Some("Top tabs".into()),
-                    density: Some("Comfortable".into()),
-                    font: Some("Inter".into()),
-                    corner_radius: Some(12),
-                    title_bar: Some(true),
-                    ..SettingsValues::default()
-                }
-            }
-            "41-home-startup" => {
-                self.values = SettingsValues {
-                    start_on: Some("home".into()),
-                    splash: Some(true),
-                    scenery: Some(true),
-                    player_model: Some(true),
-                    skin_source: Some("Active account".into()),
-                    track_outside: Some(false),
-                    ..SettingsValues::default()
-                }
-            }
-            "42-motion-sound" => {
-                self.values = SettingsValues {
-                    reduced_motion: Some(false),
-                    reduce_transparency: Some(false),
-                    lite: Some(false),
-                    sound_enabled: Some(true),
-                    sound_volume: Some(45),
-                    ..SettingsValues::default()
-                }
-            }
-            _ => {}
         }
-    }
-}
-
-fn wallpaper(id: &str, name: &str, accent: &str) -> Wallpaper {
-    Wallpaper {
-        id: id.into(),
-        name: name.into(),
-        path: String::new(),
-        accent: accent.into(),
-        builtin: true,
-    }
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub enum SettingPatch {
-    Supported(Value),
-    Unsupported(String),
-}
-
-pub fn config_patch(key: &str, value: &str) -> SettingPatch {
-    let (group, field, parsed) = match key {
-        "ui.splash" | "ui.reduced_motion" | "ui.lite" | "ui.track_outside" | "ui.title_bar" => {
-            let Ok(value) = value.parse::<bool>() else {
-                return SettingPatch::Unsupported(format!("Invalid bool for {key}"));
-            };
-            ("ui", key.trim_start_matches("ui."), json!(value))
-        }
-        "launcher.start_on" if value == "home" || value == "last" => {
-            ("launcher", "start_on", json!(value))
-        }
-        "ui.tabs_order" => {
-            let tabs = value
-                .split(',')
-                .filter(|id| TAB_IDS.contains(id))
-                .collect::<Vec<_>>();
-            ("ui", "tabs_order", json!(tabs))
-        }
-        _ => {
-            return SettingPatch::Unsupported(format!("The current backend does not support {key}"))
-        }
-    };
-    let mut section = Map::new();
-    section.insert(field.into(), parsed);
-    let mut patch = Map::new();
-    patch.insert(group.into(), Value::Object(section));
-    SettingPatch::Supported(Value::Object(patch))
-}
-
-fn tab_id(label: &str) -> Option<&'static str> {
-    match label.to_lowercase().as_str() {
-        "home" => Some("home"),
-        "discover" => Some("discover"),
-        "instances" => Some("instances"),
-        "skin" => Some("skin"),
-        "accounts" => Some("accounts"),
-        "horizon" => Some("horizon"),
-        _ => None,
-    }
-}
-
-/// Build tab settings against the live config so visibility updates preserve other tabs.
-pub fn tab_patch(config: &Value, operation: &str, tab: &str, value: &str) -> SettingPatch {
-    let Some(id) = tab_id(tab) else {
-        return SettingPatch::Unsupported(format!("Unknown tab {tab}"));
-    };
-    let current = config["ui"]["tabs_order"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default();
-    let mut order = if current.is_empty() {
-        TAB_IDS
-            .iter()
-            .map(|id| Value::String((*id).into()))
-            .collect::<Vec<_>>()
-    } else {
-        current
-    };
-    if operation == "move" {
-        let Some(index) = order.iter().position(|v| v.as_str() == Some(id)) else {
-            return SettingPatch::Unsupported("Tab is missing from order".into());
-        };
-        let target = match value {
-            "up" if index > 0 => index - 1,
-            "down" if index + 1 < order.len() => index + 1,
-            _ => return SettingPatch::Unsupported("Tab is already at that boundary".into()),
-        };
-        order.swap(index, target);
-        return SettingPatch::Supported(json!({"ui":{"tabs_order":order}}));
-    }
-    if operation == "visibility" {
-        let mut hidden = config["ui"]["tabs_hidden"]
-            .as_array()
-            .cloned()
-            .unwrap_or_default();
-        hidden.retain(|entry| entry.as_str() != Some("home"));
-        let visible = value == "visible";
-        if id == "home" || id == "settings" {
-            // Home and Settings stay available even when asked to hide them.
-        } else if visible {
-            hidden.retain(|entry| entry.as_str() != Some(id));
-        } else if !hidden.iter().any(|entry| entry.as_str() == Some(id)) {
-            hidden.push(Value::String(id.into()));
-        }
-        return SettingPatch::Supported(json!({"ui":{"tabs_hidden":hidden}}));
-    }
-    SettingPatch::Unsupported(format!("Unknown tab operation {operation}"))
-}
-
-pub struct SettingsController {
-    bridge: Bridge,
-}
-impl SettingsController {
-    pub fn new(bridge: Bridge) -> Self {
-        Self { bridge }
+        order
     }
 
-    pub fn load<T: slint::ComponentHandle + 'static>(
-        &self,
-        weak: slint::Weak<T>,
-        apply: impl FnOnce(T, Result<Value, ApiError>) + 'static,
-    ) {
-        self.bridge.spawn("get_config", vec![], move |result| {
-            vx_ui_core::upgrade_in_event_loop(weak, move |ui| apply(ui, result));
-        });
-    }
-
-    pub fn save<T: slint::ComponentHandle + 'static>(
-        &self,
-        key: &str,
-        value: &str,
-        weak: slint::Weak<T>,
-        apply: impl FnOnce(T, Result<Value, ApiError>) + 'static,
-    ) -> Result<(), String> {
-        let patch = match config_patch(key, value) {
-            SettingPatch::Supported(patch) => patch,
-            SettingPatch::Unsupported(reason) => return Err(reason),
-        };
-        self.bridge.spawn("set_config", vec![patch], move |result| {
-            vx_ui_core::upgrade_in_event_loop(weak, move |ui| apply(ui, result));
-        });
-        Ok(())
-    }
-
-    pub fn save_tab<T: slint::ComponentHandle + 'static>(
-        &self,
-        config: &Value,
-        operation: &str,
-        tab: &str,
-        value: &str,
-        weak: slint::Weak<T>,
-        apply: impl FnOnce(T, Result<Value, ApiError>) + 'static,
-    ) -> Result<(), String> {
-        let patch = match tab_patch(config, operation, tab, value) {
-            SettingPatch::Supported(patch) => patch,
-            SettingPatch::Unsupported(reason) => return Err(reason),
-        };
-        self.bridge.spawn("set_config", vec![patch], move |result| {
-            vx_ui_core::upgrade_in_event_loop(weak, move |ui| apply(ui, result));
-        });
-        Ok(())
+    pub fn tab_hidden(&self, id: &str) -> bool {
+        id != "home" && self.config["ui"]["tabs_hidden"].as_array().is_some_and(|a| a.iter().any(|v| v.as_str() == Some(id)))
     }
 }
 
 pub const SCREENSHOT_STATES: &[&str] = &[
-    "default",
-    "empty",
-    "loading",
-    "error",
-    "37-appearance",
-    "38-wallpapers",
-    "39-presets",
-    "40-interface",
-    "41-home-startup",
-    "42-motion-sound",
-    "51-tab-order",
+    "default", "empty", "loading", "error", "37-appearance", "38-wallpapers", "39-presets", "40-interface", "41-home-startup", "42-motion-sound", "51-tab-order",
 ];
 pub fn screenshot_states() -> &'static [&'static str] {
     SCREENSHOT_STATES
@@ -425,28 +126,22 @@ pub fn screenshot_states() -> &'static [&'static str] {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
+
+    fn patch(key: &str, value: &str) -> Value {
+        match config_patch(key, value) {
+            SettingPatch::Supported(v) => v,
+            other => panic!("{key}: {other:?}"),
+        }
+    }
 
     #[test]
     fn section_search_is_case_insensitive_trimmed_and_empty_lists_all() {
-        assert_eq!(
-            SettingsModel::filter_sections("  APP ", &["Appearance", "Interface", "About"]),
-            vec!["Appearance"]
-        );
-        assert_eq!(
-            SettingsModel::filter_sections("missing", &["Appearance"]),
-            Vec::<String>::new()
-        );
-        assert_eq!(
-            SettingsModel::filter_sections("", &["Appearance", "About"]).len(),
-            2
-        );
+        assert_eq!(SettingsModel::filter_sections("  APP ", &["Appearance", "Interface", "About"]), vec!["Appearance"]);
+        assert!(SettingsModel::filter_sections("missing", &["Appearance"]).is_empty());
+        assert_eq!(SettingsModel::filter_sections("", &["Appearance", "About"]).len(), 2);
     }
-    #[test]
-    fn percent_format_is_clamped() {
-        assert_eq!(SettingsModel::format_percent(-4), "0%");
-        assert_eq!(SettingsModel::format_percent(45), "45%");
-        assert_eq!(SettingsModel::format_percent(140), "100%");
-    }
+
     #[test]
     fn tab_order_moves_and_obeys_boundaries() {
         let mut tabs = TAB_IDS.iter().map(|id| id.to_string()).collect::<Vec<_>>();
@@ -455,32 +150,59 @@ mod tests {
         assert!(!SettingsModel::move_tab(&mut tabs, "home", "up"));
         assert!(!SettingsModel::move_tab(&mut tabs, "horizon", "down"));
     }
+
     #[test]
-    fn home_cannot_be_hidden_and_existing_keys_make_valid_patches() {
-        assert!(SettingsModel::hidden_tabs(&["home".into()], "Home", false).is_empty());
-        assert_eq!(
-            config_patch("ui.splash", "false"),
-            SettingPatch::Supported(json!({"ui":{"splash":false}}))
-        );
-        assert!(matches!(
-            config_patch("appearance.accent", "#FFBC79"),
-            SettingPatch::Unsupported(_)
-        ));
+    fn appearance_keys_use_the_backend_schema() {
+        assert_eq!(patch("appearance.glass", "140"), json!({"appearance":{"glass":100}}));
+        assert_eq!(patch("appearance.corner_radius", "30"), json!({"appearance":{"corner_radius":24}}));
+        assert_eq!(patch("appearance.blur", "High"), json!({"appearance":{"blur":"high"}}));
+        assert_eq!(patch("appearance.accent", "#ffbc79"), json!({"appearance":{"accent":"#FFBC79"}}));
+        assert_eq!(patch("appearance.theme", "Evening Glow"), json!({"appearance":{"theme":"evening-glow"}}));
+        assert_eq!(patch("appearance.layout", "Classic"), json!({"appearance":{"layout":"wide"}}));
+        assert_eq!(patch("appearance.wallpaper_rotate", "Weekly"), json!({"appearance":{"wallpaper_rotate":"daily"}}));
+        assert_eq!(patch("ui.title_bar", "System"), json!({"ui":{"title_bar":false}}));
+        assert_eq!(patch("launcher.start_on", "Last page"), json!({"launcher":{"start_on":"last"}}));
+        assert_eq!(config_patch("appearance.accent", "#FF"), SettingPatch::Skip);
+        assert!(matches!(config_patch("appearance.accent", "nonsense"), SettingPatch::Unsupported(_)));
+        assert!(matches!(config_patch("appearance.font", "Space Grotesk"), SettingPatch::Unsupported(_)));
+        assert!(matches!(config_patch("nope", "x"), SettingPatch::Unsupported(_)));
     }
+
     #[test]
-    fn fixture_lists_are_explicit_and_empty_does_not_fake_data() {
+    fn labels_round_trip_and_pick_the_first_match() {
+        let cfg = json!({"appearance":{"density":"comfortable","wallpaper_rotate":"daily"},"ui":{"title_bar":false}});
+        assert_eq!(label_for("appearance.density", &cfg), Some("Comfortable"));
+        assert_eq!(label_for("appearance.wallpaper_rotate", &cfg), Some("Daily"));
+        assert_eq!(label_for("ui.title_bar", &cfg), Some("System"));
+    }
+
+    #[test]
+    fn tab_patches_keep_home_visible_and_swap_order() {
+        let cfg = json!({"ui":{"tabs_order":[],"tabs_hidden":["skin"]}});
+        assert_eq!(tab_patch(&cfg, "visibility", "Home", "hidden"), SettingPatch::Supported(json!({"ui":{"tabs_hidden":["skin"]}})));
+        assert_eq!(tab_patch(&cfg, "visibility", "Skin", "visible"), SettingPatch::Supported(json!({"ui":{"tabs_hidden":[]}})));
+        assert_eq!(tab_patch(&cfg, "move", "Discover", "up"), SettingPatch::Supported(json!({"ui":{"tabs_order":["discover","home","instances","skin","accounts","horizon"]}})));
+        assert_eq!(tab_patch(&cfg, "move", "Home", "up"), SettingPatch::Skip);
+    }
+
+    #[test]
+    fn wallpaper_list_reads_selected_and_bad_data_is_an_error() {
         let mut model = SettingsModel::default();
-        model.set_fixture("empty");
-        assert!(model.wallpapers.is_empty());
-        model.set_fixture("38-wallpapers");
-        assert_eq!(model.wallpapers.len(), 3);
+        model.apply_wallpapers(&json!({"wallpapers":[{"id":"aurora","name":"Aurora","path":"/a.webp","accent":"#69D9CF","builtin":true}],"selected":"aurora"}));
         assert_eq!(model.selected_wallpaper.as_deref(), Some("aurora"));
-        assert_eq!(screenshot_states().len(), 11);
-    }
-    #[test]
-    fn malformed_wallpaper_data_surfaces_an_error() {
-        let mut model = SettingsModel::default();
+        assert_eq!(model.wallpapers.len(), 1);
         model.apply_wallpapers(&json!({"unexpected": true}));
         assert!(model.error.is_some());
+    }
+
+    #[test]
+    fn presets_and_tab_order_come_from_config() {
+        let mut model = SettingsModel::default();
+        model.apply_presets(&json!({"presets":[{"name":"Lakeside","file":"lakeside.json"}]}));
+        assert_eq!(model.presets, vec!["Lakeside"]);
+        model.apply_config(json!({"ui":{"tabs_order":["skin"],"tabs_hidden":["accounts"]}}));
+        assert_eq!(model.tab_order()[0], "skin");
+        assert_eq!(model.tab_order().len(), 6);
+        assert!(model.tab_hidden("accounts") && !model.tab_hidden("home"));
     }
 }

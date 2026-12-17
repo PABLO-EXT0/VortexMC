@@ -1,0 +1,232 @@
+//! Wires the SettingsState global to the bridge. `attach` runs on the UI thread; workers carry only
+//! owned `Send` data, and images and models are built inside `upgrade_in_event_loop`.
+use crate::{config_patch, label_for, slug, tab_patch, SettingPatch, SettingsModel, NAVIGATION};
+use serde_json::{json, Value};
+use slint::{Color, ComponentHandle, Image, ModelRc, SharedString, VecModel};
+use std::cell::RefCell;
+use vx_ui_bridge::{ApiError, Bridge};
+use vx_ui_slint::{AppWindow, Nav, SettingsState, Tokens};
+
+thread_local! {
+    static MODEL: RefCell<SettingsModel> = RefCell::new(SettingsModel::default());
+}
+
+fn strings(rows: impl IntoIterator<Item = String>) -> ModelRc<SharedString> {
+    ModelRc::new(VecModel::from(rows.into_iter().map(SharedString::from).collect::<Vec<_>>()))
+}
+
+fn hex(value: &str) -> Option<Color> {
+    let v = value.strip_prefix('#')?;
+    let n = u32::from_str_radix(v, 16).ok().filter(|_| v.len() == 6)?;
+    Some(Color::from_rgb_u8((n >> 16) as u8, (n >> 8) as u8, n as u8))
+}
+
+fn capitalize(id: &str) -> String {
+    let mut c = id.chars();
+    c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
+}
+
+/// Everything one refresh fetches; plain JSON so it can cross to the UI thread.
+struct Fetched {
+    config: Result<Value, ApiError>,
+    wallpapers: Result<Value, ApiError>,
+    presets: Option<Value>,
+    account: Option<String>,
+}
+
+fn refresh(ui: &AppWindow, bridge: &Bridge) {
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    let spawned = std::thread::Builder::new().name("vx-settings-load".into()).spawn(move || {
+        let account = b.call("list_accounts", vec![]).ok().and_then(|v| {
+            let active = v["active"].as_str()?.to_owned();
+            v["accounts"].as_array()?.iter().find(|a| a["id"].as_str() == Some(&active))?["name"].as_str().map(str::to_owned)
+        });
+        let fetched = Fetched {
+            config: b.call("get_config", vec![]),
+            wallpapers: b.call("list_wallpapers", vec![]),
+            presets: b.call("list_appearance_presets", vec![]).ok(),
+            account,
+        };
+        vx_ui_core::upgrade_in_event_loop(w, move |ui| apply(&ui, fetched));
+    });
+    if spawned.is_err() {
+        ui.global::<SettingsState>().set_state("error".into());
+    }
+}
+
+fn apply(ui: &AppWindow, f: Fetched) {
+    let s = ui.global::<SettingsState>();
+    s.set_account_name(f.account.unwrap_or_default().into());
+    s.set_wallpaper_state(if f.wallpapers.is_ok() { "ready" } else { "error" }.into());
+    MODEL.with(|m| {
+        let mut m = m.borrow_mut();
+        if let Some(p) = &f.presets {
+            m.apply_presets(p);
+        }
+        if let Ok(w) = &f.wallpapers {
+            m.apply_wallpapers(w);
+        }
+        match f.config {
+            Ok(c) => {
+                m.apply_config(c);
+                s.set_state("ready".into());
+                push(ui, &m);
+            }
+            Err(e) => {
+                m.error = Some(e.to_string());
+                s.set_state("error".into());
+            }
+        }
+    });
+}
+
+fn push(ui: &AppWindow, m: &SettingsModel) {
+    let s = ui.global::<SettingsState>();
+    let (c, ap) = (&m.config, &m.config["appearance"]);
+    let text = |v: &Value, d: &str| SharedString::from(v.as_str().unwrap_or(d));
+    let int = |v: &Value, d: i32| v.as_i64().map_or(d, |n| n as i32);
+    let flag = |v: &Value, d: bool| v.as_bool().unwrap_or(d);
+
+    let current = ap["theme"].as_str().unwrap_or("custom");
+    s.set_theme(m.presets.iter().find(|p| slug(p) == current).map_or("Custom", |p| p.as_str()).into());
+    s.set_theme_options(strings(std::iter::once("Custom".to_string()).chain(m.presets.iter().cloned())));
+    s.set_theme_name(text(&ap["theme_name"], ""));
+    s.set_accent_text(text(&ap["accent"], "#FFBC79"));
+    if let Some(color) = ap["accent"].as_str().and_then(hex) {
+        ui.global::<Tokens>().set_accent(color);
+    }
+    s.set_glass(int(&ap["glass"], 72));
+    s.set_blur(label_for("appearance.blur", c).unwrap_or("Medium").into());
+    s.set_reduce_transparency(flag(&ap["reduce_transparency"], false));
+    s.set_wallpaper_rotate(label_for("appearance.wallpaper_rotate", c).unwrap_or("Daily").into());
+    s.set_match_accent(flag(&ap["wallpaper_match_accent"], true));
+    s.set_dimming(int(&ap["wallpaper_dimming"], 35));
+    s.set_layout(label_for("appearance.layout", c).unwrap_or("VortexMC").into());
+    s.set_navigation(label_for("appearance.navigation", c).unwrap_or("Top tabs").into());
+    s.set_density(label_for("appearance.density", c).unwrap_or("Comfortable").into());
+    s.set_font(label_for("appearance.font", c).unwrap_or("Inter").into());
+    s.set_corner_radius(int(&ap["corner_radius"], 12));
+    s.set_title_bar(label_for("ui.title_bar", c).unwrap_or("Integrated").into());
+    s.set_start_on(label_for("launcher.start_on", c).unwrap_or("Home").into());
+    s.set_splash(flag(&c["ui"]["splash"], true));
+    s.set_scenery(flag(&ap["scenery"], true));
+    s.set_player_model(flag(&ap["player_model"], true));
+    s.set_skin_source(label_for("appearance.skin_source", c).unwrap_or("Active account").into());
+    s.set_track_outside(flag(&c["ui"]["track_outside"], false));
+    s.set_reduced_motion(flag(&c["ui"]["reduced_motion"], false));
+    s.set_lite(flag(&c["ui"]["lite"], false));
+    s.set_sound_enabled(flag(&ap["sound_enabled"], true));
+    s.set_sound_volume(int(&ap["sound_volume"], 45));
+
+    let order = m.tab_order();
+    s.set_tab_labels(strings(order.iter().map(|id| capitalize(id))));
+    s.set_tab_visible(ModelRc::new(VecModel::from(order.iter().map(|id| !m.tab_hidden(id)).collect::<Vec<_>>())));
+
+    let selected = m.selected_wallpaper.clone().or_else(|| ap["wallpaper"].as_str().map(str::to_owned)).unwrap_or_default();
+    s.set_wallpaper_selected(selected.as_str().into());
+    s.set_wallpaper_ids(strings(m.wallpapers.iter().map(|w| w.id.clone())));
+    s.set_wallpaper_names(strings(m.wallpapers.iter().map(|w| w.name.clone())));
+    // A file the renderer cannot decode loads as an empty image; the page then falls back to its bundled scene.
+    let images: Vec<Image> = m.wallpapers.iter().map(|w| Image::load_from_path(std::path::Path::new(&w.path)).unwrap_or_default()).collect();
+    s.set_theme_preview(m.wallpapers.iter().zip(&images).find(|(w, _)| w.id == selected).map(|(_, i)| i.clone()).unwrap_or_default());
+    s.set_wallpaper_images(ModelRc::new(VecModel::from(images)));
+    s.set_wallpaper_accents(ModelRc::new(VecModel::from(m.wallpapers.iter().map(|w| hex(&w.accent).unwrap_or(Color::from_rgb_u8(255, 188, 121))).collect::<Vec<_>>())));
+    s.set_wallpaper_builtin(ModelRc::new(VecModel::from(m.wallpapers.iter().map(|w| w.builtin).collect::<Vec<_>>())));
+    s.set_preset_names(strings(m.presets.iter().cloned()));
+}
+
+/// Run one backend call off the UI thread; on failure show the message, and refresh when asked or on failure.
+fn run(ui: &AppWindow, bridge: &Bridge, method: &'static str, args: Vec<Value>, reload: bool) {
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    bridge.spawn(method, args, move |result| {
+        vx_ui_core::upgrade_in_event_loop(w, move |ui| {
+            let failed = result.is_err();
+            if let Err(e) = result {
+                ui.global::<SettingsState>().set_save_error(e.to_string().into());
+            }
+            if reload || failed {
+                refresh(&ui, &b);
+            }
+        });
+    });
+}
+
+fn save(ui: &AppWindow, bridge: &Bridge, patch: SettingPatch, reload: bool) {
+    let s = ui.global::<SettingsState>();
+    match patch {
+        SettingPatch::Supported(p) => {
+            s.set_save_error("".into());
+            run(ui, bridge, "set_config", vec![p], reload);
+        }
+        SettingPatch::Skip => {}
+        SettingPatch::Unsupported(reason) => {
+            s.set_save_error(reason.into());
+            refresh(ui, bridge); // put the control back on the saved value
+        }
+    }
+}
+
+pub fn attach(ui: &AppWindow, bridge: &Bridge) {
+    let s = ui.global::<SettingsState>();
+    s.set_state("loading".into());
+    refresh(ui, bridge);
+
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    s.on_setting_changed(move |key, value| {
+        let Some(ui) = w.upgrade() else { return };
+        let (key, value) = (key.as_str(), value.as_str());
+        let named_preset = key == "appearance.theme" && value != "Custom" && MODEL.with(|m| m.borrow().presets.iter().any(|p| p == value));
+        if named_preset {
+            return run(&ui, &b, "apply_appearance_preset", vec![json!(value)], true);
+        }
+        let patch = match (key, value.split_once(':')) {
+            ("ui.tabs_hidden", Some((tab, state))) => MODEL.with(|m| tab_patch(&m.borrow().config, "visibility", tab, state)),
+            _ => config_patch(key, value),
+        };
+        if key == "appearance.accent" {
+            if let Some(color) = hex(value) {
+                ui.global::<Tokens>().set_accent(color);
+            }
+        }
+        let reload = matches!(key, "appearance.theme" | "appearance.wallpaper" | "ui.tabs_hidden");
+        save(&ui, &b, patch, reload);
+    });
+
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    s.on_action(move |key, value| {
+        let Some(ui) = w.upgrade() else { return };
+        let value = value.to_string();
+        match key.as_str() {
+            "reset_appearance" => run(&ui, &b, "reset_appearance", vec![], true),
+            "add_wallpaper" => run(&ui, &b, "add_wallpaper", vec![], true),
+            "remove_wallpaper" => run(&ui, &b, "remove_wallpaper", vec![json!(value)], true),
+            "save_preset" if value.trim().is_empty() => ui.global::<SettingsState>().set_save_error("Enter a theme name first.".into()),
+            "save_preset" => run(&ui, &b, "save_appearance_preset", vec![json!(value.trim())], true),
+            "import_preset" => run(&ui, &b, "import_appearance_preset", vec![], true),
+            "export_preset" => run(&ui, &b, "export_appearance_preset", vec![json!(value)], false),
+            "open_presets_folder" => run(&ui, &b, "open_appearance_presets_folder", vec![], false),
+            "move_tab" => {
+                let patch = value.split_once(':').map_or(SettingPatch::Skip, |(tab, dir)| MODEL.with(|m| tab_patch(&m.borrow().config, "move", tab, dir)));
+                save(&ui, &b, patch, true);
+            }
+            "navigate" => ui.global::<Nav>().invoke_go(value.to_lowercase().into()),
+            _ => ui.global::<SettingsState>().set_save_error("Not available in this build yet.".into()),
+        }
+    });
+
+    let w = ui.as_weak();
+    s.on_search_changed(move |query| {
+        let Some(ui) = w.upgrade() else { return };
+        let found = SettingsModel::filter_sections(&query, NAVIGATION);
+        let s = ui.global::<SettingsState>();
+        s.set_no_search_results(!query.trim().is_empty() && found.is_empty());
+        s.set_filtered_sections(strings(found));
+    });
+
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    s.on_retry(move || {
+        let Some(ui) = w.upgrade() else { return };
+        ui.global::<SettingsState>().set_state("loading".into());
+        refresh(&ui, &b);
+    });
+}
