@@ -1,70 +1,72 @@
-// Linux caption controls use the circular treatment from the Linux mockup.
-export component CaptionLinux inherits HorizontalLayout {
+// Linux caption controls: three 38 px circles on a 57.5 px pitch with 27 px right padding, as in
+// the Linux home mockup. Fixed 180 x 86 so the header can place it at its right edge.
+export component CaptionLinux inherits Rectangle {
     callback minimize();
     callback maximize();
     callback close();
     in property<bool> maximized: false;
-    spacing: 8px;
+    width: 180px;
     height: 86px;
+    background: transparent;
 
-    min := TouchArea {
-        width: 40px; height: 40px; y: (parent.height - height) / 2;
+    min-btn := TouchArea {
+        x: 0px; y: 24px; width: 38px; height: 38px;
         mouse-cursor: pointer;
         accessible-role: button;
         accessible-label: "Minimize";
         accessible-action-default => { root.minimize(); }
-        Rectangle { width: 40px; height: 40px; border-radius: 20px; background: min.has-hover ? #38404C : #222833; }
+        clicked => { root.minimize(); }
+        Rectangle { width: parent.width; height: parent.height; border-radius: 19px; background: min-btn.has-hover ? #38404C : #323534; }
         Path {
-            x: 12px; y: 12px; width: 16px; height: 16px; viewbox-width: 32; viewbox-height: 32;
-            commands: "M 7 19 L 25 19";
-            fill: transparent; stroke: #E5E8ED; stroke-width: 2px;
+            x: 11px; y: 11px; width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
+            commands: "M 1.5 8 L 14.5 8";
+            fill: transparent; stroke: #E5E8ED; stroke-width: 1.5px;
         }
         Tooltip { text: "Minimize" }
-        clicked => { root.minimize(); }
-        focus := FocusScope {
+        min-focus := FocusScope {
             focus-on-click: false;
             key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.minimize(); return accept; } reject }
         }
-        if focus.has-focus: Rectangle { x: 1px; y: 1px; width: 38px; height: 38px; border-radius: 19px; border-width: 1px; border-color: #FFD166; background: transparent; }
+        if min-focus.has-focus: Rectangle { x: 1px; y: 1px; width: 36px; height: 36px; border-radius: 18px; border-width: 1px; border-color: #FFD166; background: transparent; }
     }
-    max := TouchArea {
-        width: 40px; height: 40px; y: (parent.height - height) / 2;
+    max-btn := TouchArea {
+        x: 57.5px; y: 24px; width: 38px; height: 38px;
         mouse-cursor: pointer;
         accessible-role: button;
         accessible-label: root.maximized ? "Restore" : "Maximize";
         accessible-action-default => { root.maximize(); }
-        Rectangle { width: 40px; height: 40px; border-radius: 20px; background: max.has-hover ? #38404C : #222833; }
+        clicked => { root.maximize(); }
+        Rectangle { width: parent.width; height: parent.height; border-radius: 19px; background: max-btn.has-hover ? #38404C : #323534; }
         Path {
-            x: 11px; y: 11px; width: 18px; height: 18px; viewbox-width: 32; viewbox-height: 32;
-            commands: root.maximized ? "M 11 3 L 29 3 L 29 20 L 11 20 Z M 5 8 L 5 25 L 23 25" : "M 6 6 L 26 6 L 26 26 L 6 26 Z";
-            fill: transparent; stroke: #E5E8ED; stroke-width: 2px;
+            x: 11px; y: 11px; width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
+            commands: root.maximized ? "M 4 1.5 L 14.5 1.5 L 14.5 12 M 1.5 4 L 12 4 L 12 14.5 L 1.5 14.5 Z" : "M 1.5 1.5 L 14.5 1.5 L 14.5 14.5 L 1.5 14.5 Z";
+            fill: transparent; stroke: #E5E8ED; stroke-width: 1.5px;
         }
         Tooltip { text: root.maximized ? "Restore" : "Maximize" }
-        clicked => { root.maximize(); }
-        focus := FocusScope {
+        max-focus := FocusScope {
             focus-on-click: false;
             key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.maximize(); return accept; } reject }
         }
-        if focus.has-focus: Rectangle { x: 1px; y: 1px; width: 38px; height: 38px; border-radius: 19px; border-width: 1px; border-color: #FFD166; background: transparent; }
+        if max-focus.has-focus: Rectangle { x: 1px; y: 1px; width: 36px; height: 36px; border-radius: 18px; border-width: 1px; border-color: #FFD166; background: transparent; }
     }
-    quit := TouchArea {
-        width: 40px; height: 40px; y: (parent.height - height) / 2;
+    close-btn := TouchArea {
+        x: 115px; y: 24px; width: 38px; height: 38px;
         mouse-cursor: pointer;
         accessible-role: button;
         accessible-label: "Close";
         accessible-action-default => { root.close(); }
-        Rectangle { width: 40px; height: 40px; border-radius: 20px; background: quit.has-hover ? #E81123 : #222833; }
+        clicked => { root.close(); }
+        Rectangle { width: parent.width; height: parent.height; border-radius: 19px; background: close-btn.has-hover ? #D34446 : #323534; }
         Path {
-            x: 12px; y: 12px; width: 16px; height: 16px; viewbox-width: 32; viewbox-height: 32;
-            commands: "M 8 8 L 24 24 M 24 8 L 8 24";
-            fill: transparent; stroke: #E5E8ED; stroke-width: 2px;
+            x: 11px; y: 11px; width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
+            commands: "M 2.5 2.5 L 13.5 13.5 M 13.5 2.5 L 2.5 13.5";
+            fill: transparent; stroke: #E5E8ED; stroke-width: 1.5px;
         }
         Tooltip { text: "Close" }
-        clicked => { root.close(); }
-        focus := FocusScope {
+        close-focus := FocusScope {
             focus-on-click: false;
             key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.close(); return accept; } reject }
         }
-        if focus.has-focus: Rectangle { x: 1px; y: 1px; width: 38px; height: 38px; border-radius: 19px; border-width: 1px; border-color: #FFD166; background: transparent; }
+        if close-focus.has-focus: Rectangle { x: 1px; y: 1px; width: 36px; height: 36px; border-radius: 18px; border-width: 1px; border-color: #FFD166; background: transparent; }
     }
 }

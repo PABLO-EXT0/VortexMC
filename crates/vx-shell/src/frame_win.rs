@@ -4,22 +4,41 @@ use super::{toggled_maximized, Edge};
 use slint::winit_030::{
     winit::{
         raw_window_handle::{HasWindowHandle, RawWindowHandle},
-        window::ResizeDirection,
+        window::{ResizeDirection, Window as NativeWindow},
     },
     WinitWindowAccessor,
 };
 use slint::Window;
+use std::cell::Cell;
 use windows_sys::Win32::{
-    Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE},
-    UI::WindowsAndMessaging::{
-        GetWindowLongPtrW, SetWindowLongPtrW, SetWindowPos, GWL_STYLE, SWP_FRAMECHANGED,
-        SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WS_CAPTION, WS_MAXIMIZEBOX, WS_MINIMIZEBOX,
-        WS_SYSMENU, WS_THICKFRAME,
+    Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM},
+    Graphics::Dwm::{
+        DwmExtendFrameIntoClientArea, DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE,
+    },
+    UI::{
+        Controls::MARGINS,
+        HiDpi::GetDpiForWindow,
+        Shell::{DefSubclassProc, SetWindowSubclass},
+        WindowsAndMessaging::{
+            GetWindowLongPtrW, GetWindowRect, SetWindowLongPtrW, SetWindowPos, GWL_STYLE,
+            HTMAXBUTTON, SWP_FRAMECHANGED, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WM_NCHITTEST,
+            WS_CAPTION, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU, WS_THICKFRAME,
+        },
     },
 };
 
 const DWMWCP_DONOTROUND: u32 = 1;
 const DWMWCP_ROUND: u32 = 2;
+const SNAP_SUBCLASS_ID: usize = 1;
+// Caption geometry in logical px. Mirrors caption-windows.slint: three 67 px buttons, 86 px high,
+// flush with the window's right edge.
+const BUTTON_WIDTH: f64 = 67.0;
+const HEADER_HEIGHT: f64 = 86.0;
+
+thread_local! {
+    // (HWND, maximised) last applied, so resize callbacks do not restyle the window every time.
+    static APPLIED: Cell<Option<(usize, bool)>> = const { Cell::new(None) };
+}
 
 fn resize_direction(edge: Edge) -> ResizeDirection {
     match edge {
@@ -34,33 +53,54 @@ fn resize_direction(edge: Edge) -> ResizeDirection {
     }
 }
 
+fn hwnd_of(native: &NativeWindow) -> Option<HWND> {
+    match native.window_handle().ok()?.as_raw() {
+        RawWindowHandle::Win32(handle) => Some(handle.hwnd.get() as HWND),
+        _ => None,
+    }
+}
+
 pub(super) fn setup(window: &Window) {
     window.with_winit_window(|native| {
         native.set_decorations(false);
-        if let Ok(handle) = native.window_handle() {
-            if let RawWindowHandle::Win32(handle) = handle.as_raw() {
-                let hwnd = handle.hwnd.get() as _;
-                apply_frame_style(hwnd, native.is_maximized());
-            }
+        if let Some(hwnd) = hwnd_of(native) {
+            // Snap Layouts: the maximise button answers WM_NCHITTEST with HTMAXBUTTON (see snap_subclass).
+            unsafe { SetWindowSubclass(hwnd, Some(snap_subclass), SNAP_SUBCLASS_ID, 0) };
+            apply_frame_style(hwnd, native.is_maximized());
         }
     });
 }
 
-fn apply_frame_style(hwnd: windows_sys::Win32::Foundation::HWND, maximized: bool) {
+/// Re-applies the frame after an OS-driven maximise or restore (Win+Up, Aero Snap, title-bar
+/// double-click). Returns the maximised state so the UI can follow it.
+pub(super) fn sync_state(window: &Window) -> bool {
+    window
+        .with_winit_window(|native| {
+            let maximized = native.is_maximized();
+            if let Some(hwnd) = hwnd_of(native) {
+                apply_frame_style(hwnd, maximized);
+            }
+            maximized
+        })
+        .unwrap_or(false)
+}
+
+fn apply_frame_style(hwnd: HWND, maximized: bool) {
+    let key = (hwnd as usize, maximized);
+    if APPLIED.with(|applied| applied.replace(Some(key))) == Some(key) {
+        return;
+    }
     // Keep the native sizing frame for Aero Snap and DWM shadow while restored. A maximized
     // window must have neither a resize border nor rounded corners.
     unsafe {
-        let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
-        let mut style = (style & !WS_CAPTION as isize)
-            | WS_MINIMIZEBOX as isize
-            | WS_MAXIMIZEBOX as isize
-            | WS_SYSMENU as isize;
+        let mut style = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
+        style = (style & !WS_CAPTION) | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU;
         if maximized {
-            style &= !(WS_THICKFRAME as isize);
+            style &= !WS_THICKFRAME;
         } else {
-            style |= WS_THICKFRAME as isize;
+            style |= WS_THICKFRAME;
         }
-        SetWindowLongPtrW(hwnd, GWL_STYLE, style);
+        SetWindowLongPtrW(hwnd, GWL_STYLE, style as isize);
         SetWindowPos(
             hwnd,
             std::ptr::null_mut(),
@@ -76,15 +116,64 @@ fn apply_frame_style(hwnd: windows_sys::Win32::Foundation::HWND, maximized: bool
         } else {
             DWMWCP_ROUND
         };
-        // Windows 10 does not support this corner attribute; DWM returns a failure code, which
-        // is intentionally ignored so the native window continues to work with square corners.
+        // Windows 10 has no corner preference and DWM returns a failure code. That is ignored on
+        // purpose: the window keeps square corners there.
         let _ = DwmSetWindowAttribute(
             hwnd,
             DWMWA_WINDOW_CORNER_PREFERENCE as u32,
             (&preference as *const u32).cast(),
             std::mem::size_of::<u32>() as u32,
         );
+
+        // A one-pixel glass margin gives the frameless window its DWM shadow; none when maximised.
+        let margin = if maximized { 0 } else { 1 };
+        let margins = MARGINS {
+            cxLeftWidth: margin,
+            cxRightWidth: margin,
+            cyTopHeight: margin,
+            cyBottomHeight: margin,
+        };
+        let _ = DwmExtendFrameIntoClientArea(hwnd, &margins);
     }
+}
+
+/// True when a point, relative to the window's top-left in physical px, is over the caption's
+/// maximise button. The button is the middle of the three caption buttons at the right edge.
+fn maximize_hit(x: i32, y: i32, window_width: i32, scale: f64) -> bool {
+    let x = x as f64 / scale;
+    let y = y as f64 / scale;
+    let width = window_width as f64 / scale;
+    (0.0..HEADER_HEIGHT).contains(&y)
+        && (width - 2.0 * BUTTON_WIDTH..width - BUTTON_WIDTH).contains(&x)
+}
+
+unsafe extern "system" fn snap_subclass(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+    _id: usize,
+    _data: usize,
+) -> LRESULT {
+    if msg == WM_NCHITTEST {
+        // Screen coordinates, signed 16-bit each, packed into lparam.
+        let x = (lparam & 0xFFFF) as i16 as i32;
+        let y = ((lparam >> 16) & 0xFFFF) as i16 as i32;
+        let mut rect = RECT {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        };
+        if GetWindowRect(hwnd, &mut rect) != 0 {
+            let dpi = GetDpiForWindow(hwnd).max(96);
+            let scale = dpi as f64 / 96.0;
+            if maximize_hit(x - rect.left, y - rect.top, rect.right - rect.left, scale) {
+                return HTMAXBUTTON as LRESULT;
+            }
+        }
+    }
+    DefSubclassProc(hwnd, msg, wparam, lparam)
 }
 
 pub(super) fn start_drag(window: &Window) {
@@ -103,10 +192,8 @@ pub(super) fn toggle_maximize(window: &Window) {
     let maximized = toggled_maximized(window.is_maximized());
     window.set_maximized(maximized);
     window.with_winit_window(|native| {
-        if let Ok(handle) = native.window_handle() {
-            if let RawWindowHandle::Win32(handle) = handle.as_raw() {
-                apply_frame_style(handle.hwnd.get() as _, maximized);
-            }
+        if let Some(hwnd) = hwnd_of(native) {
+            apply_frame_style(hwnd, maximized);
         }
     });
 }
@@ -116,7 +203,7 @@ pub(super) fn minimize(window: &Window) {
 }
 
 pub(super) fn close(window: &Window) {
-    window.hide();
+    let _ = window.hide();
 }
 
 #[cfg(test)]
@@ -145,5 +232,19 @@ mod tests {
             resize_direction(Edge::SouthWest),
             ResizeDirection::SouthWest
         );
+    }
+
+    #[test]
+    fn maximize_hit_covers_only_the_maximize_button() {
+        // 1920 px window at 100%: the maximise button spans x 1786..1853 and y 0..86.
+        assert!(maximize_hit(1786, 0, 1920, 1.0));
+        assert!(maximize_hit(1852, 85, 1920, 1.0));
+        assert!(!maximize_hit(1785, 10, 1920, 1.0));
+        assert!(!maximize_hit(1853, 10, 1920, 1.0));
+        assert!(!maximize_hit(1800, 86, 1920, 1.0));
+        assert!(!maximize_hit(1800, -1, 1920, 1.0));
+        // 150% scaling: the same logical geometry in physical pixels.
+        assert!(maximize_hit(2679, 0, 2880, 1.5));
+        assert!(!maximize_hit(2678, 0, 2880, 1.5));
     }
 }

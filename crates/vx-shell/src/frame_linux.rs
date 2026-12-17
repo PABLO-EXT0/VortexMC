@@ -42,7 +42,14 @@ pub(super) fn minimize(window: &Window) {
 }
 
 pub(super) fn close(window: &Window) {
-    window.hide();
+    let _ = window.hide();
+}
+
+/// Reports the maximised state. Nothing to re-apply on Unix: the compositor owns the frame.
+pub(super) fn sync_state(window: &Window) -> bool {
+    window
+        .with_winit_window(|native| native.is_maximized())
+        .unwrap_or_else(|| window.is_maximized())
 }
 
 #[cfg(test)]

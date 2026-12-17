@@ -89,6 +89,14 @@ pub fn toggle_maximize(window: &slint::Window) {
     platform::toggle_maximize(window)
 }
 
+/// Call from the window's resize handler. Re-applies the frame after an OS-driven maximise or
+/// restore (Win+Up, Aero Snap, title-bar double-click) and returns the maximised state, so the
+/// UI can update its maximise glyph and resize edges.
+#[cfg(any(windows, unix))]
+pub fn sync_state(window: &slint::Window) -> bool {
+    platform::sync_state(window)
+}
+
 #[cfg(any(windows, unix))]
 pub fn minimize(window: &slint::Window) {
     platform::minimize(window)
