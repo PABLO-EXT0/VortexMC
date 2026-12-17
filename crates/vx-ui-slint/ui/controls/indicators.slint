@@ -65,7 +65,7 @@ export component ProgressBar inherits Rectangle {
     opacity: root.disabled ? 0.42 : 1;
     Rectangle {
         width: root.indeterminate ? parent.width * 0.3 : parent.width * min(1, max(0, root.value));
-        x: root.indeterminate ? (mod(animation-tick(), 1400) / 1400) * (parent.width + self.width) - self.width : 0px;
+        x: root.indeterminate ? (mod(animation-tick() / 1ms, 1400) / 1400) * (parent.width + self.width) - self.width : 0px;
         height: parent.height; border-radius: 3px; background: ControlStyle.accent;
         animate width { duration: ControlStyle.normal; easing: ease-out; }
     }
@@ -85,11 +85,11 @@ export component ProgressRing inherits Rectangle {
     Path {
         width: root.diameter; height: root.diameter;
         stroke: ControlStyle.accent; stroke-width: 4px; fill: #00000000;
-        MoveTo { x: root.diameter / 2; y: root.diameter / 2 - root.radius; }
+        MoveTo { x: root.diameter / 2 / 1px; y: (root.diameter / 2 - root.radius) / 1px; }
         ArcTo {
-            x: root.diameter / 2 + root.radius * sin(root.fraction * 360deg);
-            y: root.diameter / 2 - root.radius * cos(root.fraction * 360deg);
-            radius-x: root.radius; radius-y: root.radius;
+            x: (root.diameter / 2 + root.radius * sin(root.fraction * 360deg)) / 1px;
+            y: (root.diameter / 2 - root.radius * cos(root.fraction * 360deg)) / 1px;
+            radius-x: root.radius / 1px; radius-y: root.radius / 1px;
             large-arc: root.fraction > 0.5;
             sweep: true;
         }
@@ -129,7 +129,7 @@ export component Skeleton inherits Rectangle {
     Rectangle {
         width: parent.width * 0.5;
         height: parent.height;
-        x: (mod(animation-tick(), 1400) / 1400) * (parent.width + self.width) - self.width;
+        x: (mod(animation-tick() / 1ms, 1400) / 1400) * (parent.width + self.width) - self.width;
         background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF18 50%, #FFFFFF00 100%);
     }
 }

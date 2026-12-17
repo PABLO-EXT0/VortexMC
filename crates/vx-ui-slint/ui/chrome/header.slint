@@ -88,18 +88,19 @@ export component Header inherits Rectangle {
     ]: TouchArea {
         x: tab.x * root.ui-scale - 6px * root.ui-scale;
         y: 0px;
-        width: 100px * root.ui-scale; height: root.chrome-height;
+        // Sized to the label so long names such as "Instances" are not cut off.
+        width: label.preferred-width + 12px * root.ui-scale; height: root.chrome-height;
         mouse-cursor: pointer;
         clicked => { root.navigate(tab.id); }
-        Text {
-            x: 6px * root.ui-scale; width: parent.width - 12px * root.ui-scale; height: parent.height;
+        label := Text {
+            x: 6px * root.ui-scale; y: 0px; height: parent.height;
             text: tab.label; color: root.route == tab.id ? Tokens.accent : Tokens.ink;
             font-family: "Inter"; font-size: 20px * root.ui-scale; font-weight: 500;
             vertical-alignment: center;
         }
         if root.route == tab.id: Rectangle {
             x: 6px * root.ui-scale; y: parent.height - 3px * root.ui-scale;
-            width: parent.width - 12px * root.ui-scale; height: 3px * root.ui-scale;
+            width: label.preferred-width; height: 3px * root.ui-scale;
             background: Tokens.accent;
         }
     }

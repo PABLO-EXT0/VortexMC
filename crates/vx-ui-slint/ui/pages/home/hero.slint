@@ -9,7 +9,8 @@ export component HomeHero inherits Rectangle {
 
     // The source is the active account's texture rendered on the CPU by vx-ui-skin.
     Image { source: root.player; x: 26px; y: 29px; width: 165px; height: 295px; image-fit: contain; }
-    Rectangle {
+    // Shadow under the figure. Only drawn once a skin texture is loaded, so it never shows alone.
+    if root.player.width > 0: Rectangle {
         x: 41px; y: 320px; width: 140px; height: 19px; border-radius: 9.5px;
         background: #00000066;
     }
