@@ -1,4 +1,4 @@
-use crate::{AppWindow, Chrome, SettingsState, Tokens};
+use crate::{AppWindow, Chrome, Nav, SettingsState, Tokens};
 use slint::{
     CloseRequestResponse, ComponentHandle, Image, LogicalSize, Rgba8Pixel, SharedPixelBuffer,
 };
@@ -12,6 +12,31 @@ fn to_image(pixels: vx_ui_skin::wallpaper::Pixels) -> Image {
         pixels.height,
     );
     Image::from_rgba8(buffer)
+}
+
+/// Window size for the screenshot tour: `VORTEXMC_UI_TOUR_SIZE="WxH"`, else the 1920x1080 design canvas.
+fn tour_size() -> (i64, i64) {
+    std::env::var("VORTEXMC_UI_TOUR_SIZE")
+        .ok()
+        .and_then(|v| {
+            let (w, h) = v.split_once(['x', 'X'])?;
+            Some((w.trim().parse::<i64>().ok()?, h.trim().parse::<i64>().ok()?))
+        })
+        .filter(|(w, h)| *w > 0 && *h > 0)
+        .unwrap_or((1920, 1080))
+}
+
+/// Maps a tour settings id (`settings/tab-order`) to the `SettingsState.section` label it shows.
+/// Unknown ids pass through unchanged.
+fn settings_section(id: &str) -> &str {
+    match id {
+        "appearance" => "Appearance",
+        "interface" => "Interface",
+        "tab-order" => "Tab order & visibility",
+        "startup" => "Home & startup",
+        "motion" => "Motion & sound",
+        other => other,
+    }
 }
 
 /// Runs the window. `attach` runs once on the UI thread after the window exists and before it shows;
@@ -44,7 +69,7 @@ pub fn run(
     // Screenshots are taken right after a route change, so they must not catch a page mid-slide.
     ui.set_still(tour_enabled);
     let (initial_width, initial_height) = if tour_enabled {
-        (1920, 1080)
+        tour_size()
     } else {
         (placement.width, placement.height)
     };
@@ -231,7 +256,10 @@ pub fn run(
             }
         })
         .map_err(|e| e.to_string())?;
-    // CI can request a comma-separated route tour. The window is fixed to the 1920x1080 design canvas above.
+    // CI can request a comma-separated route tour. The window is sized by VORTEXMC_UI_TOUR_SIZE (default: the
+    // 1920x1080 design canvas). Entries: `route`, `route@state`, `settings/<section>`, `instance/<tab>`, or a
+    // header panel (`downloads`, `notifications`, `account`, `refresh`) opened over the current route.
+    // Panel names are case-insensitive. Sections are in `settings_section`.
     let tour_timer = slint::Timer::default();
     if let (Ok(routes), Ok(dir)) = (
         std::env::var("VORTEXMC_UI_TOUR"),
@@ -267,8 +295,24 @@ pub fn run(
                     return;
                 };
                 let name = &routes[index];
-                let (route, state) = name.split_once('@').unwrap_or((name.as_str(), ""));
-                window.set_route(route.to_ascii_lowercase().into());
+                let (target, state) = name.split_once('@').unwrap_or((name.as_str(), ""));
+                let target = target.to_ascii_lowercase();
+                let (route, part) = target.split_once('/').unwrap_or((target.as_str(), ""));
+                let nav = window.global::<Nav>();
+                if matches!(route, "downloads" | "notifications" | "account" | "refresh") {
+                    // A header panel: the route stays as it is.
+                    nav.invoke_open_panel(route.into());
+                } else {
+                    nav.set_active_panel("".into());
+                    window.set_route(route.into());
+                    match route {
+                        "settings" if !part.is_empty() => window
+                            .global::<SettingsState>()
+                            .set_section(settings_section(part).into()),
+                        "instance" if !part.is_empty() => nav.set_instance_tab(part.into()),
+                        _ => {}
+                    }
+                }
                 window.set_screenshot_state(state.to_owned().into());
                 if let Ok(pixels) = window.window().take_snapshot() {
                     let safe = name.to_ascii_lowercase().replace(['/', ':', '@'], "-");
