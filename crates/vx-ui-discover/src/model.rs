@@ -225,7 +225,7 @@ pub fn mark_installed(results: &mut SearchResults, listing: &Value) {
         .into_iter()
         .flatten()
         .filter(|item| item.get("present").and_then(Value::as_bool) == Some(true))
-        .filter_map(|item| Some((str_field(item, "source"), str_field(item, "project_id"))))
+        .map(|item| (str_field(item, "source"), str_field(item, "project_id")))
         .collect();
     for result in &mut results.items {
         result.installed = installed.contains(&(result.source.clone(), result.id.clone()));

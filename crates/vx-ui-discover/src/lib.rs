@@ -90,7 +90,7 @@ mod tests {
             parse_categories(&json!([{"slug":"magic","name":"Magic"}])),
             vec!["All categories", "Magic"]
         );
-        assert_eq!(parse_instances(&json!({"instances":[{"id":"n","name":"Northstar","type":"horizon","mc_version":"1.21.4"}]}))[0].horizon, true);
+        assert!(parse_instances(&json!({"instances":[{"id":"n","name":"Northstar","type":"horizon","mc_version":"1.21.4"}]}))[0].horizon);
     }
     #[test]
     fn pages_append_and_horizon_disables_paging() {

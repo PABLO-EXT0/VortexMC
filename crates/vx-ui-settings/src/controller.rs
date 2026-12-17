@@ -48,7 +48,7 @@ fn refresh(ui: &AppWindow, bridge: &Bridge) {
                 v["accounts"]
                     .as_array()?
                     .iter()
-                    .find(|a| a["id"].as_str() == Some(&active))?["name"]
+                    .find(|a| a["id"].as_str() == Some(active.as_str()))?["name"]
                     .as_str()
                     .map(str::to_owned)
             });

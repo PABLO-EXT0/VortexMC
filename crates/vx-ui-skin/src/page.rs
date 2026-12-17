@@ -697,18 +697,12 @@ mod tests {
     }
     #[test]
     fn named_screenshot_states_have_distinct_view_model_statuses() {
-        assert_eq!(Model::screenshot_fixture("loading").state(), "loading");
-        assert_eq!(Model::screenshot_fixture("empty").state(), "empty");
-        assert_eq!(Model::screenshot_fixture("error").state(), "error");
-        assert_eq!(
-            Model::screenshot_fixture("20-skin-catalog").state(),
-            "ready"
-        );
-        assert_eq!(
-            Model::screenshot_fixture("21-skin-my-skins").state(),
-            "ready"
-        );
-        assert_eq!(Model::screenshot_fixture("22-skin-capes").state(), "ready");
+        assert_eq!(screenshot_fixture("loading").state(), "loading");
+        assert_eq!(screenshot_fixture("empty").state(), "empty");
+        assert_eq!(screenshot_fixture("error").state(), "error");
+        assert_eq!(screenshot_fixture("20-skin-catalog").state(), "ready");
+        assert_eq!(screenshot_fixture("21-skin-my-skins").state(), "ready");
+        assert_eq!(screenshot_fixture("22-skin-capes").state(), "ready");
     }
     #[test]
     fn model_choices_and_byte_labels_are_stable() {

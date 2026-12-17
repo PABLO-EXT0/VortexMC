@@ -57,6 +57,7 @@ pub fn spawn_categories<T: slint::ComponentHandle + 'static>(
 }
 
 /// Install one hit using the best downloadable build. Horizon content uses its registry's batch installer.
+#[allow(clippy::too_many_arguments)]
 pub fn spawn_install<T: slint::ComponentHandle + 'static>(
     bridge: &Bridge,
     weak: slint::Weak<T>,
@@ -69,6 +70,7 @@ pub fn spawn_install<T: slint::ComponentHandle + 'static>(
 ) {
     let b = bridge.clone();
     std::thread::Builder::new().name("vx-discover-install".into()).spawn(move || {
+        #[allow(clippy::redundant_closure_call)]
         let result = (|| -> Result<Value, ApiError> { if hit.source == "horizon" {
             b.call("horizon_registry_install", vec![json!(instance_id), json!([hit.id])])
         } else {
