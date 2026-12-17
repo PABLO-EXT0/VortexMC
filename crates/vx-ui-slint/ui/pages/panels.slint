@@ -38,15 +38,18 @@ export component PanelsPage inherits Rectangle {
     callback notification-dismiss(string);
     callback activate-account(string);
     callback open-settings(string);
+    callback open-accounts();
     callback refresh-now();
     callback retry-panel(string);
 
     property<bool> ready: !root.loading && root.error-message == "";
+    // Popover x positions are the header icon centres minus half the popover width (see header.slint):
+    // gear 1342, refresh 1396, downloads 1450, bell 1502, account chip right edge 1691.
     property<length> card-x: root.active-panel == "instances" ? 113px
         : (root.active-panel == "downloads" ? 990px
         : (root.active-panel == "notifications" ? 1050px
-        : (root.active-panel == "account" ? 1405px
-        : (root.active-panel == "settings" ? 1176px : 1223px))));
+        : (root.active-panel == "account" ? 1411px
+        : (root.active-panel == "settings" ? 1195px : 1236px))));
     property<length> card-y: root.active-panel == "instances" ? 463px : 96px;
     property<length> card-w: root.active-panel == "instances" ? 481px
         : (root.active-panel == "downloads" || root.active-panel == "notifications" ? 494px
@@ -54,11 +57,15 @@ export component PanelsPage inherits Rectangle {
         : (root.active-panel == "settings" ? 294px : 320px)));
     property<length> card-h: root.active-panel == "instances" ? 298px
         : (root.active-panel == "downloads" || root.active-panel == "notifications" ? 372px
-        : (root.active-panel == "settings" ? 300px : 180px));
+        : (root.active-panel == "settings" ? 263px
+        : (root.active-panel == "account" ? 205px : 200px)));
 
     width: 1920px;
     height: 1080px;
     background: transparent;
+
+    // Focus follows the open popover, so Escape keeps working after the first open and close.
+    changed active-panel => { keys.focus(); }
 
     keys := FocusScope {
         init => { keys.focus(); }
@@ -123,7 +130,7 @@ export component PanelsPage inherits Rectangle {
         retry => { root.retry-panel("notifications"); }
     }
     if root.active-panel == "account" && root.ready: AccountMenu {
-        x: 1405px;
+        x: 1411px;
         property<bool> shown: false;
         init => { self.shown = true; }
         y: 96px - (self.shown ? 0px : ControlStyle.rise);
@@ -132,10 +139,10 @@ export component PanelsPage inherits Rectangle {
         accounts: root.accounts;
         accent: root.accent;
         chosen(id) => { root.activate-account(id); }
-        manage => { root.open-settings("Accounts"); }
+        manage => { root.open-accounts(); }
     }
     if root.active-panel == "settings" && root.ready: SettingsMenu {
-        x: 1176px;
+        x: 1195px;
         property<bool> shown: false;
         init => { self.shown = true; }
         y: 96px - (self.shown ? 0px : ControlStyle.rise);
@@ -145,7 +152,7 @@ export component PanelsPage inherits Rectangle {
         open-settings(section) => { root.open-settings(section); }
     }
     if root.active-panel == "refresh" && root.ready: RefreshMenu {
-        x: 1223px;
+        x: 1236px;
         property<bool> shown: false;
         init => { self.shown = true; }
         y: 96px - (self.shown ? 0px : ControlStyle.rise);

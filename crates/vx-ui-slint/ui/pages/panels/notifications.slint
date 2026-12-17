@@ -48,13 +48,14 @@ export component NotificationsPanel inherits PanelFrame {
         background: PanelStyle.divider;
     }
 
-    if root.ready && root.rows.length > 0: Flickable {
+    fl := Flickable {
+        visible: root.ready && root.rows.length > 0;
         x: 0;
         y: 78px;
         width: root.width;
         height: root.height - 78px;
-        viewport-width: root.width;
-        viewport-height: root.rows.length * 96px;
+        content-width: root.width;
+        content-height: root.rows.length * 96px;
         for item[i] in root.rows: Rectangle {
             x: 0;
             y: i * 96px;
@@ -78,8 +79,8 @@ export component NotificationsPanel inherits PanelFrame {
                 animate background { duration: ControlStyle.fast; easing: ease-out; }
             }
             Rectangle {
-                x: 12px;
-                y: 42px;
+                x: 10px;
+                y: 28px;
                 width: 6px;
                 height: 6px;
                 border-radius: 3px;
@@ -95,7 +96,7 @@ export component NotificationsPanel inherits PanelFrame {
             Text {
                 x: 90px;
                 y: 19px;
-                width: root.width - 90px - 60px;
+                width: root.width - 90px - 72px;
                 height: 24px;
                 text: item.title;
                 color: item.unread ? PanelStyle.text : PanelStyle.muted;
@@ -107,7 +108,7 @@ export component NotificationsPanel inherits PanelFrame {
             Text {
                 x: 90px;
                 y: 45px;
-                width: root.width - 90px - 60px;
+                width: root.width - 90px - 72px;
                 height: 24px;
                 text: item.when;
                 color: PanelStyle.muted;
@@ -129,6 +130,16 @@ export component NotificationsPanel inherits PanelFrame {
                 background: PanelStyle.divider;
             }
         }
+    }
+    // Scroll thumb for the list: 4px, right edge, only while the rows overflow the 294px body.
+    Rectangle {
+        x: root.width - 8px;
+        y: 78px + (fl.height - self.height) * (fl.content-height > fl.height ? (-fl.content-y) / (fl.content-height - fl.height) : 0);
+        width: 4px;
+        height: fl.content-height > fl.height ? fl.height * (fl.height / fl.content-height) : 0px;
+        border-radius: 2px;
+        background: PanelStyle.track;
+        visible: root.ready && root.rows.length > 0 && fl.content-height > fl.height;
     }
     PanelState {
         x: 0;

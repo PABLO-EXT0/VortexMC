@@ -53,13 +53,14 @@ export component DownloadsPanel inherits PanelFrame {
         background: PanelStyle.divider;
     }
 
-    if root.ready && root.has-rows: Flickable {
+    fl := Flickable {
+        visible: root.ready && root.has-rows;
         x: 0;
         y: 78px;
         width: root.width;
         height: root.height - 78px;
-        viewport-width: root.width;
-        viewport-height: (root.live.length + root.stopped.length) * 96px;
+        content-width: root.width;
+        content-height: (root.live.length + root.stopped.length) * 96px;
         for item[i] in root.live: Rectangle {
             x: 0;
             y: i * 96px;
@@ -68,7 +69,7 @@ export component DownloadsPanel inherits PanelFrame {
             background: transparent;
             PanelTile {
                 x: 30px;
-                y: 19px;
+                y: 22px;
                 name: "download";
                 tint: root.accent;
             }
@@ -141,7 +142,7 @@ export component DownloadsPanel inherits PanelFrame {
             background: transparent;
             PanelTile {
                 x: 30px;
-                y: 19px;
+                y: 22px;
                 name: "triangle-exclamation-point";
                 tint: PanelStyle.danger;
             }
@@ -170,7 +171,7 @@ export component DownloadsPanel inherits PanelFrame {
             }
             if item.resumable: PanelButton {
                 x: 336px;
-                y: 30px;
+                y: 33px;
                 width: 80px;
                 label: "Resume";
                 accent: root.accent;
@@ -191,6 +192,16 @@ export component DownloadsPanel inherits PanelFrame {
                 background: PanelStyle.divider;
             }
         }
+    }
+    // Scroll thumb for the list: 4px, right edge, only while the rows overflow the 294px body.
+    Rectangle {
+        x: root.width - 8px;
+        y: 78px + (fl.height - self.height) * (fl.content-height > fl.height ? (-fl.content-y) / (fl.content-height - fl.height) : 0);
+        width: 4px;
+        height: fl.content-height > fl.height ? fl.height * (fl.height / fl.content-height) : 0px;
+        border-radius: 2px;
+        background: PanelStyle.track;
+        visible: root.ready && root.has-rows && fl.content-height > fl.height;
     }
     PanelState {
         x: 0;
