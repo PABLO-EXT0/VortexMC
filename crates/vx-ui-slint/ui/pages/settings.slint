@@ -21,6 +21,10 @@ export component SettingsPage inherits Rectangle {
         else { SettingsState.action(key, value); }
     }
 
+    // The 1920x1080 layout is scaled from the top-left corner here (a component root cannot carry a transform).
+    Rectangle {
+        width: 1364px; height: 850px;
+        transform-origin: { x: 0px, y: 0px }; transform-scale-x: root.ui-scale; transform-scale-y: root.ui-scale;
     Rectangle {
         x: 0px; y: -3px; width: 371px; height: 850px;
         background: #14161AE0; border-color: #FFFFFF24; border-width: 1px; border-radius: 22px;
@@ -65,5 +69,6 @@ export component SettingsPage inherits Rectangle {
             Text { x: 42px; y: 327px; width: 885px; text: SettingsState.state == "loading" ? "Loading settings…" : SettingsState.state == "error" ? "Could not load settings" : "No settings are available yet"; color: SettingsState.state == "error" ? Tokens.error : #F0F0F2FF; font-size: 21px; horizontal-alignment: center; }
             if SettingsState.state == "error": retry-area := TouchArea { x: 423px; y: 377px; width: 123px; height: 44px; mouse-cursor: pointer; clicked => { SettingsState.retry(); } Text { width: 123px; height: 44px; text: "Try again"; color: retry-area.pressed ? Tokens.accent.mix(Tokens.ink, 0.5) : (retry-area.has-hover ? Tokens.accent.mix(Tokens.ink, 0.25) : Tokens.accent); animate color { duration: ControlStyle.fast; easing: ease-out; } font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } }
         }
+    }
     }
 }

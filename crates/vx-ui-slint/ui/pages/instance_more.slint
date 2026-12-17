@@ -3,6 +3,7 @@ import { DiagnosticsPanel } from "./instance_more/diagnostics.slint";
 import { SettingsPanel } from "./instance_more/settings.slint";
 
 export component InstanceMorePage inherits Rectangle {
+    in property<float> ui-scale: 1;
     in property<string> instance-id;
     in property<string> section: "Worlds";
     in property<[MoreRow]> rows;
@@ -48,6 +49,10 @@ export component InstanceMorePage inherits Rectangle {
     callback delete-instance;
 
     background: transparent;
+    // The 1920x1080 layout is scaled from the top-left corner here (a component root cannot carry a transform).
+    Rectangle {
+        width: 1920px; height: 1080px;
+        transform-origin: { x: 0px, y: 0px }; transform-scale-x: root.ui-scale; transform-scale-y: root.ui-scale;
     if root.section == "Worlds" || root.section == "Screenshots" || root.section == "Servers" || root.section == "Backups": SavesPanel {
         x: 86px; y: 332px; width: 1392px; height: 574px;
         section: root.section; rows: root.rows; status: root.status; menu-id <=> root.open-menu-id;
@@ -82,5 +87,6 @@ export component InstanceMorePage inherits Rectangle {
         save(name, memory, java, args, width, height, appearance) => { root.save-settings(name, memory, java, args, width, height, appearance); }
         cancel => { root.cancel-settings(); }
         delete-instance => { root.delete-instance(); }
+    }
     }
 }

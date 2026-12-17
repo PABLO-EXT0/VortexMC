@@ -70,13 +70,14 @@ export component AppWindow inherits Window {
         SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "skin"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
         AccountsHost { visible: Nav.route == "accounts"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "accounts"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
         HorizonHost { visible: Nav.route == "horizon"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "horizon"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
-        SettingsPage { visible: Nav.route == "settings"; x: 87px * root.ui-scale; y: 57px * root.ui-scale + root.lift(Nav.route == "settings"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
+        SettingsPage { visible: Nav.route == "settings"; x: 87px * root.ui-scale; y: 57px * root.ui-scale + root.lift(Nav.route == "settings"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
         InstancePage {
             visible: Nav.route == "instance" && (Nav.instance-tab == "overview" || Nav.instance-tab == "content");
             x: 87px * root.ui-scale; selected-tab: Nav.instance-tab;
             y: 53px * root.ui-scale + root.lift(self.visible);
             animate y { duration: ControlStyle.page; easing: ease-out-quart; }
             navigate-tab(tab) => { Nav.instance-tab = tab; }
+            ui-scale: root.ui-scale;
         }
         if root.screenshot-state == "dropdown-open": Glass {
             x: 113px * root.ui-scale; y: 463px * root.ui-scale - root.chrome-height; width: 481px * root.ui-scale; height: 298px * root.ui-scale;
@@ -92,11 +93,11 @@ export component AppWindow inherits Window {
     }
     InstanceMorePage {
         visible: Nav.route == "instance" && (Nav.instance-tab == "saves" || Nav.instance-tab == "diagnostics" || Nav.instance-tab == "settings");
-        x: 0px; instance-id: Nav.instance-id;
+        x: 0px; instance-id: Nav.instance-id; ui-scale: root.ui-scale;
         y: root.lift(self.visible);
         animate y { duration: ControlStyle.page; easing: ease-out-quart; }
     }
-    PanelsHost { visible: Nav.active-panel != ""; x: 0px; y: 0px; width: parent.width; height: parent.height; }
+    PanelsHost { visible: Nav.active-panel != ""; x: 0px; y: 0px; width: parent.width; height: parent.height; ui-scale: root.ui-scale; }
     Header {
         route: Nav.route; linux: root.linux; maximized: root.window-maximized; ui-scale: root.ui-scale; chrome-height: root.chrome-height; blurred-wallpaper: root.blurred-wallpaper;
         has-unread: Chrome.has-unread; account-name: Chrome.account-name; has-avatar: Chrome.has-avatar; avatar: Chrome.avatar;

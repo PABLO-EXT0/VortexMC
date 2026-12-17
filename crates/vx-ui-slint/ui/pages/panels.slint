@@ -26,6 +26,7 @@ export component PanelsPage inherits Rectangle {
     in property<string> update-status: "Update status has not been checked";
     in property<bool> checking-updates: false;
     in property<color> accent: ControlStyle.accent;
+    in property<float> ui-scale: 1;
 
     callback select-instance(string);
     callback dismiss-panel();
@@ -42,19 +43,22 @@ export component PanelsPage inherits Rectangle {
     callback retry-panel(string);
 
     property<bool> ready: !root.loading && root.error-message == "";
-    property<length> card-x: root.active-panel == "instances" ? 113px
-        : (root.active-panel == "downloads" ? 990px
+    // Design x values on the 1920x1080 canvas. Header-side popovers anchor to the right edge, the same way
+    // the header icons do, so they stay under their icons at any window width. The instance picker is left-anchored.
+    pure function anchor-right(design: length) -> length { root.width - (1920px - design) * root.ui-scale }
+    property<length> card-x: root.active-panel == "instances" ? 113px * root.ui-scale
+        : root.anchor-right(root.active-panel == "downloads" ? 990px
         : (root.active-panel == "notifications" ? 1050px
         : (root.active-panel == "account" ? 1405px
         : (root.active-panel == "settings" ? 1176px : 1223px))));
-    property<length> card-y: root.active-panel == "instances" ? 463px : 96px;
-    property<length> card-w: root.active-panel == "instances" ? 481px
+    property<length> card-y: (root.active-panel == "instances" ? 463px : 96px) * root.ui-scale;
+    property<length> card-w: (root.active-panel == "instances" ? 481px
         : (root.active-panel == "downloads" || root.active-panel == "notifications" ? 494px
         : (root.active-panel == "account" ? 280px
-        : (root.active-panel == "settings" ? 294px : 320px)));
-    property<length> card-h: root.active-panel == "instances" ? 298px
+        : (root.active-panel == "settings" ? 294px : 320px)))) * root.ui-scale;
+    property<length> card-h: (root.active-panel == "instances" ? 298px
         : (root.active-panel == "downloads" || root.active-panel == "notifications" ? 372px
-        : (root.active-panel == "settings" ? 300px : 180px));
+        : (root.active-panel == "settings" ? 300px : 180px))) * root.ui-scale;
 
     width: 1920px;
     height: 1080px;
@@ -75,10 +79,11 @@ export component PanelsPage inherits Rectangle {
     }
 
     if root.active-panel == "instances" && root.ready: InstancePicker {
-        x: 113px;
+        x: 113px * root.ui-scale;
         property<bool> shown: false;
         init => { self.shown = true; }
-        y: 463px - (self.shown ? 0px : ControlStyle.rise);
+        y: 463px * root.ui-scale - (self.shown ? 0px : ControlStyle.rise);
+        transform-origin: { x: 0px, y: 0px }; transform-scale-x: root.ui-scale; transform-scale-y: root.ui-scale;
         opacity: self.shown ? 1 : 0;
         animate y, opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
         rows: root.instances;
@@ -87,12 +92,13 @@ export component PanelsPage inherits Rectangle {
         chosen(id) => { root.select-instance(id); }
     }
     if root.active-panel == "downloads": DownloadsPanel {
-        x: 990px;
+        x: root.anchor-right(990px);
         property<bool> shown: false;
         init => { self.shown = true; }
-        y: 96px - (self.shown ? 0px : ControlStyle.rise);
+        y: 96px * root.ui-scale - (self.shown ? 0px : ControlStyle.rise);
         opacity: self.shown ? 1 : 0;
         animate y, opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
+        transform-origin: { x: 0px, y: 0px }; transform-scale-x: root.ui-scale; transform-scale-y: root.ui-scale;
         live: root.live-downloads;
         stopped: root.stopped-groups;
         any-resumable: root.any-resumable;
@@ -106,12 +112,13 @@ export component PanelsPage inherits Rectangle {
         retry => { root.retry-panel("downloads"); }
     }
     if root.active-panel == "notifications": NotificationsPanel {
-        x: 1050px;
+        x: root.anchor-right(1050px);
         property<bool> shown: false;
         init => { self.shown = true; }
-        y: 96px - (self.shown ? 0px : ControlStyle.rise);
+        y: 96px * root.ui-scale - (self.shown ? 0px : ControlStyle.rise);
         opacity: self.shown ? 1 : 0;
         animate y, opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
+        transform-origin: { x: 0px, y: 0px }; transform-scale-x: root.ui-scale; transform-scale-y: root.ui-scale;
         rows: root.notifications;
         unread-count: root.unread-count;
         loading: root.loading;
@@ -123,34 +130,37 @@ export component PanelsPage inherits Rectangle {
         retry => { root.retry-panel("notifications"); }
     }
     if root.active-panel == "account" && root.ready: AccountMenu {
-        x: 1405px;
+        x: root.anchor-right(1405px);
         property<bool> shown: false;
         init => { self.shown = true; }
-        y: 96px - (self.shown ? 0px : ControlStyle.rise);
+        y: 96px * root.ui-scale - (self.shown ? 0px : ControlStyle.rise);
         opacity: self.shown ? 1 : 0;
         animate y, opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
+        transform-origin: { x: 0px, y: 0px }; transform-scale-x: root.ui-scale; transform-scale-y: root.ui-scale;
         accounts: root.accounts;
         accent: root.accent;
         chosen(id) => { root.activate-account(id); }
         manage => { root.open-settings("Accounts"); }
     }
     if root.active-panel == "settings" && root.ready: SettingsMenu {
-        x: 1176px;
+        x: root.anchor-right(1176px);
         property<bool> shown: false;
         init => { self.shown = true; }
-        y: 96px - (self.shown ? 0px : ControlStyle.rise);
+        y: 96px * root.ui-scale - (self.shown ? 0px : ControlStyle.rise);
         opacity: self.shown ? 1 : 0;
         animate y, opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
+        transform-origin: { x: 0px, y: 0px }; transform-scale-x: root.ui-scale; transform-scale-y: root.ui-scale;
         accent: root.accent;
         open-settings(section) => { root.open-settings(section); }
     }
     if root.active-panel == "refresh" && root.ready: RefreshMenu {
-        x: 1223px;
+        x: root.anchor-right(1223px);
         property<bool> shown: false;
         init => { self.shown = true; }
-        y: 96px - (self.shown ? 0px : ControlStyle.rise);
+        y: 96px * root.ui-scale - (self.shown ? 0px : ControlStyle.rise);
         opacity: self.shown ? 1 : 0;
         animate y, opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
+        transform-origin: { x: 0px, y: 0px }; transform-scale-x: root.ui-scale; transform-scale-y: root.ui-scale;
         accent: root.accent;
         status: root.update-status;
         busy: root.checking-updates;
