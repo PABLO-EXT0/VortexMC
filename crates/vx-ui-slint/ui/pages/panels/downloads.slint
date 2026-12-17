@@ -38,6 +38,7 @@ export component DownloadsPanel inherits PanelFrame {
     PanelButton {
         x: parent.width - 32px - self.width;
         y: 26px;
+        width: 112px;
         label: root.live.length > 0 ? "Pause all" : "Resume all";
         accent: root.accent;
         disabled: !root.ready || (root.live.length == 0 && !root.any-resumable);
@@ -58,8 +59,8 @@ export component DownloadsPanel inherits PanelFrame {
         y: 78px;
         width: root.width;
         height: root.height - 78px;
-        viewport-width: root.width;
-        viewport-height: (root.live.length + root.stopped.length) * 96px;
+        content-width: root.width;
+        content-height: (root.live.length + root.stopped.length) * 96px;
         for item[i] in root.live: Rectangle {
             x: 0;
             y: i * 96px;

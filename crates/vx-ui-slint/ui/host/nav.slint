@@ -9,10 +9,14 @@ export global Nav {
     callback route-changed(string);
     callback panel-opened(string);
     // Pages ask for another page (create instance, open settings section...).
+    // Downloads and Notifications have no page of their own: they open their header panel over Home.
     public function go(name: string) {
-        root.route = name;
+        root.route = (name == "downloads" || name == "notifications") ? "home" : name;
         root.active-panel = "";
-        root.route-changed(name);
+        root.route-changed(root.route);
+        if (name == "downloads" || name == "notifications") {
+            root.open-panel(name);
+        }
     }
     public function open-instance(id: string, tab: string) {
         root.instance-id = id;

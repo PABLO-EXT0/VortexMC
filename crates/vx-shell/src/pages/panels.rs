@@ -16,32 +16,24 @@ fn fail(ui: &AppWindow, message: String) {
     s.set_error_message(message.into());
 }
 
-fn load_notifications(ui: &AppWindow, c: &p::PanelController) {
-    let w = ui.as_weak();
-    c.load_notifications(move |result| {
-        on_ui(w, move |ui| match result {
-            Ok(v) => {
-                let s = ui.global::<PanelsState>();
-                s.set_unread_count(v.unread as i32);
-                ui.global::<Chrome>().set_has_unread(v.unread > 0);
-                s.set_notifications(model(
-                    v.rows
-                        .into_iter()
-                        .map(|r| PanelNotification {
-                            id: r.id.into(),
-                            title: r.title.into(),
-                            when: r.when.into(),
-                            icon: r.icon.into(),
-                            tone: r.tone.into(),
-                            unread: r.unread,
-                        })
-                        .collect(),
-                ));
-                s.set_loading(false);
-            }
-            Err(e) => fail(&ui, e.message),
-        });
-    });
+fn show_notifications(ui: &AppWindow, v: p::NotificationsView) {
+    let s = ui.global::<PanelsState>();
+    s.set_unread_count(v.unread as i32);
+    ui.global::<Chrome>().set_has_unread(v.unread > 0);
+    s.set_notifications(model(
+        v.rows
+            .into_iter()
+            .map(|r| PanelNotification {
+                id: r.id.into(),
+                title: r.title.into(),
+                when: r.when.into(),
+                icon: r.icon.into(),
+                tone: r.tone.into(),
+                unread: r.unread,
+            })
+            .collect(),
+    ));
+    s.set_loading(false);
 }
 
 /// Same transfers as on screen: update the rows in place so each progress bar glides to its new value.
@@ -65,42 +57,84 @@ fn set_live_rows(s: &PanelsState, rows: Vec<PanelLiveDownload>) {
     }
 }
 
+fn show_downloads(ui: &AppWindow, v: p::DownloadsView) {
+    let s = ui.global::<PanelsState>();
+    s.set_any_resumable(v.resumable > 0);
+    let rows: Vec<PanelLiveDownload> = v
+        .live
+        .into_iter()
+        .map(|r| PanelLiveDownload {
+            id: r.id.into(),
+            title: r.title.into(),
+            detail: r.detail.into(),
+            percent: r
+                .percent
+                .map(|p| format!("{p}%"))
+                .unwrap_or_default()
+                .into(),
+            fraction: r.fraction,
+        })
+        .collect();
+    set_live_rows(&s, rows);
+    s.set_stopped_groups(model(
+        v.stopped
+            .into_iter()
+            .map(|g| PanelStoppedGroup {
+                group: g.group.into(),
+                title: g.title.into(),
+                message: g.message.into(),
+                resumable: g.resumable,
+            })
+            .collect(),
+    ));
+    s.set_loading(false);
+}
+
+/// Screenshot tour only: when the open shot names a panel fixture, it stands in for the bridge.
+/// Returns false when no fixture is set, so the caller asks the bridge as usual.
+fn tour_panel(ui: &AppWindow, show: impl FnOnce(&AppWindow, &p::Fixture)) -> bool {
+    let state = ui.get_screenshot_state();
+    let fixture = (!state.is_empty())
+        .then(|| p::screenshot_fixture(state.as_str()))
+        .flatten();
+    let Some(f) = fixture else {
+        return false;
+    };
+    if f.loading {
+        ui.global::<PanelsState>().set_loading(true);
+    } else if !f.error.is_empty() {
+        fail(ui, f.error.clone());
+    } else {
+        show(ui, &f);
+    }
+    true
+}
+
+fn load_notifications(ui: &AppWindow, c: &p::PanelController) {
+    if tour_panel(ui, |ui, f| {
+        show_notifications(ui, p::notifications_view_at(&f.notifications, f.now));
+    }) {
+        return;
+    }
+    let w = ui.as_weak();
+    c.load_notifications(move |result| {
+        on_ui(w, move |ui| match result {
+            Ok(v) => show_notifications(&ui, v),
+            Err(e) => fail(&ui, e.message),
+        });
+    });
+}
+
 fn load_downloads(ui: &AppWindow, c: &p::PanelController) {
+    if tour_panel(ui, |ui, f| {
+        show_downloads(ui, p::downloads_view(&f.live_downloads, &f.downloads));
+    }) {
+        return;
+    }
     let w = ui.as_weak();
     c.load_downloads(move |result| {
         on_ui(w, move |ui| match result {
-            Ok(v) => {
-                let s = ui.global::<PanelsState>();
-                s.set_any_resumable(v.resumable > 0);
-                let rows: Vec<PanelLiveDownload> = v
-                    .live
-                    .into_iter()
-                    .map(|r| PanelLiveDownload {
-                        id: r.id.into(),
-                        title: r.title.into(),
-                        detail: r.detail.into(),
-                        percent: r
-                            .percent
-                            .map(|p| format!("{p}%"))
-                            .unwrap_or_default()
-                            .into(),
-                        fraction: r.fraction,
-                    })
-                    .collect();
-                set_live_rows(&s, rows);
-                s.set_stopped_groups(model(
-                    v.stopped
-                        .into_iter()
-                        .map(|g| PanelStoppedGroup {
-                            group: g.group.into(),
-                            title: g.title.into(),
-                            message: g.message.into(),
-                            resumable: g.resumable,
-                        })
-                        .collect(),
-                ));
-                s.set_loading(false);
-            }
+            Ok(v) => show_downloads(&ui, v),
             Err(e) => fail(&ui, e.message),
         });
     });

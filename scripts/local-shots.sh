@@ -9,7 +9,7 @@
 set -eu
 if [ $# -lt 1 ]; then echo "usage: $0 <out-dir> [route,route,...]" >&2; exit 2; fi
 out=$1
-routes=${2:-Home,Home@dropdown-open,Discover,Instances,Skin,Accounts,Horizon,Settings,Downloads,Notifications}
+routes=${2:-Home,Home@dropdown-open,Discover,Instances,Skin,Accounts,Horizon,Settings,Downloads@05-downloads,Notifications@06-notifications}
 root=$(cd "$(dirname "$0")/.." && pwd)
 bin=${VORTEXMC_BIN:-$root/target/release/vortexmc}
 tour_ms=${VORTEXMC_UI_TOUR_MS:-2000}

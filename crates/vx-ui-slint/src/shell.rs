@@ -1,4 +1,4 @@
-use crate::{AppWindow, Chrome, SettingsState, Tokens};
+use crate::{AppWindow, Chrome, Nav, SettingsState, Tokens};
 use slint::{
     CloseRequestResponse, ComponentHandle, Image, LogicalSize, Rgba8Pixel, SharedPixelBuffer,
 };
@@ -268,8 +268,12 @@ pub fn run(
                 };
                 let name = &routes[index];
                 let (route, state) = name.split_once('@').unwrap_or((name.as_str(), ""));
-                window.set_route(route.to_ascii_lowercase().into());
+                // The state goes first so the page reload that Nav.go triggers can pick its fixture.
                 window.set_screenshot_state(state.to_owned().into());
+                // Nav.go, not set_route, so the page hooks and header panels run as they do on a click.
+                window
+                    .global::<Nav>()
+                    .invoke_go(route.to_ascii_lowercase().into());
                 if let Ok(pixels) = window.window().take_snapshot() {
                     let safe = name.to_ascii_lowercase().replace(['/', ':', '@'], "-");
                     if let Ok(file) = std::fs::File::create(

@@ -35,6 +35,7 @@ export component NotificationsPanel inherits PanelFrame {
     PanelButton {
         x: parent.width - 32px - self.width;
         y: 26px;
+        width: 124px;
         label: "Mark all read";
         accent: root.accent;
         disabled: !root.ready || root.unread-count == 0;
@@ -53,8 +54,8 @@ export component NotificationsPanel inherits PanelFrame {
         y: 78px;
         width: root.width;
         height: root.height - 78px;
-        viewport-width: root.width;
-        viewport-height: root.rows.length * 96px;
+        content-width: root.width;
+        content-height: root.rows.length * 96px;
         for item[i] in root.rows: Rectangle {
             x: 0;
             y: i * 96px;
@@ -77,15 +78,6 @@ export component NotificationsPanel inherits PanelFrame {
                 background: row.pressed ? PanelStyle.pressed : (row.has-hover ? PanelStyle.hover : transparent);
                 animate background { duration: ControlStyle.fast; easing: ease-out; }
             }
-            Rectangle {
-                x: 12px;
-                y: 42px;
-                width: 6px;
-                height: 6px;
-                border-radius: 3px;
-                background: root.accent;
-                visible: item.unread;
-            }
             PanelTile {
                 x: 30px;
                 y: 19px;
@@ -98,7 +90,7 @@ export component NotificationsPanel inherits PanelFrame {
                 width: root.width - 90px - 60px;
                 height: 24px;
                 text: item.title;
-                color: item.unread ? PanelStyle.text : PanelStyle.muted;
+                color: PanelStyle.text;
                 font-size: 19px;
                 font-weight: 600;
                 vertical-alignment: center;
@@ -119,6 +111,8 @@ export component NotificationsPanel inherits PanelFrame {
                 y: 33px;
                 icon: Icons.x;
                 tint: PanelStyle.muted;
+                // Mockup 06 shows the rows bare; the dismiss x appears while the row is hovered.
+                visible: row.has-hover;
                 clicked => { root.dismiss(item.id); }
             }
             Rectangle {
