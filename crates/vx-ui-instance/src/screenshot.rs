@@ -17,9 +17,60 @@ pub fn screenshot_states() -> &'static [&'static str] {
     STATES
 }
 
+/// UI state that a named screenshot needs on top of the model.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Fixture {
+    pub model: InstanceViewModel,
+    pub selected_tab: &'static str,
+    pub content_tab: &'static str,
+    /// "list" or "mod-information".
+    pub detail_mode: &'static str,
+    pub profile_menu_open: bool,
+    /// The mod shown in the mod-information panel, when that state is open.
+    pub mod_detail: Option<ContentItem>,
+}
+
 /// Fixed sample content is isolated to screenshot support and never used by the live controller.
-pub fn load_fixture(state: &str) -> Option<InstanceViewModel> {
-    let mut model = InstanceViewModel {
+pub fn load_fixture(state: &str) -> Option<Fixture> {
+    let (selected_tab, content_tab, detail_mode, profile_menu_open) = match state {
+        "default" | "26-overview" | "empty" | "loading" | "error" => {
+            ("overview", "mods", "list", false)
+        }
+        "27-mods" => ("content", "mods", "list", false),
+        "28-resource-packs" => ("content", "resource-packs", "list", false),
+        "29-shaders" => ("content", "shaders", "list", false),
+        "30-build-profile" => ("content", "mods", "list", true),
+        "54-mod-information" => ("content", "mods", "mod-information", false),
+        _ => return None,
+    };
+    let mut model = sample_model();
+    match state {
+        "empty" => {
+            model.mods.clear();
+            model.resource_packs.clear();
+            model.shaders.clear();
+            model.status = PageStatus::Empty;
+        }
+        "loading" => model.status = PageStatus::Loading,
+        "error" => {
+            model.status = PageStatus::Failed;
+            model.health_title = "Could not load instance".into();
+        }
+        _ => {}
+    }
+    let mod_detail = (detail_mode == "mod-information").then(|| model.mods[0].clone());
+    Some(Fixture {
+        model,
+        selected_tab,
+        content_tab,
+        detail_mode,
+        profile_menu_open,
+        mod_detail,
+    })
+}
+
+fn sample_model() -> InstanceViewModel {
+    InstanceViewModel {
         instance_id: "fixture-northstar".into(),
         name: "Northstar".into(),
         subtitle: "Horizon / 1.21.4".into(),
@@ -38,27 +89,9 @@ pub fn load_fixture(state: &str) -> Option<InstanceViewModel> {
         health_detail: "One mod targets a different game version.".into(),
         health_tone: "warning".into(),
         mods: vec![
-            item(
-                "Terrain Tools",
-                "terrain-tools-1.4.2.zip",
-                "1.4.2",
-                "1.21.4",
-                true,
-            ),
-            item(
-                "Light Meter",
-                "light-meter-2.0.1.jar",
-                "2.0.1",
-                "1.21.4",
-                true,
-            ),
-            item(
-                "Map Markers",
-                "map-markers-1.8.0.jar",
-                "1.8.0",
-                "1.21.1",
-                false,
-            ),
+            item("Terrain Tools", "terrain-tools-1.4.2.zip", "1.4.2", "1.21.4", true),
+            item("Light Meter", "light-meter-2.0.1.jar", "2.0.1", "1.21.4", true),
+            item("Map Markers", "map-markers-1.8.0.jar", "1.8.0", "1.21.1", false),
         ],
         resource_packs: vec![
             item("Soft Leaves", "soft-leaves.zip", "1.4.2", "1.21.4", true),
@@ -71,27 +104,6 @@ pub fn load_fixture(state: &str) -> Option<InstanceViewModel> {
             item("Alpine Sky", "alpine-sky.zip", "1.8.0", "1.21.1", false),
         ],
         status: PageStatus::Ready,
-    };
-    match state {
-        "default" | "26-overview" | "27-mods" | "28-resource-packs" | "29-shaders"
-        | "30-build-profile" | "54-mod-information" => Some(model),
-        "empty" => {
-            model.mods.clear();
-            model.resource_packs.clear();
-            model.shaders.clear();
-            model.status = PageStatus::Empty;
-            Some(model)
-        }
-        "loading" => {
-            model.status = PageStatus::Loading;
-            Some(model)
-        }
-        "error" => {
-            model.status = PageStatus::Failed;
-            model.health_title = "Could not load instance".into();
-            Some(model)
-        }
-        _ => None,
     }
 }
 

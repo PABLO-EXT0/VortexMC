@@ -2,7 +2,9 @@ import { Tokens } from "../../tokens.slint";
 import { InstanceStyle } from "style.slint";
 import { InstanceActionButton } from "action_button.slint";
 import { InstanceItemToggle } from "item_toggle.slint";
+import { InstanceDropdown } from "dropdown.slint";
 
+// Content tab panel. Mockups 27-29 show the Horizon controls row on every content tab.
 export component ContentPanel inherits Rectangle {
     in property<string> selected-content: "mods";
     in property<bool> is-horizon: true;
@@ -18,7 +20,6 @@ export component ContentPanel inherits Rectangle {
     in property<[string]> item-names: [];
     in property<[string]> item-details: [];
     in property<[string]> item-files: [];
-    in property<[string]> item-icons: [];
     in property<[bool]> item-enabled: [];
     in property<[image]> item-thumbnails: [];
     callback toggle-item(string, bool);
@@ -30,6 +31,7 @@ export component ContentPanel inherits Rectangle {
     callback open-folder();
     callback reveal-item(string);
     callback select-profile(string);
+    callback open-profile-menu();
     callback choose-runtime();
     callback choose-build();
     callback check-base();
@@ -40,77 +42,79 @@ export component ContentPanel inherits Rectangle {
     background: InstanceStyle.panel;
     border-color: InstanceStyle.panel-border; border-width: 1px; border-radius: InstanceStyle.panel-radius;
 
-    for tab[i] in [{id: "mods", label: "Mods"}, {id: "resource-packs", label: "Resource packs"}, {id: "shaders", label: "Shaders"}]: Rectangle {
-        x: i == 0 ? 24px : i == 1 ? 132px : 246px; y: 22px; width: i == 1 ? 126px : 92px; height: 55px;
+    // Tab text left edges and underline widths are measured from mockup 28.
+    for tab[i] in [{id: "mods", label: "Mods", x: 39px, w: 52px}, {id: "resource-packs", label: "Resource packs", x: 129px, w: 150px}, {id: "shaders", label: "Shaders", x: 318px, w: 75px}]: Rectangle {
+        x: tab.x - 8px; y: 26px; width: tab.w + 16px; height: 46px; border-radius: 8px;
         background: tab-area.has-hover ? #FFFFFF0D : transparent;
-        Text { x: 0px; y: 0px; width: parent.width; height: 45px; text: tab.label; color: root.selected-content == tab.id ? Tokens.accent : #D8D8DC; font-family: "Inter"; font-size: 17px; font-weight: root.selected-content == tab.id ? 600 : 500; vertical-alignment: center; horizontal-alignment: center; }
-        if root.selected-content == tab.id: Rectangle { x: 10px; y: 45px; width: parent.width - 20px; height: 2px; background: Tokens.accent; }
-        tab-area := TouchArea { mouse-cursor: pointer; clicked => { root.navigate-content(tab.id); } }
+        border-color: tab-focus.has-focus ? Tokens.accent : transparent;
+        border-width: tab-focus.has-focus ? 2px : 0px;
+        Text { x: 8px; y: 0px; width: parent.width - 16px; height: parent.height; text: tab.label; color: root.selected-content == tab.id ? Tokens.accent : #D8D8DC; font-family: "Inter"; font-size: 17px; font-weight: root.selected-content == tab.id ? 600 : 500; vertical-alignment: center; horizontal-alignment: left; }
+        if root.selected-content == tab.id: Rectangle { x: 8px; y: 48px; width: tab.w; height: 3px; background: Tokens.accent; }
+        tab-focus := FocusScope {
+            width: parent.width; height: parent.height;
+            key-pressed(event) => {
+                if (event.text == " " || event.text == "\n") {
+                    root.navigate-content(tab.id);
+                    return accept;
+                }
+                return reject;
+            }
+        }
+        tab-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.navigate-content(tab.id); } }
     }
-    InstanceActionButton { x: 964px; y: 25px; width: 172px; height: 48px; label: "Export pack"; disabled: root.list-state != "ready" || root.operation-state != ""; clicked => { root.export-content(); } }
-    InstanceActionButton { x: 1151px; y: 25px; width: 202px; height: 48px; label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add resource packs"; primary: true; disabled: root.operation-state != ""; clicked => { root.add-content(); } }
+    InstanceActionButton { x: 964px; y: 27px; width: 172px; height: 47px; label: "Export pack"; disabled: root.list-state != "ready" || root.operation-state != ""; clicked => { root.export-content(); } }
+    InstanceActionButton { x: 1151px; y: 27px; width: 201px; height: 47px; label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add resource packs"; primary: true; disabled: root.operation-state != ""; clicked => { root.add-content(); } }
 
-    // Horizon's runtime and build controls belong to Mods only (accepted Q27/Q33).
-    Text { x: 39px; y: 109px; text: "Runtime"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 14px; visible: root.is-horizon && root.selected-content == "mods"; }
-    Text { x: 295px; y: 109px; text: "Base build"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 14px; visible: root.is-horizon && root.selected-content == "mods"; }
-    Text { x: 504px; y: 109px; text: "Build profile"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 14px; visible: root.is-horizon && root.selected-content == "mods"; }
-    Rectangle {
-        x: 38px; y: 138px; width: 241px; height: 48px; background: runtime-area.pressed ? #30343D : runtime-area.has-hover ? #30343D : InstanceStyle.control; border-color: runtime-area.has-focus ? Tokens.accent : InstanceStyle.control-border; border-width: 1px; border-radius: 10px; visible: root.is-horizon && root.selected-content == "mods";
-        Text { x: 15px; width: 211px; height: 48px; text: (root.loader == "" ? "Horizon native" : root.loader) + "   ▾"; color: #F7F5F2; font-family: "Inter"; font-size: 15px; vertical-alignment: center; overflow: elide; }
-        runtime-area := TouchArea { mouse-cursor: pointer; clicked => { root.choose-runtime(); } }
-    }
-    Rectangle {
-        x: 294px; y: 138px; width: 194px; height: 48px; background: build-area.pressed ? #30343D : build-area.has-hover ? #30343D : InstanceStyle.control; border-color: build-area.has-focus ? Tokens.accent : InstanceStyle.control-border; border-width: 1px; border-radius: 10px; visible: root.is-horizon && root.selected-content == "mods";
-        Text { x: 15px; width: 164px; height: 48px; text: (root.base-build == "" ? "Nightly build" : root.base-build) + "   ▾"; color: #F7F5F2; font-family: "Inter"; font-size: 15px; vertical-alignment: center; overflow: elide; }
-        build-area := TouchArea { mouse-cursor: pointer; clicked => { root.choose-build(); } }
-    }
-    Rectangle {
-        x: 503px; y: 138px; width: 220px; height: 48px; background: profile-area.pressed ? #30343D : profile-area.has-hover ? #30343D : InstanceStyle.control; border-color: profile-area.has-focus ? Tokens.accent : InstanceStyle.control-border; border-width: 1px; border-radius: 10px; visible: root.is-horizon && root.selected-content == "mods";
-        Text { x: 15px; width: 190px; height: 48px; text: root.build-profile + "   ▾"; color: #F7F5F2; font-family: "Inter"; font-size: 15px; vertical-alignment: center; }
-        profile-area := TouchArea { mouse-cursor: pointer; clicked => { root.select-profile("__open-menu"); } }
-    }
-    InstanceActionButton { x: 741px; y: 138px; width: 169px; height: 48px; label: "Check base"; disabled: root.operation-state != ""; visible: root.is-horizon && root.selected-content == "mods"; clicked => { root.check-base(); } }
-    InstanceActionButton { x: 928px; y: 138px; width: 186px; height: 48px; label: "Prepare game"; disabled: root.operation-state != "" || root.base-build == ""; visible: root.is-horizon && root.selected-content == "mods"; clicked => { root.prepare-game(); } }
-    InstanceActionButton { x: 1132px; y: 138px; width: 221px; height: 48px; label: root.operation-state == "building" ? "Building…" : "Build mods"; primary: true; disabled: root.operation-state != ""; visible: root.is-horizon && root.selected-content == "mods"; clicked => { root.build-mods(); } }
+    // Horizon runtime and build controls (mockups 27-30).
+    Text { x: 39px; y: 112px; text: "Runtime"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 14px; visible: root.is-horizon; }
+    Text { x: 294px; y: 112px; text: "Base build"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 14px; visible: root.is-horizon; }
+    Text { x: 503px; y: 112px; text: "Build profile"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 14px; visible: root.is-horizon; }
+    InstanceDropdown { x: 39px; y: 140px; width: 240px; height: 47px; value: root.loader == "" ? "Horizon native" : root.loader; visible: root.is-horizon; clicked => { root.choose-runtime(); } }
+    InstanceDropdown { x: 294px; y: 140px; width: 192px; height: 47px; value: root.base-build == "" ? "Nightly build" : root.base-build; visible: root.is-horizon; clicked => { root.choose-build(); } }
+    InstanceDropdown { x: 503px; y: 140px; width: 219px; height: 47px; value: root.build-profile; visible: root.is-horizon; clicked => { root.open-profile-menu(); } }
+    InstanceActionButton { x: 742px; y: 140px; width: 168px; height: 47px; label: "Check base"; disabled: root.operation-state != ""; visible: root.is-horizon; clicked => { root.check-base(); } }
+    InstanceActionButton { x: 928px; y: 140px; width: 186px; height: 47px; label: "Prepare game"; disabled: root.operation-state != "" || root.base-build == ""; visible: root.is-horizon; clicked => { root.prepare-game(); } }
+    InstanceActionButton { x: 1132px; y: 140px; width: 220px; height: 47px; label: root.operation-state == "building" ? "Building…" : "Build mods"; primary: true; disabled: root.operation-state != ""; visible: root.is-horizon; clicked => { root.build-mods(); } }
 
-    // Keep the open profile menu above rows, matching screen 30's overlay.
-    if root.profile-menu-open && root.is-horizon && root.selected-content == "mods": Rectangle {
-        x: 503px; y: 190px; width: 220px; height: 157px; background: #EB191C23; border-color: InstanceStyle.control-border; border-width: 1px; border-radius: 14px;
+    // Profile menu overlay (mockup 30), drawn above the rows.
+    if root.profile-menu-open && root.is-horizon: Rectangle {
+        x: 503px; y: 196px; width: 219px; height: 149px; background: #EB191C23; border-color: InstanceStyle.control-border; border-width: 1px; border-radius: 14px;
         for option[i] in ["Performance", "Dev", "Release"]: Rectangle {
-            x: 0px; y: i * 47px; width: 220px; height: 47px; background: option-area.has-hover ? #FFFFFF0D : transparent;
-            Text { x: 15px; width: 190px; height: 47px; text: option + (option == root.build-profile ? "   ✓" : ""); color: option == root.build-profile ? Tokens.accent : #F7F5F2; font-family: "Inter"; font-size: 15px; vertical-alignment: center; }
-            option-area := TouchArea { mouse-cursor: pointer; clicked => { root.select-profile(option); } }
+            x: 0px; y: 4px + i * 47px; width: 219px; height: 47px; background: option-area.has-hover ? #FFFFFF0D : transparent;
+            Text { x: 19px; y: 0px; width: 160px; height: parent.height; text: option; color: option == root.build-profile ? Tokens.accent : #F7F5F2; font-family: "Inter"; font-size: 15px; vertical-alignment: center; }
+            if option == root.build-profile: Text { x: parent.width - 36px; y: 0px; width: 20px; height: parent.height; text: "✓"; color: Tokens.accent; font-family: "Inter"; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
+            option-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.select-profile(option); } }
         }
     }
-    Rectangle { x: 38px; y: 223px; width: 1315px; height: 1px; background: InstanceStyle.divider; }
-    Text { x: 39px; y: 252px; text: "Installed / " + root.item-names.length; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 24px; font-weight: 600; }
-    InstanceActionButton { x: 953px; y: 245px; width: 216px; height: 48px; label: root.operation-state == "checking" ? "Checking…" : "Check for updates"; disabled: root.operation-state != "" || root.list-state != "ready"; clicked => { root.check-updates(); } }
-    InstanceActionButton { x: 1183px; y: 245px; width: 170px; height: 48px; label: "Open folder"; clicked => { root.open-folder(); } }
+    Rectangle { x: 39px; y: 224px; width: 1312px; height: 1px; background: InstanceStyle.divider; }
+    Text { x: 39px; y: 258px; text: "Installed / " + root.item-names.length; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 24px; font-weight: 600; }
+    InstanceActionButton { x: 953px; y: 251px; width: 216px; height: 48px; label: root.operation-state == "checking" ? "Checking…" : "Check for updates"; disabled: root.operation-state != "" || root.list-state != "ready"; clicked => { root.check-updates(); } }
+    InstanceActionButton { x: 1183px; y: 251px; width: 169px; height: 48px; label: "Open folder"; clicked => { root.open-folder(); } }
 
     for row[i] in root.item-names: Rectangle {
-        x: 39px; y: 306px + (i - root.item-scroll-offset) * 112px; width: 1307px; height: 111px;
+        x: 39px; y: 314px + (i - root.item-scroll-offset) * 112px; width: 1312px; height: 111px;
         visible: i >= root.item-scroll-offset && i < root.item-scroll-offset + 3;
         background: row-area.has-hover ? #FFFFFF09 : transparent;
-        Rectangle { x: 0px; y: 17px; width: 56px; height: 56px; background: #30343D; border-radius: 8px;
+        // The glyph stays under the thumbnail, so it shows whenever no image has loaded.
+        Rectangle { x: 0px; y: 23px; width: 56px; height: 56px; background: #30343D; border-radius: 8px;
+            Text { width: 56px; height: 56px; text: root.selected-content == "mods" ? "◆" : root.selected-content == "shaders" ? "✧" : "▧"; color: Tokens.accent; font-family: "Inter"; font-size: 23px; horizontal-alignment: center; vertical-alignment: center; }
             if i < root.item-thumbnails.length: Image { x: 0px; y: 0px; width: 56px; height: 56px; source: root.item-thumbnails[i]; }
-            if i >= root.item-thumbnails.length: Text { width: 56px; height: 56px; text: root.selected-content == "mods" ? "◆" : root.selected-content == "shaders" ? "✧" : "▧"; color: Tokens.accent; font-family: "Inter"; font-size: 23px; horizontal-alignment: center; vertical-alignment: center; }
         }
-        Text { x: 76px; y: 20px; width: 760px; text: row; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 21px; font-weight: 600; overflow: elide; }
-        Text { x: 76px; y: 49px; width: 760px; text: i < root.item-details.length ? root.item-details[i] : ""; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 17px; overflow: elide; }
-        if root.selected-content == "shaders": Rectangle { x: 1056px; y: 20px; width: 120px; height: 44px; accessible-role: radio-button; accessible-label: row; accessible-checked: i < root.item-enabled.length && root.item-enabled[i]; Text { text: i < root.item-enabled.length && root.item-enabled[i] ? "● Active" : "○ Select"; color: i < root.item-enabled.length && root.item-enabled[i] ? Tokens.accent : #D8D8DC; font-family: "Inter"; font-size: 15px; vertical-alignment: center; } TouchArea { mouse-cursor: pointer; clicked => { if i < root.item-files.length { root.toggle-item(root.item-files[i], true); } } } }
-        if root.selected-content != "shaders": InstanceItemToggle { x: 1056px; y: 20px; width: 56px; height: 34px; label: "Enable " + row; checked: i < root.item-enabled.length && root.item-enabled[i]; changed(value) => { if i < root.item-files.length { root.toggle-item(root.item-files[i], value); } } }
-        Text { x: 1185px; y: 29px; width: 28px; height: 30px; text: "▣"; color: reveal-area.has-hover ? Tokens.accent : #D8D8DC; font-family: "Inter"; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; }
-        reveal-area := TouchArea { x: 1169px; y: 20px; width: 36px; height: 44px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Open folder for " + row; clicked => { if i < root.item-files.length { root.reveal-item(root.item-files[i]); } } }
-        Text { x: 1255px; y: 29px; width: 28px; height: 30px; text: "ⓘ"; color: info-area.has-hover ? Tokens.accent : #D8D8DC; font-family: "Inter"; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; }
-        info-area := TouchArea { x: 1237px; y: 20px; width: 36px; height: 44px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Information for " + row; clicked => { if i < root.item-files.length { root.show-information(root.item-files[i]); } } }
-        Text { x: 1326px; y: 29px; width: 20px; height: 30px; text: "▤"; color: remove-area.has-hover ? InstanceStyle.danger : #D8D8DC; font-family: "Inter"; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; }
-        remove-area := TouchArea { x: 1308px; y: 20px; width: 36px; height: 44px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Remove " + row; clicked => { if i < root.item-files.length { root.remove-item(root.item-files[i]); } } }
-        Rectangle { x: 0px; y: 110px; width: 1307px; height: 1px; background: InstanceStyle.divider; }
-        row-area := TouchArea { x: 0px; y: 0px; width: 980px; height: 110px; }
+        Text { x: 76px; y: 22px; width: 760px; text: row; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 21px; font-weight: 600; overflow: elide; }
+        Text { x: 76px; y: 55px; width: 760px; text: i < root.item-details.length ? root.item-details[i] : ""; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 17px; overflow: elide; }
+        InstanceItemToggle { x: 1017px; y: 33px; label: "Enable " + row; checked: i < root.item-enabled.length && root.item-enabled[i]; changed(value) => { if i < root.item-files.length { root.toggle-item(root.item-files[i], value); } } }
+        Text { x: 1131px; y: 40px; width: 28px; height: 30px; text: "▣"; color: reveal-area.has-hover ? Tokens.accent : #D8D8DC; font-family: "Inter"; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; }
+        reveal-area := TouchArea { x: 1117px; y: 33px; width: 56px; height: 44px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Open folder for " + row; clicked => { if i < root.item-files.length { root.reveal-item(root.item-files[i]); } } }
+        Text { x: 1202px; y: 40px; width: 28px; height: 30px; text: "ⓘ"; color: info-area.has-hover ? Tokens.accent : #D8D8DC; font-family: "Inter"; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; }
+        info-area := TouchArea { x: 1188px; y: 33px; width: 56px; height: 44px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Information for " + row; clicked => { if i < root.item-files.length { root.show-information(root.item-files[i]); } } }
+        Text { x: 1277px; y: 40px; width: 20px; height: 30px; text: "▤"; color: remove-area.has-hover ? InstanceStyle.danger : #D8D8DC; font-family: "Inter"; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; }
+        remove-area := TouchArea { x: 1263px; y: 33px; width: 49px; height: 44px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Remove " + row; clicked => { if i < root.item-files.length { root.remove-item(root.item-files[i]); } } }
+        Rectangle { x: 0px; y: 110px; width: 1312px; height: 1px; background: InstanceStyle.divider; }
+        row-area := TouchArea { x: 0px; y: 0px; width: 960px; height: 110px; }
     }
-    if root.list-state == "loading": Text { x: 39px; y: 355px; width: 1315px; text: "Loading installed content…"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 17px; horizontal-alignment: center; }
-    if root.list-state == "failed": Text { x: 39px; y: 340px; width: 1315px; text: root.error-message == "" ? "Could not load installed content. Try again." : root.error-message; color: #FF7979; font-family: "Inter"; font-size: 17px; horizontal-alignment: center; wrap: word-wrap; }
-    if root.list-state == "empty" || (root.list-state == "ready" && root.item-names.length == 0): Text { x: 39px; y: 340px; width: 1315px; text: root.selected-content == "mods" ? "No mods installed yet" : root.selected-content == "shaders" ? "No shaders installed yet" : "No resource packs installed yet"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 17px; horizontal-alignment: center; }
+    if root.list-state == "loading": Text { x: 39px; y: 355px; width: 1312px; text: "Loading installed content…"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 17px; horizontal-alignment: center; }
+    if root.list-state == "failed": Text { x: 39px; y: 340px; width: 1312px; text: root.error-message == "" ? "Could not load installed content. Try again." : root.error-message; color: #FF7979; font-family: "Inter"; font-size: 17px; horizontal-alignment: center; wrap: word-wrap; }
+    if root.list-state == "empty" || (root.list-state == "ready" && root.item-names.length == 0): Text { x: 39px; y: 340px; width: 1312px; text: root.selected-content == "mods" ? "No mods installed yet" : root.selected-content == "shaders" ? "No shaders installed yet" : "No resource packs installed yet"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 17px; horizontal-alignment: center; }
     if root.item-names.length > 3: Rectangle {
         x: 1250px; y: 644px; width: 103px; height: 28px; background: InstanceStyle.control; border-radius: 8px;
         Text { width: 103px; height: 28px; text: "↑   ↓"; color: #D8D8DC; font-family: "Inter"; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }

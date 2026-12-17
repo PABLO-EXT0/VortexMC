@@ -7,7 +7,7 @@ export component InstanceActionButton inherits Rectangle {
     in property<bool> disabled: false;
     in property<bool> danger: false;
     callback clicked();
-    in-out property<bool> focused: false;
+    out property<bool> focused: fs.has-focus;
     background: root.primary ? (area.pressed ? Tokens.accent.darker(0.08) : area.has-hover ? Tokens.accent.brighter(0.06) : Tokens.accent)
         : area.pressed ? #30343D : area.has-hover ? #30343D : InstanceStyle.control;
     border-color: root.focused ? Tokens.accent : root.primary ? Tokens.accent : InstanceStyle.control-border;
@@ -23,9 +23,19 @@ export component InstanceActionButton inherits Rectangle {
         font-family: "Inter"; font-size: 15px; font-weight: root.primary ? 600 : 500;
         horizontal-alignment: center; vertical-alignment: center; overflow: elide;
     }
-    area := TouchArea {
-        enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer;
-        clicked => { root.clicked(); }
-        changed has-focus => { root.focused = self.has-focus; }
+    fs := FocusScope {
+        width: parent.width; height: parent.height;
+        key-pressed(event) => {
+            if (!root.disabled && (event.text == " " || event.text == "\n")) {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+        area := TouchArea {
+            width: parent.width; height: parent.height;
+            enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer;
+            clicked => { root.clicked(); }
+        }
     }
 }

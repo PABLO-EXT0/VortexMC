@@ -1,13 +1,14 @@
 //! Controller and view model for the instance detail page.
 mod model;
 mod screenshot;
+mod thumbnails;
 
 pub use model::{ContentItem, InstanceViewModel, PageStatus, ViewError};
-pub use screenshot::{load_fixture, screenshot_states};
+pub use screenshot::{load_fixture, screenshot_states, Fixture};
+pub use thumbnails::load_thumbnails;
 
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Weak};
-use std::sync::Arc;
 use vx_ui_bridge::Bridge;
 use vx_ui_core::upgrade_in_event_loop;
 
@@ -30,6 +31,7 @@ impl InstanceController {
         done: impl FnOnce(T, Result<InstanceViewModel, ViewError>) + Send + 'static,
     ) {
         let bridge = self.bridge.clone();
+        let reader = bridge.clone();
         bridge.spawn("get_instance", vec![json!(instance_id)], move |instance| {
             let result = instance
                 .map_err(|e| ViewError::Backend(e.message))
@@ -37,15 +39,15 @@ impl InstanceController {
                     let mods = if instance["type"] == "horizon" {
                         Value::Null
                     } else {
-                        call_required(&bridge, "list_mods", &instance_id)?
+                        call_required(&reader, "list_mods", &instance_id)?
                     };
-                    let packs = call_required(&bridge, "packs_view", &instance_id)?;
+                    let packs = call_required(&reader, "packs_view", &instance_id)?;
                     let horizon = if instance["type"] == "horizon" {
-                        call_required(&bridge, "horizon_native_view", &instance_id)?
+                        call_required(&reader, "horizon_native_view", &instance_id)?
                     } else {
                         Value::Null
                     };
-                    let health = call_optional(&bridge, "check_health", &instance_id);
+                    let health = call_optional(&reader, "check_health", &instance_id);
                     InstanceViewModel::from_backend(&instance, &mods, &packs, &horizon, &health)
                 });
             upgrade_in_event_loop(weak, move |ui| done(ui, result));
@@ -115,6 +117,28 @@ pub enum InstanceIntent {
     RevealMod {
         instance_id: String,
         path: String,
+    },
+    ExportContent {
+        instance_id: String,
+    },
+    OpenInstanceFolder {
+        instance_id: String,
+    },
+    CheckBase {
+        instance_id: String,
+    },
+    ReviewBuild {
+        instance_id: String,
+    },
+    AddHorizonMod {
+        instance_id: String,
+    },
+    AddPack {
+        instance_id: String,
+        kind: String,
+    },
+    PrepareBuild {
+        build_id: String,
     },
 }
 
@@ -194,6 +218,25 @@ impl InstanceIntent {
             Self::RevealMod { instance_id, path } => {
                 ("horizon_reveal_mod", vec![json!(instance_id), json!(path)])
             }
+            Self::ExportContent { instance_id } => {
+                ("export_modpack", vec![json!(instance_id), Value::Null])
+            }
+            Self::OpenInstanceFolder { instance_id } => {
+                ("open_instance_folder", vec![json!(instance_id)])
+            }
+            Self::CheckBase { instance_id } => {
+                ("horizon_native_base_status", vec![json!(instance_id)])
+            }
+            Self::ReviewBuild { instance_id } => {
+                ("horizon_native_review", vec![json!(instance_id), Value::Null])
+            }
+            Self::AddHorizonMod { instance_id } => {
+                ("horizon_native_add_file", vec![json!(instance_id)])
+            }
+            Self::AddPack { instance_id, kind } => {
+                ("add_pack_file", vec![json!(instance_id), json!(kind)])
+            }
+            Self::PrepareBuild { build_id } => ("horizon_prepare", vec![json!(build_id)]),
         }
     }
 }
@@ -227,6 +270,24 @@ mod tests {
                 "set_mod_enabled",
                 vec![json!("northstar"), json!("mods/map.jar"), json!(false)]
             )
+        );
+    }
+
+    #[test]
+    fn export_and_prepare_intents_match_the_ledger_arguments() {
+        assert_eq!(
+            InstanceIntent::ExportContent {
+                instance_id: "northstar".into()
+            }
+            .call(),
+            ("export_modpack", vec![json!("northstar"), Value::Null])
+        );
+        assert_eq!(
+            InstanceIntent::PrepareBuild {
+                build_id: "nightly-184".into()
+            }
+            .call(),
+            ("horizon_prepare", vec![json!("nightly-184")])
         );
     }
 }

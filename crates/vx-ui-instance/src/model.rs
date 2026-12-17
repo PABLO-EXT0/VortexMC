@@ -123,8 +123,8 @@ fn rows(value: Option<&Value>) -> Vec<ContentItem> {
         .flatten()
         .map(|row| ContentItem {
             id: str_at(row, "id"),
-            file: str_at(row, "path").if_empty_else(|| str_at(row, "file")),
-            name: str_at(row, "title").if_empty_else(|| str_at(row, "name")),
+            file: str_at(row, "path").if_empty_else(str_at(row, "file")),
+            name: str_at(row, "title").if_empty_else(str_at(row, "name")),
             version: str_at(row, "version"),
             game_version: str_at(row, "mc_version"),
             enabled: row.get("enabled").and_then(Value::as_bool).unwrap_or(false)
@@ -139,6 +139,7 @@ fn rows(value: Option<&Value>) -> Vec<ContentItem> {
 trait EmptyFallback {
     fn if_empty_else(self, other: String) -> String;
 }
+
 impl EmptyFallback for String {
     fn if_empty_else(self, other: String) -> String {
         if self.is_empty() {
@@ -262,5 +263,26 @@ mod tests {
         assert_eq!(result[0].name, "Alpha");
         assert!(result[0].enabled);
         assert_eq!(result[1].file, "z.jar");
+    }
+
+    #[test]
+    fn if_empty_else_prefers_the_first_non_empty_value() {
+        assert_eq!("a".to_string().if_empty_else("b".into()), "a");
+        assert_eq!(String::new().if_empty_else("b".into()), "b");
+    }
+
+    #[test]
+    fn health_title_and_tone_follow_the_worst_count() {
+        assert_eq!(health_title(&Value::Null), "Health unavailable");
+        assert_eq!(health_tone(&Value::Null), "warning");
+        let clean = json!({"findings": [], "summary": {"counts": {"red": 0, "amber": 0, "blue": 0}}});
+        assert_eq!(health_title(&clean), "All good");
+        assert_eq!(health_tone(&clean), "good");
+        let red = json!({"findings": [{"detail": "x"}], "summary": {"counts": {"red": 2, "amber": 1, "blue": 0}}});
+        assert_eq!(health_title(&red), "2 errors");
+        assert_eq!(health_tone(&red), "error");
+        let amber = json!({"findings": [{"detail": "x"}], "summary": {"counts": {"red": 0, "amber": 1, "blue": 0}}});
+        assert_eq!(health_title(&amber), "1 warning");
+        assert_eq!(health_tone(&amber), "warning");
     }
 }
