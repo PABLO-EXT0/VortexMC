@@ -27,7 +27,7 @@ import "../assets/fonts/Inter.ttf";
 import "../assets/fonts/SpaceGrotesk.ttf";
 import { Tokens } from "tokens.slint";
 export component AppWindow inherits Window {
-    title: Chrome.window-title; default-font-family: "Inter"; no-frame: true; resize-border-width: 6px; preferred-width: 1920px; preferred-height: 1080px; min-width: 960px; min-height: 540px;
+    title: Chrome.window-title; default-font-family: "Inter"; no-frame: true; resize-border-width: 6px; preferred-width: 1920px; preferred-height: 1080px; min-width: 960px; min-height: 600px;
     background: #10131AFF;
     in-out property<string> route <=> Nav.route;
     in-out property<string> refresh-result <=> Chrome.refresh-result;
@@ -66,14 +66,14 @@ export component AppWindow inherits Window {
         background: transparent;
         HomeHost { visible: Nav.route == "home"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "home"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } width: max(0px, parent.width - 174px); height: max(0px, parent.height - 60px); ui-scale: root.ui-scale; }
         DiscoverPage { visible: Nav.route == "discover"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "discover"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
-        InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "instances"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
+        InstancesHost { visible: Nav.route == "instances"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "instances"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
         SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "skin"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
         AccountsHost { visible: Nav.route == "accounts"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "accounts"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
         HorizonHost { visible: Nav.route == "horizon"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "horizon"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } ui-scale: root.ui-scale; }
-        SettingsPage { visible: Nav.route == "settings"; x: 86px * root.ui-scale; y: 57px * root.ui-scale + root.lift(Nav.route == "settings"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
+        SettingsPage { visible: Nav.route == "settings"; x: 87px * root.ui-scale; y: 57px * root.ui-scale + root.lift(Nav.route == "settings"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
         InstancePage {
             visible: Nav.route == "instance" && (Nav.instance-tab == "overview" || Nav.instance-tab == "content");
-            x: 86px * root.ui-scale; selected-tab: Nav.instance-tab;
+            x: 87px * root.ui-scale; selected-tab: Nav.instance-tab;
             y: 53px * root.ui-scale + root.lift(self.visible);
             animate y { duration: ControlStyle.page; easing: ease-out-quart; }
             navigate-tab(tab) => { Nav.instance-tab = tab; }

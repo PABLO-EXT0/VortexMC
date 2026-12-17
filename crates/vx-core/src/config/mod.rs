@@ -13,6 +13,9 @@ use std::sync::{LazyLock, Mutex, RwLock};
 
 pub use migrate::CONFIG_VERSION;
 
+/// The default accent (owner decision). The Slint `Tokens.accent` literal in `vx-ui-slint/ui/tokens.slint` must match.
+pub const DEFAULT_ACCENT: &str = "#FFBC79";
+
 /// A schema node: a rule for a value, or a nested group.
 #[derive(Debug, Clone, Copy)]
 pub enum Node {
@@ -147,7 +150,7 @@ pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
     json!({
         "ui": ui,
         "appearance": {
-            "theme": "custom", "theme_name": "Lakeside", "accent": "#FFBC79",
+            "theme": "custom", "theme_name": "Lakeside", "accent": DEFAULT_ACCENT,
             "glass": 72, "blur": "medium", "reduce_transparency": false,
             "wallpaper": "lakeside", "wallpaper_rotate": "daily", "wallpaper_match_accent": true,
             "wallpaper_dimming": 35, "layout": "vortexmc", "navigation": "top_tabs",

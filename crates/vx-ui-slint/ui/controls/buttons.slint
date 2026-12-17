@@ -64,7 +64,7 @@ export component IconButton inherits Rectangle {
     Text {
         width: parent.width; height: parent.height;
         text: root.icon;
-        color: root.danger && (root.hovered || action.has-hover) ? #FF7777FF : ControlStyle.text;
+        color: root.danger && (root.hovered || action.has-hover) ? Tokens.error : ControlStyle.text;
  font-size: 17px;
         horizontal-alignment: center; vertical-alignment: center;
     }

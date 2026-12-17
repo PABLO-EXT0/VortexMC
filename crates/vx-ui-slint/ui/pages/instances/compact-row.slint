@@ -32,14 +32,14 @@ export component InstanceCompactRow inherits Rectangle {
     Text { x: 112px; y: 58px; width: 420px; height: 24px; text: root.loader + "   /   " + root.version; color: Tokens.muted; font-size: 16px; overflow: elide; }
     Text { x: 606px; y: 0; width: 270px; height: 104px;
         text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.running ? "Playing" : root.playtime + " played";
-        color: root.broken ? #FF7777FF : root.running ? Tokens.accent : Tokens.ink; font-size: 17px; font-weight: 600; vertical-alignment: center; }
+        color: root.broken ? Tokens.error : root.running ? Tokens.accent : Tokens.ink; font-size: 17px; font-weight: 600; vertical-alignment: center; }
     Text { x: 888px; y: 0; width: 250px; height: 104px; text: root.last-played; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
 
     // Play / stop: hit box x = width - 182px, centre x = 1232 (mockup).
     if play-area.has-hover || play-area.pressed || play-focus.has-focus: Rectangle { x: parent.width - 182px; y: 30px; width: 44px; height: 44px; border-radius: 10px;
         background: play-area.pressed ? #FFFFFF28 : #FFFFFF14; animate background { duration: ControlStyle.fast; easing: ease-out; } }
     Image { x: parent.width - 170px; y: 42px; width: 20px; height: 20px; opacity: play-area.enabled ? 1 : 0.4;
-        colorize: root.broken ? #FF7777FF : Tokens.accent;
+        colorize: root.broken ? Tokens.error : Tokens.accent;
         source: root.broken ? Icons.refresh-cw : root.installing ? Icons.loader-circle : root.running ? Icons.square : Icons.play; }
     // Settings: hit box x = width - 119px, centre x = 1295 (mockup).
     if settings-area.has-hover || settings-area.pressed || settings-focus.has-focus: Rectangle { x: parent.width - 119px; y: 30px; width: 44px; height: 44px; border-radius: 10px;

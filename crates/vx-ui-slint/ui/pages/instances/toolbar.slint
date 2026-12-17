@@ -58,7 +58,7 @@ export component InstancesToolbar inherits Rectangle {
     // New instance
     Rectangle {
         x: 1094px; y: 27px; width: 225px; height: 50px;
-        background: root.loading ? #8F7253FF : new-area.pressed ? #E9A353FF : new-area.has-hover ? #FFD091FF : Tokens.accent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 11px;
+        background: root.loading ? #8F7253FF : new-area.pressed ? Tokens.accent.darker(0.1) : new-area.has-hover ? Tokens.accent.mix(#FFFFFFFF, 0.8) : Tokens.accent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 11px;
         border-color: new-focus.has-focus ? #FFFFFFFF : transparent; border-width: new-focus.has-focus ? 2px : 0px;
         Image { x: 36px; y: 15px; width: 20px; height: 20px; source: Icons.plus; colorize: #17120DFF; }
         Text { x: 64px; y: 0; width: 140px; height: parent.height; text: "New instance"; color: #17120DFF; font-size: 17px; font-weight: 700; vertical-alignment: center; }

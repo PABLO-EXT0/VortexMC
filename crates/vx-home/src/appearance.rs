@@ -413,7 +413,10 @@ impl Appearance {
         let accent = if settings["wallpaper_match_accent"] == true {
             image_accent
         } else {
-            settings["accent"].as_str().unwrap_or("#FFBC79").to_string()
+            settings["accent"]
+                .as_str()
+                .unwrap_or(vx_core::config::DEFAULT_ACCENT)
+                .to_string()
         };
         let level = settings["blur"].as_str().unwrap_or("medium");
         let blurred = if level == "off" {

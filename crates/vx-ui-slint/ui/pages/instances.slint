@@ -97,7 +97,7 @@ export component InstancesPage inherits Rectangle {
             }
             if root.error-message != "" && !root.loading : Rectangle {
                 x: (parent.width - 126px) / 2; y: 278px; width: 126px; height: 42px;
-                background: retry-area.pressed ? #E9A353FF : retry-area.has-hover ? #FFD091FF : Tokens.accent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 9px;
+                background: retry-area.pressed ? Tokens.accent.darker(0.1) : retry-area.has-hover ? Tokens.accent.mix(#FFFFFFFF, 0.8) : Tokens.accent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 9px;
                 Text { width: parent.width; height: parent.height; text: "Try again"; color: #17120DFF; font-size: 15px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
                 retry-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.retry-requested(); } }
             }
@@ -105,7 +105,7 @@ export component InstancesPage inherits Rectangle {
         // Broken folders. Repair and Remove stay disabled until the bridge returns structured ids.
         for broken[index] in root.broken-instances : Rectangle {
             x: 28px; y: root.compact ? 10px + root.instances.length * InstancesPageStyle.row-height + index * 64px : 25px + ceil(root.instances.length / 3.0) * InstancesPageStyle.card-row-pitch + index * 64px;
-            width: parent.width - 56px; height: 56px; background: #281C1012; border-color: #FF777745; border-width: 1px; border-radius: 9px;
+            width: parent.width - 56px; height: 56px; background: #281C1012; border-color: Tokens.error.with-alpha(0.27); border-width: 1px; border-radius: 9px;
             Text { x: 16px; y: 0; width: parent.width - 190px; height: parent.height; text: broken.name + "  ·  Needs repair"; color: #FF9A9AFF; font-size: 15px; vertical-alignment: center; overflow: elide; }
             Text { x: parent.width - 166px; y: 0; width: 68px; height: parent.height; text: "Repair"; color: broken.actionable ? Tokens.accent : #777777FF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
             Text { x: parent.width - 82px; y: 0; width: 68px; height: parent.height; text: "Remove"; color: broken.actionable ? #FF9999FF : #777777FF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }

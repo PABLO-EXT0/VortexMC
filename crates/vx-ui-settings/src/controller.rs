@@ -9,6 +9,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 use std::time::SystemTime;
+use vx_core::config::DEFAULT_ACCENT;
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_slint::{AppWindow, Nav, SettingsState, Tokens};
 
@@ -173,9 +174,14 @@ fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs) {
         std::iter::once("Custom".to_string()).chain(m.presets.iter().cloned()),
     ));
     s.set_theme_name(text(&ap["theme_name"], ""));
-    s.set_accent_text(text(&ap["accent"], "#FFBC79"));
-    if let Some(color) = ap["accent"].as_str().and_then(hex) {
-        ui.global::<Tokens>().set_accent(color);
+    s.set_accent_text(text(&ap["accent"], DEFAULT_ACCENT));
+    // With "match accent to wallpaper" on, the wallpaper sets the accent when it decodes (vx-ui-shell).
+    // Setting the saved accent here too would race that and could overwrite it.
+    let match_accent = flag(&ap["wallpaper_match_accent"], true);
+    if !match_accent {
+        if let Some(color) = ap["accent"].as_str().and_then(hex) {
+            ui.global::<Tokens>().set_accent(color);
+        }
     }
     s.set_glass(int(&ap["glass"], 72));
     s.set_blur(label_for("appearance.blur", c).unwrap_or("Medium").into());
@@ -185,7 +191,7 @@ fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs) {
             .unwrap_or("Daily")
             .into(),
     );
-    s.set_match_accent(flag(&ap["wallpaper_match_accent"], true));
+    s.set_match_accent(match_accent);
     s.set_dimming(int(&ap["wallpaper_dimming"], 35));
     s.set_layout(
         label_for("appearance.layout", c)

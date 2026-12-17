@@ -1,3 +1,4 @@
+import { Tokens } from "../../tokens.slint";
 export global HomeStyle {
     out property<length> content-left: 86px;
     out property<length> selected-width: 540px;
@@ -10,5 +11,5 @@ export global HomeStyle {
     out property<color> glass-fill: #10141CCC;
     out property<color> text-primary: #FFFFFFFF;
     out property<color> text-muted: #FFFFFFC0;
-    out property<color> danger: #FF7777FF;
+    out property<color> danger: Tokens.error;
 }

@@ -144,7 +144,7 @@ export component InstancePage inherits Rectangle {
     if root.page-status == "failed" && (root.selected-tab == "overview" || root.selected-tab == "content"): Rectangle {
         x: 0px; y: 192px; width: 1392px; height: root.selected-tab == "overview" ? 574px : 676px;
         background: #14161CE8; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
-        Text { x: 48px; y: 180px; width: 1296px; text: root.error-message == "" ? "Could not load instance data." : root.error-message; color: #FF7979FF; font-size: 18px; horizontal-alignment: center; }
+        Text { x: 48px; y: 180px; width: 1296px; text: root.error-message == "" ? "Could not load instance data." : root.error-message; color: Tokens.error; font-size: 18px; horizontal-alignment: center; }
         Rectangle { x: 602px; y: 235px; width: 188px; height: 47px; background: Tokens.accent; border-radius: 9px;
             TouchArea { width: parent.width; height: parent.height; clicked => { root.retry-load(); } }
             Text { width: 188px; height: 47px; text: "Try again"; color: #25211BFF; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }

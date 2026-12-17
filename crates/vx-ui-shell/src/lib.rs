@@ -29,6 +29,7 @@ pub fn run(
         bridge,
         placement,
         ui: config,
+        match_accent,
         started,
         commands,
         on_close_request,
@@ -53,6 +54,7 @@ pub fn run(
         initial_height as f32,
     ));
     let wallpaper_weak = ui.as_weak();
+    // Off: the saved accent is applied by the settings controller and must not be overwritten here.
     let custom_wallpaper = config
         .get("wallpaper")
         .and_then(serde_json::Value::as_str)
@@ -78,9 +80,11 @@ pub fn run(
                 ui.set_wallpaper(to_image(sharp));
                 ui.set_blurred_wallpaper(to_image(blurred));
                 ui.set_wallpaper_ready(true);
-                let (r, g, b) = accent;
-                ui.global::<Tokens>()
-                    .set_accent(slint::Color::from_rgb_u8(r, g, b));
+                if match_accent {
+                    let (r, g, b) = accent;
+                    ui.global::<Tokens>()
+                        .set_accent(slint::Color::from_rgb_u8(r, g, b));
+                }
             });
         })
         .map_err(|e| e.to_string())?;

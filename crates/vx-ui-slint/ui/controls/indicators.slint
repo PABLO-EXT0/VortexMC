@@ -47,11 +47,11 @@ export component Badge inherits Rectangle {
     in property<string> label: "Ready";
     in property<string> tone: "accent";
     width: 68px; height: 22px; border-radius: 11px;
-    background: root.tone == "success" ? #63C27E2A : root.tone == "warning" ? #F0B84F2A : root.tone == "danger" ? #FD736F2A : #FFFFFF2A;
+    background: root.tone == "success" ? #63C27E2A : root.tone == "warning" ? #F0B84F2A : root.tone == "danger" ? Tokens.error.with-alpha(0.165) : #FFFFFF2A;
     Text {
         x: 8px; width: parent.width - 16px; height: parent.height;
         text: root.label;
-        color: root.tone == "success" ? ControlStyle.success : root.tone == "warning" ? ControlStyle.warning : root.tone == "danger" ? #FF9995FF : ControlStyle.text;
+        color: root.tone == "success" ? ControlStyle.success : root.tone == "warning" ? ControlStyle.warning : root.tone == "danger" ? Tokens.error : ControlStyle.text;
  font-size: 11px; font-weight: 600;
         horizontal-alignment: center; vertical-alignment: center;
     }

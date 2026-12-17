@@ -119,7 +119,7 @@ export component ContentPanel inherits Rectangle {
         }
     }
     if root.list-state == "loading": Text { x: 39px; y: 355px; width: 1312px; text: "Loading installed content…"; color: InstanceStyle.secondary-text; font-size: 17px; horizontal-alignment: center; }
-    if root.list-state == "failed": Text { x: 39px; y: 340px; width: 1312px; text: root.error-message == "" ? "Could not load installed content. Try again." : root.error-message; color: #FF7979FF; font-size: 17px; horizontal-alignment: center; wrap: word-wrap; }
+    if root.list-state == "failed": Text { x: 39px; y: 340px; width: 1312px; text: root.error-message == "" ? "Could not load installed content. Try again." : root.error-message; color: Tokens.error; font-size: 17px; horizontal-alignment: center; wrap: word-wrap; }
     if root.list-state == "empty" || (root.list-state == "ready" && root.item-names.length == 0): Text { x: 39px; y: 340px; width: 1312px; text: root.selected-content == "mods" ? "No mods installed yet" : root.selected-content == "shaders" ? "No shaders installed yet" : "No resource packs installed yet"; color: InstanceStyle.secondary-text; font-size: 17px; horizontal-alignment: center; }
     if root.item-names.length > 3: Rectangle {
         x: 1250px; y: 644px; width: 103px; height: 28px; background: InstanceStyle.control; border-radius: 8px;
