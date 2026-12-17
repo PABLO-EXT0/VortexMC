@@ -1,0 +1,278 @@
+// The Rift look's Instances page: a glass list on the left, a glass inspector for the chosen instance on the right, both
+// over the scenery (this page draws no background of its own).
+//
+// Wiring (integrator): `RiftInstances { }` replaces VortexInstances/VortexInstance in shell.slint. Give it
+//   items        the cards to list (flatten IData.card-rows[*].cards in Rust, or add a flat model)
+//   selected-key the chosen card's `key`; the inspector shows IData's instance fields (name, subtitle, tabs, details,
+//                play-*, mod-rows ...) for that instance, so Rust must load that instance into IData when `select` fires
+//   list-loading true until `items` is known (skeleton rows); IData.loading drives the inspector skeleton
+//   shots        up to 3 recent screenshots of the chosen instance (extra ones are ignored)
+//   select(key)  a row was pressed
+// Row "..." and Play use the same IData.anchor / IData.act("card"|"plate", ..) calls the existing pages use; New Instance
+// calls IData.act("page", "", "new"). The Overview table shows IData.details (loader, version, Java, memory, playtime, last
+// played, path as label/value pairs, in the order Rust gives them). Search and sort reuse IData.text-edited("search") and
+// the sort SelectBox. Tokens relied on: Theme.* only (accent comes from Theme); glass.slint's Panel and LayoutTheme.
+
+import { Panel as Glass } from "glass.slint";
+import { Theme } from "theme.slint";
+import { Btn, Icon, IconSet, EmptyCard, Field, Sfx } from "kit.slint";
+import { IData, ICard, SelectBox, OverviewTab, ModsTab, WorldsTab, ShotsTabHost, ConsoleTabHost, HealthTab, SheetTab, Panel } from "instances.slint";
+
+component Bone inherits Rectangle {
+    background: Theme.text-1.with-alpha(0.10);
+    border-radius: 6px;
+}
+
+component RowIcon inherits Rectangle {
+    in property <ICard> c;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: root.c.block != "" ? transparent : Theme.surface-3;
+    clip: true;
+    if root.c.has-icon-pic: Image { source: root.c.icon-pic; width: 100%; height: 100%; image-fit: cover; image-rendering: pixelated; }
+    if !root.c.has-icon-pic && root.c.block != "": Image { source: IconSet.block(root.c.block, 40px); width: 100%; height: 100%; }
+    if !root.c.has-icon-pic && root.c.block == "": Icon { name: root.c.icon-glyph == "" ? "box" : root.c.icon-glyph; size: 20px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+}
+
+component Row inherits Rectangle {
+    in property <ICard> c;
+    in property <bool> on;
+    callback pressed();
+    height: 56px;
+    border-radius: Theme.radius-sm;
+    background: ta.has-hover ? Theme.text-1.with-alpha(0.08) : Theme.surface-1.with-alpha(0.55);
+    border-width: root.on ? 2px : 1px;
+    border-color: root.on ? Theme.accent : Theme.text-1.with-alpha(0.10);
+    accessible-role: button;
+    accessible-label: root.c.name;
+    accessible-action-default => { root.pressed(); }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { Sfx.cue("click"); root.pressed(); } }
+    HorizontalLayout {
+        padding: Theme.space-2;
+        padding-left: 10px;
+        spacing: 10px;
+        RowIcon { c: root.c; y: (parent.height - self.height) / 2; }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            alignment: center;
+            spacing: 2px;
+            Text { text: root.c.name; color: Theme.text-1; font-size: Theme.fs-md; font-weight: 600; overflow: elide; accessible-role: none; }
+            Text { text: root.c.sub; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; accessible-role: none; }
+        }
+        VerticalLayout {
+            alignment: center;
+            more := Btn {
+                icon: "ellipsis";
+                icon-only: true;
+                size: "sm";
+                a11y: IData.more-label + " " + root.c.name;
+                clicked => { IData.anchor(more.absolute-position.x, more.absolute-position.y, more.width, more.height); IData.act("card", root.c.key, "menu"); }
+            }
+        }
+    }
+}
+
+component Tabs inherits Rectangle {
+    height: 36px;
+    accessible-role: tab-list;
+    accessible-label: IData.tabs-label;
+    HorizontalLayout {
+        alignment: start;
+        spacing: 4px;
+        for t in IData.tabs: Rectangle {
+            property <bool> on: t.id == IData.tab;
+            width: tl.preferred-width + 24px;
+            height: 32px;
+            border-radius: Theme.radius-sm;
+            background: self.on ? Theme.accent.with-alpha(0.22) : (tt.has-hover ? Theme.text-1.with-alpha(0.08) : transparent);
+            border-width: self.on ? 1px : 0px;
+            border-color: Theme.accent;
+            accessible-role: tab;
+            accessible-label: t.text;
+            accessible-selectable: true;
+            accessible-checked: self.on;
+            accessible-action-default => { IData.tab-chose(t.id); }
+            tl := Text { text: t.text; color: parent.on ? Theme.text-1 : Theme.text-2; font-size: Theme.fs-md; x: 12px; y: (parent.height - self.height) / 2; }
+            tt := TouchArea { enabled: !t.disabled; mouse-cursor: pointer; clicked => { Sfx.cue("click"); IData.tab-chose(t.id); } }
+        }
+    }
+}
+
+export component RiftInstances inherits Rectangle {
+    in property <[ICard]> items;
+    in property <string> selected-key;
+    in property <bool> list-loading: false;
+    in property <[image]> shots;
+    in property <string> shots-none: "No screenshots yet";
+    callback select(string);
+
+    changed width => { IData.resized("instances", self.width); }
+    init => { IData.resized("instances", self.width); }
+
+    property <length> gap: Theme.space-4;
+    property <length> list-w: clamp(280px, (root.width - root.gap * 3) * 0.3, 380px);
+    // a short window gives the strip less height so the tab body keeps room
+    property <length> strip-h: clamp(72px, root.height * 0.2, 180px);
+
+    background: transparent;
+
+    HorizontalLayout {
+        padding: root.gap;
+        spacing: root.gap;
+
+        // ---- list
+        left := Glass {
+            width: root.list-w;
+            border-radius: Theme.radius-lg;
+            VerticalLayout {
+                padding: Theme.space-4;
+                spacing: Theme.space-3;
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    Text { text: IData.list-title; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-xl; font-weight: 700; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 0px; accessible-role: text; }
+                    VerticalLayout { alignment: center; Btn { label: IData.new-label; icon: "plus"; variant: "primary"; clicked => { IData.act("page", "", "new"); } } }
+                }
+                Field {
+                    height: Theme.control-h;
+                    placeholder: IData.search-label;
+                    label: IData.search-label;
+                    icon: "search";
+                    clearable: true;
+                    edited(v) => { IData.text-edited("search", v); }
+                }
+                SelectBox { options: IData.sort-options; current: IData.sort-index; label: "Sort"; scope: "sort"; w: root.list-w - Theme.space-4 * 2; }
+                if root.list-loading: VerticalLayout {
+                    spacing: Theme.space-2;
+                    for i in 5: Rectangle {
+                        height: 56px;
+                        border-radius: Theme.radius-sm;
+                        background: Theme.surface-1.with-alpha(0.45);
+                        Bone { x: 10px; y: 8px; width: 40px; height: 40px; border-radius: 8px; }
+                        Bone { x: 60px; y: 14px; width: parent.width * 0.5; height: 12px; }
+                        Bone { x: 60px; y: 33px; width: parent.width * 0.3; height: 10px; }
+                    }
+                    Rectangle { vertical-stretch: 1; }
+                }
+                if !root.list-loading && root.items.length == 0: VerticalLayout {
+                    alignment: center;
+                    vertical-stretch: 1;
+                    EmptyCard { icon: IData.no-match ? "search" : "box"; title: IData.empty-title; body: IData.empty-body; }
+                }
+                if !root.list-loading && root.items.length > 0: Flickable {
+                    vertical-stretch: 1;
+                    min-height: 0px;
+                    content-height: rows.preferred-height;
+                    rows := VerticalLayout {
+                        width: parent.width;
+                        spacing: Theme.space-2;
+                        alignment: start;
+                        for c in root.items: Row { c: c; on: c.key == root.selected-key; pressed => { root.select(c.key); } }
+                    }
+                }
+            }
+        }
+
+        // ---- inspector
+        Glass {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            border-radius: Theme.radius-lg;
+            VerticalLayout {
+                padding: Theme.space-4;
+                spacing: Theme.space-3;
+                HorizontalLayout {
+                    spacing: Theme.space-3;
+                    if IData.loading: VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: Theme.space-2;
+                        alignment: center;
+                        Bone { width: 55%; height: 24px; }
+                        Bone { width: 30%; height: 14px; }
+                    }
+                    if !IData.loading: VerticalLayout {
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                        alignment: center;
+                        spacing: 2px;
+                        Text { text: IData.name; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-2xl; font-weight: 700; overflow: elide; accessible-role: text; }
+                        Text { text: IData.subtitle; color: Theme.text-2; font-size: Theme.fs-md; overflow: elide; accessible-role: text; }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Btn { label: IData.play-label; icon: IData.play-icon; variant: IData.play-primary ? "primary" : "secondary"; disabled: IData.loading || !IData.play-enabled; min-width: 120px; clicked => { IData.act("plate", "", "play"); } }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        more := Btn { icon: "ellipsis"; icon-only: true; a11y: IData.more-label; clicked => { IData.anchor(more.absolute-position.x, more.absolute-position.y, more.width, more.height); IData.act("plate", "", "menu"); } }
+                    }
+                }
+                // recent screenshots
+                Rectangle {
+                    height: root.strip-h;
+                    if root.shots.length == 0: Rectangle {
+                        border-radius: Theme.radius;
+                        background: Theme.surface-1.with-alpha(0.45);
+                        if IData.loading: Bone { border-radius: Theme.radius; }
+                        if !IData.loading: HorizontalLayout {
+                            alignment: center;
+                            spacing: Theme.space-2;
+                            Icon { name: "image"; size: 20px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+                            Text { text: root.shots-none; color: Theme.text-2; vertical-alignment: center; overflow: elide; }
+                        }
+                    }
+                    if root.shots.length > 0: HorizontalLayout {
+                        spacing: Theme.space-2;
+                        for s[i] in root.shots: Rectangle {
+                            visible: i < 3;
+                            horizontal-stretch: i == 0 ? 2 : 1;
+                            min-width: 0px;
+                            border-radius: Theme.radius;
+                            clip: true;
+                            background: Theme.surface-1.with-alpha(0.45);
+                            Image { source: s; width: 100%; height: 100%; image-fit: cover; }
+                        }
+                    }
+                }
+                Tabs { }
+                Rectangle { height: 1px; background: Theme.text-1.with-alpha(0.12); }
+                // tab body
+                Rectangle {
+                    vertical-stretch: 1;
+                    min-height: 0px;
+                    if IData.loading: VerticalLayout {
+                        spacing: Theme.space-3;
+                        padding-top: Theme.space-2;
+                        for i in 5: HorizontalLayout {
+                            spacing: Theme.space-4;
+                            Bone { width: 20%; height: 14px; }
+                            Bone { width: 35%; height: 14px; }
+                        }
+                    }
+                    if !IData.loading && IData.tab == "overview": Flickable {
+                        content-height: kv.preferred-height;
+                        kv := VerticalLayout {
+                            width: parent.width;
+                            spacing: 10px;
+                            padding-top: Theme.space-2;
+                            for d in IData.details: HorizontalLayout {
+                                spacing: Theme.space-4;
+                                Text { text: d.label; color: Theme.text-2; font-size: Theme.fs-md; width: clamp(96px, root.width * 0.1, 160px); overflow: elide; }
+                                Text { text: d.value; color: Theme.text-1; font-size: Theme.fs-md; horizontal-stretch: 1; min-width: 0px; overflow: elide; }
+                            }
+                        }
+                    }
+                    // the existing tab bodies, unchanged
+                    if !IData.loading && IData.tab == "mods": ModsTab { }
+                    if !IData.loading && IData.tab == "worlds": WorldsTab { show-servers: false; }
+                    if !IData.loading && IData.tab == "screenshots": Panel { ShotsTabHost { } }
+                    if !IData.loading && IData.tab == "console": Panel { ConsoleTabHost { } }
+                    if !IData.loading && IData.tab == "health": HealthTab { }
+                    if !IData.loading && IData.tab == "settings": SheetTab { groups: IData.settings-groups; scope: "settings"; columns: true; }
+                    if !IData.loading && IData.tab == "appearance": SheetTab { groups: IData.appearance-groups; scope: "appearance"; columns: true; }
+                }
+            }
+        }
+    }
+}
