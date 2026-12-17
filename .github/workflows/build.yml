@@ -96,7 +96,8 @@ jobs:
       - name: Route rustc through sccache
         shell: bash
         # rust-cache keeps the dependencies; sccache also keeps workspace crates (vx-ui above all) whose inputs did not change
-        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+        # IDLE_TIMEOUT=0: the vx-ui compile runs 20 min alone, and the default 10-min idle shutdown lost its cache entry
+        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV" && echo "SCCACHE_IDLE_TIMEOUT=0" >> "$GITHUB_ENV"
       - if: ${{ matrix.fmt }}
         run: cargo fmt --all -- --check
       # --keep-going / --no-fail-fast: one run reports every failure, not only the first target's
@@ -192,7 +193,8 @@ jobs:
       - name: Route rustc through sccache
         shell: bash
         # rust-cache keeps the dependencies; sccache also keeps workspace crates (vx-ui above all) whose inputs did not change
-        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+        # IDLE_TIMEOUT=0: the vx-ui compile runs 20 min alone, and the default 10-min idle shutdown lost its cache entry
+        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV" && echo "SCCACHE_IDLE_TIMEOUT=0" >> "$GITHUB_ENV"
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
       - name: Build
@@ -251,7 +253,8 @@ jobs:
       - name: Route rustc through sccache
         shell: bash
         # rust-cache keeps the dependencies; sccache also keeps workspace crates (vx-ui above all) whose inputs did not change
-        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+        # IDLE_TIMEOUT=0: the vx-ui compile runs 20 min alone, and the default 10-min idle shutdown lost its cache entry
+        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV" && echo "SCCACHE_IDLE_TIMEOUT=0" >> "$GITHUB_ENV"
       - name: Build
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
