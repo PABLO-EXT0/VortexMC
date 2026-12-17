@@ -1,0 +1,79 @@
+import { Rectangle } from "std-widgets.slint";
+import { ControlStyle } from "style.slint";
+
+export component Dropdown inherits Rectangle {
+    in property<string> value: "Choose"; in property<[string]> options: ["First", "Second", "Third"];
+    in-out property<bool> open: false; in property<bool> disabled: false; in property<bool> focused: false;
+    callback selected(string); callback opened(bool);
+    height: root.open ? 46px + root.options.length * 42px : 46px; background: #A30C1118; border-radius: 9px;
+    border-width: root.focused ? 2px : 1px; border-color: root.focused ? ControlStyle.accent : ControlStyle.edge;
+    Text { x: 14px; y: 0px; width: parent.width - 44px; height: 46px; text: root.value; color: ControlStyle.text; font-family: "Inter"; font-size: 14px; vertical-alignment: center; }
+    Text { x: parent.width - 32px; width: 20px; height: 46px; text: root.open ? "⌃" : "⌄"; color: ControlStyle.muted; horizontal-alignment: center; vertical-alignment: center; }
+    TouchArea { width: parent.width; height: 46px; enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.open = !root.open; root.opened(root.open); } }
+    if root.open: Rectangle { y: 49px; width: parent.width; height: root.options.length * 42px; background: #F0151D25; border-width: 1px; border-color: ControlStyle.edge; border-radius: 9px; z: 2;
+        for item[index] in root.options: Rectangle { y: index * 42px; width: parent.width; height: 42px; background: #00000000;
+            Text { x: 13px; width: parent.width - 26px; height: parent.height; text: item; color: item == root.value ? ControlStyle.accent : ControlStyle.text; font-family: "Inter"; font-size: 13px; vertical-alignment: center; }
+            TouchArea { mouse-cursor: pointer; clicked => { root.value = item; root.selected(item); root.open = false; root.opened(false); } }
+        }
+    }
+    opacity: root.disabled ? 0.45 : 1;
+}
+
+export component Tooltip inherits Rectangle {
+    in property<string> text: "Helpful detail";
+    height: 30px; width: 190px; background: #F0202931; border-width: 1px; border-color: ControlStyle.edge; border-radius: 7px;
+    Text { x: 9px; width: parent.width - 18px; height: parent.height; text: root.text; color: ControlStyle.text; font-family: "Inter"; font-size: 12px; vertical-alignment: center; }
+}
+
+export component ContextMenu inherits Rectangle {
+    in property<[string]> items: ["Open", "Open folder", "Remove"];
+    in property<int> disabled-index: -1;
+    callback chosen(int);
+    width: 210px; height: root.items.length * 40px; background: #F0141B23; border-width: 1px; border-color: ControlStyle.edge; border-radius: 10px;
+    for item[index] in root.items: Rectangle { y: index * 40px; width: parent.width; height: 40px;
+        background: area.has-hover && index != root.disabled-index ? ControlStyle.hover : #00000000;
+        Text { x: 14px; width: parent.width - 28px; height: parent.height; text: item; color: index == root.disabled-index ? ControlStyle.disabled : ControlStyle.text; font-family: "Inter"; font-size: 13px; vertical-alignment: center; }
+        area := TouchArea { enabled: index != root.disabled-index; mouse-cursor: pointer; clicked => { root.chosen(index); root.visible = false; } }
+    }
+}
+
+export component DialogFrame inherits Rectangle {
+    in property<string> title: "Dialog"; in property<string> description: "";
+    callback close();
+    background: #B7000000;
+    Rectangle { x: (parent.width-width)/2; y: (parent.height-height)/2; width: min(560px,parent.width-40px); height: 310px; background: #F0182028; border-width: 1px; border-color: #3FFFFFFF; border-radius: 16px;
+        Text { x: 28px; y: 24px; width: parent.width - 56px; height: 32px; text: root.title; color: ControlStyle.text; font-family: "Inter"; font-size: 20px; font-weight: 700; }
+        Text { x: 28px; y: 68px; width: parent.width - 56px; height: 52px; text: root.description; color: ControlStyle.muted; font-family: "Inter"; font-size: 14px; wrap: word-wrap; }
+        Rectangle { x: parent.width - 46px; y: 15px; width: 30px; height: 30px; border-radius: 7px; background: close-area.has-hover ? ControlStyle.hover : #00000000;
+            Text { text: "×"; color: ControlStyle.muted; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
+            close-area := TouchArea { mouse-cursor: pointer; clicked => { root.close(); } }
+        }
+        @children
+    }
+}
+
+export component Toast inherits Rectangle {
+    in property<string> message: "Saved"; in property<string> tone: "success";
+    height: 48px; width: 320px; background: #F0182028; border-width: 1px; border-color: ControlStyle.edge; border-radius: 10px;
+    Rectangle { x: 13px; y: 17px; width: 8px; height: 8px; border-radius: 4px; background: root.tone == "error" ? #FF7777 : root.tone == "warning" ? #FFC66D : ControlStyle.accent; }
+    Text { x: 32px; width: parent.width - 48px; height: parent.height; text: root.message; color: ControlStyle.text; font-family: "Inter"; font-size: 13px; vertical-alignment: center; }
+}
+
+export component CardFrame inherits Rectangle {
+    in property<bool> hovered: false; in property<bool> focused: false; in property<bool> disabled: false;
+    background: root.hovered ? #E3161E27 : ControlStyle.glass; border-width: root.focused ? 2px : 1px;
+    border-color: root.focused ? ControlStyle.accent : ControlStyle.edge; border-radius: 20px; opacity: root.disabled ? 0.48 : 1;
+    animate background, opacity { duration: ControlStyle.normal; }
+    @children
+}
+
+export component ScrollArea inherits Rectangle {
+    in property<length> content-height: 800px; in-out property<length> scroll-y: 0px; in property<bool> disabled: false;
+    callback scrolled(length);
+    clip: true; background: #00000000;
+    Rectangle { y: -root.scroll-y; width: parent.width - 9px; height: max(parent.height,root.content-height); @children }
+    Rectangle { x: parent.width - 5px; y: 4px; width: 4px; height: parent.height - 8px; border-radius: 2px; background: #18FFFFFF;
+        Rectangle { y: root.content-height <= parent.height ? 0px : root.scroll-y / (root.content-height-parent.height) * (parent.height-height); width: parent.width; height: max(24px,parent.height * min(1,parent.height/max(1px,root.content-height))); border-radius: 2px; background: #75FFFFFF; }
+    }
+    TouchArea { enabled: !root.disabled; pointer-event(e) => { if e.kind == PointerEventKind.scroll { root.scroll-y = min(max(0px,root.content-height-parent.height),max(0px,root.scroll-y - e.scroll-delta.y)); root.scrolled(root.scroll-y); } } }
+}

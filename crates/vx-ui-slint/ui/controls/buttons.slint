@@ -1,0 +1,66 @@
+import { Rectangle } from "std-widgets.slint";
+import { ControlStyle } from "style.slint";
+
+export component Button inherits Rectangle {
+    in property<string> label: "Button";
+    in property<string> kind: "primary"; // primary, secondary, ghost
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    in property<bool> hovered: false;
+    in property<bool> down: false;
+    callback clicked();
+    height: 40px;
+    border-radius: 9px;
+    background: root.kind == "primary" ? (action.pressed ? ControlStyle.accent.darker(0.08) : ControlStyle.accent) : (action.pressed ? ControlStyle.pressed : action.has-hover || root.hovered ? ControlStyle.hover : root.kind == "secondary" ? #16FFFFFF : #00000000);
+    border-width: root.focused ? 2px : root.kind == "secondary" ? 1px : 0px;
+    border-color: root.focused ? ControlStyle.accent : ControlStyle.edge;
+    opacity: root.disabled ? 0.45 : 1;
+    animate background, opacity { duration: ControlStyle.normal; }
+    Text { text: root.label; color: root.kind == "primary" ? #17191D : ControlStyle.text; font-family: "Inter"; font-size: 14px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+    action := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component IconButton inherits Rectangle {
+    in property<string> icon: "•";
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    in property<bool> hovered: false;
+    in property<bool> down: false;
+    callback clicked();
+    width: 36px; height: 36px; border-radius: 9px;
+    background: action.pressed || root.down ? ControlStyle.pressed : action.has-hover || root.hovered ? ControlStyle.hover : #00000000;
+    border-width: root.focused ? 2px : 0px; border-color: ControlStyle.accent;
+    opacity: root.disabled ? 0.42 : 1;
+    animate background { duration: ControlStyle.normal; }
+    Text { text: root.icon; color: ControlStyle.text; font-family: "Inter"; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+    action := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component PillTabs inherits Rectangle {
+    in property<[string]> items: ["Overview", "Content", "Settings"];
+    in-out property<int> selected: 0;
+    in property<bool> disabled: false;
+    callback selected-changed(int);
+    height: 38px; background: #10191F; border-radius: 19px;
+    for item[index] in root.items: Rectangle {
+        x: index * (parent.width / max(1, root.items.length)); width: parent.width / max(1, root.items.length); height: parent.height;
+        border-radius: 19px; background: root.selected == index ? #25FFFFFF : #00000000;
+        animate background { duration: ControlStyle.normal; }
+        Text { text: item; color: root.selected == index ? ControlStyle.text : ControlStyle.muted; font-family: "Inter"; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+        TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.selected = index; root.selected-changed(index); } }
+    }
+}
+
+export component Segmented inherits Rectangle {
+    in property<[string]> items: ["Cards", "List"];
+    in-out property<int> selected: 0;
+    in property<bool> disabled: false;
+    callback selected-changed(int);
+    height: 34px; background: #10191F; border-radius: 8px; border-width: 1px; border-color: ControlStyle.edge;
+    for item[index] in root.items: Rectangle {
+        x: index * (parent.width / max(1, root.items.length)); width: parent.width / max(1, root.items.length); height: parent.height;
+        border-radius: 7px; background: root.selected == index ? #32FFFFFF : #00000000;
+        Text { text: item; color: root.selected == index ? ControlStyle.text : ControlStyle.muted; font-family: "Inter"; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+        TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.selected = index; root.selected-changed(index); } }
+    }
+}
