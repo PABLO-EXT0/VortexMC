@@ -106,3 +106,69 @@ fn child_download_for_kill_test() {
 fn big() -> Vec<u8> {
     (0..16 * 1024 * 1024u32).map(|i| (i % 251) as u8).collect()
 }
+
+#[test]
+fn live_downloads_only_lists_running_download_tasks_and_pause_all_pauses_them() {
+    let tmp = tempfile::tempdir().unwrap();
+    let p = Proc::new(tmp.path(), "https://example.test", None, "ask");
+    let download_tasks = p.tasks.clone();
+    let live_task = p.tasks.start("asset", true, move |task| {
+        task.set_public(json!({
+            "download": true,
+            "icon": "download",
+            "percent": 37,
+            "bytes_done": 37,
+            "bytes_total": 100
+        }));
+        while !task.cancelled() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        task.check_cancelled()?;
+        Ok(Value::Null)
+    });
+    let other = download_tasks.start("ordinary work", true, |task| {
+        task.set_public(json!({"download": false}));
+        while !task.cancelled() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        task.check_cancelled()?;
+        Ok(Value::Null)
+    });
+
+    for _ in 0..100 {
+        if p.center
+            .live()
+            .as_array()
+            .is_some_and(|rows| rows.len() == 1)
+        {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let live = p.center.live();
+    assert_eq!(live.as_array().unwrap().len(), 1);
+    assert_eq!(live[0]["id"], live_task.id);
+    assert_eq!(live[0]["percent"], 37);
+    assert_eq!(live[0]["bytes_done"], 37);
+    assert_eq!(live[0]["bytes_total"], 100);
+
+    assert_eq!(p.center.pause_all().unwrap(), 1);
+    for _ in 0..100 {
+        if live_task.finished() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(live_task.finished());
+    assert_eq!(live_task.state(), "cancelled");
+    assert_eq!(live_task.cancel_mode(), "pause");
+    assert!(!other.finished(), "non-download tasks must not be paused");
+    p.tasks.cancel(&other.id, "cancel").unwrap();
+}
+
+#[test]
+fn resume_all_returns_null_when_nothing_is_resumable() {
+    let tmp = tempfile::tempdir().unwrap();
+    let p = Proc::new(tmp.path(), "https://example.test", None, "ask");
+    assert!(p.center.resume_all().unwrap().is_null());
+}
