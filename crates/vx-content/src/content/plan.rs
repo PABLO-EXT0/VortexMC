@@ -477,11 +477,31 @@ mod tests {
                 .map(|h| (h.clone(), json!({"project_id": "MRP", "version_id": "MRV", "name": "x.jar", "url": "https://cdn.modrinth.com/data/MRP/versions/MRV/x.jar", "size": 3, "sha512": null})))
                 .collect())
         }
-        fn search(&self, _: &str, _: &str, _: &str, _: &[String], _: &str, _: &str, _: i64, _: i64) -> VxResult<(Vec<Value>, i64, bool)> { Ok((vec![], 0, false)) }
-        fn versions(&self, _: &str, _: &str, _: &[String]) -> VxResult<Vec<Value>> { Ok(vec![]) }
-        fn version(&self, _: &str, _: &str) -> VxResult<Value> { Ok(Value::Null) }
-        fn titles(&self, _: &[String]) -> VxResult<HashMap<String, String>> { Ok(HashMap::new()) }
-        fn categories(&self, _: &str) -> VxResult<Vec<Value>> { Ok(vec![]) }
+        fn search(
+            &self,
+            _: &str,
+            _: &str,
+            _: &str,
+            _: &[String],
+            _: &str,
+            _: &str,
+            _: i64,
+            _: i64,
+        ) -> VxResult<(Vec<Value>, i64, bool)> {
+            Ok((vec![], 0, false))
+        }
+        fn versions(&self, _: &str, _: &str, _: &[String]) -> VxResult<Vec<Value>> {
+            Ok(vec![])
+        }
+        fn version(&self, _: &str, _: &str) -> VxResult<Value> {
+            Ok(Value::Null)
+        }
+        fn titles(&self, _: &[String]) -> VxResult<HashMap<String, String>> {
+            Ok(HashMap::new())
+        }
+        fn categories(&self, _: &str) -> VxResult<Vec<Value>> {
+            Ok(vec![])
+        }
     }
 
     fn blocked(sha1: &str) -> Value {
@@ -491,16 +511,29 @@ mod tests {
     #[test]
     fn blocked_curseforge_file_uses_the_modrinth_copy_when_the_hash_matches() {
         let ver = modrinth_copy(Some(&Mr), blocked(&"a".repeat(40)));
-        assert_eq!((ver["source"].as_str(), ver["project_id"].as_str(), ver["id"].as_str(), ver["downloadable"].clone()),
-            (Some("modrinth"), Some("MRP"), Some("MRV"), json!(true)));
-        assert_eq!(ver["file"]["url"], "https://cdn.modrinth.com/data/MRP/versions/MRV/x.jar");
+        assert_eq!(
+            (
+                ver["source"].as_str(),
+                ver["project_id"].as_str(),
+                ver["id"].as_str(),
+                ver["downloadable"].clone()
+            ),
+            (Some("modrinth"), Some("MRP"), Some("MRV"), json!(true))
+        );
+        assert_eq!(
+            ver["file"]["url"],
+            "https://cdn.modrinth.com/data/MRP/versions/MRV/x.jar"
+        );
         assert_eq!(ver["file"]["sha1"], "a".repeat(40));
     }
 
     #[test]
     fn blocked_curseforge_file_stays_blocked_when_modrinth_lacks_the_hash() {
         let ver = modrinth_copy(Some(&Mr), blocked(&"b".repeat(40)));
-        assert_eq!((ver["source"].as_str(), ver["downloadable"].clone()), (Some("curseforge"), json!(false)));
+        assert_eq!(
+            (ver["source"].as_str(), ver["downloadable"].clone()),
+            (Some("curseforge"), json!(false))
+        );
         assert!(modrinth_copy(None, blocked(&"a".repeat(40)))["downloadable"] == false);
     }
 }

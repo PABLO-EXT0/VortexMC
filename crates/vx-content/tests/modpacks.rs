@@ -312,10 +312,16 @@ impl Lookups for CfMirror {
     fn files_by_ids(&self, ids: &[String]) -> VxResult<std::collections::HashMap<String, Value>> {
         CfFake.files_by_ids(ids)
     }
-    fn projects_by_ids(&self, ids: &[String]) -> VxResult<std::collections::HashMap<String, Value>> {
+    fn projects_by_ids(
+        &self,
+        ids: &[String],
+    ) -> VxResult<std::collections::HashMap<String, Value>> {
         CfFake.projects_by_ids(ids)
     }
-    fn files_by_hashes(&self, sha1s: &[String]) -> VxResult<std::collections::HashMap<String, Value>> {
+    fn files_by_hashes(
+        &self,
+        sha1s: &[String],
+    ) -> VxResult<std::collections::HashMap<String, Value>> {
         self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         assert_eq!(sha1s, ["b".repeat(40)]); // one batched call, asking only for the blocked file
         Ok(std::collections::HashMap::from([(
@@ -333,17 +339,41 @@ fn curseforge_blocked_file_is_taken_from_modrinth_by_hash() {
     let res = resolve(&pack, &look, &vx_content::modpack::resolve::default_host_ok).unwrap();
     let items = res["items"].as_array().unwrap();
     assert_eq!(
-        items.iter().map(|i| i["title"].as_str().unwrap()).collect::<Vec<_>>(),
+        items
+            .iter()
+            .map(|i| i["title"].as_str().unwrap())
+            .collect::<Vec<_>>(),
         ["One", "Two"]
     );
     let two = &items[1];
     assert_eq!(
-        (two["source"].as_str(), two["project_id"].as_str(), two["version_id"].as_str(), two["path"].as_str()),
-        (Some("modrinth"), Some("MRP"), Some("MRV"), Some("mods/b-mirror.jar"))
+        (
+            two["source"].as_str(),
+            two["project_id"].as_str(),
+            two["version_id"].as_str(),
+            two["path"].as_str()
+        ),
+        (
+            Some("modrinth"),
+            Some("MRP"),
+            Some("MRV"),
+            Some("mods/b-mirror.jar")
+        )
     );
-    assert_eq!(two["file"]["url"], "https://cdn.modrinth.com/data/MRP/versions/MRV/b-mirror.jar");
+    assert_eq!(
+        two["file"]["url"],
+        "https://cdn.modrinth.com/data/MRP/versions/MRV/b-mirror.jar"
+    );
     assert_eq!(two["file"]["sha1"], "b".repeat(40));
-    assert_eq!(res["skipped"].as_array().unwrap().iter().map(|s| s["code"].as_str().unwrap()).collect::<Vec<_>>(), ["missing"]);
+    assert_eq!(
+        res["skipped"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s["code"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        ["missing"]
+    );
     assert_eq!(look.calls.load(std::sync::atomic::Ordering::SeqCst), 1);
 }
 

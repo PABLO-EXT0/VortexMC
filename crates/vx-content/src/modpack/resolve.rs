@@ -181,7 +181,12 @@ fn curseforge(pack: &Value, look: &dyn Lookups, host_ok: &HostOk) -> VxResult<Re
     let blocked: BTreeSet<String> = files
         .values()
         .filter(|g| g["available"] == true && !g["url"].as_str().is_some_and(|u| !u.is_empty()))
-        .filter_map(|g| g["sha1"].as_str().filter(|h| !h.is_empty()).map(String::from))
+        .filter_map(|g| {
+            g["sha1"]
+                .as_str()
+                .filter(|h| !h.is_empty())
+                .map(String::from)
+        })
         .collect();
     let mirrors = if blocked.is_empty() {
         HashMap::new()
@@ -230,40 +235,39 @@ fn curseforge(pack: &Value, look: &dyn Lookups, host_ok: &HostOk) -> VxResult<Re
             continue;
         };
         // CurseForge's own link, else the same file on Modrinth (its link, name and size; the sha1 is the same)
-        let (source, project, version, name, url, size, sha512, fmt) = if let Some(u) =
-            got["url"].as_str().filter(|u| !u.is_empty())
-        {
-            (
-                "curseforge",
-                got["project_id"].as_str().unwrap_or("").to_string(),
-                fid.to_string(),
-                got["name"].clone(),
-                u.to_string(),
-                got["size"].clone(),
-                Value::Null,
-                "curseforge",
-            )
-        } else if let Some(m) = got["sha1"].as_str().and_then(|h| mirrors.get(h)) {
-            (
-                "modrinth",
-                crate::pystr(&m["project_id"]),
-                crate::pystr(&m["version_id"]),
-                m["name"].clone(),
-                crate::pystr(&m["url"]),
-                m["size"].clone(),
-                m["sha512"].clone(),
-                "mrpack",
-            )
-        } else {
-            skipped.push(skip(
-                &title,
-                "manual_download",
-                "Its author only allows downloads from the CurseForge website.",
-                &page,
-                icon,
-            ));
-            continue;
-        };
+        let (source, project, version, name, url, size, sha512, fmt) =
+            if let Some(u) = got["url"].as_str().filter(|u| !u.is_empty()) {
+                (
+                    "curseforge",
+                    got["project_id"].as_str().unwrap_or("").to_string(),
+                    fid.to_string(),
+                    got["name"].clone(),
+                    u.to_string(),
+                    got["size"].clone(),
+                    Value::Null,
+                    "curseforge",
+                )
+            } else if let Some(m) = got["sha1"].as_str().and_then(|h| mirrors.get(h)) {
+                (
+                    "modrinth",
+                    crate::pystr(&m["project_id"]),
+                    crate::pystr(&m["version_id"]),
+                    m["name"].clone(),
+                    crate::pystr(&m["url"]),
+                    m["size"].clone(),
+                    m["sha512"].clone(),
+                    "mrpack",
+                )
+            } else {
+                skipped.push(skip(
+                    &title,
+                    "manual_download",
+                    "Its author only allows downloads from the CurseForge website.",
+                    &page,
+                    icon,
+                ));
+                continue;
+            };
         let path = match safe_filename(&name).and_then(|n| game_path(&format!("{folder}/{n}"))) {
             Ok(p) => p,
             Err(e) => {
