@@ -41,7 +41,11 @@ export component InstancePage inherits Rectangle {
     in property<[string]> item-names: [];
     in property<[string]> item-details: [];
     in property<[string]> item-files: [];
+    in property<[string]> item-ids: [];
+    in property<[string]> item-icons: [];
     in property<[bool]> item-enabled: [];
+    in property<[image]> item-thumbnails: [];
+    in property<string> operation-state: "";
     callback navigate-tab(string);
     callback navigate-content(string);
     callback launch-instance();
@@ -125,7 +129,8 @@ export component InstancePage inherits Rectangle {
         is-horizon: root.is-horizon;
         build-profile: root.build-profile; profile-menu-open: root.profile-menu-open; base-build: root.base-build; loader: root.loader;
         item-scroll-offset: root.item-scroll-offset;
-        item-names: root.item-names; item-details: root.item-details; item-files: root.item-files; item-enabled: root.item-enabled;
+        list-state: root.page-status; operation-state: root.operation-state; error-message: root.error-message;
+        item-ids: root.item-ids; item-names: root.item-names; item-details: root.item-details; item-files: root.item-files; item-icons: root.item-icons; item-enabled: root.item-enabled; item-thumbnails: root.item-thumbnails;
         navigate-content(tab) => { root.navigate-content(tab); }
         toggle-item(path, enabled) => { root.toggle-item(path, enabled); }
         show-information(path) => { root.show-information(path); }

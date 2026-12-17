@@ -1,0 +1,25 @@
+import { Tokens } from "../../tokens.slint";
+
+export component InstanceItemToggle inherits Rectangle {
+    in property<bool> checked: false;
+    in property<bool> disabled: false;
+    in property<string> label: "Toggle content";
+    callback changed(bool);
+    background: area.pressed ? #41454E : area.has-hover ? #393D46 : transparent;
+    border-color: area.has-focus ? Tokens.accent : transparent;
+    border-width: area.has-focus ? 2px : 0px;
+    border-radius: 16px;
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checked: root.checked;
+    accessible-action-default => { if (!root.disabled) { root.changed(!root.checked); } }
+    Rectangle {
+        x: 4px; y: 4px; width: 40px; height: 22px;
+        background: root.checked ? Tokens.accent : #4A4D55; border-radius: 11px;
+        Rectangle { x: root.checked ? 22px : 2px; y: 2px; width: 18px; height: 18px; background: #252831; border-radius: 9px; }
+    }
+    area := TouchArea {
+        enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer;
+        clicked => { root.changed(!root.checked); }
+    }
+}

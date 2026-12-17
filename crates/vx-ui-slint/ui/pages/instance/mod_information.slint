@@ -12,13 +12,13 @@ export component ModInformationPanel inherits Rectangle {
         TouchArea { clicked => { root.toggle-enabled(!root.mod-enabled); } }
         Rectangle { x: root.mod-enabled ? 24px : 3px; y: 3px; width: 20px; height: 20px; background: #252831; border-radius: 10px; }
     }
-    Rectangle { x: 39px; y: 145px; width: 1314px; height: 1px; background: #343740; }
+    Rectangle { x: 39px; y: 145px; width: 1307px; height: 1px; background: #343740; }
     for row[i] in [{label: "Game version", value: root.mod-game-version}, {label: "Build", value: root.mod-build}, {label: "File", value: root.mod-file}]: Rectangle {
-        x: 39px; y: 179px + i * 58px; width: 1314px; height: 46px; background: transparent;
+        x: 39px; y: 179px + i * 58px; width: 1307px; height: 46px; background: transparent;
         Text { font-family: "Inter"; text: row.label; color: #C9C9CF; font-size: 17px; vertical-alignment: center; }
-        Text { font-family: "Inter"; x: 650px; width: 664px; text: row.value; color: #FFFFFF; font-size: 17px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
+        Text { font-family: "Inter"; x: 650px; width: 657px; text: row.value; color: #FFFFFF; font-size: 17px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
     }
     Rectangle { x: 39px; y: 423px; width: 186px; height: 48px; background: #242831; border-color: #363A43; border-width: 1px; border-radius: 10px; TouchArea { clicked => { root.open-folder(); } } Text { font-family: "Inter"; width: 186px; height: 48px; text: "Open folder"; color: #F7F5F2; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; } }
     Text { font-family: "Inter"; x: 1200px; y: 431px; width: 153px; text: "Remove mod"; color: #E89590; font-size: 15px; font-weight: 600; horizontal-alignment: right; }
-    TouchArea { x: 1200px; y: 423px; width: 153px; height: 48px; clicked => { root.remove-mod(); } }
+    TouchArea { x: 1200px; y: 423px; width: 153px; height: 48px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Remove mod"; clicked => { root.remove-mod(); } }
 }
