@@ -293,7 +293,7 @@ jobs:
         run: |
           # Only the Linux package uses the build setting proved by the memory diagnostic.
           # xtask's nested Cargo build reads this repository-local profile override.
-          printf '\n[profile.release.package.vx-ui]\nopt-level = 1\n[profile.release.package.vx-ui-slint]\nopt-level = 1\n' >> .cargo/config.toml
+          printf '\n[profile.release.package.vx-ui]\nopt-level = 1\n[profile.release.package.vx-ui-slint]\nopt-level = 1\n[profile.release.package.vx-ui-base]\nopt-level = 1\n' >> .cargo/config.toml
           # Same profile, flags and target dir as `xtask package`, so its build finds these crates fresh. vx-core bakes in the
           # proxy URL (option_env!), so it must be set the same way xtask sets it (trimmed, skipped when empty). These
           # crates are small; only vx-ui peaks near the RAM limit, and it still builds alone with one job in the next step.

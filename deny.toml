@@ -89,6 +89,16 @@ expression = "LicenseRef-VortexMC-Proprietary"
 license-files = [{ path = "../../LICENSE", hash = 0xdfcca356 }]
 
 [[licenses.clarify]]
+crate = "vx-ui-slint"
+expression = "LicenseRef-VortexMC-Proprietary"
+license-files = [{ path = "../../LICENSE", hash = 0xdfcca356 }]
+
+[[licenses.clarify]]
+crate = "vx-ui-base"
+expression = "LicenseRef-VortexMC-Proprietary"
+license-files = [{ path = "../../LICENSE", hash = 0xdfcca356 }]
+
+[[licenses.clarify]]
 crate = "xtask"
 expression = "LicenseRef-VortexMC-Proprietary"
 license-files = [{ path = "../../LICENSE", hash = 0xdfcca356 }]
