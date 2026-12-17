@@ -60,8 +60,7 @@ export component InstancesPage inherits Rectangle {
             content-height: root.compact
                 ? 10px + root.instances.length * InstanceStyle.row-height
                 : max(InstanceStyle.list-height, 50px + ceil(root.instances.length / 3.0) * InstanceStyle.card-row-pitch);
-            for item[index] in root.instances : InstanceCard {
-                visible: !root.compact;
+            for item[index] in (root.compact ? [] : root.instances) : InstanceCard {
                 x: 28px + mod(index, 3) * (InstanceStyle.card-width + InstanceStyle.card-gap-x);
                 y: 25px + floor(index / 3.0) * InstanceStyle.card-row-pitch;
                 width: InstanceStyle.card-width; height: InstanceStyle.card-height;
@@ -73,8 +72,7 @@ export component InstancesPage inherits Rectangle {
                 settings-requested(id) => { root.sort-open = false; root.settings-requested(id); }
                 open-requested(id) => { root.sort-open = false; root.open-requested(id); }
             }
-            for item[index] in root.instances : InstanceCompactRow {
-                visible: root.compact;
+            for item[index] in (root.compact ? root.instances : []) : InstanceCompactRow {
                 x: 0px; y: 10px + index * InstanceStyle.row-height; width: InstanceStyle.panel-width; height: InstanceStyle.row-height;
                 row-index: index; instance-id: item.id; name: item.name; loader: item.loader; version: item.version;
                 playtime: item.playtime; last-played: item.last_played; cover: item.cover;
