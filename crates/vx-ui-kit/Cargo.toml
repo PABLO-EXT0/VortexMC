@@ -1,0 +1,15 @@
+[package]
+name = "vx-ui-kit"
+description = "The widget kit of the VortexMC native UI (menus, dialogs, palette, lists, formatting, ...), split from vx-ui"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[dependencies]
+# NFKD for the palette's accent folding (already in the lock through Slint)
+icu_normalizer = "2"
+vx-ui-base = { path = "../vx-ui-base" }
+serde_json.workspace = true
+
+[dev-dependencies]
+vx-core.workspace = true

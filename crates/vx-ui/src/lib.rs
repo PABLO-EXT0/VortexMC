@@ -28,11 +28,11 @@ pub use vx_ui_base::host;
 pub use vx_ui_base::i18n;
 pub use vx_ui_base::icons;
 pub use vx_ui_base::imgcache;
-pub mod kit;
-pub mod layout_calls;
+pub use vx_ui_kit::kit;
+pub use vx_ui_kit::layout_calls;
 #[cfg(feature = "gui")]
 pub mod layout_crit;
-pub mod layout_dialogs;
+pub use vx_ui_kit::layout_dialogs;
 #[cfg(feature = "gui")]
 pub mod layout_leather;
 pub use vx_ui_base::layout_pages;

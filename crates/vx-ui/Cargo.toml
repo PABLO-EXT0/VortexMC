@@ -17,6 +17,7 @@ uicheck = ["gui", "dep:i-slint-backend-testing", "vx-ui-slint/uicheck"]
 icu_normalizer = "2"
 vx-core.workspace = true
 vx-ui-base = { path = "../vx-ui-base" }
+vx-ui-kit = { path = "../vx-ui-kit" }
 # U5: a mod's own picture is read from its jar (`jar_icon`), the one place that knows how
 vx-content.workspace = true
 # U5: pictures (mod icons, screenshots) are decoded at display size on a worker thread

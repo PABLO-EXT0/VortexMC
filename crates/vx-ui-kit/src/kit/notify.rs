@@ -4,8 +4,8 @@
 //! them into a page change).
 
 use super::format::time_ago;
-use crate::i18n::{t, t_count, t_with};
 use serde_json::Value;
+use vx_ui_base::i18n::{t, t_count, t_with};
 
 pub fn badge_text(n: u32) -> String {
     if n > 9 {
@@ -189,7 +189,7 @@ mod tests {
 
     #[test]
     fn actions_map_to_pages_and_encode_ids() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         assert_eq!(
             action("repair", "a b/c").unwrap().1,
             "#/instance?id=a%20b%2Fc&focus=issues"
@@ -211,7 +211,7 @@ mod tests {
 
     #[test]
     fn row_reads_unread_and_labels() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let n = json!({"id": "n1", "kind": "update", "title": "New!", "body": "b", "time": 1000, "read": false, "action": {"type": "view_update"}});
         let r = row(&n, 1000 + 300, 0);
         assert!(r.unread && r.mark_read_label.is_some());
@@ -227,7 +227,7 @@ mod tests {
 
     #[test]
     fn view_groups_and_states() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let items = [
             json!({"read": true}),
             json!({"read": false}),

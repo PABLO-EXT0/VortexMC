@@ -4,9 +4,9 @@
 //! `wait_task`, and the stopped-downloads groups. Tasks are the backend's JSON (`store.tasks`).
 
 use super::format::{format_bytes, format_percent};
-use crate::i18n::{t, t_count, t_with};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
+use vx_ui_base::i18n::{t, t_count, t_with};
 
 pub const LINGER_MS: u64 = 8_000;
 pub const ERROR_LINGER_MS: u64 = 60_000;
@@ -436,7 +436,7 @@ mod tests {
 
     #[test]
     fn pill_modes_and_labels() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let p = pill(
             &[
                 task("a", "running", Some(0.25)),
@@ -485,7 +485,7 @@ mod tests {
 
     #[test]
     fn row_buttons_follow_state_and_rate() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let mut t_ = task("x", "running", Some(0.4));
         t_.message = "Step · 2 MB/s".into();
         let v = row_view(&t_);
@@ -515,7 +515,7 @@ mod tests {
 
     #[test]
     fn speaker_says_state_changes_and_quarters_once() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let mut sp = Speaker::default();
         let mut t_ = task("Pack", "running", Some(0.1));
         let a = sp.speak(&t_);
@@ -556,7 +556,7 @@ mod tests {
 
     #[test]
     fn group_rows_and_offer() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let g = json!({"group": "g1", "state": "error", "owner": "Pack", "bytes_done": 1048576, "bytes_total": 2097152, "resumable": true, "files": 2,
             "errors": [{"name": "a", "error": "x"}, {"name": "b", "error": "y"}, {"name": "c", "error": "z"}, {"name": "d", "error": "w"}]});
         let v = group_view(&g);

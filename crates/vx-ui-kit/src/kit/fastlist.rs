@@ -1,9 +1,9 @@
 //! components/fastlist.js: the curated performance mods as a checklist. Mods with no build for this Minecraft version
 //! are dimmed with why. Available, not-yet-installed mods start ticked; the caller owns the selected set.
 
-use crate::i18n::t;
 use serde_json::Value;
 use std::collections::BTreeSet;
+use vx_ui_base::i18n::t;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Row {
@@ -74,7 +74,7 @@ mod tests {
 
     #[test]
     fn available_mods_start_ticked_installed_and_missing_are_off() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let mods = [
             json!({"slug": "sodium", "title": "Sodium", "does": "Faster", "available": true, "version": "1.0"}),
             json!({"slug": "lithium", "title": "Lithium", "does": "Logic", "available": true, "installed": true}),

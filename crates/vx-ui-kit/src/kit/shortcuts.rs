@@ -88,13 +88,13 @@ pub fn help_rows() -> Vec<(Vec<String>, String)> {
                 keys.iter()
                     .map(|k| {
                         if k.starts_with("shortcuts.") {
-                            crate::i18n::t(k)
+                            vx_ui_base::i18n::t(k)
                         } else {
                             (*k).to_owned()
                         }
                     })
                     .collect(),
-                crate::i18n::t(what),
+                vx_ui_base::i18n::t(what),
             )
         })
         .collect()
@@ -205,7 +205,7 @@ mod tests {
 
     #[test]
     fn help_dialog_lists_every_global_shortcut_in_order() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let rows = help_rows();
         assert_eq!(rows.len(), 8);
         assert_eq!(

@@ -2,8 +2,8 @@
 //! facts show in the Worlds tab, the Transfer sheet and Trash > Worlds.
 
 use super::format::{format_bytes, format_when};
-use crate::i18n::t_with;
 use serde_json::Value;
+use vx_ui_base::i18n::t_with;
 
 pub struct Facts {
     pub played: bool,
@@ -118,7 +118,7 @@ mod tests {
 
     #[test]
     fn facts_drop_empty_parts_in_order() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let w =
             json!({"mode": "Survival", "version": "1.21", "size": 5242880, "last_played": 1000});
         assert_eq!(
@@ -155,7 +155,7 @@ mod tests {
 
     #[test]
     fn title_and_damaged_meta() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         assert_eq!(world_title(&json!({"title": "A", "folder": "f"})), "A");
         assert_eq!(
             world_title(&json!({"title": "", "world_name": "W", "folder": "f"})),
@@ -167,7 +167,7 @@ mod tests {
 
     #[test]
     fn flags() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         assert_eq!(flag_badge("newer", ""), ("bad", "Newer than target".into()));
         assert_eq!(flag_badge("older", "").0, "warn");
         assert_eq!(flag_badge("???", "").1, "Version unknown");
@@ -176,7 +176,7 @@ mod tests {
 
     #[test]
     fn time_left_units() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         assert_eq!(time_left(6.0 * 86400.0 + 4.0 * 3600.0 + 59.0), "6d 4h left");
         assert_eq!(time_left(3.0 * 3600.0 + 600.0), "3h 10m left");
         assert_eq!(time_left(12.0 * 60.0), "12m left");

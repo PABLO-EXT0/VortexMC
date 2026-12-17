@@ -61,8 +61,9 @@ fn rust_sources(crate_name: &str) -> (Vec<PathBuf>, String) {
         walk(&root().join("crates").join(crate_name).join(d), &mut files);
     }
     if crate_name == "vx-ui" {
-        // the leaf modules and their unit tests live in vx-ui-base
+        // the leaf modules and their unit tests live in vx-ui-base and vx-ui-kit
         walk(&root().join("crates/vx-ui-base/src"), &mut files);
+        walk(&root().join("crates/vx-ui-kit/src"), &mut files);
     }
     let text = files
         .iter()

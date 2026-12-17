@@ -2,7 +2,7 @@
 //! validates every file. Click or Enter / Space opens the picker; state is idle | over | reject | busy | done | error.
 
 use super::format::format_bytes;
-use crate::i18n::{t, t_with};
+use vx_ui_base::i18n::{t, t_with};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum State {
@@ -188,7 +188,7 @@ mod tests {
 
     #[test]
     fn wrong_type_and_too_big_are_said_plainly() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let mut d = Dropzone::new(&[".zip"], 5 * 1048576, false, "hint");
         assert_eq!(d.take(&[f("a.txt", "", 1)]), Take::Refused);
         assert_eq!(
@@ -202,7 +202,7 @@ mod tests {
 
     #[test]
     fn busy_then_done_or_error_single_file_only() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let mut d = Dropzone::new(&[], u64::MAX, false, "hint");
         assert_eq!(d.take(&[f("a", "", 1), f("b", "", 1)]), Take::Go(vec![0]));
         assert_eq!(

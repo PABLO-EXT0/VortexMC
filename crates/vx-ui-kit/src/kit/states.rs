@@ -1,7 +1,7 @@
 //! components/states.js: loading / empty / error / offline / not-found. Pure: what each state says and offers.
 
-use crate::bridge::ApiError;
-use crate::i18n::{t, t_with};
+use vx_ui_base::bridge::ApiError;
+use vx_ui_base::i18n::{t, t_with};
 
 /// `STATES`: (label, badge kind) of `status.state`.
 pub fn state_badge(state: &str) -> (String, &'static str) {
@@ -119,7 +119,7 @@ mod tests {
 
     #[test]
     fn error_card_shows_code_and_retry_only_when_present() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let n = error_state(&err("boom"), true);
         assert_eq!(
             (n.title.as_str(), n.code.as_deref(), n.retry.as_deref()),
@@ -135,7 +135,7 @@ mod tests {
 
     #[test]
     fn offline_and_network_are_the_offline_banner() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         for c in ["offline", "network"] {
             let i = inline_error(&err(c), true);
             assert!(i.offline);
@@ -147,7 +147,7 @@ mod tests {
 
     #[test]
     fn not_found_names_the_path() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         assert_eq!(
             not_found("#/zzz"),
             (

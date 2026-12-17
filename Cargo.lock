@@ -6164,6 +6164,7 @@ dependencies = [
  "vx-core",
  "vx-ui",
  "vx-ui-base",
+ "vx-ui-kit",
  "vx-ui-slint",
  "zip",
 ]
@@ -6182,6 +6183,16 @@ dependencies = [
  "tracing",
  "vx-core",
  "zip",
+]
+
+[[package]]
+name = "vx-ui-kit"
+version = "1.3.3"
+dependencies = [
+ "icu_normalizer",
+ "serde_json",
+ "vx-core",
+ "vx-ui-base",
 ]
 
 [[package]]

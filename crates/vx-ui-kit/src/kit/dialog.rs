@@ -2,8 +2,8 @@
 //! The JS leans on `<dialog>` (inert page, Esc, focus trap); here those are explicit: initial focus rule, Tab wrap,
 //! the grow-from-opener origin, confirm/ask-name answers, and the external-link confirmation flow.
 
-use crate::bridge::ApiError;
-use crate::i18n::{t, t_with};
+use vx_ui_base::bridge::ApiError;
+use vx_ui_base::i18n::{t, t_with};
 
 /// What kind of focusable a dialog contains, in document order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,7 +51,7 @@ pub enum Esc {
     Nothing,
 }
 
-pub fn escape(layers: &super::float::Layers, dialogs: &mut crate::overlay::Dialogs) -> Esc {
+pub fn escape(layers: &super::float::Layers, dialogs: &mut vx_ui_base::overlay::Dialogs) -> Esc {
     if let Some(id) = layers.top() {
         return Esc::Layer(id);
     }
@@ -306,7 +306,7 @@ mod tests {
             external_plan(&err("offline", json!({}))),
             External::Toast("Careful.".into())
         );
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         match external_plan(&err("confirm_required", json!({"host": "evil.example"}))) {
             External::Confirm(c) => {
                 assert_eq!(c.title, "Open evil.example?");
@@ -325,7 +325,7 @@ mod tests {
     #[test]
     fn escape_closes_a_menu_over_a_dialog_first_then_the_dialog_then_gives_focus_back() {
         use super::super::float::{Layers, Rect};
-        use crate::overlay::{Dialogs, Shape};
+        use vx_ui_base::overlay::{Dialogs, Shape};
         let mut dialogs = Dialogs::default();
         let mut layers = Layers::default();
         let d = dialogs.open("Settings", Shape::Modal, Some(7));
@@ -341,7 +341,7 @@ mod tests {
 
     #[test]
     fn nested_dialogs_return_focus_only_when_the_last_one_closes() {
-        use crate::overlay::{Dialogs, Shape};
+        use vx_ui_base::overlay::{Dialogs, Shape};
         let mut dialogs = Dialogs::default();
         let a = dialogs.open("A", Shape::Modal, Some(1));
         let b = dialogs.open("B", Shape::Modal, Some(2));

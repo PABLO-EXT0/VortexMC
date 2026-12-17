@@ -267,7 +267,7 @@ mod tests {
 
     #[test]
     fn progress_maths() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let p = progress(Some(0.5), true);
         assert_eq!((p.now, p.label.as_str()), (Some(50), "50%"));
         assert!((p.dash_offset - RING_C / 2.0).abs() < 1e-9);

@@ -2,10 +2,10 @@
 //! buttons are awake, and exactly which backend call (method, argument order) each answer makes. A window draws them
 //! with the kit's dialog host; nothing here owns a widget, so a dialog costs no RAM until it is open.
 
-use crate::i18n::{t, t_with};
 use crate::kit::dialog::{name_ok, Confirm, NameDialog, NameResult, NAME_MAX};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
+use vx_ui_base::i18n::{t, t_with};
 
 /// A backend call a dialog answer makes: `api.<method>(...args)`, in the JS order.
 #[derive(Debug, Clone, PartialEq)]

@@ -2,8 +2,8 @@
 //! (`api.<name>(...)`), and the three events they listen to. Pages and widgets build a `Call` and run it with
 //! `Bridge::call` / `Bridge::spawn` (plain std threads, never the UI thread).
 
-use crate::bridge::{ApiError, Bridge};
 use serde_json::{json, Value};
+use vx_ui_base::bridge::{ApiError, Bridge};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Call {
@@ -181,7 +181,7 @@ mod tests {
         use std::sync::{Arc, Mutex};
         let seen = Arc::new(Mutex::new(vec![]));
         let s = seen.clone();
-        let call: crate::bridge::CallFn = Arc::new(move |name, args| {
+        let call: vx_ui_base::bridge::CallFn = Arc::new(move |name, args| {
             s.lock().unwrap().push((name.to_owned(), args));
             json!({"ok": true, "data": {"fine": 1}})
         });

@@ -5,9 +5,9 @@
 
 use super::matching;
 use super::play::{instance_label, is_active, Inst};
-use crate::i18n::{t, t_count, t_with};
-use crate::routes::Route;
 use serde_json::Value;
+use vx_ui_base::i18n::{t, t_count, t_with};
+use vx_ui_base::routes::Route;
 
 pub const RECENT_MAX: usize = 6;
 pub const SHOWN_MAX: usize = 40;
@@ -457,8 +457,8 @@ mod tests {
     }
 
     fn palette() -> Palette {
-        crate::i18n::set_locale("en");
-        let mut items = page_items(crate::routes::ROUTES, &[]);
+        vx_ui_base::i18n::set_locale("en");
+        let mut items = page_items(vx_ui_base::routes::ROUTES, &[]);
         items.extend(instance_items(&[
             (inst("a1", "Alpha"), "idle".into()),
             (inst("b2", "Beta"), "running".into()),
@@ -503,18 +503,18 @@ mod tests {
 
     #[test]
     fn pages_hide_non_nav_and_flag_hidden_tabs() {
-        crate::i18n::set_locale("en");
-        let items = page_items(crate::routes::ROUTES, &["settings".to_string()]);
+        vx_ui_base::i18n::set_locale("en");
+        let items = page_items(vx_ui_base::routes::ROUTES, &["settings".to_string()]);
         assert!(items.iter().all(|i| i.id.starts_with("go:")));
         let s = items.iter().find(|i| i.id == "go:settings").unwrap();
         assert!(!s.hint.is_empty());
         assert!(matches!(&s.run, Run::Goto(p) if p.starts_with("#/")));
-        assert!(items.len() <= crate::routes::ROUTES.len());
+        assert!(items.len() <= vx_ui_base::routes::ROUTES.len());
     }
 
     #[test]
     fn instances_play_or_stop() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let it = instance_items(&[
             (inst("a1", "Alpha"), "idle".into()),
             (inst("b2", "Beta"), "running".into()),
@@ -532,7 +532,7 @@ mod tests {
 
     #[test]
     fn theme_and_rail_actions_flip_with_state() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let a = action_items(true, true);
         let theme = a.iter().find(|i| i.id == "act:theme").unwrap();
         assert_eq!(theme.run, Run::ToggleTheme { to: "light" });
@@ -605,7 +605,7 @@ mod tests {
         assert!(p.shown().is_empty() && p.loading && p.show_skeleton());
         assert_eq!(p.key("Enter"), Out::None);
         assert_eq!(p.key("ArrowDown"), Out::None);
-        assert_eq!(p.status(), crate::i18n::t("palette.no_results"));
+        assert_eq!(p.status(), vx_ui_base::i18n::t("palette.no_results"));
         p.set_items(vec![]);
         assert!(!p.show_skeleton());
         assert!(p.empty_text().unwrap().contains("zzzzqqq"));

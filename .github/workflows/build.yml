@@ -54,14 +54,14 @@ jobs:
             os: ubuntu-24.04
             fmt: true
             clippy: "--workspace"
-            test: "--workspace --exclude vx-ui --exclude vx-ui-base"
+            test: "--workspace --exclude vx-ui --exclude vx-ui-base --exclude vx-ui-kit"
             ledger: true
             build_jobs: "1"
           - name: linux-ui
             os: ubuntu-24.04
             fmt: false
             clippy: ""
-            test: "-p vx-ui -p vx-ui-base"
+            test: "-p vx-ui -p vx-ui-base -p vx-ui-kit"
             ledger: false
             build_jobs: "1"
           - name: windows-core
@@ -293,7 +293,7 @@ jobs:
         run: |
           # Only the Linux package uses the build setting proved by the memory diagnostic.
           # xtask's nested Cargo build reads this repository-local profile override.
-          printf '\n[profile.release.package.vx-ui]\nopt-level = 1\n[profile.release.package.vx-ui-slint]\nopt-level = 1\n[profile.release.package.vx-ui-base]\nopt-level = 1\n' >> .cargo/config.toml
+          printf '\n[profile.release.package.vx-ui]\nopt-level = 1\n[profile.release.package.vx-ui-slint]\nopt-level = 1\n[profile.release.package.vx-ui-base]\nopt-level = 1\n[profile.release.package.vx-ui-kit]\nopt-level = 1\n' >> .cargo/config.toml
           # Same profile, flags and target dir as `xtask package`, so its build finds these crates fresh. vx-core bakes in the
           # proxy URL (option_env!), so it must be set the same way xtask sets it (trimmed, skipped when empty). These
           # crates are small; only vx-ui peaks near the RAM limit, and it still builds alone with one job in the next step.

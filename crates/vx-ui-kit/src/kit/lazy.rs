@@ -48,7 +48,7 @@ mod tests {
 
     #[test]
     fn live_regions_replace_the_last_message() {
-        let mut a = crate::overlay::Announcer::default();
+        let mut a = vx_ui_base::overlay::Announcer::default();
         a.announce("one", false);
         a.announce("two", false);
         a.announce("", false);

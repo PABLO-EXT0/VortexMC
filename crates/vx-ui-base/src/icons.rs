@@ -364,6 +364,7 @@ mod tests {
         let mut dirs = vec![
             std::path::PathBuf::from(format!("{root}/crates/vx-ui/src")),
             std::path::PathBuf::from(format!("{root}/crates/vx-ui-base/src")),
+            std::path::PathBuf::from(format!("{root}/crates/vx-ui-kit/src")),
             std::path::PathBuf::from(format!("{root}/crates/vx-ui-slint/ui")),
         ];
         let (mut used, mut missing) = (0, vec![]);

@@ -3,7 +3,7 @@
 //! Esc / the backdrop close. The neighbours are prefetched so the next press is instant.
 
 use super::format::{format_bytes, format_when};
-use crate::i18n::{t, t_with};
+use vx_ui_base::i18n::{t, t_with};
 
 pub const ZOOM_MAX: f64 = 8.0;
 pub const ZOOM_STEP: f64 = 1.25;
@@ -351,7 +351,7 @@ mod tests {
 
     #[test]
     fn labels() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let l = Lightbox::new(shots(3), 1);
         assert_eq!(l.count_text(), "2 of 3");
         assert_eq!(

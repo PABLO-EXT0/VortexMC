@@ -2,8 +2,8 @@
 //! game state, the line under an instance's name, the Play / Preparing / Stop button's phase, what a failed launch
 //! does, and the one status table that cards, the instance page and the gallery read.
 
-use crate::i18n::{t, t_with};
 use serde_json::Value;
+use vx_ui_base::i18n::{t, t_with};
 
 pub const LOADER_OPTIONS: [(&str, &str, &str); 5] = [
     ("", "loaderpicker.none", "box"),
@@ -248,7 +248,7 @@ pub fn launch_notice(res: &Value) -> Option<String> {
             .pointer("/counts/amber")
             .and_then(Value::as_i64)
             .unwrap_or(0);
-        crate::i18n::t_count("play.likely_problems", n, &[])
+        vx_ui_base::i18n::t_count("play.likely_problems", n, &[])
     })
 }
 
@@ -375,7 +375,7 @@ mod tests {
 
     #[test]
     fn labels_for_vanilla_loader_and_horizon() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         assert_eq!(instance_label(&inst()), "Minecraft 1.21");
         let mut f = inst();
         f.loader = "fabric".into();
@@ -402,7 +402,7 @@ mod tests {
 
     #[test]
     fn build_pick_and_labels() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let b = [
             json!({"version": "1"}),
             json!({"version": "2", "recommended": true}),
@@ -419,7 +419,7 @@ mod tests {
 
     #[test]
     fn play_button_phases_and_accessible_names() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let i = inst();
         let v = play_view(&i, "idle", "", true, "Play", "");
         assert_eq!(
@@ -491,7 +491,7 @@ mod tests {
 
     #[test]
     fn launch_notice_and_crash_toast() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         assert!(
             launch_notice(&json!({"health": {"worst": "amber", "counts": {"amber": 2}}})).is_some()
         );
@@ -507,7 +507,7 @@ mod tests {
 
     #[test]
     fn status_table_walk() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         assert_eq!(chip_state("running", true, "red").0, "running");
         assert_eq!(chip_state("idle", true, "red").0, "updating");
         assert_eq!(
@@ -523,7 +523,7 @@ mod tests {
 
     #[test]
     fn instance_status_reads_launch_and_background_tasks() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let mk = |name: &str, p: Option<f64>, msg: &str, started: f64| {
             super::super::tasks::Task::from_value(&json!({"id": name, "name": name, "state": "running", "progress": p, "message": msg, "started": started})).unwrap()
         };

@@ -276,6 +276,7 @@ mod tests {
         let mut dirs = vec![
             std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/src")),
             std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../vx-ui/src")),
+            std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../vx-ui-kit/src")),
         ];
         let (mut seen, mut missing) = (0, vec![]);
         while let Some(d) = dirs.pop() {

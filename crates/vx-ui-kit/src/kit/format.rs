@@ -3,7 +3,7 @@
 //! for `en*` and day.month.year numerals elsewhere (logged in Decisions.md). The clock is injected: callers pass
 //! the local civil time.
 
-use crate::i18n::{format_number, locale, t_with};
+use vx_ui_base::i18n::{format_number, locale, t_with};
 
 fn decimal_sep(loc: &str) -> &'static str {
     match loc.split(['-', '_']).next().unwrap_or("") {
@@ -147,7 +147,7 @@ pub fn format_time(c: Civil) -> String {
 pub fn format_when(seconds: i64, now: i64, offset: i64, lower: bool) -> String {
     let form = if lower { "mid" } else { "start" };
     if seconds == 0 {
-        return crate::i18n::t(&format!("format.never_{form}"));
+        return vx_ui_base::i18n::t(&format!("format.never_{form}"));
     }
     let (d, n) = (
         civil_from_unix(seconds, offset),
@@ -158,7 +158,7 @@ pub fn format_when(seconds: i64, now: i64, offset: i64, lower: bool) -> String {
             &format!("format.today_{form}"),
             &[("time", &format_time(d))],
         ),
-        1 => crate::i18n::t(&format!("format.yesterday_{form}")),
+        1 => vx_ui_base::i18n::t(&format!("format.yesterday_{form}")),
         _ => format_date_in(&locale(), d),
     }
 }
@@ -182,7 +182,7 @@ pub fn time_ago(seconds: i64, now: i64, offset: i64) -> String {
         }
     };
     match s {
-        0..=59 => crate::i18n::t("format.just_now"),
+        0..=59 => vx_ui_base::i18n::t("format.just_now"),
         60..=3599 => rel(s / 60, "min."),
         3600..=86_399 => rel(s / 3600, "hr."),
         86_400..=2_591_999 => rel(s / 86_400, "day"),
@@ -209,14 +209,14 @@ mod tests {
 
     #[test]
     fn at_least_wraps_the_size() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         assert_eq!(format_bytes(12.0 * 1048576.0, false), "at least 12 MB");
         assert_eq!(format_bytes(f64::NAN, true), "0 byte");
     }
 
     #[test]
     fn memory_switches_to_gb_at_1024() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         assert_eq!(format_memory(512.0), "512 MB");
         assert_eq!(format_memory(2560.0), "2.5 GB");
         assert_eq!(format_memory(1024.0), "1 GB");
@@ -232,7 +232,7 @@ mod tests {
 
     #[test]
     fn compact_and_percent() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         assert_eq!(format_compact(950.0), "950");
         assert_eq!(format_compact(1234.0), "1.2K");
         assert_eq!(format_compact(3_400_000.0), "3.4M");
@@ -252,7 +252,7 @@ mod tests {
 
     #[test]
     fn when_today_yesterday_date_never() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let now = 1_773_320_700;
         assert_eq!(format_when(0, now, 0, false), "Never");
         assert_eq!(format_when(0, now, 0, true), "never");
@@ -273,7 +273,7 @@ mod tests {
 
     #[test]
     fn time_ago_buckets() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let now = 10_000_000;
         assert_eq!(time_ago(0, now, 0), "");
         assert_eq!(time_ago(now - 30, now, 0), "just now");

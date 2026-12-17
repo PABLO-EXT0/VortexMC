@@ -2,7 +2,7 @@
 //! key, "custom" (the upload, `icon_data`) or empty (the cube). Glyph keys map to Lucide sprite names; block keys are
 //! the pixel blocks of `icons.rs`. The picker's calls: `set_instance_icon(id, key)`, `upload_instance_icon(id, png)`.
 
-use crate::i18n::{t, t_with};
+use vx_ui_base::i18n::{t, t_with};
 
 /// Key -> sprite name for the glyph set ("scroll" is Crit's scroll glyph, "cloth" a folded cloth).
 pub const GLYPHS: [(&str, &str); 16] = [
@@ -37,7 +37,7 @@ pub fn face(icon: &str, has_data: bool) -> Face {
     if icon == "custom" && has_data {
         return Face::Custom;
     }
-    if crate::icons::block_keys().contains(&icon) {
+    if vx_ui_base::icons::block_keys().contains(&icon) {
         return Face::Block(icon.into());
     }
     Face::Glyph(GLYPHS.iter().find(|g| g.0 == icon).map_or("box", |g| g.1))
@@ -52,7 +52,7 @@ pub fn key_name(key: &str) -> String {
 pub fn picker_keys() -> (Vec<&'static str>, Vec<&'static str>) {
     (
         GLYPHS.iter().map(|g| g.0).collect(),
-        crate::icons::block_keys(),
+        vx_ui_base::icons::block_keys(),
     )
 }
 
@@ -122,20 +122,20 @@ mod tests {
 
     #[test]
     fn every_glyph_is_in_the_sprite_and_every_key_has_a_name() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let (g, b) = picker_keys();
         assert_eq!((g.len(), b.len()), (16, 12));
         for k in g.iter().chain(b.iter()) {
             assert!(!key_name(k).starts_with("instance_icon."), "{k}");
         }
         for (_, sprite) in GLYPHS {
-            assert!(crate::icons::has(sprite), "{sprite}");
+            assert!(vx_ui_base::icons::has(sprite), "{sprite}");
         }
     }
 
     #[test]
     fn tiles_mark_the_current_one() {
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         let (g, _) = picker_keys();
         let t = tiles(&g, "flame");
         assert_eq!(t.iter().filter(|x| x.pressed).count(), 1);
@@ -161,7 +161,7 @@ mod tests {
         assert_eq!(rename_needs_save(Some("Old"), "Old"), None);
         assert_eq!(rename_needs_save(Some(""), "Old"), None);
         assert_eq!(rename_needs_save(None, "Old"), None);
-        crate::i18n::set_locale("en");
+        vx_ui_base::i18n::set_locale("en");
         assert!(rename_title("Pack").contains("Pack"));
     }
 }
