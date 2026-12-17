@@ -115,7 +115,7 @@ impl HorizonMods {
             .map(|n| n["key"].clone())
             .unwrap_or(Value::Null);
         let changed = vx_core::bridge::truthy(&pinned) && pinned != project["key"];
-        let why = blocked(&project, &newest);
+        let why = blocked(project, &newest);
         json!({"version": clean(&newest["version"], 64), "published": clean(&newest["published"], 10), "changelog": clean(&newest["changelog"], 6000),
                "blocked": if changed { json!("Its signing key changed, so this update was refused.") } else if why.is_empty() { Value::Null } else { json!(why) }})
     }
