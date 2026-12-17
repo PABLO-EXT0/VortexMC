@@ -1,0 +1,62 @@
+import { Tokens } from "../../tokens.slint";
+import { HomeStyle } from "style.slint";
+import { HomeInstance } from "types.slint";
+
+export component InstancePicker inherits Rectangle {
+    in property<[HomeInstance]> instances;
+    in property<string> selected-id;
+    callback close();
+    callback choose(string);
+    callback create();
+    width: parent.width; height: parent.height; background: transparent;
+
+    // Outside-click surface closes the instance menu.
+    TouchArea { x: -87px; y: -146px; width: parent.width + 174px; height: parent.height + 146px; clicked => { root.close(); } }
+    Rectangle {
+        x: 26px; y: 317px; width: 481px; height: min(390px, max(298px, 16px + min(7, root.instances.length + 1) * 47px));
+        border-radius: 14px; clip: true; background: #1A1814F2;
+        border-width: 1px; border-color: #FFFFFF24;
+        Flickable {
+            x: 0px; y: 8px; width: parent.width; height: parent.height - 16px;
+            content-width: width; content-height: max(height, (root.instances.length + 1) * 47px);
+            clip: true; interactive: true;
+            for (i, instance) in root.instances: Rectangle {
+                x: 1px; y: i * 47px; width: parent.width - 2px; height: 47px;
+                background: row-area.has-hover || row-keys.has-focus ? #FFFFFF14 : #00000000;
+                Text {
+                    x: 20px; y: 0px; width: parent.width - 74px; height: parent.height;
+                    text: instance.name; color: instance.id == root.selected-id ? Tokens.accent : #FFFFFFE8;
+                    font-size: 19px; vertical-alignment: center; overflow: elide;
+                }
+                if instance.id == root.selected-id: Text {
+                    x: parent.width - 38px; y: 0px; width: 20px; height: parent.height;
+                    text: "✓"; color: Tokens.accent; font-size: 18px; horizontal-alignment: center; vertical-alignment: center;
+                }
+                row-area := TouchArea { mouse-cursor: pointer; clicked => { root.choose(instance.id); } }
+                row-keys := FocusScope {
+                    focus-on-click: false;
+                    key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.choose(instance.id); return accept; } reject }
+                }
+                if row-keys.has-focus: Rectangle {
+                    border-width: HomeStyle.focus-width; border-color: Tokens.accent;
+                    background: transparent;
+                }
+            }
+            Rectangle {
+                x: 1px; y: root.instances.length * 47px; width: parent.width - 2px; height: 47px;
+                background: create-area.has-hover || create-keys.has-focus ? #FFFFFF14 : #00000000;
+                Text { x: 20px; y: 0px; width: parent.width - 40px; height: parent.height; text: "+ New instance";
+                    color: #FFFFFFD8; font-size: 19px; vertical-alignment: center; }
+                create-area := TouchArea { mouse-cursor: pointer; clicked => { root.create(); root.close(); } }
+                create-keys := FocusScope {
+                    focus-on-click: false;
+                    key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.create(); root.close(); return accept; } reject }
+                }
+            }
+        }
+        keys := FocusScope {
+            focus-on-click: false;
+            key-pressed(e) => { if e.text == Key.Escape { root.close(); return accept; } reject }
+        }
+    }
+}
