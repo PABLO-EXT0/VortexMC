@@ -354,13 +354,19 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
         s.horizon.remove(&a.str_max(0, "build_id", 64)?)?;
         Ok(json!(true))
     });
-    add!("horizon_prepare", |s, _a| {
+    add!("horizon_prepare", |s, a| {
         s.sessions.require_owner()?;
+        let id = if a.get(0).is_null() {
+            String::new()
+        } else {
+            a.str_max(0, "build_id", 64)?
+        };
+        s.horizon.check_build_id(&id)?;
         let h = s.horizon.clone();
         Ok(s.ctx
             .tasks
             .start("Preparing Horizon", true, move |t| {
-                h.prepare(&Span::whole(t), "")
+                h.prepare(&Span::whole(t), &id)
             })
             .to_value())
     });

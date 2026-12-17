@@ -2583,7 +2583,9 @@
   "notes": "ported in phase 9",
   "signature": {
    "class": "HorizonApi",
-   "args": [],
+   "args": [
+    "build_id"
+   ],
    "defaults": {},
    "varargs": false
   },

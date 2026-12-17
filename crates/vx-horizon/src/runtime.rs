@@ -21,6 +21,14 @@ use vx_game::launch::mojang::Mojang;
 use vx_net::downloader::{is_valid, Downloader, Item};
 
 pub const API_LINE: &str = "0.1.";
+/// A build id becomes a path, so reject separators and dot names (the regex alone allows "..").
+fn plain_build_id(id: &str) -> VxResult<()> {
+    if id == "." || id == ".." || !BUILD_ID.is_match(id) {
+        return Err(VxError::validation("Bad Horizon build id"));
+    }
+    Ok(())
+}
+
 static BUILD_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z0-9._-]{1,64}$").unwrap());
 static PIN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9a-f]{40}$").unwrap());
 pub const BUILD_FILE: &str = "vortexmc-build.json";
@@ -199,9 +207,7 @@ impl Horizon {
 
     // --- layout ---
     pub fn build_dir(&self, build_id: &str) -> VxResult<PathBuf> {
-        if !BUILD_ID.is_match(build_id) {
-            return Err(VxError::validation("Bad Horizon build id"));
-        }
+        plain_build_id(build_id)?;
         Ok(self.root.join("builds").join(build_id))
     }
 
@@ -239,6 +245,18 @@ impl Horizon {
                 .unwrap_or(std::cmp::Ordering::Equal)
         });
         found
+    }
+
+    /// Empty means the newest build; anything else must be a plain name of an installed build.
+    pub fn check_build_id(&self, build_id: &str) -> VxResult<()> {
+        if build_id.is_empty() {
+            return Ok(());
+        }
+        plain_build_id(build_id)?;
+        if self.builds().iter().any(|b| b["id"] == build_id) {
+            return Ok(());
+        }
+        Err(VxError::validation("That Horizon build is not installed"))
     }
 
     pub fn build(&self, build_id: &str) -> VxResult<Value> {
@@ -938,6 +956,14 @@ pub fn copy_tree(src: &Path, dst: &Path, links: bool) -> VxResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn plain_build_id_rejects_paths() {
+        assert!(plain_build_id("nightly-2026.12").is_ok());
+        for bad in ["..", ".", "a/b", "a\\b", "../x", ""] {
+            assert!(plain_build_id(bad).is_err(), "{bad}");
+        }
+    }
     use base64::Engine;
     use ed25519_dalek::{Signer, SigningKey};
 
