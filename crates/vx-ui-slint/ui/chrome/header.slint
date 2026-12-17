@@ -110,6 +110,20 @@ export component Header inherits Rectangle {
         width: 100px * root.ui-scale; height: root.chrome-height;
         mouse-cursor: pointer;
         clicked => { root.navigate(tab.id); }
+        // Keyboard focus: Tab reaches each tab; Return or Space activates it. The ring shows only while focused.
+        if tab-keys.has-focus: Rectangle {
+            x: 2px * root.ui-scale; y: (parent.height - 40px * root.ui-scale) / 2;
+            width: parent.width - 4px * root.ui-scale; height: 40px * root.ui-scale;
+            border-radius: 8px * root.ui-scale;
+            border-width: 2px; border-color: Tokens.accent.with-alpha(0.8); background: transparent;
+        }
+        tab-keys := FocusScope {
+            focus-on-click: false;
+            key-pressed(event) => {
+                if (event.text == Key.Return || event.text == " ") { root.navigate(tab.id); return accept; }
+                reject
+            }
+        }
         Text {
             x: 6px * root.ui-scale; width: parent.width - 12px * root.ui-scale; height: parent.height;
             text: tab.label;

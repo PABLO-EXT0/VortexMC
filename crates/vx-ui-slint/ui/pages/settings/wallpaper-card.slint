@@ -35,7 +35,7 @@ export component WallpaperCard inherits Rectangle {
     }
     keys := FocusScope { key-pressed(event) => { if (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; } reject } }
     area := TouchArea { width: 280px; height: 168px; mouse-cursor: pointer; clicked => { keys.focus(); root.clicked(); } }
-    Rectangle { visible: root.removable; opacity: area.has-hover || rm.has-hover ? 1 : 0; animate opacity { duration: ControlStyle.fast; easing: ease-out; } x: 246px; y: 8px; width: 26px; height: 26px; border-radius: 13px; background: #101216CC;
+    Rectangle { visible: root.removable; opacity: area.has-hover || rm.has-hover ? 1 : 0; animate opacity { duration: ControlStyle.fast; easing: ease-out; } x: 246px; y: 8px; width: 26px; height: 26px; border-radius: 13px; background: rm.pressed ? #000000E6 : (rm.has-hover ? #2A2E36E6 : #101216CC); animate background { duration: ControlStyle.fast; easing: ease-out; }
         Image { x: 6px; y: 6px; width: 14px; height: 14px; source: Icons.x; colorize: #F0F0F2FF; }
         rm := TouchArea { mouse-cursor: pointer; clicked => { root.remove(); } }
     }

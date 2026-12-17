@@ -1,6 +1,7 @@
 import { Tokens } from "../tokens.slint";
 import { GlassCard } from "horizon/glass_card.slint";
 import { ActionButton } from "horizon/action_button.slint";
+import { ControlStyle } from "../controls/style.slint";
 
 export struct HorizonBuild {
     id: string,
@@ -71,14 +72,16 @@ export component HorizonPage inherits Rectangle {
         for step in [0, 1, 2, 3]: Rectangle {
             x: 44px + step * 344px; y: 51px; width: 44px; height: 44px; border-radius: 22px;
             background: (step == 0 && root.player-done) || (step == 1 && root.tools-done) || (step == 2 && root.prepared-done) || (step == 3 && root.played-done) ? Tokens.accent : (root.current-step == step ? #55575CFF : #36383DFF);
+            Rectangle { width: parent.width; height: parent.height; border-radius: 22px; background: step-area.pressed ? ControlStyle.pressed : (step-area.has-hover ? ControlStyle.hover : transparent); animate background { duration: ControlStyle.fast; easing: ease-out; } }
             Text { text: (step == 3 && root.current-step == 3) ? "▶" : ((step == 0 && root.player-done) || (step == 1 && root.tools-done) || (step == 2 && root.prepared-done) || (step == 3 && root.played-done) ? "✓" : "•"); color: #17191EFF; font-size: 22px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-            TouchArea { clicked => { root.setup-step(step); } }
+            step-area := TouchArea { mouse-cursor: pointer; clicked => { root.setup-step(step); } }
         }
         for step in [0, 1, 2, 3]: Text {
             x: 106px + step * 344px; y: 52px; width: 180px; height: 44px;
             text: step == 0 ? "Create player" : (step == 1 ? "Install tools" : (step == 2 ? "Prepare game" : "Play"));
-            color: Tokens.ink; font-size: 21px; font-weight: 600; vertical-alignment: center;
-            TouchArea { clicked => { root.setup-step(step); } }
+            color: label-area.has-hover ? Tokens.ink.mix(Tokens.accent, 0.7) : Tokens.ink; animate color { duration: ControlStyle.fast; easing: ease-out; }
+            font-size: 21px; font-weight: 600; vertical-alignment: center;
+            label-area := TouchArea { mouse-cursor: pointer; clicked => { root.setup-step(step); } }
         }
         for step in [0, 1, 2]: Rectangle { x: 278px + step * 344px; y: 72px; width: 78px; height: 2px; background: Tokens.accent; }
         if root.busy: Rectangle {
@@ -90,15 +93,15 @@ export component HorizonPage inherits Rectangle {
         if root.error-text != "": Rectangle {
             x: 39px; y: 107px; width: 580px; height: 30px; background: transparent;
             Text { x: 0px; y: 0px; width: 400px; text: root.error-text; color: #FF8A83FF; font-size: 14px; vertical-alignment: center; }
-            Text { x: 420px; y: 0px; text: "Retry"; color: Tokens.accent; font-size: 14px; font-weight: 600; vertical-alignment: center; }
-            TouchArea { x: 410px; y: 0px; width: 80px; height: 28px; clicked => { root.retry-step(); } }
+            Text { x: 420px; y: 0px; text: "Retry"; color: retry-area.pressed ? Tokens.accent.mix(Tokens.ink, 0.5) : (retry-area.has-hover ? Tokens.accent.mix(Tokens.ink, 0.25) : Tokens.accent); animate color { duration: ControlStyle.fast; easing: ease-out; } font-size: 14px; font-weight: 600; vertical-alignment: center; }
+            retry-area := TouchArea { x: 410px; y: 0px; width: 80px; height: 28px; mouse-cursor: pointer; clicked => { root.retry-step(); } }
         }
     }
 
     GlassCard { x: 0px; y: 298px; width: 1391px; height: 168px;
         Text { x: 39px; y: 25px; text: "Horizon instances"; color: Tokens.ink; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; }
-        Text { x: 1224px; y: 31px; width: 110px; text: "Instances  ›"; color: Tokens.accent; font-size: 18px; font-weight: 600; horizontal-alignment: right; }
-        TouchArea { x: 1215px; y: 18px; width: 130px; height: 40px; clicked => { root.open-instances(); } }
+        Text { x: 1224px; y: 31px; width: 110px; text: "Instances  ›"; color: instances-area.pressed ? Tokens.accent.mix(Tokens.ink, 0.5) : (instances-area.has-hover ? Tokens.accent.mix(Tokens.ink, 0.25) : Tokens.accent); animate color { duration: ControlStyle.fast; easing: ease-out; } font-size: 18px; font-weight: 600; horizontal-alignment: right; }
+        instances-area := TouchArea { x: 1215px; y: 18px; width: 130px; height: 40px; mouse-cursor: pointer; clicked => { root.open-instances(); } }
         if root.instances.length == 0: Text { x: 39px; y: 91px; text: "No Horizon instances yet"; color: Tokens.muted; font-size: 17px; }
         if root.instances.length == 1: Rectangle {
             x: 39px; y: 81px; width: 56px; height: 56px; border-radius: 8px; background: #414955FF;
@@ -110,13 +113,13 @@ export component HorizonPage inherits Rectangle {
         if root.instances.length == 1: ActionButton { x: 1207px; y: 83px; width: 134px; height: 48px; label: "Open"; clicked => { root.open-instance(root.instances[0].id); } }
         for instance[index] in root.instances: Rectangle {
             visible: root.instances.length > 1 && index < 3;
-            x: 39px; y: 65px + index * 31px; width: 1302px; height: 30px; background: transparent;
+            x: 39px; y: 65px + index * 31px; width: 1302px; height: 30px; border-radius: 6px; background: row-area.pressed ? ControlStyle.pressed : (row-area.has-hover ? ControlStyle.hover : transparent); animate background { duration: ControlStyle.fast; easing: ease-out; }
             if instance.has-cover: Image { x: 0px; y: 0px; width: 30px; height: 30px; source: instance.cover; image-fit: ImageFit.cover; }
             if !instance.has-cover: Rectangle { x: 0px; y: 0px; width: 30px; height: 30px; border-radius: 5px; background: #414955FF; Text { text: "✦"; color: Tokens.accent; horizontal-alignment: center; vertical-alignment: center; } }
             Text { x: 42px; y: 0px; width: 200px; height: 30px; text: instance.name; color: Tokens.ink; font-size: 17px; font-weight: 600; vertical-alignment: center; overflow: elide; }
             Text { x: 250px; y: 0px; width: 870px; height: 30px; text: instance.version + "  /  " + instance.build + "  /  " + (instance.ready ? "Ready" : "Setup needed"); color: Tokens.muted; font-size: 15px; vertical-alignment: center; overflow: elide; }
             Text { x: 1190px; y: 0px; width: 110px; height: 30px; text: "Open  ›"; color: Tokens.accent; font-size: 15px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
-            TouchArea { clicked => { root.open-instance(instance.id); } }
+            row-area := TouchArea { mouse-cursor: pointer; clicked => { root.open-instance(instance.id); } }
         }
     }
 
@@ -130,9 +133,9 @@ export component HorizonPage inherits Rectangle {
             Text { x: 250px; y: 0px; width: 130px; text: build.version; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
             Text { x: 390px; y: 0px; width: 145px; text: build.in-use ? "In use" : build.size; color: build.in-use ? Tokens.accent : Tokens.muted; font-size: 17px; horizontal-alignment: right; vertical-alignment: center; }
             if !build.in-use: Rectangle {
-                x: 545px; y: 7px; width: 30px; height: 36px; border-radius: 6px; background: #2B2F36FF;
+                x: 545px; y: 7px; width: 30px; height: 36px; border-radius: 6px; background: remove-area.pressed ? #202329FF : (remove-area.has-hover ? #353941FF : #2B2F36FF); animate background { duration: ControlStyle.fast; easing: ease-out; }
                 Text { text: "×"; color: Tokens.ink; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; }
-                TouchArea { clicked => { root.pending-remove-build-id = build.id; } }
+                remove-area := TouchArea { mouse-cursor: pointer; clicked => { root.pending-remove-build-id = build.id; } }
             }
         }
         if root.builds.length > 3: Text { x: 39px; y: 322px; text: "+ " + (root.builds.length - 3) + " more builds"; color: Tokens.muted; font-size: 13px; }

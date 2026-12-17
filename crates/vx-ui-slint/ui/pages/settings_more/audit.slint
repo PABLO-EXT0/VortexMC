@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 export component AuditLogSection inherits Rectangle {
     in property<color> accent;
     in-out property<string> query: "";
@@ -15,14 +16,14 @@ export component AuditLogSection inherits Rectangle {
     callback action-requested(string);
     Text { x: 0px; y: 45px; text: "Audit log"; color: #f0f0f2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; }
     Rectangle { x: 0px; y: 111px; width: 519px; height: 49px; border-radius: 9px; background: #101114FF; border-color: #ffffff25; border-width: 1px; Text { x: 16px; y: 12px; text: "⌕"; color: #c8c8ccFF; font-size: 20px; } TextInput { x: 43px; y: 13px; width: parent.width - 55px; text <=> root.query; color: #efeff1FF; font-size: 17px; } }
-    Rectangle { x: 539px; y: 111px; width: 345px; height: 49px; border-radius: 9px; background: #25272cFF; border-color: #ffffff1c; border-width: 1px; Text { x: 18px; y: 0px; height: parent.height; vertical-alignment: center; text: "All events"; color: #f0f0f2FF; font-size: 17px; } Text { x: parent.width - 30px; y: 0px; height: parent.height; vertical-alignment: center; text: "⌄"; color: #c8c8ccFF; font-size: 17px; } TouchArea { clicked => { root.action-requested("audit-filter"); } } }
+    Rectangle { x: 539px; y: 111px; width: 345px; height: 49px; border-radius: 9px; background: filter-area.pressed ? #34363cFF : (filter-area.has-hover ? #303238FF : #25272cFF); animate background { duration: ControlStyle.fast; easing: ease-out; } border-color: #ffffff1c; border-width: 1px; Text { x: 18px; y: 0px; height: parent.height; vertical-alignment: center; text: "All events"; color: #f0f0f2FF; font-size: 17px; } Text { x: parent.width - 30px; y: 0px; height: parent.height; vertical-alignment: center; text: "⌄"; color: #c8c8ccFF; font-size: 17px; } filter-area := TouchArea { mouse-cursor: pointer; clicked => { root.action-requested("audit-filter"); } } }
     AuditRow { y: 184px; width: parent.width; event: root.event-one; timestamp: root.time-one; visible: root.query == "" || root.event-one.contains(root.query); }
     AuditRow { y: 262px; width: parent.width; event: root.event-two; timestamp: root.time-two; visible: root.query == "" || root.event-two.contains(root.query); }
     AuditRow { y: 340px; width: parent.width; event: root.event-three; timestamp: root.time-three; visible: root.query == "" || root.event-three.contains(root.query); }
     AuditRow { y: 418px; width: parent.width; event: root.event-four; timestamp: root.time-four; visible: root.query == "" || root.event-four.contains(root.query); }
     AuditRow { y: 496px; width: parent.width; event: root.event-five; timestamp: root.time-five; last: true; visible: root.query == "" || root.event-five.contains(root.query); }
-    TouchArea { x: 0px; y: 645px; width: 160px; height: 32px; mouse-cursor: pointer; clicked => { root.action-requested("confirm:clear_audit_log"); } }
-    Text { x: 0px; y: 651px; text: "Clear audit log"; color: #f08a7aFF; font-size: 18px; }
+    clear-area := TouchArea { x: 0px; y: 645px; width: 160px; height: 32px; mouse-cursor: pointer; clicked => { root.action-requested("confirm:clear_audit_log"); } }
+    Text { x: 0px; y: 651px; text: "Clear audit log"; color: clear-area.pressed ? #f08a7aFF.brighter(0.3) : (clear-area.has-hover ? #f08a7aFF.brighter(0.2) : #f08a7aFF); animate color { duration: ControlStyle.fast; easing: ease-out; } font-size: 18px; }
     Text { x: 0px; y: 222px; text: "No audit events"; color: #b0b0b6FF; font-size: 18px; visible: root.event-one == ""; }
     Text { x: 0px; y: 222px; text: "No matching events"; color: #b0b0b6FF; font-size: 18px; visible: root.query != "" && !root.event-one.contains(root.query) && !root.event-two.contains(root.query) && !root.event-three.contains(root.query) && !root.event-four.contains(root.query) && !root.event-five.contains(root.query); }
 }

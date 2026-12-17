@@ -1,4 +1,5 @@
 import { SettingRow } from "settings_more/common.slint";
+import { ControlStyle } from "../../controls/style.slint";
 export component UpdatesSection inherits Rectangle {
     in property<color> accent;
     in property<string> status: "VortexMC is up to date";
@@ -11,7 +12,7 @@ export component UpdatesSection inherits Rectangle {
     SettingRow { y: 152px; row-height: 98px; width: parent.width; label: "Check automatically"; key: "launcher.check_updates"; toggle: true; checked: root.check-automatically; accent: root.accent; changed(key, value) => { root.setting-changed(key, value); } }
     Rectangle { y: 250px; width: parent.width; height: 98px;
         Text { x: 0px; y: 36px; text: "Last checked  /  " + root.last-checked; color: #b0b0b6FF; font-size: 18px; }
-        Rectangle { x: parent.width - 212px; y: 27px; width: 212px; height: 44px; border-radius: 9px; background: #25272cFF; border-color: #ffffff1c; border-width: 1px; Text { width: parent.width; height: parent.height; text: "Check now"; color: #f3f3f4FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } TouchArea { clicked => { root.action-requested("check_for_updates"); } } }
+        Rectangle { x: parent.width - 212px; y: 27px; width: 212px; height: 44px; border-radius: 9px; background: check-area.pressed ? #34363cFF : (check-area.has-hover ? #303238FF : #25272cFF); animate background { duration: ControlStyle.fast; easing: ease-out; } border-color: #ffffff1c; border-width: 1px; Text { width: parent.width; height: parent.height; text: "Check now"; color: #f3f3f4FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } check-area := TouchArea { mouse-cursor: pointer; clicked => { root.action-requested("check_for_updates"); } } }
         Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: #ffffff14; }
     }
     SettingRow { y: 348px; row-height: 98px; width: parent.width; label: "Release notes"; value: "What changed"; action: "get_release_notes"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }

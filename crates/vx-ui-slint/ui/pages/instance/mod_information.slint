@@ -1,4 +1,5 @@
 import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
 export component ModInformationPanel inherits Rectangle {
     in property<string> mod-name: ""; in property<string> mod-version: ""; in property<string> mod-file: ""; in property<string> mod-game-version: ""; in property<string> mod-build: ""; in property<string> mod-loader: "Horizon native"; in property<bool> mod-enabled: true;
     in property<image> mod-icon;
@@ -14,8 +15,8 @@ export component ModInformationPanel inherits Rectangle {
     }
     Text { x: 115px; y: 47px; text: root.mod-name; color: #FFFFFFFF; font-size: 21px; font-weight: 600; visible: root.mod-state == "ready"; }
     Text { x: 115px; y: 80px; text: root.mod-loader + " / " + root.mod-version; color: #C9C9CFFF; font-size: 16px; visible: root.mod-state == "ready"; }
-    Rectangle { x: 1300px; y: 61px; width: 48px; height: 26px; background: root.mod-enabled ? Tokens.accent : #4A4D55FF; border-radius: 13px; visible: root.mod-state == "ready";
-        TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.toggle-enabled(!root.mod-enabled); } }
+    Rectangle { x: 1300px; y: 61px; width: 48px; height: 26px; background: toggle-area.pressed ? (root.mod-enabled ? Tokens.accent.darker(0.15) : #3E414AFF) : (toggle-area.has-hover ? (root.mod-enabled ? Tokens.accent.brighter(0.12) : #5A5D66FF) : (root.mod-enabled ? Tokens.accent : #4A4D55FF)); animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 13px; visible: root.mod-state == "ready";
+        toggle-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.toggle-enabled(!root.mod-enabled); } }
         Rectangle { x: root.mod-enabled ? 24px : 3px; y: 3px; width: 20px; height: 20px; background: #252831FF; border-radius: 10px; }
     }
     Rectangle { x: 39px; y: 145px; width: 1312px; height: 1px; background: #343740FF; }
@@ -26,10 +27,10 @@ export component ModInformationPanel inherits Rectangle {
         Text { text: row.label; color: #C9C9CFFF; font-size: 17px; vertical-alignment: center; }
         Text { x: 650px; width: 657px; text: row.value; color: #FFFFFFFF; font-size: 17px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
     }
-    Rectangle { x: 39px; y: 403px; width: 184px; height: 48px; background: #242831FF; border-color: #363A43FF; border-width: 1px; border-radius: 10px; visible: root.mod-state == "ready";
-        TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; accessible-role: button; accessible-label: "Open folder"; clicked => { root.open-folder(); } }
+    Rectangle { x: 39px; y: 403px; width: 184px; height: 48px; background: folder-area.pressed ? #1C2028FF : (folder-area.has-hover ? #2E333CFF : #242831FF); animate background { duration: ControlStyle.fast; easing: ease-out; } border-color: #363A43FF; border-width: 1px; border-radius: 10px; visible: root.mod-state == "ready";
+        folder-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; accessible-role: button; accessible-label: "Open folder"; clicked => { root.open-folder(); } }
         Text { width: 184px; height: 48px; text: "Open folder"; color: Tokens.ink; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
     }
-    Text { x: 1193px; y: 403px; width: 153px; height: 48px; text: "Remove mod"; color: #E89590FF; font-size: 15px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; visible: root.mod-state == "ready"; }
-    TouchArea { x: 1193px; y: 403px; width: 153px; height: 48px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Remove mod"; enabled: root.mod-state == "ready"; clicked => { root.remove-mod(); } }
+    Text { x: 1193px; y: 403px; width: 153px; height: 48px; text: "Remove mod"; color: remove-area.pressed ? #E89590FF.darker(0.2) : (remove-area.has-hover ? #E89590FF.brighter(0.15) : #E89590FF); animate color { duration: ControlStyle.fast; easing: ease-out; } font-size: 15px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; visible: root.mod-state == "ready"; }
+    remove-area := TouchArea { x: 1193px; y: 403px; width: 153px; height: 48px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Remove mod"; enabled: root.mod-state == "ready"; clicked => { root.remove-mod(); } }
 }

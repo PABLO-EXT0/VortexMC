@@ -1,5 +1,6 @@
 import { Tokens } from "../../tokens.slint";
 import { ProfileButton } from "profile_button.slint";
+import { ControlStyle } from "../../controls/style.slint";
 
 export struct AccountRow {
     id: string,
@@ -28,6 +29,6 @@ export component AccountLine inherits Rectangle {
     ProfileButton { x: 300px; y: 4px; width: 90px; height: 48px; label: "Use"; clicked => { root.make-active(account.id); } }
     ProfileButton { x: 400px; y: 4px; width: 140px; height: 48px; label: "Change skin"; clicked => { root.change-skin(account.id); } }
     if account.provider == "Microsoft" : ProfileButton { x: 550px; y: 4px; width: 120px; height: 48px; label: "Sign out"; clicked => { root.sign-out(account.id); } }
-    Text { x: 674px; y: 4px; width: 104px; height: 48px; text: "Remove"; color: Tokens.accent; font-size: 16px; vertical-alignment: center; horizontal-alignment: right; }
-    TouchArea { x: 674px; y: 4px; width: 104px; height: 48px; mouse-cursor: pointer; clicked => { root.remove(account.id); } }
+    Text { x: 674px; y: 4px; width: 104px; height: 48px; text: "Remove"; color: remove-area.pressed ? Tokens.accent.mix(Tokens.ink, 0.5) : (remove-area.has-hover ? Tokens.accent.mix(Tokens.ink, 0.25) : Tokens.accent); animate color { duration: ControlStyle.fast; easing: ease-out; } font-size: 16px; vertical-alignment: center; horizontal-alignment: right; }
+    remove-area := TouchArea { x: 674px; y: 4px; width: 104px; height: 48px; mouse-cursor: pointer; clicked => { root.remove(account.id); } }
 }

@@ -73,6 +73,7 @@ export component ToggleControl inherits Rectangle {
     width: 48px; height: 28px;
     background: root.checked ? root.accent : #3A3D44FF; border-radius: 14px;
     opacity: root.disabled ? 0.5 : 1;
+    Rectangle { width: parent.width; height: parent.height; border-radius: 14px; background: area.pressed ? ControlStyle.pressed : (area.has-hover ? ControlStyle.hover : transparent); animate background { duration: ControlStyle.fast; easing: ease-out; } }
     // Knob is #101216FF when on (sampled from Linux/38), light when off.
     Rectangle { x: root.checked ? 22px : 2px; y: 2px; width: 24px; height: 24px; border-radius: 12px;
         background: root.checked ? #101216FF : #E8E8ECFF;
