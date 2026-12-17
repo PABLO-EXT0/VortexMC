@@ -1,32 +1,64 @@
+import { AppearanceView } from "settings/appearance.slint";
+import { InterfaceView } from "settings/interface.slint";
+import { StartupView } from "settings/startup.slint";
+import { MotionView } from "settings/motion.slint";
+import { TabOrderView } from "settings/tab-order.slint";
+import { Tokens } from "../tokens.slint";
+
 export component SettingsPage inherits Rectangle {
     in-out property<string> section: "Appearance";
     in-out property<string> subsection: "Theme";
     in-out property<string> search: "";
+    in-out property<int> focus-index: -1;
+    in property<bool> no-search-results: false;
+    in property<[string]> filtered-sections: [];
+    in property<string> state: "default";
     callback section-selected(string);
-    callback appearance-action(string);
+    callback appearance-action(string, string);
+    callback setting-changed(string, string);
+    callback navigate(string);
+    callback search-changed(string);
     background: transparent;
 
-    Rectangle { x: 0px; y: 57px; width: 371px; height: 850px; background: #E014161A; border-color: #24FFFFFF; border-width: 1px; border-radius: 22px;
-        Text { x: 35px; y: 51px; text: "Settings"; color: #F7F5F2; font-size: 34px; font-weight: 700; }
-        Rectangle { x: 30px; y: 99px; width: 308px; height: 49px; background: #101216; border-color: #2AFFFFFF; border-width: 1px; border-radius: 10px;
-            TextInput { x: 42px; y: 0px; width: 255px; height: 49px; text: root.search; color: #F7F5F2; font-size: 17px; vertical-alignment: center; }
-            Text { x: 14px; y: 14px; text: "⌕"; color: #B5B8C0; font-size: 18px; }
+    Rectangle {
+        x: 0px; y: -3px; width: 371px; height: 850px;
+        background: #E014161A; border-color: #24FFFFFF; border-width: 1px; border-radius: 22px;
+        Text { x: 35px; y: 38px; text: "Settings"; color: #F7F5F2; font-size: 34px; font-weight: 700; }
+        Rectangle {
+            x: 30px; y: 99px; width: 308px; height: 49px;
+            background: #101216; border-color: #2AFFFFFF; border-width: 1px; border-radius: 10px;
+            Text { x: 14px; y: 0px; height: 49px; text: "⌕"; color: #B5B8C0; font-size: 22px; vertical-alignment: center; }
+            TextInput {
+                x: 52px; y: 0px; width: 244px; height: 49px; text: root.search;
+                color: #F7F5F2; font-size: 17px; vertical-alignment: center;
+                edited => { root.search = self.text; root.search-changed(self.text); }
+            }
+            if root.search == "": Text { x: 52px; y: 0px; height: 49px; text: "Search settings"; color: #B5B8C0; font-size: 17px; vertical-alignment: center; }
         }
-        Text { x: 32px; y: 172px; text: "PERSONALIZATION"; color: #9699A1; font-size: 14px; font-weight: 600; }
-        for item[index] in ["Appearance", "Interface", "Home & startup", "Motion & sound"] : SettingsNav { x: 20px; y: 198px + index * 46px; label: item; active: item == root.section || (item == "Interface" && root.section == "Tab order & visibility"); clicked => { root.section = item; root.section-selected(item); } }
-        Text { x: 32px; y: 398px; text: "GAME"; color: #9699A1; font-size: 14px; font-weight: 600; }
-        for item[index] in ["Launcher", "Java", "Downloads"] : SettingsNav { x: 20px; y: 424px + index * 46px; label: item; active: item == root.section; clicked => { root.section = item; root.section-selected(item); } }
-        Text { x: 32px; y: 577px; text: "DATA"; color: #9699A1; font-size: 14px; font-weight: 600; }
-        for item[index] in ["Storage", "Security & privacy"] : SettingsNav { x: 20px; y: 603px + index * 46px; label: item; active: item == root.section; clicked => { root.section = item; root.section-selected(item); } }
-        Text { x: 32px; y: 711px; text: "APPLICATION"; color: #9699A1; font-size: 14px; font-weight: 600; }
-        for item[index] in ["Updates", "About"] : SettingsNav { x: 20px; y: 737px + index * 46px; label: item; active: item == root.section; clicked => { root.section = item; root.section-selected(item); } }
+        if root.no-search-results: Text { x: 31px; y: 188px; width: 300px; text: "No settings found"; color: #B5B8C0; font-size: 16px; }
+        if root.search == "": Text { x: 32px; y: 169px; text: "PERSONALIZATION"; color: #9699A1; font-size: 14px; font-weight: 600; }
+        for item[index] in ["Appearance", "Interface", "Home & startup", "Motion & sound"]: if root.search == "": SettingsNav { x: 20px; y: 198px + index * 46px; label: item; active: item == root.section || (item == "Interface" && root.section == "Tab order & visibility"); clicked => { root.section = item; root.section-selected(item); } }
+        if root.search == "": Text { x: 32px; y: 398px; text: "GAME"; color: #9699A1; font-size: 14px; font-weight: 600; }
+        for item[index] in ["Launcher", "Java", "Downloads"]: if root.search == "": SettingsNav { x: 20px; y: 424px + index * 46px; label: item; active: item == root.section; clicked => { root.section = item; root.section-selected(item); } }
+        if root.search == "": Text { x: 32px; y: 577px; text: "DATA"; color: #9699A1; font-size: 14px; font-weight: 600; }
+        for item[index] in ["Storage", "Security & privacy"]: if root.search == "": SettingsNav { x: 20px; y: 603px + index * 46px; label: item; active: item == root.section; clicked => { root.section = item; root.section-selected(item); } }
+        if root.search == "": Text { x: 32px; y: 711px; text: "APPLICATION"; color: #9699A1; font-size: 14px; font-weight: 600; }
+        for item[index] in ["Updates", "About"]: if root.search == "": SettingsNav { x: 20px; y: 737px + index * 46px; label: item; active: item == root.section; clicked => { root.section = item; root.section-selected(item); } }
+        for item[index] in root.filtered-sections: if root.search != "" && !root.no-search-results: SettingsNav { x: 20px; y: 169px + index * 46px; label: item; active: item == root.section; clicked => { root.section = item; root.section-selected(item); } }
     }
-    Rectangle { x: 391px; y: 57px; width: 973px; height: 850px; background: #E014161A; border-color: #24FFFFFF; border-width: 1px; border-radius: 22px;
-        if root.section == "Appearance": AppearanceSection { subsection: root.subsection; subsection-changed(name) => { root.subsection = name; } action(name) => { root.appearance-action(name); } }
-        if root.section == "Interface": InterfaceSection { action(name) => { if name == "tab_order" { root.section = "Tab order & visibility"; } else { root.appearance-action(name); } } }
-        if root.section == "Tab order & visibility": TabOrderSection { action(name) => { root.appearance-action(name); } }
-        if root.section == "Home & startup": BasicSection { title: "Home & startup"; rows: ["Start on", "Show splash screen", "Home scenery", "Player model", "Skin source", "Skin & cape", "Track cursor outside window", "Community link"]; values: ["Home", "On", "On", "On", "Active account", "Manage skins", "Off", "Edit link"]; action(name) => { root.appearance-action(name); } }
-        if root.section == "Motion & sound": BasicSection { title: "Motion & sound"; rows: ["Reduce motion", "Reduce transparency", "Lite mode", "Interface sounds", "Volume", "Preview sound"]; values: ["Off", "Off", "Off", "On", "45%", "Play sound"]; action(name) => { root.appearance-action(name); } }
+    Rectangle {
+        x: 391px; y: -3px; width: 973px; height: 850px;
+        background: #E014161A; border-color: #24FFFFFF; border-width: 1px; border-radius: 22px;
+        if root.section == "Appearance": AppearanceView { subsection: root.subsection; subsection-changed(value) => { root.subsection = value; } changed(key, value) => { root.setting-changed(key, value); } action(key, value) => { root.appearance-action(key, value); } }
+        if root.section == "Interface": InterfaceView { changed(key, value) => { root.setting-changed(key, value); } action(key, value) => { if key == "tab_order" { root.section = "Tab order & visibility"; } else { root.appearance-action(key, value); } } }
+        if root.section == "Tab order & visibility": TabOrderView { changed(key, value) => { root.setting-changed(key, value); } action(key, value) => { root.appearance-action(key, value); } }
+        if root.section == "Home & startup": StartupView { changed(key, value) => { root.setting-changed(key, value); } action(key, value) => { root.appearance-action(key, value); } }
+        if root.section == "Motion & sound": MotionView { changed(key, value) => { root.setting-changed(key, value); } action(key, value) => { root.appearance-action(key, value); } }
+        if root.state == "loading" || root.state == "empty" || root.state == "error": Rectangle {
+            x: 2px; y: 2px; width: 969px; height: 846px; background: #E014161A; border-radius: 20px;
+            Text { x: 42px; y: 327px; width: 885px; text: root.state == "loading" ? "Loading settings…" : root.state == "error" ? "Could not load settings" : "No settings are available yet"; color: root.state == "error" ? #F08A7A : #F0F0F2; font-size: 21px; horizontal-alignment: center; }
+            if root.state == "error": TouchArea { x: 423px; y: 377px; width: 123px; height: 44px; mouse-cursor: pointer; clicked => { root.appearance-action("retry", ""); } Text { width: 123px; height: 44px; text: "Try again"; color: #FFBC79; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } }
+        }
     }
 }
 
@@ -34,129 +66,9 @@ component SettingsNav inherits Rectangle {
     in property<string> label;
     in property<bool> active: false;
     callback clicked();
-    width: 351px; height: 46px; background: active ? #3AFFBC79 : transparent; border-radius: 9px;
-    Rectangle { x: 0px; width: 3px; height: 46px; background: active ? #FFBC79 : transparent; border-radius: 2px; }
-    Text { x: 31px; y: 0px; height: 46px; text: "◈"; color: active ? #FFBC79 : #D6D6D9; font-size: 16px; vertical-alignment: center; }
-    Text { x: 45px; y: 0px; height: 46px; text: label; color: active ? #FFBC79 : #EEEEF0; font-size: 19px; font-weight: active ? 600 : 400; vertical-alignment: center; }
-    TouchArea { width: parent.width; height: parent.height; clicked => { parent.clicked(); } }
-}
-
-component AppearanceSection inherits Rectangle {
-    in property<string> subsection: "Theme";
-    callback subsection-changed(string);
-    callback action(string);
-    width: 973px; height: 850px; background: transparent;
-    Text { x: 42px; y: 50px; text: "Appearance"; color: #F7F5F2; font-size: 32px; font-weight: 700; }
-    for tab[index] in ["Theme", "Wallpapers", "Presets"] : Rectangle {
-        x: 42px + index * 100px; y: 111px; width: 80px; height: 40px; background: transparent;
-        Text { text: tab; color: root.subsection == tab ? #FFBC79 : #E4E4E7; font-size: 18px; font-weight: root.subsection == tab ? 600 : 500; }
-        Rectangle { y: 35px; width: 70px; height: 3px; background: root.subsection == tab ? #FFBC79 : transparent; }
-        TouchArea { width: parent.width; height: parent.height; clicked => { root.subsection-changed(tab); } }
-    }
-    if root.subsection == "Theme": ThemePanel { action(name) => { root.action(name); } }
-    if root.subsection == "Wallpapers": WallpapersPanel { action(name) => { root.action(name); } }
-    if root.subsection == "Presets": PresetsPanel { action(name) => { root.action(name); } }
-}
-
-component ThemePanel inherits Rectangle {
-    callback action(string);
-    x: 42px; y: 186px; width: 889px; height: 620px; background: transparent;
-    Rectangle { width: 889px; height: 174px; background: #302C2A; border-color: #2AFFFFFF; border-width: 1px; border-radius: 14px;
-        Rectangle { x: 20px; y: 20px; width: 330px; height: 128px; background: #D91A1D20; border-radius: 10px;
-            Text { x: 20px; y: 18px; text: "Hello, Pablo"; color: #FFFFFF; font-size: 22px; font-weight: 700; }
-            Text { x: 22px; y: 68px; text: "▶  Launch"; color: #161719; font-size: 16px; font-weight: 600; }
-            Rectangle { x: 20px; y: 61px; width: 142px; height: 42px; background: #FFBC79; border-radius: 8px; }
-        }
-    }
-    SettingsRow { y: 200px; label: "Theme"; value: "Custom"; clicked => { root.action("theme"); } }
-    SettingsRow { y: 287px; label: "Accent colour"; value: "#FFBC79"; clicked => { root.action("accent"); } }
-    SettingsRow { y: 374px; label: "Glass intensity"; value: "72%"; clicked => { root.action("glass"); } }
-    SettingsRow { y: 461px; label: "Backdrop blur"; value: "Medium"; clicked => { root.action("blur"); } }
-    SettingsRow { y: 548px; label: "Restore appearance"; value: "Reset"; clicked => { root.action("reset_appearance"); } }
-}
-
-component WallpapersPanel inherits Rectangle {
-    callback action(string);
-    x: 42px; y: 177px; width: 889px; height: 630px; background: transparent;
-    SettingsRow { y: 0px; label: "Rotate wallpaper"; value: "Daily"; clicked => { root.action("wallpaper_rotate"); } }
-    SettingsRow { y: 87px; label: "Match accent to wallpaper"; value: "On"; clicked => { root.action("wallpaper_match_accent"); } }
-    Text { y: 185px; text: "Rotation library"; color: #F7F5F2; font-size: 24px; font-weight: 600; }
-    ActionButton { x: 687px; y: 160px; label: "+ Add image"; clicked => { root.action("add_wallpaper"); } }
-    for card[index] in ["Lakeside", "Cherry dusk", "Aurora"] : Rectangle {
-        x: index * 301px; y: 230px; width: 280px; height: 168px; background: [#564B3B, #533248, #174D58][index]; border-color: #33FFFFFF; border-width: 1px; border-radius: 12px;
-        Text { x: 12px; y: 180px; text: "●  " + card; color: #F7F5F2; font-size: 16px; }
-        TouchArea { width: parent.width; height: parent.height; clicked => { root.action("current_wallpaper:" + card); } }
-    }
-    SettingsRow { y: 475px; label: "Background dimming"; value: "35%"; clicked => { root.action("wallpaper_dimming"); } }
-}
-
-component PresetsPanel inherits Rectangle {
-    callback action(string);
-    x: 42px; y: 177px; width: 889px; height: 630px; background: transparent;
-    SettingsRow { y: 0px; label: "Current theme"; value: "Custom"; clicked => { root.action("presets"); } }
-    SettingsRow { y: 97px; label: "Theme name"; value: "Lakeside"; clicked => { root.action("theme_name"); } }
-    SettingsRow { y: 194px; label: "Save current look"; value: "Save preset"; clicked => { root.action("save_preset"); } }
-    SettingsRow { y: 291px; label: "Import a theme"; value: "Import"; clicked => { root.action("import_preset"); } }
-    SettingsRow { y: 388px; label: "Share this theme"; value: "Export"; clicked => { root.action("export_preset"); } }
-    SettingsRow { y: 485px; label: "Themes folder"; value: "Open folder"; clicked => { root.action("open_presets_folder"); } }
-}
-
-component BasicSection inherits Rectangle {
-    in property<string> title;
-    in property<[string]> rows;
-    in property<[string]> values;
-    callback action(string);
-    width: 973px; height: 850px; background: transparent;
-    Text { x: 42px; y: 50px; text: root.title; color: #F7F5F2; font-size: 32px; font-weight: 700; }
-    Rectangle { x: 42px; y: 109px; width: 889px; height: 1px; background: #24FFFFFF; }
-    for label[index] in root.rows: SettingsRow { y: 110px + index * 86px; label: label; value: root.values[index]; clicked => { root.action(label); } }
-}
-
-component InterfaceSection inherits Rectangle {
-    callback action(string);
-    width: 973px; height: 850px; background: transparent;
-    Text { x: 42px; y: 50px; text: "Interface"; color: #F7F5F2; font-size: 32px; font-weight: 700; }
-    Rectangle { x: 42px; y: 109px; width: 889px; height: 1px; background: #24FFFFFF; }
-    SettingsRow { y: 110px; label: "Tab order & visibility"; value: "Edit tabs"; clicked => { root.action("tab_order"); } }
-    SettingsRow { y: 196px; label: "Corner radius"; value: "12 px"; clicked => { root.action("corner_radius"); } }
-    SettingsRow { y: 282px; label: "Title bar"; value: "Integrated"; clicked => { root.action("title_bar"); } }
-}
-
-component TabOrderSection inherits Rectangle {
-    callback action(string);
-    width: 973px; height: 850px; background: transparent;
-    Text { x: 42px; y: 50px; text: "Interface"; color: #F7F5F2; font-size: 32px; font-weight: 700; }
-    Text { x: 42px; y: 168px; text: "Tab order and visibility"; color: #F7F5F2; font-size: 24px; font-weight: 600; }
-    for label[index] in ["Home", "Discover", "Instances", "Skin", "Accounts", "Horizon"]: Rectangle {
-        x: 42px; y: 219px + index * 86px; width: 889px; height: 86px; background: transparent;
-        Text { x: 15px; y: 0px; height: 85px; text: "☷"; color: #D7D8DC; font-size: 18px; vertical-alignment: center; }
-        Text { x: 55px; y: 0px; height: 85px; text: label; color: #F0F0F2; font-size: 19px; vertical-alignment: center; }
-        Text { x: 670px; y: 0px; width: 46px; height: 85px; text: "⌃"; color: index == 0 ? #696B72 : #D7D8DC; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; }
-        Text { x: 727px; y: 0px; width: 46px; height: 85px; text: "⌄"; color: index == 5 ? #696B72 : #D7D8DC; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; }
-        Rectangle { x: 837px; y: 31px; width: 48px; height: 24px; background: #FFBC79; border-radius: 12px; }
-        Rectangle { x: 865px; y: 33px; width: 20px; height: 20px; background: #24262A; border-radius: 10px; }
-        Rectangle { y: 85px; width: 889px; height: 1px; background: #18FFFFFF; }
-        TouchArea { width: 889px; height: 85px; clicked => { root.action("tab:" + label); } }
-    }
-}
-
-component SettingsRow inherits Rectangle {
-    in property<string> label;
-    in property<string> value;
-    callback clicked();
-    width: 889px; height: 87px; background: transparent;
-    Text { y: 0px; height: 86px; text: root.label; color: #F0F0F2; font-size: 19px; vertical-alignment: center; }
-    Rectangle { x: 677px; y: 21px; width: 212px; height: 44px; background: #25272C; border-color: #30FFFFFF; border-width: 1px; border-radius: 8px;
-        Text { x: 12px; width: 188px; height: 44px; text: root.value; color: #F0F0F2; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
-    }
-    Rectangle { y: 86px; width: 889px; height: 1px; background: #18FFFFFF; }
-    TouchArea { x: 677px; y: 21px; width: 212px; height: 44px; clicked => { root.clicked(); } }
-}
-
-component ActionButton inherits Rectangle {
-    in property<string> label;
-    callback clicked();
-    width: 203px; height: 44px; background: #25272C; border-color: #30FFFFFF; border-width: 1px; border-radius: 8px;
-    Text { text: root.label; color: #F0F0F2; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
-    TouchArea { width: parent.width; height: parent.height; clicked => { root.clicked(); } }
+    width: 351px; height: 46px; background: active ? #3AFFBC79 : (area.has-hover ? #16FFFFFF : transparent); border-radius: 9px;
+    Rectangle { width: 3px; height: 46px; background: active ? #FFBC79 : transparent; border-radius: 2px; }
+    Text { x: 31px; y: 0px; height: 46px; text: root.label == "Appearance" ? "◉" : root.label == "Interface" ? "▦" : root.label == "Home & startup" ? "⌂" : root.label == "Motion & sound" ? "◖" : root.label == "Launcher" ? "☷" : root.label == "Java" ? "▣" : root.label == "Downloads" ? "⇩" : root.label == "Storage" ? "▤" : root.label == "Security & privacy" ? "⬟" : root.label == "Updates" ? "↻" : "ⓘ"; color: active ? Tokens.accent : #D6D6D9; font-size: 16px; vertical-alignment: center; }
+    Text { x: 65px; y: 0px; height: 46px; text: root.label; color: active ? Tokens.accent : #EEEEF0; font-size: 19px; font-weight: active ? 600 : 400; vertical-alignment: center; }
+    area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { parent.clicked(); } }
 }

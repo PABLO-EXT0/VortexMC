@@ -1,0 +1,14 @@
+import { PageTitle, Rule, SettingRow } from "controls.slint";
+export component MotionView inherits Rectangle {
+    in-out property<bool> sounds-enabled: true;
+    callback changed(string, string); callback action(string, string);
+    width: 973px; height: 850px; background: transparent;
+    PageTitle { value: "Motion & sound"; }
+    Rule { x: 42px; y: 109px; }
+    SettingRow { y: 122px; label: "Reduce motion"; checked: false; kind: "toggle"; changed(key,value) => { root.changed("ui.reduced_motion", value); } }
+    SettingRow { y: 208px; label: "Reduce transparency"; checked: false; kind: "toggle"; changed(key,value) => { root.changed("appearance.reduce_transparency", value); } }
+    SettingRow { y: 294px; label: "Lite mode"; checked: false; kind: "toggle"; changed(key,value) => { root.changed("ui.lite", value); } }
+    SettingRow { y: 380px; label: "Interface sounds"; checked: root.sounds-enabled; kind: "toggle"; changed(key,value) => { root.sounds-enabled = value == "true"; root.changed("sound.enabled", value); } }
+    SettingRow { y: 466px; label: "Volume"; amount: 45; kind: "range"; disabled: !root.sounds-enabled; changed(key,value) => { root.changed("sound.volume", value); } }
+    SettingRow { y: 552px; label: "Preview sound"; value: "Play sound"; kind: "button"; disabled: !root.sounds-enabled; action(key) => { root.action("sound.preview", ""); } }
+}

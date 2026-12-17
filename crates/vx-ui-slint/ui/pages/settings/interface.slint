@@ -1,0 +1,28 @@
+import { PageTitle, Rule, SettingRow } from "controls.slint";
+export component InterfaceView inherits Rectangle {
+    callback changed(string, string); callback action(string, string);
+    width: 973px; height: 850px; background: transparent;
+    PageTitle { value: "Interface"; }
+    Rule { x: 42px; y: 109px; }
+    SettingRow { y: 122px; label: "Application layout"; value: "VortexMC"; options: ["VortexMC", "Compact", "Classic"]; kind: "select"; changed(key,value) => { root.changed("interface.layout", value); } }
+    SettingRow { y: 208px; label: "Navigation"; value: "Top tabs"; options: ["Top tabs", "Side navigation"]; kind: "select"; changed(key,value) => { root.changed("interface.navigation", value); } }
+    SettingRow { y: 294px; label: "Tab order & visibility"; value: "Edit tabs"; kind: "button"; action(key) => { root.action("tab_order", ""); } }
+    SettingRow { y: 380px; label: "Density"; value: "Comfortable"; options: ["Comfortable", "Compact", "Spacious"]; kind: "select"; changed(key,value) => { root.changed("interface.density", value); } }
+    SettingRow { y: 466px; label: "Typeface"; value: "Inter"; options: ["Inter", "Space Grotesk"]; kind: "select"; changed(key,value) => { root.changed("interface.font", value); } }
+    Rectangle { y: 552px; width: 889px; height: 86px;
+        Text { height: 85px; text: "Corner radius"; color: #F0F0F2; font-size: 19px; vertical-alignment: center; }
+        NumberStep { x: 677px; y: 21px; value: 12; changed(value) => { root.changed("interface.radius", value); } } Rule { y: 85px; }
+    }
+    SettingRow { y: 638px; label: "Title bar"; value: "Integrated"; options: ["Integrated", "System"]; kind: "select"; changed(key,value) => { root.changed("ui.title_bar", value == "Integrated" ? "true" : "false"); } }
+    SettingRow { y: 724px; label: "Design gallery"; value: "Browse"; kind: "button"; action(key) => { root.action("design_gallery", ""); } }
+}
+
+component NumberStep inherits Rectangle {
+    in property<int> value: 12; callback changed(int);
+    width: 212px; height: 44px; background: #25272C; border-color: #30FFFFFF; border-width: 1px; border-radius: 8px;
+    Text { width: 212px; height: 44px; text: root.value + " px"; color: #F0F0F2; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+    Text { x: 9px; y: 0px; width: 30px; height: 44px; text: "−"; color: #D8D8DB; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; }
+    Text { x: 173px; y: 0px; width: 30px; height: 44px; text: "+"; color: #D8D8DB; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; }
+    TouchArea { x: 0px; width: 44px; height: 44px; clicked => { root.changed(max(0, root.value - 1)); } }
+    TouchArea { x: 168px; width: 44px; height: 44px; clicked => { root.changed(min(30, root.value + 1)); } }
+}
