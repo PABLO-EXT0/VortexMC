@@ -1,0 +1,77 @@
+import { Tokens } from "../../tokens.slint";
+import { SkinStyle } from "style.slint";
+import { SkinButton } from "button.slint";
+
+export component SkinCard inherits Rectangle {
+    in property<string> title: "";
+    in property<image> art;
+    in property<bool> has-art: false;
+    in property<bool> cape: false;
+    in property<bool> saved: false;
+    in property<bool> enabled: true;
+    in property<bool> apply-enabled: true;
+    in property<bool> save-enabled: true;
+    in property<int> index: 0;
+    property<color> cape-tone: root.index == 1 || root.title == "Ember" ? #FFFF8057
+        : root.index == 2 || root.title == "Ocean" ? #FF67B8E8
+        : root.index == 3 || root.title == "Amethyst" ? #FFB78AE8
+        : root.index == 4 || root.title == "Ash" ? #FFB8BBC2
+        : root.index == 5 || root.title == "Sage" ? #FF8FCBA4
+        : root.index == 6 || root.title == "Rust" ? #FFE17C57 : Tokens.accent;
+    property<string> cape-mark: root.index == 1 || root.title == "Ember" ? "♨"
+        : root.index == 2 || root.title == "Ocean" ? "☼"
+        : root.index == 3 || root.title == "Amethyst" ? "★"
+        : root.index == 4 || root.title == "Ash" ? "⁙"
+        : root.index == 5 || root.title == "Sage" ? "✿"
+        : root.index == 6 || root.title == "Rust" ? "ϟ" : "Ø";
+    property<color> cape-fill: root.index == 1 || root.title == "Ember" ? #FF68483B
+        : root.index == 2 || root.title == "Ocean" ? #FF355363
+        : root.index == 3 || root.title == "Amethyst" ? #FF514364
+        : root.index == 4 || root.title == "Ash" ? #FF55575E
+        : root.index == 5 || root.title == "Sage" ? #FF405A4B
+        : root.index == 6 || root.title == "Rust" ? #FF654537 : #FF34414A;
+    callback apply(int);
+    callback toggle-saved(int);
+
+    width: 195px; height: 259px; border-radius: 15px;
+    background: card-area.pressed ? #FF17191E : card-area.has-hover ? #FF202329 : SkinStyle.card;
+    border-color: card-area.has-hover ? #FF555963 : SkinStyle.border;
+    border-width: 1px;
+
+    TouchArea { id: card-area; width: parent.width; height: parent.height; enabled: root.enabled; }
+    if root.cape: Rectangle {
+        x: 62px; y: 19px; width: 70px; height: 105px;
+        background: root.cape-fill; border-color: root.cape-tone; border-width: 5px;
+        Text { text: root.cape-mark; color: root.cape-tone; font-size: 32px; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    else: if root.has-art: Image { x: 44px; y: 16px; width: 108px; height: 112px; source: root.art; image-fit: contain; }
+    else: Text { x: 44px; y: 24px; width: 108px; height: 100px; text: "◈"; color: #FF8C9099; font-size: 40px; horizontal-alignment: center; vertical-alignment: center; }
+
+    Text { x: 18px; y: 154px; width: root.cape ? 145px : 136px; height: 28px;
+        text: root.title; color: Tokens.ink; font-size: 18px; font-weight: 600; overflow: elide; vertical-alignment: center; }
+    if !root.cape: FocusScope {
+        id: heart-focus;
+        x: 151px; y: 148px; width: 30px; height: 32px; enabled: root.save-enabled;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space { root.toggle-saved(root.index); accept }
+            else { reject }
+        }
+        Rectangle {
+            width: parent.width; height: parent.height; border-radius: 6px;
+            background: touch.pressed ? #663A3E46 : touch.has-hover ? #333A3E46 : #00000000;
+            border-width: parent.has-focus ? 2px : 0px; border-color: Tokens.accent;
+            TouchArea {
+                id: touch; width: parent.width; height: parent.height;
+                clicked => { root.toggle-saved(root.index); }
+                Text { text: root.saved ? "♥" : "♡";
+                    color: root.saved ? Tokens.accent : touch.has-hover || heart-focus.has-focus ? Tokens.ink : Tokens.muted;
+                    font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
+            }
+        }
+    }
+    SkinButton {
+        x: 15px; y: 196px; width: 165px; height: 42px; label: "Apply";
+        enabled: root.apply-enabled;
+        clicked => { root.apply(root.index); }
+    }
+}

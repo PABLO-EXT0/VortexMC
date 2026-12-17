@@ -2,6 +2,7 @@
 pub const ROUTE_ID: &str = "skin";
 pub const ROUTE_TITLE: &str = "Skin";
 pub mod motion;
+pub mod page;
 use crate::motion::{step_spring, Spring, SpringState};
 include!("renderer_geometry.inc.rs");
 include!("renderer_draw.inc.rs");

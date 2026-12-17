@@ -1,0 +1,31 @@
+import { Tokens } from "../../tokens.slint";
+
+export component SkinTab inherits Rectangle {
+    in property<string> label: "";
+    in property<bool> selected: false;
+    in property<length> underline-width: 72px;
+    callback clicked();
+    height: 58px; border-radius: 7px;
+    background: area.pressed ? #3323262C : transparent;
+
+    FocusScope {
+        id: focus-scope;
+        width: parent.width; height: parent.height;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space { root.clicked(); accept }
+            else { reject }
+        }
+        TouchArea {
+            id: area;
+            width: parent.width; height: parent.height;
+            clicked => { root.clicked(); }
+            Text { text: root.label;
+                color: root.selected ? Tokens.accent : area.pressed ? Tokens.muted : area.has-hover || focus-scope.has-focus ? Tokens.ink : Tokens.muted;
+                font-size: 19px; font-weight: 600; vertical-alignment: center; }
+            if root.selected || focus-scope.has-focus: Rectangle {
+                x: 0px; y: 54px; width: root.underline-width; height: root.selected ? 3px : 2px;
+                background: root.selected ? Tokens.accent : #99FFFFFF;
+            }
+        }
+    }
+}

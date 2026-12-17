@@ -1,0 +1,47 @@
+import { Tokens } from "../../tokens.slint";
+import { SkinStyle } from "style.slint";
+
+export component SkinButton inherits Rectangle {
+    in property<string> label: "";
+    in property<string> kind: "secondary";
+    in property<bool> enabled: true;
+    in-out property<bool> focused: false;
+    callback clicked();
+
+    height: 48px;
+    border-radius: 9px;
+    background: !root.enabled ? SkinStyle.disabled
+        : root.kind == "primary" ? Tokens.accent
+        : area.pressed ? SkinStyle.control-pressed
+        : area.has-hover ? SkinStyle.control-hover
+        : SkinStyle.control;
+    border-width: root.focused || focus-scope.has-focus ? 2px : (root.kind == "primary" ? 0px : 1px);
+    border-color: root.focused || focus-scope.has-focus ? Tokens.accent : SkinStyle.border;
+
+    FocusScope {
+        id: focus-scope;
+        width: parent.width; height: parent.height;
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space {
+                root.focused = true;
+                root.clicked();
+                accept
+            } else {
+                reject
+            }
+        }
+        TouchArea {
+            id: area;
+            width: parent.width; height: parent.height;
+            enabled: root.enabled;
+            clicked => { root.focused = true; root.clicked(); }
+            Text {
+                text: root.label;
+                color: !root.enabled ? #FF777A82 : root.kind == "primary" ? #FF1A1208 : Tokens.ink;
+                font-size: 16px; font-weight: root.kind == "primary" ? 600 : 500;
+                horizontal-alignment: center; vertical-alignment: center;
+            }
+        }
+    }
+}
