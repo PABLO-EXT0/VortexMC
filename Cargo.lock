@@ -6601,6 +6601,7 @@ dependencies = [
  "vx-ui-notifications",
  "vx-ui-panels",
  "vx-ui-settings",
+ "vx-ui-settings_more",
  "vx-ui-skin",
  "vx-ui-slint",
  "windows",

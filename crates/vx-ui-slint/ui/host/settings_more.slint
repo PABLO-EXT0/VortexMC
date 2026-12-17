@@ -1,106 +1,12 @@
 import { SettingsMorePage } from "../pages/settings_more.slint";
 import { SettingsState } from "../pages/settings/state.slint";
-import { Tokens } from "../tokens.slint";
+import { SettingsMoreState } from "../pages/settings_more/state.slint";
 
-// Launcher, Java, Downloads, Storage, Security, Updates, About, Audit log and Usage data.
-// Rust fills it (vx-shell pages/settings_more.rs); SettingsMoreHost binds the page to it.
-export global SettingsMoreState {
-    in-out property<string> storage-used: "—";
-    in-out property<string> storage-free: "—";
-    in-out property<float> storage-fill: 0;
-    in-out property<string> launcher-discord-detail: "minimal";
-    in-out property<string> downloads-parallel: "8";
-    in-out property<string> downloads-resume: "ask";
-    in-out property<bool> downloads-menu-open: false;
-    in-out property<string> trash-days: "7 days";
-    in-out property<string> trash-limit: "2 GB";
-    in-out property<bool> cfg-minimize: false;
-    in-out property<bool> cfg-prefetch: true;
-    in-out property<bool> cfg-tray: false;
-    in-out property<bool> cfg-close-to-tray: false;
-    in-out property<bool> cfg-discord-rpc: false;
-    in-out property<bool> cfg-check-updates: true;
-    in-out property<string> java-major: "";
-    in-out property<string> java-runtime-one: "";
-    in-out property<string> java-runtime-two: "";
-    in-out property<string> java-runtime-one-id: "";
-    in-out property<string> java-runtime-two-id: "";
-    in-out property<string> app-platform: "Loading…";
-    in-out property<string> app-version: "Loading…";
-    in-out property<string> update-status: "Loading updates…";
-    in-out property<string> update-last-checked: "—";
-    in-out property<string> audit-event-one: "";
-    in-out property<string> audit-event-two: "";
-    in-out property<string> audit-event-three: "";
-    in-out property<string> audit-event-four: "";
-    in-out property<string> audit-event-five: "";
-    in-out property<string> audit-time-one: "";
-    in-out property<string> audit-time-two: "";
-    in-out property<string> audit-time-three: "";
-    in-out property<string> audit-time-four: "";
-    in-out property<string> audit-time-five: "";
-    in-out property<string> usage-instances: "—";
-    in-out property<string> usage-worlds: "—";
-    in-out property<string> usage-java: "—";
-    in-out property<string> usage-backups: "—";
-    in-out property<string> usage-screenshots: "—";
-    in-out property<string> usage-trash: "—";
-    in-out property<float> usage-instances-fill: 0;
-    in-out property<float> usage-worlds-fill: 0;
-    in-out property<float> usage-java-fill: 0;
-    in-out property<float> usage-backups-fill: 0;
-    in-out property<float> usage-screenshots-fill: 0;
-    in-out property<float> usage-trash-fill: 0;
-}
+// Hosts the Launcher to Usage sections. The page and its sections read SettingsMoreState, which Rust
+// fills (vx-shell pages/settings_more.rs). The state global is re-exported here for app.slint.
+export { SettingsMoreState } from "../pages/settings_more/state.slint";
 
 export component SettingsMoreHost inherits SettingsMorePage {
     section <=> SettingsState.section;
-    accent: Tokens.accent;
-    storage-used: SettingsMoreState.storage-used;
-    storage-free: SettingsMoreState.storage-free;
-    storage-fill: SettingsMoreState.storage-fill;
-    launcher-discord-detail: SettingsMoreState.launcher-discord-detail;
-    downloads-parallel: SettingsMoreState.downloads-parallel;
-    downloads-resume: SettingsMoreState.downloads-resume;
-    downloads-menu-open: SettingsMoreState.downloads-menu-open;
-    trash-days: SettingsMoreState.trash-days;
-    trash-limit: SettingsMoreState.trash-limit;
-    cfg-minimize: SettingsMoreState.cfg-minimize;
-    cfg-prefetch: SettingsMoreState.cfg-prefetch;
-    cfg-tray: SettingsMoreState.cfg-tray;
-    cfg-close-to-tray: SettingsMoreState.cfg-close-to-tray;
-    cfg-discord-rpc: SettingsMoreState.cfg-discord-rpc;
-    cfg-check-updates: SettingsMoreState.cfg-check-updates;
-    java-major: SettingsMoreState.java-major;
-    java-runtime-one: SettingsMoreState.java-runtime-one;
-    java-runtime-two: SettingsMoreState.java-runtime-two;
-    java-runtime-one-id: SettingsMoreState.java-runtime-one-id;
-    java-runtime-two-id: SettingsMoreState.java-runtime-two-id;
-    app-platform: SettingsMoreState.app-platform;
-    app-version: SettingsMoreState.app-version;
-    update-status: SettingsMoreState.update-status;
-    update-last-checked: SettingsMoreState.update-last-checked;
-    audit-event-one: SettingsMoreState.audit-event-one;
-    audit-event-two: SettingsMoreState.audit-event-two;
-    audit-event-three: SettingsMoreState.audit-event-three;
-    audit-event-four: SettingsMoreState.audit-event-four;
-    audit-event-five: SettingsMoreState.audit-event-five;
-    audit-time-one: SettingsMoreState.audit-time-one;
-    audit-time-two: SettingsMoreState.audit-time-two;
-    audit-time-three: SettingsMoreState.audit-time-three;
-    audit-time-four: SettingsMoreState.audit-time-four;
-    audit-time-five: SettingsMoreState.audit-time-five;
-    usage-instances: SettingsMoreState.usage-instances;
-    usage-worlds: SettingsMoreState.usage-worlds;
-    usage-java: SettingsMoreState.usage-java;
-    usage-backups: SettingsMoreState.usage-backups;
-    usage-screenshots: SettingsMoreState.usage-screenshots;
-    usage-trash: SettingsMoreState.usage-trash;
-    usage-instances-fill: SettingsMoreState.usage-instances-fill;
-    usage-worlds-fill: SettingsMoreState.usage-worlds-fill;
-    usage-java-fill: SettingsMoreState.usage-java-fill;
-    usage-backups-fill: SettingsMoreState.usage-backups-fill;
-    usage-screenshots-fill: SettingsMoreState.usage-screenshots-fill;
-    usage-trash-fill: SettingsMoreState.usage-trash-fill;
-    section-selected(name) => { SettingsState.section = name; }
+    section-selected(name) => { SettingsState.section = name; SettingsMoreState.section-opened(name); }
 }

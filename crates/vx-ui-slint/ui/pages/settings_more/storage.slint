@@ -1,21 +1,25 @@
 import { SettingRow } from "common.slint";
+
 export component StorageSection inherits Rectangle {
     in property<color> accent;
     in property<string> used-text: "—";
     in property<string> free-text: "—";
+    // Share of the disk VortexMC uses, 0 to 100
     in property<float> fill: 0;
-    in property<string> trash-days: "7 days";
-    in property<string> trash-limit: "2 GB";
+    in property<string> trash-days: "—";
+    in property<string> trash-limit: "—";
     callback setting-changed(string, string);
     callback action-requested(string);
     callback section-selected(string);
     Text { x: 0px; y: 41px; text: root.used-text + " used by VortexMC"; color: #f0f0f2FF; font-size: 24px; font-weight: 600; }
     Text { x: parent.width - 230px; y: 41px; width: 230px; horizontal-alignment: right; text: root.free-text + " free on disk"; color: #b0b0b6FF; font-size: 18px; }
-    Rectangle { x: 0px; y: 97px; width: parent.width; height: 9px; border-radius: 5px; background: #3a3d44FF; Rectangle { width: parent.width * root.fill / 100; height: parent.height; border-radius: 5px; background: root.accent; } }
+    Rectangle { x: 0px; y: 97px; width: parent.width; height: 8px; border-radius: 4px; background: #404043FF;
+        Rectangle { x: 0px; y: 0px; width: parent.width * max(0, min(100, root.fill)) / 100; height: parent.height; border-radius: 4px; background: root.accent; }
+    }
     SettingRow { y: 135px; row-height: 91px; width: parent.width; label: "Data folder"; value: "Manage folder"; action: "choose_data_folder"; accent: root.accent; activated(key) => { root.action-requested(key); } }
     SettingRow { y: 226px; row-height: 91px; width: parent.width; label: "Disk usage"; value: "View breakdown"; action: "navigate:Usage"; accent: root.accent; activated(key) => { root.section-selected("Usage"); } }
-    SettingRow { y: 317px; row-height: 91px; width: parent.width; label: "Trash retention"; value: root.trash-days; key: "trash.keep_days"; stepper: true; accent: root.accent; activated(key) => { root.action-requested(key); } }
-    SettingRow { y: 408px; row-height: 91px; width: parent.width; label: "Trash size limit"; value: root.trash-limit; key: "trash.max_mb"; stepper: true; accent: root.accent; activated(key) => { root.action-requested(key); } }
+    SettingRow { y: 317px; row-height: 91px; width: parent.width; label: "Trash retention"; value: root.trash-days; key: "trash.keep_days"; action: "step:trash.keep_days:increment"; accent: root.accent; activated(key) => { root.action-requested(key); } }
+    SettingRow { y: 408px; row-height: 91px; width: parent.width; label: "Trash size limit"; value: root.trash-limit; key: "trash.max_mb"; action: "step:trash.max_mb:increment"; accent: root.accent; activated(key) => { root.action-requested(key); } }
     SettingRow { y: 499px; row-height: 91px; width: parent.width; label: "Deleted items"; value: "Open trash"; action: "open_trash"; accent: root.accent; activated(key) => { root.action-requested(key); } }
     SettingRow { y: 590px; row-height: 91px; width: parent.width; label: "Initial setup"; value: "Run again"; action: "restart_onboarding"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
 }

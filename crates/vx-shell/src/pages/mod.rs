@@ -11,6 +11,7 @@ mod instances;
 mod panels;
 mod route;
 mod settings;
+mod settings_more;
 mod skin;
 mod tour;
 
@@ -54,6 +55,7 @@ pub fn attach(
     skin::attach(ui, &bridge, &mut routes);
     instance::attach(ui, &mut routes);
     settings::attach(ui, &mut routes);
+    settings_more::attach(ui, &bridge, &mut routes);
     discover_tour(ui, &mut routes);
     let panel_timer = panels::attach(ui, &bridge, &mut routes);
     ui.global::<Nav>()

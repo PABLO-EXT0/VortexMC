@@ -1,4 +1,6 @@
 //! Controller and view model for the additional Settings sections.
+pub mod view;
+
 use serde_json::{json, Value};
 use vx_ui_bridge::Bridge;
 
@@ -152,8 +154,6 @@ impl SettingsMoreData {
             read(bridge, &mut data.errors, "get_security_status", vec![]).unwrap_or(Value::Null);
         data.audit = read(bridge, &mut data.errors, "list_audit_log", vec![json!(200)])
             .unwrap_or(Value::Null);
-        data.updates =
-            read(bridge, &mut data.errors, "check_for_updates", vec![]).unwrap_or(Value::Null);
         data.app = read(bridge, &mut data.errors, "app_info", vec![]).unwrap_or(Value::Null);
         data.paths = read(bridge, &mut data.errors, "get_paths", vec![]).unwrap_or(Value::Null);
         data.log =
@@ -180,51 +180,6 @@ impl SettingsMoreData {
     pub fn audit_events(&self) -> &[Value] {
         self.audit.as_array().map(Vec::as_slice).unwrap_or(&[])
     }
-
-    pub fn update_status(&self) -> &str {
-        self.updates
-            .get("state")
-            .and_then(Value::as_str)
-            .unwrap_or("loading")
-    }
-
-    pub fn app_platform(&self) -> &str {
-        self.app
-            .get("platform")
-            .and_then(Value::as_str)
-            .unwrap_or("")
-    }
-
-    pub fn app_version(&self) -> &str {
-        self.app
-            .get("version")
-            .and_then(Value::as_str)
-            .unwrap_or("")
-    }
-}
-
-/// Case-insensitive local filter for the loaded audit page; no extra bridge call is needed.
-pub fn filter_audit_events(events: &[Value], query: &str, kind: &str) -> Vec<Value> {
-    let query = query.trim().to_lowercase();
-    events
-        .iter()
-        .filter(|row| {
-            let event = row
-                .get("event")
-                .or_else(|| row.get("action"))
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_lowercase();
-            let row_kind = row
-                .get("kind")
-                .or_else(|| row.get("action"))
-                .and_then(Value::as_str)
-                .unwrap_or("");
-            (query.is_empty() || event.contains(&query))
-                && (kind == "all" || row_kind.eq_ignore_ascii_case(kind))
-        })
-        .cloned()
-        .collect()
 }
 
 /// Apply a typed setting edit through the bridge. The UI only sends known schema keys.
@@ -282,33 +237,27 @@ pub fn apply_setting(
     bridge.call("set_config", vec![Value::Object(patch)])
 }
 
-/// Move a numeric preference one step and persist the bounded result.
+/// Move a stepped preference to the next value on its ladder and persist it.
 pub fn step_setting(
     bridge: &Bridge,
     key: &str,
     direction: i64,
 ) -> Result<Value, vx_ui_bridge::ApiError> {
-    let config = bridge.call("get_config", vec![])?;
-    let field = key.split('.').nth(1).unwrap_or("");
-    let current = config
-        .get(key.split('.').next().unwrap_or(""))
-        .and_then(|group| group.get(field))
-        .and_then(Value::as_i64)
-        .unwrap_or(0);
-    let next = match key {
-        "downloads.max_parallel" => current.saturating_add(direction).clamp(1, 32),
-        "trash.keep_days" => current.saturating_add(direction).clamp(1, 90),
-        "trash.max_mb" => current
-            .saturating_add(direction.saturating_mul(1024))
-            .clamp(256, 102400),
-        _ => {
-            return Err(vx_ui_bridge::ApiError {
-                code: "unsupported_setting".into(),
-                message: format!("unsupported setting: {key}"),
-                details: json!({}),
-            })
-        }
+    let Some(ladder) = view::ladder_for(key) else {
+        return Err(vx_ui_bridge::ApiError {
+            code: "unsupported_setting".into(),
+            message: format!("unsupported setting: {key}"),
+            details: json!({}),
+        });
     };
+    let config = bridge.call("get_config", vec![])?;
+    let mut path = key.split('.');
+    let current = path
+        .next()
+        .zip(path.next())
+        .and_then(|(group, field)| config.get(group)?.get(field)?.as_i64())
+        .unwrap_or(ladder[0]);
+    let next = view::next_step(ladder, current, direction);
     apply_setting(bridge, key, &next.to_string())
 }
 
@@ -319,7 +268,8 @@ pub fn run_action(
     action: &str,
     value: Option<Value>,
 ) -> Result<Option<Value>, vx_ui_bridge::ApiError> {
-    if action.starts_with("confirm:") || action == "audit-filter" || action == "about_slint" {
+    // Local-only actions: the page handles them (confirmation, menus, links it cannot open here).
+    if action.starts_with("confirm:") || action == "noop" || action == "about_slint" {
         return Ok(None);
     }
     let result = if action == "choose_data_folder" {
@@ -329,6 +279,8 @@ pub fn run_action(
             "open_folder",
             vec![json!(action.trim_start_matches("open_folder:"))],
         )?
+    } else if action == "start_demo_task" {
+        bridge.call("start_demo_task", vec![json!(5)])?
     } else if action == "get_log_tail" {
         bridge.call("get_log_tail", vec![json!(200)])?
     } else if action == "check_for_updates" {
@@ -348,11 +300,8 @@ pub fn run_action(
             "remove_java",
             vec![json!(action.trim_start_matches("remove_java:"))],
         )?
-    } else if action.starts_with("step:") {
-        let (key, direction) = action
-            .trim_start_matches("step:")
-            .split_once(':')
-            .unwrap_or(("", ""));
+    } else if let Some(rest) = action.strip_prefix("step:") {
+        let (key, direction) = rest.rsplit_once(':').unwrap_or((rest, "increment"));
         step_setting(bridge, key, if direction == "increment" { 1 } else { -1 })?
     } else if action == "restart_onboarding" {
         bridge.call("restart_onboarding", vec![])?
@@ -375,94 +324,6 @@ pub fn run_action(
         bridge.call(action, value.into_iter().collect())?
     };
     Ok(Some(result))
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum ScreenshotState {
-    Default,
-    Empty,
-    Loading,
-    Error,
-    Launcher,
-    Java,
-    Downloads,
-    Storage,
-    SecurityPrivacy,
-    Updates,
-    About,
-    AuditLog,
-    Usage,
-}
-
-impl ScreenshotState {
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Empty => "empty",
-            Self::Loading => "loading",
-            Self::Error => "error",
-            Self::Launcher => "launcher",
-            Self::Java => "java",
-            Self::Downloads => "downloads",
-            Self::Storage => "storage",
-            Self::SecurityPrivacy => "security-privacy",
-            Self::Updates => "updates",
-            Self::About => "about",
-            Self::AuditLog => "audit-log",
-            Self::Usage => "usage",
-        }
-    }
-}
-
-pub fn screenshot_states() -> &'static [&'static str] {
-    &[
-        "default",
-        "empty",
-        "loading",
-        "error",
-        "launcher",
-        "java",
-        "downloads",
-        "storage",
-        "security-privacy",
-        "updates",
-        "about",
-        "audit-log",
-        "usage",
-    ]
-}
-
-/// Stable screenshot-only fixtures. Production calls always use the bridge data above.
-pub fn screenshot_fixture(state: ScreenshotState) -> Value {
-    match state {
-        ScreenshotState::Loading => json!({"state":"loading"}),
-        ScreenshotState::Error => json!({"state":"error","message":"Could not load this section."}),
-        ScreenshotState::Empty => json!({"state":"empty","rows":[]}),
-        ScreenshotState::Launcher => {
-            json!({"state":"launcher","minimize":true,"prefetch":true,"tray":true,"close_to_tray":false,"discord_rpc":true,"discord_detail":"full"})
-        }
-        ScreenshotState::Java => {
-            json!({"state":"java","runtimes":[{"vendor":"OpenJDK","major":21,"origin":"launcher","arch":"x86_64"},{"vendor":"OpenJDK","major":17,"origin":"system","arch":"x86_64"}]})
-        }
-        ScreenshotState::Downloads => json!({"state":"downloads","parallel":6,"resume":"ask"}),
-        ScreenshotState::Storage => {
-            json!({"state":"storage","used":72400000000u64,"free":286000000000u64})
-        }
-        ScreenshotState::SecurityPrivacy => json!({"state":"security-privacy","active":true}),
-        ScreenshotState::Updates => {
-            json!({"state":"updates","status":"up-to-date","last_checked":"Today, 16:42"})
-        }
-        ScreenshotState::About => {
-            json!({"state":"about","platform":"runtime-provided","version":"runtime-provided"})
-        }
-        ScreenshotState::AuditLog => {
-            json!({"state":"audit-log","events":["Launched Northstar","Installed Sodium","Signed in","Changed Java path","Imported Cherry Grove"]})
-        }
-        ScreenshotState::Usage => {
-            json!({"state":"usage","categories":[{"key":"instances","size":41_000_000_000u64},{"key":"worlds","size":13_000_000_000u64},{"key":"runtimes","size":7_000_000_000u64},{"key":"backups","size":6_000_000_000u64},{"key":"screenshots","size":4_000_000_000u64},{"key":"trash","size":1_400_000_000u64}],"horizon_parts":{"builds":0,"tools":0,"server":0,"other":0}})
-        }
-        ScreenshotState::Default => json!({"state":"default","section":"Launcher"}),
-    }
 }
 
 #[cfg(test)]
@@ -513,16 +374,5 @@ mod tests {
         assert_eq!(StorageReport::format_bytes(512), "512 B");
         assert_eq!(StorageReport::format_bytes(1536), "1.5 KB");
         assert_eq!(StorageReport::format_bytes(1_073_741_824), "1.0 GB");
-    }
-
-    #[test]
-    fn filters_audit_events_case_insensitively_by_text_and_kind() {
-        let rows = vec![
-            json!({"event":"Launched Northstar","kind":"launch"}),
-            json!({"action":"clear_cache","kind":"security"}),
-        ];
-        assert_eq!(filter_audit_events(&rows, "north", "all").len(), 1);
-        assert_eq!(filter_audit_events(&rows, "", "security").len(), 1);
-        assert_eq!(filter_audit_events(&rows, "missing", "all").len(), 0);
     }
 }

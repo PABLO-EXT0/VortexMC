@@ -6,7 +6,7 @@ export component LauncherSection inherits Rectangle {
     in property<bool> tray: false;
     in property<bool> close-to-tray: false;
     in property<bool> discord-rpc: false;
-    in-out property<string> discord-detail: "minimal";
+    in property<string> discord-detail: "minimal";
     in-out property<bool> detail-menu-open: false;
     callback setting-changed(string, string);
     callback action-requested(string);
@@ -22,6 +22,6 @@ export component LauncherSection inherits Rectangle {
         activated(key) => { root.detail-menu-open = !root.detail-menu-open; }
     }
     Rectangle { x: parent.width - 279px; y: 517px; width: 279px; height: 92px; border-radius: 10px; background: #16181cFF; border-color: #ffffff25; border-width: 1px; visible: root.detail-menu-open;
-        for choice[index] in ["Just that I am playing", "Instance and version"] : Rectangle { y: index * 46px; width: parent.width; height: 46px; background: (index == 0 && root.discord-detail == "minimal") || (index == 1 && root.discord-detail == "full") ? #ffbc7918 : transparent; Text { x: 16px; y: 13px; text: choice; color: (index == 0 && root.discord-detail == "minimal") || (index == 1 && root.discord-detail == "full") ? root.accent : #efeff1FF; font-size: 16px; } TouchArea { clicked => { root.discord-detail = index == 0 ? "minimal" : "full"; root.setting-changed("launcher.discord_detail", root.discord-detail); root.detail-menu-open = false; } } }
+        for choice[index] in ["Just that I am playing", "Instance and version"] : Rectangle { y: index * 46px; width: parent.width; height: 46px; background: (index == 0 && root.discord-detail == "minimal") || (index == 1 && root.discord-detail == "full") ? #ffbc7918 : transparent; Text { x: 16px; y: 13px; text: choice; color: (index == 0 && root.discord-detail == "minimal") || (index == 1 && root.discord-detail == "full") ? root.accent : #efeff1FF; font-size: 16px; } TouchArea { clicked => { root.setting-changed("launcher.discord_detail", index == 0 ? "minimal" : "full"); root.detail-menu-open = false; } } }
     }
 }

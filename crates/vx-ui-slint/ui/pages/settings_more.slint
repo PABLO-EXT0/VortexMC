@@ -1,13 +1,5 @@
-import { LauncherSection } from "settings_more/launcher.slint";
-import { JavaSection } from "settings_more/java.slint";
-import { DownloadsSection } from "settings_more/downloads.slint";
-import { StorageSection } from "settings_more/storage.slint";
-import { SecuritySection } from "settings_more/security.slint";
-import { UpdatesSection } from "settings_more/updates.slint";
-import { AboutSection } from "settings_more/about.slint";
-import { AuditLogSection } from "settings_more/audit.slint";
-import { UsageSection } from "settings_more/usage.slint";
 import { SettingsMoreStyle } from "settings_more/style.slint";
+import { SettingsMoreContent } from "settings_more/content.slint";
 
 component SettingsNavRow inherits Rectangle {
     in property<string> label;
@@ -25,57 +17,8 @@ component SettingsNavRow inherits Rectangle {
 export component SettingsMorePage inherits Rectangle {
     in-out property<string> section: "Launcher";
     in property<color> accent: #ffbc79FF;
-    in property<string> storage-used: "—";
-    in property<string> storage-free: "—";
-    in property<float> storage-fill: 0;
-    in property<string> launcher-discord-detail: "minimal";
-    in property<string> downloads-parallel: "8";
-    in property<string> downloads-resume: "ask";
-    in property<bool> downloads-menu-open: false;
-    in property<string> trash-days: "7 days";
-    in property<string> trash-limit: "2 GB";
-    in property<bool> cfg-minimize: false;
-    in property<bool> cfg-prefetch: true;
-    in property<bool> cfg-tray: false;
-    in property<bool> cfg-close-to-tray: false;
-    in property<bool> cfg-discord-rpc: false;
-    in property<bool> cfg-check-updates: true;
-    in property<string> java-major: "";
-    in property<string> java-runtime-one: "";
-    in property<string> java-runtime-two: "";
-    in property<string> java-runtime-one-id: "";
-    in property<string> java-runtime-two-id: "";
-    in property<string> app-platform: "Loading…";
-    in property<string> app-version: "Loading…";
-    in property<string> update-status: "Loading updates…";
-    in property<string> update-last-checked: "—";
-    in property<string> audit-event-one: "";
-    in property<string> audit-event-two: "";
-    in property<string> audit-event-three: "";
-    in property<string> audit-event-four: "";
-    in property<string> audit-event-five: "";
-    in property<string> audit-time-one: "";
-    in property<string> audit-time-two: "";
-    in property<string> audit-time-three: "";
-    in property<string> audit-time-four: "";
-    in property<string> audit-time-five: "";
-    in property<string> usage-instances: "—";
-    in property<string> usage-worlds: "—";
-    in property<string> usage-java: "—";
-    in property<string> usage-backups: "—";
-    in property<string> usage-screenshots: "—";
-    in property<string> usage-trash: "—";
-    in-out property<string> confirm-action: "";
-    in property<float> usage-instances-fill: 0;
-    in property<float> usage-worlds-fill: 0;
-    in property<float> usage-java-fill: 0;
-    in property<float> usage-backups-fill: 0;
-    in property<float> usage-screenshots-fill: 0;
-    in property<float> usage-trash-fill: 0;
     in-out property<string> search-query: "";
     callback section-selected(string);
-    callback setting-changed(string, string);
-    callback action-requested(string);
     background: transparent;
     width: 1364px;
     height: 850px;
@@ -100,29 +43,9 @@ export component SettingsMorePage inherits Rectangle {
         for item[index] in ["Updates", "About"] : SettingsNavRow { y: 755px + index * 46px; label: item; active: root.section == item; accent: root.accent; clicked => { root.section = item; root.section-selected(item); } }
         Text { x: 35px; y: 795px; text: "No settings found"; color: SettingsMoreStyle.muted; font-size: 16px; visible: root.search-query != ""; }
     }
-    Rectangle {
-        x: 391px; width: 973px; height: parent.height; border-radius: 20px;
-        background: SettingsMoreStyle.panel; border-color: SettingsMoreStyle.border; border-width: 1px;
-        Text { x: 42px; y: 38px; text: root.section == "Usage" ? "Storage" : root.section == "Audit log" ? "Security & privacy" : root.section; color: #f5f5f6FF; font-family: "Space Grotesk"; font-size: 32px; font-weight: 700; }
-        Rectangle { x: 42px; y: 108px; width: parent.width - 84px; height: 1px; background: SettingsMoreStyle.divider; }
-        if root.section == "Launcher" : LauncherSection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: root.accent; minimize: root.cfg-minimize; prefetch: root.cfg-prefetch; tray: root.cfg-tray; close-to-tray: root.cfg-close-to-tray; discord-rpc: root.cfg-discord-rpc; discord-detail: root.launcher-discord-detail; setting-changed(key, value) => { root.setting-changed(key, value); } action-requested(name) => { root.action-requested(name); } }
-        if root.section == "Java" : JavaSection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: root.accent; selected-major: root.java-major; runtime-one: root.java-runtime-one; runtime-two: root.java-runtime-two; runtime-one-id: root.java-runtime-one-id; runtime-two-id: root.java-runtime-two-id; setting-changed(key, value) => { root.setting-changed(key, value); } action-requested(name) => { root.action-requested(name); } }
-        if root.section == "Downloads" : DownloadsSection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: root.accent; parallel: root.downloads-parallel; resume: root.downloads-resume; menu-open: root.downloads-menu-open; setting-changed(key, value) => { root.setting-changed(key, value); } action-requested(name) => { root.action-requested(name); } }
-        if root.section == "Storage" : StorageSection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: root.accent; used-text: root.storage-used; free-text: root.storage-free; fill: root.storage-fill; trash-days: root.trash-days; trash-limit: root.trash-limit; setting-changed(key, value) => { root.setting-changed(key, value); } action-requested(name) => { root.action-requested(name); } section-selected(name) => { root.section = name; root.section-selected(name); } }
-        if root.section == "Security & privacy" : SecuritySection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: root.accent; action-requested(name) => { root.confirm-action = name; } section-selected(name) => { root.section = name; root.section-selected(name); } }
-        if root.section == "Updates" : UpdatesSection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: root.accent; status: root.update-status; last-checked: root.update-last-checked; check-automatically: root.cfg-check-updates; setting-changed(key, value) => { root.setting-changed(key, value); } action-requested(name) => { root.action-requested(name); } }
-        if root.section == "About" : AboutSection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: root.accent; platform-text: root.app-platform; version-text: root.app-version; action-requested(name) => { root.action-requested(name); } }
-        if root.section == "Audit log" : AuditLogSection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: root.accent; event-one: root.audit-event-one; event-two: root.audit-event-two; event-three: root.audit-event-three; event-four: root.audit-event-four; event-five: root.audit-event-five; time-one: root.audit-time-one; time-two: root.audit-time-two; time-three: root.audit-time-three; time-four: root.audit-time-four; time-five: root.audit-time-five; action-requested(name) => { root.confirm-action = name; } back-clicked => { root.section = "Security & privacy"; root.section-selected("Security & privacy"); } }
-        if root.section == "Usage" : UsageSection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: root.accent; used-text: root.storage-used; instances-size: root.usage-instances; worlds-size: root.usage-worlds; java-size: root.usage-java; backups-size: root.usage-backups; screenshots-size: root.usage-screenshots; trash-size: root.usage-trash; instances-fill: root.usage-instances-fill; worlds-fill: root.usage-worlds-fill; java-fill: root.usage-java-fill; backups-fill: root.usage-backups-fill; screenshots-fill: root.usage-screenshots-fill; trash-fill: root.usage-trash-fill; action-requested(name) => { root.action-requested(name); } back-clicked => { root.section = "Storage"; root.section-selected("Storage"); } }
-        if root.confirm-action != "" : Rectangle {
-            width: parent.width; height: parent.height; background: #00000078; border-radius: 20px;
-            Rectangle { x: (parent.width - 420px) / 2; y: (parent.height - 180px) / 2; width: 420px; height: 180px; border-radius: 16px; background: #1b1d22FF; border-color: #ffffff30; border-width: 1px;
-                Text { x: 26px; y: 28px; text: "Confirm this action"; color: #f5f5f6FF; font-size: 22px; font-weight: 600; }
-                Text { x: 26px; y: 68px; width: 360px; text: "This action may remove stored data. Continue?"; color: #b0b0b6FF; font-size: 17px; }
-                Rectangle { x: 184px; y: 119px; width: 96px; height: 40px; border-radius: 8px; background: #25272cFF; Text { width: parent.width; y: 10px; text: "Cancel"; color: #f3f3f4FF; font-size: 16px; horizontal-alignment: center; } TouchArea { clicked => { root.confirm-action = ""; } } }
-                Rectangle { x: 290px; y: 119px; width: 104px; height: 40px; border-radius: 8px; background: #7d3d35FF; Text { width: parent.width; y: 10px; text: "Continue"; color: #ffffffFF; font-size: 16px; horizontal-alignment: center; } TouchArea { clicked => { if root.confirm-action == "confirm:clear_caches" { root.action-requested("clear_caches"); } if root.confirm-action == "confirm:clear_stored_tokens" { root.action-requested("clear_stored_tokens"); } if root.confirm-action == "confirm:clear_audit_log" { root.action-requested("clear_audit_log"); } root.confirm-action = ""; } } }
-            }
-        }
+    SettingsMoreContent {
+        x: 391px; width: 973px; height: parent.height;
+        section <=> root.section;
+        section-selected(name) => { root.section-selected(name); }
     }
 }
-
