@@ -1,4 +1,5 @@
 use super::model;
+use super::route::RouteDispatch;
 use slint::ComponentHandle;
 use vx_ui_bridge::Bridge;
 use vx_ui_core::upgrade_in_event_loop as on_ui;
@@ -174,7 +175,7 @@ fn act(
     );
 }
 
-pub fn attach(ui: &AppWindow, bridge: &Bridge) -> slint::Timer {
+pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) -> slint::Timer {
     let c = p::PanelController::new(bridge.clone());
     let s = ui.global::<PanelsState>();
 
@@ -187,7 +188,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) -> slint::Timer {
     });
     // The bell dot comes from the notification list, so refresh it whenever the page changes.
     let (w, cc) = (ui.as_weak(), c.clone());
-    ui.global::<Nav>().on_route_changed(move |_| {
+    routes.add(move |_| {
         if let Some(ui) = w.upgrade() {
             load_notifications(&ui, &cc);
         }
