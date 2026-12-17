@@ -14,5 +14,6 @@ export component MotionView inherits Rectangle {
     SettingRow { x: 42px; y: 122.6px + 2 * SettingsStyle.row-pitch; label: "Lite mode"; kind: "toggle"; checked <=> SettingsState.lite; changed(key, value) => { root.changed("ui.lite", value); } }
     SettingRow { x: 42px; y: 122.6px + 3 * SettingsStyle.row-pitch; label: "Interface sounds"; kind: "toggle"; checked <=> SettingsState.sound-enabled; changed(key, value) => { root.changed("appearance.sound_enabled", value); } }
     SettingRow { x: 42px; y: 122.6px + 4 * SettingsStyle.row-pitch; label: "Volume"; kind: "range"; amount <=> SettingsState.sound-volume; disabled: !SettingsState.sound-enabled; changed(key, value) => { root.changed("appearance.sound_volume", value); } }
-    SettingRow { x: 42px; y: 122.6px + 5 * SettingsStyle.row-pitch; label: "Preview sound"; value: "Play sound"; disabled: !SettingsState.sound-enabled; show-rule: false; action(key) => { root.action("sound_preview", ""); } }
+    // No controller handler exists for this action yet, so the row is hidden rather than left dead.
+    SettingRow { x: 42px; y: 122.6px + 5 * SettingsStyle.row-pitch; label: "Preview sound"; value: "Play sound"; disabled: !SettingsState.sound-enabled; show-rule: false; visible: false; action(key) => { root.action("sound_preview", ""); } }
 }

@@ -1,6 +1,8 @@
 //! Wires the SettingsState global to the bridge. `attach` runs on the UI thread; workers carry only
 //! owned `Send` data, and images and models are built inside `upgrade_in_event_loop`.
-use crate::{config_patch, label_for, slug, tab_patch, SettingPatch, SettingsModel, NAVIGATION};
+use crate::{
+    config_patch, label_for, more, slug, tab_patch, SettingPatch, SettingsModel, NAVIGATION,
+};
 use serde_json::{json, Value};
 use slint::{Color, ComponentHandle, Image, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
@@ -36,6 +38,7 @@ struct Fetched {
     wallpapers: Result<Value, ApiError>,
     presets: Option<Value>,
     account: Option<String>,
+    more: vx_ui_settings_more::SettingsMoreData,
 }
 
 fn refresh(ui: &AppWindow, bridge: &Bridge) {
@@ -57,6 +60,7 @@ fn refresh(ui: &AppWindow, bridge: &Bridge) {
                 wallpapers: b.call("list_wallpapers", vec![]),
                 presets: b.call("list_appearance_presets", vec![]).ok(),
                 account,
+                more: vx_ui_settings_more::SettingsMoreData::load(&b),
             };
             vx_ui_core::upgrade_in_event_loop(w, move |ui| apply(&ui, fetched));
         });
@@ -89,6 +93,7 @@ fn apply(ui: &AppWindow, f: Fetched) {
                 m.apply_config(c);
                 s.set_state("ready".into());
                 push(ui, &m);
+                more::push(&s, &f.more);
             }
             Err(e) => {
                 m.error = Some(e.to_string());
@@ -286,10 +291,13 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
                 ui.global::<Tokens>().set_accent(color);
             }
         }
-        let reload = matches!(
-            key,
-            "appearance.theme" | "appearance.wallpaper" | "ui.tabs_hidden"
-        );
+        // Settings-more edits reload too, so the shown value is the saved one (or the reverted one on failure).
+        let more_key = vx_ui_settings_more::setting_patch(key, value).is_some();
+        let reload = more_key
+            || matches!(
+                key,
+                "appearance.theme" | "appearance.wallpaper" | "ui.tabs_hidden"
+            );
         save(&ui, &b, patch, reload);
     });
 

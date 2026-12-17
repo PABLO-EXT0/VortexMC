@@ -16,5 +16,6 @@ export component StartupView inherits Rectangle {
     SettingRow { x: 42px; y: 122.6px + 4 * SettingsStyle.row-pitch; label: "Skin source"; kind: "select"; value <=> SettingsState.skin-source; options: ["Active account", "Microsoft account", "Offline profile"]; changed(key, value) => { root.changed("appearance.skin_source", value); } }
     SettingRow { x: 42px; y: 122.6px + 5 * SettingsStyle.row-pitch; label: "Skin & cape"; value: "Manage skins"; action(key) => { root.action("navigate", "Skin"); } }
     SettingRow { x: 42px; y: 122.6px + 6 * SettingsStyle.row-pitch; label: "Track cursor outside window"; kind: "toggle"; checked <=> SettingsState.track-outside; changed(key, value) => { root.changed("ui.track_outside", value); } }
-    SettingRow { x: 42px; y: 122.6px + 7 * SettingsStyle.row-pitch; label: "Community link"; value: "Edit link"; show-rule: false; action(key) => { root.action("edit_community_link", ""); } }
+    // No controller handler exists for this action yet, so the row is hidden rather than left dead.
+    SettingRow { x: 42px; y: 122.6px + 7 * SettingsStyle.row-pitch; label: "Community link"; value: "Edit link"; show-rule: false; visible: false; action(key) => { root.action("edit_community_link", ""); } }
 }
