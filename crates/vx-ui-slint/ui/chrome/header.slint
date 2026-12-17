@@ -73,11 +73,16 @@ export component Header inherits Rectangle {
     }
     Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: Tokens.hairline; }
 
-    // Brand: VortexMC mark at x 38-82 (viewBox 38 24 44 40), wordmark at x 95.
-    Image {
-        x: 38px * root.ui-scale; y: 24px * root.ui-scale;
-        width: 44px * root.ui-scale; height: 40px * root.ui-scale;
-        source: @image-url("../icons/vortex-mark.svg");
+    // Brand: gold tile at x 38-82, wordmark at x 95.
+    Rectangle {
+        x: 38px * root.ui-scale; y: 21px * root.ui-scale;
+        width: 44px * root.ui-scale; height: 44px * root.ui-scale;
+        border-radius: 12px * root.ui-scale;
+        background: @linear-gradient(135deg, #FFE9AEFF 0%, #FFD277FF 55%, #C8893AFF 100%);
+        Text {
+            text: "V"; color: #1A1408FF; font-family: "Space Grotesk"; font-weight: 700;
+            font-size: 28px * root.ui-scale; horizontal-alignment: center; vertical-alignment: center;
+        }
     }
     Text {
         x: 95px * root.ui-scale; height: root.chrome-height;
