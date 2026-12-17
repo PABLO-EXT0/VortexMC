@@ -16,9 +16,9 @@ fn initials(name: &str) -> String {
 fn apply(ui: &AppWindow, bridge: &Bridge, m: acc::AccountsModel) {
     let state = ui.global::<AccountsState>();
     let active = m.active().cloned();
+    // The list shows the other players; the active one has its own card. The header counts everyone.
     let rows: Vec<AccountRow> = m
-        .accounts
-        .iter()
+        .others()
         .map(|a| AccountRow {
             id: a.id.clone().into(),
             name: a.name.clone().into(),
@@ -26,11 +26,10 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: acc::AccountsModel) {
             avatar: Default::default(),
             has_avatar: false,
             avatar_fallback: initials(&a.name).into(),
-            active: m.active_id.as_deref() == Some(a.id.as_str()),
+            active: false,
         })
         .collect();
-    state.set_total_count(rows.len() as i32);
-    state.set_range_label(format!("{} accounts", rows.len()).into());
+    state.set_total_count(m.accounts.len() as i32);
     state.set_has_active(active.is_some());
     state.set_active_name(
         active

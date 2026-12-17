@@ -194,6 +194,10 @@ pub fn screenshot_fixture(state: &str) -> Option<ScreenshotFixture> {
             let (name, kind) = match index {
                 1 => ("Mika".to_owned(), "elyby"),
                 2 => ("Rowan".to_owned(), "microsoft"),
+                8 => ("Kian".to_owned(), "elyby"),
+                9 => ("Ash".to_owned(), "microsoft"),
+                10 => ("Sage".to_owned(), "elyby"),
+                11 => ("Frost".to_owned(), "microsoft"),
                 _ => (
                     format!("Player {index}"),
                     if index % 2 == 0 {
