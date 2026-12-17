@@ -65,7 +65,8 @@ pub fn run(
             let backdrop = custom_wallpaper
                 .and_then(|path| vx_ui_skin::wallpaper::load_backdrop(&path))
                 .or_else(|| {
-                    let bytes = include_bytes!("../../vx-ui-slint/assets/wallpaper.png");
+                    let bytes =
+                        include_bytes!("../../vx-home/assets/wallpapers/windmill-dusk.webp");
                     vx_ui_skin::wallpaper::decode_backdrop(bytes)
                 });
             let ready = backdrop.map(|b| {
