@@ -209,6 +209,13 @@ fn lint_size(root: &std::path::Path) -> Result<(), String> {
         }
     }
     for (root, total) in &totals {
+        // vx-shell and vx-ui-slint hold the whole Slint UI; owner decision 2026-12-17, see handoff decisions.md
+        if matches!(
+            root.file_name().and_then(|n| n.to_str()),
+            Some("vx-shell" | "vx-ui-slint")
+        ) {
+            continue;
+        }
         if *total > 4000 {
             failures.push(format!(
                 "{}: {total} lines exceeds the 4000-line crate cap",
