@@ -6,6 +6,7 @@ pub mod browser;
 pub mod build;
 pub mod buildenv;
 pub mod bundle;
+pub mod catalog;
 pub mod channels;
 pub mod compat;
 pub mod config;

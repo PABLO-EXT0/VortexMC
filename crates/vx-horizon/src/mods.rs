@@ -4,6 +4,8 @@
 
 use crate::browser::{blocked, clean, image_url, Browser};
 use crate::build::groups;
+use crate::bundle::Native;
+use crate::catalog::Catalog;
 use crate::compat::{capability_lines, check};
 use crate::history::History;
 use crate::native::{HorizonNative, IsActive};
@@ -78,22 +80,22 @@ impl HorizonMods {
         }
     }
 
-    fn update_of(&self, store: &ModStore, row: &Value, game: &str) -> Value {
+    fn update_of(&self, catalog: &Catalog, store: &ModStore, row: &Value, game: &str) -> Value {
         let (id, sha) = (crate::pystr(&row["id"]), crate::pystr(&row["sha256"]));
         if !vx_core::bridge::truthy(&row["id"]) || !vx_core::bridge::truthy(&row["sha256"]) {
             return Value::Null;
         }
         // not a registry file (or a version it dropped): never replace it by id alone
-        let Some((project, _)) = self.registry.find_file(&id, &sha) else {
+        let Some((project, _)) = catalog.find_file(&id, &sha) else {
             return Value::Null;
         };
-        let Some(newest) = self.registry.newest(&project, game) else {
+        let Some(newest) = catalog.newest(project, game) else {
             return Value::Null;
         };
         if newest["file"]["sha256"] == sha.as_str() {
             return Value::Null;
         }
-        let versions = Registry::versions(&project);
+        let versions = Registry::versions(project);
         let at = versions
             .iter()
             .position(|v| v["file"]["sha256"] == sha.as_str())
@@ -110,49 +112,45 @@ impl HorizonMods {
             .map(|n| n["key"].clone())
             .unwrap_or(Value::Null);
         let changed = vx_core::bridge::truthy(&pinned) && pinned != project["key"];
-        let why = blocked(&project, &newest);
+        let why = blocked(project, &newest);
         json!({"version": clean(&newest["version"], 64), "published": clean(&newest["published"], 10), "changelog": clean(&newest["changelog"], 6000),
                "blocked": if changed { json!("Its signing key changed, so this update was refused.") } else if why.is_empty() { Value::Null } else { json!(why) }})
     }
 
+    /// The mods of an instance, each with what is known about it.
     pub fn rows(&self, instance: &Value, store: &ModStore) -> Vec<Value> {
-        let mut rows = store.rows();
-        for row in rows.iter_mut() {
-            let (id, sha) = (crate::pystr(&row["id"]), crate::pystr(&row["sha256"]));
-            let path = store.game_dir.join(crate::pystr(&row["file"]));
-            let has = !sha.is_empty();
-            row["signature"] = json!(if has {
-                self.registry.signature_status(&id, &sha, &path)
-            } else {
-                "unsigned"
-            });
-            row["revoked"] = if has {
-                json!(self.registry.revoked(&id, &sha, false))
-            } else {
-                Value::Null
-            };
+        let natives = store.enabled_native();
+        self.rows_with(instance, store, &Self::split_of(&natives))
+    }
+
+    /// Commits pinned by the enabled native mods, when more than one is pinned: those mods are split (all of them flagged).
+    fn split_of(natives: &VxResult<Vec<NativeFile>>) -> HashSet<String> {
+        let mods: Vec<Native> = natives
+            .as_ref()
+            .map(|on| on.iter().map(|(_, n, _)| n.clone()).collect())
+            .unwrap_or_default();
+        let pinned = groups(&mods);
+        if pinned.len() > 1 {
+            pinned.iter().flat_map(|(_, ids)| ids.clone()).collect()
+        } else {
+            HashSet::new()
         }
+    }
+
+    /// The rows, reading the store's files and the registry index once each. `split` comes from `split_of`.
+    fn rows_with(&self, instance: &Value, store: &ModStore, split: &HashSet<String>) -> Vec<Value> {
+        let catalog = Catalog::load(&self.registry);
+        let mut rows = store.rows();
+        catalog.annotate(&mut rows, &store.game_dir);
         let (game, base) = (
             game_of(instance),
             self.base_commit(instance["id"].as_str().unwrap_or("")),
         );
-        let pinned = groups(
-            &on_native(store)
-                .into_iter()
-                .map(|(_, n, _)| n)
-                .collect::<Vec<_>>(),
-        );
-        let split: HashSet<String> = if pinned.len() > 1 {
-            pinned.iter().flat_map(|(_, ids)| ids.clone()).collect()
-        } else {
-            HashSet::new()
-        };
-        let projects = self.registry.projects(false).unwrap_or_default();
         for row in rows.iter_mut() {
-            let project = projects.iter().find(|p| p["id"] == row["id"]);
+            let project = catalog.project(&row["id"]);
             row["compat"] = check(row, &game, &base, split.contains(&crate::pystr(&row["id"])));
             row["update"] = if row["error"].is_null() {
-                self.update_of(store, row, &game)
+                self.update_of(&catalog, store, row, &game)
             } else {
                 Value::Null
             };
@@ -164,9 +162,11 @@ impl HorizonMods {
     }
 
     pub fn view(&self, instance_id: &str) -> VxResult<Value> {
-        let mut view = self.native.view(instance_id)?;
         let (instance, store) = self.native.instance(instance_id)?;
-        view["mods"] = json!(self.rows(&instance, &store));
+        let natives = store.enabled_native();
+        let split = Self::split_of(&natives);
+        let mut view = self.native.view(&instance, &store, natives)?;
+        view["mods"] = json!(self.rows_with(&instance, &store, &split));
         view["history"] = json!(self
             .history
             .list(instance_id)
