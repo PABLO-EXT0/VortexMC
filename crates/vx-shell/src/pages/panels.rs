@@ -1,5 +1,5 @@
 use super::model;
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use vx_ui_bridge::Bridge;
 use vx_ui_core::upgrade_in_event_loop as on_ui;
 use vx_ui_panels as p;
@@ -7,6 +7,29 @@ use vx_ui_slint::{
     AppWindow, Chrome, Nav, PanelAccount, PanelInstance, PanelLiveDownload, PanelNotification,
     PanelStoppedGroup, PanelsState,
 };
+
+/// Brings the model a property already holds up to date with `rows`, row by row: only changed rows are written,
+/// extra rows are pushed, surplus rows removed. Returns `None` when the existing `VecModel` was updated in place
+/// (so the property is not set again), or a new model on the first load, when there is no `VecModel` yet.
+fn sync_rows<T: Clone + PartialEq + 'static>(
+    current: ModelRc<T>,
+    rows: Vec<T>,
+) -> Option<ModelRc<T>> {
+    let Some(vm) = current.as_any().downcast_ref::<VecModel<T>>() else {
+        return Some(model(rows));
+    };
+    let old = vm.row_count();
+    for (i, row) in rows.iter().enumerate().take(old) {
+        if vm.row_data(i).as_ref() != Some(row) {
+            vm.set_row_data(i, row.clone());
+        }
+    }
+    for i in (rows.len()..old).rev() {
+        vm.remove(i);
+    }
+    rows.into_iter().skip(old).for_each(|row| vm.push(row));
+    None
+}
 
 fn fail(ui: &AppWindow, message: String) {
     let s = ui.global::<PanelsState>();
@@ -22,19 +45,21 @@ fn load_notifications(ui: &AppWindow, c: &p::PanelController) {
                 let s = ui.global::<PanelsState>();
                 s.set_unread_count(v.unread as i32);
                 ui.global::<Chrome>().set_has_unread(v.unread > 0);
-                s.set_notifications(model(
-                    v.rows
-                        .into_iter()
-                        .map(|r| PanelNotification {
-                            id: r.id.into(),
-                            title: r.title.into(),
-                            when: r.when.into(),
-                            icon: r.icon.into(),
-                            tone: r.tone.into(),
-                            unread: r.unread,
-                        })
-                        .collect(),
-                ));
+                let rows = v
+                    .rows
+                    .into_iter()
+                    .map(|r| PanelNotification {
+                        id: r.id.into(),
+                        title: r.title.into(),
+                        when: r.when.into(),
+                        icon: r.icon.into(),
+                        tone: r.tone.into(),
+                        unread: r.unread,
+                    })
+                    .collect();
+                if let Some(m) = sync_rows(s.get_notifications(), rows) {
+                    s.set_notifications(m);
+                }
                 s.set_loading(false);
             }
             Err(e) => fail(&ui, e.message),
@@ -48,34 +73,41 @@ fn load_downloads(ui: &AppWindow, c: &p::PanelController) {
         on_ui(w, move |ui| match result {
             Ok(v) => {
                 let s = ui.global::<PanelsState>();
-                s.set_any_resumable(v.resumable > 0);
-                s.set_live_downloads(model(
-                    v.live
-                        .into_iter()
-                        .map(|r| PanelLiveDownload {
-                            id: r.id.into(),
-                            title: r.title.into(),
-                            detail: r.detail.into(),
-                            percent: r
-                                .percent
-                                .map(|p| format!("{p}%"))
-                                .unwrap_or_default()
-                                .into(),
-                            fraction: r.fraction,
-                        })
-                        .collect(),
-                ));
-                s.set_stopped_groups(model(
-                    v.stopped
-                        .into_iter()
-                        .map(|g| PanelStoppedGroup {
-                            group: g.group.into(),
-                            title: g.title.into(),
-                            message: g.message.into(),
-                            resumable: g.resumable,
-                        })
-                        .collect(),
-                ));
+                let resumable = v.resumable > 0;
+                if s.get_any_resumable() != resumable {
+                    s.set_any_resumable(resumable);
+                }
+                let live = v
+                    .live
+                    .into_iter()
+                    .map(|r| PanelLiveDownload {
+                        id: r.id.into(),
+                        title: r.title.into(),
+                        detail: r.detail.into(),
+                        percent: r
+                            .percent
+                            .map(|p| format!("{p}%"))
+                            .unwrap_or_default()
+                            .into(),
+                        fraction: r.fraction,
+                    })
+                    .collect();
+                if let Some(m) = sync_rows(s.get_live_downloads(), live) {
+                    s.set_live_downloads(m);
+                }
+                let stopped = v
+                    .stopped
+                    .into_iter()
+                    .map(|g| PanelStoppedGroup {
+                        group: g.group.into(),
+                        title: g.title.into(),
+                        message: g.message.into(),
+                        resumable: g.resumable,
+                    })
+                    .collect();
+                if let Some(m) = sync_rows(s.get_stopped_groups(), stopped) {
+                    s.set_stopped_groups(m);
+                }
                 s.set_loading(false);
             }
             Err(e) => fail(&ui, e.message),
@@ -89,16 +121,18 @@ fn load_accounts(ui: &AppWindow, c: &p::PanelController) {
         on_ui(w, move |ui| match result {
             Ok(v) => {
                 let s = ui.global::<PanelsState>();
-                s.set_accounts(model(
-                    v.rows
-                        .iter()
-                        .map(|a| PanelAccount {
-                            id: a.id.clone().into(),
-                            label: p::account_label(&a.name, &a.kind).into(),
-                            active: a.active,
-                        })
-                        .collect(),
-                ));
+                let rows = v
+                    .rows
+                    .iter()
+                    .map(|a| PanelAccount {
+                        id: a.id.clone().into(),
+                        label: p::account_label(&a.name, &a.kind).into(),
+                        active: a.active,
+                    })
+                    .collect();
+                if let Some(m) = sync_rows(s.get_accounts(), rows) {
+                    s.set_accounts(m);
+                }
                 s.set_loading(false);
             }
             Err(e) => fail(&ui, e.message),
@@ -112,14 +146,16 @@ fn load_instances(ui: &AppWindow, c: &p::PanelController) {
         on_ui(w, move |ui| match result {
             Ok(rows) => {
                 let s = ui.global::<PanelsState>();
-                s.set_instances(model(
-                    rows.into_iter()
-                        .map(|r| PanelInstance {
-                            id: r.id.into(),
-                            name: r.name.into(),
-                        })
-                        .collect(),
-                ));
+                let rows = rows
+                    .into_iter()
+                    .map(|r| PanelInstance {
+                        id: r.id.into(),
+                        name: r.name.into(),
+                    })
+                    .collect();
+                if let Some(m) = sync_rows(s.get_instances(), rows) {
+                    s.set_instances(m);
+                }
                 s.set_loading(false);
             }
             Err(e) => fail(&ui, e.message),
