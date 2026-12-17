@@ -1,3 +1,4 @@
+import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
 export component AuditLogSection inherits Rectangle {
     in property<color> accent;
@@ -23,7 +24,7 @@ export component AuditLogSection inherits Rectangle {
     AuditRow { y: 418px; width: parent.width; event: root.event-four; timestamp: root.time-four; visible: root.query == "" || root.event-four.contains(root.query); }
     AuditRow { y: 496px; width: parent.width; event: root.event-five; timestamp: root.time-five; last: true; visible: root.query == "" || root.event-five.contains(root.query); }
     clear-area := TouchArea { x: 0px; y: 645px; width: 160px; height: 32px; mouse-cursor: pointer; clicked => { root.action-requested("confirm:clear_audit_log"); } }
-    Text { x: 0px; y: 651px; text: "Clear audit log"; color: clear-area.pressed ? #f08a7aFF.brighter(0.3) : (clear-area.has-hover ? #f08a7aFF.brighter(0.2) : #f08a7aFF); animate color { duration: ControlStyle.fast; easing: ease-out; } font-size: 18px; }
+    Text { x: 0px; y: 651px; text: "Clear audit log"; color: clear-area.pressed ? Tokens.error.brighter(0.3) : (clear-area.has-hover ? Tokens.error.brighter(0.2) : Tokens.error); animate color { duration: ControlStyle.fast; easing: ease-out; } font-size: 18px; }
     Text { x: 0px; y: 222px; text: "No audit events"; color: #b0b0b6FF; font-size: 18px; visible: root.event-one == ""; }
     Text { x: 0px; y: 222px; text: "No matching events"; color: #b0b0b6FF; font-size: 18px; visible: root.query != "" && !root.event-one.contains(root.query) && !root.event-two.contains(root.query) && !root.event-three.contains(root.query) && !root.event-four.contains(root.query) && !root.event-five.contains(root.query); }
 }

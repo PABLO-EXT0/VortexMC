@@ -1,3 +1,4 @@
+import { Tokens } from "../../tokens.slint";
 import { SettingRow } from "settings_more/common.slint";
 import { ControlStyle } from "../../controls/style.slint";
 export component UpdatesSection inherits Rectangle {
@@ -17,5 +18,5 @@ export component UpdatesSection inherits Rectangle {
     }
     SettingRow { y: 348px; row-height: 98px; width: parent.width; label: "Release notes"; value: "What changed"; action: "get_release_notes"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
     if root.status == "Loading updates…" : Text { x: 70px; y: 68px; text: root.status; color: #b0b0b6FF; font-size: 20px; }
-    if root.status == "Could not check for updates" : Text { x: 70px; y: 98px; text: "Try again"; color: #f08a7aFF; font-size: 17px; }
+    if root.status == "Could not check for updates" : Text { x: 70px; y: 98px; text: "Try again"; color: Tokens.error; font-size: 17px; }
 }

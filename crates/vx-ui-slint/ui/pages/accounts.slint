@@ -2,6 +2,7 @@ import { Tokens } from "../tokens.slint";
 import { ListView } from "std-widgets.slint";
 import { AccountLine, AccountRow } from "accounts/account_line.slint";
 import { ProfileButton } from "accounts/profile_button.slint";
+import { EmptyState, Skeleton } from "../controls/indicators.slint";
 export { AccountRow } from "accounts/account_line.slint";
 
 export component AccountsPage inherits Rectangle {
@@ -60,8 +61,14 @@ export component AccountsPage inherits Rectangle {
         x: 0px; y: 303px; width: 860px; height: root.accounts.length <= 2 ? 285px : 554px; border-radius: 22px; background: #14171DD9; border-width: 1px; border-color: #2A2D34FF;
         Text { x: 38px; y: 35px; width: 500px; height: 35px; text: "Other players"; color: Tokens.ink; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; vertical-alignment: center; }
         Text { x: 521px; y: 40px; width: 300px; height: 30px; text: root.range-label; color: Tokens.muted; font-size: 15px; horizontal-alignment: right; vertical-alignment: center; }
-        if root.loading && root.message == "" : Text { x: 39px; y: 94px; text: "Loading accounts…"; color: Tokens.muted; font-size: 17px; }
-        if !root.loading && root.message == "" && root.accounts.length == 0 : Text { x: 39px; y: 94px; text: "No other profiles yet. Add one to get started."; color: Tokens.muted; font-size: 17px; }
+        if root.loading && root.message == "" && root.accounts.length == 0 : Rectangle {
+            x: 39px; y: 94px; width: 782px; height: 150px; background: transparent;
+            for row[index] in [0, 1]: Skeleton { x: 0px; y: index * 76px; width: 782px; height: 64px; radius: 12px; }
+        }
+        if !root.loading && root.message == "" && root.accounts.length == 0 : EmptyState {
+            x: 0px; y: 90px; width: parent.width; height: 180px;
+            title: "No other profiles yet"; description: "Add one to get started."; icon: "◇";
+        }
         if root.accounts.length > 0 : ListView {
             x: 39px; y: 106px; width: 782px; height: root.accounts.length <= 2 ? 180px : 418px;
             for account[index] in root.accounts : AccountLine {
@@ -73,7 +80,7 @@ export component AccountsPage inherits Rectangle {
                 Rectangle { x: 0px; y: 96px; width: 782px; height: 1px; background: #30333AFF; }
             }
         }
-        if root.message != "" : Text { x: 39px; y: 94px; width: 990px; text: root.message; color: #F0A5A0FF; font-size: 15px; }
+        if root.message != "" : Text { x: 39px; y: 94px; width: 990px; text: root.message; color: Tokens.error; font-size: 15px; }
     }
     Rectangle {
         x: 900px; y: -3px; width: 491px; height: 508px; border-radius: 22px; background: #14171DD9; border-width: 1px; border-color: #2A2D34FF;
@@ -102,7 +109,7 @@ export component AccountsPage inherits Rectangle {
             Text { x: 38px; y: 247px; width: 426px; height: 36px; text: "Authenticator code (optional)"; color: Tokens.muted; font-size: 15px; vertical-alignment: center; }
             if root.elyby-code == "": Text { x: 38px; y: 279px; width: 426px; height: 46px; text: "6-digit code"; color: Tokens.muted; font-size: 16px; vertical-alignment: center; }
             TextInput { x: 38px; y: 279px; width: 426px; height: 46px; enabled: !root.elyby-busy; text <=> root.elyby-code; color: Tokens.ink; font-size: 16px; }
-            Text { x: 38px; y: 334px; width: 426px; height: 44px; text: root.elyby-busy ? "Signing in to Ely.by…" : root.elyby-error; color: root.elyby-busy ? Tokens.muted : #F0A5A0FF; font-size: 15px; wrap: word-wrap; vertical-alignment: center; }
+            Text { x: 38px; y: 334px; width: 426px; height: 44px; text: root.elyby-busy ? "Signing in to Ely.by…" : root.elyby-error; color: root.elyby-busy ? Tokens.muted : Tokens.error; font-size: 15px; wrap: word-wrap; vertical-alignment: center; }
             ProfileButton { x: 38px; y: 396px; width: 204px; height: 48px; label: "Cancel"; clicked => { root.show-elyby-dialog = false; root.elyby-username = ""; root.elyby-password = ""; root.elyby-code = ""; root.cancel-elyby(); } }
             ProfileButton { x: 260px; y: 396px; width: 204px; height: 48px; label: root.elyby-busy ? "Signing in…" : "Sign in"; primary: true; disabled: root.elyby-busy || root.elyby-username == "" || root.elyby-password == ""; clicked => { root.submit-elyby(root.elyby-username, root.elyby-password, root.elyby-code); } }
         }

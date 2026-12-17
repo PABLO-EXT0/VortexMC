@@ -1,11 +1,12 @@
+import { Tokens } from "../../tokens.slint";
 import { SettingRow } from "settings_more/common.slint";
 export component SecuritySection inherits Rectangle {
     in property<color> accent;
     in property<bool> protections-active: true;
     callback action-requested(string);
     callback section-selected(string);
-    Text { x: 10px; y: 56px; text: protections-active ? "⬡" : "!"; color: protections-active ? #7ed69aFF : #f08a7aFF; font-size: 25px; }
-    Text { x: 62px; y: 58px; text: protections-active ? "All protections active" : "Review protection status"; color: protections-active ? #7ed69aFF : #f08a7aFF; font-size: 22px; font-weight: 600; }
+    Text { x: 10px; y: 56px; text: protections-active ? "⬡" : "!"; color: protections-active ? #7ed69aFF : Tokens.error; font-size: 25px; }
+    Text { x: 62px; y: 58px; text: protections-active ? "All protections active" : "Review protection status"; color: protections-active ? #7ed69aFF : Tokens.error; font-size: 22px; font-weight: 600; }
     SettingRow { y: 121px; row-height: 100px; width: parent.width; label: "Protections"; value: "View checks"; action: "get_security_status"; accent: root.accent; activated(key) => { root.action-requested(key); } }
     SettingRow { y: 221px; row-height: 100px; width: parent.width; label: "Audit log"; value: "View activity"; action: "navigate:Audit log"; accent: root.accent; activated(key) => { root.section-selected("Audit log"); } }
     SettingRow { y: 321px; row-height: 100px; width: parent.width; label: "Cached files"; value: "Clear caches"; action: "confirm:clear_caches"; accent: root.accent; activated(key) => { root.action-requested(key); } }

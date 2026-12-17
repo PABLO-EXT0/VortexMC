@@ -4,6 +4,7 @@ import { InstancesToolbar } from "instances/toolbar.slint";
 import { InstanceCard } from "instances/card.slint";
 import { InstanceCompactRow } from "instances/compact-row.slint";
 import { InstancesPageStyle } from "instances/style.slint";
+import { EmptyState, Skeleton } from "../controls/indicators.slint";
 
 export struct InstanceRow {
     id: string,
@@ -84,22 +85,20 @@ export component InstancesPage inherits Rectangle {
                 open-requested(id) => { root.sort-open = false; root.open-requested(id); }
             }
         }
-        // Empty, loading and error states. The message depends on whether a search or filter is active.
+        // Loading shows skeleton cards; empty and error states use EmptyState. The copy depends on whether a search or filter is active.
         if root.instances.length == 0 && root.broken-instances.length == 0 : Rectangle {
             x: 36px; y: 0; width: parent.width - 72px; height: parent.height; background: transparent;
-            Text {
-                x: 0; y: root.loading ? 246px : 232px; width: parent.width; height: 30px;
-                text: root.loading ? "Loading instances…"
-                    : root.error-message != "" ? root.error-message
-                    : (root.query == "" && root.filter-key == "all") ? "No instances yet"
-                    : "No instances match your search";
-                color: Tokens.muted; font-size: 18px; horizontal-alignment: center; vertical-alignment: center;
+            if root.loading : Rectangle {
+                x: 0px; y: 25px; width: parent.width; height: InstancesPageStyle.card-height; background: transparent;
+                for row[index] in [0, 1, 2]: Skeleton { x: index * (InstancesPageStyle.card-width + InstancesPageStyle.card-gap-x); y: 0px; width: InstancesPageStyle.card-width; height: InstancesPageStyle.card-height; radius: 12px; }
             }
-            if root.error-message != "" && !root.loading : Rectangle {
-                x: (parent.width - 126px) / 2; y: 278px; width: 126px; height: 42px;
-                background: retry-area.pressed ? Tokens.accent.darker(0.1) : retry-area.has-hover ? Tokens.accent.mix(#FFFFFFFF, 0.8) : Tokens.accent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 9px;
-                Text { width: parent.width; height: parent.height; text: "Try again"; color: #17120DFF; font-size: 15px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-                retry-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.retry-requested(); } }
+            if !root.loading : EmptyState {
+                x: 0px; y: 150px; width: parent.width; height: 190px;
+                icon: root.error-message != "" ? "!" : "◇";
+                title: root.error-message != "" ? "Could not load instances" : (root.query == "" && root.filter-key == "all") ? "No instances yet" : "No instances match your search";
+                description: root.error-message != "" ? root.error-message : (root.query == "" && root.filter-key == "all") ? "Create an instance to get started." : "Try a different search or filter.";
+                action-label: root.error-message != "" ? "Try again" : "";
+                action => { root.retry-requested(); }
             }
         }
         // Broken folders. Repair and Remove stay disabled until the bridge returns structured ids.
