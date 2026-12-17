@@ -1,4 +1,5 @@
 import { Tokens } from "../../tokens.slint";
+import { InstanceStyle } from "style.slint";
 
 export component InstancesToolbar inherits Rectangle {
     in-out property<string> query: "";
@@ -6,6 +7,7 @@ export component InstancesToolbar inherits Rectangle {
     in-out property<string> filter-key: "all";
     in-out property<bool> compact: false;
     in-out property<bool> sort-open: false;
+    in property<bool> loading: false;
     callback search-changed(string);
     callback filter-changed(string);
     callback sort-changed(string);
@@ -13,51 +15,60 @@ export component InstancesToolbar inherits Rectangle {
     callback create-requested();
     background: #E0141415; border-color: #20FFFFFF; border-width: 1px; border-radius: 22px;
 
-    Text { x: 36px; y: 27px; width: 260px; height: 48px; text: "Instances"; color: Tokens.ink; font-family: "Space Grotesk"; font-size: 36px; font-weight: 700; }
+    Text { x: 36px; y: 35px; width: 340px; height: 48px; text: "Instances"; color: Tokens.ink; font-family: "Space Grotesk"; font-size: 36px; font-weight: 700; }
     Rectangle {
         x: 453px; y: 27px; width: 378px; height: 50px;
         background: #121316C8; border-color: search-input.has-focus ? Tokens.accent : #24FFFFFF; border-width: search-input.has-focus ? 2px : 1px; border-radius: 11px;
-        Text { font-family: "Inter"; x: 16px; y: 12px; text: "⌕"; color: Tokens.muted; font-size: 22px; }
+        Text { font-family: "Inter"; x: 16px; y: 10px; text: "⌕"; color: Tokens.muted; font-size: 22px; }
         search-input := TextInput {
             x: 51px; y: 0; width: parent.width - 61px; height: parent.height;
             text <=> root.query; placeholder-text: "Search instances"; color: Tokens.ink; font-family: "Inter"; font-size: 16px;
             edited => { root.search-changed(self.text); }
         }
-        TouchArea { x: 0; y: 0; width: parent.width; height: parent.height; enabled: false; }
+        TouchArea { width: parent.width; height: parent.height; enabled: false; }
     }
     Rectangle {
-        x: 851px; y: 27px; width: 226px; height: 50px;
-        background: sort-area.pressed ? #38FFFFFF : sort-area.has-hover ? #30FFFFFF : #24FFFFFF; border-color: sort-focus.has-focus ? Tokens.accent : #30FFFFFF; border-width: sort-focus.has-focus ? 2px : 1px; border-radius: 11px;
+        x: 850px; y: 27px; width: 226px; height: 50px;
+        background: sort-area.pressed ? #38FFFFFF : sort-area.has-hover ? #30FFFFFF : #24FFFFFF;
+        border-color: sort-focus.has-focus ? Tokens.accent : #30FFFFFF; border-width: sort-focus.has-focus ? 2px : 1px; border-radius: 11px;
         Text { font-family: "Inter"; x: 19px; y: 14px; text: root.sort-key == "name" ? "Name" : root.sort-key == "played" ? "Most played" : "Recently played"; color: Tokens.ink; font-size: 16px; }
-        Text { font-family: "Inter"; x: 195px; y: 12px; text: "⌄"; color: Tokens.ink; font-size: 18px; }
-        TouchArea := sort-area { width: parent.width; height: parent.height; clicked => { root.sort-open = !root.sort-open; } }
+        Text { font-family: "Inter"; x: 195px; y: 10px; text: "⌄"; color: Tokens.ink; font-size: 18px; }
+        TouchArea := sort-area { width: parent.width; height: parent.height; enabled: !root.loading; clicked => { root.sort-open = !root.sort-open; } }
         sort-focus := FocusScope { width: parent.width; height: parent.height; focus-on-click: false; key-pressed(e) => { if e.text == Key.Escape { root.sort-open = false; return accept; } reject } }
     }
     Rectangle {
-        x: 1095px; y: 27px; width: 226px; height: 50px;
-        background: new-area.pressed ? #E9A353 : new-area.has-hover ? #FFD091 : Tokens.accent; border-radius: 11px;
-        Text { font-family: "Inter"; x: 0; y: 0; width: parent.width; height: parent.height; text: "+     New instance"; color: #17120D; font-size: 17px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-        TouchArea := new-area { width: parent.width; height: parent.height; clicked => { root.create-requested(); } }
+        x: 1094px; y: 27px; width: 225px; height: 50px;
+        background: root.loading ? #8F7253 : new-area.pressed ? #E9A353 : new-area.has-hover ? #FFD091 : Tokens.accent; border-radius: 11px;
+        Text { font-family: "Inter"; x: 18px; y: 0; width: 28px; height: parent.height; text: "+"; color: #17120D; font-size: 27px; horizontal-alignment: center; vertical-alignment: center; }
+        Text { font-family: "Inter"; x: 45px; y: 0; width: 160px; height: parent.height; text: "New instance"; color: #17120D; font-size: 17px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+        TouchArea := new-area { width: parent.width; height: parent.height; enabled: !root.loading; clicked => { root.create-requested(); } }
+        FocusScope { width: parent.width; height: parent.height; focus-on-click: false; }
     }
     for tab[index] in ["All", "Modded", "Vanilla", "Horizon"] : Rectangle {
-        x: 36px + index * 108px; y: 105px; width: 90px; height: 53px; background: transparent;
-        Text { font-family: "Inter"; x: 0; y: 13px; text: tab; color: (root.filter-key == "all" && index == 0) || root.filter-key == tab ? Tokens.accent : tab-area.has-hover ? Tokens.ink : Tokens.muted; font-size: 19px; font-weight: 600; }
-        if (root.filter-key == tab || (root.filter-key == "all" && index == 0)) : Rectangle { x: 0; y: 47px; width: 24px; height: 3px; background: Tokens.accent; border-radius: 2px; }
-        TouchArea := tab-area { width: parent.width; height: parent.height; clicked => { root.filter-key = index == 0 ? "all" : tab; root.filter-changed(root.filter-key); } }
+        x: 36px + index * 108px; y: 105px; width: 90px; height: 53px; background: tab-area.pressed ? #16FFFFFF : tab-area.has-hover ? #10FFFFFF : transparent;
+        Text { font-family: "Inter"; x: 0; y: 13px; text: tab; color: (root.filter-key == "all" && index == 0) || root.filter-key == tab ? Tokens.accent : Tokens.muted; font-size: 19px; font-weight: 600; }
+        if (root.filter-key == tab || (root.filter-key == "all" && index == 0)) : Rectangle { x: 0; y: 47px; width: index == 0 ? 24px : 2px; height: 3px; background: Tokens.accent; border-radius: 2px; }
+        TouchArea := tab-area { width: parent.width; height: parent.height; enabled: !root.loading; clicked => { root.filter-key = index == 0 ? "all" : tab; root.filter-changed(root.filter-key); } }
+        FocusScope { width: parent.width; height: parent.height; focus-on-click: false; }
     }
-    Text { font-family: "Inter"; x: 1234px; y: 107px; width: 40px; height: 36px; text: "▦"; color: root.compact ? Tokens.muted : Tokens.accent; font-size: 24px; horizontal-alignment: center; }
-    TouchArea := grid-area { x: 1234px; y: 103px; width: 40px; height: 44px; clicked => { root.compact = false; root.view-changed(false); } }
-    Text { font-family: "Inter"; x: 1295px; y: 107px; width: 40px; height: 36px; text: "☷"; color: root.compact ? Tokens.accent : Tokens.muted; font-size: 24px; horizontal-alignment: center; }
-    TouchArea := list-area { x: 1295px; y: 103px; width: 40px; height: 44px; clicked => { root.compact = true; root.view-changed(true); } }
+    Rectangle { x: 1214px; y: 108px; width: 44px; height: 42px; background: grid-area.pressed ? #28FFFFFF : grid-area.has-hover ? #14FFFFFF : transparent; border-radius: 8px; }
+    Text { font-family: "Inter"; x: 1214px; y: 107px; width: 44px; height: 36px; text: "▦"; color: root.compact ? Tokens.muted : Tokens.accent; font-size: 24px; horizontal-alignment: center; }
+    TouchArea := grid-area { x: 1214px; y: 103px; width: 44px; height: 48px; enabled: !root.loading; clicked => { root.compact = false; root.view-changed(false); } }
+    FocusScope { x: 1214px; y: 103px; width: 44px; height: 48px; focus-on-click: false; }
+    Rectangle { x: 1275px; y: 108px; width: 44px; height: 42px; background: list-area.pressed ? #28FFFFFF : list-area.has-hover ? #14FFFFFF : transparent; border-radius: 8px; }
+    Text { font-family: "Inter"; x: 1275px; y: 107px; width: 44px; height: 36px; text: "☷"; color: root.compact ? Tokens.accent : Tokens.muted; font-size: 24px; horizontal-alignment: center; }
+    TouchArea := list-area { x: 1275px; y: 103px; width: 44px; height: 48px; enabled: !root.loading; clicked => { root.compact = true; root.view-changed(true); } }
+    FocusScope { x: 1275px; y: 103px; width: 44px; height: 48px; focus-on-click: false; }
 
     if (root.sort-open) : Rectangle {
-        x: 851px; y: 85px; width: 226px; height: 156px;
-        background: #F01B1815; border-color: #30FFFFFF; border-width: 1px; border-radius: 12px;
+        x: 850px; y: 93px; width: 226px; height: 156px;
+        background: #F01B1815; border-color: #30FFFFFF; border-width: 1px; border-radius: 12px; clip: true;
         for option[index] in ["Name", "Recently played", "Most played"] : Rectangle {
             y: index * 51px; width: parent.width; height: 51px; background: option-area.pressed ? #28FFFFFF : option-area.has-hover ? #12FFFFFF : transparent;
             Text { font-family: "Inter"; x: 19px; y: 15px; text: option; color: ((root.sort-key == "name" && index == 0) || (root.sort-key == "recent" && index == 1) || (root.sort-key == "played" && index == 2)) ? Tokens.accent : Tokens.ink; font-size: 16px; }
             if ((root.sort-key == "name" && index == 0) || (root.sort-key == "recent" && index == 1) || (root.sort-key == "played" && index == 2)) : Text { font-family: "Inter"; x: 194px; y: 14px; text: "✓"; color: Tokens.accent; font-size: 17px; }
             TouchArea := option-area { width: parent.width; height: parent.height; clicked => { root.sort-key = index == 0 ? "name" : index == 1 ? "recent" : "played"; root.sort-changed(root.sort-key); root.sort-open = false; } }
+            FocusScope { width: parent.width; height: parent.height; focus-on-click: false; key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.sort-key = index == 0 ? "name" : index == 1 ? "recent" : "played"; root.sort-changed(root.sort-key); root.sort-open = false; return accept; } reject } }
         }
     }
 }
