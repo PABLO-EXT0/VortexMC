@@ -269,7 +269,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y xvfb imagemagick
       - name: Render every registered UI route
         run: |
-          tar -xzf dist/*-portable.tar.gz
+          tar -xzf dist/*-portable.tar.gz -C dist
           mkdir -p ui-shots
           cd dist/VortexMC
           VORTEXMC_UI_TOUR='/,/instances,/horizon,/discover,/accounts,/instance,/packs,/horizon-project,/skin,/servers,/design,/themelab,/trash,/security,/settings' \
