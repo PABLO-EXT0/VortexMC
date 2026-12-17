@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { SkinStyle } from "style.slint";
 import { SkinCard } from "skin-card.slint";
@@ -40,6 +41,7 @@ export component SkinBrowser inherits Rectangle {
     Rectangle {
         x: 769px; y: 20px; width: 157px; height: 48px; border-radius: 10px;
         background: category-area.pressed ? SkinStyle.control-pressed : category-area.has-hover ? SkinStyle.control-hover : SkinStyle.control;
+        animate background { duration: ControlStyle.fast; easing: ease-out; }
         border-color: SkinStyle.border; border-width: 1px;
         category-area := TouchArea { width: parent.width; height: parent.height;
             clicked => { root.category-menu-open = !root.category-menu-open; }

@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { DiscoverStyle as Style } from "style.slint";
 import { DiscoverResult } from "model.slint";
@@ -13,7 +14,7 @@ export component DiscoverResultCard inherits Rectangle {
     in property <bool> show-incompatible: false;
     callback install-request(string);
     width: 458px; height: 108px; background: transparent;
-    Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 12px; background: hover.has-hover ? #FFFFFF08 : transparent; }
+    Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 12px; background: hover.has-hover ? #FFFFFF08 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } }
     hover := TouchArea { }
 
     Rectangle {

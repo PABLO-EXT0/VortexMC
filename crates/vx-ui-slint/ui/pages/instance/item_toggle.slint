@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 
 // Mockup toggle: 48x26 track inset 4 px left and 5 px top, 20 px knob.
@@ -9,6 +10,7 @@ export component InstanceItemToggle inherits Rectangle {
     width: 56px;
     height: 36px;
     background: area.pressed ? #41454EFF : area.has-hover ? #393D46FF : transparent;
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
     border-color: fs.has-focus ? Tokens.accent : transparent;
     border-width: fs.has-focus ? 2px : 0px;
     border-radius: 16px;

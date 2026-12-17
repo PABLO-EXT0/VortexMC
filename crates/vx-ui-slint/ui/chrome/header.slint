@@ -1,5 +1,6 @@
 import { Tokens } from "../tokens.slint";
 import { Glass } from "../widgets/glass.slint";
+import { ControlStyle } from "../controls/style.slint";
 import { CaptionWindows } from "../frame/caption-windows.slint";
 import { CaptionLinux } from "../frame/caption-linux.slint";
 
@@ -12,6 +13,13 @@ component HeaderIcon inherits TouchArea {
     width: 40px * root.ui-scale;
     height: 48px * root.ui-scale;
     mouse-cursor: pointer;
+    Rectangle {
+        width: 40px * root.ui-scale; height: 40px * root.ui-scale;
+        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+        border-radius: self.height / 2;
+        background: root.pressed ? ControlStyle.pressed : (root.has-hover ? ControlStyle.hover : #FFFFFF00);
+        animate background { duration: ControlStyle.fast; easing: ease-out; }
+    }
     Image {
         width: 22px * root.ui-scale; height: 22px * root.ui-scale;
         x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
@@ -77,7 +85,15 @@ export component Header inherits Rectangle {
         font-size: 22px * root.ui-scale; vertical-alignment: center;
     }
 
-    // Tabs: each label's left edge is at its measured reference x.
+    // Tabs: each label's left edge is at its measured reference x. One underline slides between them.
+    property<length> tab-x: root.route == "home" ? 277px
+        : root.route == "discover" ? 383px
+        : root.route == "instances" ? 517px
+        : root.route == "skin" ? 665px
+        : root.route == "accounts" ? 754px
+        : root.route == "horizon" ? 893px : -1px;
+    property<length> underline-x: 0px;
+    property<length> underline-w: 0px;
     for tab in [
         { id: "home", label: "Home", x: 277px },
         { id: "discover", label: "Discover", x: 383px },
@@ -85,24 +101,38 @@ export component Header inherits Rectangle {
         { id: "skin", label: "Skin", x: 665px },
         { id: "accounts", label: "Accounts", x: 754px },
         { id: "horizon", label: "Horizon", x: 893px },
-    ]: TouchArea {
+    ]: tab-area := TouchArea {
         x: tab.x * root.ui-scale - 6px * root.ui-scale;
         y: 0px;
         // Sized to the label so long names such as "Instances" are not cut off.
         width: label.preferred-width + 12px * root.ui-scale; height: root.chrome-height;
         mouse-cursor: pointer;
         clicked => { root.navigate(tab.id); }
+        // The underline takes the active label's width, so it still hugs the label.
+        property<bool> active: root.route == tab.id;
+        changed active => { if self.active { root.underline-w = label.preferred-width; } }
+        init => { if self.active { root.underline-w = label.preferred-width; } }
         label := Text {
             x: 6px * root.ui-scale; y: 0px; height: parent.height;
-            text: tab.label; color: root.route == tab.id ? Tokens.accent : Tokens.ink;
+            text: tab.label;
+            color: root.route == tab.id ? Tokens.accent : (tab-area.has-hover ? Tokens.ink.mix(Tokens.accent, 0.7) : Tokens.ink);
+            animate color { duration: ControlStyle.fast; easing: ease-out; }
             font-family: "Inter"; font-size: 20px * root.ui-scale; font-weight: 500;
             vertical-alignment: center;
         }
-        if root.route == tab.id: Rectangle {
-            x: 6px * root.ui-scale; y: parent.height - 3px * root.ui-scale;
-            width: label.preferred-width; height: 3px * root.ui-scale;
-            background: Tokens.accent;
-        }
+    }
+    // Off a tab route (settings, instance...) the underline fades out where it was, and fades back in on return.
+    changed tab-x => { if root.tab-x >= 0px { root.underline-x = root.tab-x; } }
+    init => { if root.tab-x >= 0px { root.underline-x = root.tab-x; } }
+    Rectangle {
+        x: root.underline-x * root.ui-scale; y: root.chrome-height - 3px * root.ui-scale;
+        width: root.underline-w; height: 3px * root.ui-scale;
+        background: Tokens.accent;
+        opacity: root.tab-x >= 0px ? 1 : 0;
+        animate x { duration: ControlStyle.page; easing: ease-out-quart; }
+        animate width { duration: ControlStyle.page; easing: ease-out-quart; }
+        animate opacity { duration: ControlStyle.fast; easing: ease-out; }
+    }
     }
 
     // Right group, positioned from the right edge: settings 1342, refresh 1396, downloads 1450, bell 1502.
@@ -136,11 +166,18 @@ export component Header inherits Rectangle {
         x: root.width - (1920px - 1538px) * root.ui-scale; y: (root.chrome-height - 40px * root.ui-scale) / 2;
         width: 1px * root.ui-scale; height: 40px * root.ui-scale; background: Tokens.divider;
     }
-    TouchArea {
+    account-area := TouchArea {
         x: root.width - (1920px - 1560px) * root.ui-scale; y: 0px;
         width: (1677px + 14px - 1560px) * root.ui-scale; height: root.chrome-height;
         mouse-cursor: pointer;
         clicked => { root.navigate("account"); }
+        Rectangle {
+            x: -8px * root.ui-scale; y: (parent.height - 48px * root.ui-scale) / 2;
+            width: parent.width + 16px * root.ui-scale; height: 48px * root.ui-scale;
+            border-radius: 12px * root.ui-scale;
+            background: account-area.pressed ? ControlStyle.pressed : (account-area.has-hover ? ControlStyle.hover : #FFFFFF00);
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
+        }
         Rectangle {
             x: 0px; y: (parent.height - 34px * root.ui-scale) / 2;
             width: 34px * root.ui-scale; height: 34px * root.ui-scale;

@@ -65,7 +65,9 @@ export component ProgressBar inherits Rectangle {
     opacity: root.disabled ? 0.42 : 1;
     Rectangle {
         width: root.indeterminate ? parent.width * 0.3 : parent.width * min(1, max(0, root.value));
-        x: root.indeterminate ? (mod(animation-tick() / 1ms, 1400) / 1400) * (parent.width + self.width) - self.width : 0px;
+        x: !root.indeterminate ? 0px
+            : ControlStyle.reduced-motion ? (parent.width - self.width) / 2
+            : (mod(animation-tick() / 1ms, 1400) / 1400) * (parent.width + self.width) - self.width;
         height: parent.height; border-radius: 3px; background: ControlStyle.accent;
         animate width { duration: ControlStyle.normal; easing: ease-out; }
     }
@@ -129,6 +131,8 @@ export component Skeleton inherits Rectangle {
     Rectangle {
         width: parent.width * 0.5;
         height: parent.height;
+        // A still placeholder under reduced motion: no shimmer, and no redraw every frame.
+        visible: !ControlStyle.reduced-motion;
         x: (mod(animation-tick() / 1ms, 1400) / 1400) * (parent.width + self.width) - self.width;
         background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF18 50%, #FFFFFF00 100%);
     }

@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { DiscoverStyle as Style } from "style.slint";
 import { Icons } from "../../icons/icons.slint";
@@ -19,6 +20,7 @@ export component DiscoverFilterMenu inherits Rectangle {
         for option[i] in root.options: Rectangle {
             y: i * 47px; width: parent.width; height: 47px; border-radius: 7px;
             background: row.has-hover ? #FFFFFF0F : transparent;
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
             Text { x: 16px; width: parent.width - 60px; height: parent.height; text: option; color: option == root.value ? Tokens.accent : #F2ECE5FF; font-size: 17px; vertical-alignment: center; overflow: elide; }
             // Checkmark sits 28px from the menu's right edge on every menu width (mockups 11, 13).
             if option == root.value: Image { x: parent.width - 39px; y: parent.height / 2 - 9px; width: 22px; height: 22px; source: Icons.check; colorize: Tokens.accent; }

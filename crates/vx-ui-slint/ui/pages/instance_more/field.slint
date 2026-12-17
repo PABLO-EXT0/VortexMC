@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { MoreStyle } from "./style.slint";
 
@@ -55,8 +56,10 @@ export component DropdownBox inherits Rectangle {
     height: 44px;
     border-radius: MoreStyle.control-radius;
     background: area.has-hover ? MoreStyle.control-hover : MoreStyle.control;
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
     border-width: 1px;
     border-color: (area.has-hover || root.open) ? Tokens.accent : #3A3C42FF;
+    animate border-color { duration: ControlStyle.fast; easing: ease-out; }
 
     Text {
         x: 12px;
@@ -103,6 +106,7 @@ export component OptionList inherits Rectangle {
         height: 40px;
         border-radius: 8px;
         background: item.has-hover ? #FFFFFF22 : transparent;
+        animate background { duration: ControlStyle.fast; easing: ease-out; }
 
         Text {
             x: 12px;

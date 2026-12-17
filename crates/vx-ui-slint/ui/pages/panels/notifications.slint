@@ -75,6 +75,7 @@ export component NotificationsPanel inherits PanelFrame {
                 width: parent.width;
                 height: parent.height;
                 background: row.pressed ? PanelStyle.pressed : (row.has-hover ? PanelStyle.hover : transparent);
+                animate background { duration: ControlStyle.fast; easing: ease-out; }
             }
             Rectangle {
                 x: 12px;

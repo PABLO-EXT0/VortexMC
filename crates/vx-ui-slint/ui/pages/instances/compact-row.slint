@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
 
@@ -20,6 +21,7 @@ export component InstanceCompactRow inherits Rectangle {
     callback open-requested(string);
     property<bool> hovered: row-area.has-hover;
     background: hovered ? #FFFFFF12 : transparent;
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
 
     if hovered: Rectangle { x: 16px; y: 8px; width: parent.width - 32px; height: 88px; background: #FFFFFF0F; border-radius: 11px; }
     Rectangle {
@@ -35,13 +37,13 @@ export component InstanceCompactRow inherits Rectangle {
 
     // Play / stop: hit box x = width - 144px, centre x = width - 122px (mockup 1232).
     if play-area.has-hover || play-area.pressed || play-focus.has-focus: Rectangle { x: parent.width - 182px; y: 30px; width: 44px; height: 44px; border-radius: 10px;
-        background: play-area.pressed ? #FFFFFF28 : #FFFFFF14; }
+        background: play-area.pressed ? #FFFFFF28 : #FFFFFF14; animate background { duration: ControlStyle.fast; easing: ease-out; } }
     Image { x: parent.width - 132px; y: 42px; width: 20px; height: 20px; opacity: play-area.enabled ? 1 : 0.4;
         colorize: root.broken ? #FF7777FF : Tokens.accent;
         source: root.broken ? Icons.refresh-cw : root.installing ? Icons.loader-circle : root.running ? Icons.square : Icons.play; }
     // Settings: hit box x = width - 81px, centre x = width - 59px (mockup 1295).
     if settings-area.has-hover || settings-area.pressed || settings-focus.has-focus: Rectangle { x: parent.width - 119px; y: 30px; width: 44px; height: 44px; border-radius: 10px;
-        background: settings-area.pressed ? #FFFFFF28 : #FFFFFF14; }
+        background: settings-area.pressed ? #FFFFFF28 : #FFFFFF14; animate background { duration: ControlStyle.fast; easing: ease-out; } }
     Image { x: parent.width - 69px; y: 42px; width: 20px; height: 20px; colorize: Tokens.ink; source: Icons.settings; }
 
     row-area := TouchArea { x: 16px; y: 8px; width: parent.width - 198px; height: 88px; clicked => { root.open-requested(root.instance-id); } }
