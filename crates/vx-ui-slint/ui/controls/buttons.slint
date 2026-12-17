@@ -55,7 +55,7 @@ export component IconButton inherits Rectangle {
     height: 36px;
     border-radius: ControlStyle.radius-control;
     background: root.down || action.pressed ? ControlStyle.pressed
-        : (root.hovered || action.has-hover ? (root.danger ? #D94B555E : ControlStyle.hover) : #00000000);
+        : (root.hovered || action.has-hover ? (root.danger ? #4B555ED9 : ControlStyle.hover) : #00000000);
     border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : 0px;
     border-color: ControlStyle.accent;
     opacity: root.disabled ? 0.42 : 1;
@@ -63,7 +63,7 @@ export component IconButton inherits Rectangle {
     Text {
         width: parent.width; height: parent.height;
         text: root.icon;
-        color: root.danger && (root.hovered || action.has-hover) ? #FFFF7777 : ControlStyle.text;
+        color: root.danger && (root.hovered || action.has-hover) ? #FF7777FF : ControlStyle.text;
         font-family: "Inter"; font-size: 17px;
         horizontal-alignment: center; vertical-alignment: center;
     }

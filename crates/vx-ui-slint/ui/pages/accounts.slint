@@ -41,12 +41,12 @@ export component AccountsPage inherits Rectangle {
     width: 100%; height: 100%; background: transparent;
     // Shared sizing mirrors screens 23 and 24; only the player list scrolls.
     Rectangle {
-        x: 0px; y: -3px; width: 1391px; height: 115px; border-radius: 22px; background: #D914171D; border-width: 1px; border-color: #2A2D34FF;
+        x: 0px; y: -3px; width: 1391px; height: 115px; border-radius: 22px; background: #14171DD9; border-width: 1px; border-color: #2A2D34FF;
         Text { x: 38px; y: 0px; width: 500px; height: 100%; text: "Accounts"; color: #F7F5F2FF; font-size: 36px; font-family: "Space Grotesk"; font-weight: 700; vertical-alignment: center; }
         Text { x: 974px; y: 0px; width: 379px; height: 100%; text: "{root.total-count} players"; color: Tokens.muted; font-size: 20px; horizontal-alignment: right; vertical-alignment: center; }
     }
     Rectangle {
-        x: 0px; y: 131px; width: 860px; height: 152px; border-radius: 22px; background: #D914171D; border-width: 1px; border-color: #2A2D34FF;
+        x: 0px; y: 131px; width: 860px; height: 152px; border-radius: 22px; background: #14171DD9; border-width: 1px; border-color: #2A2D34FF;
         if root.has-active : Rectangle { x: 39px; y: 35px; width: 82px; height: 82px; border-radius: 8px; background: #37333BFF;
             if root.has-active-avatar : Image { width: 82px; height: 82px; source: root.active-avatar; image-fit: contain; image-rendering: pixelated; }
             if !root.has-active-avatar : Text { text: root.active-avatar-fallback; color: #E5E8EEFF; font-size: 24px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
@@ -57,7 +57,7 @@ export component AccountsPage inherits Rectangle {
         if !root.has-active : Text { x: 39px; y: 0px; width: 1067px; height: 100%; text: "No active profile selected"; color: Tokens.muted; font-size: 22px; vertical-alignment: center; }
     }
     Rectangle {
-        x: 0px; y: 303px; width: 860px; height: root.accounts.length <= 2 ? 285px : 554px; border-radius: 22px; background: #D914171D; border-width: 1px; border-color: #2A2D34FF;
+        x: 0px; y: 303px; width: 860px; height: root.accounts.length <= 2 ? 285px : 554px; border-radius: 22px; background: #14171DD9; border-width: 1px; border-color: #2A2D34FF;
         Text { x: 38px; y: 35px; width: 500px; height: 35px; text: "Other players"; color: #F7F5F2FF; font-size: 24px; font-weight: 600; vertical-alignment: center; }
         Text { x: 521px; y: 40px; width: 300px; height: 30px; text: root.range-label; color: Tokens.muted; font-size: 15px; horizontal-alignment: right; vertical-alignment: center; }
         if root.loading && root.message == "" : Text { x: 39px; y: 94px; text: "Loading accounts…"; color: Tokens.muted; font-size: 17px; }
@@ -76,7 +76,7 @@ export component AccountsPage inherits Rectangle {
         if root.message != "" : Text { x: 39px; y: 94px; width: 990px; text: root.message; color: #F0A5A0FF; font-size: 15px; }
     }
     Rectangle {
-        x: 900px; y: -3px; width: 491px; height: 508px; border-radius: 22px; background: #D914171D; border-width: 1px; border-color: #2A2D34FF;
+        x: 900px; y: -3px; width: 491px; height: 508px; border-radius: 22px; background: #14171DD9; border-width: 1px; border-color: #2A2D34FF;
         Text { x: 38px; y: 34px; width: 420px; height: 42px; text: "Add a profile"; color: #F7F5F2FF; font-size: 30px; font-weight: 700; vertical-alignment: center; }
         ProfileButton { x: 38px; y: 110px; width: 415px; height: 58px; label: "Sign in with Microsoft"; clicked => { root.sign-in-microsoft(); } }
         ProfileButton { x: 38px; y: 184px; width: 415px; height: 58px; label: "Sign in with Ely.by"; clicked => { root.show-elyby-dialog = true; } }
@@ -91,7 +91,7 @@ export component AccountsPage inherits Rectangle {
     if root.show-elyby-dialog : Rectangle {
         x: -87px; y: -146px; width: 1920px; height: 1080px; background: #000000B9;
         Rectangle {
-            x: 709px; y: 325px; width: 502px; height: 470px; border-radius: 22px; background: #F0191B20; border-width: 1px; border-color: #41444CFF;
+            x: 709px; y: 325px; width: 502px; height: 470px; border-radius: 22px; background: #191B20F0; border-width: 1px; border-color: #41444CFF;
             Text { x: 38px; y: 28px; width: 426px; height: 40px; text: "Sign in with Ely.by"; color: #F7F5F2FF; font-size: 25px; font-weight: 700; vertical-alignment: center; }
             Text { x: 38px; y: 77px; width: 426px; height: 36px; text: "Username or email"; color: Tokens.muted; font-size: 15px; vertical-alignment: center; }
             if root.elyby-username == "": Text { x: 38px; y: 109px; width: 426px; height: 46px; text: "Username or email"; color: Tokens.muted; font-size: 16px; vertical-alignment: center; }
@@ -110,7 +110,7 @@ export component AccountsPage inherits Rectangle {
     if root.confirm-remove : Rectangle {
         x: -87px; y: -146px; width: 1920px; height: 1080px; background: #000000B9;
         Rectangle {
-            x: 720px; y: 435px; width: 480px; height: 210px; border-radius: 20px; background: #F0191B20; border-width: 1px; border-color: #41444CFF;
+            x: 720px; y: 435px; width: 480px; height: 210px; border-radius: 20px; background: #191B20F0; border-width: 1px; border-color: #41444CFF;
             Text { x: 32px; y: 28px; width: 416px; text: "Remove this profile?"; color: #F7F5F2FF; font-size: 24px; font-weight: 700; }
             Text { x: 32px; y: 72px; width: 416px; text: "This removes the account from the launcher."; color: Tokens.muted; font-size: 15px; }
             ProfileButton { x: 32px; y: 128px; width: 190px; height: 48px; label: "Cancel"; clicked => { root.cancel-remove(); } }

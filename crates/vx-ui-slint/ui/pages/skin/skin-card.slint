@@ -12,30 +12,30 @@ export component SkinCard inherits Rectangle {
     in property<bool> apply-enabled: true;
     in property<bool> save-enabled: true;
     in property<int> index: 0;
-    property<color> cape-tone: root.index == 1 || root.title == "Ember" ? #FFFF8057
-        : root.index == 2 || root.title == "Ocean" ? #FF67B8E8
-        : root.index == 3 || root.title == "Amethyst" ? #FFB78AE8
-        : root.index == 4 || root.title == "Ash" ? #FFB8BBC2
-        : root.index == 5 || root.title == "Sage" ? #FF8FCBA4
-        : root.index == 6 || root.title == "Rust" ? #FFE17C57 : Tokens.accent;
+    property<color> cape-tone: root.index == 1 || root.title == "Ember" ? #FF8057FF
+        : root.index == 2 || root.title == "Ocean" ? #67B8E8FF
+        : root.index == 3 || root.title == "Amethyst" ? #B78AE8FF
+        : root.index == 4 || root.title == "Ash" ? #B8BBC2FF
+        : root.index == 5 || root.title == "Sage" ? #8FCBA4FF
+        : root.index == 6 || root.title == "Rust" ? #E17C57FF : Tokens.accent;
     property<string> cape-mark: root.index == 1 || root.title == "Ember" ? "♨"
         : root.index == 2 || root.title == "Ocean" ? "☼"
         : root.index == 3 || root.title == "Amethyst" ? "★"
         : root.index == 4 || root.title == "Ash" ? "⁙"
         : root.index == 5 || root.title == "Sage" ? "✿"
         : root.index == 6 || root.title == "Rust" ? "ϟ" : "Ø";
-    property<color> cape-fill: root.index == 1 || root.title == "Ember" ? #FF68483B
-        : root.index == 2 || root.title == "Ocean" ? #FF355363
-        : root.index == 3 || root.title == "Amethyst" ? #FF514364
-        : root.index == 4 || root.title == "Ash" ? #FF55575E
-        : root.index == 5 || root.title == "Sage" ? #FF405A4B
-        : root.index == 6 || root.title == "Rust" ? #FF654537 : #FF34414A;
+    property<color> cape-fill: root.index == 1 || root.title == "Ember" ? #68483BFF
+        : root.index == 2 || root.title == "Ocean" ? #355363FF
+        : root.index == 3 || root.title == "Amethyst" ? #514364FF
+        : root.index == 4 || root.title == "Ash" ? #55575EFF
+        : root.index == 5 || root.title == "Sage" ? #405A4BFF
+        : root.index == 6 || root.title == "Rust" ? #654537FF : #34414AFF;
     callback apply(int);
     callback toggle-saved(int);
 
     width: 195px; height: 259px; border-radius: 15px;
-    background: card-area.pressed ? #FF17191E : card-area.has-hover ? #FF202329 : SkinStyle.card;
-    border-color: card-area.has-hover ? #FF555963 : SkinStyle.border;
+    background: card-area.pressed ? #17191EFF : card-area.has-hover ? #202329FF : SkinStyle.card;
+    border-color: card-area.has-hover ? #555963FF : SkinStyle.border;
     border-width: 1px;
 
     card-area := TouchArea { width: parent.width; height: parent.height; enabled: root.enabled; }
@@ -45,7 +45,7 @@ export component SkinCard inherits Rectangle {
         Text { text: root.cape-mark; color: root.cape-tone; font-size: 32px; horizontal-alignment: center; vertical-alignment: center; }
     }
     if !root.cape && root.has-art: Image { x: 44px; y: 16px; width: 108px; height: 112px; source: root.art; image-fit: contain; }
-    if !root.cape && !root.has-art: Text { x: 44px; y: 24px; width: 108px; height: 100px; text: "◈"; color: #FF8C9099; font-size: 40px; horizontal-alignment: center; vertical-alignment: center; }
+    if !root.cape && !root.has-art: Text { x: 44px; y: 24px; width: 108px; height: 100px; text: "◈"; color: #8C9099FF; font-size: 40px; horizontal-alignment: center; vertical-alignment: center; }
 
     Text { x: 18px; y: 154px; width: root.cape ? 145px : 136px; height: 28px;
         text: root.title; color: Tokens.ink; font-size: 18px; font-weight: 600; overflow: elide; vertical-alignment: center; }
@@ -57,7 +57,7 @@ export component SkinCard inherits Rectangle {
         }
         Rectangle {
             width: parent.width; height: parent.height; border-radius: 6px;
-            background: touch.pressed ? #663A3E46 : touch.has-hover ? #333A3E46 : #00000000;
+            background: touch.pressed ? #3A3E4666 : touch.has-hover ? #3A3E4633 : #00000000;
             border-width: heart-focus.has-focus ? 2px : 0px; border-color: Tokens.accent;
             touch := TouchArea {
                 width: parent.width; height: parent.height;

@@ -18,7 +18,7 @@ export component InstanceCard inherits Rectangle {
     callback settings-requested(string);
     callback open-requested(string);
     property<bool> hovered: card-area.has-hover || open-area.has-hover || launch-area.has-hover || settings-area.has-hover;
-    background: hovered ? #EF292A2E : open-area.pressed ? #F827282C : #E51D1E21;
+    background: hovered ? #292A2EEF : open-area.pressed ? #27282CF8 : #1D1E21E5;
     border-color: hovered ? #FFFFFF60 : #FFFFFF28;
     border-width: 1px;
     border-radius: 17px;
@@ -32,7 +32,7 @@ export component InstanceCard inherits Rectangle {
     Text { font-family: "Inter"; x: 20px; y: 211px; width: parent.width - 40px; height: 22px; text: root.loader + "  /  " + root.version; color: Tokens.muted; font-size: 17px; overflow: elide; }
     Text { font-family: "Inter"; x: 20px; y: 246px; width: parent.width - 40px; height: 22px;
         text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.running ? "Playing" : root.playtime + " played   ·   " + root.last-played;
-        color: root.broken ? #FFFF7777 : root.running ? Tokens.accent : Tokens.muted; font-size: 15px; overflow: elide; }
+        color: root.broken ? #FF7777FF : root.running ? Tokens.accent : Tokens.muted; font-size: 15px; overflow: elide; }
 
     // Play / stop button, centre x = width - 78px.
     Rectangle { x: parent.width - 99px; y: 169px; width: 42px; height: 42px; border-radius: 9px;

@@ -109,7 +109,7 @@ export component SavesPanel inherits Rectangle {
                 clicked => { root.menu-id = root.menu-id == row.id ? "" : row.id; root.row-menu(root.section, row.id); } }
             if root.menu-id == row.id: Rectangle {
                 x: parent.width - 238px; y: 99px; width: 230px; height: root.menu-count * 42px;
-                border-radius: 12px; background: #F21A1D23; border-width: 1px; border-color: #38404BFF;
+                border-radius: 12px; background: #1A1D23F2; border-width: 1px; border-color: #38404BFF;
                 for action[j] in root.menu-actions: Rectangle {
                     x: 4px; y: 4px + j * 42px; width: parent.width - 8px; height: 38px;
                     border-radius: 8px; background: item-area.has-hover ? #FFFFFF22 : transparent;

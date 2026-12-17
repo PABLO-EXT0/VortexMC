@@ -29,13 +29,13 @@ export component SkinPreview inherits Rectangle {
         if root.has-preview: Image { width: 240px; height: 292px; source: root.preview-image; image-fit: contain; }
         if !root.has-preview: Rectangle {
             x: 48px; y: 27px; width: 144px; height: 230px; border-radius: 18px;
-            background: #44181920;
+            background: #18192044;
             Text { x: 0px; y: 70px; width: parent.width; height: 74px;
                 text: root.profile-state == "error" ? "!" : "◈";
-                color: root.profile-state == "error" ? #FFFF8989 : #FF777B83;
+                color: root.profile-state == "error" ? #FF8989FF : #777B83FF;
                 font-size: 58px; horizontal-alignment: center; vertical-alignment: center; }
             Text { x: -40px; y: 150px; width: 224px; height: 46px; text: root.profile-message;
-                color: root.profile-state == "error" ? #FFFF8989 : Tokens.muted;
+                color: root.profile-state == "error" ? #FF8989FF : Tokens.muted;
                 font-size: 13px; horizontal-alignment: center; vertical-alignment: center; wrap: word-wrap; }
         }
         drag-area := TouchArea {

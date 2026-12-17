@@ -78,7 +78,7 @@ export component ContentPanel inherits Rectangle {
 
     // Profile menu overlay (mockup 30), drawn above the rows.
     if root.profile-menu-open && root.is-horizon: Rectangle {
-        x: 503px; y: 196px; width: 219px; height: 149px; background: #EB191C23; border-color: InstanceStyle.control-border; border-width: 1px; border-radius: 14px;
+        x: 503px; y: 196px; width: 219px; height: 149px; background: #191C23EB; border-color: InstanceStyle.control-border; border-width: 1px; border-radius: 14px;
         for option[i] in ["Performance", "Dev", "Release"]: Rectangle {
             x: 0px; y: 4px + i * 47px; width: 219px; height: 47px; background: option-area.has-hover ? #FFFFFF0D : transparent;
             Text { x: 19px; y: 0px; width: 160px; height: parent.height; text: option; color: option == root.build-profile ? Tokens.accent : #F7F5F2FF; font-family: "Inter"; font-size: 15px; vertical-alignment: center; }

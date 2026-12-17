@@ -46,7 +46,7 @@ export component Badge inherits Rectangle {
     in property<string> label: "Ready";
     in property<string> tone: "accent";
     width: 68px; height: 22px; border-radius: 11px;
-    background: root.tone == "success" ? #2A63C27E : root.tone == "warning" ? #2AF0B84F : root.tone == "danger" ? #2AFD736F : #FFFFFF2A;
+    background: root.tone == "success" ? #63C27E2A : root.tone == "warning" ? #F0B84F2A : root.tone == "danger" ? #FD736F2A : #FFFFFF2A;
     Text {
         x: 8px; width: parent.width - 16px; height: parent.height;
         text: root.label;

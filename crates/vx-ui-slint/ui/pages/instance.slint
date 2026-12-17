@@ -79,7 +79,7 @@ export component InstancePage inherits Rectangle {
     // Header. Coordinates are page-relative; the page origin is abs (86, 139).
     Rectangle {
         x: 0px; y: 0px; width: 1392px; height: 172px;
-        background: #E814161C; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
+        background: #14161CE8; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
         Rectangle { x: 36px; y: 34px; width: 48px; height: 52px; border-radius: 10px;
             border-color: back-focus.has-focus ? Tokens.accent : transparent; border-width: back-focus.has-focus ? 2px : 0px;
             Text { font-family: "Inter"; x: 0px; y: 6px; width: 26px; height: 26px; text: "←"; color: #E5E5EAFF; font-size: 22px; horizontal-alignment: center; vertical-alignment: center; }
@@ -138,12 +138,12 @@ export component InstancePage inherits Rectangle {
 
     if root.page-status == "loading" && (root.selected-tab == "overview" || root.selected-tab == "content"): Rectangle {
         x: 0px; y: 192px; width: 1392px; height: root.selected-tab == "overview" ? 574px : 676px;
-        background: #E814161C; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
+        background: #14161CE8; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
         Text { font-family: "Inter"; width: parent.width; height: parent.height; text: "Loading instance…"; color: #C9C9CFFF; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
     }
     if root.page-status == "failed" && (root.selected-tab == "overview" || root.selected-tab == "content"): Rectangle {
         x: 0px; y: 192px; width: 1392px; height: root.selected-tab == "overview" ? 574px : 676px;
-        background: #E814161C; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
+        background: #14161CE8; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
         Text { font-family: "Inter"; x: 48px; y: 180px; width: 1296px; text: root.error-message == "" ? "Could not load instance data." : root.error-message; color: #FF7979FF; font-size: 18px; horizontal-alignment: center; }
         Rectangle { x: 602px; y: 235px; width: 188px; height: 47px; background: Tokens.accent; border-radius: 9px;
             TouchArea { width: parent.width; height: parent.height; clicked => { root.retry-load(); } }
@@ -195,7 +195,7 @@ export component InstancePage inherits Rectangle {
     Rectangle {
         visible: root.selected-tab != "overview" && root.selected-tab != "content";
         x: 0px; y: 192px; width: 1392px; height: 676px;
-        background: #E814161C; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
+        background: #14161CE8; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
         @children
     }
 }

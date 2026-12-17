@@ -58,7 +58,7 @@ export component Toast inherits Rectangle {
     callback dismissed();
     height: 44px;
     width: 320px;
-    background: (root.hovered || toast-area.has-hover) ? #F01D2630 : ControlStyle.surface;
+    background: (root.hovered || toast-area.has-hover) ? #1D2630F0 : ControlStyle.surface;
     border-width: 1px;
     border-color: ControlStyle.edge;
     border-radius: 10px;
@@ -92,7 +92,7 @@ export component CardFrame inherits Rectangle {
     in property<bool> down: false;
     callback clicked();
     background: (root.down || card-area.pressed) ? ControlStyle.pressed
-        : ((root.hovered || card-area.has-hover) ? #E3161E27 : ControlStyle.glass);
+        : ((root.hovered || card-area.has-hover) ? #161E27E3 : ControlStyle.glass);
     border-width: (root.focused || card-focus.has-focus) ? 2px : 1px;
     border-color: (root.focused || card-focus.has-focus) ? ControlStyle.accent : ControlStyle.edge;
     border-radius: ControlStyle.radius;

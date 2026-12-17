@@ -30,7 +30,7 @@ export component InstanceCompactRow inherits Rectangle {
     Text { font-family: "Inter"; x: 112px; y: 58px; width: 420px; height: 24px; text: root.loader + "   /   " + root.version; color: Tokens.muted; font-size: 16px; overflow: elide; }
     Text { font-family: "Inter"; x: 606px; y: 0; width: 270px; height: 104px;
         text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.running ? "Playing" : root.playtime + " played";
-        color: root.broken ? #FFFF7777 : root.running ? Tokens.accent : Tokens.ink; font-size: 17px; font-weight: 600; vertical-alignment: center; }
+        color: root.broken ? #FF7777FF : root.running ? Tokens.accent : Tokens.ink; font-size: 17px; font-weight: 600; vertical-alignment: center; }
     Text { font-family: "Inter"; x: 888px; y: 0; width: 250px; height: 104px; text: root.last-played; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
 
     // Play / stop: hit box x = width - 182px, centre x = 1232 (mockup).

@@ -36,7 +36,7 @@ export component SkinButton inherits Rectangle {
             clicked => { root.focused = true; root.clicked(); }
             Text {
                 text: root.label;
-                color: !root.enabled ? #FF777A82 : root.kind == "primary" ? #FF1A1208 : Tokens.ink;
+                color: !root.enabled ? #777A82FF : root.kind == "primary" ? #1A1208FF : Tokens.ink;
                 font-size: 16px; font-weight: root.kind == "primary" ? 600 : 500;
                 horizontal-alignment: center; vertical-alignment: center;
             }

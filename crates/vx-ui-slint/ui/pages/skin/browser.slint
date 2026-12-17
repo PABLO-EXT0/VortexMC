@@ -49,7 +49,7 @@ export component SkinBrowser inherits Rectangle {
     }
     if root.category-menu-open: Rectangle {
         x: 769px; y: 72px; width: 157px; height: 96px; border-radius: 9px;
-        background: #FF202329; border-color: SkinStyle.border; border-width: 1px;
+        background: #202329FF; border-color: SkinStyle.border; border-width: 1px;
         for choice[i] in ["Skins", "Capes"]: TouchArea {
             x: 1px; y: 1px + i * 46px; width: 155px; height: 46px;
             clicked => { root.category-menu-open = false; root.change-category(choice); }
@@ -71,13 +71,13 @@ export component SkinBrowser inherits Rectangle {
     }
     if root.content-state != "ready" || root.card-names.length == 0: Rectangle {
         x: 38px; y: 157px; width: 1258px; height: 258px; border-radius: 15px;
-        background: #99181A20; border-color: #33363DFF; border-width: 1px;
+        background: #181A2099; border-color: #33363DFF; border-width: 1px;
         Text {
             x: 40px; y: 84px; width: 1178px; height: 42px;
             text: root.content-state == "loading" ? root.status
                 : root.content-state == "error" ? root.status
                 : root.content-state == "empty" ? root.status : root.status;
-            color: root.content-state == "error" ? #FFFF8989 : Tokens.muted;
+            color: root.content-state == "error" ? #FF8989FF : Tokens.muted;
             font-size: 17px; horizontal-alignment: center; vertical-alignment: center;
         }
         if root.content-state == "error": Text { x: 0px; y: 132px; width: parent.width;
