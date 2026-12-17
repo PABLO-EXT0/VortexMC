@@ -183,6 +183,7 @@ fn lint_size(root: &std::path::Path) -> Result<(), String> {
             scan_roots.push(path);
         }
     }
+    let mut totals = std::collections::BTreeMap::<std::path::PathBuf, usize>::new();
     for (ext, cap) in [("rs", 800usize), ("slint", 500usize)] {
         for root in &scan_roots {
             let mut dirs = vec![root.clone()];
@@ -197,6 +198,7 @@ fn lint_size(root: &std::path::Path) -> Result<(), String> {
                         let text = std::fs::read_to_string(&path)
                             .map_err(|e| format!("{}: {e}", path.display()))?;
                         let count = text.lines().count();
+                        *totals.entry(root.clone()).or_default() += count;
                         if count > cap {
                             failures
                                 .push(format!("{}: {count} lines exceeds {cap}", path.display()));
@@ -204,6 +206,14 @@ fn lint_size(root: &std::path::Path) -> Result<(), String> {
                     }
                 }
             }
+        }
+    }
+    for (root, total) in &totals {
+        if *total > 4000 {
+            failures.push(format!(
+                "{}: {total} lines exceeds the 4000-line crate cap",
+                root.display()
+            ));
         }
     }
     if failures.is_empty() {
