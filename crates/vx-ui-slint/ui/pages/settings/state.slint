@@ -21,6 +21,9 @@ export global SettingsState {
     in-out property<string> wallpaper-state: "ready"; // loading | ready | error
     in-out property<string> wallpaper-rotate: "Daily";
     in-out property<bool> match-accent: false;
+    // Accent decoded from the active wallpaper (set by vx-ui-shell); applied while match-accent is on.
+    in-out property<bool> has-wallpaper-accent: false;
+    in-out property<color> wallpaper-accent: #FFBC79FF;
     in-out property<int> dimming: 35;
     in-out property<string> wallpaper-selected: "";
     in-out property<[string]> wallpaper-ids: [];

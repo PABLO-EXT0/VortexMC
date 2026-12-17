@@ -155,6 +155,22 @@ fn apply(ui: &AppWindow, f: Fetched) {
     });
 }
 
+/// Sets Tokens.accent for the current match setting: the wallpaper's accent when match is on and one has
+/// decoded (vx-ui-shell applies it when it arrives), otherwise the saved accent. Call on the UI thread.
+fn apply_accent(ui: &AppWindow, match_accent: bool) {
+    let s = ui.global::<SettingsState>();
+    let color = if match_accent {
+        s.get_has_wallpaper_accent()
+            .then(|| s.get_wallpaper_accent())
+    } else {
+        let saved = s.get_accent_text();
+        hex(saved.get(..7).unwrap_or(""))
+    };
+    if let Some(color) = color {
+        ui.global::<Tokens>().set_accent(color);
+    }
+}
+
 fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs) {
     let s = ui.global::<SettingsState>();
     let (c, ap) = (&m.config, &m.config["appearance"]);
@@ -175,14 +191,8 @@ fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs) {
     ));
     s.set_theme_name(text(&ap["theme_name"], ""));
     s.set_accent_text(text(&ap["accent"], DEFAULT_ACCENT));
-    // With "match accent to wallpaper" on, the wallpaper sets the accent when it decodes (vx-ui-shell).
-    // Setting the saved accent here too would race that and could overwrite it.
     let match_accent = flag(&ap["wallpaper_match_accent"], false);
-    if !match_accent {
-        if let Some(color) = ap["accent"].as_str().and_then(hex) {
-            ui.global::<Tokens>().set_accent(color);
-        }
-    }
+    apply_accent(ui, match_accent);
     s.set_glass(int(&ap["glass"], 72));
     s.set_blur(label_for("appearance.blur", c).unwrap_or("Medium").into());
     s.set_reduce_transparency(flag(&ap["reduce_transparency"], false));
@@ -327,6 +337,9 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
             }
             _ => config_patch(key, value),
         };
+        if key == "appearance.wallpaper_match_accent" {
+            apply_accent(&ui, value == "true");
+        }
         if key == "appearance.accent" {
             if let Some(color) = hex(value) {
                 ui.global::<Tokens>().set_accent(color);

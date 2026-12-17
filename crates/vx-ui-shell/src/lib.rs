@@ -80,11 +80,14 @@ pub fn run(
                 ui.set_wallpaper(to_image(sharp));
                 ui.set_blurred_wallpaper(to_image(blurred));
                 ui.set_wallpaper_ready(true);
-                let match_accent = ui.global::<SettingsState>().get_match_accent();
-                if match_accent {
-                    let (r, g, b) = accent;
-                    ui.global::<Tokens>()
-                        .set_accent(slint::Color::from_rgb_u8(r, g, b));
+                // Stored for the settings side, which may load after this or be switched on later.
+                let (r, g, b) = accent;
+                let color = slint::Color::from_rgb_u8(r, g, b);
+                let settings = ui.global::<SettingsState>();
+                settings.set_wallpaper_accent(color);
+                settings.set_has_wallpaper_accent(true);
+                if settings.get_match_accent() {
+                    ui.global::<Tokens>().set_accent(color);
                 }
             });
         })
