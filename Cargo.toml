@@ -6,7 +6,7 @@ members = ["crates/*"]
 version = "1.3.3"
 edition = "2021"
 license-file = "LICENSE"
-rust-version = "1.80"
+rust-version = "1.95"
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
@@ -38,6 +38,8 @@ strip = true
 opt-level = 2
 [profile.release.package.vx-ui-slint]
 opt-level = 2
+# Generated code lives in its own crate, so more units let LLVM work on smaller pieces.
+codegen-units = 64
 
 # Fast iteration build (headless render tests): `cargo build --profile fastrel -p vx-shell`, binary in target/fastrel/.
 # Real --release stays for shipping and the final RAM measurement.
@@ -55,6 +57,8 @@ strip = false
 opt-level = 1
 [profile.fastrel.package.vx-ui-slint]
 opt-level = 1
+# Same as release: smaller pieces for the generated crate.
+codegen-units = 64
 
 # Headless render tests (layout.rs, golden.rs, motion_mode.rs) draw thousands of frames in software;
 # optimising just the rasteriser crates keeps dev/test builds fast while cutting test runtime dramatically.

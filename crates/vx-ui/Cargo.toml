@@ -26,10 +26,10 @@ serde_json.workspace = true
 # skins and capes are PNG bytes from the backend (base64); decoded here, never by the toolkit (already in the lockfile via Slint)
 png = "0.18"
 tracing.workspace = true
-slint = { version = "1", optional = true, default-features = false, features = ["std", "compat-1-2", "backend-winit-wayland", "backend-winit-x11", "renderer-software", "accessibility", "unstable-winit-030"] }
+slint = { version = "1.19", optional = true, default-features = false, features = ["std", "compat-1-2", "backend-winit-wayland", "backend-winit-x11", "renderer-software", "accessibility", "unstable-winit-030"] }
 
 vx-ui-slint = { path = "../vx-ui-slint", optional = true }
-i-slint-backend-testing = { version = "=1.18.1", optional = true }
+i-slint-backend-testing = { version = "=1.19.1", optional = true }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
