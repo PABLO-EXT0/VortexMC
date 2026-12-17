@@ -15,6 +15,8 @@ export global InstancesState {
     callback launch(string);
     callback stop(string);
     callback retry();
+    callback repair(string);
+    callback remove(string);
 }
 
 export component InstancesHost inherits InstancesPage {
@@ -32,6 +34,8 @@ export component InstancesHost inherits InstancesPage {
     sort-changed(value) => { InstancesState.changed("sort", value); }
     view-changed(compact) => { InstancesState.changed("view", compact ? "compact" : "cards"); }
     retry-requested => { InstancesState.retry(); }
+    repair-requested(id) => { InstancesState.repair(id); }
+    remove-requested(id) => { InstancesState.remove(id); }
     create-requested => { Nav.go("discover"); }
     launch-requested(id) => { InstancesState.launch(id); }
     stop-requested(id) => { InstancesState.stop(id); }
