@@ -58,7 +58,7 @@ export component AppWindow inherits Window {
         }
         if root.screenshot-state == "dropdown-open": Glass {
             x: 113px * root.ui-scale; y: 463px * root.ui-scale - root.chrome-height; width: 481px * root.ui-scale; height: 298px * root.ui-scale;
-            blurred-image: root.blurred-wallpaper; clip-x: 113; clip-y: 463; clip-width: 481; clip-height: 298;
+            blurred-image: root.blurred-wallpaper; clip-x: 113.0 / 1920.0; clip-y: 463.0 / 1080.0; clip-width: 481.0 / 1920.0; clip-height: 298.0 / 1080.0;
             tint: #1A1814EA; border-radius: 14px;
             VerticalLayout {
                 padding: 14px; spacing: 0px;

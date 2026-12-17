@@ -49,24 +49,17 @@ pub fn run(
     std::thread::Builder::new()
         .name("vx-wallpaper".into())
         .spawn(move || {
-            let bundled = || {
-                let bytes = include_bytes!("../../vx-ui-slint/assets/wallpaper.png");
-                (
-                    vx_ui_skin::wallpaper::load_blurred_bytes("bundled-windmill", bytes, 0),
-                    vx_ui_skin::wallpaper::load_blurred_bytes("bundled-windmill", bytes, 18),
-                )
-            };
-            let custom = custom_wallpaper.map(|path| {
-                (
-                    vx_ui_skin::wallpaper::load_blurred(&path, 0),
-                    vx_ui_skin::wallpaper::load_blurred(&path, 18),
-                )
+            let backdrop = custom_wallpaper
+                .and_then(|path| vx_ui_skin::wallpaper::load_backdrop(&path))
+                .or_else(|| {
+                    let bytes = include_bytes!("../../vx-ui-slint/assets/wallpaper.png");
+                    vx_ui_skin::wallpaper::decode_backdrop(bytes)
+                });
+            let ready = backdrop.map(|b| {
+                let accent = vx_ui_skin::wallpaper::accent(&b.sharp);
+                (b.sharp, b.blurred, accent)
             });
-            let (sharp, blurred) = custom
-                .filter(|(sharp, blurred)| sharp.is_some() && blurred.is_some())
-                .unwrap_or_else(bundled);
-            let accent = sharp.as_ref().map(vx_ui_skin::wallpaper::accent);
-            let _ = wallpaper_tx.send((sharp, blurred, accent));
+            let _ = wallpaper_tx.send(ready);
         })
         .map_err(|e| e.to_string())?;
     if placement.maximized {
@@ -155,7 +148,7 @@ pub fn run(
                     });
                 }
             }
-            if let Ok((Some(sharp), Some(blurred), accent)) = wallpaper_rx.try_recv() {
+            if let Ok(Some((sharp, blurred, accent))) = wallpaper_rx.try_recv() {
                 let to_image = |pixels: vx_ui_skin::wallpaper::Pixels| {
                     let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(
                         &pixels.rgba,
@@ -167,10 +160,9 @@ pub fn run(
                 if let Some(ui) = weak.upgrade() {
                     ui.set_wallpaper(to_image(sharp));
                     ui.set_blurred_wallpaper(to_image(blurred));
-                    if let Some((r, g, b)) = accent {
-                        ui.global::<Tokens>()
-                            .set_accent(slint::Color::from_rgb_u8(r, g, b));
-                    }
+                    let (r, g, b) = accent;
+                    ui.global::<Tokens>()
+                        .set_accent(slint::Color::from_rgb_u8(r, g, b));
                 }
             }
             while let Ok(command) = commands.try_recv() {

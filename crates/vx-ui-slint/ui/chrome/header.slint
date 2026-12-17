@@ -59,7 +59,7 @@ export component Header inherits Rectangle {
     Glass {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         blurred-image: root.blurred-wallpaper; tint: Tokens.glass;
-        clip-width: root.blurred-wallpaper.width; clip-height: 86;
+        clip-width: 1.0; clip-height: 86.0 / 1080.0;
         border-width: 0px;
     }
     Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: Tokens.hairline; }
