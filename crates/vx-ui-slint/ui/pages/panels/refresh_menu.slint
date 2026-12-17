@@ -1,0 +1,21 @@
+import { PanelStyle } from "style.slint";
+export component RefreshMenu inherits Rectangle {
+    in property<color> accent: PanelStyle.accent;
+    in property<string> status: "Update status has not been checked";
+    in property<bool> busy: false;
+    callback refresh-now();
+    width: 320px; height: 180px;
+    background: #F51A1814; border-color: PanelStyle.panel-border; border-width: 1px; border-radius: 16px;
+    VerticalLayout {
+        padding: 20px; spacing: 10px;
+        Text { text: "Refresh"; color: PanelStyle.text; font-size: 22px; font-weight: 700; }
+        Text { text: root.busy ? "Checking for updates…" : root.status; color: PanelStyle.muted; font-size: 15px; wrap: word-wrap; }
+        TouchArea {
+            height: 42px;
+            enabled: !root.busy;
+            Rectangle { background: root.busy ? #40434A : root.accent; border-radius: 8px; }
+            Text { text: root.busy ? "Checking…" : "Check for updates"; color: #17191E; font-size: 16px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+            clicked => { root.refresh-now(); }
+        }
+    }
+}

@@ -1,0 +1,27 @@
+import { PanelStyle } from "style.slint";
+export component AccountMenu inherits Rectangle {
+    in property<[string]> ids: [];
+    in property<[string]> labels: [];
+    in property<string> active: "";
+    in property<color> accent: PanelStyle.accent;
+    callback chosen(string);
+    callback manage();
+    width: 280px; height: 96px + min(ids.length, 5) * 46px;
+    background: #F51A1814; border-color: PanelStyle.panel-border; border-width: 1px; border-radius: 16px;
+    VerticalLayout {
+        padding: 14px; spacing: 4px;
+        Text { text: "Profiles"; color: PanelStyle.muted; font-size: 14px; font-weight: 600; }
+        for id[i] in root.ids: TouchArea {
+            height: 42px;
+            Rectangle { background: touch.has-hover ? #14FFFFFF : transparent; border-radius: 7px; }
+            Text { x: 10px; text: i < root.labels.length ? root.labels[i] : id; color: id == root.active ? root.accent : PanelStyle.text; font-size: 17px; vertical-alignment: center; overflow: elide; }
+            if id == root.active: Text { x: parent.width - 26px; text: "✓"; color: root.accent; vertical-alignment: center; }
+            clicked => { root.chosen(id); }
+        }
+        TouchArea {
+            height: 36px;
+            Text { text: "Manage accounts"; color: root.accent; font-size: 16px; vertical-alignment: center; }
+            clicked => { root.manage(); }
+        }
+    }
+}

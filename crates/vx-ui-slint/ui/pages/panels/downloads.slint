@@ -1,0 +1,49 @@
+import { PanelStyle } from "style.slint";
+import { PanelFrame } from "frame.slint";
+export component DownloadsPanel inherits Rectangle {
+    in property<[string]> rows: [];
+    in property<[string]> details: [];
+    in property<[string]> progress: [];
+    in property<[float]> fractions: [];
+    in property<bool> has-running: false;
+    in property<color> accent: PanelStyle.accent;
+    callback pause-all();
+    width: 494px; height: 371px; background: transparent;
+    PanelFrame { }
+    VerticalLayout {
+        x: 30px; y: 18px; width: parent.width - 60px; height: parent.height - 24px; spacing: 0px;
+        HorizontalLayout {
+            height: 52px;
+            Text { text: "Downloads"; color: PanelStyle.text; font-size: 25px; font-weight: 700; vertical-alignment: center; }
+            Rectangle { horizontal-stretch: 1; background: transparent; }
+            if root.has-running: TouchArea {
+                width: 92px; height: 44px;
+                Text { text: "Pause all"; color: root.accent; font-size: 17px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
+                clicked => { root.pause-all(); }
+            }
+        }
+        Rectangle { height: 1px; background: PanelStyle.divider; }
+        if root.rows.length == 0: Text { text: "No downloads"; color: PanelStyle.muted; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; vertical-stretch: 1; }
+        for row[i] in root.rows: VerticalLayout {
+            height: 98px; spacing: 0px;
+            HorizontalLayout {
+            height: 95px; spacing: 18px;
+            Rectangle { width: 44px; height: 44px; y: 16px; background: #303846; border-radius: 10px; Text { text: "↓"; color: root.accent; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; } }
+            VerticalLayout {
+                height: 84px; y: 6px; spacing: 4px;
+                HorizontalLayout {
+                    height: 25px;
+                    Text { text: row; color: PanelStyle.text; font-size: 18px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+                    Rectangle { horizontal-stretch: 1; background: transparent; }
+                    Text { text: i < root.progress.length ? root.progress[i] : ""; color: root.accent; font-size: 17px; font-weight: 600; }
+                }
+                Text { text: i < root.details.length ? root.details[i] : ""; color: PanelStyle.muted; font-size: 16px; }
+                Rectangle { height: 5px; background: #26FFFFFF; border-radius: 3px;
+                    Rectangle { width: i < root.fractions.length ? parent.width * root.fractions[i] : 0px; height: parent.height; background: root.accent; border-radius: 3px; }
+                }
+            }
+            }
+            Rectangle { height: 1px; background: PanelStyle.divider; }
+        }
+    }
+}

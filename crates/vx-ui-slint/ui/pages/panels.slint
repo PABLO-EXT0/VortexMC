@@ -1,0 +1,81 @@
+import { Tokens } from "../tokens.slint";
+import { PanelStyle } from "panels/style.slint";
+import { InstancePicker } from "panels/instance_picker.slint";
+import { DownloadsPanel } from "panels/downloads.slint";
+import { NotificationsPanel } from "panels/notifications.slint";
+import { AccountMenu } from "panels/account_menu.slint";
+import { SettingsMenu } from "panels/settings_menu.slint";
+import { RefreshMenu } from "panels/refresh_menu.slint";
+
+export component PanelsPage inherits Rectangle {
+    in property<string> active-panel: "";
+    in property<bool> loading: false;
+    in property<string> error-message: "";
+    in property<[string]> instances: [];
+    in property<string> selected-instance: "";
+    in property<[string]> downloads: [];
+    in property<[string]> download-details: [];
+    in property<[string]> download-progress: [];
+    in property<[float]> download-fractions: [];
+    in property<bool> downloads-running: false;
+    in property<[string]> notifications: [];
+    in property<[string]> notification-ids: [];
+    in property<[string]> notification-times: [];
+    in property<[bool]> notification-unread: [];
+    in property<[string]> notification-icons: [];
+    in property<[string]> accounts: [];
+    in property<[string]> account-labels: [];
+    in property<string> active-account: "";
+    in property<string> update-status: "Update status has not been checked";
+    in property<bool> checking-updates: false;
+    in property<color> accent: Tokens.accent;
+    callback select-instance(string);
+    callback create-instance();
+    callback dismiss-instance-picker();
+    callback pause-all-downloads();
+    callback mark-all-notifications-read();
+    callback notification-activate(string);
+    callback notification-dismiss(string);
+    callback activate-account(string);
+    callback open-settings(string);
+    callback refresh-now();
+    background: transparent;
+    if active-panel == "instances" && !root.loading && root.error-message == "": InstancePicker {
+        rows: root.instances; selected: root.selected-instance; accent: root.accent;
+        chosen(id) => { if id == "+ New instance" { root.create-instance(); } else { root.select-instance(id); } }
+        dismiss => { root.dismiss-instance-picker(); }
+    }
+    if active-panel == "downloads" && !root.loading && root.error-message == "": DownloadsPanel {
+        rows: root.downloads; details: root.download-details; progress: root.download-progress; fractions: root.download-fractions; has-running: root.downloads-running; accent: root.accent;
+        pause-all => { root.pause-all-downloads(); }
+    }
+    if active-panel == "notifications" && !root.loading && root.error-message == "": NotificationsPanel {
+        rows: root.notifications; ids: root.notification-ids; times: root.notification-times; unread: root.notification-unread; icons: root.notification-icons; accent: root.accent;
+        mark-all-read => { root.mark-all-notifications-read(); }
+        activate(id) => { root.notification-activate(id); }
+        dismiss(id) => { root.notification-dismiss(id); }
+    }
+    if active-panel == "account" && !root.loading && root.error-message == "": AccountMenu {
+        ids: root.accounts; labels: root.account-labels; active: root.active-account; accent: root.accent;
+        chosen(id) => { root.activate-account(id); }
+        manage => { root.open-settings("Accounts"); }
+    }
+    if active-panel == "settings" && !root.loading && root.error-message == "": SettingsMenu {
+        accent: root.accent;
+        open-settings(section) => { root.open-settings(section); }
+    }
+    if active-panel == "refresh" && !root.loading && root.error-message == "": RefreshMenu {
+        accent: root.accent; status: root.update-status; busy: root.checking-updates;
+        refresh-now => { root.refresh-now(); }
+    }
+    if root.loading || root.error-message != "": Rectangle {
+        width: 320px; height: 108px;
+        background: #F51A1814; border-color: PanelStyle.panel-border; border-width: 1px; border-radius: 16px;
+        Text {
+            width: parent.width - 36px; x: 18px; y: 18px;
+            text: root.loading ? "Loading…" : root.error-message;
+            color: root.error-message == "" ? PanelStyle.muted : #F08A7A;
+            font-size: 17px; vertical-alignment: center; wrap: word-wrap;
+        }
+    }
+}

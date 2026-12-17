@@ -1,0 +1,53 @@
+import { PanelStyle } from "style.slint";
+import { PanelFrame } from "frame.slint";
+export component NotificationsPanel inherits Rectangle {
+    in property<[string]> rows: [];
+    in property<[string]> ids: [];
+    in property<[string]> times: [];
+    in property<[bool]> unread: [];
+    in property<[string]> icons: [];
+    in property<color> accent: PanelStyle.accent;
+    callback mark-all-read();
+    callback activate(string);
+    callback dismiss(string);
+    width: 494px; height: 371px; background: transparent;
+    PanelFrame { }
+    VerticalLayout {
+        x: 30px; y: 18px; width: parent.width - 60px; height: parent.height - 24px; spacing: 0px;
+        HorizontalLayout {
+            height: 52px;
+            Text { text: "Notifications"; color: PanelStyle.text; font-size: 25px; font-weight: 700; vertical-alignment: center; }
+            Rectangle { horizontal-stretch: 1; background: transparent; }
+            if root.rows.length > 0: TouchArea {
+                width: 124px; height: 44px;
+                Text { text: "Mark all read"; color: root.accent; font-size: 16px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
+                clicked => { root.mark-all-read(); }
+            }
+        }
+        Rectangle { height: 1px; background: PanelStyle.divider; }
+        if root.rows.length == 0: Text { text: "No notifications"; color: PanelStyle.muted; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; vertical-stretch: 1; }
+        for row[i] in root.rows: row-touch := TouchArea {
+            height: 96px;
+            HorizontalLayout {
+            spacing: 16px;
+            Rectangle { width: 44px; height: 44px; y: 17px; background: #303846; border-radius: 10px; Text { text: i < root.icons.length ? root.icons[i] : "•"; color: root.accent; font-size: 22px; horizontal-alignment: center; vertical-alignment: center; } }
+            VerticalLayout {
+                height: 70px; y: 10px; spacing: 5px;
+                HorizontalLayout {
+                    height: 28px;
+                    Text { text: row; color: PanelStyle.text; font-size: 18px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+                    Rectangle { horizontal-stretch: 1; background: transparent; }
+                    if i < root.unread.length && root.unread[i]: Rectangle { width: 7px; height: 7px; background: root.accent; border-radius: 4px; }
+                }
+                Text { text: i < root.times.length ? root.times[i] : ""; color: PanelStyle.muted; font-size: 16px; }
+            }
+            if row-touch.has-hover: TouchArea {
+                width: 24px; height: 36px;
+                Text { text: "×"; color: PanelStyle.muted; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; }
+                clicked => { if i < root.ids.length: root.dismiss(root.ids[i]); }
+            }
+            }
+            clicked => { if i < root.ids.length: root.activate(root.ids[i]); }
+        }
+    }
+}
