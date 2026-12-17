@@ -10,7 +10,7 @@ export component HomeHero inherits Rectangle {
     // The source is the active account's texture rendered on the CPU by vx-ui-skin.
     Image { source: root.player; x: 26px; y: 29px; width: 165px; height: 295px; image-fit: contain; }
     Rectangle {
-        x: 41px; y: 320px; width: 140px; height: 19px; border-radius: 50%;
+        x: 41px; y: 320px; width: 140px; height: 19px; border-radius: 9.5px;
         background: #00000066;
     }
     Text {
@@ -23,13 +23,11 @@ export component HomeHero inherits Rectangle {
         text: "Hello, " + (root.account-name == "" ? "Player" : root.account-name);
         color: HomeStyle.text-primary; font-family: "Space Grotesk"; font-size: 54px; font-weight: 700;
     }
-    Rectangle {
-        x: 244px; y: 198px; width: account-badge.preferred-width + 24px; height: 30px;
-        border-radius: 15px; background: HomeStyle.glass-fill;
-        border-width: 1px; border-color: HomeStyle.light-border;
-        account-badge := Text {
-            x: 12px; y: 5px; text: root.account-type == "" ? "Offline" : root.account-type;
-            color: #FFFFFFE8; font-size: 15px; font-weight: 600;
-        }
+    // Status dot in the mockup's green, followed by the account type (owner decision).
+    Rectangle { x: 247px; y: 210px; width: 8px; height: 8px; border-radius: 4px; background: #99DFB1; }
+    Text {
+        x: 268px; y: 200px; width: 240px; height: 26px;
+        text: root.account-type == "" ? "Offline" : root.account-type;
+        color: #FFFFFFE8; font-size: 16px; font-weight: 600; vertical-alignment: center;
     }
 }

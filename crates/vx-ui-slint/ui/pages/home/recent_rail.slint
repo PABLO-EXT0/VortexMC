@@ -37,17 +37,17 @@ export component RecentRail inherits Rectangle {
         x: 0px; y: 457px; width: parent.width; height: 398px;
         border-radius: HomeStyle.card-radius; background: #0E1117A0;
         Text { text: "Loading instances…"; x: 32px; y: 28px; color: #FFFFFFD0; font-size: 18px; }
-        Rectangle { x: 32px; y: 80px; width: 32%; height: 10px; border-radius: 5px; background: #FFFFFF1A; }
-        Rectangle { x: 32px; y: 108px; width: 64%; height: 10px; border-radius: 5px; background: #FFFFFF12; }
-        Rectangle { x: 32px; y: 136px; width: 48%; height: 10px; border-radius: 5px; background: #FFFFFF12; }
-        Rectangle { x: 32px; y: 300px; width: 82%; height: 46px; border-radius: 9px; background: #FFFFFF14; }
+        Rectangle { x: 32px; y: 80px; width: parent.width * 0.32; height: 10px; border-radius: 5px; background: #FFFFFF1A; }
+        Rectangle { x: 32px; y: 108px; width: parent.width * 0.64; height: 10px; border-radius: 5px; background: #FFFFFF12; }
+        Rectangle { x: 32px; y: 136px; width: parent.width * 0.48; height: 10px; border-radius: 5px; background: #FFFFFF12; }
+        Rectangle { x: 32px; y: 300px; width: parent.width * 0.82; height: 46px; border-radius: 9px; background: #FFFFFF14; }
     }
     if !root.loading && root.error-text != "": Rectangle {
         x: 0px; y: 457px; width: parent.width; height: 398px;
         border-radius: HomeStyle.card-radius; background: #22181AC0;
         border-width: 1px; border-color: #FF777766;
         Text { x: 32px; y: 28px; text: "Could not load recently played"; color: #FFFFFF; font-size: 21px; font-weight: 700; }
-        Text { x: 32px; y: 66px; width: 75%; text: root.error-text; color: #FFD0D0; font-size: 17px; wrap: word-wrap; }
+        Text { x: 32px; y: 66px; width: parent.width * 0.75; text: root.error-text; color: #FFD0D0; font-size: 17px; wrap: word-wrap; }
         Rectangle {
             x: 32px; y: 118px; width: 130px; height: 42px; border-radius: 8px;
             background: retry-area.pressed ? #FFE0A0 : Tokens.accent;
@@ -61,7 +61,7 @@ export component RecentRail inherits Rectangle {
         border-radius: HomeStyle.card-radius; background: #0E1117A0;
         border-width: 1px; border-color: HomeStyle.light-border;
         Text { x: 32px; y: 28px; text: "No recently played instances"; color: #FFFFFF; font-size: 21px; font-weight: 700; }
-        Text { x: 32px; y: 66px; width: 72%; text: "Launch an instance once and it will appear here."; color: #FFFFFFC0; font-size: 17px; }
+        Text { x: 32px; y: 66px; width: parent.width * 0.72; text: "Launch an instance once and it will appear here."; color: #FFFFFFC0; font-size: 17px; }
         Rectangle {
             x: 32px; y: 118px; width: 170px; height: 46px; border-radius: 9px;
             background: Tokens.accent;

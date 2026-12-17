@@ -179,14 +179,20 @@ pub fn load_player<T, F>(
     F: FnOnce(T, Result<Option<slint::Image>, String>) + Send + 'static,
 {
     bridge.spawn("get_account_skin", vec![json!(account_id)], move |skin| {
+        // Only plain pixel bytes cross to the UI thread; slint::Image is built there.
         let rendered = skin
             .map_err(|error| error.message)
             .and_then(|value| render_player(&value, &accent));
-        vx_ui_core::upgrade_in_event_loop(weak, move |ui| apply(ui, rendered));
+        vx_ui_core::upgrade_in_event_loop(weak, move |ui| {
+            apply(ui, rendered.map(|pixels| pixels.map(player_image)));
+        });
     });
 }
 
-fn render_player(value: &Value, accent: &str) -> Result<Option<slint::Image>, String> {
+/// RGBA bytes plus width and height of a rendered skin (Send, unlike slint::Image).
+type PlayerPixels = (Vec<u8>, u32, u32);
+
+fn render_player(value: &Value, accent: &str) -> Result<Option<PlayerPixels>, String> {
     let Some(encoded) = value["data"].as_str() else {
         return Ok(None);
     };
@@ -198,13 +204,17 @@ fn render_player(value: &Value, accent: &str) -> Result<Option<slint::Image>, St
         165.0, 295.0, 1.0, texture, slim, accent, None, -0.08, 0.88, 0.0,
     );
     let (rgba, width, height) = figure.render(0.0);
-    let mut buffer =
-        slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(width as u32, height as u32);
-    buffer.make_mut_bytes().copy_from_slice(rgba);
-    Ok(Some(slint::Image::from_rgba8(buffer)))
+    Ok(Some((rgba.to_vec(), width as u32, height as u32)))
 }
 
-/// Resolve path-backed cover art off the UI thread; missing media remains an empty image.
+/// Must run on the UI thread (inside `upgrade_in_event_loop`).
+fn player_image((rgba, width, height): PlayerPixels) -> slint::Image {
+    let mut buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(width, height);
+    buffer.make_mut_bytes().copy_from_slice(&rgba);
+    slint::Image::from_rgba8(buffer)
+}
+
+/// Builds a slint::Image, so call it only on the UI thread. Missing media stays `None`.
 pub fn image_from_path(path: &str) -> Option<slint::Image> {
     slint::Image::load_from_path(std::path::Path::new(path)).ok()
 }

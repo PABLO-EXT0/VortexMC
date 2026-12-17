@@ -110,24 +110,23 @@ export component HomeInstanceCard inherits Rectangle {
             background: transparent;
         }
     }
+    // Unselected cards: hover, press, focus and click share one scope, so every id stays local.
     if !root.selected: Rectangle {
-        width: parent.width; height: parent.height;
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
         background: card-area.pressed ? #FFFFFF20 : (card-area.has-hover || card-keys.has-focus ? HomeStyle.hover-fill : #FFFFFF00);
         border-radius: HomeStyle.card-radius;
-    }
-    if !root.selected: TouchArea {
-        card-area := self;
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
-        mouse-cursor: pointer; clicked => { root.selected-clicked(root.instance-id); }
-    }
-    if !root.selected: FocusScope {
-        card-keys := self;
-        x: 0px; y: 0px; width: parent.width; height: parent.height; focus-on-click: false;
-        key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.selected-clicked(root.instance-id); return accept; } reject }
-    }
-    if card-keys.has-focus: Rectangle {
-        x: -2px; y: -2px; width: parent.width + 4px; height: parent.height + 4px;
-        border-radius: HomeStyle.card-radius; border-width: HomeStyle.focus-width; border-color: Tokens.accent;
-        background: transparent;
+        card-area := TouchArea {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            mouse-cursor: pointer; clicked => { root.selected-clicked(root.instance-id); }
+        }
+        card-keys := FocusScope {
+            x: 0px; y: 0px; width: parent.width; height: parent.height; focus-on-click: false;
+            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.selected-clicked(root.instance-id); return accept; } reject }
+        }
+        if card-keys.has-focus: Rectangle {
+            x: -2px; y: -2px; width: parent.width + 4px; height: parent.height + 4px;
+            border-radius: HomeStyle.card-radius; border-width: HomeStyle.focus-width; border-color: Tokens.accent;
+            background: transparent;
+        }
     }
 }

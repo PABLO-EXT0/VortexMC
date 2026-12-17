@@ -10,8 +10,8 @@ export component InstancePicker inherits Rectangle {
     callback create();
     width: parent.width; height: parent.height; background: transparent;
 
-    // Outside-click surface closes the instance menu.
-    TouchArea { x: -87px; y: -146px; width: parent.width + 174px; height: parent.height + 146px; clicked => { root.close(); } }
+    // Outside-click surface closes the menu. It stays inside this page so header clicks still reach the header.
+    TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.close(); } }
     Rectangle {
         x: 26px; y: 317px; width: 481px; height: min(390px, max(298px, 16px + min(7, root.instances.length + 1) * 47px));
         border-radius: 14px; clip: true; background: #1A1814F2;
@@ -45,7 +45,7 @@ export component InstancePicker inherits Rectangle {
             Rectangle {
                 x: 1px; y: root.instances.length * 47px; width: parent.width - 2px; height: 47px;
                 background: create-area.has-hover || create-keys.has-focus ? #FFFFFF14 : #00000000;
-                Text { x: 20px; y: 0px; width: parent.width - 40px; height: parent.height; text: "+ New instance";
+                Text { x: 20px; y: 0px; width: parent.width - 40px; height: parent.height; text: "Create Workshop";
                     color: #FFFFFFD8; font-size: 19px; vertical-alignment: center; }
                 create-area := TouchArea { mouse-cursor: pointer; clicked => { root.create(); root.close(); } }
                 create-keys := FocusScope {
