@@ -426,13 +426,25 @@ impl WorldTransfer {
         }
         let dest = safe_join(&saves, &name)?;
         let sname = src.file_name().unwrap().to_string_lossy().to_string();
+        // a replaced world is already in the trash: put it back if the new one does not arrive
+        let put_back = || {
+            if !replaced.is_empty() {
+                let _ = self.trash.restore(&json!(replaced), target_id, "ask");
+            }
+        };
         if mode == "move" && (self.same_volume)(&src, &saves) {
-            std::fs::rename(&src, &dest)?;
+            if let Err(e) = std::fs::rename(&src, &dest) {
+                put_back();
+                return Err(e.into());
+            }
             return Ok(
                 json!({"kind": "rename", "source": source_id, "source_folder": sname, "target": target_id, "name": name, "replaced": replaced}),
             );
         }
-        self.copy(&src, &saves, &dest, meter, task)?;
+        if let Err(e) = self.copy(&src, &saves, &dest, meter, task) {
+            put_back();
+            return Err(e);
+        }
         if mode == "copy" {
             return Ok(
                 json!({"kind": "copy", "target": target_id, "name": name, "replaced": replaced}),

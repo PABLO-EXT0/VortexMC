@@ -33,8 +33,12 @@ impl Change {
         let plain = inside(&game, path)?;
         for (actual, disabled) in [(plain.clone(), false), (with_disabled(&plain), true)] {
             if actual.is_file() {
-                if self.restore.iter().any(|r| r["path"] == path) {
-                    return Ok(());
+                if self
+                    .restore
+                    .iter()
+                    .any(|r| r["path"] == path && r["disabled"] == disabled)
+                {
+                    continue;
                 }
                 let n = self.restore.len();
                 std::fs::create_dir_all(self.dir.join("files"))?;
@@ -48,7 +52,6 @@ impl Change {
                     .unwrap_or(Value::Null);
                 self.restore
                     .push(json!({"path": path, "n": n, "disabled": disabled, "entry": entry}));
-                return Ok(());
             }
         }
         Ok(())

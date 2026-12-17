@@ -47,6 +47,8 @@ struct P {
     scan: Arc<PackScan>,
     game: std::path::PathBuf,
     iid: String,
+    mods: Arc<Mods>,
+    snaps: Arc<Snapshots>,
 }
 
 fn pk() -> P {
@@ -82,6 +84,7 @@ fn pk() -> P {
         formats,
         Some(prov),
     ));
+    let (mods2, snaps2) = (mods.clone(), snaps.clone());
     let packs = Packs::new(
         scan.clone(),
         store,
@@ -100,6 +103,8 @@ fn pk() -> P {
         scan,
         game,
         iid,
+        mods: mods2,
+        snaps: snaps2,
     }
 }
 
@@ -659,4 +664,34 @@ fn a_version_before_113_uses_plain_names() {
             && uses_file_prefix("26.3")
             && uses_file_prefix("24w10a")
     );
+}
+
+#[test]
+fn deleting_a_mod_with_both_variants_saves_and_undoes_both() {
+    let p = pk();
+    p.put("mods", "x.jar", b"on");
+    p.put("mods", "x.jar.disabled", b"off");
+    let id = p.mods.delete(&p.iid, &json!("mods/x.jar")).unwrap();
+    assert!(!p.game.join("mods/x.jar").exists() && !p.game.join("mods/x.jar.disabled").exists());
+    p.mods.undo(&p.iid, &id).unwrap();
+    assert_eq!(std::fs::read(p.game.join("mods/x.jar")).unwrap(), b"on");
+    assert_eq!(
+        std::fs::read(p.game.join("mods/x.jar.disabled")).unwrap(),
+        b"off"
+    );
+}
+
+#[test]
+fn a_change_keeps_both_the_on_and_off_copy_of_a_file() {
+    let p = pk();
+    p.put("mods", "x.jar", b"on");
+    p.put("mods", "x.jar.disabled", b"off");
+    let mut ch = p.snaps.begin(&p.iid, "t").unwrap();
+    ch.save("mods/x.jar").unwrap();
+    assert_eq!(ch.restore.len(), 2);
+    std::fs::remove_file(p.game.join("mods/x.jar")).unwrap();
+    std::fs::remove_file(p.game.join("mods/x.jar.disabled")).unwrap();
+    ch.commit(&[]).unwrap();
+    p.snaps.undo(&p.iid, &ch.id).unwrap();
+    assert!(p.game.join("mods/x.jar").is_file() && p.game.join("mods/x.jar.disabled").is_file());
 }
