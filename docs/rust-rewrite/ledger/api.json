@@ -2481,6 +2481,32 @@
   }
  },
  {
+  "id": "api/horizon_setup_status",
+  "kind": "api",
+  "source": "crates/vx-horizon/src/bridge.rs",
+  "phase": "9",
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/bridge.rs",
+  "test": "crates/vx-horizon/src/bridge.rs",
+  "notes": "new in the Rust rewrite, no Python original",
+  "signature": {
+   "class": "HorizonApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "next",
+    "played",
+    "player",
+    "prepared",
+    "tools"
+   ],
+   "doc": "Which Horizon setup steps are done, for the roadmap."
+  }
+ },
+ {
   "id": "api/horizon_check_update",
   "kind": "api",
   "source": "vortexmc/api_horizon.py:18",

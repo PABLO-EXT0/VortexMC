@@ -40,6 +40,7 @@ pub type OpenDialog = Arc<dyn Fn(&str, &[&str]) -> VxResult<Option<PathBuf>> + S
 
 pub const METHODS: &[&str] = &[
     "horizon_status",
+    "horizon_setup_status",
     "horizon_check_update",
     "horizon_install",
     "horizon_remove_build",
@@ -288,6 +289,17 @@ fn opt_str(a: &Args, i: usize, name: &str, max: usize) -> VxResult<String> {
     require_str(a.get(i), name, max, true)
 }
 
+/// The first setup step still open, in roadmap order.
+fn setup_next(player: bool, tools: bool, prepared: bool, played: bool) -> &'static str {
+    match (player, tools, prepared, played) {
+        (false, ..) => "player",
+        (_, false, ..) => "tools",
+        (_, _, false, _) => "prepare",
+        (.., false) => "play",
+        _ => "done",
+    }
+}
+
 pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
     macro_rules! add {
         ($name:literal, |$s:ident, $a:ident| $body:expr) => {{
@@ -300,6 +312,24 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
         let mut st = s.horizon.status();
         st["owner"] = json!(s.sessions.horizon_open());
         Ok(st)
+    });
+    add!("horizon_setup_status", |s, _a| {
+        let player = s.sessions.view()["accounts"]
+            .as_array()
+            .is_some_and(|a| !a.is_empty());
+        let builds = s.horizon.builds();
+        let tools = !builds.is_empty();
+        let prepared = builds.first().is_some_and(|b| b["prepared"] == true);
+        let played = s.instances.list().0.iter().any(|i| {
+            i["type"] == "horizon"
+                && (i["last_played"].is_string()
+                    || i["last_played"].as_f64().is_some_and(|n| n > 0.0)
+                    || i["playtime_s"].as_f64().is_some_and(|n| n > 0.0))
+        });
+        Ok(
+            json!({"player": player, "tools": tools, "prepared": prepared, "played": played,
+            "next": setup_next(player, tools, prepared, played)}),
+        )
     });
     add!("horizon_check_update", |s, _a| {
         let release = s.horizon.latest()?;
@@ -735,5 +765,19 @@ impl vx_content::packs::updates::HorizonPackUpdates for PackHook {
         self.0
             .resource_packs
             .update(instance_id, pack_ids, &Span::whole(task))
+    }
+}
+
+#[cfg(test)]
+mod setup_tests {
+    use super::setup_next;
+
+    #[test]
+    fn next_is_the_first_open_step() {
+        assert_eq!(setup_next(false, true, true, true), "player");
+        assert_eq!(setup_next(true, false, false, false), "tools");
+        assert_eq!(setup_next(true, true, false, false), "prepare");
+        assert_eq!(setup_next(true, true, true, false), "play");
+        assert_eq!(setup_next(true, true, true, true), "done");
     }
 }
