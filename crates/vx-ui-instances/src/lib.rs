@@ -11,8 +11,21 @@ pub struct Instance {
     pub playtime: String,
     pub last_played: String,
     pub cover: Option<String>,
+    pub world_count: usize,
+    pub screenshot_count: usize,
     pub running: bool,
+    pub installing: bool,
     pub broken: bool,
+}
+
+impl Instance {
+    /// Decode the bridge's cover path for the Slint image property. The caller should keep
+    /// the returned image on the UI model and use the wallpaper behind the card when absent.
+    pub fn cover_image(&self) -> Option<slint::Image> {
+        self.cover
+            .as_deref()
+            .and_then(|path| slint::Image::load_from_path(std::path::Path::new(path)).ok())
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -69,7 +82,10 @@ impl Model {
                         .as_str()
                         .filter(|s| !s.is_empty())
                         .map(str::to_owned),
+                    world_count: v["world_count"].as_u64().unwrap_or(0) as usize,
+                    screenshot_count: v["screenshot_count"].as_u64().unwrap_or(0) as usize,
                     running: v["state"].as_str() == Some("running"),
+                    installing: v["state"].as_str() == Some("installing"),
                     broken: false,
                 }
             })
@@ -115,14 +131,30 @@ impl Model {
     }
 }
 
-pub fn load(bridge: &Bridge) -> Result<Model, ApiError> {
-    bridge
-        .call("list_instances", vec![])
-        .map(|v| Model::from_response(&v, unix_now()))
+pub fn load<T: slint::ComponentHandle + 'static>(
+    bridge: &Bridge,
+    ui: slint::Weak<T>,
+    done: impl FnOnce(T, Result<Model, ApiError>) + Send + 'static,
+) {
+    bridge.spawn("list_instances", vec![], move |result| {
+        let model = result.map(|v| Model::from_response(&v, unix_now()));
+        vx_ui_core::upgrade_in_event_loop(ui, move |component| done(component, model));
+    });
 }
 
-pub fn launch(bridge: &Bridge, id: &str) -> Result<Value, ApiError> {
-    bridge.call("launch_instance", vec![Value::String(id.to_owned())])
+pub fn launch<T: slint::ComponentHandle + 'static>(
+    bridge: &Bridge,
+    id: &str,
+    ui: slint::Weak<T>,
+    done: impl FnOnce(T, Result<Value, ApiError>) + Send + 'static,
+) {
+    bridge.spawn(
+        "launch_instance",
+        vec![Value::String(id.to_owned())],
+        move |result| {
+            vx_ui_core::upgrade_in_event_loop(ui, move |component| done(component, result));
+        },
+    );
 }
 
 pub fn screenshot_states() -> &'static [&'static str] {
@@ -134,6 +166,9 @@ pub fn screenshot_states() -> &'static [&'static str] {
         "17-instances-cards",
         "18-instances-compact",
         "19-instances-sort",
+        "running",
+        "installing",
+        "broken",
     ]
 }
 
@@ -192,7 +227,7 @@ pub fn screenshot_fixture(state: &str) -> Model {
             14 * 86400,
         ),
     ];
-    Model {
+    let mut model = Model {
         instances: rows
             .iter()
             .enumerate()
@@ -204,12 +239,22 @@ pub fn screenshot_fixture(state: &str) -> Model {
                 playtime: format_duration(*played),
                 last_played: relative_time(Some(unix_now() - age), unix_now()),
                 cover: None,
+                world_count: [4, 8, 12, 21, 6, 3][i],
+                screenshot_count: [2, 14, 8, 19, 11, 5][i],
                 running: false,
+                installing: false,
                 broken: false,
             })
             .collect(),
         ..Model::default()
+    };
+    match state {
+        "running" => model.instances[0].running = true,
+        "installing" => model.instances[2].installing = true,
+        "broken" => model.instances[4].broken = true,
+        _ => {}
     }
+    model
 }
 
 pub fn format_duration(seconds: i64) -> String {
@@ -240,7 +285,13 @@ fn relative_time(timestamp: Option<i64>, now: i64) -> String {
         2..=59 => format!("{mins} min ago"),
         60..=1439 => format!("{} hr ago", mins / 60),
         1440..=2879 => "Yesterday".into(),
-        _ => format!("{} days ago", mins / 1440),
+        2880..10080 => format!("{} days ago", mins / 1440),
+        10080..20160 => format!(
+            "{} week{} ago",
+            mins / 10080,
+            if mins / 10080 == 1 { "" } else { "s" }
+        ),
+        _ => format!("{} weeks ago", mins / 10080),
     }
 }
 fn text(v: &Value, key: &str) -> String {
@@ -282,11 +333,24 @@ mod tests {
         assert_eq!(format_duration(5052), "1h 24m");
         assert_eq!(relative_time(Some(1000), 1720), "12 min ago");
         assert_eq!(relative_time(Some(1000), 87400), "Yesterday");
+        assert_eq!(relative_time(Some(1000), 1000 + 14 * 86400), "2 weeks ago");
     }
     #[test]
     fn screenshot_states_have_six_deterministic_rows() {
         assert_eq!(screenshot_fixture("17-instances-cards").instances.len(), 6);
         assert_eq!(screenshot_fixture("empty").instances.len(), 0);
         assert!(screenshot_states().contains(&"19-instances-sort"));
+    }
+
+    #[test]
+    fn reads_media_counts_and_running_state_from_bridge_response() {
+        let model = Model::from_response(
+            &json!({"instances":[{"id":"a","name":"World","loader":"fabric","mc_version":"1.21","world_count":3,"screenshot_count":7,"state":"running"}]}),
+            100,
+        );
+        let row = &model.instances[0];
+        assert_eq!(row.world_count, 3);
+        assert_eq!(row.screenshot_count, 7);
+        assert!(row.running);
     }
 }
