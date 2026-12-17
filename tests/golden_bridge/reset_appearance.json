@@ -29,7 +29,7 @@
      "reduce_transparency": false,
      "wallpaper": "lakeside",
      "wallpaper_rotate": "daily",
-     "wallpaper_match_accent": true,
+     "wallpaper_match_accent": false,
      "wallpaper_dimming": 35,
      "layout": "vortexmc",
      "navigation": "top_tabs",
