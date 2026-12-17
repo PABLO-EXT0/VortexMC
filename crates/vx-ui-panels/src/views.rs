@@ -1,0 +1,449 @@
+//! Plain view data for the header panels, parsed from bridge JSON. No Slint types here; the
+//! page glue maps these rows onto the `Panel*` structs in `ui/pages/panels/types.slint`.
+
+use serde_json::Value;
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct NotificationRow {
+    pub id: String,
+    pub title: String,
+    pub when: String,
+    pub body: String,
+    pub kind: String,
+    /// Icon name from `ui/icons` (see `notification_icon_name`).
+    pub icon: &'static str,
+    pub tone: String,
+    pub action: Value,
+    pub unread: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct NotificationsView {
+    pub rows: Vec<NotificationRow>,
+    pub unread: usize,
+}
+
+/// A transfer that is running right now (`list_live_downloads`).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct LiveDownloadRow {
+    pub id: String,
+    pub title: String,
+    pub icon: String,
+    /// Whole percent when the task reports one; `None` while the size is still unknown.
+    pub percent: Option<u8>,
+    /// 0.0 to 1.0 for the progress bar.
+    pub fraction: f32,
+    /// "182 MB of 260 MB", or the task message when no byte counts exist.
+    pub detail: String,
+}
+
+/// A queue group that stopped (interrupted, paused or failed) and can be resumed or dismissed.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct StoppedGroup {
+    pub group: String,
+    pub title: String,
+    pub message: String,
+    pub resumable: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DownloadsView {
+    pub live: Vec<LiveDownloadRow>,
+    pub stopped: Vec<StoppedGroup>,
+    /// Number of groups `resume_downloads` can finish; drives the "Resume all" action.
+    pub resumable: usize,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AccountRow {
+    pub id: String,
+    pub name: String,
+    pub kind: String,
+    pub active: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AccountsView {
+    pub rows: Vec<AccountRow>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct InstanceRow {
+    pub id: String,
+    pub name: String,
+}
+
+pub fn now_secs() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs_f64())
+        .unwrap_or(0.0)
+}
+
+pub fn notifications_view(data: &Value) -> NotificationsView {
+    notifications_view_at(data, now_secs())
+}
+
+pub fn notifications_view_at(data: &Value, now: f64) -> NotificationsView {
+    let rows = data["items"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|item| {
+            let id = string(&item["id"]);
+            let title = string(&item["title"]);
+            if id.is_empty() || title.is_empty() {
+                return None;
+            }
+            let kind = string(&item["kind"]);
+            Some(NotificationRow {
+                id,
+                title,
+                when: relative_time(item["time"].as_f64().unwrap_or(0.0), now),
+                body: string(&item["body"]),
+                icon: notification_icon_name(&kind),
+                kind,
+                tone: string(&item["tone"]),
+                action: item["action"].clone(),
+                unread: item["read"] != true,
+            })
+        })
+        .collect::<Vec<_>>();
+    let unread = data["unread"]
+        .as_u64()
+        .unwrap_or_else(|| rows.iter().filter(|r| r.unread).count() as u64)
+        as usize;
+    NotificationsView { rows, unread }
+}
+
+/// `live` is the `list_live_downloads` result, `stopped` the `list_downloads` result.
+pub fn downloads_view(live: &Value, stopped: &Value) -> DownloadsView {
+    let stopped_rows = stopped["groups"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|g| {
+            let group = string(&g["group"]);
+            if group.is_empty() {
+                return None;
+            }
+            let state = string(&g["state"]);
+            let message = match state.as_str() {
+                "paused" => "Paused",
+                "interrupted" => "Interrupted",
+                "error" => "Could not finish",
+                _ => "Stopped",
+            };
+            Some(StoppedGroup {
+                title: string(&g["name"]).if_empty_then(group.as_str()),
+                group,
+                message: message.into(),
+                resumable: g["resumable"] == true,
+            })
+        })
+        .collect();
+    DownloadsView {
+        live: live_download_rows(live),
+        stopped: stopped_rows,
+        resumable: stopped["resumable"].as_u64().unwrap_or(0) as usize,
+    }
+}
+
+pub fn live_download_rows(data: &Value) -> Vec<LiveDownloadRow> {
+    data.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|task| {
+            let id = string(&task["id"]);
+            if id.is_empty() {
+                return None;
+            }
+            let done = task["bytes_done"].as_u64();
+            let total = task["bytes_total"].as_u64().filter(|t| *t > 0);
+            let detail = match (done, total) {
+                (Some(d), Some(t)) => format!("{} of {}", format_bytes(d), format_bytes(t)),
+                (Some(d), None) => format_bytes(d),
+                _ => string(&task["message"]),
+            };
+            let percent = task["percent"]
+                .as_f64()
+                .map(|p| p.round().clamp(0.0, 100.0) as u8);
+            Some(LiveDownloadRow {
+                title: string(&task["name"]).if_empty_then("Download"),
+                icon: string(&task["icon"]),
+                fraction: percent.map_or(0.0, |p| f32::from(p) / 100.0),
+                percent,
+                detail,
+                id,
+            })
+        })
+        .collect()
+}
+
+pub fn accounts_view(data: &Value) -> AccountsView {
+    let active = string(&data["active"]);
+    let rows = data["accounts"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|a| {
+            let id = string(&a["id"]);
+            let name = string(&a["name"]);
+            if id.is_empty() || name.is_empty() {
+                return None;
+            }
+            Some(AccountRow {
+                active: id == active,
+                id,
+                name,
+                kind: string(&a["type"]),
+            })
+        })
+        .collect();
+    AccountsView { rows }
+}
+
+pub fn instances_view(data: &Value) -> Vec<InstanceRow> {
+    data["instances"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|instance| {
+            let id = string(&instance["id"]);
+            let name = string(&instance["name"]);
+            if id.is_empty() || name.is_empty() {
+                return None;
+            }
+            Some(InstanceRow { id, name })
+        })
+        .collect()
+}
+
+pub fn relative_time(timestamp: f64, now: f64) -> String {
+    let seconds = (now - timestamp).max(0.0) as u64;
+    if seconds < 60 {
+        return "Just now".into();
+    }
+    let minutes = seconds / 60;
+    if minutes < 60 {
+        return format!("{minutes} min ago");
+    }
+    let hours = minutes / 60;
+    if hours < 24 {
+        return format!("{hours} hr ago");
+    }
+    let days = hours / 24;
+    if days == 1 {
+        "Yesterday".into()
+    } else if days < 7 {
+        format!("{days} days ago")
+    } else {
+        let weeks = days / 7;
+        format!("{weeks} week{} ago", if weeks == 1 { "" } else { "s" })
+    }
+}
+
+/// Binary units; whole numbers print without a trailing ".0" ("4 MB", "1.2 MB").
+pub fn format_bytes(bytes: u64) -> String {
+    const UNITS: [&str; 4] = ["B", "KB", "MB", "GB"];
+    let mut amount = bytes as f64;
+    let mut unit = 0;
+    while amount >= 1024.0 && unit < UNITS.len() - 1 {
+        amount /= 1024.0;
+        unit += 1;
+    }
+    if unit == 0 {
+        return format!("{bytes} B");
+    }
+    let text = format!("{amount:.1}");
+    format!("{} {}", text.strip_suffix(".0").unwrap_or(text.as_str()), UNITS[unit])
+}
+
+pub fn account_label(name: &str, kind: &str) -> String {
+    let provider = match kind {
+        "microsoft" => "Microsoft",
+        "elyby" => "Ely.by",
+        "offline" => "Offline",
+        other if !other.is_empty() => other,
+        _ => "Account",
+    };
+    format!("{name} · {provider}")
+}
+
+pub fn update_status(data: &Value) -> String {
+    match string(&data["state"]).as_str() {
+        "available" => format!(
+            "Version {} is ready",
+            string(&data["latest"]).if_empty_then("update")
+        ),
+        "current" => "VortexMC is up to date".into(),
+        "managed" => "Updates are managed by your package manager".into(),
+        "unconfigured" => "Update checks are not configured".into(),
+        "error" => string(&data["message"]).if_empty_then("Could not check for updates"),
+        _ => "Update status has not been checked".into(),
+    }
+}
+
+/// Icon names from `ui/icons` (Lucide set), one per notification kind.
+pub fn notification_icon_name(kind: &str) -> &'static str {
+    match kind {
+        "download" => "download",
+        "update" => "refresh-cw",
+        "crash" => "triangle-exclamation-point",
+        "repair" => "wrench",
+        "trash" => "trash",
+        _ => "bell",
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum NotificationIntent {
+    Analyze(String),
+    Repair(String),
+    ViewUpdate,
+    OpenInstance(String),
+    OpenWorldTrash,
+}
+
+pub fn notification_intent(action: &Value) -> Option<NotificationIntent> {
+    let kind = action["type"].as_str()?;
+    match kind {
+        "analyze" => Some(NotificationIntent::Analyze(string(&action["instance_id"]))),
+        "repair" => Some(NotificationIntent::Repair(string(&action["instance_id"]))),
+        "view_update" => Some(NotificationIntent::ViewUpdate),
+        "open_instance" => Some(NotificationIntent::OpenInstance(string(
+            &action["instance_id"],
+        ))),
+        "open_world_trash" => Some(NotificationIntent::OpenWorldTrash),
+        _ => None,
+    }
+}
+
+pub(crate) fn string(v: &Value) -> String {
+    v.as_str().unwrap_or("").to_string()
+}
+
+trait OrElseEmpty {
+    fn if_empty_then(self, other: &str) -> String;
+}
+
+impl OrElseEmpty for String {
+    fn if_empty_then(self, other: &str) -> String {
+        if self.is_empty() {
+            other.into()
+        } else {
+            self
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn notifications_ignore_malformed_items_and_preserve_unread_state() {
+        let view = notifications_view_at(
+            &json!({"unread":1,"items":[
+                {"id":"a","title":"New update","kind":"update","time":940,"read":false},
+                {"id":"b","title":"","time":900,"read":true}
+            ]}),
+            1000.0,
+        );
+        assert_eq!(view.unread, 1);
+        assert_eq!(view.rows.len(), 1);
+        assert_eq!(view.rows[0].when, "1 min ago");
+        assert_eq!(view.rows[0].icon, "refresh-cw");
+        assert!(view.rows[0].unread);
+    }
+
+    #[test]
+    fn notification_timestamps_stay_attached_after_malformed_rows_are_filtered() {
+        let view = notifications_view_at(
+            &json!({"items":[
+                {"id":"bad","title":""},
+                {"id":"good","title":"Ready","time":940}
+            ]}),
+            1000.0,
+        );
+        assert_eq!(view.rows.len(), 1);
+        assert_eq!(view.rows[0].id, "good");
+        assert_eq!(view.rows[0].when, "1 min ago");
+    }
+
+    #[test]
+    fn relative_time_uses_readable_launcher_labels() {
+        assert_eq!(relative_time(0.0, 60.0), "1 min ago");
+        assert_eq!(relative_time(0.0, 7_200.0), "2 hr ago");
+        assert_eq!(relative_time(0.0, 86_400.0), "Yesterday");
+        assert_eq!(relative_time(0.0, 604_800.0), "1 week ago");
+        assert_eq!(relative_time(0.0, 1_209_600.0), "2 weeks ago");
+    }
+
+    #[test]
+    fn stopped_downloads_are_not_mislabeled_as_live_progress() {
+        let view = downloads_view(
+            &json!([]),
+            &json!({"groups":[{"group":"packs","name":"Northstar","state":"interrupted","resumable":true}],"resumable":1}),
+        );
+        assert!(view.live.is_empty());
+        assert_eq!(view.stopped[0].message, "Interrupted");
+        assert_eq!(view.stopped[0].title, "Northstar");
+        assert!(view.stopped[0].resumable);
+        assert_eq!(view.resumable, 1);
+    }
+
+    #[test]
+    fn live_downloads_use_byte_counts_and_percent_from_the_backend() {
+        let rows = live_download_rows(&json!([
+            {"id":"a","name":"Better Adventures","icon":"mod","percent":70.0,
+             "bytes_done":190840832,"bytes_total":272629760,"message":"ignored"},
+            {"id":"b","name":"","percent":null,"bytes_done":4096,"bytes_total":0},
+            {"id":"","name":"Dropped"}
+        ]));
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].detail, "182 MB of 260 MB");
+        assert_eq!(rows[0].percent, Some(70));
+        assert!((rows[0].fraction - 0.7).abs() < 0.001);
+        assert_eq!(rows[1].title, "Download");
+        assert_eq!(rows[1].percent, None);
+        assert_eq!(rows[1].detail, "4 KB");
+    }
+
+    #[test]
+    fn bytes_use_binary_units_and_trim_empty_account_lists() {
+        assert_eq!(format_bytes(1_258_291), "1.2 MB");
+        assert_eq!(format_bytes(4_194_304), "4 MB");
+        assert_eq!(account_label("Pablo", "microsoft"), "Pablo · Microsoft");
+        assert!(accounts_view(&json!({"accounts":[],"active":null}))
+            .rows
+            .is_empty());
+    }
+
+    #[test]
+    fn picker_instances_keep_live_ids_and_names() {
+        assert_eq!(
+            instances_view(&json!({"instances":[{"id":"a","name":"Northstar"}]})),
+            vec![InstanceRow {
+                id: "a".into(),
+                name: "Northstar".into()
+            }]
+        );
+    }
+
+    #[test]
+    fn updater_result_states_are_presented_without_treating_errors_as_success() {
+        assert_eq!(update_status(&json!({"state":"current"})), "VortexMC is up to date");
+        assert_eq!(update_status(&json!({"state":"error","message":"offline"})), "offline");
+    }
+
+    #[test]
+    fn notification_actions_are_limited_to_backend_whitelisted_routes() {
+        assert_eq!(
+            notification_intent(&json!({"type":"view_update"})),
+            Some(NotificationIntent::ViewUpdate)
+        );
+        assert_eq!(notification_intent(&json!({"type":"unknown"})), None);
+    }
+}

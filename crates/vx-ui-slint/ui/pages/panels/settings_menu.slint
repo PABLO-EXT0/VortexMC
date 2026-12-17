@@ -1,21 +1,81 @@
 import { PanelStyle } from "style.slint";
-export component SettingsMenu inherits Rectangle {
-    in property<color> accent: PanelStyle.accent;
+import { PanelFrame } from "frame.slint";
+import { PanelButton } from "parts.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Icons } from "../../icons/icons.slint";
+
+// Quick settings menu (centred under the gear). Each section opens the full Settings page.
+export component SettingsMenu inherits PanelFrame {
+    in property<color> accent: ControlStyle.accent;
     callback open-settings(string);
-    width: 294px; height: 300px;
-    background: PanelStyle.panel-fill; border-color: PanelStyle.panel-border; border-width: 1px; border-radius: 16px;
-    VerticalLayout {
-        padding: 18px; spacing: 4px;
-        Text { text: "Settings"; color: PanelStyle.text; font-size: 21px; font-weight: 700; }
-        for section[i] in ["Appearance", "Interface", "Home & startup", "Motion & sound"]: section-touch := TouchArea {
-            height: 42px;
-            Rectangle { background: section-touch.pressed ? #FFFFFF20 : (section-touch.has-hover ? #FFFFFF14 : transparent); border-radius: 7px; }
-            Text { x: 10px; text: section; color: PanelStyle.text; font-size: 17px; vertical-alignment: center; }
-            Text { x: parent.width - 26px; text: "›"; color: PanelStyle.muted; font-size: 22px; vertical-alignment: center; }
-            if section-touch.has-focus: Rectangle { x: 3px; y: 3px; width: parent.width - 6px; height: parent.height - 6px; border-color: root.accent; border-width: 1px; border-radius: 7px; background: transparent; }
-            clicked => { root.open-settings(section); }
+    width: 294px;
+    height: 300px;
+
+    Text {
+        x: 16px;
+        y: 14px;
+        height: 22px;
+        width: parent.width - 32px;
+        text: "Settings";
+        color: PanelStyle.muted;
+        font-size: 14px;
+        font-weight: 600;
+        vertical-alignment: center;
+    }
+    for section[i] in ["Appearance", "Interface", "Home & startup", "Motion & sound"]: Rectangle {
+        x: 8px;
+        y: 44px + i * 44px;
+        width: parent.width - 16px;
+        height: 40px;
+        border-radius: 9px;
+        background: touch.pressed ? PanelStyle.pressed : (touch.has-hover ? PanelStyle.hover : transparent);
+        border-width: keys.has-focus ? ControlStyle.ring : 0px;
+        border-color: root.accent;
+        touch := TouchArea {
+            width: parent.width;
+            height: parent.height;
+            mouse-cursor: pointer;
+            clicked => { keys.focus(); root.open-settings(section); }
         }
-        Rectangle { height: 1px; background: PanelStyle.divider; }
-        open-touch := TouchArea { height: 38px; Rectangle { background: open-touch.pressed ? #FFFFFF20 : (open-touch.has-hover ? #FFFFFF14 : transparent); border-radius: 7px; } Text { x: 4px; text: "Open Settings"; color: root.accent; font-size: 16px; vertical-alignment: center; } clicked => { root.open-settings("Settings"); } }
+        keys := FocusScope {
+            focus-on-click: false;
+            key-pressed(e) => {
+                if e.text == Key.Return || e.text == " " { root.open-settings(section); return accept; }
+                reject
+            }
+        }
+        Text {
+            x: 12px;
+            width: parent.width - 40px;
+            height: parent.height;
+            text: section;
+            color: PanelStyle.text;
+            font-size: 16px;
+            vertical-alignment: center;
+        }
+        Image {
+            x: parent.width - 28px;
+            y: 12px;
+            width: 16px;
+            height: 16px;
+            source: Icons.chevron-right;
+            colorize: PanelStyle.muted;
+        }
+    }
+    Rectangle {
+        x: 16px;
+        y: parent.height - 52px;
+        width: parent.width - 32px;
+        height: 1px;
+        background: PanelStyle.divider;
+    }
+    PanelButton {
+        x: 16px;
+        y: parent.height - 44px;
+        width: parent.width - 32px;
+        label: "Open Settings";
+        filled: true;
+        accent: root.accent;
+        clicked => { root.open-settings("Open Settings"); }
     }
 }

@@ -1,11 +1,19 @@
-import { Tokens } from "../../tokens.slint";
+// Page-local sizes and colours for the header panels. The accent comes from ControlStyle.
 export global PanelStyle {
-    in property<color> accent: Tokens.accent;
-    out property<color> panel-fill: #1A1814EB;
-    out property<color> panel-border: #FFFFFF1A;
-    out property<color> text: #F7F5F2;
-    out property<color> muted: #B5B8C0;
-    out property<color> divider: #FFFFFF20;
-    out property<length> panel-radius: 14px;
-    out property<length> panel-width: 494px;
+    out property <color> panel-fill: #1C1A17EE;
+    out property <color> panel-edge: #FFFFFF24;
+    out property <color> ink: #F7F5F2;
+    out property <color> text: #F7F5F2;
+    out property <color> on-accent: #17191D;
+    out property <color> muted: #B5B8C0;
+    out property <color> faint: #7C808A;
+    out property <color> danger: #F08A7A;
+    out property <color> divider: #FFFFFF1F;
+    out property <color> hover: #FFFFFF14;
+    out property <color> pressed: #FFFFFF24;
+    out property <color> track: #FFFFFF26;
+    out property <length> radius: 16px;
+    out property <length> pad: 30px;
+    out property <length> row-pitch: 96px;
+    out property <length> list-top: 78px;
 }

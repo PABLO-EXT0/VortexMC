@@ -1,0 +1,171 @@
+import { PanelStyle } from "style.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Icons } from "../../icons/icons.slint";
+
+// Text button used in panel headers and footers. filled draws the solid accent primary.
+// Keyboard: Enter or Space fires clicked while the FocusScope has focus.
+export component PanelButton inherits Rectangle {
+    in property<string> label: "Button";
+    in property<bool> filled: false;
+    in property<bool> disabled: false;
+    in property<color> accent: ControlStyle.accent;
+    callback clicked();
+    height: 30px;
+    min-width: 88px;
+    border-radius: 8px;
+    background: root.filled
+        ? (touch.pressed ? root.accent.darker(0.14) : (touch.has-hover ? root.accent.brighter(0.08) : root.accent))
+        : (touch.pressed ? PanelStyle.pressed : (touch.has-hover ? PanelStyle.hover : #00000000));
+    border-width: keys.has-focus ? ControlStyle.ring : 0px;
+    border-color: root.filled ? PanelStyle.ink : root.accent;
+    opacity: root.disabled ? 0.44 : 1;
+    Text {
+        width: parent.width - 20px;
+        height: parent.height;
+        text: root.label;
+        color: root.filled ? PanelStyle.on-accent : root.accent;
+        font-family: "Inter";
+        font-size: 14px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    touch := TouchArea {
+        width: parent.width;
+        height: parent.height;
+        enabled: !root.disabled;
+        mouse-cursor: pointer;
+        clicked => { keys.focus(); root.clicked(); }
+    }
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if !root.disabled && (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
+            reject
+        }
+    }
+}
+
+// Square icon-only button for row actions such as dismiss and resume.
+export component PanelIconButton inherits Rectangle {
+    in property<image> icon;
+    in property<color> tint: PanelStyle.muted;
+    in property<bool> disabled: false;
+    in property<string> tooltip: "";
+    callback clicked();
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: touch.pressed ? PanelStyle.pressed : (touch.has-hover ? PanelStyle.hover : #00000000);
+    border-width: keys.has-focus ? ControlStyle.ring : 0px;
+    border-color: ControlStyle.accent;
+    opacity: root.disabled ? 0.42 : 1;
+    Image {
+        x: 7px;
+        y: 7px;
+        width: 16px;
+        height: 16px;
+        source: root.icon;
+        colorize: touch.has-hover ? PanelStyle.ink : root.tint;
+    }
+    touch := TouchArea {
+        width: parent.width;
+        height: parent.height;
+        enabled: !root.disabled;
+        mouse-cursor: pointer;
+        clicked => { keys.focus(); root.clicked(); }
+    }
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if !root.disabled && (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
+            reject
+        }
+    }
+}
+
+// Rounded icon tile. name is a Lucide-style icon name from the Icons global.
+export component PanelTile inherits Rectangle {
+    in property<string> name: "bell";
+    in property<color> tint: ControlStyle.accent;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: #FFFFFF14;
+    Image {
+        x: 11px;
+        y: 11px;
+        width: 22px;
+        height: 22px;
+        colorize: root.tint;
+        source: root.name == "download" ? Icons.download
+            : (root.name == "refresh-cw" ? Icons.refresh-cw
+            : (root.name == "triangle-exclamation-point" ? Icons.triangle-exclamation-point
+            : (root.name == "wrench" ? Icons.wrench
+            : (root.name == "trash" ? Icons.trash
+            : Icons.bell))));
+    }
+}
+
+// Loading, empty and error placeholder. Renders nothing when view-state is "ok".
+export component PanelState inherits Rectangle {
+    in property<string> view-state: "ok";
+    in property<string> empty-text: "Nothing here yet";
+    in property<string> error-text: "Something went wrong";
+    in property<color> accent: ControlStyle.accent;
+    callback retry();
+    background: transparent;
+    if root.view-state == "loading": Rectangle {
+        x: 30px;
+        y: 22px;
+        width: parent.width - 60px;
+        height: parent.height - 44px;
+        background: transparent;
+        VerticalLayout {
+            spacing: 14px;
+            for bar in 3: Rectangle {
+                height: 52px;
+                border-radius: 10px;
+                background: #FFFFFF10;
+            }
+        }
+    }
+    if root.view-state == "empty": Text {
+        x: 30px;
+        y: 0px;
+        width: parent.width - 60px;
+        height: parent.height;
+        text: root.empty-text;
+        color: PanelStyle.muted;
+        font-size: 16px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        wrap: word-wrap;
+    }
+    if root.view-state == "error": Rectangle {
+        x: 30px;
+        y: 0px;
+        width: parent.width - 60px;
+        height: parent.height;
+        background: transparent;
+        VerticalLayout {
+            spacing: 12px;
+            alignment: center;
+            Text {
+                text: root.error-text;
+                color: PanelStyle.danger;
+                font-size: 16px;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: center;
+                PanelButton {
+                    label: "Retry";
+                    accent: root.accent;
+                    clicked => { root.retry(); }
+                }
+            }
+        }
+    }
+}

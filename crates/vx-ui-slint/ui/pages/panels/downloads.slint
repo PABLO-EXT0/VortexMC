@@ -1,59 +1,203 @@
 import { PanelStyle } from "style.slint";
 import { PanelFrame } from "frame.slint";
-export component DownloadsPanel inherits Rectangle {
-    in property<[string]> rows: [];
-    in property<[string]> details: [];
-    in property<[string]> progress: [];
-    in property<[float]> fractions: [];
-    in property<bool> has-running: false;
+import { PanelButton, PanelIconButton, PanelTile, PanelState } from "parts.slint";
+import { PanelLiveDownload, PanelStoppedGroup } from "types.slint";
+import { Icons } from "../../icons/icons.slint";
+import { ControlStyle } from "../../controls/style.slint";
+
+// Downloads popover (mockup 05). Live rows show progress; stopped groups can resume or dismiss.
+export component DownloadsPanel inherits PanelFrame {
+    in property<[PanelLiveDownload]> live: [];
+    in property<[PanelStoppedGroup]> stopped: [];
+    in property<bool> any-resumable: false;
     in property<bool> loading: false;
     in property<string> error-message: "";
-    in property<color> accent: PanelStyle.accent;
+    in property<color> accent: ControlStyle.accent;
     callback pause-all();
-    width: 494px; height: 372px; background: transparent;
-    PanelFrame { frame-height: root.height; }
-    VerticalLayout {
-        x: 30px; y: 18px; width: parent.width - 60px; height: parent.height - 24px; spacing: 0px;
-        HorizontalLayout {
-            height: 55px;
-            Text { text: "Downloads"; color: PanelStyle.text; font-size: 25px; font-weight: 700; vertical-alignment: center; }
-            Rectangle { horizontal-stretch: 1; background: transparent; }
-            pause-btn := TouchArea {
-                width: 92px; height: 44px;
-                enabled: root.has-running && !root.loading && root.error-message == "";
-                Rectangle { x: 2px; y: 3px; width: parent.width - 4px; height: parent.height - 6px; background: pause-btn.pressed ? #FFFFFF20 : (pause-btn.has-hover && pause-btn.enabled ? #FFFFFF10 : transparent); border-radius: 6px; }
-                Text { text: "Pause all"; color: !pause-btn.enabled ? #80838A : root.accent; font-size: 17px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
-                clicked => { root.pause-all(); }
+    callback resume-all();
+    callback resume-group(string);
+    callback dismiss-group(string);
+    callback retry();
+    property<bool> ready: !root.loading && root.error-message == "";
+    property<bool> has-rows: root.live.length + root.stopped.length > 0;
+    width: 494px;
+    height: 372px;
+
+    Text {
+        x: PanelStyle.pad;
+        y: 26px;
+        height: 30px;
+        width: 260px;
+        text: "Downloads";
+        color: PanelStyle.text;
+        font-family: "Inter";
+        font-size: 25px;
+        font-weight: 700;
+        vertical-alignment: center;
+    }
+    PanelButton {
+        x: parent.width - 32px - self.width;
+        y: 26px;
+        label: root.live.length > 0 ? "Pause all" : "Resume all";
+        accent: root.accent;
+        disabled: !root.ready || (root.live.length == 0 && !root.any-resumable);
+        clicked => {
+            if root.live.length > 0 { root.pause-all(); } else { root.resume-all(); }
+        }
+    }
+    Rectangle {
+        x: 0;
+        y: 74px;
+        width: parent.width;
+        height: 1px;
+        background: PanelStyle.divider;
+    }
+
+    if root.ready && root.has-rows: Flickable {
+        x: 0;
+        y: 78px;
+        width: root.width;
+        height: root.height - 78px;
+        viewport-width: root.width;
+        viewport-height: (root.live.length + root.stopped.length) * 96px;
+        for item[i] in root.live: Rectangle {
+            x: 0;
+            y: i * 96px;
+            width: root.width;
+            height: 96px;
+            background: transparent;
+            PanelTile {
+                x: 30px;
+                y: 19px;
+                name: "download";
+                tint: root.accent;
+            }
+            Text {
+                x: 90px;
+                y: 19px;
+                width: 300px;
+                height: 24px;
+                text: item.title;
+                color: PanelStyle.text;
+                font-size: 19px;
+                font-weight: 600;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                x: root.width - 32px - 60px;
+                y: 19px;
+                width: 60px;
+                height: 24px;
+                text: item.percent;
+                color: root.accent;
+                font-size: 17px;
+                font-weight: 600;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+            Text {
+                x: 90px;
+                y: 45px;
+                width: 366px;
+                height: 24px;
+                text: item.detail;
+                color: PanelStyle.muted;
+                font-size: 17px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Rectangle {
+                x: 90px;
+                y: 79px;
+                width: 366px;
+                height: 5px;
+                border-radius: 3px;
+                background: PanelStyle.track;
+                Rectangle {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width * max(0, min(1, item.fraction));
+                    height: parent.height;
+                    border-radius: 3px;
+                    background: root.accent;
+                }
+            }
+            Rectangle {
+                x: 0;
+                y: 92px;
+                width: root.width;
+                height: 1px;
+                background: PanelStyle.divider;
             }
         }
-        Rectangle { height: 1px; background: PanelStyle.divider; }
-        if root.loading: Text { text: "Loading downloads…"; color: PanelStyle.muted; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; vertical-stretch: 1; }
-        if root.error-message != "": Text { text: root.error-message; color: #F08A7A; font-size: 16px; wrap: word-wrap; horizontal-alignment: center; vertical-alignment: center; vertical-stretch: 1; }
-        if !root.loading && root.error-message == "" && root.rows.length == 0: Text { text: "No downloads"; color: PanelStyle.muted; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; vertical-stretch: 1; }
-        if !root.loading && root.error-message == "": for row[i] in root.rows: VerticalLayout {
-            height: 96px; spacing: 0px;
-            HorizontalLayout {
-            height: 95px; spacing: 16px;
-            Rectangle { width: 44px; height: 44px; y: 23px; background: i == 0 ? #4D8A50 : (i == 1 ? #30366B : #227F8A); border-radius: 10px;
-                Rectangle { x: 7px; y: 6px; width: 30px; height: 13px; background: i == 0 ? #79C85C : (i == 1 ? #5266BB : #56D4D5); border-radius: 3px; }
-                Rectangle { x: 8px; y: 19px; width: 28px; height: 17px; background: i == 0 ? #80542B : (i == 1 ? #18213E : #2C566E); border-radius: 3px; }
-                Text { text: i == 0 ? "▰" : (i == 1 ? "▥" : "▦"); color: #F5D17A; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+        for item[j] in root.stopped: Rectangle {
+            x: 0;
+            y: (root.live.length + j) * 96px;
+            width: root.width;
+            height: 96px;
+            background: transparent;
+            PanelTile {
+                x: 30px;
+                y: 19px;
+                name: "triangle-exclamation-point";
+                tint: PanelStyle.danger;
             }
-            VerticalLayout {
-                height: 70px; y: 20px; spacing: 4px;
-                HorizontalLayout {
-                    height: 25px;
-                    Text { text: row; color: PanelStyle.text; font-size: 19px; font-weight: 600; vertical-alignment: center; overflow: elide; }
-                    Rectangle { horizontal-stretch: 1; background: transparent; }
-                    Text { text: i < root.progress.length ? root.progress[i] : ""; color: root.accent; font-size: 17px; font-weight: 600; }
-                }
-                Text { text: i < root.details.length ? root.details[i] : ""; color: PanelStyle.muted; font-size: 17px; }
-                Rectangle { height: 5px; background: #FFFFFF26; border-radius: 3px;
-                    Rectangle { width: i < root.fractions.length ? parent.width * root.fractions[i] : 0px; height: parent.height; background: root.accent; border-radius: 3px; }
-                }
+            Text {
+                x: 90px;
+                y: 19px;
+                width: 230px;
+                height: 24px;
+                text: item.title;
+                color: PanelStyle.text;
+                font-size: 19px;
+                font-weight: 600;
+                vertical-alignment: center;
+                overflow: elide;
             }
+            Text {
+                x: 90px;
+                y: 45px;
+                width: 230px;
+                height: 24px;
+                text: item.message;
+                color: PanelStyle.muted;
+                font-size: 17px;
+                vertical-alignment: center;
+                overflow: elide;
             }
-            Rectangle { height: 1px; background: PanelStyle.divider; }
+            if item.resumable: PanelButton {
+                x: 336px;
+                y: 30px;
+                width: 80px;
+                label: "Resume";
+                accent: root.accent;
+                clicked => { root.resume-group(item.group); }
+            }
+            PanelIconButton {
+                x: root.width - 32px - 30px;
+                y: 33px;
+                icon: Icons.x;
+                tint: PanelStyle.muted;
+                clicked => { root.dismiss-group(item.group); }
+            }
+            Rectangle {
+                x: 0;
+                y: 92px;
+                width: root.width;
+                height: 1px;
+                background: PanelStyle.divider;
+            }
         }
+    }
+    PanelState {
+        x: 0;
+        y: 78px;
+        width: root.width;
+        height: root.height - 78px;
+        view-state: root.loading ? "loading" : (root.error-message != "" ? "error" : (root.has-rows ? "ok" : "empty"));
+        empty-text: "No downloads running";
+        error-text: root.error-message;
+        retry => { root.retry(); }
     }
 }

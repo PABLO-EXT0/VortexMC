@@ -1,59 +1,142 @@
 import { PanelStyle } from "style.slint";
 import { PanelFrame } from "frame.slint";
-export component NotificationsPanel inherits Rectangle {
-    in property<[string]> rows: [];
-    in property<[string]> ids: [];
-    in property<[string]> times: [];
-    in property<[bool]> unread: [];
+import { PanelButton, PanelIconButton, PanelTile, PanelState } from "parts.slint";
+import { PanelNotification } from "types.slint";
+import { Icons } from "../../icons/icons.slint";
+import { ControlStyle } from "../../controls/style.slint";
+
+// Notifications popover (mockup 06). Row click activates; the x dismisses one row.
+export component NotificationsPanel inherits PanelFrame {
+    in property<[PanelNotification]> rows: [];
     in property<int> unread-count: 0;
-    in property<[string]> icons: [];
     in property<bool> loading: false;
     in property<string> error-message: "";
-    in property<color> accent: PanelStyle.accent;
+    in property<color> accent: ControlStyle.accent;
     callback mark-all-read();
     callback activate(string);
-    width: 494px; height: 372px; background: transparent;
-    PanelFrame { frame-height: root.height; }
-    VerticalLayout {
-        x: 30px; y: 18px; width: parent.width - 60px; height: parent.height - 24px; spacing: 0px;
-        HorizontalLayout {
-            height: 55px;
-            Text { text: "Notifications"; color: PanelStyle.text; font-size: 25px; font-weight: 700; vertical-alignment: center; }
-            Rectangle { horizontal-stretch: 1; background: transparent; }
-            mark-btn := TouchArea {
-                width: 124px; height: 44px;
-                enabled: !root.loading && root.error-message == "" && root.unread-count > 0;
-                Rectangle { x: 2px; y: 3px; width: parent.width - 4px; height: parent.height - 6px; background: mark-btn.pressed ? #FFFFFF20 : (mark-btn.has-hover && mark-btn.enabled ? #FFFFFF10 : transparent); border-radius: 6px; }
-                Text { text: "Mark all read"; color: !mark-btn.enabled ? #80838A : root.accent; font-size: 16px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
-                clicked => { root.mark-all-read(); }
-            }
-        }
-        Rectangle { height: 1px; background: PanelStyle.divider; }
-        if root.loading: Text { text: "Loading notifications…"; color: PanelStyle.muted; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; vertical-stretch: 1; }
-        if root.error-message != "": Text { text: root.error-message; color: #F08A7A; font-size: 16px; wrap: word-wrap; horizontal-alignment: center; vertical-alignment: center; vertical-stretch: 1; }
-        if !root.loading && root.error-message == "" && root.rows.length == 0: Text { text: "No notifications"; color: PanelStyle.muted; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; vertical-stretch: 1; }
-        if !root.loading && root.error-message == "": for row[i] in root.rows: row-touch := TouchArea {
+    callback dismiss(string);
+    callback retry();
+    property<bool> ready: !root.loading && root.error-message == "";
+    width: 494px;
+    height: 372px;
+
+    Text {
+        x: PanelStyle.pad;
+        y: 26px;
+        height: 30px;
+        width: 280px;
+        text: "Notifications";
+        color: PanelStyle.text;
+        font-family: "Inter";
+        font-size: 25px;
+        font-weight: 700;
+        vertical-alignment: center;
+    }
+    PanelButton {
+        x: parent.width - 32px - self.width;
+        y: 26px;
+        label: "Mark all read";
+        accent: root.accent;
+        disabled: !root.ready || root.unread-count == 0;
+        clicked => { root.mark-all-read(); }
+    }
+    Rectangle {
+        x: 0;
+        y: 74px;
+        width: parent.width;
+        height: 1px;
+        background: PanelStyle.divider;
+    }
+
+    if root.ready && root.rows.length > 0: Flickable {
+        x: 0;
+        y: 78px;
+        width: root.width;
+        height: root.height - 78px;
+        viewport-width: root.width;
+        viewport-height: root.rows.length * 96px;
+        for item[i] in root.rows: Rectangle {
+            x: 0;
+            y: i * 96px;
+            width: root.width;
             height: 96px;
-            Rectangle { background: row-touch.pressed ? #FFFFFF14 : (row-touch.has-hover ? #FFFFFF0A : transparent); border-radius: 7px; }
-            HorizontalLayout {
-            spacing: 16px;
-            Rectangle { width: 44px; height: 44px; y: 23px; background: i == 0 ? #4D8A50 : (i == 1 ? #30366B : #227F8A); border-radius: 10px;
-                Rectangle { x: 7px; y: 6px; width: 30px; height: 13px; background: i == 0 ? #79C85C : (i == 1 ? #5266BB : #56D4D5); border-radius: 3px; }
-                Rectangle { x: 8px; y: 19px; width: 28px; height: 17px; background: i == 0 ? #80542B : (i == 1 ? #18213E : #2C566E); border-radius: 3px; }
-                Text { text: i < root.icons.length ? root.icons[i] : "•"; color: #F5D17A; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+            background: transparent;
+            row := TouchArea {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                mouse-cursor: pointer;
+                clicked => { root.activate(item.id); }
             }
-            VerticalLayout {
-                height: 70px; y: 20px; spacing: 5px;
-                HorizontalLayout {
-                    height: 28px;
-                    Text { text: row; color: PanelStyle.text; font-size: 19px; font-weight: 600; vertical-alignment: center; overflow: elide; }
-                    Rectangle { horizontal-stretch: 1; background: transparent; }
-                }
-                Text { text: i < root.times.length ? root.times[i] : ""; color: PanelStyle.muted; font-size: 17px; }
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                background: row.pressed ? PanelStyle.pressed : (row.has-hover ? PanelStyle.hover : transparent);
             }
+            Rectangle {
+                x: 12px;
+                y: 42px;
+                width: 6px;
+                height: 6px;
+                border-radius: 3px;
+                background: root.accent;
+                visible: item.unread;
             }
-            clicked => { if i < root.ids.length { root.activate(root.ids[i]); } }
-            if i < root.rows.length - 1: Rectangle { x: 0px; y: parent.height - 1px; width: parent.width; height: 1px; background: PanelStyle.divider; }
+            PanelTile {
+                x: 30px;
+                y: 19px;
+                name: item.icon;
+                tint: item.tone == "danger" ? PanelStyle.danger : root.accent;
+            }
+            Text {
+                x: 90px;
+                y: 19px;
+                width: root.width - 90px - 60px;
+                height: 24px;
+                text: item.title;
+                color: item.unread ? PanelStyle.text : PanelStyle.muted;
+                font-size: 19px;
+                font-weight: 600;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                x: 90px;
+                y: 45px;
+                width: root.width - 90px - 60px;
+                height: 24px;
+                text: item.when;
+                color: PanelStyle.muted;
+                font-size: 17px;
+                vertical-alignment: center;
+            }
+            PanelIconButton {
+                x: root.width - 32px - 30px;
+                y: 33px;
+                icon: Icons.x;
+                tint: PanelStyle.muted;
+                clicked => { root.dismiss(item.id); }
+            }
+            Rectangle {
+                x: 0;
+                y: 92px;
+                width: root.width;
+                height: 1px;
+                background: PanelStyle.divider;
+            }
         }
+    }
+    PanelState {
+        x: 0;
+        y: 78px;
+        width: root.width;
+        height: root.height - 78px;
+        view-state: root.loading ? "loading" : (root.error-message != "" ? "error" : (root.rows.length > 0 ? "ok" : "empty"));
+        empty-text: "You're all caught up";
+        error-text: root.error-message;
+        retry => { root.retry(); }
     }
 }

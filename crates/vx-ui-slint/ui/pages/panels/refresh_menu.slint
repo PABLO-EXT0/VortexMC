@@ -1,22 +1,47 @@
 import { PanelStyle } from "style.slint";
-export component RefreshMenu inherits Rectangle {
-    in property<color> accent: PanelStyle.accent;
+import { PanelFrame } from "frame.slint";
+import { PanelButton } from "parts.slint";
+import { ControlStyle } from "../../controls/style.slint";
+
+// Refresh menu: shows the last update status and runs a manual check.
+export component RefreshMenu inherits PanelFrame {
     in property<string> status: "Update status has not been checked";
     in property<bool> busy: false;
+    in property<color> accent: ControlStyle.accent;
     callback refresh-now();
-    width: 320px; height: 180px;
-    background: PanelStyle.panel-fill; border-color: PanelStyle.panel-border; border-width: 1px; border-radius: 16px;
-    VerticalLayout {
-        padding: 20px; spacing: 10px;
-        Text { text: "Refresh"; color: PanelStyle.text; font-size: 22px; font-weight: 700; }
-        Text { text: root.busy ? "Checking for updates…" : root.status; color: PanelStyle.muted; font-size: 15px; wrap: word-wrap; }
-        check-touch := TouchArea {
-            height: 42px;
-            enabled: !root.busy;
-            Rectangle { background: root.busy ? #40434A : root.accent; border-radius: 8px; }
-            Rectangle { background: check-touch.pressed ? #00000014 : (check-touch.has-hover && check-touch.enabled ? #FFFFFF12 : transparent); border-radius: 8px; }
-            Text { text: root.busy ? "Checking…" : "Check for updates"; color: root.busy ? #B5B8C0 : #17191E; font-size: 16px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-            clicked => { root.refresh-now(); }
-        }
+    width: 320px;
+    height: 180px;
+
+    Text {
+        x: 20px;
+        y: 16px;
+        height: 22px;
+        width: parent.width - 40px;
+        text: "Updates";
+        color: PanelStyle.text;
+        font-size: 17px;
+        font-weight: 700;
+        vertical-alignment: center;
+    }
+    Text {
+        x: 20px;
+        y: 46px;
+        width: parent.width - 40px;
+        height: 44px;
+        text: root.status;
+        color: PanelStyle.muted;
+        font-size: 15px;
+        wrap: word-wrap;
+    }
+    PanelButton {
+        x: 20px;
+        y: parent.height - 50px;
+        width: parent.width - 40px;
+        height: 34px;
+        label: root.busy ? "Checking…" : "Check for updates";
+        filled: true;
+        disabled: root.busy;
+        accent: root.accent;
+        clicked => { root.refresh-now(); }
     }
 }
