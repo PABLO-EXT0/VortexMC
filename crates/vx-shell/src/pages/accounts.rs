@@ -1,0 +1,183 @@
+use super::model;
+use slint::ComponentHandle;
+use vx_ui_accounts as acc;
+use vx_ui_bridge::Bridge;
+use vx_ui_slint::{AccountRow, AccountsState, AppWindow, Nav};
+
+fn initials(name: &str) -> String {
+    name.chars()
+        .next()
+        .map(|c| c.to_uppercase().to_string())
+        .unwrap_or_default()
+}
+
+fn apply(ui: &AppWindow, bridge: &Bridge, m: acc::AccountsModel) {
+    let state = ui.global::<AccountsState>();
+    let active = m.active().cloned();
+    let rows: Vec<AccountRow> = m
+        .accounts
+        .iter()
+        .map(|a| AccountRow {
+            id: a.id.clone().into(),
+            name: a.name.clone().into(),
+            provider: a.kind.label().into(),
+            avatar: Default::default(),
+            has_avatar: false,
+            avatar_fallback: initials(&a.name).into(),
+            active: m.active_id.as_deref() == Some(a.id.as_str()),
+        })
+        .collect();
+    state.set_total_count(rows.len() as i32);
+    state.set_range_label(format!("{} accounts", rows.len()).into());
+    state.set_has_active(active.is_some());
+    state.set_active_name(
+        active
+            .as_ref()
+            .map(|a| a.name.clone())
+            .unwrap_or_default()
+            .into(),
+    );
+    state.set_active_id(
+        active
+            .as_ref()
+            .map(|a| a.id.clone())
+            .unwrap_or_default()
+            .into(),
+    );
+    state.set_active_provider(
+        active
+            .as_ref()
+            .map(|a| a.kind.label())
+            .unwrap_or_default()
+            .into(),
+    );
+    state.set_active_avatar_fallback(
+        active
+            .as_ref()
+            .map(|a| initials(&a.name))
+            .unwrap_or_default()
+            .into(),
+    );
+    state.set_accounts(model(rows));
+    state.set_loading(false);
+    for a in &m.accounts {
+        acc::load_avatar(bridge, ui.as_weak(), a.id.clone(), |ui, id, result| {
+            let Ok(Some(img)) = result else { return };
+            let state = ui.global::<AccountsState>();
+            if state.get_active_id() == id.as_str() {
+                state.set_active_avatar(img.clone());
+                state.set_has_active_avatar(true);
+                let chrome = ui.global::<vx_ui_slint::Chrome>();
+                chrome.set_avatar(img.clone());
+                chrome.set_has_avatar(true);
+            }
+            let rows: Vec<AccountRow> = slint::Model::iter(&state.get_accounts())
+                .map(|mut r| {
+                    if r.id == id.as_str() {
+                        r.avatar = img.clone();
+                        r.has_avatar = true;
+                    }
+                    r
+                })
+                .collect();
+            state.set_accounts(model(rows));
+        });
+    }
+    ui.global::<vx_ui_slint::Chrome>().set_account_name(
+        active
+            .map(|a| a.name)
+            .unwrap_or_else(|| "Account".into())
+            .into(),
+    );
+}
+
+fn reload(ui: &AppWindow, bridge: &Bridge) {
+    let b = bridge.clone();
+    acc::load(bridge, ui.as_weak(), move |ui, result| match result {
+        Ok(m) => apply(&ui, &b, m),
+        Err(e) => {
+            let state = ui.global::<AccountsState>();
+            state.set_loading(false);
+            state.set_message(e.into());
+        }
+    });
+}
+
+/// Runs an account mutation, then reloads the list (or shows the error).
+fn mutate(ui: &AppWindow, bridge: &Bridge, (method, args): (&'static str, Vec<serde_json::Value>)) {
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    acc::action(bridge, method, args, move |result| {
+        vx_ui_core::upgrade_in_event_loop(w, move |ui| match result {
+            Ok(_) => reload(&ui, &b),
+            Err(e) => ui.global::<AccountsState>().set_message(e.message.into()),
+        });
+    });
+}
+
+pub fn attach(ui: &AppWindow, bridge: &Bridge) {
+    let state = ui.global::<AccountsState>();
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    state.on_add_offline(move |name| {
+        if let Some(ui) = w.upgrade() {
+            mutate(&ui, &b, acc::add_offline(name.as_str()));
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    state.on_make_active(move |id| {
+        if let Some(ui) = w.upgrade() {
+            mutate(&ui, &b, acc::set_active(id.as_str()));
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    state.on_sign_out(move |id| {
+        if let Some(ui) = w.upgrade() {
+            mutate(&ui, &b, acc::sign_out(id.as_str()));
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    state.on_confirm_remove_account(move |id| {
+        if let Some(ui) = w.upgrade() {
+            mutate(&ui, &b, acc::remove_account(id.as_str()));
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    state.on_sign_in_microsoft(move || {
+        if let Some(ui) = w.upgrade() {
+            mutate(&ui, &b, acc::start_microsoft_login(None));
+        }
+    });
+    state.on_change_skin(|_| {});
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    state.on_submit_elyby(move |user, pass, code| {
+        let Some(ui) = w.upgrade() else { return };
+        let state = ui.global::<AccountsState>();
+        state.set_elyby_busy(true);
+        state.set_elyby_error("".into());
+        let code = (!code.is_empty()).then(|| code.to_string());
+        let (method, args) =
+            acc::sign_in_elyby(user.as_str(), pass.as_str(), code.as_deref(), None);
+        let (w, b) = (w.clone(), b.clone());
+        acc::action(&b.clone(), method, args, move |result| {
+            vx_ui_core::upgrade_in_event_loop(w, move |ui| {
+                let state = ui.global::<AccountsState>();
+                state.set_elyby_busy(false);
+                match result {
+                    Ok(_) => {
+                        state.set_show_elyby_dialog(false);
+                        reload(&ui, &b);
+                    }
+                    Err(e) => state.set_elyby_error(e.message.into()),
+                }
+            });
+        });
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    ui.global::<Nav>().on_route_changed(move |route| {
+        if route == "accounts" {
+            if let Some(ui) = w.upgrade() {
+                reload(&ui, &b);
+            }
+        }
+    });
+    reload(ui, bridge);
+}

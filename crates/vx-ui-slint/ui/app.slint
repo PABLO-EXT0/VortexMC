@@ -1,22 +1,33 @@
 import { Header } from "chrome/header.slint";
-import { HomePage } from "pages/home.slint";
-import { DiscoverPage } from "pages/discover.slint";
-import { InstancesPage } from "pages/instances.slint";
 import { SkinPage } from "pages/skin.slint";
-import { AccountsPage } from "pages/accounts.slint";
-import { HorizonPage } from "pages/horizon.slint";
 import { SettingsPage } from "pages/settings.slint";
+import { InstancePage } from "pages/instance.slint";
+import { InstanceMorePage } from "pages/instance_more.slint";
+import { DiscoverPage } from "pages/discover.slint";
+import { DiscoverState } from "pages/discover/state.slint";
+import { DiscoverResult } from "pages/discover/model.slint";
 import { Glass } from "widgets/glass.slint";
-import { DownloadsPage } from "pages/downloads.slint";
-import { NotificationsPage } from "pages/notifications.slint";
+import { ResizeEdges } from "frame/resize-edges.slint";
+import { Nav, Chrome } from "host/nav.slint";
+import { HomeHost, HomeState } from "host/home.slint";
+import { AccountsHost, AccountsState } from "host/accounts.slint";
+import { HorizonHost, HorizonState } from "host/horizon.slint";
+import { PanelsHost, PanelsState } from "host/panels.slint";
+import { InstancesHost, InstancesState } from "host/instances.slint";
 export { Tokens } from "tokens.slint";
+export { HomeInstance } from "pages/home/types.slint";
+export { AccountRow } from "pages/accounts.slint";
+export { HorizonBuild, HorizonDiskRow, HorizonInstance } from "pages/horizon.slint";
+export { InstanceRow, BrokenRow } from "pages/instances.slint";
+export { PanelInstance, PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "pages/panels/types.slint";
+export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult }
 import "../assets/fonts/Inter.ttf";
 import "../assets/fonts/SpaceGrotesk.ttf";
 export component AppWindow inherits Window {
-    title: "VortexMC"; no-frame: true; resize-border-width: 6px; width: 1920px; height: 1080px; min-width: 960px; min-height: 540px;
+    title: Chrome.window-title; no-frame: true; resize-border-width: 6px; width: 1920px; height: 1080px; min-width: 960px; min-height: 540px;
     background: #10131A;
-    in-out property<string> route: "Home";
-    in-out property<string> refresh-result: "";
+    in-out property<string> route <=> Nav.route;
+    in-out property<string> refresh-result <=> Chrome.refresh-result;
     in-out property<bool> window-maximized: false;
     in-out property<string> screenshot-state: "";
     in property<bool> linux: false;
@@ -26,24 +37,28 @@ export component AppWindow inherits Window {
     in-out property<image> blurred-wallpaper: @image-url("../assets/wallpaper-placeholder.png");
     callback window-action(string);
     callback drag-window();
+    callback resize-edge(string);
     Image { source: root.wallpaper; image-fit: cover; width: parent.width; height: parent.height; }
-    Header { route: root.route; linux: root.linux; maximized: root.window-maximized; ui-scale: root.ui-scale; chrome-height: root.chrome-height; blurred-wallpaper: root.blurred-wallpaper; navigate(name) => { root.route = name; } window-action(action) => { root.window-action(action); } drag-window => { root.drag-window(); } }
+    // Pages stay alive across routes (visible, never `if`) so their state survives navigation.
     Rectangle {
         y: root.chrome-height; height: parent.height - root.chrome-height; width: parent.width;
         background: transparent;
-        if root.route == "Home": HomePage { x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
-        if root.route == "Discover": DiscoverPage { x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
-        if root.route == "Instances": InstancesPage { x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
-        if root.route == "Skin": SkinPage { x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
-        if root.route == "Accounts": AccountsPage { x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
-        if root.route == "Horizon": HorizonPage { x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
-        if root.route == "Settings": SettingsPage { x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
-        if root.route == "Downloads": DownloadsPage { x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
-        if root.route == "Notifications": NotificationsPage { x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
+        HomeHost { visible: Nav.route == "home"; x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
+        DiscoverPage { visible: Nav.route == "discover"; x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
+        InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
+        SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
+        AccountsHost { visible: Nav.route == "accounts"; x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
+        HorizonHost { visible: Nav.route == "horizon"; x: 87px * root.ui-scale; y: 60px * root.ui-scale; ui-scale: root.ui-scale; }
+        SettingsPage { visible: Nav.route == "settings"; x: 86px * root.ui-scale; y: 57px * root.ui-scale; }
+        InstancePage {
+            visible: Nav.route == "instance" && (Nav.instance-tab == "overview" || Nav.instance-tab == "content");
+            x: 86px * root.ui-scale; y: 53px * root.ui-scale; selected-tab: Nav.instance-tab;
+            navigate-tab(tab) => { Nav.instance-tab = tab; }
+        }
         if root.screenshot-state == "dropdown-open": Glass {
             x: 113px * root.ui-scale; y: 463px * root.ui-scale - root.chrome-height; width: 481px * root.ui-scale; height: 298px * root.ui-scale;
             blurred-image: root.blurred-wallpaper; clip-x: 113; clip-y: 463; clip-width: 481; clip-height: 298;
-            tint: #EA1A1814; border-radius: 14px;
+            tint: #1A1814EA; border-radius: 14px;
             VerticalLayout {
                 padding: 14px; spacing: 0px;
                 for name in ["Northstar", "Cherry Grove", "Better Adventures", "Sky Factory", "Winterhold", "Create Workshop"]: Text {
@@ -52,4 +67,23 @@ export component AppWindow inherits Window {
             }
         }
     }
+    InstanceMorePage {
+        visible: Nav.route == "instance" && (Nav.instance-tab == "saves" || Nav.instance-tab == "diagnostics" || Nav.instance-tab == "settings");
+        x: 0px; y: 0px; instance-id: Nav.instance-id;
+    }
+    PanelsHost { visible: Nav.active-panel != ""; x: 0px; y: 0px; width: parent.width; height: parent.height; }
+    Header {
+        route: Nav.route; linux: root.linux; maximized: root.window-maximized; ui-scale: root.ui-scale; chrome-height: root.chrome-height; blurred-wallpaper: root.blurred-wallpaper;
+        has-unread: Chrome.has-unread; account-name: Chrome.account-name; has-avatar: Chrome.has-avatar; avatar: Chrome.avatar;
+        navigate(name) => {
+            if (name == "downloads" || name == "notifications" || name == "account") { Nav.open-panel(name); }
+            else { Nav.go(name); }
+        }
+        window-action(action) => {
+            if (action == "refresh") { Nav.open-panel("refresh"); }
+            else { root.window-action(action); }
+        }
+        drag-window => { root.drag-window(); }
+    }
+    ResizeEdges { visible: !root.window-maximized; width: parent.width; height: parent.height; resize(edge) => { root.resize-edge(edge); } }
 }

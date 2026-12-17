@@ -27,7 +27,7 @@ component HeaderIcon inherits TouchArea {
 }
 
 export component Header inherits Rectangle {
-    in-out property<string> route: "home";
+    in property<string> route: "home";
     in property<bool> linux: false;
     in property<bool> maximized: false;
     in property<float> ui-scale: 1;
@@ -94,7 +94,7 @@ export component Header inherits Rectangle {
         y: 0px;
         width: 100px * root.ui-scale; height: root.chrome-height;
         mouse-cursor: pointer;
-        clicked => { root.route = tab.id; root.navigate(tab.id); }
+        clicked => { root.navigate(tab.id); }
         Text {
             x: 6px * root.ui-scale; width: parent.width - 12px * root.ui-scale; height: parent.height;
             text: tab.label; color: root.route == tab.id ? Tokens.accent : Tokens.ink;
@@ -113,7 +113,7 @@ export component Header inherits Rectangle {
         x: root.width - (1920px - 1342px) * root.ui-scale - 20px * root.ui-scale;
         y: (root.chrome-height - self.height) / 2;
         icon: @image-url("../icons/settings.svg"); ui-scale: root.ui-scale;
-        clicked => { root.route = "settings"; root.navigate("settings"); }
+        clicked => { root.navigate("settings"); }
     }
     HeaderIcon {
         x: root.width - (1920px - 1396px) * root.ui-scale - 20px * root.ui-scale;
@@ -125,13 +125,13 @@ export component Header inherits Rectangle {
         x: root.width - (1920px - 1450px) * root.ui-scale - 20px * root.ui-scale;
         y: (root.chrome-height - self.height) / 2;
         icon: @image-url("../icons/download.svg"); ui-scale: root.ui-scale;
-        clicked => { root.route = "downloads"; root.navigate("downloads"); }
+        clicked => { root.navigate("downloads"); }
     }
     HeaderIcon {
         x: root.width - (1920px - 1502px) * root.ui-scale - 20px * root.ui-scale;
         y: (root.chrome-height - self.height) / 2;
         icon: @image-url("../icons/bell.svg"); ui-scale: root.ui-scale; dot: root.has-unread;
-        clicked => { root.route = "notifications"; root.navigate("notifications"); }
+        clicked => { root.navigate("notifications"); }
     }
 
     // Divider at 1538, account group at 1560-1594 (avatar), name at 1607, chevron at 1677, separator at 1711.
@@ -143,7 +143,7 @@ export component Header inherits Rectangle {
         x: root.width - (1920px - 1560px) * root.ui-scale; y: 0px;
         width: (1677px + 14px - 1560px) * root.ui-scale; height: root.chrome-height;
         mouse-cursor: pointer;
-        clicked => { root.route = "accounts"; root.navigate("accounts"); }
+        clicked => { root.navigate("account"); }
         Rectangle {
             x: 0px; y: (parent.height - 34px * root.ui-scale) / 2;
             width: 34px * root.ui-scale; height: 34px * root.ui-scale;

@@ -23,6 +23,7 @@ const PAGE_ROUTES: &[(&str, &str)] = &[
     (vx_ui_skin::ROUTE_ID, vx_ui_skin::ROUTE_TITLE),
     (vx_ui_accounts::ROUTE_ID, vx_ui_accounts::ROUTE_TITLE),
     (vx_ui_horizon::ROUTE_ID, vx_ui_horizon::ROUTE_TITLE),
+    ("panels", "Panels"),
     (vx_ui_settings::ROUTE_ID, vx_ui_settings::ROUTE_TITLE),
     (vx_ui_downloads::ROUTE_ID, vx_ui_downloads::ROUTE_TITLE),
     (
@@ -235,7 +236,8 @@ pub fn run(
         page_count = PAGE_ROUTES.len(),
         "registered native UI routes"
     );
-    match vx_ui_slint::shell::run(host) {
+    let page_bridge = host.bridge.clone();
+    match vx_ui_slint::shell::run(host, move |ui| crate::pages::attach(ui, page_bridge)) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("{APP_NAME} could not open its window: {e}");

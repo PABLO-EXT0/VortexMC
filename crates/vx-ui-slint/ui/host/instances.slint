@@ -1,0 +1,40 @@
+import { InstancesPage, InstanceRow, BrokenRow } from "../pages/instances.slint";
+import { Nav } from "nav.slint";
+
+export global InstancesState {
+    in-out property<[InstanceRow]> instances: [];
+    in-out property<[BrokenRow]> broken-instances: [];
+    in-out property<bool> loading: true;
+    in-out property<bool> installing: false;
+    in-out property<string> error-message: "";
+    in-out property<string> query: "";
+    in-out property<string> sort-key: "recent";
+    in-out property<string> filter-key: "all";
+    in-out property<bool> compact: false;
+    callback changed(string, string);
+    callback launch(string);
+    callback stop(string);
+    callback retry();
+}
+
+export component InstancesHost inherits InstancesPage {
+    instances: InstancesState.instances;
+    broken-instances: InstancesState.broken-instances;
+    loading: InstancesState.loading;
+    installing: InstancesState.installing;
+    error-message: InstancesState.error-message;
+    query <=> InstancesState.query;
+    sort-key <=> InstancesState.sort-key;
+    filter-key <=> InstancesState.filter-key;
+    compact <=> InstancesState.compact;
+    search-changed(text) => { InstancesState.changed("search", text); }
+    filter-changed(value) => { InstancesState.changed("filter", value); }
+    sort-changed(value) => { InstancesState.changed("sort", value); }
+    view-changed(compact) => { InstancesState.changed("view", compact ? "compact" : "cards"); }
+    retry-requested => { InstancesState.retry(); }
+    create-requested => { Nav.go("discover"); }
+    launch-requested(id) => { InstancesState.launch(id); }
+    stop-requested(id) => { InstancesState.stop(id); }
+    settings-requested(id) => { Nav.open-instance(id, "settings"); }
+    open-requested(id) => { Nav.open-instance(id, "overview"); }
+}

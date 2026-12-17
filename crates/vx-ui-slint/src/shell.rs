@@ -1,11 +1,16 @@
-use crate::{AppWindow, Tokens};
+use crate::{AppWindow, Chrome, Tokens};
 use slint::{
     CloseRequestResponse, ComponentHandle, Image, LogicalSize, Rgba8Pixel, SharedPixelBuffer,
 };
 use std::time::Instant;
 use vx_ui_core::host::{NativeHost, WindowCmd};
 
-pub fn run(host: NativeHost) -> Result<(), String> {
+/// Runs the window. `attach` runs once on the UI thread after the window exists and before it shows;
+/// whatever it returns (timers, controllers) stays alive until the window closes.
+pub fn run(
+    host: NativeHost,
+    attach: impl FnOnce(&AppWindow) -> Box<dyn std::any::Any>,
+) -> Result<(), String> {
     slint::BackendSelector::new()
         .backend_name("winit".into())
         .renderer_name("software".into())
@@ -24,7 +29,7 @@ pub fn run(host: NativeHost) -> Result<(), String> {
         ..
     } = host;
     let ui = AppWindow::new().map_err(|e| e.to_string())?;
-    ui.set_route("Home".into());
+    ui.set_route("home".into());
     ui.set_linux(cfg!(target_os = "linux"));
     let tour_enabled = std::env::var_os("VORTEXMC_UI_TOUR").is_some();
     let (initial_width, initial_height) = if tour_enabled {
@@ -85,12 +90,13 @@ pub fn run(host: NativeHost) -> Result<(), String> {
         "refresh" => {
             let result_weak = action_weak.clone();
             refresh_bridge.spawn("list_instances", Vec::new(), move |result| {
-                let text: slint::SharedString = match result {
-                    Ok(_) => "Instances refreshed".into(),
-                    Err(error) => error.to_string().into(),
+                // A String crosses threads; the SharedString is built on the UI thread.
+                let text: String = match result {
+                    Ok(_) => "Instances refreshed".to_owned(),
+                    Err(error) => error.to_string(),
                 };
                 vx_ui_core::upgrade_in_event_loop(result_weak, move |window| {
-                    window.set_refresh_result(text)
+                    window.set_refresh_result(text.into())
                 });
             });
         }
@@ -186,7 +192,9 @@ pub fn run(host: NativeHost) -> Result<(), String> {
                         WindowCmd::Resize(w, h) => window
                             .window()
                             .set_size(LogicalSize::new(w as f32, h as f32)),
-                        WindowCmd::Title(title) => window.set_title(title.into()),
+                        WindowCmd::Title(title) => {
+                            window.global::<Chrome>().set_window_title(title.into())
+                        }
                         WindowCmd::Progress(_, _) => (),
                     }
                 }
@@ -206,11 +214,16 @@ pub fn run(host: NativeHost) -> Result<(), String> {
             .filter(|s| !s.is_empty())
             .map(str::to_owned)
             .collect();
+        let tour_ms = std::env::var("VORTEXMC_UI_TOUR_MS")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .filter(|ms| *ms > 0)
+            .unwrap_or(1800);
         let tour_weak = ui.as_weak();
         let step = std::cell::Cell::new(0usize);
         tour_timer.start(
             slint::TimerMode::Repeated,
-            std::time::Duration::from_millis(1800),
+            std::time::Duration::from_millis(tour_ms),
             move || {
                 let index = step.get();
                 if index >= routes.len() {
@@ -225,7 +238,7 @@ pub fn run(host: NativeHost) -> Result<(), String> {
                 };
                 let name = &routes[index];
                 let (route, state) = name.split_once('@').unwrap_or((name.as_str(), ""));
-                window.set_route(route.to_owned().into());
+                window.set_route(route.to_ascii_lowercase().into());
                 window.set_screenshot_state(state.to_owned().into());
                 if let Ok(pixels) = window.window().take_snapshot() {
                     let safe = name.to_ascii_lowercase().replace(['/', ':', '@'], "-");
@@ -245,6 +258,7 @@ pub fn run(host: NativeHost) -> Result<(), String> {
             },
         );
     }
+    let _attached = attach(&ui);
     on_ready();
     ui.run().map_err(|e| e.to_string())?;
     on_exit();

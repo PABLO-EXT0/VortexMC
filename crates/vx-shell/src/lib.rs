@@ -6,10 +6,13 @@ pub mod boot;
 pub mod dialogs;
 pub mod discord_ipc;
 pub mod dispatch;
+pub mod frame;
 pub mod handlers;
 pub mod home;
 #[cfg(feature = "native")]
 pub mod native;
+#[cfg(feature = "native")]
+pub mod pages;
 #[cfg(target_os = "linux")]
 pub mod portal;
 pub mod presence;

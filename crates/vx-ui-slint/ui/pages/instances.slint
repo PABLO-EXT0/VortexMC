@@ -4,6 +4,20 @@ import { InstanceCard } from "instances/card.slint";
 import { InstanceCompactRow } from "instances/compact-row.slint";
 import { InstanceStyle } from "instances/style.slint";
 
+export struct InstanceRow {
+    id: string,
+    name: string,
+    loader: string,
+    version: string,
+    playtime: string,
+    last_played: string,
+    cover: image,
+    running: bool,
+    installing: bool,
+    broken: bool,
+}
+export struct BrokenRow { id: string, name: string, actionable: bool }
+
 export component InstancesPage inherits Rectangle {
     in property<float> ui-scale: 1;
     in-out property<string> query: "";
@@ -29,19 +43,6 @@ export component InstancesPage inherits Rectangle {
     callback repair-requested(string);
     callback remove-requested(string);
 
-    struct InstanceRow {
-        id: string,
-        name: string,
-        loader: string,
-        version: string,
-        playtime: string,
-        last_played: string,
-        cover: image,
-        running: bool,
-        installing: bool,
-        broken: bool,
-    }
-    struct BrokenRow { id: string, name: string, actionable: bool }
 
     background: transparent;
     width: 1392px;
