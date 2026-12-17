@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/*", "crates/vx-ui-instance", "crates/vx-ui-instance_more"]
+members = ["crates/*", "crates/vx-ui-instance", "crates/vx-ui-instance_more", "crates/vx-ui-settings_more"]
 
 [workspace.package]
 version = "1.3.3"

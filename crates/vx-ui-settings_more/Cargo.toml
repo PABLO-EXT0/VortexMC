@@ -1,0 +1,9 @@
+[package]
+name = "vx-ui-settings_more"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+vx-ui-bridge.workspace = true
