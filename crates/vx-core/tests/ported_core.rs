@@ -6,7 +6,7 @@ use std::io::Write;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use vx_core::config::{ConfigStore, DEFAULTS};
+use vx_core::config::{ConfigStore, CONFIG_VERSION, DEFAULTS};
 use vx_core::events::EventBus;
 use vx_core::tasks::TaskManager;
 use vx_core::{fsutil, paths, security, VxError};
@@ -177,7 +177,7 @@ fn update_persists_and_reloads() {
         .unwrap();
     assert_eq!(out["ui"]["instances_view"], "list");
     assert_eq!(out["ui"]["community_url"], "https://ok.test/a");
-    assert_eq!(fsutil::read_json(&path).unwrap()["version"], 7);
+    assert_eq!(fsutil::read_json(&path).unwrap()["version"], CONFIG_VERSION);
     let c2 = ConfigStore::new(&path);
     c2.load();
     assert_eq!(c2.get()["ui"]["instances_view"], "list");
@@ -1077,7 +1077,7 @@ fn retired_settings_are_dropped_and_the_rest_are_validated() {
         d.path(),
         json!({"version": 2, "ui": {"hero_particles": false, "lite": true}}),
     );
-    assert_eq!(out["version"], 7);
+    assert_eq!(out["version"], CONFIG_VERSION);
     assert!(
         out["ui"].get("ambient_particles").is_none() && out["ui"].get("hero_particles").is_none()
     );
@@ -1106,7 +1106,7 @@ fn an_old_file_full_of_appearance_settings_loads_and_sheds_them() {
     assert!(c.warnings().is_empty(), "{:?}", c.warnings());
     assert_eq!(c.get()["ui"]["splash"], false);
     let on_disk = fsutil::read_json(&path).unwrap();
-    assert_eq!(on_disk["version"], 7);
+    assert_eq!(on_disk["version"], CONFIG_VERSION);
     for k in &only_removed {
         assert!(
             c.get()["ui"].get(k).is_none() && on_disk["ui"].get(k).is_none(),
@@ -1116,7 +1116,11 @@ fn an_old_file_full_of_appearance_settings_loads_and_sheds_them() {
     // a current file: the stale keys are ignored on load and gone after the next save
     let mut ui = look;
     ui["instances_view"] = json!("list");
-    std::fs::write(&path, json!({"version": 7, "ui": ui}).to_string()).unwrap();
+    std::fs::write(
+        &path,
+        json!({"version": CONFIG_VERSION, "ui": ui}).to_string(),
+    )
+    .unwrap();
     let c = ConfigStore::new(&path);
     c.load();
     assert_eq!(c.get()["ui"]["instances_view"], "list");

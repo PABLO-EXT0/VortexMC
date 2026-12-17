@@ -309,8 +309,7 @@ fn community_link_is_https_only() {
 }
 
 #[test]
-fn migration_drops_the_retired_look_settings() {
-    // the appearance settings are gone: an old file still loads and keeps its other settings
+fn migration_drops_old_look_keys_and_adds_the_minimal_appearance_defaults() {
     let d = tempfile::tempdir().unwrap();
     let path = d.path().join("config.json");
     std::fs::write(
@@ -327,6 +326,8 @@ fn migration_drops_the_retired_look_settings() {
     for k in ["theme", "accent", "backdrop", "bg_image"] {
         assert!(ui.get(k).is_none(), "{k}");
     }
+    assert_eq!(c.get()["appearance"]["wallpaper"], "lakeside");
+    assert_eq!(c.get()["appearance"]["glass"], 72);
     assert!(c.warnings().is_empty(), "{:?}", c.warnings());
 }
 
@@ -403,7 +404,7 @@ fn set_config_roundtrip_and_errors() {
     );
     for patch in [
         json!({"ui": {"instances_view": "nope"}}),
-        json!({"ui": {"theme": "light"}}), // the appearance settings are gone
+        json!({"ui": {"theme": "light"}}), // appearance keys now live under appearance.*
     ] {
         let bad = t.call("set_config", vec![patch]);
         assert!(bad["ok"] == false && bad["error"]["code"] == "validation");

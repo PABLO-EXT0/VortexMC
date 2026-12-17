@@ -1,0 +1,29 @@
+[
+ {
+  "case": "happy:empty",
+  "args": [],
+  "response": {
+   "ok": true,
+   "data": {
+    "presets": []
+   }
+  },
+  "ms": 0.5
+ },
+ {
+  "case": "happy:one_preset",
+  "args": [],
+  "response": {
+   "ok": true,
+   "data": {
+    "presets": [
+     {
+      "name": "Evening",
+      "file": "<HOME>/themes/appearance-presets/evening.json"
+     }
+    ]
+   }
+  },
+  "ms": 0.5
+ }
+]

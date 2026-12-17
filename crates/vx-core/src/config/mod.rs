@@ -55,8 +55,35 @@ const UI: &[(&str, Node)] = &[
     ),
 ];
 
+pub const APPEARANCE: &[(&str, Node)] = &[
+    ("theme", V(AppearanceId)),
+    ("theme_name", V(AppearanceName)),
+    ("accent", V(AccentHex)),
+    ("glass", V(Int(0, 100))),
+    ("blur", V(Enum(&["off", "low", "medium", "high"]))),
+    ("reduce_transparency", V(Bool)),
+    ("wallpaper", V(AppearanceId)),
+    (
+        "wallpaper_rotate",
+        V(Enum(&["off", "hourly", "daily", "on_launch"])),
+    ),
+    ("wallpaper_match_accent", V(Bool)),
+    ("wallpaper_dimming", V(Int(0, 100))),
+    ("layout", V(Enum(&["vortexmc", "wide"]))),
+    ("navigation", V(Enum(&["top_tabs", "sidebar"]))),
+    ("density", V(Enum(&["comfortable", "compact"]))),
+    ("font", V(Enum(&["inter", "system"]))),
+    ("corner_radius", V(Int(0, 24))),
+    ("scenery", V(Bool)),
+    ("player_model", V(Bool)),
+    ("skin_source", V(Enum(&["active_account", "default"]))),
+    ("sound_enabled", V(Bool)),
+    ("sound_volume", V(Int(0, 100))),
+];
+
 pub const SCHEMA: &[(&str, Node)] = &[
     ("ui", G(UI)),
+    ("appearance", G(APPEARANCE)),
     (
         "launcher",
         G(&[
@@ -109,18 +136,27 @@ pub const SCHEMA: &[(&str, Node)] = &[
     ),
 ];
 
-/// DEFAULTS, in Python's order.
+/// Defaults for a fresh data directory.
 pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
     let ui = json!({
         "tabs_order": [], "tabs_hidden": [], "reduced_motion": false, "language": "en", "splash": true, "lite": false,
-        "title_bar": cfg!(windows), "palette_recent": [], "instances_view": "grid", "instances_sort": "recent",
+        "title_bar": true, "palette_recent": [], "instances_view": "grid", "instances_sort": "recent",
         "track_outside": false, "community_url": "", "home": {"selected_instance": "", "java_major": 21},
         "instances": {"filter_tab": "all", "last_install_to": ""}
     });
     json!({
         "ui": ui,
+        "appearance": {
+            "theme": "custom", "theme_name": "Lakeside", "accent": "#FFBC79",
+            "glass": 72, "blur": "medium", "reduce_transparency": false,
+            "wallpaper": "lakeside", "wallpaper_rotate": "daily", "wallpaper_match_accent": true,
+            "wallpaper_dimming": 35, "layout": "vortexmc", "navigation": "top_tabs",
+            "density": "comfortable", "font": "inter", "corner_radius": 12,
+            "scenery": true, "player_model": true, "skin_source": "active_account",
+            "sound_enabled": true, "sound_volume": 45
+        },
         "launcher": {"minimize_on_launch": false, "check_updates": true, "tray": false, "close_to_tray": false,
-                     "discord_rpc": false, "discord_detail": "minimal", "start_on": "last", "prefetch": true},
+                     "discord_rpc": false, "discord_detail": "minimal", "start_on": "home", "prefetch": true},
         "downloads": {"max_parallel": 8, "resume": "ask"},
         "trash": {"keep_days": 7, "max_mb": 2048},
         "world_trash": {"keep_days": 7, "max_gb": 50},
@@ -299,7 +335,7 @@ impl ConfigStore {
         self.inner.lock().unwrap().1.clone()
     }
 
-    /// `{"version": 7, ...settings}`
+    /// Settings with the current schema version.
     pub fn get(&self) -> Value {
         with_version(&self.inner.lock().unwrap().0)
     }
@@ -322,6 +358,80 @@ impl ConfigStore {
     fn save(&self, data: &Value) -> VxResult<()> {
         fsutil::write_json(&self.path, &with_version(data), true)
             .map_err(|e| VxError::fs(format!("Could not save settings: {}", e.message)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn appearance_accepts_the_mockup_defaults_and_normalizes_accent() {
+        let defaults = &DEFAULTS["appearance"];
+        assert_eq!(defaults.as_object().unwrap().len(), APPEARANCE.len());
+        assert_eq!(
+            merge(defaults, defaults, APPEARANCE, "appearance.").unwrap(),
+            *defaults
+        );
+        let patch = json!({"accent": "#12ab3f", "wallpaper": "user-01234", "theme": "evening",
+            "wallpaper_rotate": "on_launch", "theme_name": " Evening "});
+        let next = merge(defaults, &patch, APPEARANCE, "appearance.").unwrap();
+        assert_eq!(next["accent"], "#12AB3F");
+        assert_eq!(next["theme_name"], "Evening");
+        assert_eq!(next["wallpaper"], "user-01234");
+        assert_eq!(next["wallpaper_rotate"], "on_launch");
+    }
+
+    #[test]
+    fn invalid_appearance_and_hidden_home_patches_are_rejected() {
+        let defaults = &DEFAULTS["appearance"];
+        for patch in [
+            json!({"accent": "#123"}),
+            json!({"theme": "../preset"}),
+            json!({"theme_name": "a\nb"}),
+            json!({"wallpaper": "subdir/image"}),
+            json!({"wallpaper_rotate": "weekly"}),
+            json!({"corner_radius": 25}),
+            json!({"sound_volume": 101}),
+        ] {
+            assert!(
+                merge(defaults, &patch, APPEARANCE, "appearance.").is_err(),
+                "{patch}"
+            );
+        }
+        assert!(merge(
+            &DEFAULTS,
+            &json!({"ui": {"tabs_hidden": ["home"]}}),
+            SCHEMA,
+            ""
+        )
+        .is_err());
+        assert!(merge(
+            &DEFAULTS,
+            &json!({"ui": {"tabs_hidden": ["skin"]}}),
+            SCHEMA,
+            ""
+        )
+        .is_ok());
+    }
+
+    #[test]
+    fn migration_keeps_explicit_startup_preferences_and_supplies_new_defaults() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.json");
+        let old =
+            json!({"version": 7, "ui": {"title_bar": false}, "launcher": {"start_on": "last"}});
+        std::fs::write(&path, old.to_string()).unwrap();
+
+        assert_eq!(DEFAULTS["ui"]["title_bar"], true);
+        assert_eq!(DEFAULTS["launcher"]["start_on"], "home");
+        let config = ConfigStore::new(path);
+        config.load();
+        let settings = config.get();
+        assert_eq!(settings["version"], CONFIG_VERSION);
+        assert_eq!(settings["appearance"], DEFAULTS["appearance"]);
+        assert_eq!(settings["ui"]["title_bar"], false);
+        assert_eq!(settings["launcher"]["start_on"], "last");
     }
 }
 

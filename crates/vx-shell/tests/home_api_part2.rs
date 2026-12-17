@@ -96,7 +96,7 @@ fn session_round_trip_and_validation() {
 fn new_settings_have_safe_defaults_and_validate() {
     let t = t();
     let cfg = t.call("get_config", vec![])["data"].clone();
-    assert!(cfg["launcher"]["start_on"] == "last" && cfg["launcher"]["prefetch"] == true);
+    assert!(cfg["launcher"]["start_on"] == "home" && cfg["launcher"]["prefetch"] == true);
     assert!(
         cfg["downloads"]["resume"] == "ask"
             && cfg["trash"] == json!({"keep_days": 7, "max_mb": 2048})

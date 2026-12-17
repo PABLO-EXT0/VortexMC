@@ -585,6 +585,81 @@ fn test_ctx(
     vx_core::context::AppContext::create(home)
 }
 
+#[test]
+fn appearance_happy_paths_match_fixture_shapes_and_support_preset_roundtrips() {
+    let d = tempfile::tempdir().unwrap();
+    let ctx = test_ctx(Some(d.path().join("home"))).unwrap();
+    let app = vx_shell::app::App::build(ctx);
+    let call =
+        |method: &str, args: Vec<Value>| vx_shell::dispatch::dispatch(&app.registry, method, args);
+    let fixture_shape = |method: &str| {
+        let path = vx_core::testing::repo_root().join(format!("tests/golden_bridge/{method}.json"));
+        let cases: Vec<Value> = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let case = cases
+            .iter()
+            .find(|c| c["case"].as_str().unwrap_or("").starts_with("happy"))
+            .unwrap();
+        let mut keys = case["response"]["data"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect::<Vec<_>>();
+        keys.sort();
+        keys
+    };
+    let keys = |value: &Value| {
+        let mut keys = value
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect::<Vec<_>>();
+        keys.sort();
+        keys
+    };
+
+    for (method, args) in [
+        ("list_wallpapers", vec![]),
+        ("current_wallpaper", vec![]),
+        ("next_wallpaper", vec![]),
+        ("reset_appearance", vec![]),
+        ("list_appearance_presets", vec![]),
+    ] {
+        let result = call(method, args);
+        assert_eq!(result["ok"], true, "{method}: {result}");
+        let expected = fixture_shape(method);
+        assert_eq!(keys(&result["data"]), expected, "{method}");
+    }
+    let saved = call("save_appearance_preset", vec![json!("Evening")]);
+    assert_eq!(saved["ok"], true, "{saved}");
+    assert_eq!(
+        keys(&saved["data"]),
+        fixture_shape("save_appearance_preset")
+    );
+    assert_eq!(
+        call("set_config", vec![json!({"appearance":{"glass":19}})])["ok"],
+        true
+    );
+    let applied = call("apply_appearance_preset", vec![json!("Evening")]);
+    assert_eq!(applied["ok"], true, "{applied}");
+    assert_eq!(
+        keys(&applied["data"]),
+        fixture_shape("apply_appearance_preset")
+    );
+    assert_eq!(applied["data"]["glass"], 72);
+    let deleted = call("delete_appearance_preset", vec![json!("Evening")]);
+    assert_eq!(deleted["ok"], true);
+    assert_eq!(
+        keys(&deleted["data"]),
+        fixture_shape("delete_appearance_preset")
+    );
+    assert_eq!(
+        call("list_appearance_presets", vec![])["data"]["presets"],
+        json!([])
+    );
+}
+
 /// The validation answers Python gave for every phase 5 handler (wrong types, bad ids, missing instance) must come back
 /// byte for byte; the happy paths depend on disk state and are covered by the crates' ported tests.
 #[test]
@@ -593,6 +668,7 @@ fn golden_validation_cases_match_for_phase5_and_6_methods() {
     let ctx = test_ctx(Some(d.path().join("home"))).unwrap();
     let app = vx_shell::app::App::build(ctx);
     let mut methods: Vec<&str> = vx_content::bridge::METHODS.to_vec();
+    methods.extend(vx_shell::home::METHODS);
     methods.extend(vx_game::loaders::bridge::METHODS);
     methods.extend(vx_content::content::bridge::METHODS);
     methods.extend(vx_health::bridge::METHODS);

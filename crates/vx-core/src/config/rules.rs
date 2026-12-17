@@ -10,7 +10,7 @@ pub const ONBOARDING_STEPS: &[&str] = &[
     "welcome", "look", "folder", "profile", "import", "instance", "done",
 ];
 pub const NO_POSITION: i64 = -32768;
-pub const LOCKED_TABS: &[&str] = &["settings"];
+pub const LOCKED_TABS: &[&str] = &["home", "settings"];
 pub const URL_MAX: usize = 200;
 pub const SESSION_MAX_BYTES: usize = 3000;
 pub const PALETTE_RECENT_MAX: usize = 6;
@@ -22,6 +22,8 @@ macro_rules! re {
     };
 }
 re!(TAB_ID, r"^[a-z][a-z0-9_-]{0,31}\z");
+re!(APPEARANCE_ID, r"^[a-z0-9][a-z0-9_-]{0,63}\z");
+re!(ACCENT_HEX, r"^#[0-9a-fA-F]{6}\z");
 re!(
     COMMUNITY_URL,
     r"^https://[A-Za-z0-9.-]+(:\d{1,5})?(/[A-Za-z0-9._~%/?#=&+-]*)?\z"
@@ -42,6 +44,9 @@ pub enum Rule {
     Session,
     PaletteRecent,
     CommunityUrl,
+    AppearanceId,
+    AppearanceName,
+    AccentHex,
 }
 
 type R = Result<Value, String>;
@@ -109,6 +114,22 @@ impl Rule {
             Rule::Session => session(x),
             Rule::PaletteRecent => palette_recent(x),
             Rule::CommunityUrl => community_url(x),
+            Rule::AppearanceId => x
+                .as_str()
+                .filter(|s| APPEARANCE_ID.is_match(s))
+                .map(|_| x.clone())
+                .ok_or_else(|| "must be an appearance id".into()),
+            Rule::AppearanceName => x
+                .as_str()
+                .map(str::trim)
+                .filter(|s| (1..=32).contains(&chars(s)) && !s.chars().any(char::is_control))
+                .map(|s| Value::String(s.into()))
+                .ok_or_else(|| "must be a name with 1 to 32 printable characters".into()),
+            Rule::AccentHex => x
+                .as_str()
+                .filter(|s| ACCENT_HEX.is_match(s))
+                .map(|s| Value::String(s.to_ascii_uppercase()))
+                .ok_or_else(|| "must be a hex colour in #RRGGBB form".into()),
         }
     }
 }

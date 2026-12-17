@@ -1,0 +1,13 @@
+[
+ {
+  "case": "happy:open",
+  "args": [],
+  "response": {
+   "ok": true,
+   "data": {
+    "path": "<HOME>/themes/appearance-presets"
+   }
+  },
+  "ms": 0.5
+ }
+]
