@@ -1,0 +1,35 @@
+import { DiscoverResult } from "model.slint";
+
+// Single source of truth for the Discover page. Rust (vx-ui-discover controller) reads and writes this global.
+export global DiscoverState {
+    in-out property <[DiscoverResult]> results: [];
+    in-out property <string> search-text: "";
+    in-out property <string> instance-name: "";
+    in-out property <string> instance-id: "";
+    in-out property <string> content-value: "Mods";
+    in-out property <string> loader-value: "Fabric";
+    in-out property <string> minecraft-value: "1.21.1";
+    in-out property <string> category-value: "All categories";
+    in-out property <string> source-value: "CurseForge";
+    in-out property <string> sort-value: "Relevance";
+    in-out property <string> open-menu: "";
+    in-out property <bool> show-incompatible: false;
+    in-out property <string> result-state: "loading";
+    in-out property <bool> loading-more: false;
+    in-out property <string> installing-id: "";
+    in-out property <string> install-error-id: "";
+    in-out property <string> install-error-message: "Install failed. Try again.";
+    in-out property <[string]> instances: [];
+    in-out property <[string]> instance-ids: [];
+    in-out property <[string]> horizon-instances: [];
+    in-out property <[string]> horizon-instance-ids: [];
+    in-out property <[string]> versions: ["1.21.1", "1.21", "1.20.6", "1.20.1"];
+    in-out property <[string]> categories: ["All categories", "Adventure", "RPG", "API and library", "Bug fixes", "Magic", "Biomes", "Automation"];
+    callback search-request(string);
+    callback filter-changed(string, string);
+    callback instance-selected(string, string);
+    callback install-request(string);
+    callback load-more-request;
+    callback create-horizon-request;
+    callback create-instance-request;
+}

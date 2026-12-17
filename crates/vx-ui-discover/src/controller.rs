@@ -1,4 +1,4 @@
-//! Discover controller: wires the DiscoverPage callbacks to the view model and the bridge.
+//! Discover controller: wires the DiscoverState global callbacks to the view model and the bridge.
 //! `attach` must run on the UI thread. View-model state lives in a thread-local on that thread;
 //! worker callbacks carry only owned data and the page's weak handle.
 use crate::{
@@ -9,7 +9,7 @@ use crate::{
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
 use vx_ui_bridge::Bridge;
-use vx_ui_slint::{DiscoverPage, DiscoverResult};
+use vx_ui_slint::{AppWindow, DiscoverResult, DiscoverState};
 
 #[derive(Default)]
 struct Ctl {
@@ -29,7 +29,7 @@ fn with<R>(f: impl FnOnce(&mut Ctl) -> R) -> R {
 }
 
 /// Connects the page's callbacks and starts loading instances, versions and categories.
-pub fn attach(ui: &DiscoverPage, bridge: &Bridge) {
+pub fn attach(ui: &AppWindow, bridge: &Bridge) {
     let b = bridge.clone();
     spawn_bootstrap(bridge, ui.as_weak(), move |ui, result| match result {
         Ok((instances, versions)) => apply_bootstrap(&ui, &b, instances, versions),
@@ -40,19 +40,19 @@ pub fn attach(ui: &DiscoverPage, bridge: &Bridge) {
     });
     spawn_categories(bridge, ui.as_weak(), "mod".into(), |ui, result| {
         if let Ok(list) = result {
-            ui.set_categories(strings(list));
+            ui.global::<DiscoverState>().set_categories(strings(list));
         }
     });
 
     let (b, w) = (bridge.clone(), ui.as_weak());
-    ui.on_search_request(move |query| {
+    ui.global::<DiscoverState>().on_search_request(move |query| {
         let Some(ui) = w.upgrade() else { return };
         with(|c| c.vm.filters.query = query.to_string());
         search(&ui, &b);
     });
 
     let (b, w) = (bridge.clone(), ui.as_weak());
-    ui.on_filter_changed(move |menu, value| {
+    ui.global::<DiscoverState>().on_filter_changed(move |menu, value| {
         let Some(ui) = w.upgrade() else { return };
         let (key, mapped) = match menu.as_str() {
             "content" => ("kind", kind_from_label(&value).to_string()),
@@ -67,6 +67,13 @@ pub fn attach(ui: &DiscoverPage, bridge: &Bridge) {
         with(|c| {
             c.vm.update_filter(key, &mapped);
             c.loading_more = false;
+            if menu.as_str() == "loader" || menu.as_str() == "content" {
+                let name = ui.global::<DiscoverState>().get_instance_name();
+                if let Some(instance) = c.instances.iter().find(|i| i.name == name.as_str()).cloned() {
+                    ui.global::<DiscoverState>().set_instance_id(instance.id.as_str().into());
+                    c.vm.select_instance(&instance);
+                }
+            }
             if c.vm.filters.horizon() && c.vm.filters.instance_id.is_empty() {
                 c.vm.result_state = ResultState::NoHorizonInstance;
             }
@@ -75,7 +82,7 @@ pub fn attach(ui: &DiscoverPage, bridge: &Bridge) {
             let kind = kind_from_label(&value).to_string();
             spawn_categories(&b, ui.as_weak(), kind, |ui, result| {
                 if let Ok(list) = result {
-                    ui.set_categories(strings(list));
+                    ui.global::<DiscoverState>().set_categories(strings(list));
                 }
             });
         }
@@ -83,12 +90,16 @@ pub fn attach(ui: &DiscoverPage, bridge: &Bridge) {
     });
 
     let w = ui.as_weak();
-    ui.on_instance_selected(move |_name, id| {
+    ui.global::<DiscoverState>().on_instance_selected(move |name, _| {
         let Some(ui) = w.upgrade() else { return };
         with(|c| {
-            match c.instances.iter().find(|i| i.id == id.as_str()).cloned() {
-                Some(instance) => c.vm.select_instance(&instance),
+            match c.instances.iter().find(|i| i.name == name.as_str()).cloned() {
+                Some(instance) => {
+                    ui.global::<DiscoverState>().set_instance_id(instance.id.as_str().into());
+                    c.vm.select_instance(&instance);
+                }
                 None => {
+                    ui.global::<DiscoverState>().set_instance_id("".into());
                     c.vm.filters.instance_id.clear();
                     c.vm.results = SearchResults::default();
                     c.vm.result_state = if c.vm.filters.horizon() {
@@ -103,20 +114,20 @@ pub fn attach(ui: &DiscoverPage, bridge: &Bridge) {
     });
 
     let (b, w) = (bridge.clone(), ui.as_weak());
-    ui.on_install_request(move |id| {
+    ui.global::<DiscoverState>().on_install_request(move |id| {
         let Some(ui) = w.upgrade() else { return };
         install(&ui, &b, id.as_str());
     });
 
     let (b, w) = (bridge.clone(), ui.as_weak());
-    ui.on_load_more_request(move || {
+    ui.global::<DiscoverState>().on_load_more_request(move || {
         let Some(ui) = w.upgrade() else { return };
         load_more(&ui, &b);
     });
 }
 
 /// Mirrors the view-model state onto the page. Called on the UI thread only.
-fn push(ui: &DiscoverPage) {
+fn push(ui: &AppWindow) {
     let (rows, state, installing, err_id, err_msg, loading_more, mc) = with(|c| {
         let rows: Vec<DiscoverResult> = c.vm.visible_results().iter().map(row).collect();
         let err = c.vm.install_error.clone();
@@ -130,33 +141,33 @@ fn push(ui: &DiscoverPage) {
             c.vm.filters.mc_version.clone(),
         )
     });
-    ui.set_results(ModelRc::new(VecModel::from(rows)));
-    ui.set_result_state(state.into());
-    ui.set_installing_id(installing.into());
-    ui.set_install_error_id(err_id.into());
+    ui.global::<DiscoverState>().set_results(ModelRc::new(VecModel::from(rows)));
+    ui.global::<DiscoverState>().set_result_state(state.into());
+    ui.global::<DiscoverState>().set_installing_id(installing.into());
+    ui.global::<DiscoverState>().set_install_error_id(err_id.into());
     if !err_msg.is_empty() {
-        ui.set_install_error_message(err_msg.into());
+        ui.global::<DiscoverState>().set_install_error_message(err_msg.into());
     }
-    ui.set_loading_more(loading_more);
+    ui.global::<DiscoverState>().set_loading_more(loading_more);
     if !mc.is_empty() {
-        ui.set_minecraft_value(mc.into());
+        ui.global::<DiscoverState>().set_minecraft_value(mc.into());
     }
 }
 
-fn apply_bootstrap(ui: &DiscoverPage, bridge: &Bridge, instances: Vec<Instance>, versions: Vec<String>) {
+fn apply_bootstrap(ui: &AppWindow, bridge: &Bridge, instances: Vec<Instance>, versions: Vec<String>) {
     let (normal, horizon): (Vec<Instance>, Vec<Instance>) =
         instances.into_iter().partition(|i| !i.horizon);
-    ui.set_instances(strings(normal.iter().map(|i| i.name.clone())));
-    ui.set_instance_ids(strings(normal.iter().map(|i| i.id.clone())));
-    ui.set_horizon_instances(strings(horizon.iter().map(|i| i.name.clone())));
-    ui.set_horizon_instance_ids(strings(horizon.iter().map(|i| i.id.clone())));
-    ui.set_versions(strings(versions));
+    ui.global::<DiscoverState>().set_instances(strings(normal.iter().map(|i| i.name.clone())));
+    ui.global::<DiscoverState>().set_instance_ids(strings(normal.iter().map(|i| i.id.clone())));
+    ui.global::<DiscoverState>().set_horizon_instances(strings(horizon.iter().map(|i| i.name.clone())));
+    ui.global::<DiscoverState>().set_horizon_instance_ids(strings(horizon.iter().map(|i| i.id.clone())));
+    ui.global::<DiscoverState>().set_versions(strings(versions));
     with(|c| c.instances = normal.into_iter().chain(horizon).collect());
     search(ui, bridge);
 }
 
 /// Starts a fresh search for the current filters. Older replies are dropped by the gate.
-fn search(ui: &DiscoverPage, bridge: &Bridge) {
+fn search(ui: &AppWindow, bridge: &Bridge) {
     let started = with(|c| {
         c.loading_more = false;
         c.vm.results = SearchResults::default();
@@ -179,7 +190,7 @@ fn search(ui: &DiscoverPage, bridge: &Bridge) {
     });
 }
 
-fn load_more(ui: &DiscoverPage, bridge: &Bridge) {
+fn load_more(ui: &AppWindow, bridge: &Bridge) {
     let started = with(|c| {
         if c.loading_more
             || c.vm.filters.horizon()
@@ -203,7 +214,7 @@ fn load_more(ui: &DiscoverPage, bridge: &Bridge) {
     });
 }
 
-fn install(ui: &DiscoverPage, bridge: &Bridge, id: &str) {
+fn install(ui: &AppWindow, bridge: &Bridge, id: &str) {
     let started = with(|c| {
         if c.vm.installing_id.is_some() {
             return None;

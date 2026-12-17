@@ -4,39 +4,33 @@ import { DiscoverFilterPanel } from "discover/filter_panel.slint";
 import { DiscoverResultsPanel } from "discover/results_panel.slint";
 import { DiscoverFilterMenu } from "discover/filter_menu.slint";
 import { DiscoverResult } from "discover/model.slint";
+import { DiscoverState } from "discover/state.slint";
 
 export component DiscoverPage inherits Rectangle {
     in property<float> ui-scale: 1;
-    in-out property <[DiscoverResult]> results: [];
-    in-out property <string> search-text: "";
-    in-out property <string> instance-name: "";
-    in-out property <string> instance-id: "";
-    in-out property <string> content-value: "Mods";
-    in-out property <string> loader-value: "Fabric";
-    in-out property <string> minecraft-value: "1.21.1";
-    in-out property <string> category-value: "All categories";
-    in-out property <string> source-value: "CurseForge";
-    in-out property <string> sort-value: "Relevance";
-    in-out property <string> open-menu: "";
-    in-out property <bool> show-incompatible: false;
-    in-out property <string> result-state: "loading";
-    in-out property <bool> loading-more: false;
-    in-out property <string> installing-id: "";
-    in-out property <string> install-error-id: "";
-    in-out property <string> install-error-message: "Install failed. Try again.";
-    in property <[string]> instances: [];
-    in property <[string]> instance-ids: [];
-    in property <[string]> horizon-instances: [];
-    in property <[string]> horizon-instance-ids: [];
-    in property <[string]> versions: ["1.21.1", "1.21", "1.20.6", "1.20.1"];
-    in property <[string]> categories: ["All categories", "Adventure", "RPG", "API and library", "Bug fixes", "Magic", "Biomes", "Automation"];
-    callback search-request(string);
-    callback filter-changed(string, string);
-    callback instance-selected(string, string);
-    callback install-request(string);
-    callback load-more-request;
-    callback create-horizon-request;
-    callback create-instance-request;
+    in-out property <[DiscoverResult]> results <=> DiscoverState.results;
+    in-out property <string> search-text <=> DiscoverState.search-text;
+    in-out property <string> instance-name <=> DiscoverState.instance-name;
+    in-out property <string> instance-id <=> DiscoverState.instance-id;
+    in-out property <string> content-value <=> DiscoverState.content-value;
+    in-out property <string> loader-value <=> DiscoverState.loader-value;
+    in-out property <string> minecraft-value <=> DiscoverState.minecraft-value;
+    in-out property <string> category-value <=> DiscoverState.category-value;
+    in-out property <string> source-value <=> DiscoverState.source-value;
+    in-out property <string> sort-value <=> DiscoverState.sort-value;
+    in-out property <string> open-menu <=> DiscoverState.open-menu;
+    in-out property <bool> show-incompatible <=> DiscoverState.show-incompatible;
+    in-out property <string> result-state <=> DiscoverState.result-state;
+    in-out property <bool> loading-more <=> DiscoverState.loading-more;
+    in-out property <string> installing-id <=> DiscoverState.installing-id;
+    in-out property <string> install-error-id <=> DiscoverState.install-error-id;
+    in-out property <string> install-error-message <=> DiscoverState.install-error-message;
+    in-out property <[string]> instances <=> DiscoverState.instances;
+    in-out property <[string]> instance-ids <=> DiscoverState.instance-ids;
+    in-out property <[string]> horizon-instances <=> DiscoverState.horizon-instances;
+    in-out property <[string]> horizon-instance-ids <=> DiscoverState.horizon-instance-ids;
+    in-out property <[string]> versions <=> DiscoverState.versions;
+    in-out property <[string]> categories <=> DiscoverState.categories;
     width: 1746px; height: 934px; background: transparent;
 
     TouchArea { width: root.width; height: root.height; clicked => { root.open-menu = ""; } }
@@ -48,10 +42,10 @@ export component DiscoverPage inherits Rectangle {
         open-menu: root.open-menu; show-incompatible: root.show-incompatible;
         instance-disabled: root.loader-value == "Horizon" && root.horizon-instances.length == 0;
         search-edited(value) => { root.search-text = value; }
-        search-request(query) => { root.result-state = "loading"; root.search-request(query); }
+        search-request(query) => { root.result-state = "loading"; DiscoverState.search-request(query); }
         filter-open(menu) => { root.open-menu = root.open-menu == menu ? "" : menu; }
         instance-open => { root.open-menu = root.open-menu == "instance" ? "" : "instance"; }
-        toggle-incompatible(value) => { root.show-incompatible = value; root.filter-changed("show-incompatible", value ? "true" : "false"); root.result-state = "loading"; root.search-request(root.search-text); }
+        toggle-incompatible(value) => { root.show-incompatible = value; DiscoverState.filter-changed("show-incompatible", value ? "true" : "false"); root.result-state = "loading"; DiscoverState.search-request(root.search-text); }
     }
     DiscoverResultsPanel {
         x: -1px; y: 285px; width: 1392px; height: 575px;
@@ -59,10 +53,10 @@ export component DiscoverPage inherits Rectangle {
         install-enabled: root.instance-id != "" && !(root.loader-value == "Horizon" && root.horizon-instances.length == 0);
         show-incompatible: root.show-incompatible; installing-id: root.installing-id;
         install-error-id: root.install-error-id; install-error-message: root.install-error-message;
-        install-request(id) => { root.install-request(id); }
-        load-more-request => { root.load-more-request(); }
-        retry-request => { root.result-state = "loading"; root.search-request(root.search-text); }
-        create-horizon-request => { root.create-horizon-request(); }
+        install-request(id) => { DiscoverState.install-request(id); }
+        load-more-request => { DiscoverState.load-more-request(); }
+        retry-request => { root.result-state = "loading"; DiscoverState.search-request(root.search-text); }
+        create-horizon-request => { DiscoverState.create-horizon-request(); }
     }
 
     if root.open-menu != "": TouchArea {
@@ -101,24 +95,19 @@ export component DiscoverPage inherits Rectangle {
         else if menu == "category" { root.category-value = option; }
         else if menu == "source" { root.source-value = option; }
         else if menu == "sort" { root.sort-value = option; }
-        else if option == "Create Horizon instance" { root.create-horizon-request(); root.open-menu = ""; return; }
-        else if option == "Create instance" { root.create-instance-request(); root.open-menu = ""; return; }
+        else if option == "Create Horizon instance" { DiscoverState.create-horizon-request(); root.open-menu = ""; return; }
+        else if option == "Create instance" { DiscoverState.create-instance-request(); root.open-menu = ""; return; }
         else if option != "No Horizon instance" && option != "No instances available" {
             root.instance-name = option;
-            if root.loader-value == "Horizon" {
-                root.instance-id = root.horizon-instance-ids.length > 0 ? root.horizon-instance-ids[0] : "";
-            } else {
-                root.instance-id = root.instance-ids.length > 0 ? root.instance-ids[0] : "";
-            }
-            root.instance-selected(root.instance-name, root.instance-id);
+            DiscoverState.instance-selected(option, "");
         }
         if menu == "loader" && option == "Horizon" { root.content-value = "Horizon mods"; root.source-value = "Horizon"; root.instance-name = root.horizon-instances.length > 0 ? root.horizon-instances[0] : "No Horizon instance"; root.instance-id = root.horizon-instance-ids.length > 0 ? root.horizon-instance-ids[0] : ""; }
         else if menu == "content" && option == "Horizon mods" { root.loader-value = "Horizon"; root.source-value = "Horizon"; root.instance-name = root.horizon-instances.length > 0 ? root.horizon-instances[0] : "No Horizon instance"; root.instance-id = root.horizon-instance-ids.length > 0 ? root.horizon-instance-ids[0] : ""; }
         else if menu == "content" && root.loader-value == "Horizon" { root.loader-value = "Fabric"; root.source-value = "CurseForge"; }
         else if menu == "loader" && root.loader-value != "Horizon" && root.source-value == "Horizon" { root.content-value = "Mods"; root.source-value = "CurseForge"; }
         root.open-menu = "";
-        root.filter-changed(menu, option);
+        DiscoverState.filter-changed(menu, option);
         root.result-state = root.loader-value == "Horizon" && root.horizon-instances.length == 0 ? "no-horizon" : "loading";
-        if root.result-state == "loading" { root.search-request(root.search-text); }
+        if root.result-state == "loading" { DiscoverState.search-request(root.search-text); }
     }
 }
