@@ -613,7 +613,10 @@ pub fn read_listed(path: &Path) -> VxResult<Info> {
     if cache.len() >= LISTING_CACHE_CAP {
         cache.clear();
     }
-    cache.insert(key, info.clone());
+    // a transient IO error must be retried, so only validation results are kept
+    if info.as_ref().err().map_or(true, crate::is_validation) {
+        cache.insert(key, info.clone());
+    }
     info
 }
 

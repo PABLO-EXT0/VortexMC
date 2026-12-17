@@ -121,6 +121,7 @@ pub struct RegistryView {
     revoked: HashMap<(String, String), String>,
 }
 
+// Display-only: launch/build paths use the uncached Registry::signature_status.
 static SIGNATURE_CACHE: LazyLock<
     Mutex<HashMap<(PathBuf, u64, u128, String, String), &'static str>>,
 > = LazyLock::new(|| Mutex::new(HashMap::new()));

@@ -144,9 +144,17 @@ impl HorizonMods {
             self.base_commit(instance["id"].as_str().unwrap_or("")),
         );
         let mut pinned: Vec<(String, Vec<String>)> = Vec::new();
-        for row in rows.iter().filter(|row| {
-            row["kind"] == "native" && row["enabled"] == true && row["hooks"].is_null()
-        }) {
+        let enabled = |row: &&Value| row["kind"] == "native" && row["enabled"] == true;
+        // a broken enabled native mod made the old strict read fail: no pins then
+        let broken = rows
+            .iter()
+            .filter(enabled)
+            .any(|row| !row["error"].is_null() || crate::pystr(&row["horizon"]).is_empty());
+        for row in rows
+            .iter()
+            .filter(enabled)
+            .filter(|row| !broken && row["hooks"].is_null())
+        {
             let (horizon, id) = (crate::pystr(&row["horizon"]), crate::pystr(&row["id"]));
             match pinned
                 .iter_mut()
