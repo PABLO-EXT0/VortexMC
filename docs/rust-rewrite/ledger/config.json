@@ -22,7 +22,7 @@
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
   "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
-  "notes": "",
+  "notes": "Home and Settings are always visible.",
   "shape": {
    "default": [],
    "rule": "_hidden_tabs",
@@ -103,7 +103,7 @@
   "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": "",
   "shape": {
-   "default": false,
+   "default": true,
    "rule": "_bool",
    "range": null
   }
@@ -297,9 +297,9 @@
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
   "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
-  "notes": "",
+  "notes": "Defaults to Home per Settings mockup 41; explicit Last page values are preserved during migration.",
   "shape": {
-   "default": "last",
+   "default": "home",
    "rule": "_enum.<locals>.check",
    "range": [
     [
@@ -650,6 +650,7 @@
   "notes": "",
   "shape": {
    "value": [
+    "home",
     "settings"
    ]
   }
@@ -675,7 +676,7 @@
   "status": "done",
   "rust_path": "crates/vx-core/src/config/migrate.rs",
   "test": "crates/vx-core/tests/oracle_contract.rs::every_migration_step_matches_python",
-  "notes": "Since 2026-12-17 a plain version bump: the appearance settings it reshaped are gone, and sanitize drops keys the schema no longer knows.",
+  "notes": "Historical appearance migrations remain plain version bumps. Old appearance keys are discarded by sanitization; the new minimal appearance group receives current defaults.",
   "shape": {
    "doc": "Amber and Onest are for new installs: someone upgrading keeps the accent and font they had."
   }
@@ -688,7 +689,7 @@
   "status": "done",
   "rust_path": "crates/vx-core/src/config/migrate.rs",
   "test": "crates/vx-core/tests/oracle_contract.rs::every_migration_step_matches_python",
-  "notes": "Since 2026-12-17 a plain version bump: the appearance settings it reshaped are gone, and sanitize drops keys the schema no longer knows.",
+  "notes": "Historical appearance migrations remain plain version bumps. Old appearance keys are discarded by sanitization; the new minimal appearance group receives current defaults.",
   "shape": {
    "doc": "P3 adds the app-wide ambient layer. Someone who had switched the hero particles off does not get new particles"
   }
@@ -740,7 +741,7 @@
   "status": "done",
   "rust_path": "crates/vx-core/src/config/migrate.rs",
   "test": "crates/vx-core/tests/oracle_contract.rs::every_migration_step_matches_python",
-  "notes": "Since 2026-12-17 a plain version bump: the appearance settings it reshaped are gone, and sanitize drops keys the schema no longer knows.",
+  "notes": "Historical appearance migrations remain plain version bumps. Old appearance keys are discarded by sanitization; the new minimal appearance group receives current defaults.",
   "shape": {
    "doc": "The animated Home panorama, parallax, particles, the ambient canvas and auto-degrade are gone: the backdrop is one"
   }
@@ -755,7 +756,7 @@
   "test": "crates/vx-core/tests/oracle_contract.rs::every_migration_step_matches_python",
   "notes": "",
   "shape": {
-   "value": 7
+   "value": 8
   }
  },
  {
@@ -831,5 +832,350 @@
   "rust_path": "crates/vx-core/src/config",
   "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
+ },
+ {
+  "id": "config/appearance.theme",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": "custom",
+   "rule": "_appearance_id",
+   "range": "lowercase id, 1-64 chars"
+  }
+ },
+ {
+  "id": "config/appearance.theme_name",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": "Lakeside",
+   "rule": "_appearance_name",
+   "range": "1-32 printable chars"
+  }
+ },
+ {
+  "id": "config/appearance.accent",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": "#FFBC79",
+   "rule": "_accent_hex",
+   "range": "#RRGGBB; normalized uppercase"
+  }
+ },
+ {
+  "id": "config/appearance.glass",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": 72,
+   "rule": "_int",
+   "range": [
+    0,
+    100
+   ]
+  }
+ },
+ {
+  "id": "config/appearance.blur",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": "medium",
+   "rule": "_enum",
+   "range": [
+    "off",
+    "low",
+    "medium",
+    "high"
+   ]
+  }
+ },
+ {
+  "id": "config/appearance.reduce_transparency",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": false,
+   "rule": "_bool"
+  }
+ },
+ {
+  "id": "config/appearance.wallpaper",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": "lakeside",
+   "rule": "_appearance_id",
+   "range": "lowercase id, 1-64 chars"
+  }
+ },
+ {
+  "id": "config/appearance.wallpaper_rotate",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": "daily",
+   "rule": "_enum",
+   "range": [
+    "off",
+    "hourly",
+    "daily",
+    "on_launch"
+   ]
+  }
+ },
+ {
+  "id": "config/appearance.wallpaper_match_accent",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": true,
+   "rule": "_bool"
+  }
+ },
+ {
+  "id": "config/appearance.wallpaper_dimming",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": 35,
+   "rule": "_int",
+   "range": [
+    0,
+    100
+   ]
+  }
+ },
+ {
+  "id": "config/appearance.layout",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": "vortexmc",
+   "rule": "_enum",
+   "range": [
+    "vortexmc",
+    "wide"
+   ]
+  }
+ },
+ {
+  "id": "config/appearance.navigation",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": "top_tabs",
+   "rule": "_enum",
+   "range": [
+    "top_tabs",
+    "sidebar"
+   ]
+  }
+ },
+ {
+  "id": "config/appearance.density",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": "comfortable",
+   "rule": "_enum",
+   "range": [
+    "comfortable",
+    "compact"
+   ]
+  }
+ },
+ {
+  "id": "config/appearance.font",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": "inter",
+   "rule": "_enum",
+   "range": [
+    "inter",
+    "system"
+   ]
+  }
+ },
+ {
+  "id": "config/appearance.corner_radius",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": 12,
+   "rule": "_int",
+   "range": [
+    0,
+    24
+   ]
+  }
+ },
+ {
+  "id": "config/appearance.scenery",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": true,
+   "rule": "_bool"
+  }
+ },
+ {
+  "id": "config/appearance.player_model",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": true,
+   "rule": "_bool"
+  }
+ },
+ {
+  "id": "config/appearance.skin_source",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": "active_account",
+   "rule": "_enum",
+   "range": [
+    "active_account",
+    "default"
+   ]
+  }
+ },
+ {
+  "id": "config/appearance.sound_enabled",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": true,
+   "rule": "_bool"
+  }
+ },
+ {
+  "id": "config/appearance.sound_volume",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": 45,
+   "rule": "_int",
+   "range": [
+    0,
+    100
+   ]
+  }
+ },
+ {
+  "id": "config/migrate.v7_to_v8",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "doc": "Plain version bump; current-schema sanitization adds the new minimal appearance defaults and keeps explicit shared settings."
+  }
  }
 ]

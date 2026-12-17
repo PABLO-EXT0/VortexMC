@@ -2,7 +2,7 @@
 
 use serde_json::{json, Map, Value};
 
-pub const CONFIG_VERSION: i64 = 7;
+pub const CONFIG_VERSION: i64 = 8;
 
 /// `{**raw, "version": v}`: existing keys keep their place.
 fn next(raw: &Map<String, Value>, version: i64) -> Map<String, Value> {
@@ -11,8 +11,7 @@ fn next(raw: &Map<String, Value>, version: i64) -> Map<String, Value> {
     out
 }
 
-/// Every step, by the version it upgrades from. The steps that only reshaped appearance settings (1, 2 and 6) are
-/// plain version bumps now: those settings are gone, and `sanitize` drops keys the schema no longer knows.
+/// Each step bumps the version. The current schema supplies new defaults and drops retired keys on load.
 pub fn step(version: i64, raw: &Map<String, Value>) -> Option<Map<String, Value>> {
     (1..CONFIG_VERSION)
         .contains(&version)

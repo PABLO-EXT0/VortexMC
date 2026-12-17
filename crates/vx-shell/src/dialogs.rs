@@ -168,6 +168,12 @@ pub fn pack_types(kind: &str) -> &'static [&'static str] {
 pub fn install(app: &App) {
     let folder: Arc<dyn Fn() -> VxResult<Option<PathBuf>> + Send + Sync> = Arc::new(open_folder);
     *app.home.pick_folder.lock().unwrap() = Some(folder.clone());
+    *app.home.pick_wallpaper.lock().unwrap() = Some(Arc::new(|| {
+        open_file(&["Images (*.png;*.jpg;*.jpeg)", ALL])
+    }));
+    *app.home.pick_theme.lock().unwrap() =
+        Some(Arc::new(|| open_file(&["JSON theme (*.json)", ALL])));
+    *app.home.save_theme.lock().unwrap() = Some(Arc::new(save_file));
     *app.imports.pick_folder.lock().unwrap() = Some(folder);
     *app.imports.pick_zip.lock().unwrap() =
         Some(Arc::new(|| open_file(&["Instance zip (*.zip)", ALL])));

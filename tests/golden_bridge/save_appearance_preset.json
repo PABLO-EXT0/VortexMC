@@ -1,0 +1,16 @@
+[
+ {
+  "case": "happy:save_named",
+  "args": [
+   "Evening"
+  ],
+  "response": {
+   "ok": true,
+   "data": {
+    "name": "Evening",
+    "path": "<HOME>/themes/appearance-presets/evening.json"
+   }
+  },
+  "ms": 0.5
+ }
+]

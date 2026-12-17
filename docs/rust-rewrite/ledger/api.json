@@ -5689,5 +5689,339 @@
    "return_keys": [],
    "doc": ""
   }
+ },
+ {
+  "id": "api/list_wallpapers",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::appearance_happy_paths_match_fixture_shapes_and_support_preset_roundtrips",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "wallpapers",
+    "selected"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/add_wallpaper",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "System file picker handles image and JSON selection.",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "id",
+    "name",
+    "path",
+    "accent",
+    "builtin"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/remove_wallpaper",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [
+    "id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "removed"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/next_wallpaper",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::appearance_happy_paths_match_fixture_shapes_and_support_preset_roundtrips",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "wallpaper",
+    "config"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/current_wallpaper",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::appearance_happy_paths_match_fixture_shapes_and_support_preset_roundtrips",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "id",
+    "path",
+    "accent",
+    "blurred_path"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/reset_appearance",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::appearance_happy_paths_match_fixture_shapes_and_support_preset_roundtrips",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "version",
+    "ui",
+    "appearance",
+    "launcher",
+    "downloads",
+    "trash",
+    "world_trash",
+    "session",
+    "window",
+    "onboarding"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/list_appearance_presets",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::appearance_happy_paths_match_fixture_shapes_and_support_preset_roundtrips",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "presets"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/save_appearance_preset",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::appearance_happy_paths_match_fixture_shapes_and_support_preset_roundtrips",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [
+    "name"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "name",
+    "path"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/apply_appearance_preset",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::appearance_happy_paths_match_fixture_shapes_and_support_preset_roundtrips",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [
+    "name"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "theme",
+    "theme_name",
+    "accent",
+    "glass",
+    "blur",
+    "reduce_transparency",
+    "wallpaper",
+    "wallpaper_rotate",
+    "wallpaper_match_accent",
+    "wallpaper_dimming",
+    "layout",
+    "navigation",
+    "density",
+    "font",
+    "corner_radius",
+    "scenery",
+    "player_model",
+    "skin_source",
+    "sound_enabled",
+    "sound_volume"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/delete_appearance_preset",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::appearance_happy_paths_match_fixture_shapes_and_support_preset_roundtrips",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [
+    "name"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "deleted"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/import_appearance_preset",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "System file picker handles image and JSON selection.",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "name"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/export_appearance_preset",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "System file picker handles image and JSON selection.",
+  "signature": {
+   "class": "Api",
+   "args": [
+    "name"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "path"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/open_appearance_presets_folder",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::the_app_registers_exactly_registered_methods",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "path"
+   ],
+   "doc": ""
+  }
  }
 ]

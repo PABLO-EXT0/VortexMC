@@ -1,0 +1,91 @@
+[
+ {
+  "case": "happy:no_args",
+  "args": [],
+  "response": {
+   "ok": true,
+   "data": {
+    "version": 8,
+    "ui": {
+     "tabs_order": [],
+     "tabs_hidden": [],
+     "reduced_motion": false,
+     "language": "en",
+     "splash": true,
+     "lite": false,
+     "title_bar": true,
+     "palette_recent": [],
+     "instances_view": "grid",
+     "instances_sort": "recent",
+     "track_outside": false,
+     "community_url": ""
+    },
+    "appearance": {
+     "theme": "custom",
+     "theme_name": "Lakeside",
+     "accent": "#FFBC79",
+     "glass": 72,
+     "blur": "medium",
+     "reduce_transparency": false,
+     "wallpaper": "lakeside",
+     "wallpaper_rotate": "daily",
+     "wallpaper_match_accent": true,
+     "wallpaper_dimming": 35,
+     "layout": "vortexmc",
+     "navigation": "top_tabs",
+     "density": "comfortable",
+     "font": "inter",
+     "corner_radius": 12,
+     "scenery": true,
+     "player_model": true,
+     "skin_source": "active_account",
+     "sound_enabled": true,
+     "sound_volume": 45
+    },
+    "launcher": {
+     "minimize_on_launch": false,
+     "check_updates": true,
+     "tray": false,
+     "close_to_tray": false,
+     "discord_rpc": false,
+     "discord_detail": "minimal",
+     "start_on": "home",
+     "prefetch": true
+    },
+    "downloads": {
+     "max_parallel": 8,
+     "resume": "ask"
+    },
+    "trash": {
+     "keep_days": 7,
+     "max_mb": 2048
+    },
+    "world_trash": {
+     "keep_days": 7,
+     "max_gb": 50
+    },
+    "session": {
+     "route": "",
+     "scroll": 0,
+     "instance": "",
+     "tab": "",
+     "query": "",
+     "filters": {}
+    },
+    "window": {
+     "width": 1180,
+     "height": 760,
+     "x": -32768,
+     "y": -32768,
+     "maximized": false
+    },
+    "onboarding": {
+     "state": "new",
+     "step": "welcome",
+     "skipped": false
+    }
+   }
+  },
+  "ms": 0.5
+ }
+]

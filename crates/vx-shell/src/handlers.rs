@@ -55,10 +55,10 @@ pub fn register(reg: &mut Registry, app: &App) {
     });
     let ctx = app.ctx.clone();
     reg.add("get_config", move |_| Ok(ctx.config.get()));
-    let (ctx, hooks) = (app.ctx.clone(), app.config_hooks.clone());
+    let (hooks, appearance) = (app.config_hooks.clone(), app.home.appearance.clone());
     reg.add("set_config", move |a| {
         let patch = Value::Object(a.dict(0, "patch")?);
-        let out = ctx.config.update(&patch)?;
+        let out = appearance.apply_config_patch(patch)?;
         for h in hooks.lock().unwrap().iter() {
             h(); // tray and Discord presence follow their settings at once
         }

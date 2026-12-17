@@ -6016,6 +6016,7 @@ dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",
  "hex",
+ "image",
  "rand 0.8.8",
  "regex",
  "reqwest",

@@ -41,7 +41,7 @@
   "response": {
    "ok": true,
    "data": {
-    "version": 7,
+    "version": 8,
     "ui": {
      "tabs_order": [],
      "tabs_hidden": [],
@@ -49,7 +49,7 @@
      "language": "en",
      "splash": true,
      "lite": true,
-     "title_bar": false,
+     "title_bar": true,
      "palette_recent": [],
      "instances_view": "grid",
      "instances_sort": "recent",
@@ -63,7 +63,7 @@
      "close_to_tray": false,
      "discord_rpc": false,
      "discord_detail": "minimal",
-     "start_on": "last",
+     "start_on": "home",
      "prefetch": true
     },
     "downloads": {
@@ -97,6 +97,28 @@
      "state": "new",
      "step": "welcome",
      "skipped": false
+    },
+    "appearance": {
+     "theme": "custom",
+     "theme_name": "Lakeside",
+     "accent": "#FFBC79",
+     "glass": 72,
+     "blur": "medium",
+     "reduce_transparency": false,
+     "wallpaper": "lakeside",
+     "wallpaper_rotate": "daily",
+     "wallpaper_match_accent": true,
+     "wallpaper_dimming": 35,
+     "layout": "vortexmc",
+     "navigation": "top_tabs",
+     "density": "comfortable",
+     "font": "inter",
+     "corner_radius": 12,
+     "scenery": true,
+     "player_model": true,
+     "skin_source": "active_account",
+     "sound_enabled": true,
+     "sound_volume": 45
     }
    }
   },
@@ -153,7 +175,7 @@
   "response": {
    "ok": true,
    "data": {
-    "version": 7,
+    "version": 8,
     "ui": {
      "tabs_order": [],
      "tabs_hidden": [],
@@ -161,7 +183,7 @@
      "language": "en",
      "splash": true,
      "lite": true,
-     "title_bar": false,
+     "title_bar": true,
      "palette_recent": [],
      "instances_view": "grid",
      "instances_sort": "recent",
@@ -175,7 +197,7 @@
      "close_to_tray": false,
      "discord_rpc": false,
      "discord_detail": "minimal",
-     "start_on": "last",
+     "start_on": "home",
      "prefetch": true
     },
     "downloads": {
@@ -209,6 +231,28 @@
      "state": "new",
      "step": "welcome",
      "skipped": false
+    },
+    "appearance": {
+     "theme": "custom",
+     "theme_name": "Lakeside",
+     "accent": "#FFBC79",
+     "glass": 72,
+     "blur": "medium",
+     "reduce_transparency": false,
+     "wallpaper": "lakeside",
+     "wallpaper_rotate": "daily",
+     "wallpaper_match_accent": true,
+     "wallpaper_dimming": 35,
+     "layout": "vortexmc",
+     "navigation": "top_tabs",
+     "density": "comfortable",
+     "font": "inter",
+     "corner_radius": 12,
+     "scenery": true,
+     "player_model": true,
+     "skin_source": "active_account",
+     "sound_enabled": true,
+     "sound_volume": 45
     }
    }
   },
@@ -226,7 +270,7 @@
   "response": {
    "ok": true,
    "data": {
-    "version": 7,
+    "version": 8,
     "ui": {
      "tabs_order": [],
      "tabs_hidden": [],
@@ -234,7 +278,7 @@
      "language": "en",
      "splash": true,
      "lite": true,
-     "title_bar": false,
+     "title_bar": true,
      "palette_recent": [],
      "instances_view": "grid",
      "instances_sort": "recent",
@@ -248,7 +292,7 @@
      "close_to_tray": false,
      "discord_rpc": false,
      "discord_detail": "minimal",
-     "start_on": "last",
+     "start_on": "home",
      "prefetch": true
     },
     "downloads": {
@@ -282,6 +326,28 @@
      "state": "new",
      "step": "welcome",
      "skipped": false
+    },
+    "appearance": {
+     "theme": "custom",
+     "theme_name": "Lakeside",
+     "accent": "#FFBC79",
+     "glass": 72,
+     "blur": "medium",
+     "reduce_transparency": false,
+     "wallpaper": "lakeside",
+     "wallpaper_rotate": "daily",
+     "wallpaper_match_accent": true,
+     "wallpaper_dimming": 35,
+     "layout": "vortexmc",
+     "navigation": "top_tabs",
+     "density": "comfortable",
+     "font": "inter",
+     "corner_radius": 12,
+     "scenery": true,
+     "player_model": true,
+     "skin_source": "active_account",
+     "sound_enabled": true,
+     "sound_volume": 45
     }
    }
   },
