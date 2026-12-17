@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/*", "crates/vx-ui-instance", "crates/vx-ui-instance_more", "crates/vx-ui-settings_more", "crates/vx-ui-settings", "crates/vx-ui-discover"]
+members = ["crates/*"]
 
 [workspace.package]
 version = "1.3.3"
@@ -37,6 +37,10 @@ vx-ui-horizon = { path = "crates/vx-ui-horizon" }
 vx-ui-settings = { path = "crates/vx-ui-settings" }
 vx-ui-downloads = { path = "crates/vx-ui-downloads" }
 vx-ui-notifications = { path = "crates/vx-ui-notifications" }
+vx-ui-instance = { path = "crates/vx-ui-instance" }
+vx-ui-instance_more = { path = "crates/vx-ui-instance_more" }
+vx-ui-settings_more = { path = "crates/vx-ui-settings_more" }
+vx-ui-panels = { path = "crates/vx-ui-panels" }
 
 [profile.release]
 lto = "thin"

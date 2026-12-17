@@ -11,7 +11,14 @@ use std::time::Duration;
 
 /// One port per data directory, so copies that use different `--home` folders do not block each other.
 pub fn port_for(data_dir: &std::path::Path) -> u16 {
-    47_000 + (crate::icons::hash(&data_dir.to_string_lossy()) % 1000) as u16
+    47_000 + (fnv1a(&data_dir.to_string_lossy()) % 1000) as u16
+}
+
+/// FNV-1a: a stable hash, so the same data folder always maps to the same port across runs.
+fn fnv1a(text: &str) -> u64 {
+    text.bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    })
 }
 
 const MAGIC: &str = "vortexmc-show";

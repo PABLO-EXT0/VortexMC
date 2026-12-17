@@ -31,7 +31,7 @@ impl Router {
 /// Deliver a worker result to Slint's UI thread.
 pub fn upgrade_in_event_loop<T: slint::ComponentHandle + 'static>(
     weak: slint::Weak<T>,
-    f: impl FnOnce(T) + 'static,
+    f: impl FnOnce(T) + Send + 'static,
 ) {
     let _ = slint::invoke_from_event_loop(move || {
         if let Some(ui) = weak.upgrade() {
