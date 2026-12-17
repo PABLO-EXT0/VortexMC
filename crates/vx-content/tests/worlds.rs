@@ -526,6 +526,7 @@ fn world_backup_and_restore_never_overwrites() {
     let names: Vec<String> = zip::ZipArchive::new(z)
         .unwrap()
         .file_names()
+        .filter_map(Result::ok)
         .map(String::from)
         .collect();
     assert!(

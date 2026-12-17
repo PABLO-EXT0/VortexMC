@@ -472,7 +472,8 @@ impl Mojang {
             for i in 0..z.archive.len() {
                 let (name, is_dir, fsize) = {
                     let f = z.archive.by_index_raw(i).map_err(|e| fail(e.to_string()))?;
-                    (f.name().to_string(), f.is_dir(), f.size())
+                    let name = f.name().map_err(|e| fail(e.to_string()))?.into_owned();
+                    (name, f.is_dir(), f.size())
                 };
                 if is_dir || exclude.iter().any(|e| name.starts_with(e.as_str())) {
                     continue;
