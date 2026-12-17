@@ -1,13 +1,14 @@
-import { Rectangle } from "std-widgets.slint";
 import { Button, IconButton, PillTabs, Segmented } from "buttons.slint";
 import { ToggleSwitch, ValueSlider, TextField, SearchField, CheckBox, RadioOption } from "inputs.slint";
-import { Dropdown, Tooltip, ContextMenu, DialogFrame, Toast, CardFrame, ScrollArea } from "surfaces.slint";
-import { Chip, Badge, ProgressBar, ProgressRing, Avatar, Skeleton, EmptyState } from "indicators.slint";
-import { ListRow, SettingsRow } from "rows.slint";
+import { Dropdown, Tooltip } from "menus.slint";
+import { Chip, Badge, ProgressBar, ProgressRing, Avatar, Skeleton } from "indicators.slint";
 import { ControlStyle } from "style.slint";
+import { ControlStates } from "gallery-states.slint";
 
+// Screenshot gallery: every shared control in its states. CI captures this component.
+// Section 1 is actions, 2 inputs, 3 tags and status; ControlStates adds rows, panels and menus.
 export component ControlsGallery inherits Rectangle {
-    width: 1440px; height: 1280px; background: #10171D;
+    width: 1440px; height: 1440px; background: #10171D;
     Text { x: 32px; y: 22px; text: "Shared controls"; color: ControlStyle.text; font-family: "Space Grotesk"; font-size: 30px; font-weight: 700; }
     Text { x: 32px; y: 66px; text: "Normal  ·  Hover  ·  Pressed  ·  Keyboard focus  ·  Disabled"; color: ControlStyle.muted; font-family: "Inter"; font-size: 13px; }
 
@@ -38,17 +39,18 @@ export component ControlsGallery inherits Rectangle {
     CheckBox { x: 246px; y: 464px; label: "Disabled option"; disabled: true; }
     RadioOption { x: 452px; y: 464px; label: "Windowed"; selected: true; }
     RadioOption { x: 650px; y: 464px; label: "Fullscreen"; focused: true; }
-    Dropdown { x: 32px; y: 504px; width: 300px; value: "Modrinth"; options: ["Modrinth", "CurseForge", "All sources"]; }
-    Dropdown { x: 350px; y: 504px; width: 300px; value: "Medium"; options: ["Low", "Medium", "High"]; open: true; }
+    Dropdown { x: 32px; y: 504px; width: 300px; value: "Modrinth"; selected-index: 0; options: ["Modrinth", "CurseForge", "All sources"]; }
+    Dropdown { x: 350px; y: 504px; width: 300px; value: "Medium"; selected-index: 1; focused: true; options: ["Low", "Medium", "High"]; }
 
     Text { x: 32px; y: 602px; text: "Tags and status"; color: ControlStyle.accent; font-family: "Inter"; font-size: 16px; font-weight: 700; }
     Chip { x: 32px; y: 632px; label: "Fabric"; selected: true; }
-    Chip { x: 140px; y: 632px; label: "1.21.1"; }
-    Chip { x: 248px; y: 632px; label: "Disabled"; disabled: true; }
-    Badge { x: 370px; y: 635px; label: "Playing"; tone: "accent"; }
-    Badge { x: 450px; y: 635px; label: "Installed"; tone: "success"; }
-    Badge { x: 540px; y: 635px; label: "Warning"; tone: "warning"; }
-    Badge { x: 630px; y: 635px; label: "Error"; tone: "danger"; }
+    Chip { x: 140px; y: 632px; label: "1.21.1"; hovered: true; }
+    Chip { x: 248px; y: 632px; label: "Focused"; focused: true; }
+    Chip { x: 356px; y: 632px; label: "Disabled"; disabled: true; }
+    Badge { x: 480px; y: 635px; label: "Playing"; tone: "accent"; }
+    Badge { x: 560px; y: 635px; label: "Installed"; tone: "success"; }
+    Badge { x: 650px; y: 635px; label: "Warning"; tone: "warning"; }
+    Badge { x: 740px; y: 635px; label: "Error"; tone: "danger"; }
     ProgressBar { x: 32px; y: 684px; width: 320px; value: 0.72; }
     ProgressBar { x: 32px; y: 704px; width: 320px; value: 0.36; disabled: true; }
     ProgressRing { x: 378px; y: 666px; value: 0.74; }
@@ -58,22 +60,5 @@ export component ControlsGallery inherits Rectangle {
     Skeleton { x: 570px; y: 700px; width: 128px; height: 10px; radius: 5px; }
     Tooltip { x: 790px; y: 672px; text: "Updated a moment ago"; }
 
-    Text { x: 32px; y: 752px; text: "Rows and panels"; color: ControlStyle.accent; font-family: "Inter"; font-size: 16px; font-weight: 700; }
-    ListRow { x: 32px; y: 784px; width: 480px; title: "Sodium"; detail: "Performance · 1.21.1 · Modrinth"; leading-icon: "⬡"; hovered: true; }
-    ListRow { x: 32px; y: 850px; width: 480px; title: "Iris Shaders"; detail: "Installed · 1.21.1 · Fabric"; leading-icon: "✦"; selected: true; focused: true; }
-    SettingsRow { x: 540px; y: 784px; width: 520px; label: "Interface sounds"; description: "Play a sound for launcher actions."; hovered: true;
-        ToggleSwitch { x: 110px; y: 26px; checked: true; }
-    }
-    CardFrame { x: 540px; y: 878px; width: 300px; height: 100px; hovered: true;
-        Text { x: 18px; y: 16px; text: "Frosted card"; color: ControlStyle.text; font-family: "Inter"; font-size: 15px; font-weight: 700; }
-        Text { x: 18px; y: 46px; text: "Glass fill · 1 px light edge"; color: ControlStyle.muted; font-family: "Inter"; font-size: 12px; }
-    }
-    ProgressRing { x: 870px; y: 900px; value: 0.42; diameter: 48px; }
-    Toast { x: 540px; y: 1002px; message: "Settings saved"; tone: "success"; }
-    EmptyState { x: 890px; y: 1000px; width: 320px; height: 190px; title: "No downloads"; description: "Your active downloads will appear here."; icon: "↓"; }
-    ContextMenu { x: 1100px; y: 784px; items: ["Open", "Open folder", "Remove"]; }
-    DialogFrame { x: 1070px; y: 916px; width: 340px; height: 310px; title: "Remove instance?"; description: "This action cannot be undone."; }
-    ScrollArea { x: 32px; y: 936px; width: 420px; height: 250px; content-height: 480px;
-        for i in 8: Text { x: 12px; y: i * 48px; text: "Scrollable item " + (i + 1); color: ControlStyle.text; font-family: "Inter"; font-size: 13px; }
-    }
+    ControlStates { x: 0px; y: 752px; }
 }

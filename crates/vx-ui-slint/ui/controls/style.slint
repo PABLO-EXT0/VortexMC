@@ -1,15 +1,35 @@
 import { Tokens } from "../tokens.slint";
 
+// Shared control values. Pages read these instead of hard-coding colours.
 export global ControlStyle {
     out property<color> accent: Tokens.accent;
     out property<color> text: Tokens.ink;
     out property<color> muted: Tokens.muted;
     out property<color> glass: Tokens.glass;
+    out property<color> on-accent: #17191D;
     out property<color> edge: #24FFFFFF;
+    out property<color> edge-strong: #48FFFFFF;
     out property<color> hover: #14FFFFFF;
     out property<color> pressed: #24FFFFFF;
-    out property<color> disabled: #66778088;
+    out property<color> field: #A30C1118;
+    out property<color> field-hover: #B8141C25;
+    out property<color> field-filled: #9910161D;
+    out property<color> track: #58FFFFFF;
+    out property<color> track-off: #607078;
+    out property<color> knob: #FFFDF9;
+    out property<color> menu: #F0151D25;
+    out property<color> surface: #F0182028;
+    out property<color> scrim: #B7000000;
+    out property<color> disabled-text: #6B7480;
+    out property<color> error: #FF7777;
+    out property<color> success: #83D99C;
+    out property<color> warning: #FFC66D;
+    out property<color> danger: #FD736F;
     out property<length> radius: Tokens.radius-panel;
-    out property<duration> fast: 110ms;
+    out property<length> radius-control: 10px;
+    out property<length> radius-menu: 12px;
+    out property<length> control-height: 44px;
+    out property<length> ring: 2px;
+    out property<duration> fast: 120ms;
     out property<duration> normal: 160ms;
 }

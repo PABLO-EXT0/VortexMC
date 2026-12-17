@@ -1,63 +1,165 @@
-import { Rectangle } from "std-widgets.slint";
 import { ControlStyle } from "style.slint";
 
+// Tag chip. Click the label to select; the × removes it. focused shows the keyboard ring.
 export component Chip inherits Rectangle {
-    in property<string> label: "Filter"; in property<bool> selected: false; in property<bool> disabled: false;
-    callback clicked(); callback remove();
-    width: 92px; height: 28px; border-radius: 14px; background: root.selected ? #32FFFFFF : #1CFFFFFF; border-width: 1px; border-color: root.selected ? ControlStyle.accent : ControlStyle.edge;
-    Text { x: 10px; width: parent.width - 38px; height: parent.height; text: root.label; color: root.selected ? ControlStyle.accent : ControlStyle.text; font-family: "Inter"; font-size: 12px; vertical-alignment: center; }
-    Text { x: parent.width - 20px; width: 14px; height: parent.height; text: "×"; color: ControlStyle.muted; horizontal-alignment: center; vertical-alignment: center; }
-    TouchArea { x: 0px; width: parent.width - 26px; enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
-    TouchArea { x: parent.width - 26px; width: 26px; enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.remove(); } }
+    in property<string> label: "Filter";
+    in property<bool> selected: false;
+    in property<bool> disabled: false;
+    in property<bool> hovered: false;
+    in property<bool> focused: false;
+    callback clicked();
+    callback remove();
+    width: 92px; height: 28px; border-radius: 14px;
+    background: root.selected ? #32FFFFFF : ((root.hovered || label-area.has-hover) ? ControlStyle.hover : #1CFFFFFF);
+    border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : 1px;
+    border-color: (root.selected || root.focused || kbd.has-focus) ? ControlStyle.accent : ControlStyle.edge;
     opacity: root.disabled ? 0.45 : 1;
+    animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-out; }
+    Text {
+        x: 10px; width: parent.width - 38px; height: parent.height;
+        text: root.label; color: root.selected ? ControlStyle.accent : ControlStyle.text;
+        font-family: "Inter"; font-size: 12px; vertical-alignment: center;
+    }
+    Rectangle {
+        x: parent.width - 26px; y: 4px; width: 22px; height: 20px; border-radius: 10px;
+        background: remove-area.has-hover ? ControlStyle.hover : #00000000;
+        Text { text: "×"; color: ControlStyle.muted; horizontal-alignment: center; vertical-alignment: center; }
+        remove-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.remove(); } }
+    }
+    kbd := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if !root.disabled && (e.text == Key.Return || e.text == Key.Space) { root.clicked(); return accept; }
+            if !root.disabled && e.text == Key.Delete { root.remove(); return accept; }
+            reject
+        }
+    }
+    label-area := TouchArea {
+        width: parent.width - 26px; height: parent.height;
+        enabled: !root.disabled; mouse-cursor: pointer;
+        clicked => { kbd.focus(); root.clicked(); }
+    }
 }
 
+// Status pill. tone is "accent", "success", "warning" or "danger".
 export component Badge inherits Rectangle {
-    in property<string> label: "Ready"; in property<string> tone: "accent";
+    in property<string> label: "Ready";
+    in property<string> tone: "accent";
     width: 68px; height: 22px; border-radius: 11px;
     background: root.tone == "success" ? #2A63C27E : root.tone == "warning" ? #2AF0B84F : root.tone == "danger" ? #2AFD736F : #2AFFFFFF;
-    Text { x: 8px; width: parent.width - 16px; height: parent.height; text: root.label; color: root.tone == "success" ? #8CE7A6 : root.tone == "warning" ? #FFD889 : root.tone == "danger" ? #FF9995 : ControlStyle.text; font-family: "Inter"; font-size: 11px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+    Text {
+        x: 8px; width: parent.width - 16px; height: parent.height;
+        text: root.label;
+        color: root.tone == "success" ? ControlStyle.success : root.tone == "warning" ? ControlStyle.warning : root.tone == "danger" ? #FF9995 : ControlStyle.text;
+        font-family: "Inter"; font-size: 11px; font-weight: 600;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
 }
 
+// Linear progress. value is 0 to 1. indeterminate runs a sliding segment (value is ignored).
 export component ProgressBar inherits Rectangle {
-    in property<float> value: 0.62; in property<bool> indeterminate: false; in property<bool> disabled: false;
-    height: 5px; background: #35FFFFFF; border-radius: 3px;
-    Rectangle { width: root.indeterminate ? parent.width * 0.28 : parent.width * min(1,max(0,root.value)); height: parent.height; border-radius: 3px; background: ControlStyle.accent; animate width { duration: ControlStyle.normal; } }
+    in property<float> value: 0.62;
+    in property<bool> indeterminate: false;
+    in property<bool> disabled: false;
+    height: 5px; background: #35FFFFFF; border-radius: 3px; clip: true;
     opacity: root.disabled ? 0.42 : 1;
+    Rectangle {
+        width: root.indeterminate ? parent.width * 0.3 : parent.width * min(1, max(0, root.value));
+        x: root.indeterminate ? (mod(animation-tick(), 1400) / 1400) * (parent.width + self.width) - self.width : 0px;
+        height: parent.height; border-radius: 3px; background: ControlStyle.accent;
+        animate width { duration: ControlStyle.normal; easing: ease-out; }
+    }
 }
 
+// Circular progress drawn as a stroked arc. value is 0 to 1; the percentage is shown inside.
 export component ProgressRing inherits Rectangle {
-    in property<float> value: 0.68; in property<length> diameter: 48px;
+    in property<float> value: 0.68;
+    in property<length> diameter: 48px;
+    property<float> fraction: min(0.999, max(0, root.value));
+    property<length> radius: root.diameter / 2 - 4px;
     width: root.diameter; height: root.diameter;
-    Rectangle { x: 3px; y: 3px; width: parent.width - 6px; height: parent.height - 6px; border-radius: parent.width/2; border-width: 4px; border-color: #42FFFFFF; background: #00000000; }
-    // The arc is represented by a clipped accent wedge, suitable for compact status indicators.
-    Rectangle { x: 3px; y: 3px; width: parent.width - 6px; height: parent.height - 6px; border-radius: parent.width/2; border-width: 4px; border-color: ControlStyle.accent; background: #00000000; opacity: min(1,max(0,root.value)); }
-    Text { width: parent.width; height: parent.height; text: "" + Math.round(root.value*100) + "%"; color: ControlStyle.text; font-family: "Inter"; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
+    Rectangle {
+        x: 4px; y: 4px; width: parent.width - 8px; height: parent.height - 8px;
+        border-radius: parent.width / 2; border-width: 4px; border-color: #42FFFFFF; background: #00000000;
+    }
+    Path {
+        width: root.diameter; height: root.diameter;
+        stroke: ControlStyle.accent; stroke-width: 4px; fill: #00000000;
+        MoveTo { x: root.diameter / 2; y: root.diameter / 2 - root.radius; }
+        ArcTo {
+            x: root.diameter / 2 + root.radius * sin(root.fraction * 360deg);
+            y: root.diameter / 2 - root.radius * cos(root.fraction * 360deg);
+            radius-x: root.radius; radius-y: root.radius;
+            large-arc: root.fraction > 0.5;
+            sweep: true;
+        }
+    }
+    Text {
+        width: parent.width; height: parent.height;
+        text: round(root.value * 100) + "%"; color: ControlStyle.text;
+        font-family: "Inter"; font-size: 11px; font-weight: 600;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
 }
 
+// Round avatar. Pass image-source to draw a picture; otherwise the initials show on the fill.
 export component Avatar inherits Rectangle {
-    in property<string> initials: "VM"; in property<string> image-source: ""; in property<color> fill: ControlStyle.accent;
+    in property<string> initials: "VM";
+    in property<image> image-source;
+    in property<color> fill: ControlStyle.accent;
     in property<length> size: 40px;
-    width: root.size; height: root.size; border-radius: root.size/2; background: root.fill; border-width: 1px; border-color: ControlStyle.edge;
-    Text { width: parent.width; height: parent.height; text: root.initials; color: #172027; font-family: "Inter"; font-size: root.size*0.34; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+    width: root.size; height: root.size; border-radius: root.size / 2; background: root.fill;
+    clip: true;
+    if root.image-source.width > 0: Image {
+        width: parent.width; height: parent.height;
+        source: root.image-source; image-fit: cover;
+    }
+    if root.image-source.width <= 0: Text {
+        width: parent.width; height: parent.height;
+        text: root.initials; color: ControlStyle.on-accent;
+        font-family: "Inter"; font-size: root.size * 0.34; font-weight: 700;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
 }
 
+// Loading placeholder with a moving highlight. Set width and height on the instance.
 export component Skeleton inherits Rectangle {
     in property<length> radius: 6px;
-    border-radius: root.radius; background: #24FFFFFF;
-    animate background { duration: 650ms; }
+    border-radius: root.radius; background: #24FFFFFF; clip: true;
+    Rectangle {
+        width: parent.width * 0.5;
+        height: parent.height;
+        x: (mod(animation-tick(), 1400) / 1400) * (parent.width + self.width) - self.width;
+        background: @linear-gradient(90deg, #00FFFFFF 0%, #18FFFFFF 50%, #00FFFFFF 100%);
+    }
 }
 
+// Empty state with an optional action. Set action-label to show the button.
 export component EmptyState inherits Rectangle {
-    in property<string> title: "Nothing here yet"; in property<string> description: "Items will appear here when available.";
-    in property<string> icon: "◇"; in property<string> action-label: ""; callback action();
-    Rectangle { x: (parent.width-52px)/2; y: 0px; width: 52px; height: 52px; border-radius: 16px; background: #20FFFFFF;
+    in property<string> title: "Nothing here yet";
+    in property<string> description: "Items will appear here when available.";
+    in property<string> icon: "◇";
+    in property<string> action-label: "";
+    callback action();
+    Rectangle {
+        x: (parent.width - 52px) / 2; y: 0px; width: 52px; height: 52px; border-radius: 16px; background: #20FFFFFF;
         Text { width: parent.width; height: parent.height; text: root.icon; color: ControlStyle.accent; font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
     }
-    Text { y: 64px; width: parent.width; height: 28px; text: root.title; color: ControlStyle.text; font-family: "Inter"; font-size: 17px; font-weight: 700; horizontal-alignment: center; }
-    Text { y: 94px; width: parent.width; height: 42px; text: root.description; color: ControlStyle.muted; font-family: "Inter"; font-size: 13px; horizontal-alignment: center; wrap: word-wrap; }
-    if root.action-label != "": Rectangle { x: (parent.width-130px)/2; y: 146px; width: 130px; height: 36px; border-radius: 8px; background: ControlStyle.accent;
-        Text { text: root.action-label; color: #17191D; font-family: "Inter"; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-        TouchArea { mouse-cursor: pointer; clicked => { root.action(); } }
+    Text {
+        y: 64px; width: parent.width; height: 28px; text: root.title; color: ControlStyle.text;
+        font-family: "Inter"; font-size: 17px; font-weight: 700; horizontal-alignment: center;
+    }
+    Text {
+        y: 94px; width: parent.width; height: 42px; text: root.description; color: ControlStyle.muted;
+        font-family: "Inter"; font-size: 13px; horizontal-alignment: center; wrap: word-wrap;
+    }
+    if root.action-label != "": Rectangle {
+        x: (parent.width - 130px) / 2; y: 146px; width: 130px; height: 36px; border-radius: 10px;
+        background: action-area.has-hover ? ControlStyle.accent.brighter(0.08) : ControlStyle.accent;
+        Text {
+            width: parent.width; height: parent.height; text: root.action-label; color: ControlStyle.on-accent;
+            font-family: "Inter"; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center;
+        }
+        action-area := TouchArea { mouse-cursor: pointer; clicked => { root.action(); } }
     }
 }
