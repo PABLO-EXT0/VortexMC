@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 1920 1080">
+<rect width="1920" height="1080" fill="#0e1118"/><rect x="86" y="140" width="1392" height="172" rx="24" fill="#191b22" stroke="#34363e"/><rect x="86" y="332" width="1392" height="574" rx="24" fill="#191b22" stroke="#34363e"/>
+<text x="125" y="192" fill="#fff" font-family="Inter" font-size="22" font-weight="600">←　Northstar</text><text x="125" y="270" fill="#ffb566" font-family="Inter" font-size="20">Overview　 Content　 Saves　 Diagnostics　 Settings</text><rect x="363" y="296" width="68" height="3" fill="#ffb566"/>
+<text x="125" y="384" fill="#ffb566" font-family="Inter" font-size="20" font-weight="600">Worlds　 Screenshots　 Servers　 Backups</text><rect x="1242" y="357" width="197" height="48" rx="10" fill="#292a2f"/><text x="1270" y="388" fill="#fff" font-family="Inter" font-size="17">Open folder</text>
+<rect x="125" y="443" width="193" height="108" rx="8" fill="#353940"/><text x="349" y="486" fill="#fff" font-family="Inter" font-size="24" font-weight="600">Live world name</text><text x="349" y="523" fill="#c9c9cf" font-family="Inter" font-size="18">Live metadata / mode</text><rect x="1214" y="472" width="166" height="49" rx="10" fill="#292a2f"/><text x="1240" y="503" fill="#fff" font-family="Inter" font-size="18">Back up</text>
+<text x="125" y="640" fill="#c9c9cf" font-family="Inter" font-size="18">Rows repeat at a 144 px pitch; content scrolls inside this card.</text>
+</svg>

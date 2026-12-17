@@ -1,0 +1,243 @@
+export struct MoreRow { id: string, title: string, detail: string }
+
+import { Tokens } from "../tokens.slint";
+
+export component InstanceWorldsTab inherits Rectangle {
+    in property<string> instance-id;
+    in property<[MoreRow]> rows;
+    callback open-folder;
+    callback backup(string);
+    callback menu(string);
+    background: transparent;
+    VerticalLayout {
+        spacing: 0px;
+        for row[i] in root.rows: Rectangle {
+            height: 144px; background: transparent;
+            Rectangle { x: 39px; y: 15px; width: 193px; height: 108px; border-radius: 8px; background: #2b3038; }
+            VerticalLayout { x: 263px; y: 43px; width: 730px; spacing: 8px;
+                Text { text: row.title; color: #F7F5F2; font-size: 24px; font-weight: 600; }
+                Text { text: row.detail; color: #B5B8C0; font-size: 17px; }
+            }
+            Rectangle { x: parent.width - 264px; y: 45px; width: 166px; height: 49px; border-radius: 10px; background: #292B30; }
+            Text { x: parent.width - 264px; y: 45px; width: 166px; height: 49px; text: "Back up"; color: #F7F5F2; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { x: parent.width - 264px; y: 45px; width: 166px; height: 49px; clicked => { root.backup(row.id); } }
+            Text { x: parent.width - 62px; y: 45px; width: 36px; height: 49px; text: "⋮"; color: #F7F5F2; font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { x: parent.width - 62px; y: 45px; width: 36px; height: 49px; clicked => { root.menu(row.id); } }
+        }
+        if root.rows.length == 0: Text { text: "No worlds yet"; color: #B5B8C0; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
+    }
+}
+
+export component InstanceScreenshotsTab inherits Rectangle {
+    in property<string> instance-id;
+    in property<[MoreRow]> rows;
+    callback open-folder;
+    callback view(string);
+    callback menu(string);
+    background: transparent;
+    VerticalLayout { spacing: 0px;
+        for row[i] in root.rows: Rectangle {
+            height: 144px; background: transparent;
+            Rectangle { x: 39px; y: 15px; width: 193px; height: 108px; border-radius: 8px; background: #2b3038; }
+            VerticalLayout { x: 263px; y: 43px; width: 730px; spacing: 8px;
+                Text { text: row.title; color: #F7F5F2; font-size: 24px; font-weight: 600; }
+                Text { text: row.detail; color: #B5B8C0; font-size: 17px; }
+            }
+            Rectangle { x: parent.width - 264px; y: 45px; width: 166px; height: 49px; border-radius: 10px; background: #292B30; }
+            Text { x: parent.width - 264px; y: 45px; width: 166px; height: 49px; text: "View"; color: #F7F5F2; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { x: parent.width - 264px; y: 45px; width: 166px; height: 49px; clicked => { root.view(row.id); } }
+            Text { x: parent.width - 62px; y: 45px; width: 36px; height: 49px; text: "⋮"; color: #F7F5F2; font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { x: parent.width - 62px; y: 45px; width: 36px; height: 49px; clicked => { root.menu(row.id); } }
+        }
+        if root.rows.length == 0: Text { text: "No screenshots yet"; color: #B5B8C0; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
+    }
+}
+
+export component InstanceServersTab inherits Rectangle {
+    in property<string> instance-id;
+    in property<[MoreRow]> rows;
+    callback add-server;
+    callback join(string);
+    callback menu(string);
+    background: transparent;
+    VerticalLayout { spacing: 0px;
+        for row[i] in root.rows: Rectangle {
+            height: 144px; background: transparent;
+            Rectangle { x: 39px; y: 15px; width: 193px; height: 108px; border-radius: 8px; background: #2b3038; }
+            VerticalLayout { x: 263px; y: 43px; width: 730px; spacing: 8px;
+                Text { text: row.title; color: #F7F5F2; font-size: 24px; font-weight: 600; }
+                Text { text: row.detail; color: #B5B8C0; font-size: 17px; }
+            }
+            Text { x: parent.width - 264px; y: 45px; width: 166px; height: 49px; text: "Join unavailable"; color: #B5B8C0; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+            Text { x: parent.width - 62px; y: 45px; width: 36px; height: 49px; text: "⋮"; color: #F7F5F2; font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { x: parent.width - 62px; y: 45px; width: 36px; height: 49px; clicked => { root.menu(row.id); } }
+        }
+        if root.rows.length == 0: Text { text: "No servers saved"; color: #B5B8C0; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
+    }
+}
+
+export component InstanceBackupsTab inherits Rectangle {
+    in property<string> instance-id;
+    in property<[MoreRow]> rows;
+    callback create-backup;
+    callback restore(string);
+    callback menu(string);
+    background: transparent;
+    VerticalLayout { spacing: 0px;
+        for row[i] in root.rows: Rectangle {
+            height: 144px; background: transparent;
+            Rectangle { x: 39px; y: 15px; width: 193px; height: 108px; border-radius: 8px; background: #2b3038; }
+            VerticalLayout { x: 263px; y: 43px; width: 730px; spacing: 8px;
+                Text { text: row.title; color: #F7F5F2; font-size: 24px; font-weight: 600; }
+                Text { text: row.detail; color: #B5B8C0; font-size: 17px; }
+            }
+            Rectangle { x: parent.width - 264px; y: 45px; width: 166px; height: 49px; border-radius: 10px; background: #292B30; }
+            Text { x: parent.width - 264px; y: 45px; width: 166px; height: 49px; text: "Restore"; color: #F7F5F2; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { x: parent.width - 264px; y: 45px; width: 166px; height: 49px; clicked => { root.restore(row.id); } }
+            Text { x: parent.width - 62px; y: 45px; width: 36px; height: 49px; text: "⋮"; color: #F7F5F2; font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { x: parent.width - 62px; y: 45px; width: 36px; height: 49px; clicked => { root.menu(row.id); } }
+        }
+        if root.rows.length == 0: Text { text: "No backups yet"; color: #B5B8C0; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
+    }
+}
+
+export component InstanceDiagnosticsTab inherits Rectangle {
+    in property<string> instance-id;
+    in property<[string]> findings;
+    in property<[string]> ignored;
+    in-out property<bool> show-ignored: false;
+    in property<string> last-check: "";
+    in property<string> summary: "";
+    callback run-check;
+    callback launch-safe-mode;
+    callback ignore(string);
+    callback restore(string);
+    callback menu(string);
+    background: transparent;
+    VerticalLayout {
+        spacing: 20px;
+        Rectangle {
+            height: 166px; border-radius: 20px; background: #14161ce0; border-width: 1px; border-color: #2A2D35;
+            Text { x: 39px; y: 38px; text: root.findings.length > 0 ? root.summary : "All good"; color: root.findings.length > 0 ? #FFB566 : #8FD5A7; font-size: 28px; font-weight: 600; }
+            Text { x: 39px; y: 90px; text: root.last-check == "" ? "Last check / Not checked yet" : "Last check / " + root.last-check; color: #B5B8C0; font-size: 17px; }
+            Rectangle { x: parent.width - 473px; y: 59px; width: 217px; height: 49px; border-radius: 10px; background: #292B30; }
+            Text { x: parent.width - 473px; y: 59px; width: 217px; height: 49px; text: "Launch safe mode"; color: #F7F5F2; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { x: parent.width - 473px; y: 59px; width: 217px; height: 49px; clicked => { root.launch-safe-mode(); } }
+            Rectangle { x: parent.width - 237px; y: 59px; width: 198px; height: 49px; border-radius: 10px; background: Tokens.accent; }
+            Text { x: parent.width - 237px; y: 59px; width: 198px; height: 49px; text: "Run check"; color: #17191E; font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { x: parent.width - 237px; y: 59px; width: 198px; height: 49px; clicked => { root.run-check(); } }
+        }
+        Rectangle {
+            height: 387px; border-radius: 20px; background: #14161ce0; border-width: 1px; border-color: #2A2D35;
+            HorizontalLayout {
+                x: 39px; y: 25px; height: 56px; spacing: 36px;
+                Text { text: "Warnings " + root.findings.length; color: root.show-ignored ? #C9C9CF : Tokens.accent; font-size: 20px; }
+                TouchArea { width: 126px; clicked => { root.show-ignored = false; } }
+                Text { text: "Ignored " + root.ignored.length; color: root.show-ignored ? Tokens.accent : #C9C9CF; font-size: 20px; }
+                TouchArea { width: 105px; clicked => { root.show-ignored = true; } }
+            }
+            VerticalLayout {
+                x: 39px; y: 100px; width: parent.width - 78px; spacing: 12px;
+                for finding[i] in root.show-ignored ? root.ignored : root.findings: Rectangle {
+                    height: 174px; background: transparent;
+                    Rectangle { x: 0px; y: 4px; width: 56px; height: 56px; border-radius: 10px; background: #3a3b42; }
+                    VerticalLayout { x: 76px; y: 3px; width: parent.width - 100px; spacing: 8px;
+                        Text { text: finding; color: #F7F5F2; font-size: 21px; font-weight: 600; }
+                        Text { text: "Details from the health finding"; color: #C9C9CF; font-size: 17px; }
+                    }
+                    if root.show-ignored: TouchArea { x: parent.width - 310px; y: 0px; width: 308px; height: 49px; clicked => { root.restore(finding); } }
+                    if root.show-ignored: Text { x: parent.width - 310px; y: 0px; width: 308px; height: 49px; text: "Restore warning"; color: #F7F5F2; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+                    if !root.show-ignored: HorizontalLayout { x: 0px; y: 82px; spacing: 16px;
+                        Text { text: "Open content"; color: Tokens.accent; font-size: 17px; }
+                        TouchArea { width: 196px; height: 48px; }
+                        Text { text: "Ignore warning"; color: #F7F5F2; font-size: 17px; }
+                        TouchArea { width: 185px; height: 48px; clicked => { root.ignore(finding); } }
+                    }
+                }
+                if (root.show-ignored ? root.ignored.length : root.findings.length) == 0: Text { text: root.show-ignored ? "No ignored warnings" : "No warnings"; color: #B5B8C0; font-size: 18px; }
+            }
+        }
+    }
+}
+
+export component InstanceSettingsTab inherits Rectangle {
+    in property<string> instance-id;
+    in-out property<string> instance-name;
+    in-out property<string> memory-mb;
+    in-out property<string> java-path;
+    in-out property<string> jvm-args;
+    in-out property<string> window-width;
+    in-out property<string> window-height;
+    callback save(string, string, string, string, string, string);
+    callback cancel;
+    callback delete-instance;
+    callback maintenance(string);
+    background: transparent;
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: 672px; border-radius: 20px; background: #14161ce0; border-width: 1px; border-color: #2A2D35;
+        VerticalLayout { x: 39px; y: 30px; width: parent.width - 78px; height: 504px; spacing: 0px;
+            for label in ["Instance name", "Memory limit", "Java path", "JVM arguments", "Window size"]: Rectangle {
+                height: 84px; background: transparent;
+                if label != "Window size": Rectangle { x: 0px; y: 83px; width: parent.width; height: 1px; background: #2A2D35; }
+                Text { text: label; color: #F7F5F2; font-size: 20px; vertical-alignment: center; }
+                Rectangle { x: parent.width - 212px; y: 10px; width: 212px; height: 44px; border-radius: 10px; background: #292B30; border-width: 1px; border-color: #3A3C42; }
+                if label == "Instance name": TextInput { x: parent.width - 202px; y: 10px; width: 192px; height: 44px; text <=> root.instance-name; color: #F7F5F2; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+                if label == "Memory limit": TextInput { x: parent.width - 202px; y: 10px; width: 154px; height: 44px; text <=> root.memory-mb; color: #F7F5F2; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+                if label == "Memory limit": Text { x: parent.width - 48px; y: 10px; width: 40px; height: 44px; text: "MB"; color: #B5B8C0; font-size: 15px; vertical-alignment: center; }
+                if label == "Java path": TextInput { x: parent.width - 202px; y: 10px; width: 192px; height: 44px; text <=> root.java-path; color: #F7F5F2; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+                if label == "JVM arguments": TextInput { x: parent.width - 202px; y: 10px; width: 192px; height: 44px; text <=> root.jvm-args; color: #F7F5F2; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
+                if label == "Window size": TextInput { x: parent.width - 202px; y: 10px; width: 88px; height: 44px; text <=> root.window-width; color: #F7F5F2; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+                if label == "Window size": Text { x: parent.width - 114px; y: 10px; width: 24px; height: 44px; text: "×"; color: #B5B8C0; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+                if label == "Window size": TextInput { x: parent.width - 90px; y: 10px; width: 80px; height: 44px; text <=> root.window-height; color: #F7F5F2; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+            }
+        }
+        HorizontalLayout { x: 39px; y: 537px; width: 500px; height: 32px; spacing: 14px;
+            Text { text: "Maintenance"; color: #B5B8C0; font-size: 15px; vertical-alignment: center; }
+            for action in ["Change icon", "Repair", "Verify files"]: Text { text: action; color: #F7F5F2; font-size: 15px; vertical-alignment: center; TouchArea { clicked => { root.maintenance(action); } } }
+        }
+        Text { x: 39px; y: 602px; text: "Delete instance"; color: #FF8F86; font-size: 17px; }
+        TouchArea { x: 39px; y: 596px; width: 150px; height: 36px; clicked => { root.delete-instance(); } }
+        Text { x: parent.width - 398px; y: 590px; width: 144px; height: 49px; text: "Cancel"; color: #F7F5F2; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+        TouchArea { x: parent.width - 398px; y: 590px; width: 144px; height: 49px; clicked => { root.cancel(); } }
+        Rectangle { x: parent.width - 237px; y: 590px; width: 198px; height: 49px; border-radius: 10px; background: Tokens.accent; }
+        Text { x: parent.width - 237px; y: 590px; width: 198px; height: 49px; text: "Save changes"; color: #17191E; font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+        TouchArea { x: parent.width - 237px; y: 590px; width: 198px; height: 49px; clicked => { root.save(root.instance-name, root.memory-mb, root.java-path, root.jvm-args, root.window-width, root.window-height); } }
+    }
+}
+
+export component InstanceMorePage inherits Rectangle {
+    in property<string> instance-id;
+    in property<string> section: "Worlds";
+    in property<[MoreRow]> rows;
+    in property<[string]> findings;
+    in property<[string]> ignored;
+    in property<string> status: "";
+    callback section-changed(string);
+    callback header-action(string);
+    callback row-action(string, string);
+    callback row-menu(string, string);
+    background: transparent;
+    VerticalLayout {
+        x: 86px; y: 332px; width: 1392px; spacing: 20px;
+        Rectangle {
+            height: 574px; border-radius: 20px; background: #14161ce0; border-width: 1px; border-color: #2A2D35;
+            HorizontalLayout { x: 39px; y: 25px; height: 48px; spacing: 36px;
+                for tab in ["Worlds", "Screenshots", "Servers", "Backups"]: Rectangle {
+                    width: tab == "Screenshots" ? 122px : 84px; height: 48px; background: transparent;
+                    Text { text: tab; color: root.section == tab ? Tokens.accent : #C9C9CF; font-size: 20px; font-weight: root.section == tab ? 600 : 400; vertical-alignment: center; }
+                    if root.section == tab: Rectangle { x: 0px; y: 50px; width: parent.width; height: 3px; background: Tokens.accent; }
+                    TouchArea { width: parent.width; height: 48px; clicked => { root.section-changed(tab); } }
+                }
+            }
+            Rectangle { x: parent.width - 236px; y: 25px; width: 197px; height: 48px; border-radius: 10px; background: #292B30; }
+            Text { x: parent.width - 236px; y: 25px; width: 197px; height: 48px; text: root.section == "Worlds" || root.section == "Screenshots" ? "Open folder" : root.section == "Servers" ? "Add server" : "Create backup"; color: #F7F5F2; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { x: parent.width - 236px; y: 25px; width: 197px; height: 48px; clicked => { root.header-action(root.section); } }
+            if root.section == "Worlds": InstanceWorldsTab { x: 0px; y: 96px; width: parent.width; height: parent.height - 104px; instance-id: root.instance-id; rows: root.rows; backup(row) => { root.row-action("backup", row); } menu(row) => { root.row-menu("backup", row); } }
+            if root.section == "Screenshots": InstanceScreenshotsTab { x: 0px; y: 96px; width: parent.width; height: parent.height - 104px; instance-id: root.instance-id; rows: root.rows; view(row) => { root.row-action("view", row); } menu(row) => { root.row-menu("view", row); } }
+            if root.section == "Servers": InstanceServersTab { x: 0px; y: 96px; width: parent.width; height: parent.height - 104px; instance-id: root.instance-id; rows: root.rows; add-server => { root.header-action("Servers"); } menu(row) => { root.row-menu("join", row); } }
+            if root.status == "loading": Text { x: 39px; y: 284px; text: "Loading…"; color: #B5B8C0; font-size: 18px; }
+            if root.status == "error": Text { x: 39px; y: 284px; text: "Could not load this instance data."; color: #FF8F86; font-size: 18px; }
+            if root.section == "Backups": InstanceBackupsTab { x: 0px; y: 96px; width: parent.width; height: parent.height - 104px; instance-id: root.instance-id; rows: root.rows; create-backup => { root.header-action("Backups"); } restore(row) => { root.row-action("restore", row); } menu(row) => { root.row-menu("restore", row); } }
+        }
+    }
+}
