@@ -1,4 +1,6 @@
 import { Tokens } from "../tokens.slint";
+import { GlassCard } from "horizon/glass_card.slint";
+import { ActionButton } from "horizon/action_button.slint";
 
 export struct HorizonBuild {
     id: string,
@@ -23,34 +25,6 @@ export struct HorizonInstance {
     has-cover: bool,
 }
 
-component GlassCard inherits Rectangle {
-    background: #D9141A24;
-    border-color: #3A3E46;
-    border-width: 1px;
-    border-radius: 22px;
-}
-
-component ActionButton inherits Rectangle {
-    in property<string> label;
-    in property<bool> primary: false;
-    in property<bool> disabled: false;
-    callback clicked();
-    background: root.disabled ? #22252B : (area.pressed ? (root.primary ? #E5A75F : #202329) : (area.has-hover ? (root.primary ? #FFC98C : #353941) : (root.primary ? Tokens.accent : #2B2F36)));
-    border-color: primary ? Tokens.accent : #3A3E46;
-    border-width: 1px;
-    border-radius: 10px;
-    Text { text: root.label; color: root.disabled ? #777B84 : (root.primary ? #1A1208 : #F7F5F2); font-family: "Inter"; font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-    area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { focus.focus(); root.clicked(); } }
-    focus := FocusScope {
-        focus-on-click: false;
-        key-pressed(event) => {
-            if event.text == Key.Return || event.text == " " { if !root.disabled { root.clicked(); } return accept; }
-            reject
-        }
-    }
-    if focus.has-focus: Rectangle { border-radius: 10px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
-}
-
 export component HorizonPage inherits Rectangle {
     in property<float> ui-scale: 1;
     in property<string> update-label: "Check for new build";
@@ -73,6 +47,7 @@ export component HorizonPage inherits Rectangle {
     in property<bool> busy: false;
     in property<length> task-progress: 74px;
     in property<string> error-text: "";
+    in property<bool> loading: false;
     in-out property<string> pending-remove-build-id: "";
     callback check-update();
     callback install-update();
@@ -93,19 +68,19 @@ export component HorizonPage inherits Rectangle {
     }
 
     GlassCard { x: 0px; y: 131px; width: 1391px; height: 148px;
-        for step in 0 .. 4: Rectangle {
+        for step in [0, 1, 2, 3]: Rectangle {
             x: 44px + step * 344px; y: 51px; width: 44px; height: 44px; border-radius: 22px;
             background: (step == 0 && root.player-done) || (step == 1 && root.tools-done) || (step == 2 && root.prepared-done) || (step == 3 && root.played-done) ? Tokens.accent : (root.current-step == step ? #55575C : #36383D);
             Text { text: (step == 3 && root.current-step == 3) ? "▶" : ((step == 0 && root.player-done) || (step == 1 && root.tools-done) || (step == 2 && root.prepared-done) || (step == 3 && root.played-done) ? "✓" : "•"); color: #17191E; font-size: 22px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
             TouchArea { clicked => { root.setup-step(step); } }
         }
-        for step in 0 .. 4: Text {
+        for step in [0, 1, 2, 3]: Text {
             x: 106px + step * 344px; y: 52px; width: 180px; height: 44px;
             text: step == 0 ? "Create player" : (step == 1 ? "Install tools" : (step == 2 ? "Prepare game" : "Play"));
             color: #F7F5F2; font-family: "Inter"; font-size: 21px; font-weight: 600; vertical-alignment: center;
             TouchArea { clicked => { root.setup-step(step); } }
         }
-        for step in 0 .. 3: Rectangle { x: 278px + step * 344px; y: 72px; width: 78px; height: 2px; background: Tokens.accent; }
+        for step in [0, 1, 2]: Rectangle { x: 278px + step * 344px; y: 72px; width: 78px; height: 2px; background: Tokens.accent; }
         if root.busy: Rectangle {
             x: 1125px; y: 111px; width: 215px; height: 24px; background: transparent;
             Text { x: 0px; y: 0px; width: 22px; height: 22px; text: "◌"; color: Tokens.accent; font-size: 20px; vertical-alignment: center; }
@@ -151,7 +126,7 @@ export component HorizonPage inherits Rectangle {
             x: 39px; y: 112px + index * 80px; width: 575px; height: 52px; background: transparent;
             Text { x: 0px; y: 0px; width: 240px; text: build.name; color: #F7F5F2; font-family: "Inter"; font-size: 20px; vertical-alignment: center; overflow: elide; }
             Text { x: 250px; y: 0px; width: 130px; text: build.version; color: #B5B8C0; font-family: "Inter"; font-size: 17px; vertical-alignment: center; }
-            Text { x: 390px; y: 0px; width: 145px; text: build.in-use ? "In use" : (build.size == "" ? "—" : build.size); color: build.in-use ? Tokens.accent : #B5B8C0; font-family: "Inter"; font-size: 17px; horizontal-alignment: right; vertical-alignment: center; }
+            Text { x: 390px; y: 0px; width: 145px; text: build.in-use ? "In use" : build.size; color: build.in-use ? Tokens.accent : #B5B8C0; font-family: "Inter"; font-size: 17px; horizontal-alignment: right; vertical-alignment: center; }
             if !build.in-use: Rectangle {
                 x: 545px; y: 7px; width: 30px; height: 36px; border-radius: 6px; background: #2B2F36;
                 Text { text: "×"; color: #F7F5F2; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; }

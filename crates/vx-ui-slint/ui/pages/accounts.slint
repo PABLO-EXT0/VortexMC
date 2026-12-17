@@ -1,57 +1,8 @@
 import { Tokens } from "../tokens.slint";
-
-export struct AccountRow {
-    id: string,
-    name: string,
-    provider: string,
-    avatar: image,
-    has_avatar: bool,
-    avatar_fallback: string,
-    active: bool,
-}
-
-component ProfileButton inherits Rectangle {
-    in property<string> label;
-    in property<bool> primary: false;
-    in property<bool> disabled: false;
-    callback clicked();
-    border-radius: 9px;
-    background: root.disabled ? #22252B : (area.pressed ? (root.primary ? #E5A75F : #202329) : (area.has-hover ? (root.primary ? #FFC98C : #353941) : (root.primary ? Tokens.accent : #2B2F36)));
-    border-width: root.primary ? 0px : 1px;
-    border-color: #3A3E46;
-    Text { text: root.label; color: root.disabled ? #777B84 : (root.primary ? #1A1208 : #F7F5F2); font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-    area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { focus.focus(); root.clicked(); } }
-    focus := FocusScope {
-        focus-on-click: false;
-        key-pressed(event) => {
-            if event.text == Key.Return || event.text == " " { root.clicked(); return accept; }
-            reject
-        }
-    }
-    if focus.has-focus: Rectangle { border-radius: 9px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
-}
-
-component AccountLine inherits Rectangle {
-    in property<AccountRow> account;
-    in property<bool> show-range: false;
-    callback make-active(string);
-    callback change-skin(string);
-    callback sign-out(string);
-    callback remove(string);
-    background: transparent;
-    Rectangle {
-        x: 0px; y: 0px; width: 56px; height: 56px; border-radius: 7px; background: #37333B;
-        if account.has_avatar : Image { width: 56px; height: 56px; source: account.avatar; image-fit: contain; image-rendering: pixelated; }
-        if !account.has_avatar : Text { text: account.avatar_fallback; color: #E5E8EE; font-size: 19px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-    }
-    Text { x: 77px; y: 3px; width: 165px; height: 27px; text: account.name; color: #F7F5F2; font-size: 20px; font-weight: 600; vertical-alignment: center; overflow: elide; }
-    Text { x: 77px; y: 31px; width: 165px; height: 23px; text: account.provider; color: Tokens.muted; font-size: 16px; vertical-alignment: center; }
-    ProfileButton { x: 300px; y: 4px; width: 90px; height: 48px; label: "Use"; clicked => { root.make-active(account.id); } }
-    ProfileButton { x: 400px; y: 4px; width: 140px; height: 48px; label: "Change skin"; clicked => { root.change-skin(account.id); } }
-    if account.provider == "Microsoft" : ProfileButton { x: 550px; y: 4px; width: 120px; height: 48px; label: "Sign out"; clicked => { root.sign-out(account.id); } }
-    Text { x: 674px; y: 4px; width: 104px; height: 48px; text: "Remove"; color: Tokens.accent; font-size: 16px; vertical-alignment: center; horizontal-alignment: right; }
-    TouchArea { x: 674px; y: 4px; width: 104px; height: 48px; clicked => { root.remove(account.id); } }
-}
+import { ListView } from "std-widgets";
+import { AccountLine, AccountRow } from "accounts/account_line.slint";
+import { ProfileButton } from "accounts/profile_button.slint";
+export { AccountRow } from "accounts/account_line.slint";
 
 export component AccountsPage inherits Rectangle {
     in property<float> ui-scale: 1;
@@ -67,13 +18,15 @@ export component AccountsPage inherits Rectangle {
     in property<int> total-count: 0;
     in property<string> range-label: "";
     in property<bool> loading: false;
-    in property<bool> show-elyby-dialog: false;
+    in-out property<bool> show-elyby-dialog: false;
     in property<bool> confirm-remove: false;
     in property<string> pending-remove-id: "";
-    in property<string> offline-name: "";
-    in property<string> elyby-username: "";
-    in property<string> elyby-password: "";
-    in property<string> elyby-code: "";
+    in-out property<string> offline-name: "";
+    in-out property<string> elyby-username: "";
+    in-out property<string> elyby-password: "";
+    in-out property<string> elyby-code: "";
+    in property<string> elyby-error: "";
+    in property<bool> elyby-busy: false;
     callback sign-in-microsoft();
     callback submit-elyby(string, string, string);
     callback cancel-elyby();
@@ -90,7 +43,7 @@ export component AccountsPage inherits Rectangle {
     Rectangle {
         x: 0px; y: -3px; width: 1391px; height: 115px; border-radius: 22px; background: #D914171D; border-width: 1px; border-color: #2A2D34;
         Text { x: 38px; y: 0px; width: 500px; height: 100%; text: "Accounts"; color: #F7F5F2; font-size: 36px; font-family: "Space Grotesk"; font-weight: 700; vertical-alignment: center; }
-        Text { x: 70%; y: 0px; width: 26%; height: 100%; text: "{root.total-count} players"; color: Tokens.muted; font-size: 20px; horizontal-alignment: right; vertical-alignment: center; }
+        Text { x: 974px; y: 0px; width: 379px; height: 100%; text: "{root.total-count} players"; color: Tokens.muted; font-size: 20px; horizontal-alignment: right; vertical-alignment: center; }
     }
     Rectangle {
         x: 0px; y: 131px; width: 860px; height: 152px; border-radius: 22px; background: #D914171D; border-width: 1px; border-color: #2A2D34;
@@ -100,19 +53,19 @@ export component AccountsPage inherits Rectangle {
         }
         if root.has-active : Text { x: 149px; y: 45px; width: 400px; height: 38px; text: root.active-name; color: #F7F5F2; font-size: 28px; font-weight: 700; vertical-alignment: center; overflow: elide; }
         if root.has-active : Text { x: 149px; y: 87px; width: 650px; height: 30px; text: "{root.active-provider} / Active for launch"; color: #5FD6A0; font-size: 18px; vertical-alignment: center; }
-        if root.has-active : ProfileButton { x: 70%; y: 52px; width: 214px; height: 48px; label: "Change skin"; clicked => { root.change-skin(root.active-id); } }
+        if root.has-active : ProfileButton { x: 607px; y: 52px; width: 214px; height: 48px; label: "Change skin"; clicked => { root.change-skin(root.active-id); } }
         if !root.has-active : Text { x: 39px; y: 0px; width: 1067px; height: 100%; text: "No active profile selected"; color: Tokens.muted; font-size: 22px; vertical-alignment: center; }
     }
     Rectangle {
         x: 0px; y: 303px; width: 860px; height: root.accounts.length <= 2 ? 285px : 554px; border-radius: 22px; background: #D914171D; border-width: 1px; border-color: #2A2D34;
         Text { x: 38px; y: 35px; width: 500px; height: 35px; text: "Other players"; color: #F7F5F2; font-size: 24px; font-weight: 600; vertical-alignment: center; }
-        Text { x: 68%; y: 40px; width: 27%; height: 30px; text: root.range-label; color: Tokens.muted; font-size: 15px; horizontal-alignment: right; vertical-alignment: center; }
+        Text { x: 521px; y: 40px; width: 300px; height: 30px; text: root.range-label; color: Tokens.muted; font-size: 15px; horizontal-alignment: right; vertical-alignment: center; }
         if root.loading && root.message == "" : Text { x: 39px; y: 94px; text: "Loading accounts…"; color: Tokens.muted; font-size: 17px; }
         if !root.loading && root.message == "" && root.accounts.length == 0 : Text { x: 39px; y: 94px; text: "No other profiles yet. Add one to get started."; color: Tokens.muted; font-size: 17px; }
         if root.accounts.length > 0 : ListView {
             x: 39px; y: 106px; width: 782px; height: root.accounts.length <= 2 ? 180px : 418px;
             for account[index] in root.accounts : AccountLine {
-                width: 782px; height: 110px; account: account;
+                x: 0px; y: index * 110px; width: 782px; height: 110px; account: account;
                 make-active(id) => { root.make-active(id); }
                 change-skin(id) => { root.change-skin(id); }
                 sign-out(id) => { root.sign-out(id); }
@@ -137,16 +90,17 @@ export component AccountsPage inherits Rectangle {
     if root.show-elyby-dialog : Rectangle {
         x: -87px; y: -146px; width: 1920px; height: 1080px; background: #B9000000;
         Rectangle {
-            x: 709px; y: 325px; width: 502px; height: 430px; border-radius: 22px; background: #F0191B20; border-width: 1px; border-color: #41444C;
+            x: 709px; y: 325px; width: 502px; height: 470px; border-radius: 22px; background: #F0191B20; border-width: 1px; border-color: #41444C;
             Text { x: 38px; y: 28px; width: 426px; height: 40px; text: "Sign in with Ely.by"; color: #F7F5F2; font-size: 25px; font-weight: 700; vertical-alignment: center; }
             Text { x: 38px; y: 77px; width: 426px; height: 36px; text: "Username or email"; color: Tokens.muted; font-size: 15px; vertical-alignment: center; }
-            TextInput { x: 38px; y: 109px; width: 426px; height: 46px; text <=> root.elyby-username; placeholder-text: "Username or email"; color: #F7F5F2; font-size: 16px; }
+            TextInput { x: 38px; y: 109px; width: 426px; height: 46px; enabled: !root.elyby-busy; text <=> root.elyby-username; placeholder-text: "Username or email"; color: #F7F5F2; font-size: 16px; }
             Text { x: 38px; y: 162px; width: 426px; height: 36px; text: "Password"; color: Tokens.muted; font-size: 15px; vertical-alignment: center; }
-            TextInput { x: 38px; y: 194px; width: 426px; height: 46px; text <=> root.elyby-password; input-type: password; placeholder-text: "Password"; color: #F7F5F2; font-size: 16px; }
+            TextInput { x: 38px; y: 194px; width: 426px; height: 46px; text <=> root.elyby-password; input-type: InputType.password; enabled: !root.elyby-busy; placeholder-text: "Password"; color: #F7F5F2; font-size: 16px; }
             Text { x: 38px; y: 247px; width: 426px; height: 36px; text: "Authenticator code (optional)"; color: Tokens.muted; font-size: 15px; vertical-alignment: center; }
-            TextInput { x: 38px; y: 279px; width: 426px; height: 46px; text <=> root.elyby-code; placeholder-text: "6-digit code"; color: #F7F5F2; font-size: 16px; }
-            ProfileButton { x: 38px; y: 350px; width: 204px; height: 48px; label: "Cancel"; clicked => { root.show-elyby-dialog = false; root.elyby-username = ""; root.elyby-password = ""; root.elyby-code = ""; root.cancel-elyby(); } }
-            ProfileButton { x: 260px; y: 350px; width: 204px; height: 48px; label: "Sign in"; primary: true; clicked => { root.submit-elyby(root.elyby-username, root.elyby-password, root.elyby-code); } }
+            TextInput { x: 38px; y: 279px; width: 426px; height: 46px; enabled: !root.elyby-busy; text <=> root.elyby-code; placeholder-text: "6-digit code"; color: #F7F5F2; font-size: 16px; }
+            Text { x: 38px; y: 334px; width: 426px; height: 44px; text: root.elyby-busy ? "Signing in to Ely.by…" : root.elyby-error; color: root.elyby-busy ? Tokens.muted : #F0A5A0; font-size: 15px; wrap: word-wrap; vertical-alignment: center; }
+            ProfileButton { x: 38px; y: 396px; width: 204px; height: 48px; label: "Cancel"; clicked => { root.show-elyby-dialog = false; root.elyby-username = ""; root.elyby-password = ""; root.elyby-code = ""; root.cancel-elyby(); } }
+            ProfileButton { x: 260px; y: 396px; width: 204px; height: 48px; label: root.elyby-busy ? "Signing in…" : "Sign in"; primary: true; disabled: root.elyby-busy || root.elyby-username == "" || root.elyby-password == ""; clicked => { root.submit-elyby(root.elyby-username, root.elyby-password, root.elyby-code); } }
         }
     }
     if root.confirm-remove : Rectangle {
