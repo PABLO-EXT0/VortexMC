@@ -27,6 +27,7 @@ vx-home.workspace = true
 vx-ui-bridge = { workspace = true, optional = true }
 vx-ui-core = { workspace = true, optional = true }
 vx-ui-slint = { workspace = true, optional = true }
+slint = { version = "1.19", default-features = false, features = ["unstable-winit-030"] }
 serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
@@ -44,6 +45,7 @@ url = "2"
 [target.'cfg(windows)'.dependencies]
 # Common Item Dialog (IFileDialog), without a console child process.
 windows = { version = "0.62", features = ["Win32_System_Com", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Graphics_Dwm", "Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 tempfile = "3"
