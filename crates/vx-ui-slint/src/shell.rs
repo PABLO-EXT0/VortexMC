@@ -122,7 +122,7 @@ pub fn run(
     });
     let drag_weak = weak.clone();
     ui.on_drag_window(move || {
-        use slint::platform::WinitWindowAccessor;
+        use slint::winit_030::WinitWindowAccessor;
         if let Some(window) = drag_weak.upgrade() {
             let _ = window
                 .window()
