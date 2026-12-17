@@ -2,6 +2,10 @@
 use serde_json::{json, Value};
 use vx_ui_bridge::Bridge;
 
+/// Last update-check result. `check_for_updates` forces a network fetch, so Settings runs it once and
+/// then reuses this copy on every refresh; "Check now" replaces it.
+static LAST_UPDATE: std::sync::Mutex<Option<Value>> = std::sync::Mutex::new(None);
+
 pub const METHODS: &[&str] = &[
     "get_config",
     "set_config",
@@ -152,8 +156,15 @@ impl SettingsMoreData {
             read(bridge, &mut data.errors, "get_security_status", vec![]).unwrap_or(Value::Null);
         data.audit = read(bridge, &mut data.errors, "list_audit_log", vec![json!(200)])
             .unwrap_or(Value::Null);
-        data.updates =
-            read(bridge, &mut data.errors, "check_for_updates", vec![]).unwrap_or(Value::Null);
+        let cached = LAST_UPDATE.lock().ok().and_then(|last| last.clone());
+        data.updates = cached.unwrap_or_else(|| {
+            let fresh =
+                read(bridge, &mut data.errors, "check_for_updates", vec![]).unwrap_or(Value::Null);
+            if let Ok(mut last) = LAST_UPDATE.lock() {
+                *last = Some(fresh.clone());
+            }
+            fresh
+        });
         data.app = read(bridge, &mut data.errors, "app_info", vec![]).unwrap_or(Value::Null);
         data.paths = read(bridge, &mut data.errors, "get_paths", vec![]).unwrap_or(Value::Null);
         data.log =
@@ -357,7 +368,11 @@ pub fn run_action(
     } else if action == "get_log_tail" {
         bridge.call("get_log_tail", vec![json!(200)])?
     } else if action == "check_for_updates" {
-        bridge.call("check_for_updates", vec![])?
+        let fresh = bridge.call("check_for_updates", vec![])?;
+        if let Ok(mut last) = LAST_UPDATE.lock() {
+            *last = Some(fresh.clone());
+        }
+        fresh
     } else if action == "get_release_notes" {
         bridge.call("get_release_notes", vec![value.unwrap_or(Value::Null)])?
     } else if action.starts_with("install_java:") {
