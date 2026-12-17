@@ -73,6 +73,14 @@ fn instance_view(s: &ContentServices, data: &Value) -> Value {
     let id = data["id"].as_str().unwrap_or("");
     let mut view = data.clone();
     view["state"] = json!(s.launch.launcher.state(id));
+    if let Ok(dir) = s.launch.instances.game_dir(id) {
+        if let (Some(v), Value::Object(facts)) = (
+            view.as_object_mut(),
+            crate::instance_media::media_facts(&dir),
+        ) {
+            v.extend(facts);
+        }
+    }
     if data["icon"] == "custom" {
         view["icon_data"] = json!(s.launch.instances.icon_picture(id));
     }

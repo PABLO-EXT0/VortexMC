@@ -1425,7 +1425,7 @@
   "status": "done",
   "rust_path": "crates/vx-content/src/bridge.rs",
   "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "horizon_subtitle arrives with phase 9",
+  "notes": "horizon_subtitle arrives with phase 9; each instance also carries world_count, screenshot_count and cover (newest screenshot path, else newest world icon.png, else null)",
   "signature": {
    "class": "GameApi",
    "args": [],
@@ -1449,7 +1449,7 @@
   "status": "done",
   "rust_path": "crates/vx-content/src/bridge.rs",
   "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "horizon_subtitle arrives with phase 9",
+  "notes": "horizon_subtitle arrives with phase 9; also carries world_count, screenshot_count and cover as in list_instances",
   "signature": {
    "class": "GameApi",
    "args": [
