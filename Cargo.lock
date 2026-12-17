@@ -6169,13 +6169,21 @@ dependencies = [
  "serde",
  "serde_json",
  "slint",
- "slint-build",
  "tempfile",
  "tracing",
  "vx-content",
  "vx-core",
  "vx-ui",
+ "vx-ui-slint",
  "zip",
+]
+
+[[package]]
+name = "vx-ui-slint"
+version = "1.3.3"
+dependencies = [
+ "slint",
+ "slint-build",
 ]
 
 [[package]]

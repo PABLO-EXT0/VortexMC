@@ -363,7 +363,7 @@ mod tests {
         // every icon name written out in the native interface (XMCL draws its own glyph font, and this file is skipped)
         let mut dirs = vec![
             std::path::PathBuf::from(format!("{root}/crates/vx-ui/src")),
-            std::path::PathBuf::from(format!("{root}/crates/vx-ui/ui")),
+            std::path::PathBuf::from(format!("{root}/crates/vx-ui-slint/ui")),
         ];
         let (mut used, mut missing) = (0, vec![]);
         while let Some(d) = dirs.pop() {

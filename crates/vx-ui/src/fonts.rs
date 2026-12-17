@@ -194,9 +194,9 @@ mod tests {
 
     #[test]
     fn the_shell_imports_every_face() {
-        let slint = include_str!("../ui/shell.slint");
+        let slint = include_str!("../../vx-ui-slint/ui/shell.slint");
         for f in FACES {
-            let imported = slint.contains(&format!("import \"../assets/fonts/{}.ttf\";", f.file));
+            let imported = slint.contains(&format!("import \"../../vx-ui/assets/fonts/{}.ttf\";", f.file));
             assert_eq!(
                 imported,
                 f.loaded(),

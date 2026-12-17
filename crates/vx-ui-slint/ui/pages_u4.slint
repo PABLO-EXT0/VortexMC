@@ -743,7 +743,7 @@ component SkinPage inherits Page {
                 accessible-role: image;
                 accessible-label: U4.skin-figure-label;
                 // the same soft accent light as behind Home's figure
-                if root.cinema: Image { source: @image-url("../assets/home/glow.svg"); colorize: Theme.accent; width: min(parent.width, parent.height); height: parent.height; x: (parent.width - self.width) / 2; image-fit: contain; accessible-role: none; }
+                if root.cinema: Image { source: @image-url("../../vx-ui/assets/home/glow.svg"); colorize: Theme.accent; width: min(parent.width, parent.height); height: parent.height; x: (parent.width - self.width) / 2; image-fit: contain; accessible-role: none; }
                 // Grounded, lit pedestal radial glow beneath Steve's feet
                 if U4.skin-figure-on: Rectangle {
                     width: min(parent.width * 0.54, 230px);
@@ -1458,7 +1458,7 @@ component HeroTile inherits Tile {
 component PlayerTile inherits Tile {
     property <length> side: clamp(self.width * 0.34, 96px, 190px);
     // the light behind the figure (VortexMC only; Prism shows this page without it)
-    if !Skin.prism && U4.account-has && U4.home-figure-on: Image { source: @image-url("../assets/home/glow.svg"); colorize: Theme.accent; image-fit: fill; x: parent.width - root.side - 12px; y: 12px; width: root.side; height: parent.height - 24px; }
+    if !Skin.prism && U4.account-has && U4.home-figure-on: Image { source: @image-url("../../vx-ui/assets/home/glow.svg"); colorize: Theme.accent; image-fit: fill; x: parent.width - root.side - 12px; y: 12px; width: root.side; height: parent.height - 24px; }
     // Grounded, lit pedestal radial glow beneath Steve's feet
     if !Skin.prism && U4.account-has && U4.home-figure-on: Rectangle {
         x: parent.width - root.side - 12px + root.side * 0.14;

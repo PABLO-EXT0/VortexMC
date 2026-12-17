@@ -8,9 +8,9 @@ license-file.workspace = true
 [features]
 default = ["gui"]
 # The Slint window. Off for headless logic tests.
-gui = ["dep:slint", "dep:slint-build"]
+gui = ["dep:slint", "dep:vx-ui-slint"]
 # dev only: element geometry walks (tests/layout.rs); build.rs then keeps the element names
-uicheck = ["gui", "dep:i-slint-backend-testing"]
+uicheck = ["gui", "dep:i-slint-backend-testing", "vx-ui-slint/uicheck"]
 
 [dependencies]
 # NFKD for the palette's accent folding (already in the lock through Slint)
@@ -28,13 +28,11 @@ png = "0.18"
 tracing.workspace = true
 slint = { version = "1", optional = true, default-features = false, features = ["std", "compat-1-2", "backend-winit-wayland", "backend-winit-x11", "renderer-software", "accessibility", "unstable-winit-030"] }
 
+vx-ui-slint = { path = "../vx-ui-slint", optional = true }
 i-slint-backend-testing = { version = "=1.18.1", optional = true }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
-
-[build-dependencies]
-slint-build = { version = "1", optional = true }
 
 [dev-dependencies]
 # tests get the element names tests/layout.rs walks; release builds are untouched

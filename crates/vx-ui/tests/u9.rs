@@ -450,7 +450,7 @@ fn the_shell_renders_everywhere_matches_every_golden_and_navigates_and_the_soak_
 /// what it is and is named, or a screen reader finds nothing. A ratchet: the count may only go down.
 #[test]
 fn clickable_elements_have_a_role_and_a_name() {
-    let dir = root().join("crates/vx-ui/ui");
+    let dir = root().join("crates/vx-ui-slint/ui");
     let mut findings = vec![];
     let mut touch_areas = 0;
     for e in std::fs::read_dir(dir).unwrap() {

@@ -23,7 +23,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 pub mod ui {
-    slint::include_modules!();
+    pub use vx_ui_slint::*;
 }
 use ui::{AppWindow, Motion, Theme as SlintTheme};
 

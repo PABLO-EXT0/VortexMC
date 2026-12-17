@@ -1,4 +1,4 @@
-//! Embeds every locale file (assets/web/i18n) and compiles the Slint shell.
+//! Embeds every locale file (assets/web/i18n).
 use std::fmt::Write;
 use std::path::PathBuf;
 
@@ -32,12 +32,4 @@ fn main() {
         out,
     )
     .unwrap();
-    #[cfg(feature = "gui")]
-    {
-        let mut config = slint_build::CompilerConfiguration::new();
-        if std::env::var_os("CARGO_FEATURE_UICHECK").is_some() {
-            config = config.with_debug_info(true);
-        }
-        slint_build::compile_with_config("ui/shell.slint", config).unwrap();
-    }
 }
