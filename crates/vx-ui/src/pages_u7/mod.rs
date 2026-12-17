@@ -1376,6 +1376,7 @@ impl Ctl {
     fn read_file(&mut self, kind: settings::FileKind, path: String) {
         let tok = self.token;
         let _ = tok;
+        let env = self.u7.as_ref().map(|p| p.env.clone()).unwrap_or_default();
         std::thread::spawn(move || {
             let name = std::path::Path::new(&path)
                 .file_name()
@@ -1405,16 +1406,14 @@ impl Ctl {
                     .map(|b| (m.len(), b))
                     .map_err(unreadable)
             });
+            let (size, bytes) = match r {
+                Ok((s, b)) => (s, Ok(b)),
+                Err(e) => (0, Err(e)),
+            };
+            // decode, base64 and JSON parsing happen here, not on the UI thread
+            let acts = settings::file_loaded(&kind, &name, size, bytes, &env);
             let _ = slint::invoke_from_event_loop(move || {
-                with_ctl(|c| {
-                    let (size, bytes) = match r {
-                        Ok((s, b)) => (s, Ok(b)),
-                        Err(e) => (0, Err(e)),
-                    };
-                    let env = c.u7.as_ref().map(|p| p.env.clone()).unwrap_or_default();
-                    let acts = settings::file_loaded(&kind, &name, size, bytes, &env);
-                    c.run_acts(acts);
-                });
+                with_ctl(|c| c.run_acts(acts));
             });
         });
     }
