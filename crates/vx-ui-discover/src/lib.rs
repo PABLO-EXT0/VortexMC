@@ -73,7 +73,8 @@ mod tests {
     fn parsing_handles_long_text_and_horizon_install_state() {
         let value = json!({"hits":[{"id":"a","title":"A very long project name","categories":[{"name":"Performance"}],"cannot":"blocked","installed":true}]});
         let parsed = parse_search(&value, true);
-        assert_eq!(parsed.items[0].category, "Performance");
+        // Horizon results carry no category: model.rs blanks it on purpose, like author.
+        assert_eq!(parsed.items[0].category, "");
         assert_eq!(parsed.items[0].compatible, Some(false));
         assert!(parsed.items[0].installed);
         assert!(!parsed.items[0].can_install);

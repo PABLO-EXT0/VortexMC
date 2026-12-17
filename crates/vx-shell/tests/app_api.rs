@@ -192,9 +192,16 @@ fn risky_settings_and_unknown_sites_ask_first_then_are_audited() {
     std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
     let path = std::env::var("PATH").unwrap_or_default();
     std::env::set_var("PATH", format!("{}:{path}", bin.display()));
-    let app = vx_shell::app::App::build(
-        vx_core::context::AppContext::create(Some(t.path().join("home"))).unwrap(),
-    );
+    // a local copy of Mojang's version list, so create_instance never reaches piston-meta.mojang.com
+    let ctx = vx_core::context::AppContext::create(Some(t.path().join("home"))).unwrap();
+    let cache = ctx.paths.cache_dir();
+    std::fs::create_dir_all(&cache).unwrap();
+    std::fs::write(
+        cache.join("version_manifest_v2.json"),
+        json!({"latest": {}, "versions": [{"id": "1.21.1", "type": "release", "url": "https://piston-meta.mojang.com/v1/packages/a/1.21.1.json", "sha1": "a"}]}).to_string(),
+    )
+    .unwrap();
+    let app = vx_shell::app::App::build(ctx);
     let call = |m: &str, a: Value| {
         vx_shell::dispatch::dispatch(&app.registry, m, a.as_array().unwrap().clone())
     };

@@ -16,7 +16,7 @@ mod tests {
     }
 
     fn covered(b: &Buffer) -> usize {
-        b.px.chunks_exact(4).filter(|p| p[3] == 255).count()
+        b.px.as_chunks::<4>().0.iter().filter(|p| p[3] == 255).count()
     }
 
     /// The picture has the screen's pixels: made at the window's scale, redrawn when it changes, capped by the tier.
@@ -194,7 +194,7 @@ mod tests {
         assert!(f.yaw() > yaw, "inertia keeps turning after release");
         let (px, w, h) = f.render(250.0);
         assert_eq!((w, h, px.len()), (200, 300, 200 * 300 * 4));
-        assert!(px.chunks_exact(4).any(|p| p[3] == 255));
+        assert!(px.as_chunks::<4>().0.iter().any(|p| p[3] == 255));
         f.set_active(300.0, false);
         assert!(!f.wants_frame(10_000.0), "paused while hidden");
         f.set_active(400.0, true);

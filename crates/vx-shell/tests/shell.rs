@@ -270,11 +270,9 @@ fn no_window_is_harmless() {
 }
 
 #[test]
-fn the_drawn_title_bar_is_the_default_on_windows_only() {
-    assert_eq!(
-        boot::frameless(&vx_core::config::DEFAULTS["ui"]),
-        cfg!(windows)
-    );
+fn the_drawn_title_bar_is_the_default_everywhere() {
+    // vx-core's DEFAULTS ship title_bar: true on every platform (config test: migration_keeps_explicit...).
+    assert!(boot::frameless(&vx_core::config::DEFAULTS["ui"]));
     assert!(boot::frameless(&json!({"title_bar": true})));
 }
 
