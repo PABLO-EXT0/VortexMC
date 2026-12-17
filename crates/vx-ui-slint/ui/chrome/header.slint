@@ -1,0 +1,61 @@
+import { Tokens } from "../tokens.slint";
+import { Glass } from "../widgets/glass.slint";
+export component Header inherits Rectangle {
+    in-out property<string> route: "Home";
+    in property<bool> linux: false;
+    in property<bool> maximized: false;
+    in property<float> ui-scale: 1;
+    in property<length> chrome-height: 86px;
+    in property<image> blurred-wallpaper;
+    callback navigate(string);
+    callback window-action(string);
+    callback drag-window();
+    height: root.chrome-height;
+    background: transparent;
+    Glass { x: 0px; y: 0px; width: parent.width; height: parent.height; blurred-image: root.blurred-wallpaper; tint: #D9141A24; clip-width: root.blurred-wallpaper.width; clip-height: 86; border-radius: 0px; }
+    Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: #18FFFFFF; }
+    HorizontalLayout {
+        padding-left: (root.width < 1440px ? 16px : 28px) * root.ui-scale; spacing: (root.width < 1440px ? 4px : 10px) * root.ui-scale; alignment: center;
+        Text { text: "V"; color: Tokens.accent; font-size: 30px * root.ui-scale; font-weight: 700; vertical-alignment: center; }
+        Text { text: "VortexMC"; color: Tokens.ink; font-family: "Inter"; font-size: 20px * root.ui-scale; font-weight: 600; vertical-alignment: center; }
+        Rectangle { width: 26px * root.ui-scale; background: transparent; }
+        for tab[i] in ["Home", "Discover", "Instances", "Skin", "Accounts", "Horizon"]: TouchArea {
+            width: (root.width < 1440px ? 74px : 94px) * root.ui-scale; height: root.chrome-height;
+            Text { text: tab; color: tab == root.route ? Tokens.accent : Tokens.ink; font-family: "Inter"; font-size: 16px * root.ui-scale; font-weight: 500; vertical-alignment: center; horizontal-alignment: center; }
+            if tab == root.route: Rectangle { x: 18px * root.ui-scale; y: parent.height - 3px * root.ui-scale; width: parent.width - 36px * root.ui-scale; height: 3px * root.ui-scale; background: Tokens.accent; }
+            clicked => { root.route = tab; root.navigate(tab); }
+        }
+        // The middle remains a dedicated drag target; all controls sit outside it.
+        TouchArea { horizontal-stretch: 1; height: parent.height; double-clicked => { root.window-action("maximize"); } moved => { if self.pressed { root.drag-window(); } } }
+        for icon[i] in ["⚙", "↻", "⇩", "♧"]: TouchArea {
+            width: (root.width < 1440px ? 36px : 44px) * root.ui-scale; height: 48px * root.ui-scale;
+            Text { text: icon; color: Tokens.ink; font-size: 20px * root.ui-scale; horizontal-alignment: center; vertical-alignment: center; }
+            clicked => {
+                if icon == "⚙" { root.route = "Settings"; root.navigate("Settings"); }
+                else if icon == "⇩" { root.route = "Downloads"; root.navigate("Downloads"); }
+                else if icon == "♧" { root.route = "Notifications"; root.navigate("Notifications"); }
+                else { root.window-action("refresh"); }
+            }
+        }
+        Rectangle { width: 1px * root.ui-scale; height: 40px * root.ui-scale; background: #40FFFFFF; }
+        TouchArea {
+            width: (root.width < 1440px ? 96px : 130px) * root.ui-scale; height: 48px * root.ui-scale;
+            Text { text: "Pablo  ⌄"; color: Tokens.ink; font-family: "Inter"; font-size: 15px * root.ui-scale; horizontal-alignment: center; vertical-alignment: center; }
+            clicked => { root.route = "Accounts"; root.navigate("Accounts"); }
+        }
+        Rectangle { width: 1px * root.ui-scale; height: 40px * root.ui-scale; background: #40FFFFFF; }
+        for action[i] in ["minimize", "maximize", "close"]: TouchArea {
+            width: (root.linux ? 52px : (root.width < 1440px ? 48px : 67px)) * root.ui-scale; height: root.linux ? 48px * root.ui-scale : root.chrome-height;
+            ta := TouchArea { clicked => { root.window-action(action); } }
+            Rectangle {
+                x: root.linux ? (parent.width - 40px * root.ui-scale) / 2 : 0px;
+                y: root.linux ? 4px * root.ui-scale : 0px;
+                width: root.linux ? 40px * root.ui-scale : parent.width;
+                height: root.linux ? 40px * root.ui-scale : parent.height;
+                border-radius: root.linux ? 20px * root.ui-scale : 0px;
+                background: ta.has-hover ? (action == "close" ? #E5534B : #1AFFFFFF) : (root.linux ? #2A303B : transparent);
+            }
+            Text { text: action == "minimize" ? "−" : action == "maximize" ? (root.maximized ? "❐" : "□") : "×"; color: Tokens.ink; font-size: 20px * root.ui-scale; horizontal-alignment: center; vertical-alignment: center; }
+        }
+    }
+}

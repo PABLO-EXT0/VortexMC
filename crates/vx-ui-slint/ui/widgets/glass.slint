@@ -1,0 +1,19 @@
+export component Glass inherits Rectangle {
+    in property<image> blurred-image;
+    in property<color> tint: #D9141A24;
+    in property<int> clip-x: 0;
+    in property<int> clip-y: 0;
+    in property<int> clip-width: 0;
+    in property<int> clip-height: 0;
+    background: transparent;
+    clip: true;
+    Image {
+        source: root.blurred-image; image-fit: fill;
+        source-clip-x: root.clip-x; source-clip-y: root.clip-y;
+        source-clip-width: root.clip-width > 0 ? root.clip-width : root.blurred-image.width;
+        source-clip-height: root.clip-height > 0 ? root.clip-height : root.blurred-image.height;
+        width: parent.width; height: parent.height;
+    }
+    Rectangle { width: parent.width; height: parent.height; background: root.tint; border-radius: root.border-radius; }
+    @children
+}

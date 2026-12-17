@@ -40,13 +40,21 @@ concurrency:
 env:
   RELEASES_REPO: PABLO-EXT0/VortexMC-releases
   CARGO_TERM_COLOR: always
-  # vx-ui's generated code needs more memory than a hosted runner has with debug symbols and incremental builds
+  # The native Slint UI and its backend compile with debug symbols and incremental builds disabled.
   CARGO_INCREMENTAL: "0"
   CARGO_PROFILE_DEV_DEBUG: "0"
   CARGO_PROFILE_TEST_DEBUG: "0"
 
 jobs:
+  lint-size:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check source size caps
+        run: cargo xtask lint-size
+
   check:
+    needs: lint-size
     # fmt, clippy, tests and the Feature Ledger gate, split across parallel runners for speed.
     # Windows runs the platform tests only (the tray, the taskbar and the Discord named pipe exist only there).
     if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.appimage_only || inputs.quick)) }}
@@ -58,14 +66,14 @@ jobs:
             os: ubuntu-24.04
             fmt: true
             clippy: "--workspace"
-            test: "--workspace --exclude vx-ui --exclude vx-ui-base --exclude vx-ui-kit"
+            test: "--workspace"
             ledger: true
             build_jobs: "1"
           - name: linux-ui
             os: ubuntu-24.04
             fmt: false
             clippy: ""
-            test: "-p vx-ui -p vx-ui-base -p vx-ui-kit"
+            test: "-p vx-ui-slint -p vx-ui-core -p vx-ui-bridge -p vx-ui-skin"
             ledger: false
             build_jobs: "1"
           - name: windows-core
@@ -77,8 +85,11 @@ jobs:
             build_jobs: "2"
     runs-on: ${{ matrix.os }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
       - if: runner.os == 'Linux'
-        # free disk first, then swap: without swap the runner is shut down (exit 143) while compiling vx-ui. Compiling its
+        # free disk first, then swap: without swap the runner is shut down (exit 143) while compiling the UI crates. Compiling their
         # tests peaks near 19 GB on a 15 GB runner; zswap keeps most of the overflow compressed in RAM, so it does not thrash.
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
@@ -86,18 +97,15 @@ jobs:
           echo 50 | sudo tee /sys/module/zswap/parameters/max_pool_percent
           echo 1 | sudo tee /sys/module/zswap/parameters/enabled
           free -h && df -h /
-          echo CARGO_BUILD_JOBS=${{ matrix.build_jobs }} >> "$GITHUB_ENV"   # linux-ui uses 1 job so parallel vx-ui test targets never OOM
+          echo CARGO_BUILD_JOBS=${{ matrix.build_jobs }} >> "$GITHUB_ENV"   # linux-ui uses 1 job so parallel UI test targets never OOM
           echo RUSTFLAGS="-C link-arg=-fuse-ld=lld" >> "$GITHUB_ENV"   # faster link than GNU ld (lld is installed below)
       - if: runner.os == 'Windows'
-        # 8 GB of RAM is not enough to compile vx-ui (rustc-LLVM ERROR: out of memory); C: has more room than D:
+        # 8 GB of RAM is not enough to compile vx-ui-slint (rustc-LLVM ERROR: out of memory); C: has more room than D:
         uses: al-cheb/configure-pagefile-action@9b6da52fb72a3c6147c1aad2df22d8d905681adc   # v1.5
         with:
           minimum-size: 16GB
           maximum-size: 24GB
           disk-root: "C:"
-      - uses: actions/checkout@v4
-        with:
-          lfs: true   # the golden screenshots the tests compare against
       - if: runner.os == 'Linux'
         # what the Slint window (winit, software renderer) and the keychain crate need to build: no GTK, no WebKit
         run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libfontconfig1-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev liblzma-dev lld
@@ -109,7 +117,7 @@ jobs:
       - uses: mozilla-actions/sccache-action@v0.0.9
       - name: Route rustc through sccache
         shell: bash
-        # rust-cache keeps dependency artifacts; sccache also keeps the workspace crates it skips (vx-ui) when their inputs are unchanged
+        # rust-cache keeps dependency artifacts; sccache also keeps the workspace crates it skips (UI crates) when their inputs are unchanged
         run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
       - if: ${{ matrix.fmt }}
         run: cargo fmt --all -- --check
@@ -128,6 +136,7 @@ jobs:
         run: cargo xtask ledger check --upto 8
 
   quick-check:
+    needs: [plan, lint-size]
     # Runs on every trigger (also appimage_only) and gates nothing: release needs only plan/windows/linux, as before. It shows compile errors in minutes.
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -207,7 +216,7 @@ jobs:
           echo "release=true" >> "$GITHUB_OUTPUT"; echo "build=true" >> "$GITHUB_OUTPUT"
 
   windows:
-    needs: plan
+    needs: [plan, lint-size]
     if: ${{ !cancelled() && needs.plan.outputs.build == 'true' && !(github.event_name == 'workflow_dispatch' && (inputs.appimage_only || inputs.quick)) }}
     runs-on: windows-latest
     env:
@@ -215,7 +224,7 @@ jobs:
       CARGO_PROFILE_RELEASE_LTO: thin
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "4"
     steps:
-      - # 8 GB of RAM is not enough to compile vx-ui (rustc-LLVM ERROR: out of memory); C: has more room than D:
+      - # 8 GB of RAM is not enough to compile vx-ui-slint (rustc-LLVM ERROR: out of memory); C: has more room than D:
         uses: al-cheb/configure-pagefile-action@9b6da52fb72a3c6147c1aad2df22d8d905681adc   # v1.5
         with:
           minimum-size: 16GB
@@ -232,7 +241,7 @@ jobs:
       - uses: mozilla-actions/sccache-action@v0.0.9
       - name: Route rustc through sccache
         shell: bash
-        # rust-cache keeps dependency artifacts; sccache also keeps the workspace crates it skips (vx-ui) when their inputs are unchanged
+        # rust-cache keeps dependency artifacts; sccache also keeps the workspace crates it skips (UI crates) when their inputs are unchanged
         run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
@@ -249,13 +258,13 @@ jobs:
           if-no-files-found: error
 
   linux:
+    needs: [plan, lint-size]
     # The AppImage needs at least the glibc of the machine that built it, so build on the oldest distro you support.
-    needs: plan
     if: ${{ !cancelled() && needs.plan.outputs.build == 'true' }}
     runs-on: ubuntu-24.04
     env:
       # Keep the optimized release profile, but avoid the runner disconnects in
-      # the generated vx-ui code: one rustc at a time and no cross-crate LTO.
+      # the generated Slint code: one rustc at a time and no cross-crate LTO.
       CARGO_PROFILE_RELEASE_LTO: "off"
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
       CARGO_BUILD_JOBS: "1"
@@ -290,18 +299,18 @@ jobs:
       - uses: mozilla-actions/sccache-action@v0.0.9
       - name: Route rustc through sccache
         shell: bash
-        # rust-cache keeps dependency artifacts; sccache also keeps the workspace crates it skips (vx-ui) when their inputs are unchanged
+        # rust-cache keeps dependency artifacts; sccache also keeps the workspace crates it skips (UI crates) when their inputs are unchanged
         run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
       - name: Build the crates below the UI in parallel
         env:
           VORTEX_CF_PROXY_URL: ${{ vars.CURSEFORGE_PROXY_URL }}
         run: |
-          # Only the Linux package uses the build setting proved by the memory diagnostic.
+          # Only the Linux package uses the build setting measured by the memory diagnostic.
           # xtask's nested Cargo build reads this repository-local profile override.
-          printf '\n[profile.release.package.vx-ui]\nopt-level = 1\n[profile.release.package.vx-ui-slint]\nopt-level = 1\n[profile.release.package.vx-ui-base]\nopt-level = 1\n[profile.release.package.vx-ui-kit]\nopt-level = 1\n' >> .cargo/config.toml
+          printf '\n[profile.release.package.vx-ui-slint]\nopt-level = 1\n' >> .cargo/config.toml
           # Same profile, flags and target dir as `xtask package`, so its build finds these crates fresh. vx-core bakes in the
           # proxy URL (option_env!), so it must be set the same way xtask sets it (trimmed, skipped when empty). These
-          # crates are small; only vx-ui peaks near the RAM limit, and it still builds alone with one job in the next step.
+          # crates are small; only vx-ui-slint peaks near the RAM limit, and it still builds alone with one job in the next step.
           url="$(echo "$VORTEX_CF_PROXY_URL" | xargs)"
           [ -n "$url" ] && export VORTEX_BUILD_CF_PROXY_URL="$url"
           cargo build --profile "$PROFILE" --locked -j "$(nproc)" -p vx-core -p vx-net -p vx-game -p vx-content -p vx-health -p vx-import -p vx-horizon -p vx-home
@@ -364,19 +373,41 @@ jobs:
           tar -xzf dist/*-portable.tar.gz -C dist
           mkdir -p ui-shots
           cd dist/VortexMC
-          VORTEXMC_UI_TOUR='/,/instances,/horizon,/discover,/accounts,/instance,/packs,/horizon-project,/skin,/servers,/design,/themelab,/trash,/security,/settings' \
+          VORTEXMC_UI_TOUR='Home,Home@dropdown-open,Discover,Instances,Skin,Accounts,Horizon,Settings,Downloads,Notifications' \
           VORTEXMC_UI_TOUR_DIR="$GITHUB_WORKSPACE/ui-shots" \
           VORTEXMC_UI_TOUR_MS=2000 \
             xvfb-run -a ./VortexMC
           cd "$GITHUB_WORKSPACE/ui-shots"
-          for shot in ./*.ppm; do
-            [ -e "$shot" ] || { echo 'No UI tour screenshots were rendered' >&2; exit 1; }
-            convert "$shot" "${shot%.ppm}.png"
-            rm "$shot"
-          done
+          compgen -G '*.png' >/dev/null || { echo 'No UI tour screenshots were rendered' >&2; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
-          name: ui-shots
+          name: ui-shots-linux
+          path: ui-shots/*.png
+          if-no-files-found: error
+
+  ui-shots-windows:
+    needs: [plan, windows]
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.screenshots && !inputs.quick && needs.plan.outputs.build == 'true' && needs.windows.result == 'success' }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: VortexMC-windows
+          path: dist
+      - name: Extract portable build and render routes
+        shell: pwsh
+        run: |
+          $archive = Get-ChildItem dist/*-portable.zip | Select-Object -First 1
+          Expand-Archive -Path $archive.FullName -DestinationPath dist
+          New-Item -ItemType Directory -Force -Path ui-shots | Out-Null
+          $env:VORTEXMC_UI_TOUR = 'Home,Home@dropdown-open,Discover,Instances,Skin,Accounts,Horizon,Settings,Downloads,Notifications'
+          $env:VORTEXMC_UI_TOUR_DIR = "$env:GITHUB_WORKSPACE/ui-shots"
+          $exe = Resolve-Path dist/VortexMC/VortexMC.exe
+          Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -Wait -NoNewWindow
+          if (-not (Get-ChildItem ui-shots/*.png)) { throw 'No UI tour screenshots were rendered' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui-shots-windows
           path: ui-shots/*.png
           if-no-files-found: error
 

@@ -1,0 +1,12 @@
+[package]
+name="vx-ui-bridge"
+version.workspace=true
+edition.workspace=true
+license-file.workspace=true
+[dependencies]
+serde_json.workspace=true
+vx-core.workspace=true
+tracing.workspace=true
+[dependencies.base64]
+version="0.22"
+[build-dependencies]
