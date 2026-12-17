@@ -27,20 +27,19 @@ export component SavesPanel inherits Rectangle {
         width: parent.width; height: parent.height;
         border-radius: MoreStyle.panel-radius; background: MoreStyle.panel;
         border-width: 1px; border-color: MoreStyle.panel-border;
-        for tab in [
-            { name: "Worlds", x: 39px, w: 84px },
-            { name: "Screenshots", x: 143px, w: 122px },
-            { name: "Servers", x: 296px, w: 84px },
-            { name: "Backups", x: 404px, w: 90px }
-        ]: Rectangle {
-            x: tab.x; y: 25px; width: tab.w; height: 54px;
-            background: transparent;
-            Text { text: tab.name;
-                color: root.section == tab.name ? Tokens.accent : (tab-area.has-hover ? #D7D9DFFF : MoreStyle.muted);
-                animate color { duration: ControlStyle.fast; easing: ease-out; }
-                font-size: 20px; font-weight: root.section == tab.name ? 600 : 400; vertical-alignment: center; }
-            if root.section == tab.name: Rectangle { x: 0px; y: 50px; width: parent.width; height: 3px; background: Tokens.accent; }
-            tab-area := TouchArea { width: parent.width; height: 52px; clicked => { root.section-changed(tab.name); } }
+        // Tabs flow with a 38 px gap; each underline is as wide as its label (mockup 31-34).
+        HorizontalLayout {
+            x: 39px; y: 25px; height: 54px; spacing: 38px; alignment: start;
+            for name in ["Worlds", "Screenshots", "Servers", "Backups"]: Rectangle {
+                width: tab-label.preferred-width;
+                height: parent.height;
+                tab-label := Text { x: 0px; height: parent.height; text: name;
+                    color: root.section == name ? Tokens.accent : (tab-area.has-hover ? #D7D9DFFF : MoreStyle.muted);
+                    animate color { duration: ControlStyle.fast; easing: ease-out; }
+                    font-size: 19px; font-weight: root.section == name ? 600 : 400; vertical-alignment: center; }
+                if root.section == name: Rectangle { x: 0px; y: 51px; width: parent.width; height: 3px; background: Tokens.accent; }
+                tab-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.section-changed(name); } }
+            }
         }
 
         Rectangle {
@@ -93,7 +92,7 @@ export component SavesPanel inherits Rectangle {
                 color: Tokens.accent; font-size: 30px; horizontal-alignment: center; vertical-alignment: center; }
             Rectangle { x: 224px; y: 36px; width: 730px; height: 58px; background: transparent;
                 Text { x: 0px; y: 0px; width: parent.width; height: 30px; text: row.title == "" ? "Untitled" : row.title;
-                    color: MoreStyle.text; font-size: 24px; font-weight: 600; vertical-alignment: center; }
+                    color: MoreStyle.text; font-size: 22px; font-weight: 600; vertical-alignment: center; }
                 Text { x: 0px; y: 40px; width: parent.width; height: 24px; text: row.detail;
                     color: MoreStyle.muted; font-size: 17px; vertical-alignment: center; }
             }
@@ -105,8 +104,12 @@ export component SavesPanel inherits Rectangle {
                     color: MoreStyle.text; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
                 action-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.row-action(root.section, row.id); } }
             }
-            Text { x: parent.width - 39px; y: 45px; width: 36px; height: 49px; text: "⋮";
-                color: menu-area.has-hover ? Tokens.accent : MoreStyle.text; animate color { duration: ControlStyle.fast; easing: ease-out; } font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
+            // Three 4 px dots on a 6 px pitch, as in the mockup.
+            for dot[k] in [0, 1, 2]: Rectangle {
+                x: parent.width - 25px; y: 57px + k * 6px; width: 4px; height: 4px; border-radius: 2px;
+                background: menu-area.has-hover ? Tokens.accent : MoreStyle.text;
+                animate background { duration: ControlStyle.fast; easing: ease-out; }
+            }
             menu-area := TouchArea { x: parent.width - 39px; y: 45px; width: 36px; height: 49px;
                 clicked => { root.menu-id = root.menu-id == row.id ? "" : row.id; root.row-menu(root.section, row.id); } }
             if root.menu-id == row.id: Rectangle {

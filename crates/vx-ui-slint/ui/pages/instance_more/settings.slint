@@ -1,7 +1,105 @@
 import { ControlStyle } from "../../controls/style.slint";
+import { OptionList } from "../../controls/field.slint";
 import { Tokens } from "../../tokens.slint";
 import { MoreStyle } from "./style.slint";
-import { FieldBox, DropdownBox, OptionList } from "../../controls/field.slint";
+
+// Text box for the name and JVM fields: centred text, placeholder in the main text colour (mockup 36).
+component SettingsInput inherits Rectangle {
+    in-out property<string> text;
+    in property<string> placeholder: "";
+    width: 212px;
+    height: 44px;
+    border-radius: MoreStyle.control-radius;
+    background: MoreStyle.control;
+    border-width: 1px;
+    border-color: input.has-focus ? Tokens.accent : #3A3C42FF;
+
+    input := TextInput {
+        x: 12px; y: 0px; width: root.width - 24px; height: root.height;
+        text <=> root.text;
+        color: MoreStyle.text; font-size: 17px;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
+    if root.text == "" && root.placeholder != "": Text {
+        x: 12px; width: root.width - 24px; height: root.height; text: root.placeholder;
+        color: MoreStyle.text; font-size: 17px; horizontal-alignment: center; vertical-alignment: center;
+    }
+}
+
+// Closed dropdown: value left at 20 px, chevron at the right edge (mockup 36).
+component SettingsDropdown inherits Rectangle {
+    in property<string> value;
+    in property<bool> open: false;
+    callback toggle;
+    width: 212px;
+    height: 44px;
+    border-radius: MoreStyle.control-radius;
+    background: area.has-hover ? MoreStyle.control-hover : MoreStyle.control;
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
+    border-width: 1px;
+    border-color: (area.has-hover || root.open) ? Tokens.accent : #3A3C42FF;
+    animate border-color { duration: ControlStyle.fast; easing: ease-out; }
+
+    Text {
+        x: 20px; width: root.width - 56px; height: root.height; text: root.value;
+        color: MoreStyle.text; font-size: 17px; vertical-alignment: center; overflow: elide;
+    }
+    Text {
+        x: root.width - 30px; y: 8px; width: 10px; height: 20px; text: "⌄";
+        color: MoreStyle.muted; font-size: 17px; horizontal-alignment: center; vertical-alignment: center;
+    }
+    area := TouchArea { width: parent.width; height: parent.height; clicked => { root.toggle(); } }
+}
+
+// Memory: the number and "MB" share one centred line, as in mockup 36.
+component MemoryInput inherits Rectangle {
+    in-out property<string> text;
+    width: 212px;
+    height: 44px;
+    border-radius: MoreStyle.control-radius;
+    background: MoreStyle.control;
+    border-width: 1px;
+    border-color: input.has-focus ? Tokens.accent : #3A3C42FF;
+
+    // Zero-opacity copies of the strings give the widths used to centre the pair.
+    measure-value := Text { opacity: 0; text: root.text; font-size: 17px; }
+    measure-unit := Text { opacity: 0; text: "MB"; font-size: 17px; }
+    property<length> group: measure-value.preferred-width + 6px + measure-unit.preferred-width;
+    input := TextInput {
+        x: (root.width - root.group) / 2; y: 0px; width: measure-value.preferred-width + 8px; height: root.height;
+        text <=> root.text;
+        color: MoreStyle.text; font-size: 17px;
+        horizontal-alignment: left; vertical-alignment: center;
+    }
+    Text {
+        x: (root.width - root.group) / 2 + measure-value.preferred-width + 6px; y: 0px;
+        height: root.height; text: "MB"; color: MoreStyle.text; font-size: 17px; vertical-alignment: center;
+    }
+}
+
+// Window size: "width × height" on one centred line, as in mockup 36.
+component WindowSizeInput inherits Rectangle {
+    in-out property<string> width-text;
+    in-out property<string> height-text;
+    width: 212px;
+    height: 44px;
+    border-radius: MoreStyle.control-radius;
+    background: MoreStyle.control;
+    border-width: 1px;
+    border-color: (width-input.has-focus || height-input.has-focus) ? Tokens.accent : #3A3C42FF;
+
+    measure-width := Text { opacity: 0; text: root.width-text; font-size: 17px; }
+    measure-height := Text { opacity: 0; text: root.height-text; font-size: 17px; }
+    measure-cross := Text { opacity: 0; text: "×"; font-size: 17px; }
+    property<length> group: measure-width.preferred-width + 12px + measure-cross.preferred-width + 12px + measure-height.preferred-width;
+    width-input := TextInput { x: (root.width - root.group) / 2; y: 0px; width: measure-width.preferred-width + 8px; height: root.height;
+        text <=> root.width-text; color: MoreStyle.text; font-size: 17px; horizontal-alignment: left; vertical-alignment: center; }
+    Text { x: (root.width - root.group) / 2 + measure-width.preferred-width + 12px; y: 0px; width: measure-cross.preferred-width; height: root.height;
+        text: "×"; color: MoreStyle.text; font-size: 17px; vertical-alignment: center; }
+    height-input := TextInput { x: (root.width - root.group) / 2 + measure-width.preferred-width + 24px + measure-cross.preferred-width; y: 0px;
+        width: measure-height.preferred-width + 8px; height: root.height;
+        text <=> root.height-text; color: MoreStyle.text; font-size: 17px; horizontal-alignment: left; vertical-alignment: center; }
+}
 
 // Rows sit on an 84 px pitch: row i top = 16 + 84 i, control top = 36 + 84 i (mockup 36).
 export component SettingsPanel inherits Rectangle {
@@ -40,42 +138,31 @@ export component SettingsPanel inherits Rectangle {
             Text { x: 0px; y: 0px; width: 500px; height: 84px; text: label; color: MoreStyle.text; font-size: 20px; vertical-alignment: center; }
         }
 
-        FieldBox { x: parent.width - 257px; y: 36px; text <=> root.instance-name; }
-        DropdownBox {
+        SettingsInput { x: parent.width - 257px; y: 36px; text <=> root.instance-name; }
+        SettingsDropdown {
             x: parent.width - 257px; y: 120px;
             value: root.appearance-preset;
             open: root.appearance-open;
             toggle => { root.appearance-open = !root.appearance-open; root.java-open = false; }
         }
-        FieldBox { x: parent.width - 257px; y: 204px; text <=> root.memory-mb; suffix: "MB"; }
-        DropdownBox {
+        MemoryInput { x: parent.width - 257px; y: 204px; text <=> root.memory-mb; }
+        SettingsDropdown {
             x: parent.width - 257px; y: 288px;
             value: root.java-path == "" ? "Automatic" : root.java-path;
             open: root.java-open;
             toggle => { root.java-open = !root.java-open; root.appearance-open = false; }
         }
-        FieldBox { x: parent.width - 257px; y: 372px; text <=> root.jvm-args; placeholder: "Version defaults"; font-size: 15px; }
+        SettingsInput { x: parent.width - 257px; y: 372px; text <=> root.jvm-args; placeholder: "Version defaults"; }
 
-        // Width and height share one 212 px box with a centred ×.
-        Rectangle {
-            x: parent.width - 257px; y: 456px; width: 212px; height: 44px;
-            border-radius: MoreStyle.control-radius; background: MoreStyle.control; border-width: 1px;
-            border-color: (width-input.has-focus || height-input.has-focus) ? Tokens.accent : #3A3C42FF;
-            width-input := TextInput { x: 6px; y: 0px; width: 88px; height: 44px; text <=> root.window-width;
-                color: MoreStyle.text; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
-            Text { x: 94px; y: 0px; width: 24px; height: 44px; text: "×"; color: MoreStyle.muted; font-size: 16px;
-                horizontal-alignment: center; vertical-alignment: center; }
-            height-input := TextInput { x: 118px; y: 0px; width: 88px; height: 44px; text <=> root.window-height;
-                color: MoreStyle.text; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
-        }
+        WindowSizeInput { x: parent.width - 257px; y: 456px; width-text <=> root.window-width; height-text <=> root.window-height; }
 
         if root.save-error != "": Text {
             x: 39px; y: 536px; width: parent.width - 78px; text: root.save-error;
             color: MoreStyle.danger; font-size: 15px; wrap: word-wrap;
         }
 
-        delete-text := Text { x: 39px; y: 584px; text: "Delete instance"; color: delete-area.has-hover ? #FFB3ADFF : MoreStyle.danger; animate color { duration: ControlStyle.fast; easing: ease-out; }
-            font-size: 17px; vertical-alignment: center; }
+        delete-text := Text { x: 39px; y: 584px; text: "Delete instance"; color: delete-area.has-hover ? #FFC4BEFF : #FFA798FF; animate color { duration: ControlStyle.fast; easing: ease-out; }
+            font-size: 19px; vertical-alignment: center; }
         delete-area := TouchArea { x: 39px; y: 576px; width: 150px; height: 36px; clicked => { root.delete-instance(); } }
 
         Rectangle { x: parent.width - 398px; y: 573px; width: 144px; height: 49px; border-radius: MoreStyle.control-radius;
@@ -84,11 +171,12 @@ export component SettingsPanel inherits Rectangle {
             Text { width: parent.width; height: parent.height; text: "Cancel"; color: MoreStyle.text; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
             cancel-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.cancel(); } }
         }
+        // Save keeps its accent look as in mockup 36; the click is ignored until something changed.
         Rectangle { x: parent.width - 238px; y: 573px; width: 192px; height: 49px; border-radius: MoreStyle.control-radius;
-            background: root.dirty && !root.saving ? (save-area.has-hover ? #FFD08FFF : Tokens.accent) : #766B5EFF;
+            background: root.saving ? #766B5EFF : (save-area.has-hover ? #FFD08FFF : Tokens.accent);
             animate background { duration: ControlStyle.fast; easing: ease-out; }
             Text { width: parent.width; height: parent.height; text: root.saving ? "Saving…" : "Save changes";
-                color: root.dirty && !root.saving ? #17191EFF : #35312CFF; font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                color: root.saving ? #35312CFF : #17191EFF; font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
             save-area := TouchArea { width: parent.width; height: parent.height; enabled: root.dirty && !root.saving;
                 clicked => { root.save(root.instance-name, root.memory-mb, root.java-path, root.jvm-args, root.window-width, root.window-height, root.appearance-preset); } }
         }
