@@ -1,5 +1,6 @@
 //! Bounded wallpaper decoding and cached backdrop blur. Call from a worker thread.
 use image::imageops::FilterType;
+use image::{DynamicImage, GenericImageView, RgbaImage};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
@@ -28,21 +29,58 @@ pub fn accent(pixels: &Pixels) -> (u8, u8, u8) {
     }
     best.1
 }
-static CACHE: OnceLock<Mutex<HashMap<(PathBuf, u32), Pixels>>> = OnceLock::new();
+/// Largest sharp copy kept in RAM. 2560x1440 RGBA is about 14.7 MB.
+pub const MAX_TARGET: (u32, u32) = (2560, 1440);
+/// Blurred copies are stored at 1/BLUR_DIVISOR of the sharp size: blur hides the detail anyway.
+const BLUR_DIVISOR: u32 = 4;
+
+/// Cache key: the caller's stable key, the target width and height, and the blur radius.
+type CacheKey = (PathBuf, u32, u32, u32);
+static CACHE: OnceLock<Mutex<HashMap<CacheKey, Pixels>>> = OnceLock::new();
+
+/// Physical window size, scaled down to fit `MAX_TARGET` while keeping the aspect ratio.
+pub fn capped_target(width: u32, height: u32) -> (u32, u32) {
+    let (w, h) = (width.max(1) as f64, height.max(1) as f64);
+    let k = (MAX_TARGET.0 as f64 / w)
+        .min(MAX_TARGET.1 as f64 / h)
+        .min(1.0);
+    (
+        ((w * k).round() as u32).max(1),
+        ((h * k).round() as u32).max(1),
+    )
+}
+
+/// Cover-fits `image` to `width` x `height` (aspect kept, centre crop). A source smaller than the
+/// target is kept as it is: upscaling adds no detail, and Slint's cover fit scales it instead.
+fn cover(image: &DynamicImage, width: u32, height: u32, filter: FilterType) -> RgbaImage {
+    let (source_w, source_h) = image.dimensions();
+    if width > source_w || height > source_h {
+        return image.to_rgba8();
+    }
+    image.resize_to_fill(width, height, filter).to_rgba8()
+}
 
 /// Decode a wallpaper path and pre-blur it for glass panels. Call from a worker thread.
-pub fn load_blurred(path: &Path, radius: u32) -> Option<Pixels> {
+/// `target` is the window's physical size (see `capped_target`); `radius` 0 gives the sharp copy.
+pub fn load_blurred(path: &Path, target: (u32, u32), radius: u32) -> Option<Pixels> {
     let metadata = std::fs::metadata(path).ok()?;
     if !metadata.is_file() || metadata.len() > 64 * 1024 * 1024 {
         return None;
     }
     let bytes = std::fs::read(path).ok()?;
-    load_blurred_bytes(&path.to_string_lossy(), &bytes, radius)
+    load_blurred_bytes(&path.to_string_lossy(), &bytes, target, radius)
 }
 
-/// Decode bundled or downloaded image bytes and cache the result by caller supplied stable key.
-pub fn load_blurred_bytes(cache_key: &str, bytes: &[u8], radius: u32) -> Option<Pixels> {
-    let key = (PathBuf::from(cache_key), radius);
+/// Decode bundled or downloaded image bytes and cache the result by caller supplied stable key,
+/// target size and radius. Call from a worker thread.
+pub fn load_blurred_bytes(
+    cache_key: &str,
+    bytes: &[u8],
+    target: (u32, u32),
+    radius: u32,
+) -> Option<Pixels> {
+    let (target_w, target_h) = (target.0.max(1), target.1.max(1));
+    let key = (PathBuf::from(cache_key), target_w, target_h, radius);
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     if let Some(pixels) = cache.lock().ok()?.get(&key).cloned() {
         return Some(pixels);
@@ -58,18 +96,28 @@ pub fn load_blurred_bytes(cache_key: &str, bytes: &[u8], radius: u32) -> Option<
     limits.max_image_height = Some(8192);
     limits.max_alloc = Some(256 * 1024 * 1024);
     reader.limits(limits);
-    let image = reader.decode().ok()?;
-    let image = image.resize(1920, 1080, FilterType::Triangle).to_rgba8();
-    let (width, height) = (image.width(), image.height());
-    let rgba = if radius == 0 {
-        image.into_raw()
+    let decoded = reader.decode().ok()?;
+    let pixels = if radius == 0 {
+        let rgba = cover(&decoded, target_w, target_h, FilterType::Lanczos3);
+        Pixels {
+            width: rgba.width(),
+            height: rgba.height(),
+            rgba: rgba.into_raw(),
+        }
     } else {
-        image::imageops::blur(&image, radius as f32).into_raw()
-    };
-    let pixels = Pixels {
-        width,
-        height,
-        rgba,
+        // Blur is applied at the small size, so the sigma shrinks with it to keep the same look.
+        let small = cover(
+            &decoded,
+            (target_w / BLUR_DIVISOR).max(1),
+            (target_h / BLUR_DIVISOR).max(1),
+            FilterType::Triangle,
+        );
+        let blurred = image::imageops::blur(&small, radius as f32 / BLUR_DIVISOR as f32);
+        Pixels {
+            width: blurred.width(),
+            height: blurred.height(),
+            rgba: blurred.into_raw(),
+        }
     };
     if let Ok(mut entries) = cache.lock() {
         if entries.len() >= 4 {

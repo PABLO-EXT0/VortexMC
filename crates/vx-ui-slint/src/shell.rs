@@ -15,6 +15,62 @@ fn to_image(pixels: vx_ui_skin::wallpaper::Pixels) -> Image {
     Image::from_rgba8(buffer)
 }
 
+/// Blur radius of the glass backdrop, in logical canvas pixels.
+const BLUR_RADIUS: u32 = 18;
+
+/// Decodes the wallpaper on a worker thread for the window's physical `target` size, then hands the
+/// sharp and blurred copies to the UI thread.
+fn start_wallpaper(
+    wallpaper_weak: slint::Weak<AppWindow>,
+    custom_wallpaper: Option<std::path::PathBuf>,
+    target: (u32, u32),
+) {
+    std::thread::Builder::new()
+        .name("vx-wallpaper".into())
+        .spawn(move || {
+            let bundled = || {
+                let bytes = include_bytes!("../assets/wallpaper.png");
+                Some((
+                    vx_ui_skin::wallpaper::load_blurred_bytes(
+                        "bundled-windmill",
+                        bytes,
+                        target,
+                        0,
+                    )?,
+                    vx_ui_skin::wallpaper::load_blurred_bytes(
+                        "bundled-windmill",
+                        bytes,
+                        target,
+                        BLUR_RADIUS,
+                    )?,
+                ))
+            };
+            let custom = custom_wallpaper.map(|path| {
+                Some((
+                    vx_ui_skin::wallpaper::load_blurred(&path, target, 0)?,
+                    vx_ui_skin::wallpaper::load_blurred(&path, target, BLUR_RADIUS)?,
+                ))
+            });
+            let Some((sharp, blurred)) = custom.flatten().or_else(bundled) else {
+                return;
+            };
+            let accent = vx_ui_skin::wallpaper::accent(&sharp);
+            // Images are built on the UI thread; only the raw pixels cross over.
+            let _ = wallpaper_weak.upgrade_in_event_loop(move |ui| {
+                ui.set_wallpaper(to_image(sharp));
+                ui.set_blurred_wallpaper(to_image(blurred));
+                ui.set_wallpaper_ready(true);
+                let match_accent = ui.global::<SettingsState>().get_match_accent();
+                if match_accent {
+                    let (r, g, b) = accent;
+                    ui.global::<Tokens>()
+                        .set_accent(slint::Color::from_rgb_u8(r, g, b));
+                }
+            });
+        })
+        .ok();
+}
+
 /// Window size for the screenshot tour: `VORTEXMC_UI_TOUR_SIZE="WxH"`, else the 1920x1080 design canvas.
 fn tour_size() -> (i64, i64) {
     std::env::var("VORTEXMC_UI_TOUR_SIZE")
@@ -99,47 +155,11 @@ pub fn run(
         initial_width as f32,
         initial_height as f32,
     ));
-    let wallpaper_weak = ui.as_weak();
+    // The wallpaper is decoded once the window exists, at its physical size (see `report` below).
     let custom_wallpaper = config
         .get("wallpaper")
         .and_then(serde_json::Value::as_str)
         .map(std::path::PathBuf::from);
-    std::thread::Builder::new()
-        .name("vx-wallpaper".into())
-        .spawn(move || {
-            let bundled = || {
-                let bytes = include_bytes!("../assets/wallpaper.png");
-                (
-                    vx_ui_skin::wallpaper::load_blurred_bytes("bundled-windmill", bytes, 0),
-                    vx_ui_skin::wallpaper::load_blurred_bytes("bundled-windmill", bytes, 18),
-                )
-            };
-            let custom = custom_wallpaper.map(|path| {
-                (
-                    vx_ui_skin::wallpaper::load_blurred(&path, 0),
-                    vx_ui_skin::wallpaper::load_blurred(&path, 18),
-                )
-            });
-            let (sharp, blurred) = custom
-                .filter(|(sharp, blurred)| sharp.is_some() && blurred.is_some())
-                .unwrap_or_else(bundled);
-            let accent = sharp.as_ref().map(vx_ui_skin::wallpaper::accent);
-            let (Some(sharp), Some(blurred)) = (sharp, blurred) else {
-                return;
-            };
-            // Images are built on the UI thread; only the raw pixels cross over.
-            let _ = wallpaper_weak.upgrade_in_event_loop(move |ui| {
-                ui.set_wallpaper(to_image(sharp));
-                ui.set_blurred_wallpaper(to_image(blurred));
-                ui.set_wallpaper_ready(true);
-                let match_accent = ui.global::<SettingsState>().get_match_accent();
-                if let (true, Some((r, g, b))) = (match_accent, accent) {
-                    ui.global::<Tokens>()
-                        .set_accent(slint::Color::from_rgb_u8(r, g, b));
-                }
-            });
-        })
-        .map_err(|e| e.to_string())?;
     if placement.maximized {
         ui.window().set_maximized(true);
     }
@@ -197,6 +217,9 @@ pub fn run(
     // No polling: window state comes from winit events, commands from a thread parked on the channel.
     let event_weak = weak.clone();
     let last_state = std::rc::Rc::new(std::cell::Cell::new(None::<(f64, f64, bool, bool)>));
+    // The wallpaper decodes once, on the first report that carries the window's real physical size.
+    let wallpaper_started = std::rc::Rc::new(std::cell::Cell::new(false));
+    let wallpaper_config = custom_wallpaper.clone();
     let report = std::rc::Rc::new(move || {
         let Some(window) = event_weak.upgrade() else {
             return;
@@ -212,6 +235,11 @@ pub fn run(
         let size = native.size();
         if size.width == 0 || size.height == 0 {
             return;
+        }
+        if !wallpaper_started.get() {
+            wallpaper_started.set(true);
+            let target = vx_ui_skin::wallpaper::capped_target(size.width, size.height);
+            start_wallpaper(event_weak.clone(), wallpaper_config.clone(), target);
         }
         apply_design_scale(native, size);
         let scale = os_scale;

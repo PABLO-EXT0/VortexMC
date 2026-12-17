@@ -11,11 +11,14 @@ export component Glass inherits Rectangle {
     border-width: 1px;
     border-color: #FFFFFF18;
     clip: true;
+    // clip-* are on the 1920-wide design canvas; the blurred image is decoded at a fraction of the window size,
+    // so map canvas units onto its pixels (it covers the window, so one factor serves both axes).
+    property<float> k: root.blurred-image.width / 1920;
     Image {
         source: root.blurred-image; image-fit: fill;
-        source-clip-x: root.clip-x; source-clip-y: root.clip-y;
-        source-clip-width: root.clip-width > 0 ? root.clip-width : root.blurred-image.width;
-        source-clip-height: root.clip-height > 0 ? root.clip-height : root.blurred-image.height;
+        source-clip-x: round(root.clip-x * root.k); source-clip-y: round(root.clip-y * root.k);
+        source-clip-width: root.clip-width > 0 ? round(root.clip-width * root.k) : root.blurred-image.width;
+        source-clip-height: root.clip-height > 0 ? round(root.clip-height * root.k) : root.blurred-image.height;
         width: parent.width; height: parent.height;
     }
     Rectangle { width: parent.width; height: parent.height; background: root.tint; border-radius: root.border-radius; }
