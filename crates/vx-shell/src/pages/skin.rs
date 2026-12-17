@@ -1,6 +1,8 @@
 //! Skin page wiring: account and profile, catalog, saved skins, capes, and the live figure.
 //! Request rules and the view model live in vx_ui_skin; this file only moves them onto SkinState.
 use super::model;
+use super::route::RouteDispatch;
+use super::tour;
 use serde_json::Value;
 use slint::{ComponentHandle, SharedString, Timer, TimerMode};
 use std::cell::{Cell, RefCell};
@@ -345,8 +347,21 @@ fn start_figure(ui: &AppWindow) {
     TIMER.with(|t| *t.borrow_mut() = Some(timer));
 }
 
-pub fn attach(ui: &AppWindow, bridge: &Bridge) {
+pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let s = ui.global::<SkinState>();
+    let w = ui.as_weak();
+    routes.add(move |route| {
+        if route != "skin" {
+            return;
+        }
+        if let Some(ui) = w.upgrade() {
+            // Screenshot tour only: the named catalog state replaces the fetch that attach starts.
+            if let Some(state) = tour::state_for(&ui, route) {
+                MODEL.with(|m| *m.borrow_mut() = vx_ui_skin::page::screenshot_fixture(&state));
+                show(&ui);
+            }
+        }
+    });
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_change_view(move |value| {
         let Some(ui) = w.upgrade() else { return };

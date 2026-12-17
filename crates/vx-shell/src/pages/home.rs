@@ -56,7 +56,7 @@ fn tour_fixture(ui: &AppWindow) -> Option<HomeViewModel> {
     let state = ui.get_screenshot_state();
     // The panel shots sit over the bookshelf Home, as in mockups 05 and 06.
     let name = match state.as_str() {
-        "05-downloads" | "06-notifications" => "01-home-bookshelf",
+        "04-home-choose-instance" | "05-downloads" | "06-notifications" => "01-home-bookshelf",
         other => other,
     };
     vx_ui_home::screenshot_states()
@@ -68,7 +68,10 @@ fn reload(ui: &AppWindow, bridge: &Bridge) {
     if let Some(vm) = tour_fixture(ui) {
         let loading = vm.loading;
         apply(ui, vm);
-        ui.global::<HomeState>().set_loading(loading);
+        let state = ui.global::<HomeState>();
+        state.set_loading(loading);
+        // Mockup 04 opens the instance picker over the bookshelf Home.
+        state.set_picker_open(ui.get_screenshot_state() == "04-home-choose-instance");
         return;
     }
     ui.global::<HomeState>().set_loading(true);

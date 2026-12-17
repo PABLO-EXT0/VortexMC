@@ -11,6 +11,7 @@ export global InstancesState {
     in-out property<string> sort-key: "recent";
     in-out property<string> filter-key: "all";
     in-out property<bool> compact: false;
+    in-out property<bool> sort-open: false;
     callback changed(string, string);
     callback launch(string);
     callback stop(string);
@@ -27,6 +28,7 @@ export component InstancesHost inherits InstancesPage {
     sort-key <=> InstancesState.sort-key;
     filter-key <=> InstancesState.filter-key;
     compact <=> InstancesState.compact;
+    sort-open <=> InstancesState.sort-open;
     search-changed(text) => { InstancesState.changed("search", text); }
     filter-changed(value) => { InstancesState.changed("filter", value); }
     sort-changed(value) => { InstancesState.changed("sort", value); }

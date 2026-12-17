@@ -166,6 +166,67 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
         });
 }
 
+/// Screenshot tour only: shows a named Discover state from the fixtures, with no bridge call.
+/// Returns false for a name without a fixture, so the caller leaves the page alone.
+pub fn tour(ui: &AppWindow, name: &str) -> bool {
+    let Some(f) = crate::fixture_state(name) else {
+        return false;
+    };
+    let horizon = name == "16-discover-horizon";
+    let rows: Vec<DiscoverResult> = with(|c| {
+        f.results
+            .items
+            .iter()
+            .map(|item| row(item, &c.icon_paths))
+            .collect()
+    });
+    let s = ui.global::<DiscoverState>();
+    s.set_results(ModelRc::new(VecModel::from(rows)));
+    s.set_result_state(state_name(&f.state).into());
+    s.set_instance_name(f.instance.into());
+    s.set_instance_id(
+        if horizon {
+            "northstar"
+        } else {
+            "better-adventures"
+        }
+        .into(),
+    );
+    s.set_instances(strings(
+        [
+            "Northstar",
+            "Cherry Grove",
+            "Better Adventures",
+            "Sky Factory",
+            "Winterhold",
+            "Create Workshop",
+        ]
+        .map(str::to_owned)
+        .to_vec(),
+    ));
+    s.set_horizon_instances(strings(vec!["Northstar".to_owned()]));
+    s.set_content_value(if horizon { "Horizon mods" } else { "Mods" }.into());
+    s.set_loader_value(if horizon { "Horizon" } else { "Fabric" }.into());
+    s.set_minecraft_value(if horizon { "1.21.4" } else { "1.21.1" }.into());
+    s.set_source_value(if horizon { "Horizon" } else { "CurseForge" }.into());
+    s.set_category_value("All categories".into());
+    s.set_sort_value("Relevance".into());
+    s.set_show_incompatible(false);
+    s.set_open_menu(
+        match name {
+            "10-discover-content" => "content",
+            "11-discover-loader" => "loader",
+            "12-discover-minecraft" => "minecraft",
+            "13-discover-category" => "category",
+            "14-discover-source" => "source",
+            "15-discover-sort-by" => "sort",
+            _ => "",
+        }
+        .into(),
+    );
+    true
+}
+
 /// Mirrors the view-model state onto the page. Called on the UI thread only.
 fn push(ui: &AppWindow) {
     let (rows, state, installing, err_id, err_msg, loading_more, mc) = with(|c| {

@@ -9,6 +9,19 @@ import { AuditLogSection } from "settings_more/audit.slint";
 import { UsageSection } from "settings_more/usage.slint";
 import { SettingsMoreStyle } from "settings_more/style.slint";
 
+component SettingsNavRow inherits Rectangle {
+    in property<string> label;
+    in property<bool> active: false;
+    in property<color> accent;
+    callback clicked();
+    height: 46px; border-radius: 8px;
+    background: active ? #3a2f26FF : transparent;
+    Rectangle { width: 3px; height: 24px; y: 11px; background: root.active ? root.accent : transparent; }
+    Text { x: 20px; y: 11px; text: "◈"; color: root.active ? root.accent : #a5a6aaFF; font-size: 17px; }
+    Text { x: 54px; y: 11px; text: root.label; color: root.active ? root.accent : #efeff1FF; font-size: 19px; font-weight: root.active ? 600 : 400; }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
 export component SettingsMorePage inherits Rectangle {
     in-out property<string> section: "Launcher";
     in property<color> accent: #ffbc79FF;
@@ -78,7 +91,7 @@ export component SettingsMorePage inherits Rectangle {
             TextInput { x: 43px; y: 13px; width: parent.width - 56px; text <=> root.search-query; color: #eeeeefFF; font-size: 17px; edited => { root.search-query = self.text; } }
         }
         Text { x: 34px; y: 171px; text: "PERSONALIZATION"; color: #9a9aa0FF; font-size: 14px; font-weight: 600; }
-        for item[index] in ["Appearance", "Interface", "Home & startup", "Motion & sound"] : SettingsNavRow { y: 203px + index * 46px; label: item; active: root.section == item; accent: root.accent; visible: root.search-query == "" || item.contains(root.search-query); clicked => { root.section = item; root.section-selected(item); } }
+        for item[index] in ["Appearance", "Interface", "Home & startup", "Motion & sound"] : SettingsNavRow { y: 203px + index * 46px; label: item; active: root.section == item; accent: root.accent; visible: root.search-query == "" || (item == root.search-query); clicked => { root.section = item; root.section-selected(item); } }
         Text { x: 34px; y: 397px; text: "GAME"; color: #9a9aa0FF; font-size: 14px; font-weight: 600; }
         for item[index] in ["Launcher", "Java", "Downloads"] : SettingsNavRow { y: 429px + index * 46px; label: item; active: root.section == item; accent: root.accent; clicked => { root.section = item; root.section-selected(item); } }
         Text { x: 34px; y: 577px; text: "DATA"; color: #9a9aa0FF; font-size: 14px; font-weight: 600; }
@@ -113,15 +126,3 @@ export component SettingsMorePage inherits Rectangle {
     }
 }
 
-component SettingsNavRow inherits Rectangle {
-    in property<string> label;
-    in property<bool> active: false;
-    in property<color> accent;
-    callback clicked();
-    height: 46px; border-radius: 8px;
-    background: active ? #3a2f26FF : transparent;
-    Rectangle { width: 3px; height: 24px; y: 11px; background: root.active ? root.accent : transparent; }
-    Text { x: 20px; y: 11px; text: "◈"; color: root.active ? root.accent : #a5a6aaFF; font-size: 17px; }
-    Text { x: 54px; y: 11px; text: root.label; color: root.active ? root.accent : #efeff1FF; font-size: 19px; font-weight: root.active ? 600 : 400; }
-    TouchArea { clicked => { root.clicked(); } }
-}

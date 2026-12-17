@@ -1,4 +1,15 @@
-import { SettingRow } from "settings_more/common.slint";
+import { SettingRow } from "common.slint";
+component RuntimeRow inherits Rectangle {
+    in property<string> name; in property<string> subtitle; in property<string> runtime-id; in property<color> accent;
+    callback action-requested(string);
+    height: 92px;
+    Rectangle { x: 0px; y: 4px; width: 56px; height: 56px; border-radius: 12px; background: #d9874b28; border-color: #ffbc7940; border-width: 1px; Text { x: 17px; y: 14px; text: "⬡"; color: root.accent; font-size: 25px; } }
+    Text { x: 76px; y: 4px; text: root.name; color: #f0f0f2FF; font-size: 22px; font-weight: 600; }
+    Text { x: 76px; y: 39px; text: root.subtitle; color: #a0a0a6FF; font-size: 18px; }
+    Text { x: parent.width - 92px; y: 18px; text: "Installed"; color: #7ed69aFF; font-size: 18px; }
+    TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.action-requested("remove_java:" + root.runtime-id); } }
+}
+
 export component JavaSection inherits Rectangle {
     in property<color> accent;
     in-out property<string> selected-major: "";
@@ -18,14 +29,4 @@ export component JavaSection inherits Rectangle {
     RuntimeRow { y: 315px; width: parent.width; name: root.runtime-one; subtitle: "Detected Java runtime"; runtime-id: root.runtime-one-id; accent: root.accent; action-requested(name) => { root.action-requested(name); } visible: root.runtime-one != ""; }
     RuntimeRow { y: 429px; width: parent.width; name: root.runtime-two; subtitle: "Detected Java runtime"; runtime-id: root.runtime-two-id; accent: root.accent; action-requested(name) => { root.action-requested(name); } visible: root.runtime-two != ""; }
     Text { x: 0px; y: 293px; text: "No runtimes detected"; visible: root.runtime-one == ""; color: #b0b0b6FF; font-size: 18px; }
-}
-component RuntimeRow inherits Rectangle {
-    in property<string> name; in property<string> subtitle; in property<string> runtime-id; in property<color> accent;
-    callback action-requested(string);
-    height: 92px;
-    Rectangle { x: 0px; y: 4px; width: 56px; height: 56px; border-radius: 12px; background: #d9874b28; border-color: #ffbc7940; border-width: 1px; Text { x: 17px; y: 14px; text: "⬡"; color: root.accent; font-size: 25px; } }
-    Text { x: 76px; y: 4px; text: root.name; color: #f0f0f2FF; font-size: 22px; font-weight: 600; }
-    Text { x: 76px; y: 39px; text: root.subtitle; color: #a0a0a6FF; font-size: 18px; }
-    Text { x: parent.width - 92px; y: 18px; text: "Installed"; color: #7ed69aFF; font-size: 18px; }
-    TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.action-requested("remove_java:" + root.runtime-id); } }
 }

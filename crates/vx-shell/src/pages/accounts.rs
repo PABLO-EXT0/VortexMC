@@ -1,5 +1,6 @@
 use super::model;
 use super::route::RouteDispatch;
+use super::tour;
 use slint::ComponentHandle;
 use vx_ui_accounts as acc;
 use vx_ui_bridge::Bridge;
@@ -94,6 +95,22 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: acc::AccountsModel) {
     );
 }
 
+/// Screenshot tour only: a named accounts state stands in for the bridge.
+fn tour_show(ui: &AppWindow, bridge: &Bridge, state: &str) {
+    let Some(f) = acc::screenshot_fixture(state) else {
+        return;
+    };
+    let s = ui.global::<AccountsState>();
+    if f.loading {
+        s.set_loading(true);
+    } else if !f.message.is_empty() {
+        s.set_loading(false);
+        s.set_message(f.message.as_str().into());
+    } else {
+        apply(ui, bridge, f.model);
+    }
+}
+
 fn reload(ui: &AppWindow, bridge: &Bridge) {
     let b = bridge.clone();
     acc::load(bridge, ui.as_weak(), move |ui, result| match result {
@@ -178,7 +195,10 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     routes.add(move |route| {
         if route == "accounts" {
             if let Some(ui) = w.upgrade() {
-                reload(&ui, &b);
+                match tour::state_for(&ui, route) {
+                    Some(state) => tour_show(&ui, &b, &state),
+                    None => reload(&ui, &b),
+                }
             }
         }
     });

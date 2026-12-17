@@ -12,7 +12,7 @@ path = "src/main.rs"
 [features]
 default = ["native"]
 # The Slint window lives in vx-ui-slint. Tooling can build vx-shell without the native feature.
-native = ["dep:vx-ui-bridge", "dep:vx-ui-core", "dep:vx-ui-slint", "dep:vx-ui-skin", "dep:vx-ui-home", "dep:vx-ui-discover", "dep:vx-ui-instances", "dep:vx-ui-accounts", "dep:vx-ui-horizon", "dep:vx-ui-settings", "dep:vx-ui-downloads", "dep:vx-ui-notifications", "dep:vx-ui-panels"]
+native = ["dep:vx-ui-bridge", "dep:vx-ui-core", "dep:vx-ui-slint", "dep:vx-ui-skin", "dep:vx-ui-home", "dep:vx-ui-discover", "dep:vx-ui-instances", "dep:vx-ui-accounts", "dep:vx-ui-horizon", "dep:vx-ui-settings", "dep:vx-ui-downloads", "dep:vx-ui-notifications", "dep:vx-ui-panels", "dep:vx-ui-instance", "dep:vx-ui-instance_more"]
 
 [dependencies]
 vx-core.workspace = true
@@ -36,6 +36,8 @@ vx-ui-settings = { workspace = true, optional = true }
 vx-ui-downloads = { workspace = true, optional = true }
 vx-ui-notifications = { workspace = true, optional = true }
 vx-ui-panels = { workspace = true, optional = true }
+vx-ui-instance = { workspace = true, optional = true }
+vx-ui-instance_more = { workspace = true, optional = true }
 slint = { workspace = true }
 serde.workspace = true
 serde_json.workspace = true

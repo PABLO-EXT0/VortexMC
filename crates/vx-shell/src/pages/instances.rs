@@ -1,5 +1,6 @@
 use super::model;
 use super::route::RouteDispatch;
+use super::tour;
 use slint::ComponentHandle;
 use std::cell::RefCell;
 use vx_ui_bridge::Bridge;
@@ -58,6 +59,15 @@ fn show(ui: &AppWindow) {
     });
 }
 
+/// Screenshot tour only: a named Instances state stands in for the bridge; 18 is the list view, 19 has the sort menu open.
+fn tour_show(ui: &AppWindow, state: &str) {
+    MODEL.with(|m| *m.borrow_mut() = inst::screenshot_fixture(state));
+    let s = ui.global::<InstancesState>();
+    s.set_compact(state == "18-instances-compact");
+    s.set_sort_open(state == "19-instances-sort");
+    show(ui);
+}
+
 fn reload(ui: &AppWindow, bridge: &Bridge) {
     MODEL.with(|m| m.borrow_mut().loading = true);
     show(ui);
@@ -110,7 +120,10 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     routes.add(move |route| {
         if route == "instances" {
             if let Some(ui) = w.upgrade() {
-                reload(&ui, &b);
+                match tour::state_for(&ui, route) {
+                    Some(state) => tour_show(&ui, &state),
+                    None => reload(&ui, &b),
+                }
             }
         }
     });

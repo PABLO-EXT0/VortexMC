@@ -5,12 +5,12 @@ const STATES: &[&str] = &[
     "empty",
     "loading",
     "error",
-    "26-overview",
-    "27-mods",
-    "28-resource-packs",
-    "29-shaders",
-    "30-build-profile",
-    "54-mod-information",
+    "26-northstar-overview",
+    "27-northstar-mods",
+    "28-northstar-resource-packs",
+    "29-northstar-shaders",
+    "30-northstar-build-profile",
+    "54-northstar-mod-information",
 ];
 
 pub fn screenshot_states() -> &'static [&'static str] {
@@ -33,14 +33,14 @@ pub struct Fixture {
 /// Fixed sample content is isolated to screenshot support and never used by the live controller.
 pub fn load_fixture(state: &str) -> Option<Fixture> {
     let (selected_tab, content_tab, detail_mode, profile_menu_open) = match state {
-        "default" | "26-overview" | "empty" | "loading" | "error" => {
+        "default" | "26-northstar-overview" | "empty" | "loading" | "error" => {
             ("overview", "mods", "list", false)
         }
-        "27-mods" => ("content", "mods", "list", false),
-        "28-resource-packs" => ("content", "resource-packs", "list", false),
-        "29-shaders" => ("content", "shaders", "list", false),
-        "30-build-profile" => ("content", "mods", "list", true),
-        "54-mod-information" => ("content", "mods", "mod-information", false),
+        "27-northstar-mods" => ("content", "mods", "list", false),
+        "28-northstar-resource-packs" => ("content", "resource-packs", "list", false),
+        "29-northstar-shaders" => ("content", "shaders", "list", false),
+        "30-northstar-build-profile" => ("content", "mods", "list", true),
+        "54-northstar-mod-information" => ("content", "mods", "mod-information", false),
         _ => return None,
     };
     let mut model = sample_model();

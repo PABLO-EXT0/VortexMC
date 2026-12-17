@@ -1,4 +1,4 @@
-import { SettingRow } from "settings_more/common.slint";
+import { SettingRow } from "common.slint";
 export component LauncherSection inherits Rectangle {
     in property<color> accent;
     in property<bool> minimize: false;
@@ -6,7 +6,7 @@ export component LauncherSection inherits Rectangle {
     in property<bool> tray: false;
     in property<bool> close-to-tray: false;
     in property<bool> discord-rpc: false;
-    in property<string> discord-detail: "minimal";
+    in-out property<string> discord-detail: "minimal";
     in-out property<bool> detail-menu-open: false;
     callback setting-changed(string, string);
     callback action-requested(string);

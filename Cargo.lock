@@ -6595,6 +6595,8 @@ dependencies = [
  "vx-ui-downloads",
  "vx-ui-home",
  "vx-ui-horizon",
+ "vx-ui-instance",
+ "vx-ui-instance_more",
  "vx-ui-instances",
  "vx-ui-notifications",
  "vx-ui-panels",

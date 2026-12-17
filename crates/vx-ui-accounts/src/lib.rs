@@ -138,6 +138,8 @@ pub const fn screenshot_states() -> &'static [&'static str] {
         "default",
         "3_players",
         "20_players",
+        "23-accounts-3-players",
+        "24-accounts-20-players",
         "windows_23_accounts_3_players",
         "linux_23_accounts_3_players",
         "windows_24_accounts_20_players",
@@ -173,11 +175,13 @@ pub fn screenshot_fixture(state: &str) -> Option<ScreenshotFixture> {
     let (others, active_kind) = match state {
         "default"
         | "3_players"
+        | "23-accounts-3-players"
         | "windows_23_accounts_3_players"
         | "linux_23_accounts_3_players" => (2, "microsoft"),
-        "20_players" | "windows_24_accounts_20_players" | "linux_24_accounts_20_players" => {
-            (19, "microsoft")
-        }
+        "20_players"
+        | "24-accounts-20-players"
+        | "windows_24_accounts_20_players"
+        | "linux_24_accounts_20_players" => (19, "microsoft"),
         "empty" => (0, "offline"),
         _ => return None,
     };
@@ -208,7 +212,10 @@ pub fn screenshot_fixture(state: &str) -> Option<ScreenshotFixture> {
         ),
         first_visible: if matches!(
             state,
-            "20_players" | "windows_24_accounts_20_players" | "linux_24_accounts_20_players"
+            "20_players"
+                | "24-accounts-20-players"
+                | "windows_24_accounts_20_players"
+                | "linux_24_accounts_20_players"
         ) {
             8
         } else {

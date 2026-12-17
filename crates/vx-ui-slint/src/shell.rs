@@ -14,6 +14,19 @@ fn to_image(pixels: vx_ui_skin::wallpaper::Pixels) -> Image {
     Image::from_rgba8(buffer)
 }
 
+/// The PNG name for a tour entry, shared with scripts/local-shots.sh: a mockup state
+/// (`Settings@37-settings-appearance`) is named by the state (`37-settings-appearance`); any other
+/// state keeps its route (`Home@dropdown-open` -> `home-dropdown-open`).
+pub(crate) fn shot_name(name: &str) -> String {
+    let lower = name.to_ascii_lowercase();
+    let clean = |s: &str| s.replace(['/', ':'], "-");
+    match lower.split_once('@') {
+        Some((_, state)) if state.starts_with(|c: char| c.is_ascii_digit()) => clean(state),
+        Some((route, state)) => clean(&format!("{route}-{state}")),
+        None => clean(&lower),
+    }
+}
+
 /// Runs the window. `attach` runs once on the UI thread after the window exists and before it shows;
 /// whatever it returns (timers, controllers) stays alive until the window closes.
 pub fn run(
@@ -270,14 +283,15 @@ pub fn run(
                 let (route, state) = name.split_once('@').unwrap_or((name.as_str(), ""));
                 // The state goes first so the page reload that Nav.go triggers can pick its fixture.
                 window.set_screenshot_state(state.to_owned().into());
+                // Mockup 07 shows the window maximized: the header draws the restore glyph.
+                window.set_window_maximized(state == "07-home-maximized");
                 // Nav.go, not set_route, so the page hooks and header panels run as they do on a click.
                 window
                     .global::<Nav>()
                     .invoke_go(route.to_ascii_lowercase().into());
                 if let Ok(pixels) = window.window().take_snapshot() {
-                    let safe = name.to_ascii_lowercase().replace(['/', ':', '@'], "-");
                     if let Ok(file) = std::fs::File::create(
-                        std::path::Path::new(&dir).join(format!("{:02}-{safe}.png", index + 1)),
+                        std::path::Path::new(&dir).join(format!("{}.png", shot_name(name))),
                     ) {
                         let mut encoder = png::Encoder::new(file, pixels.width(), pixels.height());
                         encoder.set_color(png::ColorType::Rgba);
@@ -297,4 +311,24 @@ pub fn run(
     ui.run().map_err(|e| e.to_string())?;
     on_exit();
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shot_name;
+
+    #[test]
+    fn mockup_states_are_named_after_the_mockup() {
+        assert_eq!(
+            shot_name("Settings@37-settings-appearance"),
+            "37-settings-appearance"
+        );
+        assert_eq!(shot_name("Downloads@05-downloads"), "05-downloads");
+    }
+
+    #[test]
+    fn other_states_keep_their_route() {
+        assert_eq!(shot_name("Home@dropdown-open"), "home-dropdown-open");
+        assert_eq!(shot_name("Home"), "home");
+    }
 }

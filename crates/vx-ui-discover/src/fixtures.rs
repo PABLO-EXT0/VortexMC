@@ -16,17 +16,18 @@ pub fn screenshot_states() -> &'static [&'static str] {
         "loading",
         "error",
         "no-horizon",
-        "10-content",
-        "11-loader",
-        "12-minecraft",
-        "13-category",
-        "14-source",
-        "15-sort-by",
-        "16-horizon",
+        "09-discover",
+        "10-discover-content",
+        "11-discover-loader",
+        "12-discover-minecraft",
+        "13-discover-category",
+        "14-discover-source",
+        "15-discover-sort-by",
+        "16-discover-horizon",
     ]
 }
 
-/// Page state for a named screenshot. Mockup 09 ("default") shows Better Adventures selected.
+/// Page state for a named screenshot. Mockup 09 ("09-discover") shows Better Adventures selected.
 pub fn fixture_state(name: &str) -> Option<Fixture> {
     if !screenshot_states().contains(&name) {
         return None;
@@ -38,7 +39,7 @@ pub fn fixture_state(name: &str) -> Option<Fixture> {
         "no-horizon" => ResultState::NoHorizonInstance,
         _ => ResultState::Ready,
     };
-    let horizon = name == "16-horizon";
+    let horizon = name == "16-discover-horizon";
     let results = if state == ResultState::Ready {
         ready_results(horizon)
     } else {
