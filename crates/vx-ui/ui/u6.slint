@@ -5,6 +5,8 @@
 
 import { Motion, Appear, Rise, Mark, Press, Slider, Spot } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
+import { Panel } from "glass.slint";
+import { LayoutTheme } from "layouts.slint";
 import { Bodies } from "bodies.slint";
 import { TextEdit } from "std-widgets.slint";
 import { Elev, WrapText, AnchoredPopup, ToggleBtn, Btn, Badge, Chip, Banner, ProgressBar, Check, Switch, Field, TabsRow, TabInfo, EmptyCard, Icon, Skeleton, DialogFrame, ToastView } from "kit.slint";
@@ -196,20 +198,28 @@ export component U6CardView inherits Rectangle {
         animate x, y { duration: Theme.dur-1; }
         width: parent.width;
         height: parent.height;
-        background: hover.pressed ? Theme.surface-3 : hover.has-hover ? Theme.surface-2 : Theme.surface-1;
+        background: LayoutTheme.vortex-glass ? transparent : hover.pressed ? Theme.surface-3 : hover.has-hover ? Theme.surface-2 : Theme.surface-1;
         animate background { duration: hover.pressed ? 0ms : Theme.dur-2; }
         border-radius: Theme.radius;
-        border-width: root.cursor ? 2px : 1px;
+        border-width: LayoutTheme.vortex-glass ? 0px : root.cursor ? 2px : 1px;
         border-color: root.cursor ? Theme.accent : hover.has-hover ? Theme.text-3.with-alpha(0.55) : Theme.border;
         animate border-color { duration: Theme.dur-2; }
         opacity: (root.c.incompatible ? 0.8 : 1) * arrive.t;
         clip: true;
-        if !Skin.prism && !root.cursor: Rectangle {
+        if LayoutTheme.vortex-glass: Panel { width: parent.width; height: parent.height; border-radius: Theme.radius; }
+        if LayoutTheme.vortex-glass: Rectangle {
+            border-radius: Theme.radius;
+            background: hover.pressed ? Theme.text-1.with-alpha(0.12) : hover.has-hover ? Theme.text-1.with-alpha(0.07) : transparent;
+            animate background { duration: Theme.dur-2; }
+            border-width: root.cursor || hover.has-hover ? 2px : 0px;
+            border-color: root.cursor ? Theme.accent : Theme.text-3.with-alpha(0.55);
+        }
+        if !Skin.prism && !root.cursor && !LayoutTheme.vortex-glass: Rectangle {
             x: Theme.radius / 2;
             y: 1px;
             width: parent.width - Theme.radius;
             height: 1px;
-            background: #ffffff12;
+            background: Theme.text-1.with-alpha(0.07);
         }
     HorizontalLayout {
         padding: Theme.space-3;
@@ -294,8 +304,8 @@ component RowIcon inherits Rectangle {
     if !root.r.has-thumb: Rectangle {
         border-radius: Theme.radius-sm;
         background: root.r.tint;
-        if root.r.glyph != "": Icon { name: root.r.glyph; size: root.size * 0.58; tint: #101418; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
-        if root.r.glyph == "": Text { text: root.r.letter; color: #101418; font-size: root.size * 0.5; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+        if root.r.glyph != "": Icon { name: root.r.glyph; size: root.size * 0.58; tint: Theme.bg; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+        if root.r.glyph == "": Text { text: root.r.letter; color: Theme.bg; font-size: root.size * 0.5; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
     }
 }
 
@@ -306,7 +316,7 @@ component U6RowView inherits Rectangle {
     // inside the instance page's packs card: flat rows under hairlines, like the Mods list
     property <bool> flat: root.cinema && U6Data.embedded && U6Data.page == "packs";
     callback act(string, string);
-    background: root.r.kind == "row" && !root.flat ? Theme.surface-1 : transparent;
+    background: root.r.kind == "row" && !root.flat ? (LayoutTheme.vortex-glass ? LayoutTheme.glass-tint : Theme.surface-1) : transparent;
     if root.flat && root.r.kind == "row": Rectangle { y: parent.height - 1px; height: 1px; background: Skin.rule; }
     border-radius: Skin.prism ? 0px : Theme.radius-sm;
     border-width: Skin.prism && root.r.kind == "row" ? 1px : 0px;
@@ -390,7 +400,7 @@ component U6CardRowView inherits Rectangle {
         y: root.first ? 1px : 0px;
         width: parent.width - 2px;
         height: parent.height - (root.first ? 1px : 0px) - (root.last ? 1px : 0px);
-        background: Theme.surface-1;
+        background: LayoutTheme.vortex-glass ? LayoutTheme.glass-tint : Theme.surface-1;
         border-top-left-radius: root.first ? root.rad - 1px : 0px;
         border-top-right-radius: root.first ? root.rad - 1px : 0px;
         border-bottom-left-radius: root.last ? root.rad - 1px : 0px;
@@ -598,7 +608,7 @@ export component U6DialogView inherits Rectangle {
                     if b.kind == "item": HorizontalLayout { spacing: Theme.space-3; Rectangle {
                         width: 36px; height: 36px; border-radius: Theme.radius-sm; background: b.has-icon ? transparent : b.tint;
                         if b.has-icon: Image { source: b.icon; width: 100%; height: 100%; image-fit: contain; }
-                        if !b.has-icon: Text { text: b.letter; color: #101418; font-size: 18px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                        if !b.has-icon: Text { text: b.letter; color: Theme.bg; font-size: 18px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
                     } VerticalLayout { Text { text: b.title; color: Theme.text-1; overflow: elide; } Text { text: b.text; color: Theme.text-3; font-size: Theme.fs-sm; overflow: elide; } } }
                     if b.kind == "check" && b.id != "accept": Check { checked: b.checked; disabled: !b.enabled; label: b.title; hint: b.text; toggled(on) => { U6Data.act("dialog.check", b.id, on ? "1" : "0"); } }
                     if b.kind == "area": VerticalLayout {
@@ -766,7 +776,7 @@ export component U6PickView inherits AnchoredPopup {
 
 component SortBtn inherits Rectangle {
     height: Theme.control-h;
-    background: sta.has-hover ? Theme.surface-3 : Theme.surface-2;
+    background: LayoutTheme.vortex-glass ? (sta.has-hover ? Theme.text-1.with-alpha(0.16) : LayoutTheme.glass-tint) : sta.has-hover ? Theme.surface-3 : Theme.surface-2;
     border-radius: Skin.btn-r;
     border-width: 1px;
     border-color: Theme.border;
@@ -791,7 +801,7 @@ export component Pills inherits Rectangle {
     height: Theme.control-h;
     width: row.preferred-width;
     border-radius: self.height / 2;
-    background: Theme.surface-2;
+    background: LayoutTheme.vortex-glass ? LayoutTheme.glass-tint : Theme.surface-2;
     border-width: 1px;
     border-color: Theme.border;
     accessible-role: tab-list;
@@ -801,7 +811,7 @@ export component Pills inherits Rectangle {
     if root.gliding: Slider {
         to: root.spot;
         border-radius: self.height / 2;
-        background: Theme.surface-3;
+        background: LayoutTheme.vortex-glass ? Theme.text-1.with-alpha(0.2) : Theme.surface-3;
         border-width: 1px;
         border-color: Theme.text-3.with-alpha(0.45);
     }
@@ -812,7 +822,7 @@ export component Pills inherits Rectangle {
             property <bool> on: it.id == root.current;
             width: pt.preferred-width + 24px;
             border-radius: self.height / 2;
-            background: self.on ? (root.gliding ? transparent : Theme.surface-3) : ta.has-hover || fs.has-focus ? Theme.surface-3.with-alpha(0.55) : transparent;
+            background: self.on ? (root.gliding ? transparent : LayoutTheme.vortex-glass ? Theme.text-1.with-alpha(0.2) : Theme.surface-3) : ta.has-hover || fs.has-focus ? (LayoutTheme.vortex-glass ? Theme.text-1.with-alpha(0.1) : Theme.surface-3.with-alpha(0.55)) : transparent;
             border-width: 1px;
             border-color: self.on && !root.gliding ? Theme.text-3.with-alpha(0.45) : transparent;
             animate background { duration: Theme.dur-1; }
@@ -846,7 +856,7 @@ component FilterPanel inherits HorizontalLayout {
         if f.kind == "select": Text { text: f.heading; color: Theme.text-3; font-size: Theme.fs-xs; font-weight: 600; letter-spacing: 0.4px; overflow: elide; }
         if f.kind == "select": Rectangle {
             height: 32px;
-            background: sa.has-hover && f.enabled ? Theme.surface-3 : Theme.surface-2;
+            background: LayoutTheme.vortex-glass ? (sa.has-hover && f.enabled ? Theme.text-1.with-alpha(0.16) : LayoutTheme.glass-tint) : sa.has-hover && f.enabled ? Theme.surface-3 : Theme.surface-2;
             animate background { duration: Theme.dur-1; }
             border-radius: Skin.btn-r;
             border-width: 1px;
@@ -866,7 +876,7 @@ component FilterPanel inherits HorizontalLayout {
         }
         if f.kind == "toggle": Rectangle {
             height: 32px;
-            background: ta2.has-hover ? Theme.surface-3 : Theme.surface-2;
+            background: LayoutTheme.vortex-glass ? (ta2.has-hover ? Theme.text-1.with-alpha(0.16) : LayoutTheme.glass-tint) : ta2.has-hover ? Theme.surface-3 : Theme.surface-2;
             animate background { duration: Theme.dur-1; }
             border-radius: Skin.btn-r;
             border-width: 1px;
@@ -912,7 +922,8 @@ export component U6Host inherits Rectangle {
     property <bool> hz: !U6Data.embedded && U6Data.page == "horizon" && !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
     // a toolbar inside the instance page: buttons the size of the other Content tabs' card buttons
     property <bool> bar: U6Data.embedded && !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
-    if root.card: Rectangle { background: Theme.surface-1; border-radius: Theme.radius; border-width: 1px; border-color: Theme.border; }
+    if root.card && LayoutTheme.vortex-glass: Panel { border-radius: Theme.radius; }
+    if root.card && !LayoutTheme.vortex-glass: Rectangle { background: Theme.surface-1; border-radius: Theme.radius; border-width: 1px; border-color: Theme.border; }
     if !(Skin.xmcl && U6Data.page == "discover" && U6Data.xd-on): VerticalLayout {
         padding: root.card ? Theme.space-4 : U6Data.embedded ? 0px : Skin.prism ? 8px : Theme.space-5;
         padding-top: root.card ? Theme.space-4 : U6Data.embedded ? 0px : Skin.prism ? 8px : U6Data.page == "discover" ? 12px : Theme.space-5;
@@ -925,12 +936,13 @@ export component U6Host inherits Rectangle {
         spacing: Skin.prism ? 6px : U6Data.page == "discover" ? Theme.space-2 : Theme.space-3;
         if U6Data.back-label != "": Rectangle {
             height: Skin.prism ? 30px : 44px;
-            background: Theme.surface-1;
+            background: LayoutTheme.vortex-glass ? transparent : Theme.surface-1;
             border-radius: Skin.prism ? 0px : Theme.radius;
             border-width: Skin.prism ? 1px : 0px;
             border-color: Theme.border;
             accessible-role: button;
             accessible-label: U6Data.back-label;
+            if LayoutTheme.vortex-glass: Panel { width: parent.width; height: parent.height; border-radius: Theme.radius; }
             HorizontalLayout { padding: Theme.space-3; spacing: Theme.space-3; Icon { name: "arrow-left"; y: (parent.height - self.height) / 2; } VerticalLayout { alignment: center; Text { text: U6Data.heading; color: Theme.text-1; font-weight: 600; } Text { text: U6Data.back-sub; color: Theme.text-3; font-size: Theme.fs-sm; } } }
             TouchArea { mouse-cursor: pointer; clicked => { U6Data.act("nav", "back", ""); } }
         }
@@ -968,17 +980,19 @@ export component U6Host inherits Rectangle {
             }
             if U6Data.target-show && U6Data.tab != "modpack": Rectangle {
                 width: min(440px, root.width / 2);
-                background: tgt.has-hover ? Theme.surface-2 : Theme.surface-1;
+                background: LayoutTheme.vortex-glass ? transparent : tgt.has-hover ? Theme.surface-2 : Theme.surface-1;
                 animate background { duration: Theme.dur-1; }
                 border-radius: Theme.radius;
-                border-width: 1px;
+                border-width: LayoutTheme.vortex-glass ? 0px : 1px;
                 border-color: tgt.has-hover ? Theme.text-3.with-alpha(0.55) : Theme.border;
                 animate border-color { duration: Theme.dur-1; }
                 clip: true;
                 accessible-role: button;
                 accessible-label: U6Data.target-eyebrow + ": " + U6Data.target-name;
                 accessible-action-default => { tgt.open(); }
-                Rectangle { x: Theme.radius / 2; y: 1px; width: parent.width - Theme.radius; height: 1px; background: #ffffff12; }
+                if LayoutTheme.vortex-glass: Panel { width: parent.width; height: parent.height; border-radius: Theme.radius; }
+                if LayoutTheme.vortex-glass: Rectangle { border-radius: Theme.radius; background: tgt.has-hover ? Theme.text-1.with-alpha(0.08) : transparent; }
+                if !LayoutTheme.vortex-glass: Rectangle { x: Theme.radius / 2; y: 1px; width: parent.width - Theme.radius; height: 1px; background: Theme.text-1.with-alpha(0.07); }
                 HorizontalLayout {
                     padding-left: 5px;
                     padding-right: Theme.space-3;
@@ -1013,12 +1027,13 @@ export component U6Host inherits Rectangle {
         // every filter in one card: the loader pills, then the others
         if U6Data.page == "discover" && (root.tall || U6Data.filters-open) && (U6Data.loaders.length > 0 || U6Data.filt-panel.length > 0): Rectangle {
             height: fl.preferred-height;
-            background: Theme.surface-1;
+            background: LayoutTheme.vortex-glass ? transparent : Theme.surface-1;
             border-radius: Theme.radius;
-            border-width: 1px;
+            border-width: LayoutTheme.vortex-glass ? 0px : 1px;
             border-color: Theme.border;
             clip: true;
-            Rectangle { x: Theme.radius / 2; y: 1px; width: parent.width - Theme.radius; height: 1px; background: #ffffff12; }
+            if LayoutTheme.vortex-glass: Panel { width: parent.width; height: parent.height; border-radius: Theme.radius; }
+            if !LayoutTheme.vortex-glass: Rectangle { x: Theme.radius / 2; y: 1px; width: parent.width - Theme.radius; height: 1px; background: Theme.text-1.with-alpha(0.07); }
             fl := VerticalLayout {
                 padding-left: Theme.space-3;
                 padding-right: Theme.space-3;
@@ -1037,12 +1052,13 @@ export component U6Host inherits Rectangle {
         if U6Data.page != "discover" && U6Data.tabs.length > 0: TabsRow { tabs: U6Data.tabs; current: U6Data.tab; label: U6Data.tabs-label; chose(id) => { U6Data.act("tab", id, ""); } }
         if U6Data.page != "discover" && U6Data.target-show: Rectangle {
             height: 56px;
-            background: Theme.surface-1;
+            background: LayoutTheme.vortex-glass ? transparent : Theme.surface-1;
             border-radius: Theme.radius;
-            border-width: 1px;
+            border-width: LayoutTheme.vortex-glass ? 0px : 1px;
             border-color: Theme.border;
             accessible-role: button;
             accessible-label: U6Data.target-eyebrow + ": " + U6Data.target-name;
+            if LayoutTheme.vortex-glass: Panel { width: parent.width; height: parent.height; border-radius: Theme.radius; }
             HorizontalLayout {
                 padding: Theme.space-3;
                 spacing: Theme.space-3;
@@ -1093,12 +1109,12 @@ export component U6Host inherits Rectangle {
                         height: 132px;
                         x: mod(i, cols) * (self.width + 12px);
                         y: floor(i / cols) * 144px;
-                        background: Theme.surface-1;
+                        background: LayoutTheme.vortex-glass ? LayoutTheme.glass-tint : Theme.surface-1;
                         border-radius: Theme.radius;
                         VerticalLayout { padding: Theme.space-3; spacing: 8px; Skeleton { } Skeleton { short: true; } }
                     }
                 }
-                if U6Data.state == "loading" && U6Data.page != "discover": VerticalLayout { spacing: Theme.space-3; for i in 5: Rectangle { height: 72px; background: Theme.surface-1; border-radius: Theme.radius; VerticalLayout { padding: Theme.space-3; spacing: 8px; Skeleton { } Skeleton { short: true; } } } }
+                if U6Data.state == "loading" && U6Data.page != "discover": VerticalLayout { spacing: Theme.space-3; for i in 5: Rectangle { height: 72px; background: LayoutTheme.vortex-glass ? LayoutTheme.glass-tint : Theme.surface-1; border-radius: Theme.radius; VerticalLayout { padding: Theme.space-3; spacing: 8px; Skeleton { } Skeleton { short: true; } } } }
                 if U6Data.state == "empty" || U6Data.state == "error": EmptyCard {
                     icon: U6Data.state-icon;
                     title: U6Data.state-title;
