@@ -129,7 +129,7 @@ fn push(ui: &AppWindow, m: &SettingsModel) {
             .unwrap_or("Daily")
             .into(),
     );
-    s.set_match_accent(flag(&ap["wallpaper_match_accent"], true));
+    s.set_match_accent(flag(&ap["wallpaper_match_accent"], false));
     s.set_dimming(int(&ap["wallpaper_dimming"], 35));
     s.set_layout(
         label_for("appearance.layout", c)

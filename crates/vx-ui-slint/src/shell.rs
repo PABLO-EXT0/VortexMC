@@ -1,4 +1,4 @@
-use crate::{AppWindow, Chrome, Tokens};
+use crate::{AppWindow, Chrome, SettingsState, Tokens};
 use slint::{
     CloseRequestResponse, ComponentHandle, Image, LogicalSize, Rgba8Pixel, SharedPixelBuffer,
 };
@@ -158,7 +158,8 @@ pub fn run(
                 if let Some(ui) = weak.upgrade() {
                     ui.set_wallpaper(to_image(sharp));
                     ui.set_blurred_wallpaper(to_image(blurred));
-                    if let Some((r, g, b)) = accent {
+                    let match_accent = ui.global::<SettingsState>().get_match_accent();
+                    if let (true, Some((r, g, b))) = (match_accent, accent) {
                         ui.global::<Tokens>()
                             .set_accent(slint::Color::from_rgb_u8(r, g, b));
                     }
