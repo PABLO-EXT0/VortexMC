@@ -1,6 +1,6 @@
 //! Unix implementation using Slint's pinned winit backend.
 
-use super::Edge;
+use super::{toggled_maximized, Edge};
 use slint::winit_030::{winit::window::ResizeDirection, WinitWindowAccessor};
 use slint::Window;
 
@@ -34,7 +34,7 @@ pub(super) fn start_resize(window: &Window, edge: Edge) {
 }
 
 pub(super) fn toggle_maximize(window: &Window) {
-    window.set_maximized(!window.is_maximized());
+    window.set_maximized(toggled_maximized(window.is_maximized()));
 }
 
 pub(super) fn minimize(window: &Window) {
@@ -50,14 +50,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn maps_corner_resize_edges() {
-        assert_eq!(
-            resize_direction(Edge::NorthEast),
-            ResizeDirection::NorthEast
-        );
-        assert_eq!(
-            resize_direction(Edge::SouthWest),
-            ResizeDirection::SouthWest
-        );
+    fn maps_all_resize_edges() {
+        assert_eq!(resize_direction(Edge::North), ResizeDirection::North);
+        assert_eq!(resize_direction(Edge::South), ResizeDirection::South);
+        assert_eq!(resize_direction(Edge::East), ResizeDirection::East);
+        assert_eq!(resize_direction(Edge::West), ResizeDirection::West);
+        assert_eq!(resize_direction(Edge::NorthEast), ResizeDirection::NorthEast);
+        assert_eq!(resize_direction(Edge::NorthWest), ResizeDirection::NorthWest);
+        assert_eq!(resize_direction(Edge::SouthEast), ResizeDirection::SouthEast);
+        assert_eq!(resize_direction(Edge::SouthWest), ResizeDirection::SouthWest);
     }
 }

@@ -12,6 +12,56 @@ pub enum Edge {
     SouthWest,
 }
 
+impl Edge {
+    /// Convert the string values emitted by the Slint resize handles.
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "north" => Some(Self::North),
+            "south" => Some(Self::South),
+            "east" => Some(Self::East),
+            "west" => Some(Self::West),
+            "north-east" => Some(Self::NorthEast),
+            "north-west" => Some(Self::NorthWest),
+            "south-east" => Some(Self::SouthEast),
+            "south-west" => Some(Self::SouthWest),
+            _ => None,
+        }
+    }
+}
+
+pub(crate) fn toggled_maximized(current: bool) -> bool {
+    !current
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{toggled_maximized, Edge};
+
+    #[test]
+    fn maps_all_slint_resize_edge_names() {
+        let cases = [
+            ("north", Edge::North),
+            ("south", Edge::South),
+            ("east", Edge::East),
+            ("west", Edge::West),
+            ("north-east", Edge::NorthEast),
+            ("north-west", Edge::NorthWest),
+            ("south-east", Edge::SouthEast),
+            ("south-west", Edge::SouthWest),
+        ];
+        for (name, edge) in cases {
+            assert_eq!(Edge::from_name(name), Some(edge));
+        }
+        assert_eq!(Edge::from_name("center"), None);
+    }
+
+    #[test]
+    fn toggles_maximized_state() {
+        assert!(toggled_maximized(false));
+        assert!(!toggled_maximized(true));
+    }
+}
+
 #[cfg(windows)]
 #[path = "frame_win.rs"]
 mod platform;

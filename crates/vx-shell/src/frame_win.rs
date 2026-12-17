@@ -1,6 +1,6 @@
 //! Windows implementation; calls run on Slint's UI thread.
 
-use super::Edge;
+use super::{toggled_maximized, Edge};
 use slint::winit_030::{
     winit::{
         raw_window_handle::{HasWindowHandle, RawWindowHandle},
@@ -18,6 +18,7 @@ use windows_sys::Win32::{
     },
 };
 
+const DWMWCP_DONOTROUND: u32 = 1;
 const DWMWCP_ROUND: u32 = 2;
 
 fn resize_direction(edge: Edge) -> ResizeDirection {
@@ -39,39 +40,51 @@ pub(super) fn setup(window: &Window) {
         if let Ok(handle) = native.window_handle() {
             if let RawWindowHandle::Win32(handle) = handle.as_raw() {
                 let hwnd = handle.hwnd.get() as _;
-                // Keep the native sizing frame and system buttons for DWM shadow, Aero Snap,
-                // and the system maximize-button hit target while removing the caption.
-                unsafe {
-                    let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
-                    let style = (style & !WS_CAPTION as isize)
-                        | WS_THICKFRAME as isize
-                        | WS_MINIMIZEBOX as isize
-                        | WS_MAXIMIZEBOX as isize
-                        | WS_SYSMENU as isize;
-                    SetWindowLongPtrW(hwnd, GWL_STYLE, style);
-                    SetWindowPos(
-                        hwnd,
-                        std::ptr::null_mut(),
-                        0,
-                        0,
-                        0,
-                        0,
-                        SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED,
-                    );
-                }
-                let preference = DWMWCP_ROUND;
-                // Unsupported versions of Windows ignore this attribute; Aero Snap remains owned by winit.
-                unsafe {
-                    DwmSetWindowAttribute(
-                        hwnd,
-                        DWMWA_WINDOW_CORNER_PREFERENCE,
-                        (&preference as *const u32).cast(),
-                        std::mem::size_of::<u32>() as u32,
-                    );
-                }
+                apply_frame_style(hwnd, native.is_maximized());
             }
         }
     });
+}
+
+fn apply_frame_style(hwnd: windows_sys::Win32::Foundation::HWND, maximized: bool) {
+    // Keep the native sizing frame for Aero Snap and DWM shadow while restored. A maximized
+    // window must have neither a resize border nor rounded corners.
+    unsafe {
+        let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+        let mut style = (style & !WS_CAPTION as isize)
+            | WS_MINIMIZEBOX as isize
+            | WS_MAXIMIZEBOX as isize
+            | WS_SYSMENU as isize;
+        if maximized {
+            style &= !(WS_THICKFRAME as isize);
+        } else {
+            style |= WS_THICKFRAME as isize;
+        }
+        SetWindowLongPtrW(hwnd, GWL_STYLE, style);
+        SetWindowPos(
+            hwnd,
+            std::ptr::null_mut(),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED,
+        );
+
+        let preference = if maximized {
+            DWMWCP_DONOTROUND
+        } else {
+            DWMWCP_ROUND
+        };
+        // Windows 10 does not support this corner attribute; DWM returns a failure code, which
+        // is intentionally ignored so the native window continues to work with square corners.
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_WINDOW_CORNER_PREFERENCE as u32,
+            (&preference as *const u32).cast(),
+            std::mem::size_of::<u32>() as u32,
+        );
+    }
 }
 
 pub(super) fn start_drag(window: &Window) {
@@ -87,7 +100,15 @@ pub(super) fn start_resize(window: &Window, edge: Edge) {
 }
 
 pub(super) fn toggle_maximize(window: &Window) {
-    window.set_maximized(!window.is_maximized());
+    let maximized = toggled_maximized(window.is_maximized());
+    window.set_maximized(maximized);
+    window.with_winit_window(|native| {
+        if let Ok(handle) = native.window_handle() {
+            if let RawWindowHandle::Win32(handle) = handle.as_raw() {
+                apply_frame_style(handle.hwnd.get() as _, maximized);
+            }
+        }
+    });
 }
 
 pub(super) fn minimize(window: &Window) {
@@ -104,15 +125,13 @@ mod tests {
 
     #[test]
     fn maps_all_resize_edges() {
-        assert_eq!(
-            resize_direction(Edge::NorthWest),
-            ResizeDirection::NorthWest
-        );
-        assert_eq!(
-            resize_direction(Edge::SouthEast),
-            ResizeDirection::SouthEast
-        );
-        assert_eq!(resize_direction(Edge::East), ResizeDirection::East);
+        assert_eq!(resize_direction(Edge::North), ResizeDirection::North);
         assert_eq!(resize_direction(Edge::South), ResizeDirection::South);
+        assert_eq!(resize_direction(Edge::East), ResizeDirection::East);
+        assert_eq!(resize_direction(Edge::West), ResizeDirection::West);
+        assert_eq!(resize_direction(Edge::NorthEast), ResizeDirection::NorthEast);
+        assert_eq!(resize_direction(Edge::NorthWest), ResizeDirection::NorthWest);
+        assert_eq!(resize_direction(Edge::SouthEast), ResizeDirection::SouthEast);
+        assert_eq!(resize_direction(Edge::SouthWest), ResizeDirection::SouthWest);
     }
 }

@@ -3,6 +3,28 @@
 
 use std::fmt::Write;
 
+#[cfg(windows)]
+fn embed_windows_resources() {
+    let manifest_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let icon = manifest_dir.join("../../packaging/icons/vortexmc.ico");
+    let manifest = manifest_dir.join("../../packaging/windows/vortexmc.manifest");
+    println!("cargo:rerun-if-changed={}", icon.display());
+    println!("cargo:rerun-if-changed={}", manifest.display());
+
+    let rc_path = std::path::Path::new(&std::env::var_os("OUT_DIR").unwrap())
+        .join("vortexmc-resources.rc");
+    let rc_path_string = |path: &std::path::Path| path.display().to_string().replace('\\', "/");
+    let resources = format!(
+        "IDI_ICON1 ICON \"{}\"\n1 24 \"{}\"\n",
+        rc_path_string(&icon),
+        rc_path_string(&manifest),
+    );
+    std::fs::write(&rc_path, resources).unwrap();
+    embed_resource::compile(&rc_path, embed_resource::NONE)
+        .manifest_optional()
+        .unwrap();
+}
+
 fn py_literal_to_json(lit: &str) -> String {
     let t = lit.trim();
     match t {
@@ -22,6 +44,9 @@ fn py_literal_to_json(lit: &str) -> String {
 }
 
 fn main() {
+    #[cfg(windows)]
+    embed_windows_resources();
+
     let ledger = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../docs/rust-rewrite/ledger/api.json");
     println!("cargo:rerun-if-changed={}", ledger.display());

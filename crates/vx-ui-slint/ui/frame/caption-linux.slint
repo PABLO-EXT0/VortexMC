@@ -1,4 +1,4 @@
-// Linux caption controls use the circular treatment from the Linux mockups.
+// Linux caption controls use the circular treatment from the Linux mockup.
 export component CaptionLinux inherits HorizontalLayout {
     callback minimize();
     callback maximize();
@@ -10,22 +10,61 @@ export component CaptionLinux inherits HorizontalLayout {
     min := TouchArea {
         width: 40px; height: 40px; y: (parent.height - height) / 2;
         mouse-cursor: pointer;
+        accessible-role: button;
+        accessible-label: "Minimize";
+        accessible-action-default => { root.minimize(); }
         Rectangle { width: 40px; height: 40px; border-radius: 20px; background: min.has-hover ? #38404C : #222833; }
-        Text { text: "−"; color: #E5E8ED; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
+        Path {
+            x: 12px; y: 12px; width: 16px; height: 16px; viewbox-width: 32; viewbox-height: 32;
+            commands: "M 7 19 L 25 19";
+            fill: transparent; stroke: #E5E8ED; stroke-width: 2px;
+        }
+        Tooltip { text: "Minimize" }
         clicked => { root.minimize(); }
+        focus := FocusScope {
+            focus-on-click: false;
+            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.minimize(); return accept; } reject }
+        }
+        if focus.has-focus: Rectangle { x: 1px; y: 1px; width: 38px; height: 38px; border-radius: 19px; border-width: 1px; border-color: #FFD166; background: transparent; }
     }
     max := TouchArea {
         width: 40px; height: 40px; y: (parent.height - height) / 2;
         mouse-cursor: pointer;
+        accessible-role: button;
+        accessible-label: root.maximized ? "Restore" : "Maximize";
+        accessible-action-default => { root.maximize(); }
         Rectangle { width: 40px; height: 40px; border-radius: 20px; background: max.has-hover ? #38404C : #222833; }
-        Text { text: root.maximized ? "❐" : "□"; color: #E5E8ED; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+        Path {
+            x: 11px; y: 11px; width: 18px; height: 18px; viewbox-width: 32; viewbox-height: 32;
+            commands: root.maximized ? "M 11 3 L 29 3 L 29 20 L 11 20 Z M 5 8 L 5 25 L 23 25" : "M 6 6 L 26 6 L 26 26 L 6 26 Z";
+            fill: transparent; stroke: #E5E8ED; stroke-width: 2px;
+        }
+        Tooltip { text: root.maximized ? "Restore" : "Maximize" }
         clicked => { root.maximize(); }
+        focus := FocusScope {
+            focus-on-click: false;
+            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.maximize(); return accept; } reject }
+        }
+        if focus.has-focus: Rectangle { x: 1px; y: 1px; width: 38px; height: 38px; border-radius: 19px; border-width: 1px; border-color: #FFD166; background: transparent; }
     }
     quit := TouchArea {
         width: 40px; height: 40px; y: (parent.height - height) / 2;
         mouse-cursor: pointer;
-        Rectangle { width: 40px; height: 40px; border-radius: 20px; background: quit.has-hover ? #C42B1C : #222833; }
-        Text { text: "×"; color: quit.has-hover ? white : #E5E8ED; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+        accessible-role: button;
+        accessible-label: "Close";
+        accessible-action-default => { root.close(); }
+        Rectangle { width: 40px; height: 40px; border-radius: 20px; background: quit.has-hover ? #E81123 : #222833; }
+        Path {
+            x: 12px; y: 12px; width: 16px; height: 16px; viewbox-width: 32; viewbox-height: 32;
+            commands: "M 8 8 L 24 24 M 24 8 L 8 24";
+            fill: transparent; stroke: #E5E8ED; stroke-width: 2px;
+        }
+        Tooltip { text: "Close" }
         clicked => { root.close(); }
+        focus := FocusScope {
+            focus-on-click: false;
+            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.close(); return accept; } reject }
+        }
+        if focus.has-focus: Rectangle { x: 1px; y: 1px; width: 38px; height: 38px; border-radius: 19px; border-width: 1px; border-color: #FFD166; background: transparent; }
     }
 }
