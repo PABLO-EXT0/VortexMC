@@ -238,7 +238,7 @@ fn num(ui: &Value, k: &str) -> Option<f64> {
             .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
     })
 }
-pub(crate) fn theme_of(ui: &Value) -> &str {
+pub fn theme_of(ui: &Value) -> &str {
     ui["theme"]
         .as_str()
         .filter(|s| !s.is_empty())
@@ -633,7 +633,10 @@ mod tests {
     use super::*;
 
     fn fixture() -> Value {
-        serde_json::from_str(include_str!("../tests/fixtures/color_vectors.json")).unwrap()
+        serde_json::from_str(include_str!(
+            "../../vx-ui/tests/fixtures/color_vectors.json"
+        ))
+        .unwrap()
     }
 
     #[test]
@@ -819,7 +822,7 @@ mod tests {
     /// "--on-danger" as the theme's own stylesheet declares it (dark's value otherwise).
     fn declared(theme: &str, name: &str, otherwise: &str) -> String {
         let css = std::fs::read_to_string(format!(
-            "{}/assets/web/css/themes/{theme}.css",
+            "{}/../vx-ui/assets/web/css/themes/{theme}.css",
             env!("CARGO_MANIFEST_DIR")
         ))
         .unwrap_or_default();

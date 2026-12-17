@@ -50,10 +50,10 @@ pub fn selected(ui: &Value, day: i64) -> Option<usize> {
 #[cfg(feature = "gui")]
 pub fn decode(i: usize) -> Option<crate::glass::Pixels> {
     const FILES: [&[u8]; NAMES.len()] = [
-        include_bytes!("../assets/scenes/01.jpg"),
-        include_bytes!("../assets/scenes/02.jpg"),
-        include_bytes!("../assets/scenes/03.jpg"),
-        include_bytes!("../assets/scenes/04.jpg"),
+        include_bytes!("../../vx-ui/assets/scenes/01.jpg"),
+        include_bytes!("../../vx-ui/assets/scenes/02.jpg"),
+        include_bytes!("../../vx-ui/assets/scenes/03.jpg"),
+        include_bytes!("../../vx-ui/assets/scenes/04.jpg"),
     ];
     let img = image::load_from_memory(FILES.get(i)?).ok()?.into_rgba8();
     Some(crate::glass::Pixels {

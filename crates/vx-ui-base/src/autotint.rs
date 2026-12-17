@@ -168,7 +168,7 @@ mod tests {
     use super::*;
 
     fn fixture() -> Value {
-        serde_json::from_str(include_str!("../tests/fixtures/tint_vectors.json")).unwrap()
+        serde_json::from_str(include_str!("../../vx-ui/tests/fixtures/tint_vectors.json")).unwrap()
     }
 
     #[test]

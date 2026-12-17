@@ -6163,7 +6163,24 @@ dependencies = [
  "vx-content",
  "vx-core",
  "vx-ui",
+ "vx-ui-base",
  "vx-ui-slint",
+ "zip",
+]
+
+[[package]]
+name = "vx-ui-base"
+version = "1.3.3"
+dependencies = [
+ "base64 0.22.1",
+ "image",
+ "libc",
+ "png",
+ "serde_json",
+ "slint",
+ "tempfile",
+ "tracing",
+ "vx-core",
  "zip",
 ]
 

@@ -1,12 +1,12 @@
-//! Embeds every locale file (assets/web/i18n).
+//! Embeds every locale file (vx-ui/assets/web/i18n; the assets stay in vx-ui).
 use std::fmt::Write;
 use std::path::PathBuf;
 
 fn main() {
-    let dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("assets/web/i18n");
+    let dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("../vx-ui/assets/web/i18n");
     println!("cargo:rerun-if-changed={}", dir.display());
     let mut names: Vec<String> = std::fs::read_dir(&dir)
-        .expect("assets/web/i18n")
+        .expect("vx-ui/assets/web/i18n")
         .filter_map(|e| {
             e.ok()?
                 .file_name()

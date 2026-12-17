@@ -16,7 +16,7 @@ const NEWS_TOP: f32 = 0.55;
 fn scene(name: &str) -> &'static [u8] {
     macro_rules! jpg {
         ($f:literal) => {
-            include_bytes!(concat!("../assets/home/", $f, ".jpg"))
+            include_bytes!(concat!("../../vx-ui/assets/home/", $f, ".jpg"))
         };
     }
     match name {

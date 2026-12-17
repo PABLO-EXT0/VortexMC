@@ -21,7 +21,7 @@ pub const IDS: [&str; 5] = [
 fn registry_json() -> &'static Value {
     static R: OnceLock<Value> = OnceLock::new();
     R.get_or_init(|| {
-        serde_json::from_str(include_str!("../data/layout_registry.json"))
+        serde_json::from_str(include_str!("../../vx-ui/data/layout_registry.json"))
             .expect("data/layout_registry.json")
     })
 }

@@ -92,8 +92,10 @@ mod tests {
 
     #[test]
     fn audit_matches_the_js() {
-        let f: Value =
-            serde_json::from_str(include_str!("../tests/fixtures/color_vectors.json")).unwrap();
+        let f: Value = serde_json::from_str(include_str!(
+            "../../vx-ui/tests/fixtures/color_vectors.json"
+        ))
+        .unwrap();
         for (c, want) in f["cases"]
             .as_array()
             .unwrap()

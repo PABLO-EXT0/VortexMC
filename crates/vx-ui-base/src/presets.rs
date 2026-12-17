@@ -921,10 +921,10 @@ mod tests {
         k.to_string()
     }
     fn dusk() -> &'static str {
-        include_str!("../tests/fixtures/dusk.vortexpreset.json")
+        include_str!("../../vx-ui/tests/fixtures/dusk.vortexpreset.json")
     }
     fn night() -> &'static str {
-        include_str!("../tests/fixtures/night.vortextheme.json")
+        include_str!("../../vx-ui/tests/fixtures/night.vortextheme.json")
     }
 
     #[test]

@@ -121,7 +121,7 @@ pub fn families() -> Vec<&'static str> {
 /// lines at the top of ui/shell.slint (Slint registers a font that a .slint file imports); a test keeps the two in step.
 pub fn source_path(file: &str) -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("assets/fonts")
+        .join("../vx-ui/assets/fonts")
         .join(format!("{file}.ttf"))
 }
 
@@ -130,7 +130,7 @@ mod tests {
     use super::*;
 
     fn face_blocks() -> Vec<String> {
-        let css = include_str!("../assets/web/css/fonts.css");
+        let css = include_str!("../../vx-ui/assets/web/css/fonts.css");
         css.split("@font-face")
             .skip(1)
             .map(|b| b.split('}').next().unwrap_or("").to_string())
@@ -166,7 +166,8 @@ mod tests {
 
     #[test]
     fn every_woff2_has_a_face_and_a_ttf() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/web/assets/fonts");
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../vx-ui/assets/web/assets/fonts");
         let mut files: Vec<String> = std::fs::read_dir(dir)
             .unwrap()
             .filter_map(|e| {
@@ -196,7 +197,10 @@ mod tests {
     fn the_shell_imports_every_face() {
         let slint = include_str!("../../vx-ui-slint/ui/shell.slint");
         for f in FACES {
-            let imported = slint.contains(&format!("import \"../../vx-ui/assets/fonts/{}.ttf\";", f.file));
+            let imported = slint.contains(&format!(
+                "import \"../../vx-ui/assets/fonts/{}.ttf\";",
+                f.file
+            ));
             assert_eq!(
                 imported,
                 f.loaded(),

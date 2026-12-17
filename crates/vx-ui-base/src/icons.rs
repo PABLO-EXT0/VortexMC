@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-pub static SPRITE: &str = include_str!("../assets/web/assets/icons.svg");
+pub static SPRITE: &str = include_str!("../../vx-ui/assets/web/assets/icons.svg");
 
 struct Symbol {
     view_box: String,
@@ -145,7 +145,7 @@ fn tile_png(key: &str) -> Option<&'static [u8]> {
     macro_rules! tiles {
         ($($k:literal),*) => {
             match key {
-                $($k => Some(&include_bytes!(concat!("../assets/blocks/", $k, ".png"))[..]),)*
+                $($k => Some(&include_bytes!(concat!("../../vx-ui/assets/blocks/", $k, ".png"))[..]),)*
                 _ => None,
             }
         };
@@ -363,6 +363,7 @@ mod tests {
         // every icon name written out in the native interface (XMCL draws its own glyph font, and this file is skipped)
         let mut dirs = vec![
             std::path::PathBuf::from(format!("{root}/crates/vx-ui/src")),
+            std::path::PathBuf::from(format!("{root}/crates/vx-ui-base/src")),
             std::path::PathBuf::from(format!("{root}/crates/vx-ui-slint/ui")),
         ];
         let (mut used, mut missing) = (0, vec![]);

@@ -60,6 +60,10 @@ fn rust_sources(crate_name: &str) -> (Vec<PathBuf>, String) {
     for d in ["src", "tests"] {
         walk(&root().join("crates").join(crate_name).join(d), &mut files);
     }
+    if crate_name == "vx-ui" {
+        // the leaf modules and their unit tests live in vx-ui-base
+        walk(&root().join("crates/vx-ui-base/src"), &mut files);
+    }
     let text = files
         .iter()
         .filter_map(|f| std::fs::read_to_string(f).ok())

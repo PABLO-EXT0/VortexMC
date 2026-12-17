@@ -273,10 +273,10 @@ mod tests {
     #[test]
     fn every_key_written_in_the_source_exists() {
         set_locale("en");
-        let mut dirs = vec![std::path::PathBuf::from(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/src"
-        ))];
+        let mut dirs = vec![
+            std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/src")),
+            std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../vx-ui/src")),
+        ];
         let (mut seen, mut missing) = (0, vec![]);
         while let Some(d) = dirs.pop() {
             for e in std::fs::read_dir(d).unwrap().flatten() {

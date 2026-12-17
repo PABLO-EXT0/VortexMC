@@ -36,6 +36,8 @@ strip = true
 # (opt-level "s" was tried for RAM; it slows those paths. Slint's renderer crates keep opt-level 3.)
 [profile.release.package.vx-ui]
 opt-level = 2
+[profile.release.package.vx-ui-base]
+opt-level = 2
 [profile.release.package.vx-ui-slint]
 opt-level = 2
 # Generated code lives in its own crate, so more units let LLVM work on smaller pieces.
@@ -54,6 +56,8 @@ strip = false
 
 # The Slint-generated vx-ui crate is one huge compile (10 GB, ~10 min at opt 2); opt 1 trades some render speed for a faster, lighter build.
 [profile.fastrel.package.vx-ui]
+opt-level = 1
+[profile.fastrel.package.vx-ui-base]
 opt-level = 1
 [profile.fastrel.package.vx-ui-slint]
 opt-level = 1
