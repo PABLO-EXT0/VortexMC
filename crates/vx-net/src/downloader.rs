@@ -336,8 +336,11 @@ impl Downloader {
     /// Fetch whatever is missing. Returns how many files were downloaded.
     pub fn run(&self, items: &[Item], task: Option<&Task>, opts: RunOpts) -> VxResult<usize> {
         let _guard = loop {
-            if let Ok(g) = self.busy.try_lock() {
-                break g;
+            match self.busy.try_lock() {
+                Ok(g) => break g,
+                // a panicked download must not wedge every later one; the guard holds no data
+                Err(std::sync::TryLockError::Poisoned(e)) => break e.into_inner(),
+                Err(std::sync::TryLockError::WouldBlock) => {}
             }
             if let Some(t) = task {
                 t.update(None, Some("Waiting for another download to finish"), None);
@@ -424,7 +427,10 @@ impl Downloader {
             async move {
                 let r = s.dl.fetch(s, i).await;
                 if r.is_ok() {
-                    s.progress.lock().unwrap().finished += 1;
+                    s.progress
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .finished += 1;
                 }
                 r
             }
@@ -442,11 +448,15 @@ impl Downloader {
                     if let Some(t) = task {
                         t.check_cancelled()?;
                     }
-                    shared.progress.lock().unwrap().report(task);
+                    shared.progress.lock().unwrap_or_else(|e| e.into_inner()).report(task);
                 }
             }
         }
-        shared.progress.lock().unwrap().report(task);
+        shared
+            .progress
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .report(task);
         Ok(())
     }
 
@@ -480,7 +490,10 @@ impl Downloader {
                 }
                 Err(Fail::Retry(why, delay)) => {
                     reason = why;
-                    s.progress.lock().unwrap().add(-credited);
+                    s.progress
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .add(-credited);
                     tracing::info!("Retrying {name} ({reason})");
                     delay
                         .map(Duration::from_secs_f64)
@@ -488,7 +501,10 @@ impl Downloader {
                 }
                 Err(Fail::Http(e)) => {
                     reason = describe(&e);
-                    s.progress.lock().unwrap().add(-credited);
+                    s.progress
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .add(-credited);
                     self.backoff * 2u32.pow(attempt)
                 }
                 Err(Fail::Vx(e)) => {
@@ -521,7 +537,7 @@ impl Downloader {
     ) -> Result<(), Fail> {
         let credit = |credited: &mut i64, n: i64| {
             *credited += n;
-            s.progress.lock().unwrap().add(n);
+            s.progress.lock().unwrap_or_else(|e| e.into_inner()).add(n);
         };
         let mut have = std::fs::metadata(part).map(|m| m.len()).unwrap_or(0);
         if item.size.is_some_and(|sz| have > sz) {
@@ -673,9 +689,27 @@ fn verify(item: &Item, part: &Path, size: u64, digest: Option<Hasher>) -> Result
 }
 
 fn retry_after(res: &reqwest::Response) -> Option<f64> {
-    res.headers()
-        .get("retry-after")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.trim().parse::<f64>().ok())
-        .map(|v| v.min(MAX_RETRY_AFTER))
+    parse_retry_after(res.headers().get("retry-after")?.to_str().ok()?)
+}
+
+fn parse_retry_after(v: &str) -> Option<f64> {
+    v.trim()
+        .parse::<f64>()
+        .ok()
+        .filter(|v| v.is_finite())
+        .map(|v| v.clamp(0.0, MAX_RETRY_AFTER))
+}
+
+#[cfg(test)]
+mod retry_after_tests {
+    use super::*;
+
+    #[test]
+    fn bad_retry_after_cannot_panic_or_exceed_the_cap() {
+        assert_eq!(parse_retry_after("-1"), Some(0.0));
+        assert_eq!(parse_retry_after("NaN"), None);
+        assert_eq!(parse_retry_after("inf"), None);
+        assert_eq!(parse_retry_after("1e30"), Some(MAX_RETRY_AFTER));
+        assert_eq!(parse_retry_after(" 2 "), Some(2.0));
+    }
 }

@@ -33,6 +33,25 @@ enum Answer {
 }
 
 /// Query pairs as httpx encodes them: lists repeat the key, booleans are lowercase.
+/// A hostile or broken reset header must not panic `Duration` or park the client for hours.
+fn reset_delay(v: Option<f64>) -> Duration {
+    let v = v.filter(|r| r.is_finite()).unwrap_or(1.0);
+    Duration::from_secs_f64(v.clamp(0.0, 3600.0))
+}
+
+#[cfg(test)]
+mod reset_tests {
+    use super::*;
+
+    #[test]
+    fn reset_delay_is_clamped() {
+        assert_eq!(reset_delay(Some(-5.0)), Duration::ZERO);
+        assert_eq!(reset_delay(Some(1e300)), Duration::from_secs(3600));
+        assert_eq!(reset_delay(Some(f64::NAN)), Duration::from_secs(1));
+        assert_eq!(reset_delay(None), Duration::from_secs(1));
+    }
+}
+
 fn query_pairs(params: &Map<String, Value>) -> Vec<(String, String)> {
     let mut out = Vec::new();
     for (k, v) in params {
@@ -221,9 +240,8 @@ impl WebApi {
             };
             if num("x-ratelimit-remaining").is_some_and(|n| n <= 1.0) {
                 // Modrinth: slow down before we are refused
-                let reset = num("x-ratelimit-reset").unwrap_or(1.0);
                 *self.pause_until.lock().unwrap() =
-                    Some(Instant::now() + Duration::from_secs_f64(reset.max(0.0)));
+                    Some(Instant::now() + reset_delay(num("x-ratelimit-reset")));
             }
             let wait = num("retry-after").or(self.retry_after_default);
             if r.status().as_u16() == 429

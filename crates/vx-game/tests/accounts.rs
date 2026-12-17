@@ -192,6 +192,12 @@ fn vault_put_get_delete_locked_and_memory_fallback() {
     )
     .unwrap();
     assert_eq!(mem.adopt_file(&t.path().join("tokens.json")), 1);
+    assert!(
+        t.path().join("tokens.json").exists(),
+        "kept: the keychain did not take it"
+    );
+    let ok = TokenVault::new(Some(Box::new(MemoryRing::default())), 10);
+    assert_eq!(ok.adopt_file(&t.path().join("tokens.json")), 1);
     assert!(!t.path().join("tokens.json").exists());
 }
 
