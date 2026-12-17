@@ -3,6 +3,10 @@ name="vx-ui-slint"
 version.workspace=true
 edition.workspace=true
 license-file.workspace=true
+[lib]
+# no tests or doc examples here; cargo test still built a second full copy of the generated UI and ran rustdoc on it
+test = false
+doctest = false
 [dependencies]
 vx-ui-core.workspace=true
 vx-ui-bridge.workspace=true
