@@ -1,9 +1,13 @@
 //! `cargo xtask package [--app-only] [--profile NAME]`, `cargo xtask whatsnew [--check]`, `cargo xtask ledger check [--upto PHASE]`, `cargo xtask ledger report`,
 //! `cargo xtask ledger mark --status S [--rust-path P] [--test T] ID...`.
 
+// Everything except lint-size and uiram needs the `full` feature (vx-ledger, vx-shell, vx-core).
+#[cfg(feature = "full")]
 mod package;
+#[cfg(feature = "full")]
 mod uiledger;
 mod uiram;
+#[cfg(feature = "full")]
 mod whatsnew;
 
 use std::path::PathBuf;
@@ -15,10 +19,16 @@ fn root() -> PathBuf {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    #[cfg(feature = "full")]
     let dir = root().join("docs/rust-rewrite/ledger");
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     match words.as_slice() {
         ["lint-size"] => finish(lint_size(&root())),
+        #[cfg(not(feature = "full"))]
+        ["package" | "whatsnew" | "ledger" | "uiledger", ..] => {
+            fail("this command needs the full xtask: run `cargo xtask` (default features), not --no-default-features")
+        }
+        #[cfg(feature = "full")]
         ["package", rest @ ..] => {
             let profile = rest
                 .iter()
@@ -28,7 +38,9 @@ fn main() -> ExitCode {
                 .unwrap_or("release");
             finish(package::package(&root(), rest.contains(&"--app-only"), profile))
         }
+        #[cfg(feature = "full")]
         ["whatsnew", rest @ ..] => finish(whatsnew::run(&root(), rest.contains(&"--check"))),
+        #[cfg(feature = "full")]
         ["ledger", "report", ..] => match vx_ledger::load(&dir) {
             Ok(l) => {
                 print!("{}", vx_ledger::report(&l));
@@ -36,6 +48,7 @@ fn main() -> ExitCode {
             }
             Err(e) => fail(&e),
         },
+        #[cfg(feature = "full")]
         ["ledger", "check", rest @ ..] => {
             let upto = flag(rest, "--upto");
             if let Some(p) = upto {
@@ -66,6 +79,7 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         }
+        #[cfg(feature = "full")]
         ["ledger", "mark", rest @ ..] => {
             let Some(status) = flag(rest, "--status") else {
                 return fail("--status is required");
@@ -94,6 +108,7 @@ fn main() -> ExitCode {
             println!("marked {n} of {} ids {status}", ids.len());
             if n == ids.len() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
         }
+        #[cfg(feature = "full")]
         ["uiledger", sub, rest @ ..] => {
             let udir = root().join("docs/native-ui/ledger");
             let mut l = match vx_ledger::load(&udir) {

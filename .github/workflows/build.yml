@@ -51,8 +51,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check source size caps
-        # xtask builds vx-shell, whose slint text stack links fontconfig (same package the build jobs install)
-        run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libfontconfig1-dev && cargo xtask lint-size
+        # --no-default-features builds xtask without vx-shell, vx-ledger and vx-core: lint-size needs only std, so no system libs
+        run: cargo run --quiet -p xtask --no-default-features -- lint-size
 
   check:
     needs: lint-size

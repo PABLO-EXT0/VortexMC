@@ -5,8 +5,14 @@ edition.workspace = true
 license-file.workspace = true
 publish = false
 
+# `cargo xtask` (the alias) builds `full`. `lint-size` needs only std: `cargo run -p xtask --no-default-features -- lint-size`
+# compiles none of the workspace crates.
+[features]
+default = ["full"]
+full = ["dep:vx-ledger", "dep:vx-shell", "dep:vx-core", "dep:serde_json"]
+
 [dependencies]
-vx-ledger.workspace = true
-vx-shell.workspace = true
-vx-core.workspace = true
-serde_json.workspace = true
+vx-ledger = { workspace = true, optional = true }
+vx-shell = { workspace = true, optional = true }
+vx-core = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
