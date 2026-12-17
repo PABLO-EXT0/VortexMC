@@ -44,7 +44,7 @@ jobs:
             os: ubuntu-24.04
             fmt: true
             clippy: "--workspace"
-            test: "--workspace --exclude vx-ui"
+            test: "--workspace --exclude vx-ui --exclude vx-shell"
             ledger: true
             build_jobs: "1"
           - name: linux-ui
@@ -58,7 +58,7 @@ jobs:
             os: windows-latest
             fmt: false
             clippy: "-p vx-shell -p vx-core -p vx-game"
-            test: "-p vx-shell -p vx-core -p vx-game"
+            test: "-p vx-core -p vx-game"
             ledger: false
             build_jobs: "2"
     runs-on: ${{ matrix.os }}
@@ -110,6 +110,12 @@ jobs:
         run: cargo test ${{ matrix.test }} --locked --no-fail-fast
       - run: cargo test ${{ matrix.test }} --locked --no-fail-fast
         if: ${{ !cancelled() && matrix.name != 'linux-core' }}
+      - name: Test vx-shell without the UI crate
+        # vx-shell's tests never open the window; without `native` its ~22 test binaries do not each link vx-ui
+        if: ${{ !cancelled() && matrix.name != 'linux-ui' }}
+        env:
+          RUST_TEST_THREADS: "2"
+        run: cargo test -p vx-shell --no-default-features --locked --no-fail-fast
       - if: ${{ !cancelled() && matrix.ledger }}
         run: cargo xtask ledger check --upto 8
       - name: sccache stats
