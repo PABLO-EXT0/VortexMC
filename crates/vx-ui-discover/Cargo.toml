@@ -11,4 +11,5 @@ chrono = "0.4"
 vx-ui-bridge.workspace = true
 vx-ui-core.workspace = true
 vx-ui-slint.workspace = true
+vx-ui-skin.workspace = true
 slint = { workspace = true, features = ["image-default-formats"] }

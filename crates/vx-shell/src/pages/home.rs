@@ -6,12 +6,21 @@ use vx_ui_home::{HomeViewModel, InstanceViewModel};
 use vx_ui_slint::{AppWindow, Chrome, HomeInstance, HomeState, Tokens};
 
 fn row(vm: &InstanceViewModel) -> HomeInstance {
-    let cover = vm.cover.as_deref().and_then(vx_ui_home::image_from_path);
+    // Covers are decoded at the selected card's size; compact cards reuse that decode (see cover.rs).
+    use vx_ui_skin::cover::{HOME_COVER, HOME_ICON};
+    let cover = vm
+        .cover
+        .as_deref()
+        .and_then(|p| vx_ui_home::image_from_path(p, HOME_COVER));
     let icon = vm
         .icon_data
         .as_deref()
-        .and_then(vx_ui_home::image_from_data_uri)
-        .or_else(|| vm.icon.as_deref().and_then(vx_ui_home::image_from_path));
+        .and_then(|d| vx_ui_home::image_from_data_uri(d, HOME_ICON))
+        .or_else(|| {
+            vm.icon
+                .as_deref()
+                .and_then(|p| vx_ui_home::image_from_path(p, HOME_ICON))
+        });
     HomeInstance {
         id: vm.id.clone().into(),
         name: vm.name.clone().into(),

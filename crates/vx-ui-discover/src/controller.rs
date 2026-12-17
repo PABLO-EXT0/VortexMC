@@ -386,7 +386,12 @@ fn row(item: &ResultItem, icon_paths: &HashMap<String, Option<PathBuf>>) -> Disc
         category: item.category.as_str().into(),
         updated: item.relative_updated.as_str().into(),
         icon: path
-            .and_then(|p| slint::Image::load_from_path(&p).ok())
+            .and_then(|p| {
+                vx_ui_skin::cover::cover_image(
+                    &p.to_string_lossy(),
+                    vx_ui_skin::cover::DISCOVER_ICON,
+                )
+            })
             .unwrap_or_default(),
         installed: item.installed,
         compatible: item.compatible != Some(false),

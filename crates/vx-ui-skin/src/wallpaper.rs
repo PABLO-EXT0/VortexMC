@@ -1,6 +1,6 @@
 //! Bounded wallpaper decoding and cached backdrop blur. Call from a worker thread.
 use image::imageops::FilterType;
-use image::{DynamicImage, GenericImageView, RgbaImage};
+use image::{DynamicImage, RgbaImage};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
@@ -50,13 +50,10 @@ pub fn capped_target(width: u32, height: u32) -> (u32, u32) {
     )
 }
 
-/// Cover-fits `image` to `width` x `height` (aspect kept, centre crop). A source smaller than the
-/// target is kept as it is: upscaling adds no detail, and Slint's cover fit scales it instead.
+/// Cover-fits `image` to exactly `width` x `height` (aspect kept, centre crop). Smaller sources are
+/// upscaled with the same filter: Slint's software renderer scales images with nearest-neighbour,
+/// so the copy must already be at its drawn pixel size to stay smooth.
 fn cover(image: &DynamicImage, width: u32, height: u32, filter: FilterType) -> RgbaImage {
-    let (source_w, source_h) = image.dimensions();
-    if width > source_w || height > source_h {
-        return image.to_rgba8();
-    }
     image.resize_to_fill(width, height, filter).to_rgba8()
 }
 
@@ -120,6 +117,10 @@ pub fn load_blurred_bytes(
         }
     };
     if let Ok(mut entries) = cache.lock() {
+        // One size per source and radius: a stale window size is dropped, so RAM stays bounded.
+        entries.retain(|(path, w, h, r), _| {
+            path != &key.0 || r != &key.3 || (*w, *h) == (target_w, target_h)
+        });
         if entries.len() >= 4 {
             entries.clear();
         }

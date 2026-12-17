@@ -24,10 +24,10 @@ pub struct Instance {
 impl Instance {
     /// Decode the bridge's cover path for the Slint image property. The caller should keep
     /// the returned image on the UI model and use the wallpaper behind the card when absent.
-    pub fn cover_image(&self) -> Option<slint::Image> {
+    pub fn cover_image(&self, size: (u32, u32)) -> Option<slint::Image> {
         self.cover
             .as_deref()
-            .and_then(|path| slint::Image::load_from_path(std::path::Path::new(path)).ok())
+            .and_then(|path| vx_ui_skin::cover::cover_image(path, size))
     }
 }
 

@@ -6647,6 +6647,7 @@ dependencies = [
  "slint",
  "vx-ui-bridge",
  "vx-ui-core",
+ "vx-ui-skin",
  "vx-ui-slint",
 ]
 
@@ -6674,6 +6675,7 @@ dependencies = [
  "vx-core",
  "vx-ui-bridge",
  "vx-ui-core",
+ "vx-ui-skin",
 ]
 
 [[package]]
@@ -6704,6 +6706,7 @@ dependencies = [
  "slint",
  "vx-ui-bridge",
  "vx-ui-core",
+ "vx-ui-skin",
 ]
 
 [[package]]

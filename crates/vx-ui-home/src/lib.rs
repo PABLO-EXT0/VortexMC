@@ -214,19 +214,17 @@ fn player_image((rgba, width, height): PlayerPixels) -> slint::Image {
     slint::Image::from_rgba8(buffer)
 }
 
-/// Builds a slint::Image, so call it only on the UI thread. Missing media stays `None`.
-pub fn image_from_path(path: &str) -> Option<slint::Image> {
-    slint::Image::load_from_path(std::path::Path::new(path)).ok()
+/// Builds a slint::Image decoded at the `size` it is drawn at, so call it only on the UI thread.
+/// Missing media stays `None`.
+pub fn image_from_path(path: &str, size: (u32, u32)) -> Option<slint::Image> {
+    vx_ui_skin::cover::cover_image(path, size)
 }
 
 /// Decode the backend's `data:image/png;base64,...` custom-icon representation.
-pub fn image_from_data_uri(data_uri: &str) -> Option<slint::Image> {
+pub fn image_from_data_uri(data_uri: &str, size: (u32, u32)) -> Option<slint::Image> {
     let encoded = data_uri.split_once(',')?.1;
     let texture = vx_ui_skin::decode_png_b64(encoded)?;
-    let mut buffer =
-        slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(texture.w as u32, texture.h as u32);
-    buffer.make_mut_bytes().copy_from_slice(&texture.data);
-    Some(slint::Image::from_rgba8(buffer))
+    vx_ui_skin::cover::cover_from_rgba(texture.data, texture.w as u32, texture.h as u32, size)
 }
 
 /// Launch the selected real instance through the registered backend method.

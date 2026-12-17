@@ -3,6 +3,8 @@ use slint::winit_030::WinitWindowAccessor;
 use slint::{
     CloseRequestResponse, ComponentHandle, Image, LogicalSize, Rgba8Pixel, SharedPixelBuffer,
 };
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 use std::time::Instant;
 use vx_ui_core::host::{NativeHost, WindowCmd};
 
@@ -19,11 +21,14 @@ fn to_image(pixels: vx_ui_skin::wallpaper::Pixels) -> Image {
 const BLUR_RADIUS: u32 = 18;
 
 /// Decodes the wallpaper on a worker thread for the window's physical `target` size, then hands the
-/// sharp and blurred copies to the UI thread.
+/// sharp and blurred copies to the UI thread. `generation` must still be the latest one when the
+/// decode finishes, otherwise a newer decode has superseded it and its result is dropped.
 fn start_wallpaper(
     wallpaper_weak: slint::Weak<AppWindow>,
     custom_wallpaper: Option<std::path::PathBuf>,
     target: (u32, u32),
+    generation: u64,
+    latest: Arc<AtomicU64>,
 ) {
     std::thread::Builder::new()
         .name("vx-wallpaper".into())
@@ -57,6 +62,9 @@ fn start_wallpaper(
             let accent = vx_ui_skin::wallpaper::accent(&sharp);
             // Images are built on the UI thread; only the raw pixels cross over.
             let _ = wallpaper_weak.upgrade_in_event_loop(move |ui| {
+                if latest.load(Ordering::SeqCst) != generation {
+                    return;
+                }
                 ui.set_wallpaper(to_image(sharp));
                 ui.set_blurred_wallpaper(to_image(blurred));
                 ui.set_wallpaper_ready(true);
@@ -217,8 +225,12 @@ pub fn run(
     // No polling: window state comes from winit events, commands from a thread parked on the channel.
     let event_weak = weak.clone();
     let last_state = std::rc::Rc::new(std::cell::Cell::new(None::<(f64, f64, bool, bool)>));
-    // The wallpaper decodes once, on the first report that carries the window's real physical size.
-    let wallpaper_started = std::rc::Rc::new(std::cell::Cell::new(false));
+    // The wallpaper decodes on the first report that carries the window's real physical size, then
+    // again (debounced) whenever the physical size changes. `wallpaper_target` is the size last asked
+    // for; `wallpaper_timer` holds the pending debounced request.
+    let wallpaper_target = std::rc::Rc::new(std::cell::Cell::new(None::<(u32, u32)>));
+    let wallpaper_timer = std::rc::Rc::new(slint::Timer::default());
+    let wallpaper_generation = Arc::new(AtomicU64::new(0));
     let wallpaper_config = custom_wallpaper.clone();
     let report = std::rc::Rc::new(move || {
         let Some(window) = event_weak.upgrade() else {
@@ -236,10 +248,47 @@ pub fn run(
         if size.width == 0 || size.height == 0 {
             return;
         }
-        if !wallpaper_started.get() {
-            wallpaper_started.set(true);
-            let target = vx_ui_skin::wallpaper::capped_target(size.width, size.height);
-            start_wallpaper(event_weak.clone(), wallpaper_config.clone(), target);
+        let target = vx_ui_skin::wallpaper::capped_target(size.width, size.height);
+        if wallpaper_target.get() != Some(target) {
+            if wallpaper_target.get().is_none() {
+                // First decode: no debounce, the window needs its wallpaper right away.
+                wallpaper_target.set(Some(target));
+                let generation = wallpaper_generation.fetch_add(1, Ordering::SeqCst) + 1;
+                start_wallpaper(
+                    event_weak.clone(),
+                    wallpaper_config.clone(),
+                    target,
+                    generation,
+                    wallpaper_generation.clone(),
+                );
+            } else {
+                // Resizing: restart a single-shot debounce so only the settled size is decoded.
+                let weak = event_weak.clone();
+                let config = wallpaper_config.clone();
+                let requested = wallpaper_target.clone();
+                let generation_counter = wallpaper_generation.clone();
+                wallpaper_timer.start(
+                    slint::TimerMode::SingleShot,
+                    std::time::Duration::from_millis(250),
+                    move || {
+                        if requested.get() == Some(target) {
+                            return;
+                        }
+                        requested.set(Some(target));
+                        let generation = generation_counter.fetch_add(1, Ordering::SeqCst) + 1;
+                        start_wallpaper(
+                            weak.clone(),
+                            config.clone(),
+                            target,
+                            generation,
+                            generation_counter.clone(),
+                        );
+                    },
+                );
+            }
+        } else {
+            // Back at the size already decoded: a pending debounce for another size is stale.
+            wallpaper_timer.stop();
         }
         apply_design_scale(native, size);
         let scale = os_scale;
