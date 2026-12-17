@@ -58,7 +58,7 @@ export component HomeInstanceCard inherits Rectangle {
         background: transparent;
         Text { x: 0px; y: 0px; width: 230px; height: 56px; text: root.instance-name;
             color: HomeStyle.text-primary; font-family: "Space Grotesk"; font-size: 44px; font-weight: 700; }
-        Text { x: 240px; y: 17px; width: 20px; height: 24px; text: "⌄"; color: #FFFFFFFF; font-size: 22px; }
+        Text { x: 244px; y: 4px; width: 20px; height: 24px; text: "⌄"; color: #FFFFFFFF; font-size: 22px; }
         TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.picker-clicked(); } }
         picker-keys := FocusScope {
             x: 0px; y: 0px; width: parent.width; height: parent.height; focus-on-click: false;

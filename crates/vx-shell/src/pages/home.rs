@@ -6,7 +6,7 @@ use vx_ui_home::{HomeViewModel, InstanceViewModel};
 use vx_ui_slint::{AppWindow, Chrome, HomeInstance, HomeState, Tokens};
 
 fn row(vm: &InstanceViewModel) -> HomeInstance {
-    let cover = vm.cover.as_deref().and_then(vx_ui_home::image_from_path);
+    let cover = vm.cover.as_deref().and_then(vx_ui_home::image_from_cover);
     let icon = vm
         .icon_data
         .as_deref()

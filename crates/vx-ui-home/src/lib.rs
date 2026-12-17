@@ -83,7 +83,7 @@ pub fn fixture(state: &str, now: f64) -> HomeViewModel {
             "Horizon",
             "1.21.4",
             720.0,
-            "Northstar.png",
+            "builtin:lakeside",
         ),
         (
             "cherry-grove",
@@ -91,7 +91,7 @@ pub fn fixture(state: &str, now: f64) -> HomeViewModel {
             "Fabric",
             "1.21.1",
             86_400.0,
-            "Cherry-Grove.png",
+            "builtin:cherry-grove",
         ),
         (
             "better-adventures",
@@ -99,7 +99,7 @@ pub fn fixture(state: &str, now: f64) -> HomeViewModel {
             "Fabric",
             "1.20.1",
             259_200.0,
-            "04.jpg",
+            "builtin:tropical-cove",
         ),
         (
             "sky-factory",
@@ -107,7 +107,7 @@ pub fn fixture(state: &str, now: f64) -> HomeViewModel {
             "Forge",
             "1.20.1",
             432_000.0,
-            "Windmill.png",
+            "builtin:windmill-dusk",
         ),
         (
             "winterhold",
@@ -115,7 +115,7 @@ pub fn fixture(state: &str, now: f64) -> HomeViewModel {
             "Quilt",
             "1.21.1",
             604_800.0,
-            "02.jpg",
+            "builtin:aurora",
         ),
     ];
     let recent: Vec<InstanceViewModel> = rows
@@ -217,6 +217,28 @@ fn player_image((rgba, width, height): PlayerPixels) -> slint::Image {
 /// Builds a slint::Image, so call it only on the UI thread. Missing media stays `None`.
 pub fn image_from_path(path: &str) -> Option<slint::Image> {
     slint::Image::load_from_path(std::path::Path::new(path)).ok()
+}
+
+/// Cover art for a Home card. Fixtures name a bundled picture as `builtin:<name>`; anything else is a file path.
+pub fn image_from_cover(cover: &str) -> Option<slint::Image> {
+    let Some(name) = cover.strip_prefix("builtin:") else {
+        return image_from_path(cover);
+    };
+    let bytes: &[u8] = match name {
+        "aurora" => include_bytes!("../../vx-home/assets/wallpapers/aurora.webp"),
+        "cherry-grove" => include_bytes!("../../vx-home/assets/wallpapers/cherry-grove.webp"),
+        "lakeside" => include_bytes!("../../vx-home/assets/wallpapers/lakeside.webp"),
+        "tropical-cove" => include_bytes!("../../vx-home/assets/wallpapers/tropical-cove.webp"),
+        "windmill-dusk" => include_bytes!("../../vx-home/assets/wallpapers/windmill-dusk.webp"),
+        _ => return None,
+    };
+    let pixels = vx_ui_skin::wallpaper::load_blurred_bytes(cover, bytes, 0)?;
+    let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+        &pixels.rgba,
+        pixels.width,
+        pixels.height,
+    );
+    Some(slint::Image::from_rgba8(buffer))
 }
 
 /// Decode the backend's `data:image/png;base64,...` custom-icon representation.
