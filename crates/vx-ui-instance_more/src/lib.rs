@@ -488,6 +488,44 @@ pub fn settings_need_confirmation(java_path: &str, jvm_args: &str) -> bool {
 pub fn list_java(bridge: &Bridge, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
     bridge.spawn("list_java", vec![], done);
 }
+/// Launch the instance and connect to `address` (launch_instance takes it as its fourth argument).
+pub fn join_server(
+    bridge: &Bridge,
+    id: &str,
+    address: &str,
+    done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+) {
+    bridge.spawn(
+        "launch_instance",
+        vec![json!(id), json!(false), Value::Null, json!(address)],
+        done,
+    );
+}
+/// The address part of a server row detail such as "play.example.net / 42 ms / 3/20 players".
+pub fn server_address(detail: &str) -> &str {
+    detail.split(" / ").next().unwrap_or(detail).trim()
+}
+pub fn launch_safe_mode(
+    bridge: &Bridge,
+    id: &str,
+    done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+) {
+    bridge.spawn("launch_safe_mode", vec![json!(id)], done);
+}
+/// Dropdown choices for Java: "Automatic" first, then each detected path.
+pub fn java_options(value: &Value) -> Vec<String> {
+    let items = value
+        .as_array()
+        .or_else(|| value.get("items").and_then(Value::as_array));
+    let paths = items.into_iter().flatten().filter_map(|v| {
+        v.as_str()
+            .or_else(|| v.get("path").and_then(Value::as_str))
+            .map(str::trim)
+            .filter(|p| !p.is_empty())
+            .map(str::to_owned)
+    });
+    std::iter::once("Automatic".to_owned()).chain(paths).collect()
+}
 pub fn repair_instance(
     bridge: &Bridge,
     id: &str,
@@ -596,6 +634,23 @@ mod tests {
         assert_eq!(patch["memory_mb"], 6144);
         assert!(!settings_need_confirmation("", ""));
         assert!(settings_need_confirmation("/custom/java", ""));
+    }
+    #[test]
+    fn server_address_drops_ping_suffix() {
+        assert_eq!(
+            server_address("play.example.net / 42 ms / 3/20 players"),
+            "play.example.net"
+        );
+        assert_eq!(server_address("play.example.net"), "play.example.net");
+    }
+    #[test]
+    fn java_options_put_automatic_first_and_skip_blanks() {
+        let value = json!(["/usr/lib/jvm/java-21/bin/java", "", {"path": "/opt/java/bin/java"}]);
+        assert_eq!(
+            java_options(&value),
+            ["Automatic", "/usr/lib/jvm/java-21/bin/java", "/opt/java/bin/java"]
+        );
+        assert_eq!(java_options(&json!({"items": []})), ["Automatic"]);
     }
 }
 

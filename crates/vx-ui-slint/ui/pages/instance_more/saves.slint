@@ -11,7 +11,7 @@ export component SavesPanel inherits Rectangle {
     in property<string> header-label: root.section == "Worlds" || root.section == "Screenshots" ? "Open folder" : root.section == "Servers" ? "Add server" : "Create backup";
     in property<string> empty-title: root.section == "Worlds" ? "No worlds yet" : root.section == "Screenshots" ? "No screenshots yet" : root.section == "Servers" ? "No servers saved" : "No backups yet";
     in property<string> empty-detail: root.section == "Worlds" ? "Play the instance to create a world." : root.section == "Screenshots" ? "Screenshots from this instance will appear here." : root.section == "Servers" ? "Add a server to keep it close at hand." : "Create a backup to protect this instance.";
-    in property<string> action-label: root.section == "Worlds" ? "Back up" : root.section == "Screenshots" ? "View" : "Restore";
+    in property<string> action-label: root.section == "Worlds" ? "Back up" : root.section == "Screenshots" ? "View" : root.section == "Servers" ? "Join" : "Restore";
     in property<[string]> menu-actions: root.section == "Worlds" ? ["Open folder", "Delete"] : root.section == "Screenshots" ? ["Save as…", "Delete"] : root.section == "Servers" ? ["Edit", "Remove"] : ["Open folder", "Delete"];
     in property<int> menu-count: 2;
     callback section-changed(string);
@@ -26,14 +26,19 @@ export component SavesPanel inherits Rectangle {
         width: parent.width; height: parent.height;
         border-radius: MoreStyle.panel-radius; background: MoreStyle.panel;
         border-width: 1px; border-color: MoreStyle.panel-border;
-        for tab[i] in ["Worlds", "Screenshots", "Servers", "Backups"]: Rectangle {
-            x: [39px, 143px, 296px, 404px][i]; y: 25px;
-            width: [84px, 122px, 84px, 90px][i]; height: 54px;
+        for tab in [
+            { name: "Worlds", x: 39px, w: 84px },
+            { name: "Screenshots", x: 143px, w: 122px },
+            { name: "Servers", x: 296px, w: 84px },
+            { name: "Backups", x: 404px, w: 90px }
+        ]: Rectangle {
+            x: tab.x; y: 25px; width: tab.w; height: 54px;
             background: transparent;
-            Text { text: tab; color: root.section == tab ? Tokens.accent : MoreStyle.muted;
-                font-size: 20px; font-weight: root.section == tab ? 600 : 400; vertical-alignment: center; }
-            if root.section == tab: Rectangle { x: 0px; y: 50px; width: parent.width; height: 3px; background: Tokens.accent; }
-            TouchArea { width: parent.width; height: 52px; clicked => { root.section-changed(tab); } }
+            Text { text: tab.name;
+                color: root.section == tab.name ? Tokens.accent : (tab-area.has-hover ? #D7D9DF : MoreStyle.muted);
+                font-size: 20px; font-weight: root.section == tab.name ? 600 : 400; vertical-alignment: center; }
+            if root.section == tab.name: Rectangle { x: 0px; y: 50px; width: parent.width; height: 3px; background: Tokens.accent; }
+            tab-area := TouchArea { width: parent.width; height: 52px; clicked => { root.section-changed(tab.name); } }
         }
 
         Rectangle {
@@ -83,18 +88,19 @@ export component SavesPanel inherits Rectangle {
             Text { x: 0px; y: 15px; width: 193px; height: 108px;
                 text: root.section == "Worlds" ? "▧" : root.section == "Screenshots" ? "▣" : root.section == "Servers" ? "⌁" : "◷";
                 color: Tokens.accent; font-size: 30px; horizontal-alignment: center; vertical-alignment: center; }
-            Rectangle { x: 224px; y: 43px; width: 730px; height: 58px; background: transparent;
+            Rectangle { x: 224px; y: 36px; width: 730px; height: 58px; background: transparent;
                 Text { x: 0px; y: 0px; width: parent.width; height: 30px; text: row.title == "" ? "Untitled" : row.title;
                     color: MoreStyle.text; font-size: 24px; font-weight: 600; vertical-alignment: center; }
-                Text { x: 0px; y: 32px; width: parent.width; height: 24px; text: row.detail;
+                Text { x: 0px; y: 40px; width: parent.width; height: 24px; text: row.detail;
                     color: MoreStyle.muted; font-size: 17px; vertical-alignment: center; }
             }
-            if root.section != "Servers": Rectangle {
+            // On Servers this button is Join; the frame launches the instance for that server index.
+            Rectangle {
                 x: parent.width - 225px; y: 45px; width: 166px; height: 49px;
                 border-radius: MoreStyle.control-radius; background: action-area.has-hover ? MoreStyle.control-hover : action-area.pressed ? MoreStyle.control-pressed : MoreStyle.control;
                 Text { width: parent.width; height: parent.height; text: root.action-label;
                     color: MoreStyle.text; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
-                TouchArea { id: action-area; width: parent.width; height: parent.height; clicked => { root.row-action(root.section, row.id); } }
+                action-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.row-action(root.section, row.id); } }
             }
             Text { x: parent.width - 39px; y: 45px; width: 36px; height: 49px; text: "⋮";
                 color: menu-area.has-hover ? Tokens.accent : MoreStyle.text; font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }

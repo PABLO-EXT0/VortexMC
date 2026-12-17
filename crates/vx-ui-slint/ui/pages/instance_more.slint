@@ -9,12 +9,13 @@ export component InstanceMorePage inherits Rectangle {
     in property<[MoreRow]> diagnostic-rows;
     in property<[MoreRow]> ignored-rows;
     in property<[string]> findings;
-    in property<[string]> ignored;
     in property<string> status: "ready";
     in property<string> summary: "All good";
     in property<string> last-check: "Not checked yet";
     in property<bool> checking: false;
     in property<bool> saving: false;
+    in property<[string]> java-options: ["Automatic"];
+    in property<string> save-error: "";
     in-out property<bool> show-ignored: false;
     in-out property<string> instance-name: "";
     in-out property<string> memory-mb: "4096";
@@ -45,7 +46,6 @@ export component InstanceMorePage inherits Rectangle {
     callback save-settings(string, string, string, string, string, string, string);
     callback cancel-settings;
     callback delete-instance;
-    callback maintenance(string);
 
     background: transparent;
     if root.section == "Worlds" || root.section == "Screenshots" || root.section == "Servers" || root.section == "Backups": SavesPanel {
@@ -71,16 +71,16 @@ export component InstanceMorePage inherits Rectangle {
     }
     if root.section == "Settings": SettingsPanel {
         x: 86px; y: 332px; width: 1392px; height: 672px;
-        instance-id: root.instance-id; instance-name <=> root.instance-name; memory-mb <=> root.memory-mb;
+        instance-name <=> root.instance-name; memory-mb <=> root.memory-mb;
         java-path <=> root.java-path; jvm-args <=> root.jvm-args; window-width <=> root.window-width;
         window-height <=> root.window-height; appearance-preset <=> root.appearance-preset;
         original-name: root.original-name; original-memory-mb: root.original-memory-mb;
         original-java-path: root.original-java-path; original-jvm-args: root.original-jvm-args;
         original-window-width: root.original-window-width; original-window-height: root.original-window-height;
         saving: root.saving;
+        java-options: root.java-options; save-error: root.save-error;
         save(name, memory, java, args, width, height, appearance) => { root.save-settings(name, memory, java, args, width, height, appearance); }
         cancel => { root.cancel-settings(); }
         delete-instance => { root.delete-instance(); }
-        maintenance(action) => { root.maintenance(action); }
     }
 }

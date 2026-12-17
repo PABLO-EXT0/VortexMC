@@ -10,6 +10,7 @@ export component DiagnosticsPanel inherits Rectangle {
     in property<bool> checking: false;
     in property<string> status: "ready";
     in-out property<bool> show-ignored: false;
+    property<[MoreRow]> shown-rows: root.show-ignored ? root.ignored : root.findings;
     callback run-check;
     callback launch-safe-mode;
     callback open-content(string);
@@ -69,7 +70,7 @@ export component DiagnosticsPanel inherits Rectangle {
                 text: root.show-ignored ? "No ignored warnings" : "No warnings to review";
                 color: MoreStyle.muted; font-size: 18px; horizontal-alignment: center;
             }
-            if root.status == "ready": for row[i] in root.show-ignored ? root.ignored : root.findings: Rectangle {
+            if root.status == "ready": for row[i] in root.shown-rows: Rectangle {
                 x: 39px; y: 112px + i * 208px; width: parent.width - 78px; height: 208px; background: transparent;
                 Rectangle { x: 0px; y: 19px; width: 55px; height: 55px; border-radius: 12px;
                     background: root.show-ignored ? #332C46 : #344E68; border-width: 1px; border-color: #24FFFFFF; }
