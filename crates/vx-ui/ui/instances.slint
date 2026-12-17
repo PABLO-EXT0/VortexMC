@@ -360,10 +360,11 @@ export component SelectBox inherits Rectangle {
 }
 
 export component Panel inherits Rectangle {
-    background: Skin.prism ? transparent : Theme.surface-1;
-    border-radius: Skin.card-r;
+    // Vortex layout: a frosted tint over the scenery (opaque enough to read on the brightest scene); others unchanged
+    background: Skin.prism ? transparent : Skin.look == "vortexlayout" ? Theme.surface-1.with-alpha(0.84) : Theme.surface-1;
+    border-radius: Skin.look == "vortexlayout" ? Theme.radius-lg : Skin.card-r;
     border-width: 1phx;
-    border-color: Skin.rule;
+    border-color: Skin.look == "vortexlayout" ? Theme.text-2.with-alpha(0.28) : Skin.rule;
 }
 
 component Title inherits Text {
@@ -1220,7 +1221,7 @@ export component InstancesPage inherits Rectangle {
 component ConsoleView inherits Rectangle {
     clip: true;
     // Crit's log (Console.png): near-black teal with a teal hairline
-    background: Skin.crit ? #010b0b : Theme.bg;
+    background: Skin.crit ? #010b0b : Skin.look == "vortexlayout" ? Theme.bg.with-alpha(0.84) : Theme.bg;
     border-radius: Theme.radius-sm;
     border-width: Skin.crit ? 1px : 0px;
     border-color: #0e2626;
@@ -1684,7 +1685,7 @@ component ConsoleTab inherits VerticalLayout {
     }
     if IData.console-empty-title != "": Rectangle {
         vertical-stretch: 1;
-        background: Skin.crit ? #010b0b : Theme.bg;
+        background: Skin.crit ? #010b0b : Skin.look == "vortexlayout" ? Theme.bg.with-alpha(0.84) : Theme.bg;
         border-radius: Theme.radius-sm;
         border-width: 1phx;
         border-color: Skin.crit ? #0e2626 : Skin.rule;
