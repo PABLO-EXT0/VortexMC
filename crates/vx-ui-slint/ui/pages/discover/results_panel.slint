@@ -6,7 +6,8 @@ import { DiscoverButton } from "filter_panel.slint";
 
 export component DiscoverResultsPanel inherits Rectangle {
     in property <[DiscoverResult]> results: [];
-    in property <string> state: "ready";
+    in property <string> result-state: "ready";
+    in property <bool> loading-more: false;
     in property <bool> install-enabled: false;
     in property <bool> show-incompatible: false;
     in property <string> installing-id: "";
@@ -20,7 +21,7 @@ export component DiscoverResultsPanel inherits Rectangle {
 
     Rectangle { x: 471px; y: 21px; width: 1px; height: 532px; background: #FFFFFF1A; }
     Rectangle { x: 929px; y: 21px; width: 1px; height: 532px; background: #FFFFFF1A; }
-    if root.state == "loading": Flickable {
+    if root.result-state == "loading": Flickable {
         x: 26px; y: 16px; width: parent.width - 44px; height: parent.height - 34px;
         content-width: self.width; content-height: 540px; viewport-width: self.width; viewport-height: self.height;
         for i in 15: Rectangle {
@@ -32,29 +33,29 @@ export component DiscoverResultsPanel inherits Rectangle {
             Rectangle { x: 316px; y: 25px; width: 105px; height: 44px; border-radius: 8px; background: #FFFFFF0D; }
         }
     }
-    if root.state == "empty": VerticalLayout {
+    if root.result-state == "empty": VerticalLayout {
         x: 24px; y: 26px; width: parent.width - 48px; height: parent.height - 52px; alignment: center; spacing: 10px;
         Text { text: "No projects found"; color: #F7F5F2; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
         Text { text: "Try another search or adjust your filters."; color: Style.muted; font-size: 16px; horizontal-alignment: center; }
     }
-    if root.state == "error": VerticalLayout {
+    if root.result-state == "error": VerticalLayout {
         x: 24px; y: 26px; width: parent.width - 48px; height: parent.height - 52px; alignment: center; spacing: 10px;
         Text { text: "Could not reach the source"; color: #F0A29A; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
         Text { text: "Check your connection and try again."; color: Style.muted; font-size: 16px; horizontal-alignment: center; }
         DiscoverButton { width: 112px; height: 40px; label: "Try again"; clicked => { root.retry-request(); } }
     }
-    if root.state == "no-horizon": VerticalLayout {
+    if root.result-state == "no-horizon": VerticalLayout {
         x: 24px; y: 26px; width: parent.width - 48px; height: parent.height - 52px; alignment: center; spacing: 10px;
         Text { text: "No Horizon instance available"; color: #F7F5F2; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
         Text { text: "Create a Horizon instance to browse and install native mods."; color: Style.muted; font-size: 16px; horizontal-alignment: center; }
         DiscoverButton { width: 184px; height: 40px; label: "Create Horizon instance"; accent: true; clicked => { root.create-horizon-request(); } }
     }
-    if root.state == "ready" && root.results.length == 0: VerticalLayout {
+    if root.result-state == "ready" && root.results.length == 0: VerticalLayout {
         x: 24px; y: 26px; width: parent.width - 48px; height: parent.height - 52px; alignment: center; spacing: 10px;
         Text { text: "No projects found"; color: #F7F5F2; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
         Text { text: "Try another search or adjust your filters."; color: Style.muted; font-size: 16px; horizontal-alignment: center; }
     }
-    if root.state == "ready" && root.results.length > 0: Flickable {
+    if root.result-state == "ready" && root.results.length > 0: Flickable {
         x: 26px; y: 16px; width: parent.width - 44px; height: parent.height - 34px;
         content-width: self.width; content-height: max(540px, ((root.results.length + 2) / 3) * 108px);
         viewport-width: self.width; viewport-height: self.height;
@@ -65,8 +66,11 @@ export component DiscoverResultsPanel inherits Rectangle {
         }
         changed content-y => { if self.content-y + self.height >= self.content-height - 120px { root.load-more-request(); } }
     }
+    if root.loading-more: Text {
+        x: 26px; y: parent.height - 30px; width: parent.width - 52px; height: 22px; text: "Loading more…"; color: Style.muted; font-size: 15px; horizontal-alignment: center; vertical-alignment: center;
+    }
     // The thin thumb is a deliberate visual affordance; Flickable owns actual scrolling.
-    if root.state == "ready" && root.results.length > 0: Rectangle {
+    if root.result-state == "ready" && root.results.length > 0: Rectangle {
         x: parent.width - 13px; y: 30px; width: 5px; height: parent.height - 60px; border-radius: 3px; background: #FFFFFF0A;
         Rectangle { x: 0px; y: 0px; width: parent.width; height: min(90px, parent.height); border-radius: 3px; background: #77736D; }
     }

@@ -1,4 +1,4 @@
-use crate::{DiscoverViewModel, Filters, ResultItem, SearchResults};
+use crate::{ResultItem, SearchResults};
 
 pub fn screenshot_states() -> &'static [&'static str] {
     &[

@@ -3,12 +3,14 @@ pub const ROUTE_ID: &str = "discover";
 pub const ROUTE_TITLE: &str = "Discover";
 
 pub mod bridge;
+pub mod controller;
 pub mod filters;
 pub mod fixtures;
 pub mod model;
 pub mod view_model;
 
 pub use bridge::*;
+pub use controller::attach;
 pub use filters::*;
 pub use fixtures::*;
 pub use model::*;
@@ -86,7 +88,7 @@ mod tests {
         );
         assert_eq!(
             parse_categories(&json!([{"slug":"magic","name":"Magic"}])),
-            vec!["Magic"]
+            vec!["All categories", "Magic"]
         );
         assert_eq!(parse_instances(&json!({"instances":[{"id":"n","name":"Northstar","type":"horizon","mc_version":"1.21.4"}]}))[0].horizon, true);
     }

@@ -1,5 +1,5 @@
 use crate::{
-    advance_page, append_page, parse_categories, parse_instances, parse_release_versions,
+    advance_page, parse_categories, parse_instances, parse_release_versions,
     parse_search_for_target, Filters, Instance, ResultItem, SearchResults,
 };
 use serde_json::{json, Value};

@@ -10,4 +10,5 @@ serde_json.workspace = true
 chrono = "0.4"
 vx-ui-bridge.workspace = true
 vx-ui-core.workspace = true
+vx-ui-slint.workspace = true
 slint = { version = "1.19", default-features = false, features = ["std"] }
