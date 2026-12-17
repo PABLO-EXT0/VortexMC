@@ -40,6 +40,16 @@ pub struct DownloadsView {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
+pub struct DownloadTaskRow {
+    pub id: String,
+    pub title: String,
+    pub message: String,
+    pub fraction: f32,
+    pub pausable: bool,
+    pub finished: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct AccountRow {
     pub id: String,
     pub name: String,
@@ -84,6 +94,51 @@ impl PanelController {
     ) {
         self.bridge.spawn("list_downloads", vec![], move |result| {
             done(result.map(|v| downloads_view(&v)));
+        });
+    }
+
+    /// Live progress is available as task fraction/message; structured transferred-byte counts
+    /// are not part of the task bridge contract.
+    pub fn load_download_tasks(
+        &self,
+        done: impl FnOnce(Result<Vec<DownloadTaskRow>, ApiError>) + Send + 'static,
+    ) {
+        self.bridge.spawn("list_tasks", vec![], move |result| {
+            done(result.map(|v| download_task_rows(&v)));
+        });
+    }
+
+    /// Pause only cancellable download-like tasks which the task explicitly marks pausable
+    /// and whose live message contains a transfer-rate segment. This mirrors the shipped UI guard.
+    pub fn pause_all_downloads(
+        &self,
+        done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+    ) {
+        let bridge = self.bridge.clone();
+        self.bridge.spawn("list_tasks", vec![], move |result| {
+            let tasks = match result {
+                Ok(tasks) => tasks,
+                Err(error) => return done(Err(error)),
+            };
+            let ids = download_task_rows(&tasks)
+                .into_iter()
+                .filter(|task| task.pausable)
+                .map(|task| task.id)
+                .collect::<Vec<_>>();
+            let mut paused = 0usize;
+            let mut first_error = None;
+            for id in ids {
+                match bridge.call("pause_download", vec![json!(id)]) {
+                    Ok(_) => paused += 1,
+                    Err(error) if first_error.is_none() => first_error = Some(error),
+                    Err(_) => {}
+                }
+            }
+            if let Some(error) = first_error {
+                done(Err(error));
+            } else {
+                done(Ok(json!({"paused": paused})));
+            }
         });
     }
 
@@ -175,6 +230,10 @@ pub fn notifications_view(data: &Value) -> NotificationsView {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs_f64())
         .unwrap_or(0.0);
+    notifications_view_with_now(data, now)
+}
+
+fn notifications_view_with_now(data: &Value, now: f64) -> NotificationsView {
     let rows = data["items"]
         .as_array()
         .into_iter()
@@ -205,15 +264,7 @@ pub fn notifications_view(data: &Value) -> NotificationsView {
 }
 
 pub fn notifications_view_at(data: &Value, now: f64) -> NotificationsView {
-    let mut view = notifications_view(data);
-    for (row, item) in view
-        .rows
-        .iter_mut()
-        .zip(data["items"].as_array().into_iter().flatten())
-    {
-        row.when = relative_time(item["time"].as_f64().unwrap_or(0.0), now);
-    }
-    view
+    notifications_view_with_now(data, now)
 }
 
 pub fn downloads_view(data: &Value) -> DownloadsView {
@@ -246,6 +297,51 @@ pub fn downloads_view(data: &Value) -> DownloadsView {
         stopped,
         resumable: data["resumable"].as_u64().unwrap_or(0) as usize,
     }
+}
+
+pub fn download_task_rows(data: &Value) -> Vec<DownloadTaskRow> {
+    data.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|task| {
+            let id = string(&task["id"]);
+            let name = string(&task["name"]);
+            if id.is_empty() || !is_download_task(&name) {
+                return None;
+            }
+            let message = string(&task["message"]);
+            let running = task["state"] == "running";
+            let finished = task["state"] == "done";
+            let pausable = running
+                && task["cancellable"] == true
+                && task["public"]["pausable"] != false
+                && message.split(" · ").any(|part| part.ends_with("/s"));
+            Some(DownloadTaskRow {
+                id,
+                title: name,
+                message,
+                fraction: task["progress"].as_f64().unwrap_or(0.0).clamp(0.0, 1.0) as f32,
+                pausable,
+                finished,
+            })
+        })
+        .collect()
+}
+
+fn is_download_task(name: &str) -> bool {
+    [
+        "Installing ",
+        "Adding ",
+        "Downloading ",
+        "Setting up ",
+        "Changing version ",
+        "Preparing Horizon",
+        "Reinstalling ",
+        "Updating ",
+        "Resuming downloads",
+    ]
+    .iter()
+    .any(|prefix| name.starts_with(prefix))
 }
 
 pub fn accounts_view(data: &Value) -> AccountsView {
@@ -334,6 +430,31 @@ pub fn format_bytes(bytes: u64) -> String {
         format!("{bytes} B")
     } else {
         format!("{amount:.1} {}", UNITS[unit])
+    }
+}
+
+pub fn account_label(name: &str, kind: &str) -> String {
+    let provider = match kind {
+        "microsoft" => "Microsoft",
+        "elyby" => "Ely.by",
+        "offline" => "Offline",
+        other if !other.is_empty() => other,
+        _ => "Account",
+    };
+    format!("{name} · {provider}")
+}
+
+pub fn update_status(data: &Value) -> String {
+    match string(&data["state"]).as_str() {
+        "available" => format!(
+            "Version {} is ready",
+            string(&data["latest"]).if_empty_then("update")
+        ),
+        "current" => "VortexMC is up to date".into(),
+        "managed" => "Updates are managed by your package manager".into(),
+        "unconfigured" => "Update checks are not configured".into(),
+        "error" => string(&data["message"]).if_empty_then("Could not check for updates"),
+        _ => "Update status has not been checked".into(),
     }
 }
 
@@ -468,11 +589,44 @@ mod tests {
     }
 
     #[test]
+    fn live_download_task_view_only_exposes_downloads_and_safe_pause_targets() {
+        let rows = download_task_rows(&json!([
+            {"id":"a","name":"Downloading Sodium","state":"running","progress":0.25,"message":"4/16 MB · 2 MB/s","cancellable":true,"public":{"pausable":true}},
+            {"id":"b","name":"Analyzing crash","state":"running","progress":0.5,"message":"Working","cancellable":true,"public":{"pausable":true}},
+            {"id":"c","name":"Installing Better Adventures","state":"running","progress":0.7,"message":"Scanning","cancellable":true,"public":{"pausable":false}}
+        ]));
+        assert_eq!(rows.len(), 2);
+        assert!(rows[0].pausable);
+        assert!(!rows[1].pausable);
+    }
+
+    #[test]
     fn bytes_use_binary_units_and_trim_empty_account_lists() {
         assert_eq!(format_bytes(1_258_291), "1.2 MB");
+        assert_eq!(account_label("Pablo", "microsoft"), "Pablo · Microsoft");
         assert!(accounts_view(&json!({"accounts":[],"active":null}))
             .rows
             .is_empty());
+    }
+
+    #[test]
+    fn notification_timestamps_stay_attached_after_malformed_rows_are_filtered() {
+        let view = notifications_view_at(
+            &json!({"items":[
+                {"id":"bad","title":""},
+                {"id":"good","title":"Ready","time":940}
+            ]}),
+            1000.0,
+        );
+        assert_eq!(view.rows.len(), 1);
+        assert_eq!(view.rows[0].id, "good");
+        assert_eq!(view.rows[0].when, "1 min ago");
+    }
+
+    #[test]
+    fn updater_result_states_are_presented_without_treating_errors_as_success() {
+        assert_eq!(update_status(&json!({"state":"current"})), "VortexMC is up to date");
+        assert_eq!(update_status(&json!({"state":"error","message":"offline"})), "offline");
     }
 
     #[test]

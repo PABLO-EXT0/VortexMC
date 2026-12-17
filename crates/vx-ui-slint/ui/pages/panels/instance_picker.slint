@@ -1,29 +1,25 @@
 import { PanelStyle } from "style.slint";
 export component InstancePicker inherits Rectangle {
     in property<[string]> rows: [];
+    in property<[string]> ids: [];
     in property<string> selected: "";
     in property<color> accent: PanelStyle.accent;
     callback chosen(string);
-    callback dismiss();
-    width: 481px; height: 345px;
-    background: #F51A1814; border-color: PanelStyle.panel-border; border-width: 1px; border-radius: 14px;
+    width: 481px; height: 298px;
+    background: PanelStyle.panel-fill; border-color: PanelStyle.panel-border; border-width: 1px; border-radius: 14px;
     Flickable {
         x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px;
-        content-width: self.width; content-height: root.rows.length * 47px + 47px;
+        content-width: self.width; content-height: root.rows.length * 47px;
         VerticalLayout {
         width: parent.width; spacing: 0px;
-        for item[i] in root.rows: TouchArea {
+        if root.rows.length == 0: Text { width: parent.width; height: parent.height; text: "No instances available"; color: PanelStyle.muted; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+        for item[i] in root.rows: row-touch := TouchArea {
             width: parent.width; height: 47px;
-            Rectangle { background: touch.pressed ? #20FFFFFF : (touch.has-hover ? #14FFFFFF : transparent); border-radius: 7px; }
+            Rectangle { background: row-touch.pressed ? #FFFFFF20 : (row-touch.has-hover ? #FFFFFF14 : transparent); border-radius: 7px; }
             Text { x: 20px; text: item; color: item == root.selected ? root.accent : PanelStyle.text; font-size: 19px; vertical-alignment: center; }
-            if item == root.selected: Text { x: parent.width - 39px; text: "✓"; color: root.accent; font-size: 18px; vertical-alignment: center; }
-            clicked => { root.chosen(item); }
-        }
-        TouchArea {
-            width: parent.width; height: 47px;
-            Rectangle { background: touch.has-hover ? #14FFFFFF : transparent; border-radius: 7px; }
-            Text { x: 20px; text: "+ New instance"; color: root.accent; font-size: 18px; font-weight: 600; vertical-alignment: center; }
-            clicked => { root.chosen("+ New instance"); }
+            if i < root.ids.length && root.ids[i] == root.selected: Text { x: parent.width - 39px; text: "✓"; color: root.accent; font-size: 18px; vertical-alignment: center; }
+            if row-touch.has-focus: Rectangle { x: 3px; y: 3px; width: parent.width - 6px; height: parent.height - 6px; border-color: root.accent; border-width: 1px; border-radius: 7px; background: transparent; }
+            clicked => { if i < root.ids.length: root.chosen(root.ids[i]); }
         }
         }
     }
