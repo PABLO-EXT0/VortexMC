@@ -582,8 +582,7 @@ impl Appearance {
             &value["appearance"],
             vx_core::config::APPEARANCE,
             "appearance.",
-        )
-        .map_err(VxError::validation)?;
+        )?;
         let path = self
             .presets_dir()
             .join(format!("{}.json", safe_slug(&name)));
