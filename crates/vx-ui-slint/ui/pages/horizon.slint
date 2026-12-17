@@ -63,7 +63,7 @@ export component HorizonPage inherits Rectangle {
 
     GlassCard { x: 0px; y: 0px; width: 1380px; height: 115px;
         Text { x: 39px; y: 0px; width: 400px; height: 115px; text: "Horizon"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 36px; font-weight: 700; vertical-alignment: center; }
-        ActionButton { x: 1089px; y: 33px; width: 252px; height: 48px; label: root.update-label; primary: true; disabled: root.busy;
+        ActionButton { x: 1089px; y: 33px; width: 252px; height: 48px; label: root.update-label; primary: true; disabled: root.busy; label-size: 17px;
             clicked => { if (root.update-available) { root.install-update(); } else { root.check-update(); } }
         }
         if root.loading: Text { x: 570px; y: 28px; width: 360px; height: 32px; text: "Loading Horizon details…"; color: Tokens.muted; font-family: "Inter"; font-size: 15px; vertical-alignment: center; }
@@ -73,12 +73,12 @@ export component HorizonPage inherits Rectangle {
 
     GlassCard { x: 0px; y: 134px; width: 1380px; height: 148px;
         for step in [0, 1, 2, 3]: Rectangle {
-            x: 44px + step * 344px; y: 51px; width: 44px; height: 44px; border-radius: 22px;
+            x: 44px + step * 343px; y: 51px; width: 44px; height: 44px; border-radius: 22px;
             background: (step == 0 && root.player-done) || (step == 1 && root.tools-done) || (step == 2 && root.prepared-done) || (step == 3 && root.played-done) ? Tokens.accent : (root.current-step == step ? #55575CFF : #36383DFF);
             Text { text: (step == 3 && root.current-step == 3) ? "▶" : ((step == 0 && root.player-done) || (step == 1 && root.tools-done) || (step == 2 && root.prepared-done) || (step == 3 && root.played-done) ? "✓" : "•"); color: #17191EFF; font-size: 22px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
         }
         for step in [0, 1, 2, 3]: LinkHit {
-            x: 44px + step * 344px; y: 46px; width: 240px; height: 54px; radius: 10px;
+            x: 44px + step * 343px; y: 46px; width: 240px; height: 54px; radius: 10px;
             clicked => { root.setup-step(step); }
             Text {
                 x: 62px; y: 6px; width: 170px; height: 44px;
@@ -86,7 +86,7 @@ export component HorizonPage inherits Rectangle {
                 color: #F7F5F2FF; font-family: "Inter"; font-size: 21px; font-weight: 600; vertical-alignment: center;
             }
         }
-        for step in [0, 1, 2]: Rectangle { x: 278px + step * 344px; y: 72px; width: 78px; height: 2px; background: Tokens.accent; }
+        for step in [0, 1, 2]: Rectangle { x: 278px + step * 343px; y: 72px; width: 77px; height: 2px; background: Tokens.accent; }
         if root.busy: Rectangle {
             x: 1125px; y: 104px; width: 215px; height: 26px; background: transparent;
             Text { x: 0px; y: 0px; width: 215px; height: 20px; text: "Working…"; color: Tokens.accent; font-family: "Inter"; font-size: 14px; vertical-alignment: center; }
@@ -102,17 +102,17 @@ export component HorizonPage inherits Rectangle {
     }
 
     GlassCard { x: 0px; y: 300px; width: 1380px; height: 170px;
-        Text { x: 39px; y: 26px; text: "Horizon instances"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; }
-        LinkHit { x: 1210px; y: 20px; width: 130px; height: 40px; radius: 8px; clicked => { root.open-instances(); }
-            Text { width: 100%; height: 100%; text: "Instances  ›"; color: Tokens.accent; font-family: "Inter"; font-size: 18px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
+        Text { x: 39px; y: 27px; text: "Horizon instances"; color: #F7F5F2FF; font-family: "Inter"; font-size: 23px; font-weight: 600; }
+        LinkHit { x: 1210px; y: 21px; width: 130px; height: 40px; radius: 8px; clicked => { root.open-instances(); }
+            Text { width: 100%; height: 100%; text: "Instances   ›"; color: Tokens.accent; font-family: "Inter"; font-size: 18px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
         }
         if root.instances.length == 0 && !root.loading: Text { x: 39px; y: 91px; text: "No Horizon instances yet"; color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; }
         if root.instances.length == 1: Rectangle {
             x: 39px; y: 82px; width: 56px; height: 56px; border-radius: 8px; background: #414955FF;
             if root.instances[0].has-cover: Image { source: root.instances[0].cover; width: 56px; height: 56px; image-fit: ImageFit.cover; }
             if !root.instances[0].has-cover: Text { text: "✦"; color: Tokens.accent; font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
-            Text { x: 75px; y: 0px; text: root.instances[0].name; color: #F7F5F2FF; font-family: "Inter"; font-size: 22px; font-weight: 700; vertical-alignment: top; }
-            Text { x: 75px; y: 33px; text: root.instances[0].version + "  /  " + root.instances[0].build + "  /  " + (root.instances[0].ready ? "Ready" : "Setup needed"); color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; vertical-alignment: top; }
+            Text { x: 75px; y: 3px; text: root.instances[0].name; color: #F7F5F2FF; font-family: "Inter"; font-size: 20px; font-weight: 700; vertical-alignment: top; }
+            Text { x: 75px; y: 35px; text: root.instances[0].version + "   /  " + root.instances[0].build + "   /  " + (root.instances[0].ready ? "Ready" : "Setup needed"); color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; vertical-alignment: top; }
         }
         if root.instances.length == 1: ActionButton { x: 1207px; y: 85px; width: 134px; height: 48px; label: "Open"; clicked => { root.open-instance(root.instances[0].id); } }
         for instance[index] in root.instances: Rectangle {
@@ -121,14 +121,14 @@ export component HorizonPage inherits Rectangle {
             if instance.has-cover: Image { x: 0px; y: 0px; width: 30px; height: 30px; source: instance.cover; image-fit: ImageFit.cover; }
             if !instance.has-cover: Rectangle { x: 0px; y: 0px; width: 30px; height: 30px; border-radius: 5px; background: #414955FF; Text { text: "✦"; color: Tokens.accent; horizontal-alignment: center; vertical-alignment: center; } }
             Text { x: 42px; y: 0px; width: 200px; height: 30px; text: instance.name; color: #F7F5F2FF; font-family: "Inter"; font-size: 17px; font-weight: 600; vertical-alignment: center; overflow: elide; }
-            Text { x: 250px; y: 0px; width: 870px; height: 30px; text: instance.version + "  /  " + instance.build + "  /  " + (instance.ready ? "Ready" : "Setup needed"); color: #B5B8C0FF; font-family: "Inter"; font-size: 15px; vertical-alignment: center; overflow: elide; }
+            Text { x: 250px; y: 0px; width: 870px; height: 30px; text: instance.version + "   /  " + instance.build + "   /  " + (instance.ready ? "Ready" : "Setup needed"); color: #B5B8C0FF; font-family: "Inter"; font-size: 15px; vertical-alignment: center; overflow: elide; }
             Text { x: 1190px; y: 0px; width: 110px; height: 30px; text: "Open  ›"; color: Tokens.accent; font-family: "Inter"; font-size: 15px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
             LinkHit { width: 100%; height: 100%; radius: 6px; clicked => { root.open-instance(instance.id); } }
         }
     }
 
     GlassCard { x: 0px; y: 489px; width: 653px; height: 351px;
-        Text { x: 39px; y: 34px; text: "Installed builds"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; }
+        Text { x: 39px; y: 37px; text: "Installed builds"; color: #F7F5F2FF; font-family: "Inter"; font-size: 23px; font-weight: 600; }
         if root.builds.length == 0 && !root.loading: Text { x: 39px; y: 103px; text: "No installed builds"; color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; }
         for placeholder[index] in [0, 1, 2]: Skeleton {
             visible: root.loading; x: 39px; y: 103px + index * 80px; width: 575px; height: 40px; radius: 8px;
@@ -136,30 +136,40 @@ export component HorizonPage inherits Rectangle {
         for build[index] in root.builds: Rectangle {
             visible: index < 3;
             x: 39px; y: 103px + index * 80px; width: 575px; height: 52px; background: transparent;
+            // The remove control shows while the row or the control is hovered or focused; the mockup has none at rest.
+            row-hover := TouchArea { }
             Text { x: 0px; y: 0px; width: 240px; height: 52px; text: build.name; color: #F7F5F2FF; font-family: "Inter"; font-size: 20px; vertical-alignment: center; overflow: elide; }
             Text { x: 250px; y: 0px; width: 130px; height: 52px; text: build.version; color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; vertical-alignment: center; }
-            Text { x: 430px; y: 0px; width: 138px; height: 52px; text: build.in-use ? "In use" : build.size; color: build.in-use ? Tokens.accent : #B5B8C0FF; font-family: "Inter"; font-size: 17px; horizontal-alignment: right; vertical-alignment: center; }
-            if !build.in-use: LinkHit {
-                x: 580px; y: 12px; width: 28px; height: 28px; radius: 6px;
-                clicked => { root.pending-remove-build-id = build.id; }
-                Rectangle { width: 100%; height: 100%; border-radius: 6px; background: #2B2F36FF;
-                    Text { width: 100%; height: 100%; text: "×"; color: #F7F5F2FF; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
+            Text { x: 430px; y: 0px; width: 138px; height: 52px; text: build.in-use ? "In use" : build.size; color: build.in-use ? Tokens.accent : #B5B8C0FF; font-family: "Inter"; font-size: 18px; horizontal-alignment: right; vertical-alignment: center; }
+            if !build.in-use: Rectangle {
+                x: 580px; y: 12px; width: 28px; height: 28px; border-radius: 6px; background: #2B2F36FF;
+                opacity: (row-hover.has-hover || remove-area.has-hover || remove-focus.has-focus) ? 1 : 0;
+                animate opacity { duration: 120ms; }
+                Text { width: 100%; height: 100%; text: "×"; color: #F7F5F2FF; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
+                remove-area := TouchArea { mouse-cursor: pointer; clicked => { remove-focus.focus(); root.pending-remove-build-id = build.id; } }
+                remove-focus := FocusScope {
+                    focus-on-click: false;
+                    key-pressed(event) => {
+                        if event.text == Key.Return || event.text == " " { root.pending-remove-build-id = build.id; return accept; }
+                        reject
+                    }
                 }
+                if remove-focus.has-focus: Rectangle { border-radius: 6px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
             }
         }
         if root.builds.length > 3: Text { x: 39px; y: 322px; text: "+ " + (root.builds.length - 3) + " more builds"; color: #B5B8C0FF; font-family: "Inter"; font-size: 13px; }
     }
 
     GlassCard { x: 672px; y: 489px; width: 708px; height: 351px;
-        Text { x: 40px; y: 34px; text: "Disk use"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; }
+        Text { x: 40px; y: 37px; text: "Disk use"; color: #F7F5F2FF; font-family: "Inter"; font-size: 23px; font-weight: 600; }
         if root.disk-rows.length == 0 && !root.loading: Text { x: 40px; y: 106px; text: "Disk usage is unavailable"; color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; }
         for placeholder[index] in [0, 1, 2, 3, 4]: Skeleton {
             visible: root.loading; x: 40px; y: 94px + index * 48px; width: 629px; height: 28px; radius: 6px;
         }
         for row[index] in root.disk-rows: Rectangle {
             x: 40px; y: 94px + index * 48px; width: 629px; height: 36px;
-            Text { x: 0px; y: 0px; width: 420px; text: row.label; color: #B5B8C0FF; font-family: "Inter"; font-size: 19px; vertical-alignment: center; }
-            Text { x: 422px; y: 0px; width: 207px; text: row.value; color: #F7F5F2FF; font-family: "Inter"; font-size: 19px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
+            Text { x: 0px; y: 0px; width: 420px; height: 36px; text: row.label; color: #B5B8C0FF; font-family: "Inter"; font-size: 19px; vertical-alignment: center; }
+            Text { x: 422px; y: 0px; width: 207px; height: 36px; text: row.value; color: #F7F5F2FF; font-family: "Inter"; font-size: 19px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
         }
     }
 
