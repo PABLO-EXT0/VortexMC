@@ -497,21 +497,17 @@ impl Horizon {
             Value::Null => String::new(),
             v => crate::pystr(v),
         };
-        write_json(
-            &top.join(BUILD_FILE),
-            &json!({
-                "id": release.id, "title": release.title, "installed": now(), "sha256": release.sha256,
-                "horizon": horizon, "launch_api": crate::pystr(&client["launch_api"]),
-                "minecraft": prep["minecraft"], "java_major": prep["java_major"],
-                "client": client, "prepare": prep,
-            }),
-            false,
-        )?;
+        let record = json!({
+            "id": release.id, "title": release.title, "installed": now(), "sha256": release.sha256,
+            "horizon": horizon, "launch_api": crate::pystr(&client["launch_api"]),
+            "minecraft": prep["minecraft"], "java_major": prep["java_major"],
+            "client": client, "prepare": prep,
+        });
         if let Some(p) = dest.parent() {
             std::fs::create_dir_all(p).map_err(|e| crate::fs_err(&e, p))?;
         }
         crate::rmtree(dest);
-        move_dir(&top, dest)
+        place_build(&top, dest, &record)
     }
 
     pub fn remove(&self, build_id: &str) -> VxResult<()> {
@@ -896,6 +892,15 @@ fn host_label(url: &str) -> String {
 }
 
 /// `shutil.move` for a folder: a rename, or a copy and delete across file systems.
+/// Moves a build into place and writes its record last: a build is listed only once it is whole.
+pub fn place_build(top: &Path, dest: &Path, record: &Value) -> VxResult<()> {
+    let r = move_dir(top, dest).and_then(|_| write_json(&dest.join(BUILD_FILE), record, false));
+    if r.is_err() {
+        crate::rmtree(dest);
+    }
+    r
+}
+
 pub fn move_dir(src: &Path, dst: &Path) -> VxResult<()> {
     if std::fs::rename(src, dst).is_ok() {
         return Ok(());
@@ -973,6 +978,22 @@ mod tests {
         *h.keys.lock().unwrap() = vec![pub_b64];
         *h.asset.lock().unwrap() = Some("horizon-linux-x86_64.tar.gz".into());
         h
+    }
+
+    #[test]
+    fn a_build_is_listed_only_with_its_record_written_last() {
+        let dir = tempfile::tempdir().unwrap();
+        let (top, dest) = (dir.path().join("top"), dir.path().join("builds/b1"));
+        std::fs::create_dir_all(&top).unwrap();
+        std::fs::write(top.join("horizon-client"), b"x").unwrap();
+        assert!(!top.join(BUILD_FILE).exists());
+        place_build(&top, &dest, &json!({"id": "b1"})).unwrap();
+        assert_eq!(read_json(&dest.join(BUILD_FILE)).unwrap()["id"], "b1");
+        assert!(dest.join("horizon-client").is_file());
+        // a failed move leaves nothing behind to be listed
+        let dest2 = dir.path().join("builds/b2");
+        assert!(place_build(&dir.path().join("missing"), &dest2, &json!({"id": "b2"})).is_err());
+        assert!(!dest2.join(BUILD_FILE).exists());
     }
 
     #[test]

@@ -388,7 +388,12 @@ impl HorizonMods {
             Ok(())
         })();
         if let Err(e) = r {
-            let _ = change.roll_back();
+            if let Err(back) = change.roll_back() {
+                return Err(VxError::error(format!(
+                    "{} The changes could not be undone either: {}",
+                    e.message, back.message
+                )));
+            }
             return Err(e);
         }
         let change_id = change.commit()?;

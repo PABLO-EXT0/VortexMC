@@ -567,7 +567,9 @@ impl HorizonNative {
             return Err(VxError::validation("Turn on a native mod first"));
         };
         let (me, iid) = (self.clone(), instance_id.to_string());
+        let guard = BuildingGuard(self.clone());
         let task = tasks.start("Preparing the modded game", true, move |t| {
+            let _guard = guard;
             me.run(&iid, &store, &plan, base, t)
         });
         Ok(task.to_value())
@@ -887,6 +889,9 @@ impl HorizonNative {
             if let Some(Value::String(name)) = read_state(&ModStore::new(&game)).get("version") {
                 keep.insert(name.clone());
             }
+            if let Some(pinned) = pinned_build(&instance) {
+                keep.insert(pinned);
+            }
             let sets = match self.keep_sets.lock().unwrap().as_ref() {
                 Some(f) => f(&id),
                 None => vec![],
@@ -911,6 +916,21 @@ impl HorizonNative {
             }
         }
         keep
+    }
+}
+
+/// The build an instance is pinned to, if any: prune must never remove it.
+pub fn pinned_build(instance: &Value) -> Option<String> {
+    let chosen = &instance["horizon_build"];
+    vx_core::bridge::truthy(chosen).then(|| crate::pystr(chosen))
+}
+
+/// Clears `building` when dropped, so a panic cannot leave builds refused until restart.
+struct BuildingGuard(Arc<HorizonNative>);
+
+impl Drop for BuildingGuard {
+    fn drop(&mut self) {
+        self.0.building.store(false, Ordering::SeqCst);
     }
 }
 

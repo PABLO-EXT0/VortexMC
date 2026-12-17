@@ -493,3 +493,14 @@ fn inside_flatpak_the_gaps_point_to_the_sdk_the_manifest_builds_against() {
     let message = got["message"].as_str().unwrap();
     assert!(message.contains(&format!("org.freedesktop.Sdk//{branch}")));
 }
+
+#[test]
+fn a_pinned_build_is_always_kept() {
+    use vx_horizon::native::pinned_build;
+    assert_eq!(
+        pinned_build(&json!({"horizon_build": "1.2-abc"})).as_deref(),
+        Some("1.2-abc")
+    );
+    assert_eq!(pinned_build(&json!({"horizon_build": ""})), None);
+    assert_eq!(pinned_build(&json!({})), None);
+}
