@@ -3,6 +3,7 @@ import { DiscoverStyle as Style } from "style.slint";
 import { DiscoverResult } from "model.slint";
 import { DiscoverResultCard } from "result_card.slint";
 import { DiscoverButton } from "filter_panel.slint";
+import { Icons } from "../../icons/icons.slint";
 
 export component DiscoverResultsPanel inherits Rectangle {
     in property <[DiscoverResult]> results: [];
@@ -17,19 +18,17 @@ export component DiscoverResultsPanel inherits Rectangle {
     callback load-more-request;
     callback retry-request;
     callback create-horizon-request;
-    background: Style.panel; border-radius: 22px; border-width: 1px; border-color: #FFFFFF14; clip: true;
+    background: #16181DEB; border-radius: 22px; border-width: 1px; border-color: #FFFFFF14; clip: true;
 
-    Rectangle { x: 471px; y: 21px; width: 1px; height: 532px; background: #FFFFFF1A; }
-    Rectangle { x: 929px; y: 21px; width: 1px; height: 532px; background: #FFFFFF1A; }
     if root.result-state == "loading": Flickable {
         x: 26px; y: 16px; width: parent.width - 44px; height: parent.height - 34px;
         content-width: self.width; content-height: 540px;
         for i in 15: Rectangle {
             x: Math.mod(i, 3) * 458px; y: floor(i / 3) * 108px; width: 458px; height: 108px; background: transparent;
-            Rectangle { x: 5px; y: 21px; width: 54px; height: 54px; border-radius: 10px; background: #FFFFFF12; }
-            Rectangle { x: 73px; y: 22px; width: 155px; height: 13px; border-radius: 6px; background: #FFFFFF18; }
-            Rectangle { x: 73px; y: 46px; width: 104px; height: 10px; border-radius: 5px; background: #FFFFFF10; }
-            Rectangle { x: 73px; y: 67px; width: 128px; height: 9px; border-radius: 5px; background: #FFFFFF0D; }
+            Rectangle { x: 6px; y: 21px; width: 52px; height: 52px; border-radius: 10px; background: #FFFFFF12; }
+            Rectangle { x: 75px; y: 22px; width: 155px; height: 13px; border-radius: 6px; background: #FFFFFF18; }
+            Rectangle { x: 75px; y: 46px; width: 104px; height: 10px; border-radius: 5px; background: #FFFFFF10; }
+            Rectangle { x: 75px; y: 67px; width: 128px; height: 9px; border-radius: 5px; background: #FFFFFF0D; }
             Rectangle { x: 316px; y: 25px; width: 105px; height: 44px; border-radius: 8px; background: #FFFFFF0D; }
         }
     }
@@ -40,15 +39,16 @@ export component DiscoverResultsPanel inherits Rectangle {
     }
     if root.result-state == "error": VerticalLayout {
         x: 24px; y: 26px; width: parent.width - 48px; height: parent.height - 52px; alignment: center; spacing: 10px;
+        HorizontalLayout { alignment: center; Image { width: 28px; height: 28px; source: Icons.triangle-exclamation-point; colorize: #F0A29AFF; } }
         Text { text: "Could not reach the source"; color: #F0A29AFF; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
         Text { text: "Check your connection and try again."; color: Style.muted; font-size: 16px; horizontal-alignment: center; }
-        DiscoverButton { width: 112px; height: 40px; label: "Try again"; clicked => { root.retry-request(); } }
+        HorizontalLayout { alignment: center; DiscoverButton { width: 112px; height: 40px; label: "Try again"; accent: true; clicked => { root.retry-request(); } } }
     }
     if root.result-state == "no-horizon": VerticalLayout {
         x: 24px; y: 26px; width: parent.width - 48px; height: parent.height - 52px; alignment: center; spacing: 10px;
         Text { text: "No Horizon instance available"; color: #F7F5F2FF; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
         Text { text: "Create a Horizon instance to browse and install native mods."; color: Style.muted; font-size: 16px; horizontal-alignment: center; }
-        DiscoverButton { width: 184px; height: 40px; label: "Create Horizon instance"; accent: true; clicked => { root.create-horizon-request(); } }
+        HorizontalLayout { alignment: center; DiscoverButton { width: 184px; height: 40px; label: "Create Horizon instance"; accent: true; clicked => { root.create-horizon-request(); } } }
     }
     if root.result-state == "ready" && root.results.length == 0: VerticalLayout {
         x: 24px; y: 26px; width: parent.width - 48px; height: parent.height - 52px; alignment: center; spacing: 10px;
@@ -71,13 +71,15 @@ export component DiscoverResultsPanel inherits Rectangle {
         changed content-y => { if self.content-y + self.height >= self.content-height - 120px { root.load-more-request(); } }
     }
         // Thin scroll thumb: a track and a thumb that follows the Flickable's scroll position.
-        Rectangle { x: parent.width - 13px; y: 30px; width: 5px; height: parent.height - 60px; border-radius: 3px; background: #FFFFFF0A; }
+        Rectangle { x: parent.width - 18px; y: 30px; width: 5px; height: parent.height - 60px; border-radius: 3px; background: #FFFFFF0A; }
         Rectangle {
-            x: parent.width - 13px; y: 30px + (parent.height - 60px - self.height) * parent.scroll-ratio;
+            x: parent.width - 18px; y: 30px + (parent.height - 60px - self.height) * parent.scroll-ratio;
             width: 5px; height: min(90px, parent.height - 60px); border-radius: 3px; background: #77736DFF;
         }
     }
-    if root.loading-more: Text {
-        x: 26px; y: parent.height - 30px; width: parent.width - 52px; height: 22px; text: "Loading more…"; color: Style.muted; font-size: 15px; horizontal-alignment: center; vertical-alignment: center;
+    // Hidden while the install-error banner (discover.slint) overlays this spot.
+    if root.loading-more && root.install-error-id == "": Rectangle {
+        x: (parent.width - 180px) / 2; y: parent.height - 34px; width: 180px; height: 26px; border-radius: 13px; background: #1B1815F5;
+        Text { width: parent.width; height: parent.height; text: "Loading more…"; color: Style.muted; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
     }
 }

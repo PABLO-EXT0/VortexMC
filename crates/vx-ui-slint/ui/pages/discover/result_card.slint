@@ -33,4 +33,6 @@ export component DiscoverResultCard inherits Rectangle {
     if !root.item.installed && !root.installing && root.install-enabled && !root.item.can-install && root.show-incompatible: Text { x: 316px; y: 25px; width: 105px; height: 44px; text: "Incompatible"; color: #AAA197FF; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
     if !root.item.installed && !root.installing && root.install-enabled && (root.item.can-install || !root.show-incompatible): DiscoverButton { x: 316px; y: 25px; width: 105px; height: 44px; label: "Install"; icon: Icons.plus; clicked => { root.install-request(root.item.id); } }
     if floor(root.index / 3) < floor((root.result-count - 1) / 3): Rectangle { x: 0px; y: 101px; width: 421px; height: 1px; background: #FFFFFF12; }
+    // Column divider, drawn per row so it scrolls with the grid and only sits between filled cells.
+    if Math.mod(root.index, 3) < 2: Rectangle { x: 445px; y: 11px; width: 1px; height: 72px; background: #FFFFFF1A; }
 }
