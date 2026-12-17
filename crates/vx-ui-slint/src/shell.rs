@@ -5,6 +5,15 @@ use slint::{
 use std::time::Instant;
 use vx_ui_core::host::{NativeHost, WindowCmd};
 
+fn to_image(pixels: vx_ui_skin::wallpaper::Pixels) -> Image {
+    let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(
+        &pixels.rgba,
+        pixels.width,
+        pixels.height,
+    );
+    Image::from_rgba8(buffer)
+}
+
 /// Runs the window. `attach` runs once on the UI thread after the window exists and before it shows;
 /// whatever it returns (timers, controllers) stays alive until the window closes.
 pub fn run(
@@ -32,6 +41,8 @@ pub fn run(
     ui.set_route("home".into());
     ui.set_linux(cfg!(target_os = "linux"));
     let tour_enabled = std::env::var_os("VORTEXMC_UI_TOUR").is_some();
+    // Screenshots are taken right after a route change, so they must not catch a page mid-slide.
+    ui.set_still(tour_enabled);
     let (initial_width, initial_height) = if tour_enabled {
         (1920, 1080)
     } else {
@@ -41,7 +52,7 @@ pub fn run(
         initial_width as f32,
         initial_height as f32,
     ));
-    let (wallpaper_tx, wallpaper_rx) = std::sync::mpsc::channel();
+    let wallpaper_weak = ui.as_weak();
     let custom_wallpaper = config
         .get("wallpaper")
         .and_then(serde_json::Value::as_str)
@@ -66,7 +77,19 @@ pub fn run(
                 .filter(|(sharp, blurred)| sharp.is_some() && blurred.is_some())
                 .unwrap_or_else(bundled);
             let accent = sharp.as_ref().map(vx_ui_skin::wallpaper::accent);
-            let _ = wallpaper_tx.send((sharp, blurred, accent));
+            let (Some(sharp), Some(blurred)) = (sharp, blurred) else {
+                return;
+            };
+            // Images are built on the UI thread; only the raw pixels cross over.
+            let _ = wallpaper_weak.upgrade_in_event_loop(move |ui| {
+                ui.set_wallpaper(to_image(sharp));
+                ui.set_blurred_wallpaper(to_image(blurred));
+                ui.set_wallpaper_ready(true);
+                if let Some((r, g, b)) = accent {
+                    ui.global::<Tokens>()
+                        .set_accent(slint::Color::from_rgb_u8(r, g, b));
+                }
+            });
         })
         .map_err(|e| e.to_string())?;
     if placement.maximized {
@@ -132,75 +155,90 @@ pub fn run(
     let _bridge = bridge;
     let _start: Instant = started;
 
-    let event_sink = on_event;
-    let timer = slint::Timer::default();
+    // No polling: window state comes from winit events, commands from a thread parked on the channel.
     let event_weak = weak.clone();
-    let last_size = std::cell::Cell::new((0.0f64, 0.0f64));
-    timer.start(
-        slint::TimerMode::Repeated,
-        std::time::Duration::from_millis(40),
-        move || {
-            if let Some(window) = event_weak.upgrade() {
-                window.set_window_maximized(window.window().is_maximized());
-                let size = window.window().size();
-                let scale = window.window().scale_factor() as f64;
-                let current = (size.width as f64 / scale, size.height as f64 / scale);
-                if current != last_size.get() {
-                    last_size.set(current);
-                    (event_sink)(vx_ui_core::host::WindowEvent::Resized {
-                        width: current.0,
-                        height: current.1,
-                        maximized: window.window().is_maximized(),
-                        minimized: window.window().is_minimized(),
-                    });
-                }
+    let last_state = std::rc::Rc::new(std::cell::Cell::new(None::<(f64, f64, bool, bool)>));
+    let report = std::rc::Rc::new(move || {
+        let Some(window) = event_weak.upgrade() else {
+            return;
+        };
+        let native = window.window();
+        let maximized = native.is_maximized();
+        let minimized = native.is_minimized();
+        window.set_window_maximized(maximized);
+        let size = native.size();
+        let scale = native.scale_factor() as f64;
+        let current = (
+            size.width as f64 / scale,
+            size.height as f64 / scale,
+            maximized,
+            minimized,
+        );
+        if last_state.get() != Some(current) {
+            last_state.set(Some(current));
+            (on_event)(vx_ui_core::host::WindowEvent::Resized {
+                width: current.0,
+                height: current.1,
+                maximized,
+                minimized,
+            });
+        }
+    });
+    {
+        use slint::winit_030::{
+            winit::event::WindowEvent as WinitEvent, EventResult, WinitWindowAccessor,
+        };
+        let report = report.clone();
+        ui.window().on_winit_window_event(move |_, event| {
+            if matches!(
+                event,
+                WinitEvent::Resized(_)
+                    | WinitEvent::ScaleFactorChanged { .. }
+                    | WinitEvent::Occluded(_)
+            ) {
+                // Read the state after Slint has applied the event.
+                let report = report.clone();
+                slint::Timer::single_shot(std::time::Duration::ZERO, move || report());
             }
-            if let Ok((Some(sharp), Some(blurred), accent)) = wallpaper_rx.try_recv() {
-                let to_image = |pixels: vx_ui_skin::wallpaper::Pixels| {
-                    let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(
-                        &pixels.rgba,
-                        pixels.width,
-                        pixels.height,
-                    );
-                    Image::from_rgba8(buffer)
-                };
-                if let Some(ui) = weak.upgrade() {
-                    ui.set_wallpaper(to_image(sharp));
-                    ui.set_blurred_wallpaper(to_image(blurred));
-                    if let Some((r, g, b)) = accent {
-                        ui.global::<Tokens>()
-                            .set_accent(slint::Color::from_rgb_u8(r, g, b));
+            EventResult::Propagate
+        });
+    }
+    // The first report, once the window is up.
+    slint::Timer::single_shot(std::time::Duration::ZERO, move || report());
+    let command_weak = weak.clone();
+    std::thread::Builder::new()
+        .name("vx-window-cmd".into())
+        .spawn(move || {
+            while let Ok(command) = commands.recv() {
+                let closer = command_closer.clone();
+                let delivered = command_weak.upgrade_in_event_loop(move |window| match command {
+                    WindowCmd::Minimize => window.window().set_minimized(true),
+                    WindowCmd::Maximize => window.window().set_maximized(true),
+                    WindowCmd::Restore => window.window().set_maximized(false),
+                    WindowCmd::Show => {
+                        let _ = window.window().show();
                     }
-                }
-            }
-            while let Ok(command) = commands.try_recv() {
-                if let Some(window) = weak.upgrade() {
-                    match command {
-                        WindowCmd::Minimize => window.window().set_minimized(true),
-                        WindowCmd::Maximize => window.window().set_maximized(true),
-                        WindowCmd::Restore => window.window().set_maximized(false),
-                        WindowCmd::Show => {
-                            let _ = window.window().show();
-                        }
-                        WindowCmd::Close => {
-                            let _ = command_closer();
-                            let _ = window.window().hide();
-                        }
-                        WindowCmd::Hide | WindowCmd::Destroy => {
-                            let _ = window.window().hide();
-                        }
-                        WindowCmd::Resize(w, h) => window
-                            .window()
-                            .set_size(LogicalSize::new(w as f32, h as f32)),
-                        WindowCmd::Title(title) => {
-                            window.global::<Chrome>().set_window_title(title.into())
-                        }
-                        WindowCmd::Progress(_, _) => (),
+                    WindowCmd::Close => {
+                        let _ = closer();
+                        let _ = window.window().hide();
                     }
+                    WindowCmd::Hide | WindowCmd::Destroy => {
+                        let _ = window.window().hide();
+                    }
+                    WindowCmd::Resize(w, h) => window
+                        .window()
+                        .set_size(LogicalSize::new(w as f32, h as f32)),
+                    WindowCmd::Title(title) => {
+                        window.global::<Chrome>().set_window_title(title.into())
+                    }
+                    WindowCmd::Progress(_, _) => (),
+                });
+                if delivered.is_err() {
+                    break;
                 }
             }
-        },
-    );
+        })
+        .map_err(|e| e.to_string())?;
     // CI can request a comma-separated route tour. The window is fixed to the 1920x1080 design canvas above.
     let tour_timer = slint::Timer::default();
     if let (Ok(routes), Ok(dir)) = (
