@@ -12,7 +12,7 @@ use crate::pipeline::{Builder, HORIZON_REPO, MIXINS_REPO};
 use crate::profiles::{clean_profile, Options, DEFAULT_PROFILE, PROFILES};
 use crate::registry::Registry;
 use crate::runtime::{setup_err, Horizon};
-use crate::store::{ModStore, NativeFile};
+use crate::store::ModStore;
 use crate::toolchain::{ToolchainManager, VERSION as RUST};
 use crate::trust::{fingerprint, TrustGate};
 use crate::{list_dir, name_of, now, Span, EXE};
@@ -388,20 +388,30 @@ impl HorizonNative {
         json!({"state": if built { "needs_rebuild" } else { "not_built" }})
     }
 
-    /// The build status and base of a view. The caller reads the enabled native mods once (`on`) and passes them in,
-    /// and sets `mods` itself from the same read.
-    pub fn view(
-        &self,
-        instance: &Value,
-        store: &ModStore,
-        on: VxResult<Vec<NativeFile>>,
-    ) -> VxResult<Value> {
-        let status = match on {
-            Ok(on) => self.status(store, &on),
+    pub fn view(&self, instance_id: &str) -> VxResult<Value> {
+        let (instance, store) = self.instance(instance_id)?;
+        let mut rows = store.rows();
+        for row in rows.iter_mut() {
+            let (id, sha) = (crate::pystr(&row["id"]), crate::pystr(&row["sha256"]));
+            let path = store.game_dir.join(crate::pystr(&row["file"]));
+            let has = !sha.is_empty();
+            row["signature"] = json!(if has {
+                self.registry.signature_status(&id, &sha, &path)
+            } else {
+                "unsigned"
+            });
+            row["revoked"] = if has {
+                json!(self.registry.revoked(&id, &sha, false))
+            } else {
+                Value::Null
+            };
+        }
+        let status = match store.enabled_native() {
+            Ok(on) => self.status(&store, &on),
             Err(e) if crate::is_validation(&e) => json!({"state": "failed", "error": e.message}),
             Err(e) => return Err(e),
         };
-        let base_title = match self.base(instance, store) {
+        let base_title = match self.base(&instance, &store) {
             Ok(b) => b.get("title").cloned().unwrap_or(json!("")),
             Err(_) => json!(""),
         };
@@ -411,13 +421,13 @@ impl HorizonNative {
             self.prereq_ok.store(p.is_none(), Ordering::SeqCst);
             prereq = p.unwrap_or(Value::Null);
         }
-        let profile = match clean_profile(read_state(store).get("profile").unwrap_or(&Value::Null))
+        let profile = match clean_profile(read_state(&store).get("profile").unwrap_or(&Value::Null))
         {
             p if p.is_empty() => DEFAULT_PROFILE.to_string(),
             p => p,
         };
         Ok(json!({
-            "status": status, "prerequisites": prereq, "rust_ready": self.toolchains.installed().is_some(),
+            "mods": rows, "status": status, "prerequisites": prereq, "rust_ready": self.toolchains.installed().is_some(),
             "channel": instance["horizon_channel"], "java_mods": store.java_mods(), "building": self.building.load(Ordering::SeqCst),
             "estimate": self.rough_estimate(), "profile": profile, "base_title": base_title,
         }))

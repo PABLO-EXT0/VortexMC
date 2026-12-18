@@ -120,7 +120,6 @@ impl HorizonMods {
                "blocked": if changed { json!("Its signing key changed, so this update was refused.") } else if why.is_empty() { Value::Null } else { json!(why) }})
     }
 
-    /// The mods of an instance, each with what is known about it.
     pub fn rows(&self, instance: &Value, store: &ModStore) -> Vec<Value> {
         let sources = store.sources();
         let mut rows = store.rows_with_sources(&sources);
@@ -140,13 +139,6 @@ impl HorizonMods {
                 Value::Null
             };
         }
-    }
-
-    /// The rows, reading the store's files and the registry index once each. `split` comes from `split_of`.
-    fn rows_with(&self, instance: &Value, store: &ModStore, split: &HashSet<String>) -> Vec<Value> {
-        let catalog = Catalog::load(&self.registry);
-        let mut rows = store.rows();
-        catalog.annotate(&mut rows, &store.game_dir);
         let (game, base) = (
             game_of(instance),
             self.base_commit(instance["id"].as_str().unwrap_or("")),
@@ -193,11 +185,9 @@ impl HorizonMods {
     }
 
     pub fn view(&self, instance_id: &str) -> VxResult<Value> {
+        let mut view = self.native.view(instance_id)?;
         let (instance, store) = self.native.instance(instance_id)?;
-        let natives = store.enabled_native();
-        let split = Self::split_of(&natives);
-        let mut view = self.native.view(&instance, &store, natives)?;
-        view["mods"] = json!(self.rows_with(&instance, &store, &split));
+        view["mods"] = json!(self.rows(&instance, &store));
         view["history"] = json!(self
             .history
             .list(instance_id)

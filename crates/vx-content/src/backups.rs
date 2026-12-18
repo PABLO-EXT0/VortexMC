@@ -526,7 +526,10 @@ fn backup_thumbnail(path: &Path, total_bytes: &mut usize) -> Value {
         let Ok(mut entry) = zip.by_index(i) else {
             continue;
         };
-        if !entry.name().ends_with("/icon.png") && entry.name() != "icon.png" {
+        let Ok(name) = entry.name().map(|n| n.into_owned()) else {
+            continue;
+        };
+        if !name.ends_with("/icon.png") && name != "icon.png" {
             continue;
         }
         if entry.size() > THUMBNAIL_LIMIT as u64
