@@ -1,0 +1,141 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { SettingsStyle } from "style.slint";
+import { SettingsState } from "state.slint";
+import { Tokens, Type } from "../../tokens.slint";
+
+// Accent colour control: a swatch and the hex value in a control-sized box. Clicking it opens an opaque picker
+// (saturation/value square, hue strip, preset swatches, hex field). The picker works in HSV. Dragging only moves
+// the preview; releasing, a swatch, or a valid hex entry commits through `changed` with "#RRGGBB".
+export component AccentColorControl inherits Rectangle {
+    in property<color> current: Tokens.accent;
+    in property<bool> disabled: false;
+    callback changed(string);
+
+    // Hue 0..360 degrees; saturation and value 0..1.
+    in-out property<float> hue: 30;
+    in-out property<float> sat: 0.5;
+    in-out property<float> val: 1;
+    in-out property<string> hex-text: "";
+    property<color> picked: hsv(root.hue, root.sat, root.val);
+
+    width: SettingsStyle.control-width; height: SettingsStyle.control-height;
+    background: root.disabled ? #141619FF : (area.pressed || area.has-hover ? #33312EFF : #282726FF);
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
+    border-color: keys.has-focus ? Tokens.accent : #FFFFFF30;
+    border-width: keys.has-focus ? 2px : 1px;
+    border-radius: 8px;
+    opacity: root.disabled ? 0.5 : 1;
+
+    function digit(n: int) -> string {
+        let d = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C", "D", "E", "F"];
+        return d[n];
+    }
+    function hex-pair(n: int) -> string {
+        let lo = round(mod(n, 16));
+        let hi = round((n - lo) / 16);
+        return root.digit(hi) + root.digit(lo);
+    }
+    function to-hex(c: color) -> string {
+        return "#" + root.hex-pair(c.red) + root.hex-pair(c.green) + root.hex-pair(c.blue);
+    }
+    // Keeps the hue of a grey (no saturation), so the strip does not jump back to red.
+    function sync-from(c: color) {
+        let hsva = c.to-hsv();
+        if (hsva.saturation > 0.001) { root.hue = hsva.hue; }
+        root.sat = hsva.saturation;
+        root.val = hsva.value;
+    }
+    function commit() {
+        root.hex-text = root.to-hex(root.picked);
+        root.changed(root.hex-text);
+    }
+    function set-from-hex(text: string) {
+        let parsed = SettingsState.hex-to-hsv(text);
+        if (parsed.length == 3) {
+            root.hue = parsed[0];
+            root.sat = parsed[1];
+            root.val = parsed[2];
+            root.commit();
+        } else {
+            root.hex-text = root.to-hex(root.picked);
+        }
+    }
+    function activate() {
+        keys.focus();
+        if (!root.disabled) {
+            root.sync-from(root.current);
+            root.hex-text = root.to-hex(root.current);
+            popup.show();
+        }
+    }
+
+    Rectangle { x: 12px; y: 11px; width: 22px; height: 22px; background: root.current; border-color: #FFFFFF60; border-width: 1px; border-radius: 11px; }
+    Text { x: 46px; y: 0px; width: root.width - 58px; height: root.height; text: root.to-hex(root.current); color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.control-value; font-weight: Type.label-weight; vertical-alignment: center; }
+    keys := FocusScope { width: parent.width; height: parent.height;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") { root.activate(); return accept; }
+            if (event.text == Key.Escape) { popup.close(); return accept; }
+            reject
+        }
+    }
+    area := TouchArea { enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer; clicked => { root.activate(); } }
+
+    // A popup draws above the rows below it, so the picker is not covered by them.
+    popup := PopupWindow {
+        x: root.width - 288px; y: root.height + 6px; width: 288px; height: 310px;
+        Rectangle { background: Tokens.popover; border-color: Tokens.divider; border-width: 1px; border-radius: 10px; }
+
+        sv := Rectangle { x: 14px; y: 14px; width: 260px; height: 160px; border-radius: 6px; clip: true;
+            background: hsv(root.hue, 1, 1);
+            Rectangle { background: @linear-gradient(90deg, #FFFFFFFF 0%, #FFFFFF00 100%); }
+            Rectangle { background: @linear-gradient(180deg, #00000000 0%, #000000FF 100%); }
+            Rectangle { x: root.sat * parent.width - 7px; y: (1 - root.val) * parent.height - 7px; width: 14px; height: 14px; border-radius: 7px;
+                border-width: 2px; border-color: #FFFFFFFF; background: root.picked; }
+            sv-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer;
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down) { root.sat = max(0, min(1, self.mouse-x / sv.width)); root.val = 1 - max(0, min(1, self.mouse-y / sv.height)); }
+                    if (event.kind == PointerEventKind.up) { root.commit(); }
+                }
+                moved => {
+                    if (self.pressed) { root.sat = max(0, min(1, self.mouse-x / sv.width)); root.val = 1 - max(0, min(1, self.mouse-y / sv.height)); }
+                }
+            }
+        }
+
+        hue-strip := Rectangle { x: 14px; y: 186px; width: 260px; height: 14px; border-radius: 7px;
+            background: @linear-gradient(90deg, #FF0000 0%, #FFFF00 16.67%, #00FF00 33.33%, #00FFFF 50%, #0000FF 66.67%, #FF00FF 83.33%, #FF0000 100%);
+            Rectangle { x: max(0px, min(parent.width - 16px, root.hue / 360 * parent.width - 8px)); y: -1px; width: 16px; height: 16px; border-radius: 8px;
+                border-width: 2px; border-color: #FFFFFFFF; background: hsv(root.hue, 1, 1); }
+            hue-area := TouchArea { y: -6px; width: parent.width; height: parent.height + 12px; mouse-cursor: pointer;
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down) { root.hue = max(0, min(1, self.mouse-x / hue-strip.width)) * 360; }
+                    if (event.kind == PointerEventKind.up) { root.commit(); }
+                }
+                moved => {
+                    if (self.pressed) { root.hue = max(0, min(1, self.mouse-x / hue-strip.width)) * 360; }
+                }
+            }
+        }
+
+        Rectangle { x: 14px; y: 212px; width: 34px; height: 34px; border-radius: 8px; background: root.picked; border-color: #FFFFFF40; border-width: 1px; }
+        Rectangle { x: 58px; y: 212px; width: 216px; height: 34px; border-radius: 8px; background: #282726FF;
+            border-color: hex-input.has-focus ? Tokens.accent : #FFFFFF30; border-width: 1px;
+            hex-input := TextInput { x: 10px; width: 196px; height: 32px; text <=> root.hex-text; color: #F0F0F2FF; font-size: 16px;
+                horizontal-alignment: left; vertical-alignment: center;
+                accepted => { root.set-from-hex(self.text); }
+            }
+        }
+
+        for swatch[index] in [#FFBC79, #FF7A59, #F25F5C, #E0508A, #A66CFF, #5B8CFF, #3DD6B0, #7BD389]: Rectangle {
+            x: 14px + index * 32px; y: 258px; width: 26px; height: 26px; border-radius: 13px; background: swatch;
+            border-color: root.picked == swatch ? #FFFFFFFF : #FFFFFF30; border-width: root.picked == swatch ? 2px : 1px;
+            swatch-area := TouchArea { mouse-cursor: pointer; width: parent.width; height: parent.height;
+                clicked => {
+                    root.sync-from(swatch);
+                    root.commit();
+                }
+            }
+        }
+        Text { x: 14px; y: 286px; width: 260px; height: 16px; text: "Default: #FFBC79"; color: Tokens.muted; font-size: 12px; }
+    }
+}
