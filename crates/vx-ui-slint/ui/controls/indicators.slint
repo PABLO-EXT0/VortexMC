@@ -1,10 +1,35 @@
 import { ControlStyle } from "style.slint";
 import { Tokens } from "../tokens.slint";
+import { Icons } from "../icons/icons.slint";
+import { FrostPanel } from "../widgets/frost.slint";
 
-import { Pop, Shimmer } from "../widgets/motion.slint";
+import { Pop, Shimmer, Reveal, CountUp } from "../widgets/motion.slint";
 
-// Tag chip. Click the label to select; the × removes it. focused shows the keyboard ring.
-// Pops in when it is created (Pop: grows from 0.94 with a spring, fades in).
+// A Pop that plays its grow-in once more after `delay-steps` stagger steps (the action button of EmptyState).
+// It is built fresh whenever its for-key changes, so its init runs again.
+component DelayedPop inherits Rectangle {
+    in property<int> delay-steps: 0;
+    property<bool> shown: false;
+    init => { root.shown = true; }
+    background: transparent;
+    body := Rectangle {
+        property<float> factor: root.shown ? 1 : 0.9;
+        width: parent.width * self.factor;
+        height: parent.height * self.factor;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        opacity: root.shown ? 1 : 0;
+        animate width, height, x, y, opacity {
+            duration: ControlStyle.normal;
+            easing: ControlStyle.spring;
+            delay: root.delay-steps * ControlStyle.stagger;
+        }
+        @children
+    }
+}
+
+// Tag chip. Click the label to select; the x icon removes it. focused shows the keyboard ring.
+// Pops in when it is created (Pop: grows from 0.94 with a spring, fades in). A new label pops its text.
 export component Chip inherits Rectangle {
     in property<string> label: "Filter";
     in property<bool> selected: false;
@@ -25,17 +50,26 @@ export component Chip inherits Rectangle {
             border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : 1px;
             border-color: (root.selected || root.focused || kbd.has-focus) ? ControlStyle.accent : ControlStyle.edge;
             animate background, border-color { duration: ControlStyle.normal; easing: ease-out; }
-            Text {
-                x: 10px; width: parent.width - 38px; height: parent.height;
-                text: root.label; color: root.selected ? ControlStyle.accent : ControlStyle.text;
-                font-size: 12px; vertical-alignment: center;
-                animate color { duration: ControlStyle.normal; easing: ease-in-out; }
+            // Keyed on the label: a new label builds a fresh Pop, so the text pops in again.
+            for label-key in [root.label]: DelayedPop {
+                x: 0px; y: 0px; width: parent.width - 38px; height: parent.height;
+                delay-steps: 0;
+                Text {
+                    x: 10px; width: parent.width - 10px; height: parent.height;
+                    text: root.label; color: root.selected ? ControlStyle.accent : ControlStyle.text;
+                    font-size: 12px; vertical-alignment: center;
+                    animate color { duration: ControlStyle.normal; easing: ease-in-out; }
+                }
             }
             Rectangle {
                 x: parent.width - 26px; y: 4px; width: 22px; height: 20px; border-radius: 10px;
                 background: remove-area.has-hover ? ControlStyle.hover : #00000000;
                 animate background { duration: ControlStyle.fast; easing: ease-out; }
-                Text { text: "×"; color: ControlStyle.muted; horizontal-alignment: center; vertical-alignment: center; }
+                Image {
+                    width: 12px; height: 12px;
+                    x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+                    source: Icons.x; colorize: ControlStyle.muted;
+                }
                 remove-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.remove(); } }
             }
         }
@@ -55,20 +89,31 @@ export component Chip inherits Rectangle {
     }
 }
 
-// Status pill. tone is "accent", "success", "warning" or "danger". Pops in when created.
+// Status pill. tone is "accent", "success", "warning" or "danger". Pops in when created, and pops again whenever
+// the label changes (the pill is keyed on the label). A numeric label counts up with CountUp.
 export component Badge inherits Rectangle {
     in property<string> label: "Ready";
     in property<string> tone: "accent";
+    property<bool> numeric: root.label.is-float();
     width: 68px; height: 22px;
-    Pop {
+    for label-key in [root.label]: Pop {
         width: parent.width;
         height: parent.height;
         Rectangle {
             width: parent.width; height: parent.height; border-radius: 11px;
             background: root.tone == "success" ? #63C27E2A : root.tone == "warning" ? #F0B84F2A : root.tone == "danger" ? Tokens.error.with-alpha(0.165) : #FFFFFF2A;
-            Text {
+            animate background { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            if !root.numeric: Text {
                 x: 8px; width: parent.width - 16px; height: parent.height;
                 text: root.label;
+                color: root.tone == "success" ? ControlStyle.success : root.tone == "warning" ? ControlStyle.warning : root.tone == "danger" ? Tokens.error : ControlStyle.text;
+                animate color { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+                font-size: 11px; font-weight: 600;
+                horizontal-alignment: center; vertical-alignment: center;
+            }
+            if root.numeric: CountUp {
+                x: 8px; width: parent.width - 16px; height: parent.height;
+                value: root.label.to-float();
                 color: root.tone == "success" ? ControlStyle.success : root.tone == "warning" ? ControlStyle.warning : root.tone == "danger" ? Tokens.error : ControlStyle.text;
                 font-size: 11px; font-weight: 600;
                 horizontal-alignment: center; vertical-alignment: center;
@@ -142,22 +187,42 @@ export component ProgressRing inherits Rectangle {
 }
 
 // Round avatar. Pass image-source to draw a picture; otherwise the initials show on the fill.
+// On hover a 2 px accent ring springs out 4 px around the avatar (it is not clipped, so the picture sits in its own clipped tile).
 export component Avatar inherits Rectangle {
     in property<string> initials: "VM";
     in property<image> image-source;
     in property<color> fill: ControlStyle.accent;
     in property<length> size: 40px;
-    width: root.size; height: root.size; border-radius: root.size / 2; background: root.fill;
-    clip: true;
-    if root.image-source.width > 0: Image {
-        width: parent.width; height: parent.height;
-        source: root.image-source; image-fit: ImageFit.cover;
+    property<bool> hovered: hover-area.has-hover;
+    width: root.size; height: root.size;
+    hover-area := TouchArea { width: parent.width; height: parent.height; }
+    // The ring: rests on the avatar edge (invisible), springs out to 4 px beyond it on hover.
+    Rectangle {
+        x: root.hovered ? -4px : 0px;
+        y: root.hovered ? -4px : 0px;
+        width: root.hovered ? root.size + 8px : root.size;
+        height: root.hovered ? root.size + 8px : root.size;
+        border-radius: self.width / 2;
+        background: transparent;
+        border-width: 2px;
+        border-color: ControlStyle.accent;
+        opacity: root.hovered ? 1 : 0;
+        animate x, y, width, height { duration: ControlStyle.release; easing: ControlStyle.spring; }
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     }
-    if root.image-source.width <= 0: Text {
+    Rectangle {
         width: parent.width; height: parent.height;
-        text: root.initials; color: ControlStyle.on-accent;
- font-size: root.size * 0.34; font-weight: 700;
-        horizontal-alignment: center; vertical-alignment: center;
+        border-radius: root.size / 2; background: root.fill; clip: true;
+        if root.image-source.width > 0: Image {
+            width: parent.width; height: parent.height;
+            source: root.image-source; image-fit: ImageFit.cover;
+        }
+        if root.image-source.width <= 0: Text {
+            width: parent.width; height: parent.height;
+            text: root.initials; color: ControlStyle.on-accent;
+            font-size: root.size * 0.34; font-weight: 700;
+            horizontal-alignment: center; vertical-alignment: center;
+        }
     }
 }
 
@@ -167,33 +232,60 @@ export component Skeleton inherits Shimmer {
     background: #FFFFFF24;
 }
 
-// Empty state with an optional action. Set action-label to show the button.
+// Empty state with an optional action. icon is an ui/icons image (default: the box icon); set action-label to show
+// the button. Motion: the title and description Reveal in, the action pops in last; the icon floats (4 px over a
+// 3 s cycle) inside a glass tile whose accent halo breathes. Bob and breathing stop under reduced motion.
 export component EmptyState inherits Rectangle {
     in property<string> title: "Nothing here yet";
     in property<string> description: "Items will appear here when available.";
-    in property<string> icon: "◇";
+    in property<image> icon: Icons.box;
     in property<string> action-label: "";
     callback action();
+    // Soft accent halo behind the tile, breathing between 0.18 and 0.32 alpha.
     Rectangle {
-        x: (parent.width - 52px) / 2; y: 0px; width: 52px; height: 52px; border-radius: 16px; background: #FFFFFF20;
-        Text { width: parent.width; height: parent.height; text: root.icon; color: ControlStyle.accent; font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
+        x: (parent.width - 96px) / 2; y: -8px; width: 96px; height: 96px; border-radius: 48px;
+        background: @radial-gradient(circle,
+            ControlStyle.accent.with-alpha(ControlStyle.reduced-motion ? 0.2 : 0.18 + 0.14 * (0.5 + 0.5 * sin(mod(animation-tick() / 1ms, 3000) / 3000 * 360deg)) ) 0%,
+            ControlStyle.accent.with-alpha(0) 70%);
     }
-    Text {
-        y: 64px; width: parent.width; height: 28px; text: root.title; color: ControlStyle.text;
- font-size: 17px; font-weight: 700; horizontal-alignment: center;
-    }
-    Text {
-        y: 94px; width: parent.width; height: 42px; text: root.description; color: ControlStyle.muted;
- font-size: 13px; horizontal-alignment: center; wrap: word-wrap;
-    }
-    if root.action-label != "": Rectangle {
-        x: (parent.width - 130px) / 2; y: 146px; width: 130px; height: 36px; border-radius: 10px;
-        background: action-area.has-hover ? ControlStyle.accent.brighter(0.08) : ControlStyle.accent;
-        animate background { duration: ControlStyle.fast; easing: ease-out; }
-        Text {
-            width: parent.width; height: parent.height; text: root.action-label; color: ControlStyle.on-accent;
- font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center;
+    FrostPanel {
+        x: (parent.width - 56px) / 2;
+        y: 12px + (ControlStyle.reduced-motion ? 0px : 4px * sin(mod(animation-tick() / 1ms, 3000) / 3000 * 360deg));
+        width: 56px; height: 56px; border-radius: 16px; grain: false;
+        Image {
+            width: 24px; height: 24px;
+            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+            source: root.icon; colorize: ControlStyle.accent;
         }
-        action-area := TouchArea { mouse-cursor: pointer; clicked => { root.action(); } }
+    }
+    Reveal {
+        index: 1;
+        x: 0px; y: 78px; width: parent.width; height: 28px;
+        Text {
+            width: parent.width; height: parent.height; text: root.title; color: ControlStyle.text;
+            font-size: 17px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center;
+        }
+    }
+    Reveal {
+        index: 2;
+        x: 0px; y: 108px; width: parent.width; height: 42px;
+        Text {
+            width: parent.width; height: parent.height; text: root.description; color: ControlStyle.muted;
+            font-size: 13px; horizontal-alignment: center; wrap: word-wrap;
+        }
+    }
+    if root.action-label != "": DelayedPop {
+        x: (parent.width - 130px) / 2; y: 156px; width: 130px; height: 36px;
+        delay-steps: 4;
+        Rectangle {
+            width: parent.width; height: parent.height; border-radius: 10px;
+            background: action-area.has-hover ? ControlStyle.accent.brighter(0.08) : ControlStyle.accent;
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
+            Text {
+                width: parent.width; height: parent.height; text: root.action-label; color: ControlStyle.on-accent;
+                font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center;
+            }
+            action-area := TouchArea { mouse-cursor: pointer; clicked => { root.action(); } }
+        }
     }
 }
