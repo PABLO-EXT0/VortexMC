@@ -88,7 +88,7 @@ export component SavesPanel inherits Rectangle {
             x: 39px; y: 112px; width: parent.width - 78px; height: 430px; background: transparent;
             Rectangle { x: parent.width / 2 - 30px; y: 104px; width: 60px; height: 60px; border-radius: 18px; background: #18212630; }
             Text { x: parent.width / 2 - 28px; y: 104px; width: 56px; height: 60px;
-                text: root.section == "Worlds" ? "▧" : root.section == "Screenshots" ? "▣" : root.section == "Servers" ? "⌁" : "◷";
+                text: root.section == "Worlds" ? "▢" : root.section == "Screenshots" ? "□" : root.section == "Servers" ? "↔" : "○";
                 color: Tokens.accent; font-size: 28px; horizontal-alignment: center; vertical-alignment: center; }
             Text { x: 0px; y: 181px; width: parent.width; text: root.empty-title;
                 color: MoreStyle.text; font-size: 21px; font-weight: 600; horizontal-alignment: center; }

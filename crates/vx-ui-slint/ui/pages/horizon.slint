@@ -131,7 +131,7 @@ export component HorizonPage inherits Rectangle {
         }
         if root.instances.length == 0 && !root.loading: EmptyState {
             x: 0px; y: 20px; width: parent.width; height: 130px;
-            title: "No Horizon instances yet"; description: "Horizon instances you create will show up here."; icon: "✦";
+            title: "No Horizon instances yet"; description: "Horizon instances you create will show up here."; icon: "★";
         }
         if root.instances.length == 1: Rectangle {
             x: 39px; y: 82px; width: 56px; height: 56px; border-radius: 8px; background: #414955FF;
@@ -158,7 +158,7 @@ export component HorizonPage inherits Rectangle {
         // Icon-to-description block (about 114 px) centred in the panel body below the 67 px header line.
         if root.builds.length == 0 && !root.loading: EmptyState {
             x: 0px; y: 143px; width: parent.width; height: 120px;
-            title: "No installed builds"; description: "Builds you install for Horizon will appear here."; icon: "⬡";
+            title: "No installed builds"; description: "Builds you install for Horizon will appear here."; icon: "◇";
         }
         for placeholder[index] in [0, 1, 2]: Skeleton {
             visible: root.loading; x: 39px; y: 103px + index * 80px; width: 575px; height: 40px; radius: 8px;
