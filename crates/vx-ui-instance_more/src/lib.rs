@@ -459,6 +459,56 @@ pub fn verify_instance_files(
 ) {
     bridge.spawn("verify_instance_files", vec![json!(id)], done);
 }
+/// Status line shown from the moment "Verify game files" starts, before the task reports anything.
+pub const VERIFY_START: &str = "Checking game files…";
+/// `list_tasks`: every task the app knows about, newest last.
+pub fn list_tasks(bridge: &Bridge, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
+    bridge.spawn("list_tasks", vec![], done);
+}
+/// The entry for `id` in a `list_tasks` answer.
+pub fn task_from_list(list: &Value, id: &str) -> Option<Value> {
+    list.as_array()?
+        .iter()
+        .find(|t| t["id"].as_str() == Some(id))
+        .cloned()
+}
+/// True once a task has stopped (done, error or cancelled).
+pub fn task_ended(task: &Value) -> bool {
+    task["state"].as_str().is_some_and(|s| s != "running")
+}
+/// The line under "Verify game files" while it runs: the task message, with its percentage when it has one.
+pub fn verify_progress_line(event: &Value) -> String {
+    let Some(message) = event["message"]
+        .as_str()
+        .map(str::trim)
+        .filter(|m| !m.is_empty())
+    else {
+        return VERIFY_START.into();
+    };
+    match event["progress"].as_f64() {
+        Some(p) => format!("{message} ({:.0}%)", (p * 100.0).clamp(0.0, 100.0)),
+        None => message.into(),
+    }
+}
+/// The one-line result once the check ends. A finished check shows the task's own summary
+/// ("All 1234 files are fine"); a failed one shows its error. Always ends with a full stop.
+pub fn verify_result_line(event: &Value) -> String {
+    match event["state"].as_str() {
+        Some("done") => sentence(event["message"].as_str(), "Game files checked."),
+        Some("cancelled") => "The file check was cancelled.".into(),
+        _ => sentence(event["error"].as_str(), "The file check failed."),
+    }
+}
+fn sentence(text: Option<&str>, fallback: &str) -> String {
+    let text = text.map(str::trim).unwrap_or("");
+    if text.is_empty() {
+        fallback.into()
+    } else if text.ends_with(['.', '!', '?']) {
+        text.into()
+    } else {
+        format!("{text}.")
+    }
+}
 pub fn upload_instance_icon(
     bridge: &Bridge,
     id: &str,
@@ -690,5 +740,60 @@ mod tests {
             ]
         );
         assert_eq!(java_options(&json!({"items": []})), ["Automatic"]);
+    }
+    #[test]
+    fn verify_progress_shows_message_and_percentage() {
+        let running =
+            json!({"state": "running", "progress": 0.426, "message": "Downloading 3 files again"});
+        assert_eq!(
+            verify_progress_line(&running),
+            "Downloading 3 files again (43%)"
+        );
+        let no_progress =
+            json!({"state": "running", "progress": null, "message": "Unpacking native libraries"});
+        assert_eq!(
+            verify_progress_line(&no_progress),
+            "Unpacking native libraries"
+        );
+        assert_eq!(
+            verify_progress_line(&json!({"state": "running", "message": "  "})),
+            VERIFY_START
+        );
+    }
+    #[test]
+    fn verify_result_uses_task_summary_or_error() {
+        let fine = json!({"state": "done", "message": "All 1234 files are fine"});
+        assert_eq!(verify_result_line(&fine), "All 1234 files are fine.");
+        let repaired = json!({"state": "done", "message": "Checked 1234 files, repaired 3."});
+        assert_eq!(
+            verify_result_line(&repaired),
+            "Checked 1234 files, repaired 3."
+        );
+        assert_eq!(
+            verify_result_line(&json!({"state": "done", "message": ""})),
+            "Game files checked."
+        );
+        let failed = json!({"state": "error", "error": "Stop the game first"});
+        assert_eq!(verify_result_line(&failed), "Stop the game first.");
+        assert_eq!(
+            verify_result_line(&json!({"state": "error", "error": ""})),
+            "The file check failed."
+        );
+        assert_eq!(
+            verify_result_line(&json!({"state": "cancelled"})),
+            "The file check was cancelled."
+        );
+    }
+    #[test]
+    fn task_lookup_and_end_state() {
+        let list = json!([
+            {"id": "a1", "state": "done"},
+            {"id": "b2", "state": "running"}
+        ]);
+        assert_eq!(task_from_list(&list, "b2").unwrap()["state"], "running");
+        assert!(task_from_list(&list, "zz").is_none());
+        assert!(task_ended(&json!({"state": "done"})));
+        assert!(task_ended(&json!({"state": "error"})));
+        assert!(!task_ended(&json!({"state": "running"})));
     }
 }

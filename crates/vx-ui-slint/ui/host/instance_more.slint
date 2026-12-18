@@ -13,6 +13,9 @@ export global InstanceMoreState {
     in-out property<string> summary: "Not checked yet";
     in-out property<string> last-check: "Not checked yet";
     in-out property<bool> checking: false;
+    in-out property<bool> verifying: false;
+    in-out property<string> verify-status: "";
+    in-out property<bool> verify-failed: false;
     in-out property<bool> saving: false;
     in-out property<bool> show-ignored: false;
     in-out property<string> save-error: "";
@@ -38,6 +41,7 @@ export global InstanceMoreState {
     callback row-menu-action(string, string, string);
     callback retry();
     callback run-check();
+    callback verify-files();
     callback launch-safe-mode();
     callback open-content(string);
     callback ignore-warning(string);
@@ -57,6 +61,9 @@ export component InstanceMoreHost inherits InstanceMorePage {
     summary: InstanceMoreState.summary;
     last-check: InstanceMoreState.last-check;
     checking: InstanceMoreState.checking;
+    verifying: InstanceMoreState.verifying;
+    verify-status: InstanceMoreState.verify-status;
+    verify-failed: InstanceMoreState.verify-failed;
     saving: InstanceMoreState.saving;
     save-error: InstanceMoreState.save-error;
     java-options: InstanceMoreState.java-options;
@@ -81,6 +88,7 @@ export component InstanceMoreHost inherits InstanceMorePage {
     row-menu-action(tab, id, action) => { InstanceMoreState.row-menu-action(tab, id, action); }
     retry => { InstanceMoreState.retry(); }
     run-check => { InstanceMoreState.run-check(); }
+    verify-files => { InstanceMoreState.verify-files(); }
     launch-safe-mode => { InstanceMoreState.launch-safe-mode(); }
     open-content(id) => { InstanceMoreState.open-content(id); }
     ignore-warning(id) => { InstanceMoreState.ignore-warning(id); }
