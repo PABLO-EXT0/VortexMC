@@ -135,7 +135,7 @@ impl ServerStore {
         write_json(&self.dir(&m.id)?.join(manifest::FILE), &m.to_json(), false)
     }
 
-    /// Removes the whole folder. A running server is refused (process control is phase B).
+    /// Removes the whole folder. A running server is refused.
     pub fn delete(&self, id: &str) -> VxResult<()> {
         let dir = self.dir(id)?;
         self.get(id)?;
@@ -151,8 +151,14 @@ impl ServerStore {
     }
 
     /// Applies `s` to the manifest and to server.properties, keeping every other line of the properties file.
+    /// A running server is refused: its properties are read at start.
     pub fn update(&self, id: &str, s: &Settings) -> VxResult<ServerManifest> {
         let mut m = self.get(id)?;
+        if lifecycle::is_running(id) {
+            return Err(VxError::error(
+                "Stop the server before changing its settings",
+            ));
+        }
         let dir = self.dir(id)?;
         if let Some(p) = s.port {
             m.port = p;
