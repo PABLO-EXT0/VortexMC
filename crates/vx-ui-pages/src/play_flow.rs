@@ -6,6 +6,8 @@
 //! - [`stop`] stops the game.
 //! - [`attach`] subscribes once to the `"game"` event and keeps a per-instance state and crash line.
 //! - [`refresh_all`] re-draws every page's Play button from that state.
+//! - When a task ends (done, error or cancelled) after a page showed a busy instance, [`attach`] reloads the pages
+//!   so the Play button comes back.
 //!
 //! The store lives on the UI thread (a thread-local). Bridge callbacks run on worker threads, so they hop to
 //! the event loop with `upgrade_in_event_loop` before they touch it.
@@ -28,16 +30,27 @@ pub type Notice = fn(&AppWindow, String);
 pub struct Base {
     pub state: String,
     pub downloading: bool,
+    /// The name of the task holding the instance, if any (the backend's `busy_task`).
+    pub busy_task: Option<String>,
     pub broken: bool,
 }
 
 impl Base {
-    pub fn new(state: &str, downloading: bool, broken: bool) -> Self {
+    pub fn new(state: &str, downloading: bool, busy_task: Option<&str>, broken: bool) -> Self {
         Self {
             state: state.to_owned(),
             downloading,
+            busy_task: busy_task
+                .map(str::trim)
+                .filter(|t| !t.is_empty())
+                .map(str::to_owned),
             broken,
         }
+    }
+
+    /// Whether the data says a task holds the instance.
+    fn is_busy(&self) -> bool {
+        self.downloading || self.busy_task.is_some()
     }
 }
 
@@ -65,20 +78,25 @@ pub struct Store {
     bases: HashMap<String, Base>,
     /// Set while the last game event for an instance was "crashed" with a reason.
     crashes: HashMap<String, Crash>,
+    /// Set when a page showed an instance held by a task. The next task end then reloads the pages.
+    busy_seen: bool,
 }
 
 const GAME_STATES: [&str; 4] = ["preparing", "running", "stopped", "crashed"];
 
 impl Store {
-    /// The Play state for an instance. Downloading always wins; then a live state; then the data.
+    /// The Play state for an instance. A task holding it always wins; then a live state; then the data.
     pub fn play_state(&self, id: &str, base: &Base) -> PlayState {
-        if base.downloading {
-            return PlayState::Downloading;
+        let from_data = play::state_from_instance(
+            &base.state,
+            base.downloading,
+            base.busy_task.as_deref(),
+            base.broken,
+        );
+        if matches!(from_data, PlayState::Downloading | PlayState::Busy(_)) {
+            return from_data;
         }
-        self.states
-            .get(id)
-            .cloned()
-            .unwrap_or_else(|| play::state_from_instance(&base.state, false, base.broken))
+        self.states.get(id).cloned().unwrap_or(from_data)
     }
 
     pub fn set(&mut self, id: &str, state: PlayState) {
@@ -91,7 +109,20 @@ impl Store {
     }
 
     pub fn remember(&mut self, id: &str, base: Base) {
+        self.note(&base);
         self.bases.insert(id.to_owned(), base);
+    }
+
+    /// Notes that a page showed a busy instance, so the next task end reloads the pages.
+    fn note(&mut self, base: &Base) {
+        if base.is_busy() {
+            self.busy_seen = true;
+        }
+    }
+
+    /// Returns whether a busy instance was shown since the last call, and clears the mark.
+    fn take_busy_seen(&mut self) -> bool {
+        std::mem::take(&mut self.busy_seen)
     }
 
     pub fn clear_crash(&mut self, id: &str) {
@@ -151,10 +182,24 @@ fn read<R>(f: impl FnOnce(&Store) -> R) -> R {
     STORE.with(|s| f(&s.borrow()))
 }
 
-/// The button's kind and label for an instance with the data a page holds.
+/// The button's kind and label for an instance with the data a page holds. The data is kept, so a redraw
+/// can use [`cached_fields`] without the page's rows.
 pub fn play_fields(id: &str, base: &Base) -> (String, String) {
-    read(|s| {
+    with(|s| {
+        s.remember(id, base.clone());
         let state = s.play_state(id, base);
+        (
+            play::play_kind(&state).to_owned(),
+            play::play_label(&state).to_owned(),
+        )
+    })
+}
+
+/// The button's kind and label from the data last given to [`play_fields`] for this instance.
+pub fn cached_fields(id: &str) -> (String, String) {
+    read(|s| {
+        let base = s.bases.get(id).cloned().unwrap_or_default();
+        let state = s.play_state(id, &base);
         (
             play::play_kind(&state).to_owned(),
             play::play_label(&state).to_owned(),
@@ -170,6 +215,16 @@ pub fn remember(id: &str, base: Base) {
 /// What the Instance page shows for an instance it has remembered.
 pub fn remembered_view(id: &str) -> PlayView {
     read(|s| s.view(id))
+}
+
+/// A task ended. If a page was showing a busy instance, reload the pages so their Play buttons update.
+fn on_task_end(ui: &AppWindow, bridge: &Bridge) {
+    if !with(|s| s.take_busy_seen()) {
+        return;
+    }
+    super::home::reload(ui, bridge);
+    super::instances::reload(ui, bridge);
+    super::instance::refresh_busy(ui, bridge);
 }
 
 /// Re-draw every page's Play buttons from the store. Call after any change to it.
@@ -379,6 +434,17 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
         let ev = ev.clone();
         upgrade_in_event_loop(w.clone(), move |ui| on_game(&ui, &ev));
     });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    let _ = bridge.on("task", move |ev| {
+        if !matches!(
+            ev.get("state").and_then(Value::as_str),
+            Some("done" | "error" | "cancelled")
+        ) {
+            return;
+        }
+        let (w, b) = (w.clone(), b.clone());
+        upgrade_in_event_loop(w, move |ui| on_task_end(&ui, &b));
+    });
 }
 
 #[cfg(test)]
@@ -392,30 +458,57 @@ mod tests {
     #[test]
     fn downloading_wins_then_live_state_then_data() {
         let mut s = Store::default();
-        let stopped = Base::new("stopped", false, false);
+        let stopped = Base::new("stopped", false, None, false);
         assert_eq!(s.play_state("a", &stopped), PlayState::Idle);
         assert_eq!(
-            s.play_state("a", &Base::new("running", false, false)),
+            s.play_state("a", &Base::new("running", false, None, false)),
             PlayState::Running
         );
         s.set("a", PlayState::Launching);
         assert_eq!(s.play_state("a", &stopped), PlayState::Launching);
         assert_eq!(
-            s.play_state("a", &Base::new("stopped", true, false)),
+            s.play_state("a", &Base::new("stopped", true, None, false)),
             PlayState::Downloading
         );
         s.forget("a");
         assert_eq!(s.play_state("a", &stopped), PlayState::Idle);
         assert_eq!(
-            s.play_state("a", &Base::new("stopped", false, true)),
+            s.play_state("a", &Base::new("stopped", false, None, true)),
             PlayState::Broken
         );
     }
 
     #[test]
+    fn busy_task_holds_the_button_until_the_data_clears_it() {
+        let mut s = Store::default();
+        // A live launch state does not override a task that holds the instance.
+        s.set("a", PlayState::Launching);
+        let busy = Base::new("stopped", false, Some("Backing up world"), false);
+        assert_eq!(
+            s.play_state("a", &busy),
+            PlayState::Busy("Backing up…".into())
+        );
+        // Once the data no longer names a task, the live state shows again.
+        let free = Base::new("stopped", false, None, false);
+        assert_eq!(s.play_state("a", &free), PlayState::Launching);
+    }
+
+    #[test]
+    fn busy_seen_is_set_by_busy_rows_and_taken_once() {
+        let mut s = Store::default();
+        s.note(&Base::new("stopped", false, None, false));
+        assert!(!s.take_busy_seen());
+        s.note(&Base::new("stopped", false, Some("Repairing files"), false));
+        assert!(s.take_busy_seen());
+        assert!(!s.take_busy_seen());
+        s.remember("a", Base::new("stopped", true, None, false));
+        assert!(s.take_busy_seen());
+    }
+
+    #[test]
     fn game_events_walk_launch_to_stop() {
         let mut s = Store::default();
-        let base = Base::new("stopped", false, false);
+        let base = Base::new("stopped", false, None, false);
         assert_eq!(s.apply_game(&ev("a", "preparing")), Some("a".into()));
         assert_eq!(s.play_state("a", &base), PlayState::Launching);
         s.apply_game(&ev("a", "running"));
@@ -437,7 +530,7 @@ mod tests {
     #[test]
     fn crash_line_is_kept_until_the_next_event() {
         let mut s = Store::default();
-        s.remember("a", Base::new("stopped", false, false));
+        s.remember("a", Base::new("stopped", false, None, false));
         let crash = json!({
             "instance_id": "a",
             "state": "crashed",
@@ -478,7 +571,7 @@ mod tests {
     fn view_uses_remembered_base() {
         let mut s = Store::default();
         assert_eq!(s.view("x").label, "Play");
-        s.remember("x", Base::new("running", false, false));
+        s.remember("x", Base::new("running", false, None, false));
         assert_eq!(s.view("x").label, "Stop");
         assert_eq!(s.view("x").kind, "running");
     }

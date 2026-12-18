@@ -2,7 +2,7 @@ import { ControlStyle } from "style.slint";
 import { Tokens } from "../tokens.slint";
 
 // Play / stop button for an instance. state is "idle", "launching", "running", "stopping",
-// "downloading", "broken" or "failed". idle and failed play; running stops. The other states are
+// "downloading", "busy", "broken" or "failed". idle and failed play; running stops. The other states are
 // busy or unavailable: they show a muted style and ignore clicks and keys. broken plays too: its launch
 // opens the "may not start" dialog.
 // label is the text Rust supplies (for example "Launch", "Stop" or "Launching…"). Compact shows only
@@ -20,7 +20,7 @@ export component PlayButton inherits Rectangle {
 
     property<bool> can-play: root.state == "idle" || root.state == "failed" || root.state == "broken";
     property<bool> can-stop: root.state == "running";
-    property<bool> busy: root.state == "launching" || root.state == "stopping" || root.state == "downloading";
+    property<bool> busy: root.state == "launching" || root.state == "stopping" || root.state == "downloading" || root.state == "busy";
     property<bool> actionable: root.can-play || root.can-stop;
     property<bool> pressed-look: root.down || action.pressed;
     property<bool> hover-look: root.hovered || action.has-hover;

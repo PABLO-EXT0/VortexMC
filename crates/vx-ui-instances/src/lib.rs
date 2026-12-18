@@ -20,6 +20,8 @@ pub struct Instance {
     pub installing: bool,
     /// An install, download or update runs on this instance: Play is off until it ends.
     pub downloading: bool,
+    /// The name of the task holding the instance (the backend's `busy_task`), or None.
+    pub busy_task: Option<String>,
     pub broken: bool,
     /// Screenshot fixture only: a bundled wallpaper id used as the cover art.
     pub fixture_cover: Option<&'static str>,
@@ -120,6 +122,10 @@ impl Model {
                     running: v["state"].as_str() == Some("running"),
                     installing: v["state"].as_str() == Some("preparing"),
                     downloading: v["downloading"].as_bool().unwrap_or(false),
+                    busy_task: v["busy_task"]
+                        .as_str()
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_owned),
                     broken: false,
                     fixture_cover: None,
                 }
@@ -342,6 +348,7 @@ pub fn screenshot_fixture(state: &str) -> Model {
                 running: false,
                 installing: false,
                 downloading: false,
+                busy_task: None,
                 broken: false,
                 fixture_cover: FIXTURE_COVERS[i],
             })

@@ -86,6 +86,7 @@ fn sample_model() -> InstanceViewModel {
         last_played: "12 min ago".into(),
         state: "stopped".into(),
         downloading: false,
+        busy_task: None,
         base_build: "Nightly 184".into(),
         build_profile: "Performance".into(),
         health_title: "1 warning".into(),

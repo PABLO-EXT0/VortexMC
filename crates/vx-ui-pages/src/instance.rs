@@ -63,6 +63,13 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
     show_play(ui, &id);
 }
 
+/// A task ended after a busy instance was shown: reload the open instance, so its Play button comes back.
+pub(crate) fn refresh_busy(ui: &AppWindow, bridge: &Bridge) {
+    if !open_instance_id(ui).is_empty() {
+        show_live(ui, bridge);
+    }
+}
+
 fn show_overview(ui: &AppWindow, f: &Fixture) {
     apply_model(
         ui,
@@ -114,7 +121,12 @@ fn apply_model(
     s.set_health_finding_id(m.health_finding_id.as_str().into());
     play_flow::remember(
         &m.instance_id,
-        Base::new(&m.state, m.downloading, m.health_tone == "error"),
+        Base::new(
+            &m.state,
+            m.downloading,
+            m.busy_task.as_deref(),
+            m.health_tone == "error",
+        ),
     );
     show_play(ui, &m.instance_id);
     s.set_cover(vx_ui_instance::source_image(&m.cover, 112));

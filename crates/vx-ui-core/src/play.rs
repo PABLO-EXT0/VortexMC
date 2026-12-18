@@ -4,7 +4,7 @@
 //!
 //! How a page uses it:
 //! - Keep a `PlayState` per instance. Derive it from the instance view with [`state_from_instance`] (pass the
-//!   view's `state`, its `downloading` flag and whether its health check is red as `broken`).
+//!   view's `state`, its `downloading` flag, its `busy_task` name and whether its health check is red as `broken`).
 //! - Feed each `"game"` event through [`on_game_event`] and store the result. Subscribe once with
 //!   [`subscribe_game`]; filter on `instance_id` in the callback before touching the page.
 //! - Show `play_label`, `play_enabled` and `play_kind` on the button. Use `play_kind` to pick colours or icons.
@@ -30,6 +30,8 @@ pub enum PlayState {
     Running,
     Stopping,
     Downloading,
+    /// Another task (install, backup, repair…) holds the instance. The string is the label to show.
+    Busy(String),
     /// The health check found a problem that will stop the game from starting.
     Broken,
     /// The last run crashed or a launch failed. The string is the line to show.
@@ -37,21 +39,25 @@ pub enum PlayState {
 }
 
 /// The button's text.
-pub fn play_label(state: &PlayState) -> &'static str {
+pub fn play_label(state: &PlayState) -> &str {
     match state {
         PlayState::Idle => "Play",
         PlayState::Launching => "Launching…",
         PlayState::Running => "Stop",
         PlayState::Stopping => "Stopping…",
         PlayState::Downloading => "Downloading…",
+        PlayState::Busy(label) => label,
         PlayState::Broken => "Repair needed",
         PlayState::Failed(_) => "Try again",
     }
 }
 
-/// Whether a click does anything. Stopping and downloading are waits; a launch can still be cancelled.
+/// Whether a click does anything. Stopping, downloading and other busy tasks are waits; a launch can still be cancelled.
 pub fn play_enabled(state: &PlayState) -> bool {
-    !matches!(state, PlayState::Stopping | PlayState::Downloading)
+    !matches!(
+        state,
+        PlayState::Stopping | PlayState::Downloading | PlayState::Busy(_)
+    )
 }
 
 /// A short key for Slint to switch on.
@@ -62,13 +68,50 @@ pub fn play_kind(state: &PlayState) -> &'static str {
         PlayState::Running => "running",
         PlayState::Stopping => "stopping",
         PlayState::Downloading => "downloading",
+        PlayState::Busy(_) => "busy",
         PlayState::Broken => "broken",
         PlayState::Failed(_) => "failed",
     }
 }
 
-/// Derive the state from an instance view. Downloading wins, then the game's own state, then a red health check.
-pub fn state_from_instance(state: &str, downloading: bool, broken: bool) -> PlayState {
+/// The label for a busy task, from its name (the backend's `busy_task`). Download tasks give "Downloading…".
+pub fn busy_label(task_name: &str) -> String {
+    let t = task_name.to_lowercase();
+    let label = if t.contains("download") {
+        "Downloading…"
+    } else if t.contains("install") && t.contains("pack") {
+        "Installing pack…"
+    } else if t.contains("install") {
+        "Installing…"
+    } else if t.contains("back") {
+        "Backing up…"
+    } else if t.contains("repair") || t.contains("verif") || t.contains("fix") {
+        "Repairing…"
+    } else if t.contains("updat") {
+        "Updating…"
+    } else {
+        "Working…"
+    };
+    label.to_owned()
+}
+
+/// Derive the state from an instance view. A busy task wins (its label says what it is), then the
+/// `downloading` flag, then the game's own state, then a red health check.
+/// `busy_task_label` is the instance's `busy_task` name, or None when nothing holds it.
+pub fn state_from_instance(
+    state: &str,
+    downloading: bool,
+    busy_task_label: Option<&str>,
+    broken: bool,
+) -> PlayState {
+    if let Some(task) = busy_task_label.map(str::trim).filter(|t| !t.is_empty()) {
+        let label = busy_label(task);
+        return if label == "Downloading…" {
+            PlayState::Downloading
+        } else {
+            PlayState::Busy(label)
+        };
+    }
     if downloading {
         return PlayState::Downloading;
     }
@@ -106,7 +149,7 @@ pub fn click_action(state: &PlayState) -> ClickAction {
     match state {
         PlayState::Idle | PlayState::Broken | PlayState::Failed(_) => ClickAction::Launch,
         PlayState::Launching | PlayState::Running => ClickAction::Stop,
-        PlayState::Stopping | PlayState::Downloading => ClickAction::None,
+        PlayState::Stopping | PlayState::Downloading | PlayState::Busy(_) => ClickAction::None,
     }
 }
 
@@ -418,6 +461,12 @@ mod tests {
             (PlayState::Running, "Stop", true, "running"),
             (PlayState::Stopping, "Stopping…", false, "stopping"),
             (PlayState::Downloading, "Downloading…", false, "downloading"),
+            (
+                PlayState::Busy("Backing up…".into()),
+                "Backing up…",
+                false,
+                "busy",
+            ),
             (PlayState::Broken, "Repair needed", true, "broken"),
             (PlayState::Failed("x".into()), "Try again", true, "failed"),
         ];
@@ -431,30 +480,80 @@ mod tests {
     #[test]
     fn instance_state_precedence() {
         assert_eq!(
-            state_from_instance("running", true, true),
+            state_from_instance("running", true, None, true),
             PlayState::Downloading
         );
         assert_eq!(
-            state_from_instance("running", false, true),
+            state_from_instance("running", false, None, true),
             PlayState::Running
         );
         assert_eq!(
-            state_from_instance("preparing", false, false),
+            state_from_instance("preparing", false, None, false),
             PlayState::Launching
         );
         assert_eq!(
-            state_from_instance("stopping", false, false),
+            state_from_instance("stopping", false, None, false),
             PlayState::Stopping
         );
         assert_eq!(
-            state_from_instance("stopped", false, true),
+            state_from_instance("stopped", false, None, true),
             PlayState::Broken
         );
         assert_eq!(
-            state_from_instance("stopped", false, false),
+            state_from_instance("stopped", false, None, false),
             PlayState::Idle
         );
-        assert_eq!(state_from_instance("", false, false), PlayState::Idle);
+        assert_eq!(state_from_instance("", false, None, false), PlayState::Idle);
+    }
+
+    #[test]
+    fn busy_task_beats_the_other_states() {
+        // A busy task holds the instance even while it runs or is set to broken.
+        assert_eq!(
+            state_from_instance("running", false, Some("Backing up world"), false),
+            PlayState::Busy("Backing up…".into())
+        );
+        assert_eq!(
+            state_from_instance("stopped", false, Some("Repairing files"), true),
+            PlayState::Busy("Repairing…".into())
+        );
+        // A busy task that is still in the downloading flag, but not a download, shows its own label.
+        assert_eq!(
+            state_from_instance("stopped", true, Some("Installing modpack Sky"), false),
+            PlayState::Busy("Installing pack…".into())
+        );
+        // A download task keeps the plain Downloading state.
+        assert_eq!(
+            state_from_instance("stopped", true, Some("Downloading Java 21"), false),
+            PlayState::Downloading
+        );
+        // Blank names count as no task.
+        assert_eq!(
+            state_from_instance("stopped", false, Some("  "), false),
+            PlayState::Idle
+        );
+    }
+
+    #[test]
+    fn busy_labels_from_task_names() {
+        assert_eq!(busy_label("Installing mods in Bridge test"), "Installing…");
+        assert_eq!(busy_label("Installing modpack Sky"), "Installing pack…");
+        assert_eq!(busy_label("Backing up world"), "Backing up…");
+        assert_eq!(busy_label("Backup of Survival"), "Backing up…");
+        assert_eq!(busy_label("Repair instance"), "Repairing…");
+        assert_eq!(busy_label("Verifying game files"), "Repairing…");
+        assert_eq!(busy_label("Updating VortexMC"), "Updating…");
+        assert_eq!(busy_label("Downloading Forge"), "Downloading…");
+        assert_eq!(busy_label("Something else"), "Working…");
+    }
+
+    #[test]
+    fn busy_state_is_not_clickable() {
+        let busy = PlayState::Busy("Backing up…".into());
+        assert!(!play_enabled(&busy));
+        assert_eq!(click_action(&busy), ClickAction::None);
+        assert_eq!(play_kind(&busy), "busy");
+        assert_eq!(play_label(&busy), "Backing up…");
     }
 
     #[test]

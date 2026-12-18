@@ -20,6 +20,8 @@ pub struct InstanceViewModel {
     pub state: String,
     /// An install, download or update runs on this instance: Play is off until it ends.
     pub downloading: bool,
+    /// The name of the task holding the instance (the backend's `busy_task`), or None.
+    pub busy_task: Option<String>,
     pub base_build: String,
     pub build_profile: String,
     pub health_title: String,
@@ -96,6 +98,10 @@ impl InstanceViewModel {
             last_played: relative_time(instance["last_played"].as_f64()),
             state: str_at(instance, "state"),
             downloading: instance["downloading"].as_bool().unwrap_or(false),
+            busy_task: instance["busy_task"]
+                .as_str()
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned),
             base_build: str_at(horizon, "base_title"),
             build_profile: display_label(&str_at(horizon, "profile")),
             health_title: health_title(health),

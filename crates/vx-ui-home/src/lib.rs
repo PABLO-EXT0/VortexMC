@@ -39,6 +39,8 @@ pub struct InstanceViewModel {
     pub state: String,
     /// An install, download or update runs on this instance: its Launch button is off.
     pub downloading: bool,
+    /// The name of the task holding the instance (the backend's `busy_task`), or None.
+    pub busy_task: Option<String>,
 }
 
 const SCREENSHOT_STATES: &[&str] = &[
@@ -137,6 +139,7 @@ pub fn fixture(state: &str, now: f64) -> HomeViewModel {
                 icon_data: None,
                 state: "stopped".into(),
                 downloading: false,
+                busy_task: None,
             },
         )
         .collect();
@@ -439,6 +442,10 @@ fn instance_from_value(row: &Value, now: f64) -> InstanceViewModel {
         icon_data: row["icon_data"].as_str().map(str::to_owned),
         state: row["state"].as_str().unwrap_or("stopped").to_owned(),
         downloading: row["downloading"].as_bool().unwrap_or(false),
+        busy_task: row["busy_task"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned),
     }
 }
 

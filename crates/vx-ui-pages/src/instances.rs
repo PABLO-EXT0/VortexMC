@@ -12,7 +12,7 @@ thread_local! {
     static MODEL: RefCell<inst::Model> = RefCell::new(inst::Model::default());
 }
 
-/// The Play button's data for one row: its state, downloading and broken flags.
+/// The Play button's data for one row: its state, downloading, busy task and broken flags.
 fn play_base(i: &inst::Instance) -> Base {
     let state = if i.running {
         "running"
@@ -21,7 +21,7 @@ fn play_base(i: &inst::Instance) -> Base {
     } else {
         ""
     };
-    Base::new(state, i.downloading, i.broken)
+    Base::new(state, i.downloading, i.busy_task.as_deref(), i.broken)
 }
 
 /// Re-draw the Play buttons of the rows on screen, in place, so the list keeps its scroll and focus.
@@ -33,8 +33,8 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
             let Some(mut row) = rows.row_data(idx) else {
                 continue;
             };
-            if let Some(i) = m.instances.iter().find(|i| i.id == row.id.as_str()) {
-                let (kind, label) = play_flow::play_fields(&i.id, &play_base(i));
+            if m.instances.iter().any(|i| i.id == row.id.as_str()) {
+                let (kind, label) = play_flow::cached_fields(row.id.as_str());
                 row.play_kind = kind.into();
                 row.play_label = label.into();
                 rows.set_row_data(idx, row);
@@ -117,7 +117,7 @@ fn tour_show(ui: &AppWindow, state: &str) {
     show(ui);
 }
 
-fn reload(ui: &AppWindow, bridge: &Bridge) {
+pub(crate) fn reload(ui: &AppWindow, bridge: &Bridge) {
     MODEL.with(|m| m.borrow_mut().loading = true);
     show(ui);
     inst::load(bridge, ui.as_weak(), |ui, result| {

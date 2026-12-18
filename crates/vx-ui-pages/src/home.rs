@@ -12,8 +12,13 @@ fn play_notice(ui: &AppWindow, message: String) {
 }
 
 /// The Play button's kind and label for a card, from the card's own data.
-fn play_base(state: &str, downloading: bool) -> Base {
-    Base::new(state, downloading, state == "broken")
+fn play_base(vm: &InstanceViewModel) -> Base {
+    Base::new(
+        &vm.state,
+        vm.downloading,
+        vm.busy_task.as_deref(),
+        vm.state == "broken",
+    )
 }
 
 /// Refresh the Play buttons on the rail and the picker in place, so the cards keep their place.
@@ -22,8 +27,7 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
     for rows in [state.get_recent(), state.get_instances()] {
         for i in 0..rows.row_count() {
             if let Some(mut row) = rows.row_data(i) {
-                let base = play_base(row.state.as_str(), row.downloading);
-                let (kind, label) = play_flow::play_fields(row.id.as_str(), &base);
+                let (kind, label) = play_flow::cached_fields(row.id.as_str());
                 row.play_kind = kind.into();
                 row.play_label = label.into();
                 rows.set_row_data(i, row);
@@ -35,8 +39,7 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
 /// `wallpaper` is the blurred Home backdrop. A card without its own cover shows it, so no card is a flat colour.
 /// The pictures were decoded on a worker (`vx_ui_home::decode_images`); this only wraps them for Slint.
 fn row(vm: &InstanceViewModel, wallpaper: &slint::Image, images: &HomeImages) -> HomeInstance {
-    let (play_kind, play_label) =
-        play_flow::play_fields(&vm.id, &play_base(&vm.state, vm.downloading));
+    let (play_kind, play_label) = play_flow::play_fields(&vm.id, &play_base(vm));
     let cover = images
         .covers
         .get(&vm.id)
@@ -117,7 +120,7 @@ fn tour_fixture(ui: &AppWindow) -> Option<HomeViewModel> {
         .then(|| vx_ui_home::fixture(name, now()))
 }
 
-fn reload(ui: &AppWindow, bridge: &Bridge) {
+pub(crate) fn reload(ui: &AppWindow, bridge: &Bridge) {
     if let Some(vm) = tour_fixture(ui) {
         let loading = vm.loading;
         let images = vx_ui_home::decode_images(&vm);
