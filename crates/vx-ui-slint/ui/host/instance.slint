@@ -103,6 +103,18 @@ export global InstanceState {
     callback export-content();
     callback check-updates();
     callback select-profile(string);
+    // Horizon controls on the Content tab (horizon_controls.rs runs them).
+    in-out property<[string]> base-build-ids: [];
+    in-out property<[string]> base-build-names: [];
+    in-out property<[string]> base-build-versions: [];
+    in-out property<string> base-build-current: "";
+    in-out property<string> horizon-status-text: "";
+    in-out property<bool> horizon-status-error: false;
+    callback load-base-builds();
+    callback select-base-build(string);
+    callback check-base();
+    callback prepare-game();
+    callback build-mods();
     callback join-server(string);
     callback launch-safe-mode();
     callback open-finding-content(string);
@@ -193,6 +205,17 @@ export component InstanceHost inherits InstancePage {
     remove-mod-information => { InstanceState.remove-mod-information(); }
     reveal-mod-information => { InstanceState.reveal-mod-information(); }
     close-mod-information => { InstanceState.close-mod-information(); }
+    base-build-ids: InstanceState.base-build-ids;
+    base-build-names: InstanceState.base-build-names;
+    base-build-versions: InstanceState.base-build-versions;
+    base-build-current: InstanceState.base-build-current;
+    horizon-status-text: InstanceState.horizon-status-text;
+    horizon-status-error: InstanceState.horizon-status-error;
+    load-base-builds => { InstanceState.load-base-builds(); }
+    select-base-build(build) => { InstanceState.select-base-build(build); }
+    check-base => { InstanceState.check-base(); }
+    prepare-game => { InstanceState.prepare-game(); }
+    build-mods => { InstanceState.build-mods(); }
 
     // Change version picker (over the whole page) and the confirmation of a switch that has warnings.
     VersionPickerPanel {

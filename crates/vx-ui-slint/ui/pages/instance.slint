@@ -51,6 +51,13 @@ export component InstancePage inherits Rectangle {
     in property<[image]> item-thumbnails: [];
     in property<string> operation-state: "";
     in property<bool> downloading: false;
+    // Horizon base build menu and status line (filled by horizon_controls.rs).
+    in property<[string]> base-build-ids: [];
+    in property<[string]> base-build-names: [];
+    in property<[string]> base-build-versions: [];
+    in property<string> base-build-current: "";
+    in property<string> horizon-status-text: "";
+    in property<bool> horizon-status-error: false;
     // Play button (play_flow.rs fills these). crash-line is the plain-language reason after a crash;
     // crash-has-fix shows its "Fix it" button.
     in property<string> play-kind: "idle";
@@ -71,9 +78,8 @@ export component InstancePage inherits Rectangle {
     callback check-updates();
     callback open-folder();
     callback select-profile(string);
-    callback open-profile-menu();
-    callback choose-runtime();
-    callback choose-build();
+    callback load-base-builds();
+    callback select-base-build(string);
     callback check-base();
     callback prepare-game();
     callback build-mods();
@@ -198,6 +204,8 @@ export component InstancePage inherits Rectangle {
         list-state: root.page-status; operation-state: root.operation-state; error-message: root.error-message;
         item-ids: root.item-ids; item-names: root.item-names; item-details: root.item-details; item-files: root.item-files; item-enabled: root.item-enabled; item-thumbnails: root.item-thumbnails;
         item-switchable: root.item-switchable; downloading: root.downloading;
+        base-build-ids: root.base-build-ids; base-build-names: root.base-build-names; base-build-versions: root.base-build-versions;
+        base-build-current: root.base-build-current; horizon-status-text: root.horizon-status-text; horizon-status-error: root.horizon-status-error;
         navigate-content(tab) => { root.navigate-content(tab); }
         change-version(path) => { root.change-version(path); }
         toggle-item(path, enabled) => { root.toggle-item(path, enabled); }
@@ -209,9 +217,8 @@ export component InstancePage inherits Rectangle {
         open-folder() => { root.open-folder(); }
         reveal-item(file) => { root.reveal-item(file); }
         select-profile(profile) => { root.select-profile(profile); }
-        open-profile-menu() => { root.open-profile-menu(); }
-        choose-runtime() => { root.choose-runtime(); }
-        choose-build() => { root.choose-build(); }
+        load-base-builds() => { root.load-base-builds(); }
+        select-base-build(build) => { root.select-base-build(build); }
         check-base() => { root.check-base(); }
         prepare-game() => { root.prepare-game(); }
         build-mods() => { root.build-mods(); }
