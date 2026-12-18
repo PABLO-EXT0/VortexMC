@@ -54,7 +54,7 @@ export component ValueSlider inherits Rectangle {
     Text {
         x: 0px; width: 48px; height: parent.height;
         text: round(root.value) + root.suffix;
-        color: ControlStyle.text; font-family: "Inter"; font-size: 12px; font-weight: 600;
+        color: ControlStyle.text; font-size: 12px; font-weight: 600;
         horizontal-alignment: right; vertical-alignment: center;
     }
     track := TouchArea {
@@ -125,14 +125,14 @@ export component TextField inherits Rectangle {
     if root.text == "": Text {
         x: 10px; width: parent.width - 20px; height: parent.height;
         text: root.placeholder; color: ControlStyle.muted;
-        font-family: "Inter"; font-size: 12px; vertical-alignment: center;
+ font-size: 12px; vertical-alignment: center;
     }
     input := TextInput {
         x: 10px; y: 0px;
         width: parent.width - (root.text == "" ? 20px : 48px);
         height: parent.height;
         text <=> root.text;
-        font-family: "Inter"; font-size: 12px; color: ControlStyle.text;
+ font-size: 12px; color: ControlStyle.text;
         vertical-alignment: center;
         single-line: true;
         enabled: !root.disabled;
@@ -146,7 +146,7 @@ export component TextField inherits Rectangle {
     if root.text != "": Rectangle {
         x: parent.width - 34px; y: 4px; width: 28px; height: parent.height - 8px; border-radius: 6px;
         background: clear-area.has-hover ? ControlStyle.hover : #00000000;
-        Text { text: "×"; color: ControlStyle.muted; font-family: "Inter"; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+        Text { text: "×"; color: ControlStyle.muted; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
         clear-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.text = ""; root.cleared(); } }
     }
 }
@@ -167,18 +167,18 @@ export component SearchField inherits Rectangle {
     border-color: (root.focused || input.has-focus) ? ControlStyle.accent : (root.hovered ? ControlStyle.edge-strong : ControlStyle.edge);
     opacity: root.disabled ? 0.45 : 1;
     animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-out; }
-    Text { x: 10px; width: 18px; height: parent.height; text: "⌕"; color: ControlStyle.muted; font-family: "Inter"; font-size: 16px; vertical-alignment: center; }
+    Text { x: 10px; width: 18px; height: parent.height; text: "⌕"; color: ControlStyle.muted; font-size: 16px; vertical-alignment: center; }
     if root.text == "": Text {
         x: 34px; width: parent.width - 44px; height: parent.height;
         text: root.placeholder; color: ControlStyle.muted;
-        font-family: "Inter"; font-size: 12px; vertical-alignment: center;
+ font-size: 12px; vertical-alignment: center;
     }
     input := TextInput {
         x: 34px; y: 0px;
         width: parent.width - (root.text == "" ? 44px : 68px);
         height: parent.height;
         text <=> root.text;
-        font-family: "Inter"; font-size: 12px; color: ControlStyle.text;
+ font-size: 12px; color: ControlStyle.text;
         vertical-alignment: center;
         single-line: true;
         enabled: !root.disabled;
@@ -215,7 +215,7 @@ export component CheckBox inherits Rectangle {
         animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
         Text { text: root.checked ? "✓" : ""; color: ControlStyle.on-accent; font-size: 12px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
     }
-    Text { x: 24px; height: parent.height; text: root.label; color: ControlStyle.text; font-family: "Inter"; font-size: 12px; vertical-alignment: center; }
+    Text { x: 24px; height: parent.height; text: root.label; color: ControlStyle.text; font-size: 12px; vertical-alignment: center; }
     kbd := FocusScope {
         focus-on-click: false;
         key-pressed(e) => {
@@ -251,7 +251,7 @@ export component RadioOption inherits Rectangle {
             x: 4px; y: 4px; width: 8px; height: 8px; border-radius: 4px; background: ControlStyle.accent;
         }
     }
-    Text { x: 24px; height: parent.height; text: root.label; color: ControlStyle.text; font-family: "Inter"; font-size: 12px; vertical-alignment: center; }
+    Text { x: 24px; height: parent.height; text: root.label; color: ControlStyle.text; font-size: 12px; vertical-alignment: center; }
     kbd := FocusScope {
         focus-on-click: false;
         key-pressed(e) => {

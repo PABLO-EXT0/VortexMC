@@ -1,7 +1,7 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
-import { InstanceStyle } from "style.slint";
+import { InstancesPageStyle } from "style.slint";
 
 // Header strip of the Instances page: title, search, sort, new instance, filters, view toggle.
 export component InstancesToolbar inherits Rectangle {
@@ -125,7 +125,7 @@ export component InstancesToolbar inherits Rectangle {
             x: 0px; y: 6px + index * 47px; width: parent.width; height: 47px;
             background: option-area.pressed ? #FFFFFF28 : option-area.has-hover ? #FFFFFF12 : transparent;
             animate background { duration: ControlStyle.fast; easing: ease-out; }
-            Text { font-family: "Inter"; x: 19px; y: 13px; height: 22px; text: option; color: ((root.sort-key == "name" && index == 0) || (root.sort-key == "recent" && index == 1) || (root.sort-key == "played" && index == 2)) ? Tokens.accent : Tokens.ink; font-size: 16px; }
+            Text { x: 19px; y: 13px; height: 22px; text: option; color: ((root.sort-key == "name" && index == 0) || (root.sort-key == "recent" && index == 1) || (root.sort-key == "played" && index == 2)) ? Tokens.accent : Tokens.ink; font-size: 16px; }
             if ((root.sort-key == "name" && index == 0) || (root.sort-key == "recent" && index == 1) || (root.sort-key == "played" && index == 2)) : Image { x: 194px; y: 15px; width: 16px; height: 16px; source: Icons.check; colorize: Tokens.accent; }
             option-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.sort-key = index == 0 ? "name" : index == 1 ? "recent" : "played"; root.sort-changed(root.sort-key); root.sort-open = false; } }
             FocusScope {

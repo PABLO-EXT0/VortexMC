@@ -270,8 +270,11 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
                 format!("{errors} error{}", if errors == 1 { "" } else { "s" })
             } else if warnings > 0 {
                 format!("{warnings} warning{}", if warnings == 1 { "" } else { "s" })
-            } else {
+            } else if counts.is_object() {
                 "All good".into()
+            } else {
+                // No check has run: say so rather than claim a clean result.
+                "Not checked yet".into()
             };
             out.diagnostics.last_check = summary["checked"]
                 .as_f64()

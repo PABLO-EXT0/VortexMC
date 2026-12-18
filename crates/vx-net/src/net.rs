@@ -35,9 +35,13 @@ pub static USER_AGENT: LazyLock<String> = LazyLock::new(|| {
     )
 });
 
+/// Worker threads for the network runtime. The work is I/O-bound, so two are enough; one per core wastes memory.
+pub const RUNTIME_WORKERS: usize = 2;
+
 /// The network runtime (Python's BackgroundLoop): blocking callers use `block_on`.
 pub static RUNTIME: LazyLock<tokio::runtime::Runtime> = LazyLock::new(|| {
     tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(RUNTIME_WORKERS)
         .enable_all()
         .thread_name("vx-net")
         .build()

@@ -84,14 +84,16 @@ export component ContentPanel inherits Rectangle {
     InstanceActionButton { x: 1183px; y: 251px; width: 169px; height: 48px; label: "Open folder"; clicked => { root.open-folder(); } }
 
     Rectangle { x: 39px; y: 314px; width: 1312px; height: 1px; background: InstanceStyle.divider; visible: root.item-names.length > 0; }
+    // Only the three rows in the scroll window are instantiated. The zero-size wrapper sits at the panel origin, so row coordinates are unchanged.
     for row[i] in root.item-names: Rectangle {
+        x: 0px; y: 0px; width: 0px; height: 0px;
+        if i >= root.item-scroll-offset && i < root.item-scroll-offset + 3 : Rectangle {
         x: 39px; y: 314px + (i - root.item-scroll-offset) * 112px; width: 1312px; height: 112px;
-        visible: i >= root.item-scroll-offset && i < root.item-scroll-offset + 3;
         background: row-area.has-hover ? #FFFFFF09 : transparent;
         animate background { duration: ControlStyle.fast; easing: ease-out; }
         // The glyph stays under the thumbnail, so it shows whenever no image has loaded.
         Rectangle { x: 0px; y: 23px; width: 56px; height: 56px; background: #30343DFF; border-radius: 8px;
-            Text { width: 56px; height: 56px; text: root.selected-content == "mods" ? "◆" : root.selected-content == "shaders" ? "✧" : "▧"; color: Tokens.accent; font-family: "Inter"; font-size: 23px; horizontal-alignment: center; vertical-alignment: center; }
+            Text { width: 56px; height: 56px; text: root.selected-content == "mods" ? "◆" : root.selected-content == "shaders" ? "✧" : "▧"; color: Tokens.accent; font-size: 23px; horizontal-alignment: center; vertical-alignment: center; }
             if i < root.item-thumbnails.length: Image { x: 0px; y: 0px; width: 56px; height: 56px; source: root.item-thumbnails[i]; }
         }
         Text { x: 76px; y: 24px; width: 760px; text: row; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 21px; font-weight: 600; overflow: elide; }
@@ -110,13 +112,14 @@ export component ContentPanel inherits Rectangle {
         remove-area := TouchArea { x: 1263px; y: 33px; width: 49px; height: 44px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Remove " + row; clicked => { if i < root.item-files.length { root.remove-item(root.item-files[i]); } } }
         Rectangle { x: 0px; y: 111px; width: 1312px; height: 1px; background: InstanceStyle.divider; }
         row-area := TouchArea { x: 0px; y: 0px; width: 960px; height: 111px; }
+        }
     }
-    if root.list-state == "loading": Text { x: 39px; y: 355px; width: 1312px; text: "Loading installed content…"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 17px; horizontal-alignment: center; }
-    if root.list-state == "failed": Text { x: 39px; y: 340px; width: 1312px; text: root.error-message == "" ? "Could not load installed content. Try again." : root.error-message; color: #FF7979FF; font-family: "Inter"; font-size: 17px; horizontal-alignment: center; wrap: word-wrap; }
-    if root.list-state == "empty" || (root.list-state == "ready" && root.item-names.length == 0): Text { x: 39px; y: 340px; width: 1312px; text: root.selected-content == "mods" ? "No mods installed yet" : root.selected-content == "shaders" ? "No shaders installed yet" : "No resource packs installed yet"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 17px; horizontal-alignment: center; }
+    if root.list-state == "loading": Text { x: 39px; y: 355px; width: 1312px; text: "Loading installed content…"; color: InstanceStyle.secondary-text; font-size: 17px; horizontal-alignment: center; }
+    if root.list-state == "failed": Text { x: 39px; y: 340px; width: 1312px; text: root.error-message == "" ? "Could not load installed content. Try again." : root.error-message; color: Tokens.error; font-size: 17px; horizontal-alignment: center; wrap: word-wrap; }
+    if root.list-state == "empty" || (root.list-state == "ready" && root.item-names.length == 0): Text { x: 39px; y: 340px; width: 1312px; text: root.selected-content == "mods" ? "No mods installed yet" : root.selected-content == "shaders" ? "No shaders installed yet" : "No resource packs installed yet"; color: InstanceStyle.secondary-text; font-size: 17px; horizontal-alignment: center; }
     if root.item-names.length > 3: Rectangle {
         x: 1250px; y: 644px; width: 103px; height: 28px; background: InstanceStyle.control; border-radius: 8px;
-        Text { width: 103px; height: 28px; text: "↑   ↓"; color: #D8D8DCFF; font-family: "Inter"; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
+        Text { width: 103px; height: 28px; text: "↑   ↓"; color: #D8D8DCFF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
         TouchArea { x: 0px; y: 0px; width: 50px; height: 28px; enabled: root.item-scroll-offset > 0; clicked => { root.scroll-items(root.item-scroll-offset - 1); } }
         TouchArea { x: 53px; y: 0px; width: 50px; height: 28px; enabled: root.item-scroll-offset + 3 < root.item-names.length; clicked => { root.scroll-items(root.item-scroll-offset + 1); } }
     }

@@ -82,7 +82,7 @@ export component InstancePage inherits Rectangle {
         background: #14161CE8; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
         Rectangle { x: 36px; y: 34px; width: 48px; height: 52px; border-radius: 10px;
             border-color: back-focus.has-focus ? Tokens.accent : transparent; border-width: back-focus.has-focus ? 2px : 0px;
-            Text { font-family: "Inter"; x: 0px; y: 6px; width: 26px; height: 26px; text: "←"; color: #E5E5EAFF; font-size: 22px; horizontal-alignment: center; vertical-alignment: center; }
+            Text { x: 0px; y: 6px; width: 26px; height: 26px; text: "←"; color: #E5E5EAFF; font-size: 22px; horizontal-alignment: center; vertical-alignment: center; }
             back-focus := FocusScope {
                 width: parent.width; height: parent.height;
                 key-pressed(event) => {
@@ -96,11 +96,11 @@ export component InstancePage inherits Rectangle {
             TouchArea { width: parent.width; height: parent.height; clicked => { root.back(); } }
         }
         Rectangle { x: 89px; y: 30px; width: 56px; height: 56px; background: #30343DFF; border-radius: 8px;
-            Text { font-family: "Inter"; text: "✦"; width: 56px; height: 56px; horizontal-alignment: center; vertical-alignment: center; color: Tokens.accent; font-size: 25px; }
+            Text { text: "✦"; width: 56px; height: 56px; horizontal-alignment: center; vertical-alignment: center; color: Tokens.accent; font-size: 25px; }
         }
         Image { x: 89px; y: 31px; width: 56px; height: 56px; source: root.cover; }
         Text { font-family: "Space Grotesk"; x: 165px; y: 34px; text: root.instance-name; color: #FFFFFFFF; font-size: 20px; font-weight: 600; }
-        Text { font-family: "Inter"; x: 165px; y: 64px; text: root.subtitle; color: #C9C9CFFF; font-size: 16px; }
+        Text { x: 165px; y: 64px; text: root.subtitle; color: #C9C9CFFF; font-size: 16px; }
         Rectangle { x: 1176px; y: 34px; width: 176px; height: 49px; background: Tokens.accent; border-radius: 10px;
             border-color: launch-focus.has-focus ? #FFFFFFFF : transparent; border-width: launch-focus.has-focus ? 2px : 0px;
             launch-focus := FocusScope {
@@ -140,15 +140,15 @@ export component InstancePage inherits Rectangle {
     if root.page-status == "loading" && (root.selected-tab == "overview" || root.selected-tab == "content"): Rectangle {
         x: 0px; y: 192px; width: 1392px; height: root.selected-tab == "overview" ? 574px : 676px;
         background: #14161CE8; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
-        Text { font-family: "Inter"; width: parent.width; height: parent.height; text: "Loading instance…"; color: #C9C9CFFF; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
+        Text { width: parent.width; height: parent.height; text: "Loading instance…"; color: #C9C9CFFF; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
     }
     if root.page-status == "failed" && (root.selected-tab == "overview" || root.selected-tab == "content"): Rectangle {
         x: 0px; y: 192px; width: 1392px; height: root.selected-tab == "overview" ? 574px : 676px;
         background: #14161CE8; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
-        Text { font-family: "Inter"; x: 48px; y: 180px; width: 1296px; text: root.error-message == "" ? "Could not load instance data." : root.error-message; color: #FF7979FF; font-size: 18px; horizontal-alignment: center; }
+        Text { x: 48px; y: 180px; width: 1296px; text: root.error-message == "" ? "Could not load instance data." : root.error-message; color: Tokens.error; font-size: 18px; horizontal-alignment: center; }
         Rectangle { x: 602px; y: 235px; width: 188px; height: 47px; background: Tokens.accent; border-radius: 9px;
             TouchArea { width: parent.width; height: parent.height; clicked => { root.retry-load(); } }
-            Text { font-family: "Inter"; width: 188px; height: 47px; text: "Try again"; color: #25211BFF; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
+            Text { width: 188px; height: 47px; text: "Try again"; color: #25211BFF; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
         }
     }
     if (root.page-status == "ready" || root.page-status == "empty") && root.selected-tab == "overview": OverviewPanel {

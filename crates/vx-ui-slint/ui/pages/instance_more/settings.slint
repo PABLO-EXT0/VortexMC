@@ -173,7 +173,7 @@ export component SettingsPanel inherits Rectangle {
         }
         // Save keeps its accent look as in mockup 36; the click is ignored until something changed.
         Rectangle { x: parent.width - 238px; y: 573px; width: 192px; height: 49px; border-radius: MoreStyle.control-radius;
-            background: root.saving ? #766B5EFF : (save-area.has-hover ? #FFD08FFF : Tokens.accent);
+            background: root.dirty && !root.saving ? (save-area.has-hover ? Tokens.accent.mix(#FFFFFFFF, 0.8) : Tokens.accent) : #766B5EFF;
             animate background { duration: ControlStyle.fast; easing: ease-out; }
             Text { width: parent.width; height: parent.height; text: root.saving ? "Saving…" : "Save changes";
                 color: root.saving ? #35312CFF : #17191EFF; font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }

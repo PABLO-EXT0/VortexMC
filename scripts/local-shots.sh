@@ -11,7 +11,7 @@
 # Each entry becomes <out-dir>/<name>.png. A mockup state is named by its mockup, e.g.
 # Settings@37-settings-appearance -> 37-settings-appearance.png; other states keep the route,
 # e.g. Home@dropdown-open -> home-dropdown-open.png. The shell names the files the same way
-# (shot_name in crates/vx-ui-slint/src/shell.rs).
+# (shot_name in crates/vx-ui-shell/src/lib.rs).
 # Env overrides: VORTEXMC_BIN (default target/release/vortexmc), VORTEXMC_UI_TOUR_MS (default 2000;
 # the timer must be longer than the slowest page's first paint), SHOTS_TIMEOUT (seconds, default 900).
 set -eu
@@ -66,7 +66,7 @@ VORTEXMC_UI_TOUR_DIR="$tmp" \
 VORTEXMC_UI_TOUR_MS="$tour_ms" \
   timeout "$timeout_s" xvfb-run -a -s "-screen 0 1920x1080x24" "$bin" || true
 
-# Same naming rule as shot_name() in crates/vx-ui-slint/src/shell.rs.
+# Same naming rule as shot_name() in crates/vx-ui-shell/src/lib.rs.
 count=0
 missing=0
 IFS=',' read -ra list <<< "$routes"

@@ -2,6 +2,7 @@ import { Tokens } from "../tokens.slint";
 import { ListView } from "std-widgets.slint";
 import { AccountLine, AccountRow } from "accounts/account_line.slint";
 import { ProfileButton } from "accounts/profile_button.slint";
+import { EmptyState, Skeleton } from "../controls/indicators.slint";
 export { AccountRow } from "accounts/account_line.slint";
 
 // Coordinates are on the 1920x1080 canvas, measured from mockups 23 and 24 with the page origin at (86, 161).
@@ -68,10 +69,16 @@ export component AccountsPage inherits Rectangle {
     }
     Rectangle {
         x: 0px; y: 305px; width: 1144px; height: 535px; border-radius: 22px; background: #14171DD9; border-width: 1px; border-color: #2A2D34FF;
-        Text { x: 39px; y: 30px; width: 500px; height: 35px; text: "Other players"; color: #F7F5F2FF; font-size: 24px; font-weight: 600; vertical-alignment: center; }
+        Text { x: 39px; y: 30px; width: 500px; height: 35px; text: "Other players"; color: Tokens.ink; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; vertical-alignment: center; }
         Text { x: 804px; y: 33px; width: 300px; height: 30px; text: root.range-text; color: Tokens.muted; font-size: 15px; horizontal-alignment: right; vertical-alignment: center; }
-        if root.loading && root.message == "" : Text { x: 39px; y: 90px; text: "Loading accounts…"; color: Tokens.muted; font-size: 17px; }
-        if !root.loading && root.message == "" && root.accounts.length == 0 : Text { x: 39px; y: 90px; text: "No other profiles yet. Add one to get started."; color: Tokens.muted; font-size: 17px; }
+        if root.loading && root.message == "" && root.accounts.length == 0 : Rectangle {
+            x: 39px; y: 90px; width: 1059px; height: 150px; background: transparent;
+            for row[index] in [0, 1]: Skeleton { x: 0px; y: index * 76px; width: 1059px; height: 64px; radius: 12px; }
+        }
+        if !root.loading && root.message == "" && root.accounts.length == 0 : EmptyState {
+            x: 0px; y: 90px; width: parent.width; height: 180px;
+            title: "No other profiles yet"; description: "Add one to get started."; icon: "◇";
+        }
         list := ListView {
             x: 39px; y: 79px; width: 1086px; height: 440px; visible: root.accounts.length > 0;
             for account[index] in root.accounts : AccountLine {
@@ -82,7 +89,7 @@ export component AccountsPage inherits Rectangle {
                 remove(id) => { root.request-remove(id); }
             }
         }
-        if root.message != "" : Text { x: 39px; y: 90px; width: 1059px; text: root.message; color: #F0A5A0FF; font-size: 15px; }
+        if root.message != "" : Text { x: 39px; y: 90px; width: 1059px; text: root.message; color: Tokens.error; font-size: 15px; }
     }
     Rectangle {
         x: 1167px; y: 0px; width: 501px; height: 508px; border-radius: 22px; background: #14171DD9; border-width: 1px; border-color: #2A2D34FF;
@@ -93,7 +100,7 @@ export component AccountsPage inherits Rectangle {
         Text { x: 39px; y: 303px; width: 420px; height: 31px; text: "Offline profile"; color: #F7F5F2FF; font-size: 20px; font-weight: 600; vertical-alignment: center; }
         Rectangle { x: 39px; y: 352px; width: 426px; height: 51px; border-radius: 10px; background: #101216FF; border-width: 1px; border-color: #363941FF;
             if root.offline-name == "": Text { x: 20px; y: 0px; width: 90%; height: 100%; text: "Offline username"; color: Tokens.muted; font-size: 16px; vertical-alignment: center; }
-            TextInput { x: 20px; y: 0px; width: 90%; height: 100%; text <=> root.offline-name; color: #F7F5F2FF; font-size: 16px; vertical-alignment: center; }
+            TextInput { x: 20px; y: 0px; width: 90%; height: 100%; text <=> root.offline-name; color: Tokens.ink; font-size: 16px; vertical-alignment: center; }
         }
         ProfileButton { x: 39px; y: 420px; width: 426px; height: 52px; label: "Use offline profile"; primary: true; clicked => { if root.offline-name != "" { root.add-offline(root.offline-name); } } }
     }
@@ -101,17 +108,17 @@ export component AccountsPage inherits Rectangle {
         x: -86px; y: -161px; width: 1920px; height: 1080px; background: #000000B9;
         Rectangle {
             x: 623px; y: 144px; width: 502px; height: 470px; border-radius: 22px; background: #191B20F0; border-width: 1px; border-color: #41444CFF;
-            Text { x: 38px; y: 28px; width: 426px; height: 40px; text: "Sign in with Ely.by"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 25px; font-weight: 700; vertical-alignment: center; }
+            Text { x: 38px; y: 28px; width: 426px; height: 40px; text: "Sign in with Ely.by"; color: Tokens.ink; font-family: "Space Grotesk"; font-size: 25px; font-weight: 700; vertical-alignment: center; }
             Text { x: 38px; y: 77px; width: 426px; height: 36px; text: "Username or email"; color: Tokens.muted; font-size: 15px; vertical-alignment: center; }
             if root.elyby-username == "": Text { x: 38px; y: 109px; width: 426px; height: 46px; text: "Username or email"; color: Tokens.muted; font-size: 16px; vertical-alignment: center; }
-            TextInput { x: 38px; y: 109px; width: 426px; height: 46px; enabled: !root.elyby-busy; text <=> root.elyby-username; color: #F7F5F2FF; font-size: 16px; }
+            TextInput { x: 38px; y: 109px; width: 426px; height: 46px; enabled: !root.elyby-busy; text <=> root.elyby-username; color: Tokens.ink; font-size: 16px; }
             Text { x: 38px; y: 162px; width: 426px; height: 36px; text: "Password"; color: Tokens.muted; font-size: 15px; vertical-alignment: center; }
             if root.elyby-password == "": Text { x: 38px; y: 194px; width: 426px; height: 46px; text: "Password"; color: Tokens.muted; font-size: 16px; vertical-alignment: center; }
-            TextInput { x: 38px; y: 194px; width: 426px; height: 46px; text <=> root.elyby-password; input-type: InputType.password; enabled: !root.elyby-busy; color: #F7F5F2FF; font-size: 16px; }
+            TextInput { x: 38px; y: 194px; width: 426px; height: 46px; text <=> root.elyby-password; input-type: InputType.password; enabled: !root.elyby-busy; color: Tokens.ink; font-size: 16px; }
             Text { x: 38px; y: 247px; width: 426px; height: 36px; text: "Authenticator code (optional)"; color: Tokens.muted; font-size: 15px; vertical-alignment: center; }
             if root.elyby-code == "": Text { x: 38px; y: 279px; width: 426px; height: 46px; text: "6-digit code"; color: Tokens.muted; font-size: 16px; vertical-alignment: center; }
-            TextInput { x: 38px; y: 279px; width: 426px; height: 46px; enabled: !root.elyby-busy; text <=> root.elyby-code; color: #F7F5F2FF; font-size: 16px; }
-            Text { x: 38px; y: 334px; width: 426px; height: 44px; text: root.elyby-busy ? "Signing in to Ely.by…" : root.elyby-error; color: root.elyby-busy ? Tokens.muted : #F0A5A0FF; font-size: 15px; wrap: word-wrap; vertical-alignment: center; }
+            TextInput { x: 38px; y: 279px; width: 426px; height: 46px; enabled: !root.elyby-busy; text <=> root.elyby-code; color: Tokens.ink; font-size: 16px; }
+            Text { x: 38px; y: 334px; width: 426px; height: 44px; text: root.elyby-busy ? "Signing in to Ely.by…" : root.elyby-error; color: root.elyby-busy ? Tokens.muted : Tokens.error; font-size: 15px; wrap: word-wrap; vertical-alignment: center; }
             ProfileButton { x: 38px; y: 396px; width: 204px; height: 48px; label: "Cancel"; clicked => { root.show-elyby-dialog = false; root.elyby-username = ""; root.elyby-password = ""; root.elyby-code = ""; root.cancel-elyby(); } }
             ProfileButton { x: 260px; y: 396px; width: 204px; height: 48px; label: root.elyby-busy ? "Signing in…" : "Sign in"; primary: true; disabled: root.elyby-busy || root.elyby-username == "" || root.elyby-password == ""; clicked => { root.submit-elyby(root.elyby-username, root.elyby-password, root.elyby-code); } }
         }
@@ -120,7 +127,7 @@ export component AccountsPage inherits Rectangle {
         x: -86px; y: -161px; width: 1920px; height: 1080px; background: #000000B9;
         Rectangle {
             x: 634px; y: 274px; width: 480px; height: 210px; border-radius: 20px; background: #191B20F0; border-width: 1px; border-color: #41444CFF;
-            Text { x: 32px; y: 28px; width: 416px; text: "Remove this profile?"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 700; }
+            Text { x: 32px; y: 28px; width: 416px; text: "Remove this profile?"; color: Tokens.ink; font-family: "Space Grotesk"; font-size: 24px; font-weight: 700; }
             Text { x: 32px; y: 72px; width: 416px; text: "This removes the account from the launcher."; color: Tokens.muted; font-size: 15px; }
             ProfileButton { x: 32px; y: 128px; width: 190px; height: 48px; label: "Cancel"; clicked => { root.cancel-remove(); } }
             ProfileButton { x: 242px; y: 128px; width: 206px; height: 48px; label: "Remove profile"; primary: true; clicked => { root.confirm-remove-account(root.pending-remove-id); } }

@@ -5,7 +5,7 @@ use std::path::Path;
 use serde_json::{json, Value};
 use vx_core::config::ConfigStore;
 
-pub const MIN_SIZE: (i64, i64) = (900, 600);
+pub const MIN_SIZE: (i64, i64) = (960, 600);
 
 /// The drawn title bar replaces the system one (`frameless`); only `.pywebview-drag-region` moves the window.
 pub fn frameless(ui: &Value) -> bool {

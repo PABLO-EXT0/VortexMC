@@ -56,3 +56,32 @@ Each entry: what I decided, why, and how to undo it. Your answers from before yo
 7. **Accent default.** Stays amber #FFBC79.
 8. **widgets/page.slint.** Stays a minimal title + content scaffold. The screenshot audit decides any changes.
 9. **Go-live gate.** Before go-live: full screenshot audit of every reachable page and state against the mockups, reported in .agent-notes/audit/REPORT.md. No release or publish; the owner decides go-live.
+
+## 2026-12-18 (Cut launcher RAM and polish visuals, PR 16)
+1. **UI scaling held back.** Settings, Instance, InstanceMore and the panels still ignore ui-scale at small windows. A transform-scale wrapper was tried and reverted: Slint's software renderer ignores transform-scale (a TODO in i-slint-renderer-software 1.19.1) while hit-testing applies it, so clicks would land in the wrong place. The real fix multiplies every length by ui-scale on those pages; it needs its own task.
+2. **Leaf UI crate.** The window glue moved from vx-ui-slint/src/shell.rs to a new crate vx-ui-shell, so vx-ui-slint depends only on slint and backend edits no longer rebuild it.
+3. **Image formats.** slint's image-default-formats is dropped; the workspace image dep keeps png, jpeg, webp and gif (gif because mod icons can be GIFs). Files load through vx_ui_core::image_file and vx_ui_core::imgcache (display size, ~8 MB LRU).
+4. **Wallpaper.** Decoded once; the blur runs on a quarter-scale copy (sigma 4.5). Glass clip values are now 0-1 fractions of the blurred image. The bundled wallpaper.png (2.2 MB) was removed; the fallback is vx-home's windmill-dusk.webp. Settings wallpaper thumbnails are 560x336, so the theme preview upscales them; check in the screenshot audit.
+5. **Threads.** Network runtime capped at 2 workers; Bridge::spawn uses a 4-worker pool and falls back to a new thread when all are busy, so nested calls cannot deadlock.
+6. **Accent.** Amber #FFBC79 everywhere via vx_core::config::DEFAULT_ACCENT. The wallpaper accent applies only when "match wallpaper accent" is on, including when the wallpaper loads before settings.
+7. **Error colour.** One Tokens.error (#FF7777FF) for error text. Confirm-button backgrounds, the kept #FF777766 and the close-button hovers are unchanged.
+8. **Min window size.** 960x600 in both boot.rs and app.slint (they disagreed: 900x600 vs 960x540).
+9. **Diagnostics default.** Shows "Not checked yet" instead of "All good" until real results exist.
+10. **Design gallery row.** Left without a handler: no gallery route exists on the Rust side.
+11. **Merge choices.** When merging the rework branch, its mockup layout, logo and focus rings won; this PR's token, font and RAM changes were reapplied on top. Horizon rows use the rework's LinkHit instead of this PR's hover TouchAreas.
+
+## 2026-12-18 (thread "Merge green work and build a test AppImage")
+1. **PR 14 (animations) merged** into claude/brave-chatelet-eec0fe with a merge commit (33234bb9) once its checks were green. Owner approved merging green PRs into this branch, never main.
+2. **Test AppImages are built in the cloud container**, because GitHub's artifact storage host is blocked there. Same command as CI (`cargo +1.100.0 xtask package --native`, about 9 minutes on 4 cores). Each file goes to project files under appimage/, named with the commit it was built from. The CI artifact link is still given as a second source.
+3. **PR 15 (CI compile speed) merged.** It ports review items 1.2, 1.4 and 1.6 from the CI caching branch (claude/project-thread-nhu2f0, against main), matching that branch's approach so the later merge to main stays clean. One addition beyond that branch: vx-ui-slint also gets `[lib] test = false`, because it has no tests and `cargo test` was building a second copy of the generated UI. The linux-ui matrix row is kept, as on that branch. No vx-shell test needs the `native` feature (checked), so testing vx-shell with `--no-default-features` loses no coverage.
+4. **PR 16 (RAM and polish) not merged yet.** It conflicts with this branch in 16 files, mostly Slint pages touched by the animations and layout fixes. The RAM thread resolves the conflicts, since it knows its own changes. This thread merges once CI is green and then builds a fresh AppImage.
+5. **PR 16 (RAM and polish) merged** (eb4f8419) after the RAM thread resolved the conflicts and all checks were green. Fresh test AppImage: appimage/VortexMC-x86_64-eb4f841.AppImage in project files.
+
+## 2026-12-18 (thread "Speed up CI builds with caching", PR 21 against main, ported to this branch by the merge thread)
+- **vx-ui ships at opt-level 1 on Windows too** (was 2). Review item 1.6 recommended it and Pablo approved it. Linux already shipped opt 1. Slightly slower generated-UI code on Windows, for a build 30+ min faster. Undo: `opt-level = 2` in the UI crate's release profile (vx-ui on main, vx-ui-slint here).
+- **LTO left as is** (Windows thin, Linux off). Linux has it off for runner memory; thin keeps the Windows exe smaller.
+- **Kept the dev opt-level 3 overrides** for the software renderer, because main's golden/layout tests rely on them.
+- **Review items 1.3 and image-default-formats are not in PR 21.** They only apply to this split-crate branch, where the RAM thread owns them. linux-ui stays.
+- **Packaging runs even when a check fails.** Runner minutes are free on this public repo, and a release still needs every check to pass.
+- **Caches are saved by every run.** GitHub shares caches only with the same branch and main, and evicts the least recently used past 10 GB; main's caches are used most, so they should stay.
+- Measured on main's workflow: a full Build went from 101 min to 22 min (warm rerun).

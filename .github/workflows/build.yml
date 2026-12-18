@@ -67,7 +67,7 @@ jobs:
             os: ubuntu-24.04
             fmt: true
             clippy: "--workspace"
-            test: "--workspace"
+            test: "--workspace --exclude vx-shell"
             ledger: true
             build_jobs: "1"
           - name: linux-ui
@@ -81,7 +81,7 @@ jobs:
             os: windows-latest
             fmt: false
             clippy: "-p vx-shell -p vx-core -p vx-game"
-            test: "-p vx-shell -p vx-core -p vx-game"
+            test: "-p vx-core -p vx-game"
             ledger: false
             build_jobs: "2"
     runs-on: ${{ matrix.os }}
@@ -90,10 +90,9 @@ jobs:
         with:
           lfs: true
       - if: runner.os == 'Linux'
-        # free disk first, then swap: without swap the runner is shut down (exit 143) while compiling the UI crates. Compiling their
+        # / already has about 90 GB free, so the slow disk cleanup was dropped; swap is still needed: without swap the runner is shut down (exit 143) while compiling the UI crates. Compiling their
         # tests peaks near 19 GB on a 15 GB runner; zswap keeps most of the overflow compressed in RAM, so it does not thrash.
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           sudo fallocate -l 16G /vx-swap && sudo chmod 600 /vx-swap && sudo mkswap /vx-swap && sudo swapon /vx-swap
           echo 50 | sudo tee /sys/module/zswap/parameters/max_pool_percent
           echo 1 | sudo tee /sys/module/zswap/parameters/enabled
@@ -110,16 +109,17 @@ jobs:
       - if: runner.os == 'Linux'
         # what the Slint window (winit, software renderer) and the keychain crate need to build: no GTK, no WebKit
         run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libfontconfig1-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev liblzma-dev lld
+      # every run saves its cache (PR and branch runs too), so the next run on that branch, or any branch after a main run, starts warm
       - uses: Swatinem/rust-cache@v2
         with:
           key: check-${{ matrix.name }}
-          save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name == 'workflow_dispatch' }}   # feature branches read the cache, only the default branch and manual runs write it
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
       - uses: mozilla-actions/sccache-action@v0.0.9
       - name: Route rustc through sccache
         shell: bash
         # rust-cache keeps dependency artifacts; sccache also keeps the workspace crates it skips (UI crates) when their inputs are unchanged
-        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+        # IDLE_TIMEOUT=0: the vx-ui-slint compile runs 20 min alone, and the default 10-min idle shutdown lost its cache entry
+        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV" && echo "SCCACHE_IDLE_TIMEOUT=0" >> "$GITHUB_ENV"
       - if: ${{ matrix.fmt }}
         run: cargo fmt --all -- --check
       # --keep-going / --no-fail-fast: one run reports every failure, not only the first target's
@@ -133,6 +133,12 @@ jobs:
         run: cargo test ${{ matrix.test }} --locked --no-fail-fast
       - run: cargo test ${{ matrix.test }} --locked --no-fail-fast
         if: ${{ !cancelled() && matrix.name != 'linux-core' }}
+      - name: Test vx-shell without the UI crate
+        # vx-shell's tests never open the window; without `native` its ~22 test binaries do not each link vx-ui-slint
+        if: ${{ !cancelled() && matrix.name != 'linux-ui' }}
+        env:
+          RUST_TEST_THREADS: "2"
+        run: cargo test -p vx-shell --no-default-features --locked --no-fail-fast
       - if: ${{ !cancelled() && matrix.ledger }}
         run: cargo xtask ledger check --upto 8
 
@@ -146,7 +152,6 @@ jobs:
       RUSTFLAGS: -C link-arg=-fuse-ld=lld
     steps:
       - run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           sudo fallocate -l 16G /vx-swap && sudo chmod 600 /vx-swap && sudo mkswap /vx-swap && sudo swapon /vx-swap
           echo 50 | sudo tee /sys/module/zswap/parameters/max_pool_percent
           echo 1 | sudo tee /sys/module/zswap/parameters/enabled
@@ -157,12 +162,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: quick-check
-          save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name == 'workflow_dispatch' }}
           cache-on-failure: true
       - uses: mozilla-actions/sccache-action@v0.0.9
       - name: Route rustc through sccache
         shell: bash
-        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+        # IDLE_TIMEOUT=0: the vx-ui-slint compile runs 20 min alone, and the default 10-min idle shutdown lost its cache entry
+        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV" && echo "SCCACHE_IDLE_TIMEOUT=0" >> "$GITHUB_ENV"
       - name: Type-check the shipping binary
         env:
           VORTEX_CF_PROXY_URL: ${{ vars.CURSEFORGE_PROXY_URL }}
@@ -172,9 +177,8 @@ jobs:
           cargo check --locked -p vx-shell --bin vortexmc --no-default-features --features native
 
   plan:
-    needs: check
-    # "Run workflow" builds test files even when a check fails (it never releases); a push needs the checks to pass
-    if: ${{ !cancelled() && github.event_name != 'pull_request' && (needs.check.result == 'success' || github.event_name == 'workflow_dispatch') }}
+    # no longer waits for check: the packages build alongside the checks, and release (below) still needs every check to pass
+    if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.plan.outputs.version }}
@@ -187,7 +191,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: plan
-          save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name == 'workflow_dispatch' }}   # feature branches read the cache, only the default branch and manual runs write it
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
       - id: plan
         name: Decide whether this push is a release
@@ -237,13 +240,13 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: windows-${{ needs.plan.outputs.release }}
-          save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name == 'workflow_dispatch' }}   # feature branches read the cache, only the default branch and manual runs write it
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
       - uses: mozilla-actions/sccache-action@v0.0.9
       - name: Route rustc through sccache
         shell: bash
         # rust-cache keeps dependency artifacts; sccache also keeps the workspace crates it skips (UI crates) when their inputs are unchanged
-        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+        # IDLE_TIMEOUT=0: the vx-ui-slint compile runs 20 min alone, and the default 10-min idle shutdown lost its cache entry
+        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV" && echo "SCCACHE_IDLE_TIMEOUT=0" >> "$GITHUB_ENV"
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
       - name: Build
@@ -273,7 +276,6 @@ jobs:
       PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.quick && 'quick' || 'release' }}
     steps:
       - run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           sudo fallocate -l 16G /vx-swap && sudo chmod 600 /vx-swap && sudo mkswap /vx-swap && sudo swapon /vx-swap
           echo 50 | sudo tee /sys/module/zswap/parameters/max_pool_percent
           echo 1 | sudo tee /sys/module/zswap/parameters/enabled
@@ -295,20 +297,17 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: linux-${{ needs.plan.outputs.release }}${{ github.event_name == 'workflow_dispatch' && inputs.quick && '-quick' || '' }}
-          save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name == 'workflow_dispatch' }}   # feature branches read the cache, only the default branch and manual runs write it
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
       - uses: mozilla-actions/sccache-action@v0.0.9
       - name: Route rustc through sccache
         shell: bash
         # rust-cache keeps dependency artifacts; sccache also keeps the workspace crates it skips (UI crates) when their inputs are unchanged
-        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+        # IDLE_TIMEOUT=0: the vx-ui-slint compile runs 20 min alone, and the default 10-min idle shutdown lost its cache entry
+        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV" && echo "SCCACHE_IDLE_TIMEOUT=0" >> "$GITHUB_ENV"
       - name: Build the crates below the UI in parallel
         env:
           VORTEX_CF_PROXY_URL: ${{ vars.CURSEFORGE_PROXY_URL }}
         run: |
-          # Only the Linux package uses the build setting measured by the memory diagnostic.
-          # xtask's nested Cargo build reads this repository-local profile override.
-          printf '\n[profile.release.package.vx-ui-slint]\nopt-level = 1\n' >> .cargo/config.toml
           # Same profile, flags and target dir as `xtask package`, so its build finds these crates fresh. vx-core bakes in the
           # proxy URL (option_env!), so it must be set the same way xtask sets it (trimmed, skipped when empty). These
           # crates are small; only vx-ui-slint peaks near the RAM limit, and it still builds alone with one job in the next step.
@@ -413,8 +412,8 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [plan, windows, linux]
-    if: ${{ needs.plan.outputs.release == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.quick) }}   # a quick build is never released
+    needs: [check, plan, windows, linux]
+    if: ${{ needs.plan.outputs.release == 'true' && needs.check.result == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.quick) }}   # a release still requires all checks; a quick build is never released
     runs-on: ubuntu-24.04
     environment: release            # holds UPDATE_SIGNING_KEY; add a required reviewer there to approve each release
     permissions:
@@ -429,7 +428,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: release
-          save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name == 'workflow_dispatch' }}   # feature branches read the cache, only the default branch and manual runs write it
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
       - uses: actions/download-artifact@v4
         with:

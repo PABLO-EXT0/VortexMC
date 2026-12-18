@@ -116,6 +116,9 @@ pub fn run(
     let ui = cfg["ui"].clone();
     let place = boot::placement(&cfg["window"], &[], MIN_SIZE); // monitors are not known before the window exists
     let frameless = boot::frameless(&ui);
+    let match_accent = cfg["appearance"]["wallpaper_match_accent"]
+        .as_bool()
+        .unwrap_or(true);
     let splash = !(cli.no_splash || cli.link.is_some())
         && vx_core::bridge::truthy(&ui["splash"])
         && !vx_core::bridge::truthy(&ui["lite"])
@@ -214,6 +217,7 @@ pub fn run(
         },
         splash,
         frameless,
+        match_accent,
         link: cli.link.clone(),
         data_dir: ctx.paths.root.clone(),
         started,
@@ -238,7 +242,7 @@ pub fn run(
     );
     let page_bridge = host.bridge.clone();
     let page_icons = host.icons.clone();
-    match vx_ui_slint::shell::run(host, move |ui| {
+    match vx_ui_shell::run(host, move |ui| {
         crate::pages::attach(ui, page_bridge, page_icons)
     }) {
         Ok(()) => ExitCode::SUCCESS,

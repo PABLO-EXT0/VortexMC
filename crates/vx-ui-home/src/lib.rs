@@ -216,7 +216,7 @@ fn player_image((rgba, width, height): PlayerPixels) -> slint::Image {
 
 /// Builds a slint::Image, so call it only on the UI thread. Missing media stays `None`.
 pub fn image_from_path(path: &str) -> Option<slint::Image> {
-    slint::Image::load_from_path(std::path::Path::new(path)).ok()
+    vx_ui_core::image_file::load_image(path)
 }
 
 /// Cover art for a Home card. Fixtures name a bundled picture as `builtin:<name>`; anything else is a file path.
@@ -232,7 +232,7 @@ pub fn image_from_cover(cover: &str) -> Option<slint::Image> {
         "windmill-dusk" => include_bytes!("../../vx-home/assets/wallpapers/windmill-dusk.webp"),
         _ => return None,
     };
-    let pixels = vx_ui_skin::wallpaper::load_blurred_bytes(cover, bytes, 0)?;
+    let pixels = vx_ui_skin::wallpaper::decode_backdrop(bytes)?.sharp;
     let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
         &pixels.rgba,
         pixels.width,

@@ -1,3 +1,4 @@
+import { Tokens } from "../../tokens.slint";
 // Page-local geometry and colors follow the Northstar mockup family.
 export global InstanceStyle {
     out property<color> panel: #14161CE8;
@@ -7,6 +8,6 @@ export global InstanceStyle {
     out property<color> divider: #343740FF;
     out property<color> primary-text: #FFFFFFFF;
     out property<color> secondary-text: #C9C9CFFF;
-    out property<color> danger: #E89590FF;
+    out property<color> danger: Tokens.error;
     out property<length> panel-radius: 22px;
 }

@@ -54,9 +54,9 @@ export component SavesPanel inherits Rectangle {
             x: 39px; y: 112px; width: parent.width - 78px; height: 430px; background: transparent;
             Text { x: 0px; y: 140px; width: parent.width; text: "Loading collection…";
                 color: MoreStyle.muted; font-size: 18px; horizontal-alignment: center; }
-            Rectangle { x: 0px; y: 190px; width: parent.width; height: 1px; background: #FFFFFF18; }
-            Rectangle { x: 0px; y: 222px; width: parent.width; height: 1px; background: #FFFFFF18; }
-            Rectangle { x: 0px; y: 254px; width: parent.width; height: 1px; background: #FFFFFF18; }
+            Rectangle { x: 0px; y: 190px; width: parent.width; height: 1px; background: Tokens.hairline; }
+            Rectangle { x: 0px; y: 222px; width: parent.width; height: 1px; background: Tokens.hairline; }
+            Rectangle { x: 0px; y: 254px; width: parent.width; height: 1px; background: Tokens.hairline; }
         }
         if root.status == "error": Rectangle {
             x: 39px; y: 112px; width: parent.width - 78px; height: 430px; background: transparent;

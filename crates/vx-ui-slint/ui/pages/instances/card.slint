@@ -41,7 +41,7 @@ export component InstanceCard inherits Rectangle {
     Rectangle { x: parent.width - 99px; y: 169px; width: 42px; height: 42px; border-radius: 9px;
         background: !launch-area.enabled ? transparent : launch-area.pressed ? #FFFFFF28 : launch-area.has-hover ? #FFFFFF14 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } }
     Image { x: parent.width - 88px; y: 180px; width: 20px; height: 20px; opacity: launch-area.enabled ? 1 : 0.4;
-        colorize: root.broken ? #FF7777FF : Tokens.accent;
+        colorize: root.broken ? Tokens.error : Tokens.accent;
         source: root.broken ? Icons.refresh-cw : root.installing ? Icons.loader-circle : root.running ? Icons.square : Icons.play; }
 
     // Settings button, centre x = width - 31px.

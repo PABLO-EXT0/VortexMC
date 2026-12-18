@@ -26,7 +26,7 @@ export component AccountLine inherits Rectangle {
         if account.has_avatar : Image { width: 56px; height: 56px; source: account.avatar; image-fit: contain; image-rendering: pixelated; }
         if !account.has_avatar : Text { text: account.avatar_fallback; color: #E5E8EEFF; font-size: 19px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
     }
-    Text { x: 77px; y: 28px; width: 300px; height: 28px; text: account.name; color: #F7F5F2FF; font-size: 20px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+    Text { x: 77px; y: 28px; width: 300px; height: 28px; text: account.name; color: Tokens.ink; font-size: 20px; font-weight: 600; vertical-alignment: center; overflow: elide; }
     Text { x: 77px; y: 57px; width: 300px; height: 24px; text: account.provider; color: Tokens.muted; font-size: 16px; vertical-alignment: center; overflow: elide; }
     ProfileButton { x: 401px; y: 31px; width: 120px; height: 48px; label: "Use"; clicked => { root.make-active(account.id); } }
     ProfileButton { x: 535px; y: 31px; width: 170px; height: 48px; label: "Change skin"; clicked => { root.change-skin(account.id); } }

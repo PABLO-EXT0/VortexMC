@@ -1,18 +1,9 @@
-use crate::{AppWindow, Chrome, Nav, SettingsState, Tokens};
 use slint::{
     CloseRequestResponse, ComponentHandle, Image, LogicalSize, Rgba8Pixel, SharedPixelBuffer,
 };
 use std::time::Instant;
 use vx_ui_core::host::{NativeHost, WindowCmd};
-
-fn to_image(pixels: vx_ui_skin::wallpaper::Pixels) -> Image {
-    let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(
-        &pixels.rgba,
-        pixels.width,
-        pixels.height,
-    );
-    Image::from_rgba8(buffer)
-}
+use vx_ui_slint::{AppWindow, Chrome, Nav, SettingsState, Tokens};
 
 /// The PNG name for a tour entry, shared with scripts/local-shots.sh: a mockup state
 /// (`Settings@37-settings-appearance`) is named by the state (`37-settings-appearance`); any other
@@ -25,6 +16,15 @@ pub(crate) fn shot_name(name: &str) -> String {
         Some((route, state)) => clean(&format!("{route}-{state}")),
         None => clean(&lower),
     }
+}
+
+fn to_image(pixels: vx_ui_skin::wallpaper::Pixels) -> Image {
+    let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(
+        &pixels.rgba,
+        pixels.width,
+        pixels.height,
+    );
+    Image::from_rgba8(buffer)
 }
 
 /// Runs the window. `attach` runs once on the UI thread after the window exists and before it shows;
@@ -66,6 +66,7 @@ pub fn run(
         initial_height as f32,
     ));
     let wallpaper_weak = ui.as_weak();
+    // Off: the saved accent is applied by the settings controller and must not be overwritten here.
     let custom_wallpaper = config
         .get("wallpaper")
         .and_then(serde_json::Value::as_str)
@@ -73,24 +74,18 @@ pub fn run(
     std::thread::Builder::new()
         .name("vx-wallpaper".into())
         .spawn(move || {
-            let bundled = || {
-                let bytes = include_bytes!("../assets/wallpaper.webp");
-                (
-                    vx_ui_skin::wallpaper::load_blurred_bytes("bundled-windmill", bytes, 0),
-                    vx_ui_skin::wallpaper::load_blurred_bytes("bundled-windmill", bytes, 18),
-                )
-            };
-            let custom = custom_wallpaper.map(|path| {
-                (
-                    vx_ui_skin::wallpaper::load_blurred(&path, 0),
-                    vx_ui_skin::wallpaper::load_blurred(&path, 18),
-                )
+            let backdrop = custom_wallpaper
+                .and_then(|path| vx_ui_skin::wallpaper::load_backdrop(&path))
+                .or_else(|| {
+                    let bytes =
+                        include_bytes!("../../vx-home/assets/wallpapers/windmill-dusk.webp");
+                    vx_ui_skin::wallpaper::decode_backdrop(bytes)
+                });
+            let ready = backdrop.map(|b| {
+                let accent = vx_ui_skin::wallpaper::accent(&b.sharp);
+                (b.sharp, b.blurred, accent)
             });
-            let (sharp, blurred) = custom
-                .filter(|(sharp, blurred)| sharp.is_some() && blurred.is_some())
-                .unwrap_or_else(bundled);
-            let accent = sharp.as_ref().map(vx_ui_skin::wallpaper::accent);
-            let (Some(sharp), Some(blurred)) = (sharp, blurred) else {
+            let Some((sharp, blurred, accent)) = ready else {
                 return;
             };
             // Images are built on the UI thread; only the raw pixels cross over.
@@ -98,10 +93,14 @@ pub fn run(
                 ui.set_wallpaper(to_image(sharp));
                 ui.set_blurred_wallpaper(to_image(blurred));
                 ui.set_wallpaper_ready(true);
-                let match_accent = ui.global::<SettingsState>().get_match_accent();
-                if let (true, Some((r, g, b))) = (match_accent, accent) {
-                    ui.global::<Tokens>()
-                        .set_accent(slint::Color::from_rgb_u8(r, g, b));
+                // Stored for the settings side, which may load after this or be switched on later.
+                let (r, g, b) = accent;
+                let color = slint::Color::from_rgb_u8(r, g, b);
+                let settings = ui.global::<SettingsState>();
+                settings.set_wallpaper_accent(color);
+                settings.set_has_wallpaper_accent(true);
+                if settings.get_match_accent() {
+                    ui.global::<Tokens>().set_accent(color);
                 }
             });
         })

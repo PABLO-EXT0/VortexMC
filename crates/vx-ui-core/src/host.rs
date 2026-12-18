@@ -62,6 +62,8 @@ pub struct NativeHost {
     pub splash: bool,
     /// The drawn title bar replaces the system one.
     pub frameless: bool,
+    /// `appearance.wallpaper_match_accent`: the wallpaper's accent is applied only when this is on.
+    pub match_accent: bool,
     /// The `vortexmc://` link argument (reserved: today it only skips the splash).
     pub link: Option<String>,
     pub data_dir: PathBuf,
