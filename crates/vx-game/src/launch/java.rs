@@ -352,7 +352,7 @@ impl JavaManager {
             ..Default::default()
         };
         let label = format!("Java {major}");
-        self.dl.run(
+        self.dl.run_urgent(
             &[item],
             task,
             RunOpts {

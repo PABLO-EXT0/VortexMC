@@ -9,10 +9,10 @@ use crate::net::{block_on, client, describe};
 use crate::queue::{DownloadQueue, Tracked};
 use futures_util::StreamExt;
 use sha1::Digest;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard, TryLockError};
 use std::time::{Duration, Instant};
 use vx_core::tasks::Task;
 use vx_core::{VxError, VxResult};
@@ -294,9 +294,101 @@ impl From<std::io::Error> for Fail {
 
 pub type Parallel = Arc<dyn Fn() -> usize + Send + Sync>;
 
+/// One file that could not be downloaded: its name, its link and why it failed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FailedFile {
+    pub name: String,
+    pub url: String,
+    pub reason: String,
+}
+
+/// What a batch did: how many files were fetched, and which ones failed.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct BatchReport {
+    pub downloaded: usize,
+    pub failed: Vec<FailedFile>,
+}
+
+/// Internal: the report, with each failure's own error (a plain `run` returns the first one).
+struct Outcome {
+    downloaded: usize,
+    failed: Vec<(FailedFile, VxError)>,
+}
+
+/// Names a failed file for the report. The reason is the error text without the "Could not download X:" lead-in.
+fn failed_file(item: &Item, e: &VxError) -> FailedFile {
+    let name = item
+        .dest
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned();
+    let reason = e
+        .message
+        .strip_prefix(&format!("Could not download {name}: "))
+        .unwrap_or(&e.message)
+        .to_string();
+    FailedFile {
+        name,
+        url: item.url.clone(),
+        reason,
+    }
+}
+
+/// What `run` returns: Ok with the count, or the first failure's error with the batch details added.
+fn into_result(o: Outcome) -> VxResult<usize> {
+    let Some((_, first)) = o.failed.first() else {
+        return Ok(o.downloaded);
+    };
+    let count = o.failed.len();
+    let mut err = if count == 1 {
+        first.clone()
+    } else {
+        let rest = if o.downloaded > 0 {
+            " The rest finished."
+        } else {
+            ""
+        };
+        VxError::new(
+            first.code,
+            format!("{count} files could not be downloaded.{rest}"),
+        )
+    };
+    let list: Vec<serde_json::Value> = o
+        .failed
+        .iter()
+        .take(20)
+        .map(|(f, _)| serde_json::json!({"name": f.name, "reason": f.reason}))
+        .collect();
+    err.details.insert("failed".into(), serde_json::json!(list));
+    err.details
+        .insert("failed_count".into(), serde_json::json!(count));
+    err.details
+        .insert("downloaded".into(), serde_json::json!(o.downloaded));
+    Err(err)
+}
+
+/// Releases a batch's claims when the batch ends, however it ends.
+struct Claim<'a> {
+    dl: &'a Downloader,
+    dests: Vec<PathBuf>,
+}
+
+impl Drop for Claim<'_> {
+    fn drop(&mut self) {
+        let mut held = self.dl.claims.lock().unwrap_or_else(|e| e.into_inner());
+        for d in &self.dests {
+            held.remove(d);
+        }
+    }
+}
+
 pub struct Downloader {
     parallel: Parallel,
+    /// held by one background batch at a time (urgent batches skip it)
     busy: Mutex<()>,
+    /// destinations a running batch is fetching, so two batches never write one file at once
+    claims: Mutex<HashSet<PathBuf>>,
     pub queue: Option<Arc<DownloadQueue>>,
     pub staging: Option<PathBuf>,
     /// first retry pause, doubled each time (tests shorten it)
@@ -338,6 +430,7 @@ impl Downloader {
         Self {
             parallel,
             busy: Mutex::new(()),
+            claims: Mutex::new(HashSet::new()),
             queue,
             staging,
             backoff: BACKOFF,
@@ -434,23 +527,53 @@ impl Downloader {
         gone
     }
 
-    /// Fetch whatever is missing. Returns how many files were downloaded.
+    /// Fetch whatever is missing. Returns how many files were downloaded. When some files fail, the rest still finish
+    /// and this returns the first failure's error, with `failed` (up to 20 names and reasons) and `failed_count` in its
+    /// details.
     pub fn run(&self, items: &[Item], task: Option<&Task>, opts: RunOpts) -> VxResult<usize> {
+        into_result(self.run_batch(items, task, opts, false)?)
+    }
+
+    /// Like [`Self::run`], for a launch: it does not wait behind a background batch. The two may run together, but
+    /// never fetch the same file at once.
+    pub fn run_urgent(
+        &self,
+        items: &[Item],
+        task: Option<&Task>,
+        opts: RunOpts,
+    ) -> VxResult<usize> {
+        into_result(self.run_batch(items, task, opts, true)?)
+    }
+
+    /// Like [`Self::run`], but failed files come back in the report instead of as an error.
+    pub fn run_report(
+        &self,
+        items: &[Item],
+        task: Option<&Task>,
+        opts: RunOpts,
+    ) -> VxResult<BatchReport> {
+        let o = self.run_batch(items, task, opts, false)?;
+        Ok(BatchReport {
+            downloaded: o.downloaded,
+            failed: o.failed.into_iter().map(|(f, _)| f).collect(),
+        })
+    }
+
+    fn run_batch(
+        &self,
+        items: &[Item],
+        task: Option<&Task>,
+        opts: RunOpts,
+        urgent: bool,
+    ) -> VxResult<Outcome> {
         if let Some(task) = task {
             task.merge_public(serde_json::json!({"download":true,"icon":"download","percent":0,"bytes_done":0,"bytes_total":items.iter().map(|i|i.size.unwrap_or(0)).sum::<u64>()}));
         }
-        let _guard = loop {
-            match self.busy.try_lock() {
-                Ok(g) => break g,
-                // a panicked download must not wedge every later one; the guard holds no data
-                Err(std::sync::TryLockError::Poisoned(e)) => break e.into_inner(),
-                Err(std::sync::TryLockError::WouldBlock) => {}
-            }
-            if let Some(t) = task {
-                t.update(None, Some("Waiting for another download to finish"), None);
-                t.check_cancelled()?;
-            }
-            std::thread::sleep(Duration::from_millis(200));
+        // a background batch takes its turn; an urgent one runs beside it, and per-file claims keep the files apart
+        let _turn = if urgent {
+            None
+        } else {
+            Some(self.take_turn(task)?)
         };
         let mut order: Vec<PathBuf> = Vec::new();
         let mut last: HashMap<PathBuf, &Item> = HashMap::new();
@@ -460,6 +583,7 @@ impl Downloader {
             }
         }
         let mut pending = Vec::new();
+        let mut refused = Vec::new();
         for (n, dest) in order.iter().enumerate() {
             if n % 256 == 0 {
                 if let Some(t) = task {
@@ -468,14 +592,32 @@ impl Downloader {
             }
             let item = last[dest];
             if !is_valid(item, opts.thorough) {
-                pending.push(Item {
-                    url: trusted_url(&item.url)?,
-                    ..item.clone()
-                }); // refused before a byte is requested
+                match trusted_url(&item.url) {
+                    Ok(url) => pending.push(Item {
+                        url,
+                        ..item.clone()
+                    }),
+                    // refused before a byte is requested; this file fails and the rest of the batch goes on
+                    Err(e) => refused.push((failed_file(item, &e), e)),
+                }
             }
         }
         if pending.is_empty() {
-            return Ok(0);
+            return Ok(Outcome {
+                downloaded: 0,
+                failed: refused,
+            });
+        }
+        let (_claim, waited) = self.claim(&pending, task)?;
+        if waited {
+            // another batch may have finished some of these while this one waited
+            pending.retain(|i| !is_valid(i, opts.thorough));
+            if pending.is_empty() {
+                return Ok(Outcome {
+                    downloaded: 0,
+                    failed: refused,
+                });
+            }
         }
         self.preflight(&pending)?;
         let owner = if !opts.owner.is_empty() {
@@ -497,30 +639,76 @@ impl Downloader {
             Progress::new(&pending, opts.label, opts.span),
             task,
         ));
-        if let Err(e) = &result {
-            if let (Some(q), Some(g)) = (&self.queue, &group) {
-                if e.code == "cancelled" {
-                    let paused = task.is_some_and(|t| t.cancel_mode() == "pause");
-                    q.settle_group(g, if paused { "paused" } else { "gone" });
-                    if !paused {
-                        for item in &pending {
-                            let _ = std::fs::remove_file(self.part_path(item));
+        let failures = match result {
+            Ok(failures) => failures,
+            Err(e) => {
+                if let (Some(q), Some(g)) = (&self.queue, &group) {
+                    if e.code == "cancelled" {
+                        let paused = task.is_some_and(|t| t.cancel_mode() == "pause");
+                        q.settle_group(g, if paused { "paused" } else { "gone" });
+                        if !paused {
+                            for item in &pending {
+                                let _ = std::fs::remove_file(self.part_path(item));
+                            }
                         }
+                    } else {
+                        q.settle_group(g, "interrupted");
                     }
-                } else {
-                    q.settle_group(g, "interrupted");
                 }
+                return Err(e);
             }
-        }
-        result.map(|_| pending.len())
+        };
+        let mut failed = refused;
+        let downloaded = pending.len() - failures.len();
+        failed.extend(failures);
+        Ok(Outcome { downloaded, failed })
     }
 
+    /// Wait for the background lane. A panicked download must not wedge every later one; the guard holds no data.
+    fn take_turn(&self, task: Option<&Task>) -> VxResult<MutexGuard<'_, ()>> {
+        loop {
+            match self.busy.try_lock() {
+                Ok(g) => return Ok(g),
+                Err(TryLockError::Poisoned(e)) => return Ok(e.into_inner()),
+                Err(TryLockError::WouldBlock) => {}
+            }
+            if let Some(t) = task {
+                t.update(None, Some("Waiting for another download to finish"), None);
+                t.check_cancelled()?;
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        }
+    }
+
+    /// Claim these files for one batch. All or nothing: a batch never waits while holding part of its claim, so two
+    /// batches cannot deadlock. The bool says whether it had to wait.
+    fn claim(&self, pending: &[Item], task: Option<&Task>) -> VxResult<(Claim<'_>, bool)> {
+        let dests: Vec<PathBuf> = pending.iter().map(|i| i.dest.clone()).collect();
+        let mut waited = false;
+        loop {
+            {
+                let mut held = self.claims.lock().unwrap_or_else(|e| e.into_inner());
+                if !dests.iter().any(|d| held.contains(d)) {
+                    held.extend(dests.iter().cloned());
+                    return Ok((Claim { dl: self, dests }, waited));
+                }
+            }
+            if let Some(t) = task {
+                t.update(None, Some("Waiting for another download to finish"), None);
+                t.check_cancelled()?;
+            }
+            waited = true;
+            std::thread::sleep(Duration::from_millis(200));
+        }
+    }
+
+    /// Fetch every item. A file that fails is collected and the rest keep going; cancelling still stops at once.
     async fn run_all(
         &self,
         items: &[Item],
         progress: Progress,
         task: Option<&Task>,
-    ) -> VxResult<()> {
+    ) -> VxResult<Vec<(FailedFile, VxError)>> {
         let workers = (self.parallel)().max(1);
         let shared = Shared {
             dl: self,
@@ -530,23 +718,35 @@ impl Downloader {
         let mut jobs = futures_util::stream::iter(items.iter().map(|i| {
             let s = &shared;
             async move {
-                let r = s.dl.fetch(s, i).await;
-                if r.is_ok() {
-                    s.progress
-                        .lock()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .finished += 1;
+                match s.dl.fetch(s, i).await {
+                    Ok(()) => {
+                        s.progress
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .finished += 1;
+                        Ok(())
+                    }
+                    Err(e) => Err((i, e)),
                 }
-                r
             }
         }))
         .buffer_unordered(workers);
+        let mut failed = Vec::new();
         let mut tick = tokio::time::interval(Duration::from_millis(100));
         loop {
             tokio::select! {
                 next = jobs.next() => match next {
                     Some(Ok(())) => {}
-                    Some(Err(e)) => return Err(e),
+                    Some(Err((item, e))) => {
+                        if e.code == "cancelled" {
+                            return Err(e);
+                        }
+                        let file = failed_file(item, &e);
+                        if let Some(q) = &self.queue {
+                            q.fail(&item.dest, &file.reason);
+                        }
+                        failed.push((file, e));
+                    }
                     None => break,
                 },
                 _ = tick.tick() => {
@@ -562,7 +762,7 @@ impl Downloader {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .report(task);
-        Ok(())
+        Ok(failed)
     }
 
     async fn fetch(&self, s: &Shared<'_>, item: &Item) -> VxResult<()> {

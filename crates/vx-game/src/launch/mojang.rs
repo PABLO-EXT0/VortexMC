@@ -367,7 +367,7 @@ impl Mojang {
             sha1: sha(&spec["sha1"]),
             ..Default::default()
         };
-        self.dl.run(
+        self.dl.run_urgent(
             &[it],
             task,
             RunOpts {
@@ -402,7 +402,7 @@ impl Mojang {
                 ..Default::default()
             });
         }
-        self.dl.run(
+        self.dl.run_urgent(
             &items,
             task,
             RunOpts {
@@ -514,7 +514,7 @@ impl Mojang {
             }
             None => (None, String::new()),
         };
-        self.dl.run(
+        self.dl.run_urgent(
             &items,
             task,
             RunOpts {
