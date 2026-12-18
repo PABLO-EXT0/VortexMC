@@ -22,6 +22,7 @@ export component SkinPage inherits Rectangle {
         drag-start(x, y) => { SkinState.preview-drag-start(x, y); }
         drag-move(x, y) => { SkinState.preview-drag-move(x, y); }
         drag-end => { SkinState.preview-drag-end(); }
+        hover-changed(on) => { SkinState.preview-hover(on); }
     }
     SkinBrowser {
         x: 0px; y: 408px;

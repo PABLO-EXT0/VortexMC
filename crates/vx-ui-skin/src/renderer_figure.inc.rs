@@ -1,71 +1,3 @@
-const HEAD: Spring = Spring {
-    k: 144.0,
-    c: 24.0,
-    m: 1.0,
-};
-const BODY: Spring = Spring {
-    k: 49.0,
-    c: 14.0,
-    m: 1.0,
-};
-
-const HEAD_TURN: f64 = 0.7;
-
-fn soft(x: f64) -> f64 {
-    (x * 1.4) / (0.4 + x.abs())
-}
-
-/// Where the figure looks, from the cursor (`cx`, `cy`), the figure's box `rect` (left, top, width, height) and the window.
-pub fn look_target(cx: f64, cy: f64, rect: (f64, f64, f64, f64), win: (f64, f64)) -> (f64, f64) {
-    let ex = rect.0 + rect.2 / 2.0;
-    let ey = rect.1 + rect.3 * 0.2; // eye line: the head is the top fifth of the figure
-    let rx_ = ex.max(win.0 - ex).max(1.0);
-    let ry_ = ey.max(win.1 - ey).max(1.0);
-    let nx = ((cx - ex) / rx_).clamp(-1.0, 1.0);
-    let ny = ((cy - ey) / ry_).clamp(-1.0, 1.0);
-    (soft(nx) * MAX_YAW, soft(ny) * MAX_PITCH)
-}
-
-#[derive(Clone, Copy, Default)]
-pub struct Look {
-    pub yaw: SpringState,
-    pub pitch: SpringState,
-    pub body: SpringState,
-    pub tyaw: f64,
-    pub tpitch: f64,
-}
-
-pub fn step_look(s: &mut Look, dt: f64) {
-    step_spring(&mut s.yaw, s.tyaw, dt, HEAD);
-    step_spring(&mut s.pitch, s.tpitch, dt, HEAD);
-    step_spring(&mut s.body, s.tyaw * BODY_SHARE, dt, BODY);
-}
-
-pub fn look_settled(s: &Look) -> bool {
-    [
-        (s.yaw, s.tyaw),
-        (s.pitch, s.tpitch),
-        (s.body, s.tyaw * BODY_SHARE),
-    ]
-    .iter()
-    .all(|(v, to)| (v.x - to).abs() < REST && v.v.abs() < REST)
-}
-
-// ---- gestures.js --------------------------------------------------------------------------------------------------
-
-pub const WAVE_MS: f64 = 1600.0;
-/// 0 at the ends of the wave, 1 in the middle: the arm goes up, swings, comes down.
-pub fn wave_envelope(t: f64) -> f64 {
-    (t.min(1.0 - t) * 5.0).min(1.0)
-}
-
-/// What a press and release on the figure mean: a clean click (under 6 px, under 320 ms) waits 240 ms for a second one.
-pub const CLICK_PX: f64 = 6.0;
-pub const CLICK_MS: f64 = 320.0;
-pub const DOUBLE_MS: f64 = 240.0;
-pub fn is_clean_click(dx: f64, dy: f64, held_ms: f64) -> bool {
-    dx.hypot(dy) < CLICK_PX && held_ms < CLICK_MS
-}
 
 // ---- skin_model.js ------------------------------------------------------------------------------------------------
 
@@ -110,10 +42,6 @@ pub fn rim_of(accent: &str) -> [f64; 3] {
         (n >> 8 & 255) as f64 / 255.0,
         (n & 255) as f64 / 255.0,
     ]
-}
-
-fn wrap(a: f64) -> f64 {
-    a.sin().atan2(a.cos())
 }
 
 /// One frame to draw away from the figure: its pose, a copy of its model (tens of KB) and its pixel buffer.
@@ -237,7 +165,7 @@ impl Figure {
             pose_amount: 0.0,
             buf: Buffer::default(),
             active: true,
-            still: false,
+            still: crate::is_motion_still(),
             dirty: true,
             busy_until: 0.0,
             last: 0.0,
@@ -313,7 +241,6 @@ impl Figure {
             }
         }
         bones[Bone::ArmR as usize] = Some(arm_r);
-        let _ = IDENT;
         // lift is in skin pixels (+ down); a breath is BREATH_PX output pixels, which is 32 / (fit * h) skin pixels
         let px_per_skin = self.fit * self.buf.h.max(1) as f64 / 32.0;
         let bob = crate::motion::breath_px(now) * (1.0 - self.still as u8 as f64) / px_per_skin;
@@ -414,8 +341,10 @@ impl Figure {
     }
 
     pub fn set_still(&mut self, on: bool) {
-        self.still = on;
-        self.dirty = true;
+        if self.still != on {
+            self.still = on;
+            self.dirty = true;
+        }
     }
 
     /// A still figure with nothing new to show: the owner can stop its timer until the next change.

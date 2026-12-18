@@ -251,6 +251,16 @@ fn build_figure() -> bool {
     ready
 }
 
+/// Runs `f` on the skin figure (if one is built) at the current time.
+fn with_figure(f: impl FnOnce(&mut IdlePreview, f64)) {
+    let now = now_ms();
+    FIGURE.with(|c| {
+        if let Some(figure) = c.borrow_mut().as_mut() {
+            f(figure, now);
+        }
+    });
+}
+
 /// Draws the current figure pose into the preview image now, without waiting for the next clock tick.
 fn push_figure(ui: &AppWindow) {
     let now = now_ms();
@@ -667,37 +677,16 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     });
     s.on_rotate(|degrees| {
         let direction = if degrees < 0.0 { -1.0 } else { 1.0 };
-        let now = now_ms();
-        FIGURE.with(|f| {
-            if let Some(figure) = f.borrow_mut().as_mut() {
-                figure.turn_quarter(now, direction);
-            }
-        });
+        with_figure(|f, now| f.turn_quarter(now, direction));
     });
     s.on_preview_drag_start(|x, y| {
-        let now = now_ms();
-        FIGURE.with(|f| {
-            if let Some(figure) = f.borrow_mut().as_mut() {
-                figure.drag_start(now, f64::from(x), f64::from(y));
-            }
-        });
+        with_figure(|f, now| f.drag_start(now, f64::from(x), f64::from(y)))
     });
     s.on_preview_drag_move(|x, y| {
-        let now = now_ms();
-        FIGURE.with(|f| {
-            if let Some(figure) = f.borrow_mut().as_mut() {
-                figure.drag_move(now, f64::from(x), f64::from(y));
-            }
-        });
+        with_figure(|f, now| f.drag_move(now, f64::from(x), f64::from(y)))
     });
-    s.on_preview_drag_end(|| {
-        let now = now_ms();
-        FIGURE.with(|f| {
-            if let Some(figure) = f.borrow_mut().as_mut() {
-                figure.drag_end(now);
-            }
-        });
-    });
+    s.on_preview_drag_end(|| with_figure(|f, now| f.drag_end(now)));
+    s.on_preview_hover(|on| with_figure(|f, now| f.set_walking(now, on)));
     let w = ui.as_weak();
     s.on_choose_png(move || {
         if let Some(ui) = w.upgrade() {

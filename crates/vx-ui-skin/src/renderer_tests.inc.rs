@@ -181,44 +181,6 @@ mod tests {
     }
 
     #[test]
-    fn look_follows_the_cursor_with_a_soft_edge() {
-        let rect = (400.0, 200.0, 200.0, 400.0);
-        let (y0, p0) = look_target(500.0, 280.0, rect, (1100.0, 800.0));
-        assert!(
-            y0.abs() < 1e-9 && p0.abs() < 1e-9,
-            "cursor on the eyes: no turn"
-        );
-        let (y, _) = look_target(1100.0, 280.0, rect, (1100.0, 800.0));
-        assert!((y - MAX_YAW).abs() < 1e-9, "the far edge is a full turn");
-        let (yl, _) = look_target(-50.0, 280.0, rect, (1100.0, 800.0));
-        assert!(yl < 0.0);
-        let mut s = Look {
-            tyaw: 0.8,
-            ..Look::default()
-        };
-        for _ in 0..240 {
-            step_look(&mut s, 1.0 / 60.0);
-        }
-        assert!(
-            look_settled(&s)
-                && (s.yaw.x - 0.8).abs() < 0.01
-                && (s.body.x - 0.8 * BODY_SHARE).abs() < 0.01
-        );
-    }
-
-    #[test]
-    fn gestures() {
-        assert!(
-            is_clean_click(2.0, 2.0, 100.0)
-                && !is_clean_click(10.0, 0.0, 100.0)
-                && !is_clean_click(1.0, 1.0, 400.0)
-        );
-        assert_eq!(wave_envelope(0.0), 0.0);
-        assert_eq!(wave_envelope(0.5), 1.0);
-        assert!(wave_envelope(0.1) < 1.0 && (wave_envelope(0.9) - wave_envelope(0.1)).abs() < 1e-9);
-    }
-
-    #[test]
     fn figure_runs_only_when_active_and_gives_memory_back() {
         let mut f = Figure::new(
             200.0,

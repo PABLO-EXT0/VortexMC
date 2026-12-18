@@ -6976,6 +6976,7 @@ dependencies = [
  "vx-core",
  "vx-ui-bridge",
  "vx-ui-core",
+ "vx-ui-skin",
  "vx-ui-slint",
 ]
 
@@ -7020,7 +7021,15 @@ dependencies = [
  "slint",
  "vx-ui-bridge",
  "vx-ui-core",
+ "vx-ui-skin-motion",
  "vx-ui-slint",
+]
+
+[[package]]
+name = "vx-ui-skin-motion"
+version = "1.3.3"
+dependencies = [
+ "slint",
 ]
 
 [[package]]

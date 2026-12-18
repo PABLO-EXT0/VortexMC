@@ -5,7 +5,7 @@ use std::hash::{Hash, Hasher};
 
 use slint::{Rgba8Pixel, SharedPixelBuffer};
 
-use crate::{motion, Texture};
+use crate::motion;
 
 type Picture = SharedPixelBuffer<Rgba8Pixel>;
 
@@ -13,12 +13,13 @@ thread_local! {
     static LAST: RefCell<Option<(u64, Picture)>> = const { RefCell::new(None) };
 }
 
-/// Identifies what the figure shows: the skin pixels and the arm model (a model change is a new figure too).
-pub fn skin_key(skin: &Texture, slim: bool) -> u64 {
-    let mut h = std::collections::hash_map::DefaultHasher::new();
-    skin.data.hash(&mut h);
-    (skin.w, skin.h, skin.k, slim).hash(&mut h);
-    h.finish()
+/// Identifies what the figure shows: the skin pixels (`data`, `w` x `h`, `k` skin-to-picture scale) and the arm model
+/// (a model change is a new figure too).
+pub fn skin_key(data: &[u8], w: usize, h: usize, k: usize, slim: bool) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    data.hash(&mut hasher);
+    (w, h, k, slim).hash(&mut hasher);
+    hasher.finish()
 }
 
 /// The last picture shown, when it showed a different skin than `key`. Taking it clears it.
@@ -50,21 +51,22 @@ pub fn blend(from: &[Rgba8Pixel], to: &mut [Rgba8Pixel], t: f64) {
 mod tests {
     use super::*;
 
-    fn tex(v: u8) -> Texture {
-        Texture::from_rgba(vec![v; 4 * 4 * 4], 4, 4)
+    /// A 4 x 4 skin filled with `v`, at scale 1.
+    fn key(v: u8, slim: bool) -> u64 {
+        skin_key(&[v; 4 * 4 * 4], 4, 4, 1, slim)
     }
 
     #[test]
     fn the_key_changes_with_the_skin_and_the_arm_model() {
-        assert_eq!(skin_key(&tex(1), false), skin_key(&tex(1), false));
-        assert_ne!(skin_key(&tex(1), false), skin_key(&tex(2), false));
-        assert_ne!(skin_key(&tex(1), false), skin_key(&tex(1), true));
+        assert_eq!(key(1, false), key(1, false));
+        assert_ne!(key(1, false), key(2, false));
+        assert_ne!(key(1, false), key(1, true));
     }
 
     #[test]
     fn a_new_skin_takes_the_old_picture_once() {
-        let a = skin_key(&tex(1), false);
-        let b = skin_key(&tex(2), false);
+        let a = key(1, false);
+        let b = key(2, false);
         let pic = SharedPixelBuffer::<Rgba8Pixel>::new(2, 2);
         remember(a, &pic);
         assert!(take_previous(a).is_none(), "the same skin is no change");

@@ -526,13 +526,12 @@ impl IdlePreview {
         accent: &str,
         cape: Option<Texture>,
     ) -> Self {
-        let key = swap::skin_key(&skin, slim);
+        let key = swap::skin_key(&skin.data, skin.w, skin.h, skin.k, slim);
         let fade_from = swap::take_previous(key);
         let mut figure = Figure::new(
             width, height, dpr, skin, slim, accent, cape, -1.0, 0.88, 0.0,
         );
         figure.set_rest_turn(0.8);
-        figure.set_still(false);
         Self {
             figure,
             key,
@@ -552,6 +551,7 @@ impl IdlePreview {
         self.figure.set_walking(now_ms, on);
     }
     pub fn tick(&mut self, now_ms: f64) -> bool {
+        self.set_still(crate::is_motion_still());
         self.figure.tick(now_ms)
     }
     pub fn turn_quarter(&mut self, now_ms: f64, direction: f64) {
