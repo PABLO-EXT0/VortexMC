@@ -3,8 +3,10 @@ import { PanelFrame } from "frame.slint";
 import { PanelButton } from "parts.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Icons } from "../../icons/icons.slint";
+import { Pressable } from "../../widgets/motion.slint";
 
 // Quick settings menu (centred under the gear). Each section opens the full Settings page.
+// Rows rise in staggered (cap 10), shrink and ripple on press.
 export component SettingsMenu inherits PanelFrame {
     in property<color> accent: ControlStyle.accent;
     callback open-settings(string);
@@ -22,28 +24,25 @@ export component SettingsMenu inherits PanelFrame {
         font-weight: 600;
         vertical-alignment: center;
     }
-    for section[i] in ["Appearance", "Interface", "Home & startup", "Motion & sound"]: Rectangle {
+    for section[i] in ["Appearance", "Interface", "Home & startup", "Motion & sound"]: touch := Pressable {
+        property<bool> shown: false;
+        init => { self.shown = true; }
         x: 8px;
-        y: 44px + i * 44px;
+        y: 44px + i * 44px + (self.shown ? 0px : 6px);
+        opacity: self.shown ? 1 : 0;
+        animate y, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: min(i, 10) * ControlStyle.stagger; }
         width: parent.width - 16px;
         height: 40px;
-        border-radius: 9px;
-        background: touch.pressed ? PanelStyle.pressed : (touch.has-hover ? PanelStyle.hover : transparent);
-        animate background { duration: ControlStyle.fast; easing: ease-out; }
-        border-width: keys.has-focus ? ControlStyle.ring : 0px;
-        border-color: root.accent;
-        touch := TouchArea {
+        scale-down: ControlStyle.card-press-scale;
+        clicked => { root.open-settings(section); }
+        Rectangle {
             width: parent.width;
             height: parent.height;
-            mouse-cursor: pointer;
-            clicked => { keys.focus(); root.open-settings(section); }
-        }
-        keys := FocusScope {
-            focus-on-click: false;
-            key-pressed(e) => {
-                if e.text == Key.Return || e.text == " " { root.open-settings(section); return accept; }
-                reject
-            }
+            border-radius: 9px;
+            background: touch.pressed ? PanelStyle.pressed : (touch.has-hover ? PanelStyle.hover : transparent);
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
+            border-width: touch.has-focus ? ControlStyle.ring : 0px;
+            border-color: root.accent;
         }
         Text {
             x: 12px;

@@ -1,25 +1,31 @@
 import { PanelStyle } from "style.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Icons } from "../../icons/icons.slint";
+import { Pressable } from "../../widgets/motion.slint";
 
 // Text button used in panel headers and footers. filled draws the solid accent primary.
-// Keyboard: Enter or Space fires clicked while the FocusScope has focus.
-export component PanelButton inherits Rectangle {
+// Pressable: a press shrinks it and ripples from the pointer; Enter or Space fires clicked while focused.
+export component PanelButton inherits Pressable {
     in property<string> label: "Button";
     in property<bool> filled: false;
     in property<bool> disabled: false;
     in property<color> accent: ControlStyle.accent;
-    callback clicked();
+    enabled: !root.disabled;
+    scale-down: ControlStyle.press-scale;
     height: 30px;
     min-width: 88px;
-    border-radius: 8px;
-    background: root.filled
-        ? (touch.pressed ? root.accent.darker(0.14) : (touch.has-hover ? root.accent.brighter(0.08) : root.accent))
-        : (touch.pressed ? PanelStyle.pressed : (touch.has-hover ? PanelStyle.hover : #00000000));
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
-    border-width: keys.has-focus ? ControlStyle.ring : 0px;
-    border-color: root.filled ? PanelStyle.ink : root.accent;
     opacity: root.disabled ? 0.44 : 1;
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: 8px;
+        background: root.filled
+            ? (root.pressed ? root.accent.darker(0.14) : (root.has-hover ? root.accent.brighter(0.08) : root.accent))
+            : (root.pressed ? PanelStyle.pressed : (root.has-hover ? PanelStyle.hover : #00000000));
+        animate background { duration: ControlStyle.fast; easing: ease-out; }
+        border-width: root.has-focus ? ControlStyle.ring : 0px;
+        border-color: root.filled ? PanelStyle.ink : root.accent;
+    }
     Text {
         width: parent.width - 20px;
         height: parent.height;
@@ -30,59 +36,36 @@ export component PanelButton inherits Rectangle {
         horizontal-alignment: center;
         vertical-alignment: center;
     }
-    touch := TouchArea {
-        width: parent.width;
-        height: parent.height;
-        enabled: !root.disabled;
-        mouse-cursor: pointer;
-        clicked => { keys.focus(); root.clicked(); }
-    }
-    keys := FocusScope {
-        focus-on-click: false;
-        key-pressed(e) => {
-            if !root.disabled && (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
-            reject
-        }
-    }
 }
 
-// Square icon-only button for row actions such as dismiss and resume.
-export component PanelIconButton inherits Rectangle {
+// Square icon-only button for row actions such as dismiss and resume. Pressable: shrinks and ripples on press.
+export component PanelIconButton inherits Pressable {
     in property<image> icon;
     in property<color> tint: PanelStyle.muted;
     in property<bool> disabled: false;
     in property<string> tooltip: "";
-    callback clicked();
+    enabled: !root.disabled;
+    scale-down: ControlStyle.press-scale;
     width: 30px;
     height: 30px;
-    border-radius: 8px;
-    background: touch.pressed ? PanelStyle.pressed : (touch.has-hover ? PanelStyle.hover : #00000000);
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
-    border-width: keys.has-focus ? ControlStyle.ring : 0px;
-    border-color: ControlStyle.accent;
     opacity: root.disabled ? 0.42 : 1;
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: 8px;
+        background: root.pressed ? PanelStyle.pressed : (root.has-hover ? PanelStyle.hover : #00000000);
+        animate background { duration: ControlStyle.fast; easing: ease-out; }
+        border-width: root.has-focus ? ControlStyle.ring : 0px;
+        border-color: ControlStyle.accent;
+    }
     Image {
         x: 7px;
         y: 7px;
         width: 16px;
         height: 16px;
         source: root.icon;
-        colorize: touch.has-hover ? PanelStyle.ink : root.tint;
+        colorize: root.has-hover ? PanelStyle.ink : root.tint;
         animate colorize { duration: ControlStyle.fast; easing: ease-out; }
-    }
-    touch := TouchArea {
-        width: parent.width;
-        height: parent.height;
-        enabled: !root.disabled;
-        mouse-cursor: pointer;
-        clicked => { keys.focus(); root.clicked(); }
-    }
-    keys := FocusScope {
-        focus-on-click: false;
-        key-pressed(e) => {
-            if !root.disabled && (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
-            reject
-        }
     }
 }
 
