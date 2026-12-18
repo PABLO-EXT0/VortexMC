@@ -115,7 +115,7 @@ export component HorizonBuildsCard inherits GlassCard {
     if root.builds.length == 0 && !root.loading: EmptyState {
         x: 0px; y: 96px; width: root.width; height: 220px;
         title: "No installed builds"; description: "Builds you install for Horizon will appear here.";
-        icon: "⬡"; action-label: "Install build";
+        icon: "◇"; action-label: "Install build";
         action => { root.install(); }
     }
     for build[index] in root.builds: BuildRow {

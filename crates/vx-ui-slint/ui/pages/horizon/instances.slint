@@ -85,7 +85,7 @@ export component HorizonInstancesCard inherits GlassCard {
     if root.instances.length == 0 && !root.loading: EmptyState {
         x: 0px; y: 50px; width: root.width; height: 170px;
         title: "No Horizon instances yet"; description: "Horizon instances you create will show up here.";
-        icon: "✦"; action-label: "Open instances";
+        icon: "★"; action-label: "Open instances";
         action => { root.see-all(); }
     }
     for instance[index] in root.instances: InstanceCard {

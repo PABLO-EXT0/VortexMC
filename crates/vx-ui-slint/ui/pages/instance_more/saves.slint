@@ -110,7 +110,7 @@ export component SavesPanel inherits Rectangle {
             opacity: shown ? 1 : 0;
             animate opacity { duration: ControlStyle.normal; easing: ease-out; }
             SaveTile { x: (parent.width - 64px) / 2; y: parent.height / 2 - 118px;
-                glyph: root.status == "loading" ? "◷" : root.status == "error" ? "!" : root.section == "Worlds" ? "▧" : root.section == "Screenshots" ? "▣" : root.section == "Servers" ? "⌁" : "◷";
+                glyph: root.status == "loading" ? "○" : root.status == "error" ? "!" : root.section == "Worlds" ? "▢" : root.section == "Screenshots" ? "□" : root.section == "Servers" ? "↔" : "○";
                 glyph-color: root.status == "error" ? MoreStyle.danger : Tokens.accent; }
             Text { x: 0px; y: parent.height / 2 - 40px; width: parent.width; height: 30px;
                 text: root.status == "loading" ? "Loading collection…" : root.status == "error" ? "Could not load this collection" : root.empty-title;

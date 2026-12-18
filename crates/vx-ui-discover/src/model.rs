@@ -231,16 +231,50 @@ pub fn parse_instances(value: &Value) -> Vec<Instance> {
         .collect()
 }
 
-pub fn mark_installed(results: &mut SearchResults, listing: &Value) {
-    let installed: std::collections::HashSet<(String, String)> = listing
+/// True when an instance's content listing (`list_installed_content` rows) already has the project `source`/`project_id`
+/// on disk. Only rows whose file is still present count, so a mod the user deleted can be installed again. Matching is by
+/// provider project id: an empty id never matches.
+pub fn is_installed(listing: &Value, source: &str, project_id: &str) -> bool {
+    !project_id.is_empty()
+        && present_rows(listing).any(|item| {
+            str_field(item, "source") == source && str_field(item, "project_id") == project_id
+        })
+}
+
+/// `is_installed`, or the same mod installed from the other provider: a present row from a different source whose
+/// title matches once case, spaces and punctuation are ignored (Sodium from CurseForge is Sodium on Modrinth).
+pub fn is_installed_hit(listing: &Value, source: &str, project_id: &str, title: &str) -> bool {
+    let key = title_key(title);
+    is_installed(listing, source, project_id)
+        || (key.len() >= 3
+            && present_rows(listing).any(|item| {
+                str_field(item, "source") != source && title_key(&str_field(item, "title")) == key
+            }))
+}
+
+fn present_rows(listing: &Value) -> impl Iterator<Item = &Value> {
+    listing
         .as_array()
         .into_iter()
         .flatten()
         .filter(|item| item.get("present").and_then(Value::as_bool) == Some(true))
-        .map(|item| (str_field(item, "source"), str_field(item, "project_id")))
-        .collect();
+}
+
+fn title_key(title: &str) -> String {
+    title
+        .chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+/// Marks every result that the instance's listing already has. It only ever sets `installed`, so a flag the search
+/// reply already carried stays set.
+pub fn mark_installed(results: &mut SearchResults, listing: &Value) {
     for result in &mut results.items {
-        result.installed = installed.contains(&(result.source.clone(), result.id.clone()));
+        if is_installed_hit(listing, &result.source, &result.id, &result.title) {
+            result.installed = true;
+        }
     }
 }
 pub fn parse_categories(value: &Value) -> Vec<String> {
@@ -288,4 +322,115 @@ pub fn filter_compatible(items: &[ResultItem], show_incompatible: bool) -> Vec<R
         .filter(|item| show_incompatible || item.compatible != Some(false))
         .cloned()
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn listing() -> Value {
+        json!([
+            {"present": true, "source": "modrinth", "project_id": "AANobbMI", "title": "Sodium"},
+            {"present": false, "source": "modrinth", "project_id": "gone", "title": "Deleted"},
+            {"present": true, "source": "curseforge", "project_id": "361988", "title": "Rhino"},
+            {"present": true, "source": "modrinth", "project_id": "", "title": "No id"}
+        ])
+    }
+
+    #[test]
+    fn a_present_project_matches_by_source_and_provider_id() {
+        let l = listing();
+        assert!(is_installed(&l, "modrinth", "AANobbMI"));
+        assert!(is_installed(&l, "curseforge", "361988"));
+    }
+
+    #[test]
+    fn the_same_id_from_another_provider_is_not_a_duplicate() {
+        // 361988 is a CurseForge id; a Modrinth project with that string is a different project.
+        assert!(!is_installed(&listing(), "modrinth", "361988"));
+        assert!(!is_installed(&listing(), "curseforge", "AANobbMI"));
+    }
+
+    #[test]
+    fn the_same_mod_from_the_other_provider_matches_by_title() {
+        let l = listing();
+        assert!(is_installed_hit(&l, "curseforge", "394468", "sodium"));
+        assert!(is_installed_hit(&l, "modrinth", "x", "Rhino"));
+        assert!(!is_installed_hit(&l, "modrinth", "x", "Sodium Extra"));
+    }
+
+    #[test]
+    fn a_row_whose_file_is_gone_does_not_count_as_installed() {
+        assert!(!is_installed(&listing(), "modrinth", "gone"));
+    }
+
+    #[test]
+    fn an_empty_project_id_never_matches_anything() {
+        assert!(!is_installed(&listing(), "modrinth", ""));
+        assert!(!is_installed(&json!([]), "modrinth", ""));
+        assert!(!is_installed(
+            &json!({"not": "a list"}),
+            "modrinth",
+            "AANobbMI"
+        ));
+    }
+
+    #[test]
+    fn marking_sets_installed_on_matches_and_keeps_existing_flags() {
+        let mut results = SearchResults {
+            items: vec![
+                ResultItem {
+                    id: "AANobbMI".into(),
+                    source: "modrinth".into(),
+                    ..Default::default()
+                },
+                ResultItem {
+                    id: "other".into(),
+                    source: "modrinth".into(),
+                    installed: true,
+                    ..Default::default()
+                },
+                ResultItem {
+                    id: "361988".into(),
+                    source: "modrinth".into(),
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+        mark_installed(&mut results, &listing());
+        let flags: Vec<bool> = results.items.iter().map(|i| i.installed).collect();
+        assert_eq!(flags, vec![true, true, false]);
+    }
+
+    #[test]
+    fn a_horizon_result_is_marked_only_when_its_listing_row_matches() {
+        let mut results = SearchResults {
+            items: vec![ResultItem {
+                id: "nova".into(),
+                source: "horizon".into(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        mark_installed(
+            &mut results,
+            &json!([{"present": true, "source": "horizon", "project_id": "nova"}]),
+        );
+        assert!(results.items[0].installed);
+    }
+
+    #[test]
+    fn horizon_results_keep_the_icon_the_registry_sends() {
+        let value = json!({"hits": [{
+            "id": "nova", "title": "Nova", "source": "horizon",
+            "icon": "https://horizon-rust.github.io/horizon-mods/icons/nova.png"
+        }]});
+        let parsed = parse_search(&value, true);
+        assert_eq!(
+            parsed.items[0].icon,
+            "https://horizon-rust.github.io/horizon-mods/icons/nova.png"
+        );
+    }
 }

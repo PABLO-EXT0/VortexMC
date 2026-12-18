@@ -1,25 +1,15 @@
-import { PageTitle, Rule, SettingRow, NumberStep } from "controls.slint";
+import { PageTitle, Rule, SettingRow } from "controls.slint";
 import { SettingsState } from "state.slint";
 import { SettingsStyle } from "style.slint";
-import { Type } from "../../tokens.slint";
 
-// Linux/40: hairline at abs y 252, nine rows at the 86.4 px pitch starting at abs y 265.6.
+// Linux/40: hairline at abs y 252, rows at the 86.4 px pitch starting at abs y 265.6. Only controls that change the
+// launcher are listed: layout, navigation, density, typeface and corner radius have no effect yet, so their rows are gone.
 export component InterfaceView inherits Rectangle {
     callback changed(string, string);
     callback action(string, string);
     width: 973px; height: 850px; background: transparent;
     PageTitle { value: "Interface"; }
     Rule { x: 42px; y: 109px; }
-    SettingRow { x: 42px; y: 122.6px; label: "Application layout"; kind: "select"; value <=> SettingsState.layout; options: ["VortexMC", "Compact", "Classic"]; changed(key, value) => { root.changed("appearance.layout", value); } }
-    SettingRow { x: 42px; y: 122.6px + SettingsStyle.row-pitch; label: "Navigation"; kind: "select"; value <=> SettingsState.navigation; options: ["Top tabs", "Side navigation"]; changed(key, value) => { root.changed("appearance.navigation", value); } }
-    SettingRow { x: 42px; y: 122.6px + 2 * SettingsStyle.row-pitch; label: "Tab order & visibility"; value: "Edit tabs"; action(key) => { root.action("tab_order", ""); } }
-    SettingRow { x: 42px; y: 122.6px + 3 * SettingsStyle.row-pitch; label: "Density"; kind: "select"; value <=> SettingsState.density; options: ["Comfortable", "Compact", "Spacious"]; changed(key, value) => { root.changed("appearance.density", value); } }
-    SettingRow { x: 42px; y: 122.6px + 4 * SettingsStyle.row-pitch; label: "Typeface"; kind: "select"; value <=> SettingsState.font; options: ["Inter", "Space Grotesk", "System"]; changed(key, value) => { root.changed("appearance.font", value); } }
-    Rectangle { x: 42px; y: 122.6px + 5 * SettingsStyle.row-pitch; width: 889px; height: SettingsStyle.row-pitch;
-        Text { x: 0px; width: 400px; height: parent.height; text: "Corner radius"; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; horizontal-alignment: left; vertical-alignment: center; }
-        NumberStep { x: SettingsStyle.control-left; y: (parent.height - 44px) / 2; value <=> SettingsState.corner-radius; changed(value) => { root.changed("appearance.corner_radius", "" + value); } }
-        Rule { y: parent.height - 1px; }
-    }
-    SettingRow { x: 42px; y: 122.6px + 6 * SettingsStyle.row-pitch; label: "Title bar"; kind: "select"; value <=> SettingsState.title-bar; options: ["Integrated", "System"]; changed(key, value) => { root.changed("ui.title_bar", value); } }
-    SettingRow { x: 42px; y: 122.6px + 7 * SettingsStyle.row-pitch; label: "Design gallery"; value: "Browse"; show-rule: false; action(key) => { root.action("design_gallery", ""); } }
+    SettingRow { x: 42px; y: 122.6px; label: "Tab order & visibility"; value: "Edit tabs"; action(key) => { root.action("tab_order", ""); } }
+    SettingRow { x: 42px; y: 122.6px + SettingsStyle.row-pitch; label: "Title bar"; hint: "Takes effect on the next launch"; kind: "select"; value <=> SettingsState.title-bar; options: ["Integrated", "System"]; changed(key, value) => { root.changed("ui.title_bar", value); } }
 }

@@ -142,7 +142,7 @@ export component DiagnosticsPanel inherits Rectangle {
         }
         if root.status == "ready" && root.show-history: DiagEmpty {
             x: 39px; y: root.row-top; width: parent.width - 78px;
-            glyph: "◷"; title: "No checks recorded yet"; detail: "Each health check you run is listed here.";
+            glyph: "○"; title: "No checks recorded yet"; detail: "Each health check you run is listed here.";
         }
         if root.status == "ready" && !root.show-history && root.shown-rows.length == 0: DiagEmpty {
             x: 39px; y: root.row-top; width: parent.width - 78px;

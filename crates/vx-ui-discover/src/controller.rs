@@ -2,10 +2,10 @@
 //! `attach` must run on the UI thread. View-model state lives in a thread-local on that thread;
 //! worker callbacks carry only owned data and the page's weak handle.
 use crate::{
-    advance_page, category_from_label, kind_from_label, loader_from_label, sort_from_label,
-    source_from_label, spawn_bootstrap, spawn_categories, spawn_install, spawn_instances,
-    spawn_pack_versions, spawn_search, DiscoverViewModel, Instance, PackPicks, ResultItem,
-    ResultState, SearchGate, SearchResults, DEFAULT_VERSION_LABEL,
+    advance_page, category_from_label, kind_from_label, loader_from_label, mark_installed,
+    sort_from_label, source_from_label, spawn_bootstrap, spawn_categories, spawn_install,
+    spawn_installed, spawn_instances, spawn_pack_versions, spawn_search, DiscoverViewModel,
+    Instance, PackPicks, ResultItem, ResultState, SearchGate, SearchResults, DEFAULT_VERSION_LABEL,
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
@@ -33,6 +33,9 @@ struct Ctl {
     icons: Option<IconFn>,
     /// The modpack build picks for the results on screen, and the open pack picker.
     picks: PackPicks,
+    /// The target instance's content listing (`list_installed_content` rows), with the instance id it belongs to.
+    /// Results for that instance are marked installed from it; a listing for another instance is ignored.
+    installed: Option<(String, serde_json::Value)>,
     /// Keyed by picture URL. A present key with None means requested and blank (or still loading).
     /// The picture is decoded on the icon worker, so the UI thread only wraps it.
     icon_pictures: HashMap<String, Option<Picture>>,
@@ -302,6 +305,11 @@ pub fn tour(ui: &AppWindow, name: &str) -> bool {
 /// Mirrors the view-model state onto the page. Called on the UI thread only.
 fn push(ui: &AppWindow) {
     let (rows, state, source, installing, err_id, err_msg, loading_more, mc) = with(|c| {
+        if let Some((id, listing)) = &c.installed {
+            if *id == c.vm.filters.instance_id {
+                mark_installed(&mut c.vm.results, listing);
+            }
+        }
         let modpack = c.vm.filters.kind == "modpack";
         let rows: Vec<DiscoverResult> =
             c.vm.visible_results()
@@ -472,9 +480,30 @@ fn search(ui: &AppWindow, bridge: &Bridge) {
         return;
     };
     push(ui);
+    refresh_installed(ui, bridge);
     spawn_search(bridge, ui.as_weak(), filters, token, gate, |ui, result| {
         with(|c| c.vm.apply_search(result));
         push(&ui);
+    });
+}
+
+/// Reads the target instance's installed content, so results already in it show as Installed. Runs with each search and
+/// after an install. The reply is kept only if the target is still that instance when it arrives.
+fn refresh_installed(ui: &AppWindow, bridge: &Bridge) {
+    let id = with(|c| c.vm.filters.instance_id.clone());
+    if id.is_empty() {
+        return;
+    }
+    let for_id = id.clone();
+    spawn_installed(bridge, ui.as_weak(), id, move |ui, result| {
+        if let Ok(listing) = result {
+            with(|c| {
+                if c.vm.filters.instance_id == for_id {
+                    c.installed = Some((for_id, listing));
+                }
+            });
+            push(&ui);
+        }
     });
 }
 
@@ -572,6 +601,7 @@ fn install(ui: &AppWindow, bridge: &Bridge, id: &str) {
     let owned = id.to_string();
     let refresh = bridge.clone();
     let modpack = f.kind == "modpack";
+    let instance_name = with(|c| c.vm.instance_name.clone());
     spawn_install(
         bridge,
         ui.as_weak(),
@@ -583,14 +613,24 @@ fn install(ui: &AppWindow, bridge: &Bridge, id: &str) {
         selected,
         move |ui, result| {
             let created = result.is_ok() && modpack;
+            let installed_ok = result.is_ok();
+            let message = result.as_ref().err().map(|e| {
+                if e.code == "already_installed" {
+                    format!("Already installed in {instance_name}")
+                } else {
+                    e.to_string()
+                }
+            });
             with(|c| {
-                let ok = result.is_ok();
-                if !ok {
+                if !installed_ok {
                     c.failed_id = owned.clone();
                 }
-                c.vm.finish_install(&owned, ok, result.err().map(|e| e.to_string()));
+                c.vm.finish_install(&owned, installed_ok, message);
             });
             push(&ui);
+            if installed_ok && !created {
+                refresh_installed(&ui, &refresh);
+            }
             if created {
                 // A modpack made a new instance: the pickers must list it.
                 spawn_instances(&refresh, ui.as_weak(), |ui, result| {

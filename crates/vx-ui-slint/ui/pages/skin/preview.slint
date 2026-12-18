@@ -34,7 +34,7 @@ export component SkinPreview inherits Rectangle {
             x: 48px; y: 45px; width: 144px; height: 230px; border-radius: 18px;
             background: #18192044;
             Text { x: 0px; y: 70px; width: parent.width; height: 74px;
-                text: root.profile-state == "error" ? "!" : "◈";
+                text: root.profile-state == "error" ? "!" : "◆";
                 color: root.profile-state == "error" ? #FF8989FF : #777B83FF;
                 font-size: 58px; horizontal-alignment: center; vertical-alignment: center; }
             Text { x: -40px; y: 150px; width: 224px; height: 46px; text: root.profile-message;
