@@ -1,6 +1,7 @@
 //! Instance Saves, Diagnostics and Settings tabs (InstanceMoreState). Live tabs read the bridge;
 //! the screenshot tour shows the fixtures from vx-ui-instance_more.
 use super::super::model;
+use super::confirm;
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model, ModelRc};
 use std::cell::{Cell, RefCell};
@@ -11,6 +12,8 @@ use vx_ui_slint::{AppWindow, InstanceMoreState, MoreRow, Nav};
 
 /// Thumbnails are drawn at 193x108; decode at 2x.
 const THUMB_SIDE: u32 = 386;
+
+const DELETE_FOR_GOOD: &str = "The file is removed from disk for good. This cannot be undone.";
 
 thread_local! {
     /// Counts the loads started on the UI thread. Only the newest load may fill the page.
@@ -244,20 +247,42 @@ fn row_menu_action(ui: &AppWindow, bridge: &Bridge, section: &str, row: &str, ac
         ("Worlds", "Open folder") => run(ui, bridge, After::Nothing, move |b, done| {
             more::open_world_folder(b, &id, &row, done)
         }),
-        ("Worlds", "Delete") => run(ui, bridge, After::Reload("Worlds"), move |b, done| {
-            more::delete_world(b, &id, &row, done)
-        }),
-        ("Screenshots", "Delete") => {
-            run(ui, bridge, After::Reload("Screenshots"), move |b, done| {
-                more::delete_screenshot(b, &id, &row, done)
-            })
-        }
+        ("Worlds", "Delete") => confirm::ask(
+            ui,
+            "Delete this world?",
+            "The world is moved to the trash.",
+            "Delete",
+            move |ui, b| {
+                run(ui, b, After::Reload("Worlds"), move |b, done| {
+                    more::delete_world(b, &id, &row, done)
+                })
+            },
+        ),
+        ("Screenshots", "Delete") => confirm::ask(
+            ui,
+            "Delete this screenshot?",
+            DELETE_FOR_GOOD,
+            "Delete",
+            move |ui, b| {
+                run(ui, b, After::Reload("Screenshots"), move |b, done| {
+                    more::delete_screenshot(b, &id, &row, done)
+                })
+            },
+        ),
         ("Backups", "Open folder") => run(ui, bridge, After::Nothing, move |b, done| {
             more::open_backups_folder(b, &id, done)
         }),
-        ("Backups", "Delete") => run(ui, bridge, After::Reload("Backups"), move |b, done| {
-            more::delete_backup(b, &id, &row, done)
-        }),
+        ("Backups", "Delete") => confirm::ask(
+            ui,
+            "Delete this backup?",
+            DELETE_FOR_GOOD,
+            "Delete",
+            move |ui, b| {
+                run(ui, b, After::Reload("Backups"), move |b, done| {
+                    more::delete_backup(b, &id, &row, done)
+                })
+            },
+        ),
         ("Servers", "Remove") => {
             let index = row.parse::<i64>().unwrap_or(-1);
             run(ui, bridge, After::Reload("Servers"), move |b, done| {
@@ -349,19 +374,45 @@ fn verify_update(ui: &AppWindow, event: &Value) {
 fn save_settings(ui: &AppWindow, bridge: &Bridge, fields: [String; 6]) {
     let id = open_id(ui);
     let [name, memory, java, args, width, height] = fields;
-    let patch = more::settings_patch(&name, &memory, &java, &args, &width, &height);
-    // The user pressed Save on these values, so risky Java settings are confirmed with the save.
-    let confirmed = more::settings_need_confirmation(&java, &args);
     let s = ui.global::<InstanceMoreState>();
+    let patch = match more::settings_patch(&name, &memory, &java, &args, &width, &height) {
+        Ok(patch) => patch,
+        Err(message) => {
+            s.set_save_error(message.into());
+            return;
+        }
+    };
     s.set_saving(true);
     s.set_save_error("".into());
-    run(ui, bridge, After::Reload("Settings"), move |b, done| {
-        more::save_settings(b, &id, patch, confirmed, done)
+    send_settings(ui, bridge, id, patch, false);
+}
+
+/// Sends the settings. A risky Java path or JVM argument comes back as `confirm_required`: its risk text
+/// goes to the dialog, and only Confirm sends the same patch again, with `confirmed` set.
+fn send_settings(ui: &AppWindow, bridge: &Bridge, id: String, patch: Value, confirmed: bool) {
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    let (again_id, again_patch) = (id.clone(), patch.clone());
+    more::save_settings(bridge, &id, patch, confirmed, move |result| {
+        vx_ui_core::upgrade_in_event_loop(w, move |ui| match result {
+            Err(e) if e.code == "confirm_required" => {
+                ui.global::<InstanceMoreState>().set_saving(false);
+                let message = confirm::risk_message(&e.details);
+                confirm::ask(
+                    &ui,
+                    "Save these risky changes?",
+                    &message,
+                    "Save",
+                    move |ui, b| send_settings(ui, b, again_id, again_patch, true),
+                );
+            }
+            other => finish(&ui, &b, After::Reload("Settings"), other),
+        });
     });
 }
 
 /// Wires the saves, diagnostics and settings callbacks of InstanceMoreState to the bridge.
 pub(super) fn attach(ui: &AppWindow, bridge: &Bridge) {
+    confirm::attach(ui, bridge);
     let s = ui.global::<InstanceMoreState>();
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_tab_changed(move |tab| {
@@ -469,13 +520,21 @@ pub(super) fn attach(ui: &AppWindow, bridge: &Bridge) {
             load_section(&ui, &b, "Settings");
         }
     });
-    let (w, b) = (ui.as_weak(), bridge.clone());
+    let w = ui.as_weak();
     s.on_delete_instance(move || {
         if let Some(ui) = w.upgrade() {
             let id = open_id(&ui);
-            run(&ui, &b, After::Instances, move |b, done| {
-                more::delete_instance_to_trash(b, &id, done)
-            });
+            confirm::ask(
+                &ui,
+                "Delete this instance?",
+                "The instance, with its saves, mods and screenshots, is moved to the trash.",
+                "Delete",
+                move |ui, b| {
+                    run(ui, b, After::Instances, move |b, done| {
+                        more::delete_instance_to_trash(b, &id, done)
+                    })
+                },
+            );
         }
     });
 }

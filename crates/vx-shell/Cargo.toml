@@ -16,6 +16,7 @@ native = ["dep:vx-ui-bridge", "dep:vx-ui-core", "dep:vx-ui-slint", "dep:vx-ui-sh
 
 [dependencies]
 vx-core.workspace = true
+vx-discord.workspace = true
 vx-net.workspace = true
 vx-game.workspace = true
 vx-content.workspace = true

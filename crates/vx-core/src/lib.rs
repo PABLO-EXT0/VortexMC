@@ -18,6 +18,7 @@ pub mod pyjson;
 pub mod release_info;
 pub mod secrets;
 pub mod security;
+mod tar_links;
 pub mod tasks;
 pub mod testing;
 

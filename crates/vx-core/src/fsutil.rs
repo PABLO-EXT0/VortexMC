@@ -68,7 +68,24 @@ fn commit(path: &Path, tmp: &Path, data: &[u8], mode: u32) -> std::io::Result<()
     f.flush()?;
     f.sync_all()?;
     drop(f);
-    replace_file(tmp, path)
+    replace_file(tmp, path)?;
+    if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+        let _ = sync_dir(dir); // the swap is done; a filesystem that refuses a directory fsync is not an error
+    }
+    Ok(())
+}
+
+/// Push a directory's entries (a rename in it) to disk. Unix only: Windows has no directory fsync.
+pub fn sync_dir(dir: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        std::fs::File::open(dir)?.sync_all()
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = dir;
+        Ok(())
+    }
 }
 
 /// Write, push to disk, then swap in one step: a crash leaves the old file or the new one, never half of either.

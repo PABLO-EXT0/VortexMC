@@ -6,8 +6,8 @@
 use crate::backups::Backups;
 use crate::world_copy::{self, Meter};
 use crate::world_facts::{
-    flags, free_folder, level_facts, name_taken, sanitize_folder, session_locked, worst,
-    DataVersions,
+    existing_name, flags, free_folder, level_facts, name_taken, sanitize_folder, session_locked,
+    worst, DataVersions,
 };
 use crate::world_trash::WorldTrash;
 use crate::worlds::{png_data_url, IsActive, Worlds, MAX_ICON};
@@ -395,12 +395,7 @@ impl WorldTransfer {
         let mut name = sanitize_folder(&json!(folder));
         if name_taken(&saves, &name) {
             if conflict == "replace" {
-                let existing = std::fs::read_dir(&saves)?
-                    .flatten()
-                    .map(|e| e.file_name().to_string_lossy().to_string())
-                    .find(|n| n.to_lowercase() == name.to_lowercase())
-                    .unwrap();
-                let existing = safe_join(&saves, &existing)?;
+                let existing = safe_join(&saves, &existing_name(&saves, &name)?)?;
                 let ename = existing.file_name().unwrap().to_string_lossy().to_string();
                 if session_locked(&existing) {
                     return Err(blocked_error(format!("{ename} is open in the game")));
@@ -525,39 +520,63 @@ impl WorldTransfer {
             }
         }
         let mut undone = 0;
-        for op in ops.iter().rev() {
+        for idx in (0..ops.len()).rev() {
             task.check_cancelled()?;
+            let op = &ops[idx];
+            if op["undone"] == true {
+                continue;
+            }
             let target = op["target"].as_str().unwrap();
             let saves = self.instances.game_dir(target)?.join("saves");
             let dest = safe_join(&saves, op["name"].as_str().unwrap())?;
+            // Each step is recorded as soon as it completes, so a retry after a failure skips what is already undone.
             if op["kind"] == "rename" {
-                let back = self
-                    .instances
-                    .game_dir(op["source"].as_str().unwrap())?
-                    .join("saves");
-                std::fs::rename(
-                    &dest,
-                    safe_join(
-                        &back,
-                        &free_folder(&back, op["source_folder"].as_str().unwrap())?,
-                    )?,
-                )?;
-            } else if dest.is_dir() {
-                self.trash.put(target, &dest, "undo", None)?;
+                if op["stepped"] != true {
+                    let back = self
+                        .instances
+                        .game_dir(op["source"].as_str().unwrap())?
+                        .join("saves");
+                    std::fs::rename(
+                        &dest,
+                        safe_join(
+                            &back,
+                            &free_folder(&back, op["source_folder"].as_str().unwrap())?,
+                        )?,
+                    )?;
+                    self.mark_undo(undo_id, idx, "stepped");
+                }
+            } else if op["stepped"] != true {
+                if dest.is_dir() {
+                    self.trash.put(target, &dest, "undo", None)?;
+                }
+                self.mark_undo(undo_id, idx, "stepped");
             }
-            if op["kind"] == "move_copy" {
+            if op["kind"] == "move_copy" && op["restored_trash"] != true {
                 self.trash
                     .restore(&op["trash_id"], op["source"].as_str().unwrap(), "rename")?;
+                self.mark_undo(undo_id, idx, "restored_trash");
             }
             if let Some(r) = op["replaced"].as_str().filter(|s| !s.is_empty()) {
-                self.trash.restore(&json!(r), target, "rename")?;
+                if op["restored_replaced"] != true {
+                    self.trash.restore(&json!(r), target, "rename")?;
+                    self.mark_undo(undo_id, idx, "restored_replaced");
+                }
             }
+            self.mark_undo(undo_id, idx, "undone");
             undone += 1;
         }
         self.undo.lock().unwrap().retain(|r| r.0 != undo_id);
         self.audit
             .record("world_transfer_undo", &[("count", json!(undone))]);
         Ok(json!({"undone": undone}))
+    }
+
+    /// Sets `key` on operation `idx` of a remembered transfer, so an undo that fails part way can be retried.
+    fn mark_undo(&self, undo_id: &str, idx: usize, key: &str) {
+        let mut u = self.undo.lock().unwrap();
+        if let Some(r) = u.iter_mut().find(|r| r.0 == undo_id) {
+            r.1[idx][key] = json!(true);
+        }
     }
 
     /// Copies a crash left in a target's saves/.vortex-transfer-*: never renamed into place, so never a world yet.

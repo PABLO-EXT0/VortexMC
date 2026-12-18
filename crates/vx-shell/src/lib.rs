@@ -3,8 +3,9 @@
 
 pub mod app;
 pub mod boot;
+pub mod crash;
 pub mod dialogs;
-pub mod discord_ipc;
+pub use vx_discord as discord_ipc;
 pub mod dispatch;
 pub mod handlers;
 pub mod home;

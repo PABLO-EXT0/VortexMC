@@ -3,8 +3,7 @@ use super::play_flow::{self, Base};
 use super::route::RouteDispatch;
 use slint::{ComponentHandle, Model};
 use vx_ui_bridge::Bridge;
-use vx_ui_home::{HomeViewModel, InstanceViewModel};
-use vx_ui_skin::cover::{HOME_COVER, HOME_ICON};
+use vx_ui_home::{HomeImages, HomeViewModel, InstanceViewModel};
 use vx_ui_slint::{AppWindow, Chrome, HomeInstance, HomeState, Tokens};
 
 /// A Home error from the Play flow goes to the rail's error panel, as it always has.
@@ -34,23 +33,21 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
 }
 
 /// `wallpaper` is the blurred Home backdrop. A card without its own cover shows it, so no card is a flat colour.
-fn row(vm: &InstanceViewModel, wallpaper: &slint::Image) -> HomeInstance {
+/// The pictures were decoded on a worker (`vx_ui_home::decode_images`); this only wraps them for Slint.
+fn row(vm: &InstanceViewModel, wallpaper: &slint::Image, images: &HomeImages) -> HomeInstance {
     let (play_kind, play_label) =
         play_flow::play_fields(&vm.id, &play_base(&vm.state, vm.downloading));
-    let cover = vm
-        .cover
-        .as_deref()
-        .and_then(|p| vx_ui_home::image_from_cover(p, HOME_COVER))
+    let cover = images
+        .covers
+        .get(&vm.id)
+        .cloned()
+        .and_then(vx_ui_skin::cover::Picture::into_image)
         .unwrap_or_else(|| wallpaper.clone());
-    let icon = vm
-        .icon_data
-        .as_deref()
-        .and_then(|d| vx_ui_home::image_from_data_uri(d, HOME_ICON))
-        .or_else(|| {
-            vm.icon
-                .as_deref()
-                .and_then(|p| vx_ui_home::image_from_path(p, HOME_ICON))
-        });
+    let icon = images
+        .icons
+        .get(&vm.id)
+        .cloned()
+        .and_then(vx_ui_skin::cover::Picture::into_image);
     HomeInstance {
         id: vm.id.clone().into(),
         name: vm.name.clone().into(),
@@ -68,7 +65,7 @@ fn row(vm: &InstanceViewModel, wallpaper: &slint::Image) -> HomeInstance {
     }
 }
 
-fn apply(ui: &AppWindow, vm: HomeViewModel) {
+fn apply(ui: &AppWindow, vm: HomeViewModel, images: &HomeImages) {
     let state = ui.global::<HomeState>();
     let wallpaper = ui.get_blurred_wallpaper();
     state.set_account_name(vm.account_name.clone().into());
@@ -76,10 +73,16 @@ fn apply(ui: &AppWindow, vm: HomeViewModel) {
     state.set_selected_id(vm.selected_id.clone().into());
     state.set_launch_state(vm.launch_state.clone().into());
     state.set_recent(model(
-        vm.recent.iter().map(|v| row(v, &wallpaper)).collect(),
+        vm.recent
+            .iter()
+            .map(|v| row(v, &wallpaper, images))
+            .collect(),
     ));
     state.set_instances(model(
-        vm.instances.iter().map(|v| row(v, &wallpaper)).collect(),
+        vm.instances
+            .iter()
+            .map(|v| row(v, &wallpaper, images))
+            .collect(),
     ));
     state.set_loading(false);
     state.set_error_text(vm.error.clone().unwrap_or_default().into());
@@ -117,7 +120,8 @@ fn tour_fixture(ui: &AppWindow) -> Option<HomeViewModel> {
 fn reload(ui: &AppWindow, bridge: &Bridge) {
     if let Some(vm) = tour_fixture(ui) {
         let loading = vm.loading;
-        apply(ui, vm);
+        let images = vx_ui_home::decode_images(&vm);
+        apply(ui, vm, &images);
         let state = ui.global::<HomeState>();
         state.set_loading(loading);
         // Mockup 04 opens the instance picker over the bookshelf Home.
@@ -140,10 +144,10 @@ fn reload(ui: &AppWindow, bridge: &Bridge) {
         bridge.clone(),
         ui.as_weak(),
         now(),
-        move |ui, result| match result {
+        move |ui, result, images| match result {
             Ok(vm) => {
                 let account_id = vm.account_id.clone();
-                apply(&ui, vm);
+                apply(&ui, vm, &images);
                 if !account_id.is_empty() {
                     let c = ui.global::<Tokens>().get_accent().to_argb_u8();
                     let accent = format!("#{:02X}{:02X}{:02X}", c.red, c.green, c.blue);

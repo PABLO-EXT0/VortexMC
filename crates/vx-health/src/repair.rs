@@ -10,20 +10,18 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock};
 use vx_core::fsutil::{inside, read_json};
-use vx_core::security::{
-    check_zip, extract_member, open_zip, safe_join, ZipLimits, MAX_MEMBER_BYTES,
-};
 use vx_core::tasks::Task;
 use vx_core::{VxError, VxResult};
-use vx_game::config_backup::backup_config;
+use vx_game::config_backup::{backup_config, restore_config_from};
 use vx_game::instances::Instances;
 use vx_game::launch::launcher::Launcher;
 use vx_game::launch::mojang::Mojang;
 use vx_game::loaders::{merge_meta, Loaders};
 use vx_net::downloader::{is_valid, Item, RunOpts};
 
-static BACKUP: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^config-\d{8}-\d{6}-[A-Za-z0-9._-]{1,60}\.zip$").unwrap());
+static BACKUP: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^config-\d{8}-\d{6}(?:-[0-9a-f]{8})?-[A-Za-z0-9._-]{1,60}\.zip$").unwrap()
+});
 static SHA1: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9a-f]{40}$").unwrap());
 pub const MAX_LISTED: usize = 200;
 const CHUNK: usize = 256;
@@ -488,31 +486,9 @@ impl Repair {
             return Err(VxError::not_found("That backup is gone"));
         }
         let game = self.instances.folder(id)?;
-        let cfg = game.join("config");
-        if cfg.is_dir()
-            && std::fs::read_dir(&cfg)
-                .map(|mut r| r.next().is_some())
-                .unwrap_or(false)
-        {
-            backup_config(&self.instances.root.join(id), &game, "before-restore")?;
-            // never lose what is there now
-        }
-        let _ = std::fs::remove_dir_all(&cfg);
-        let r = (|| -> VxResult<()> {
-            let mut zip = open_zip(&archive)?;
-            for info in check_zip(&mut zip, &ZipLimits::default())? {
-                if info.raw_name.split('/').next() == Some("config") {
-                    extract_member(
-                        &mut zip,
-                        &info,
-                        &safe_join(&game, &info.raw_name)?,
-                        MAX_MEMBER_BYTES,
-                    )?;
-                }
-            }
-            Ok(())
-        })();
-        r.map_err(|e| VxError::error(format!("Could not restore the config: {}", e.message)))?;
+        // stages the archive, backs up what is there now (never pruning `archive`), then swaps the config in
+        restore_config_from(&self.instances.root.join(id), &game, &archive)
+            .map_err(|e| VxError::error(format!("Could not restore the config: {}", e.message)))?;
         Ok(json!({"name": instance["name"]}))
     }
 }

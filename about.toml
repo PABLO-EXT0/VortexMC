@@ -27,6 +27,12 @@ license = "LicenseRef-VortexMC-Proprietary"
 path = "../../LICENSE"
 checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
 
+[vx-discord.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-discord.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
 [vx-health.clarify]
 license = "LicenseRef-VortexMC-Proprietary"
 [[vx-health.clarify.files]]

@@ -1,6 +1,7 @@
 //! VortexMC Horizon (phase 9): builds, resources, channels, the registry, mods, sets, packs, config files, the server
 //! and native mods behind the trust gate. Python sources: services/horizon*.py, pack_horizon.py, api_horizon*.py.
 
+pub mod backup_auth;
 pub mod bridge;
 pub mod browser;
 pub mod build;

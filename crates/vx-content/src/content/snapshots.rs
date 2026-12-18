@@ -212,21 +212,33 @@ impl Snapshots {
             let _ = std::fs::remove_file(&plain);
             let _ = std::fs::remove_file(with_disabled(&plain));
         }
+        // restore what can be restored: one file that fails does not stop the others, and its saved copy is kept
         let mut entries = Map::new();
+        let mut failed: Vec<String> = vec![];
         for r in &restore {
             let path = r["path"].as_str().unwrap();
-            let plain = inside(&game, path)?;
-            let target = if r["disabled"] == true {
-                with_disabled(&plain)
-            } else {
-                plain
-            };
-            if let Some(p) = target.parent() {
-                std::fs::create_dir_all(p)?;
-            }
-            crate::fsx::mv(&d.join("files").join(crate::pystr(&r["n"])), &target)?;
-            if r["entry"].is_object() {
-                entries.insert(path.to_string(), r["entry"].clone());
+            let step = (|| -> VxResult<()> {
+                let plain = inside(&game, path)?;
+                let target = if r["disabled"] == true {
+                    with_disabled(&plain)
+                } else {
+                    plain
+                };
+                if let Some(p) = target.parent() {
+                    std::fs::create_dir_all(p)?;
+                }
+                // a partly written file left at the target is not the original: remove it first
+                let _ = std::fs::remove_file(&target);
+                crate::fsx::mv(&d.join("files").join(crate::pystr(&r["n"])), &target)?;
+                Ok(())
+            })();
+            match step {
+                Ok(()) => {
+                    if r["entry"].is_object() {
+                        entries.insert(path.to_string(), r["entry"].clone());
+                    }
+                }
+                Err(e) => failed.push(format!("{path}: {e}")),
             }
         }
         let gone: Vec<String> = added
@@ -235,6 +247,14 @@ impl Snapshots {
             .cloned()
             .collect();
         self.store.put(id, &entries, &gone)?;
+        if !failed.is_empty() {
+            // keep the saved copies so the failed files can still be restored by hand
+            return Err(VxError::fs(format!(
+                "Could not put back {} file(s): {}",
+                failed.len(),
+                failed.join("; ")
+            )));
+        }
         let _ = std::fs::remove_dir_all(&d);
         Ok(m["label"].as_str().unwrap_or("").to_string())
     }

@@ -22,20 +22,49 @@ pub const HORIZON_COVER: (u32, u32) = (56, 56);
 /// Largest file read for cover art.
 const MAX_BYTES: u64 = 32 * 1024 * 1024;
 
-/// Decode `path` cover-fitted to exactly `size` (aspect kept, centre crop, Lanczos3 both ways).
-/// Returns `None` when the file cannot be read or decoded; callers fall back to Slint's own loader.
-pub fn decode_cover(path: &Path, size: (u32, u32)) -> Option<slint::Image> {
-    let metadata = std::fs::metadata(path).ok()?;
-    if !metadata.is_file() || metadata.len() > MAX_BYTES {
-        return None;
-    }
-    let mut reader = ImageReader::open(path).ok()?.with_guessed_format().ok()?;
+/// Decoded RGBA pixels. `SharedPixelBuffer` is `Send`, so a worker thread can build it.
+pub type Pixels = slint::SharedPixelBuffer<slint::Rgba8Pixel>;
+
+/// Why a picture did not decode.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CoverError {
+    /// The file is larger than `MAX_BYTES`, or its pixel size or allocation is over the limits.
+    /// Never retried through another decoder.
+    Refused,
+    /// This build's decoder does not know the format. Slint's own loader may still read it (UI thread only).
+    Unsupported,
+    /// Missing, unreadable or corrupt.
+    Unreadable,
+}
+
+/// Size limits applied on every decode path, so a huge picture cannot get around them.
+fn limits() -> image::Limits {
     let mut limits = image::Limits::default();
     limits.max_image_width = Some(8192);
     limits.max_image_height = Some(8192);
     limits.max_alloc = Some(256 * 1024 * 1024);
-    reader.limits(limits);
-    let decoded = reader.decode().ok()?;
+    limits
+}
+
+/// Decode `path` cover-fitted to exactly `size` (aspect kept, centre crop, Lanczos3 both ways).
+/// Safe on any thread: it returns owned pixels, not a `slint::Image`.
+pub fn decode_cover_pixels(path: &Path, size: (u32, u32)) -> Result<Pixels, CoverError> {
+    let metadata = std::fs::metadata(path).map_err(|_| CoverError::Unreadable)?;
+    if !metadata.is_file() {
+        return Err(CoverError::Unreadable);
+    }
+    if metadata.len() > MAX_BYTES {
+        return Err(CoverError::Refused);
+    }
+    let mut reader = ImageReader::open(path)
+        .and_then(|r| r.with_guessed_format())
+        .map_err(|_| CoverError::Unreadable)?;
+    reader.limits(limits());
+    let decoded = reader.decode().map_err(|e| match e {
+        image::ImageError::Limits(_) => CoverError::Refused,
+        image::ImageError::Unsupported(_) => CoverError::Unsupported,
+        _ => CoverError::Unreadable,
+    })?;
     let (width, height) = size;
     let rgba = if decoded.dimensions() == (width, height) {
         decoded.to_rgba8()
@@ -44,21 +73,51 @@ pub fn decode_cover(path: &Path, size: (u32, u32)) -> Option<slint::Image> {
             .resize_to_fill(width, height, FilterType::Lanczos3)
             .to_rgba8()
     };
-    let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+    Ok(Pixels::clone_from_slice(
         rgba.as_raw(),
         rgba.width(),
         rgba.height(),
-    );
-    Some(slint::Image::from_rgba8(buffer))
+    ))
+}
+
+/// A decoded picture plus the source it came from, so the UI thread can fall back to Slint's loader.
+/// Build it on a worker with `decode`, then call `into_image` inside `upgrade_in_event_loop`.
+#[derive(Clone)]
+pub struct Picture {
+    pub source: String,
+    pub pixels: Result<Pixels, CoverError>,
+}
+
+impl Picture {
+    /// Decode `source` (a file path) cover-fitted to `size`. Safe on a worker thread.
+    pub fn decode(source: &str, size: (u32, u32)) -> Self {
+        let pixels = if source.is_empty() {
+            Err(CoverError::Unreadable)
+        } else {
+            decode_cover_pixels(Path::new(source), size)
+        };
+        Self {
+            source: source.to_string(),
+            pixels,
+        }
+    }
+
+    /// Wrap the pixels for Slint. Call on the UI thread only.
+    /// Slint's loader runs only for `Unsupported` (it has no size limits, so it must not see a refused file).
+    pub fn into_image(self) -> Option<slint::Image> {
+        match self.pixels {
+            Ok(pixels) => Some(slint::Image::from_rgba8(pixels)),
+            Err(CoverError::Unsupported) => {
+                slint::Image::load_from_path(Path::new(&self.source)).ok()
+            }
+            Err(_) => None,
+        }
+    }
 }
 
 /// Cover-fit an RGBA buffer already in memory (for example a custom icon sent as a data URI).
-pub fn cover_from_rgba(
-    rgba: Vec<u8>,
-    width: u32,
-    height: u32,
-    size: (u32, u32),
-) -> Option<slint::Image> {
+/// Safe on a worker thread.
+pub fn fit_rgba(rgba: Vec<u8>, width: u32, height: u32, size: (u32, u32)) -> Option<Pixels> {
     let source = image::RgbaImage::from_raw(width, height, rgba)?;
     let fitted = if (width, height) == size {
         source
@@ -67,21 +126,61 @@ pub fn cover_from_rgba(
             .resize_to_fill(size.0, size.1, FilterType::Lanczos3)
             .to_rgba8()
     };
-    Some(slint::Image::from_rgba8(
-        slint::SharedPixelBuffer::clone_from_slice(
-            fitted.as_raw(),
-            fitted.width(),
-            fitted.height(),
-        ),
+    Some(Pixels::clone_from_slice(
+        fitted.as_raw(),
+        fitted.width(),
+        fitted.height(),
     ))
 }
 
-/// Cover-fitted decode at `size`, or Slint's own loader when our decoder cannot read the file
-/// (for example a format this build does not enable). Call on the UI thread: `slint::Image` is not Send.
+/// Cover-fitted decode at `size` on the calling thread. Prefer `Picture::decode` on a worker for lists.
+/// Call on the UI thread: `slint::Image` is not Send.
 pub fn cover_image(path: &str, size: (u32, u32)) -> Option<slint::Image> {
-    if path.is_empty() {
-        return None;
+    Picture::decode(path, size).into_image()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn write_png(name: &str, width: u32, height: u32) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("vx-cover-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(name);
+        image::RgbaImage::new(width, height).save(&path).unwrap();
+        path
     }
-    decode_cover(Path::new(path), size)
-        .or_else(|| slint::Image::load_from_path(Path::new(path)).ok())
+
+    #[test]
+    fn a_picture_over_the_pixel_limit_is_refused_and_never_handed_to_slint() {
+        // 8193 px wide is one over the 8192 limit. The file itself is tiny, so only the limit stops it.
+        let path = write_png("too-wide.png", 8193, 1);
+        assert_eq!(
+            decode_cover_pixels(&path, (16, 16)).unwrap_err(),
+            CoverError::Refused
+        );
+        let picture = Picture::decode(&path.to_string_lossy(), (16, 16));
+        assert!(picture.clone().into_image().is_none());
+        assert_eq!(picture.pixels.unwrap_err(), CoverError::Refused);
+    }
+
+    #[test]
+    fn a_normal_picture_decodes_to_the_requested_size_off_the_ui_thread() {
+        let path = write_png("small.png", 40, 20);
+        let pixels = std::thread::spawn({
+            let path = path.clone();
+            move || decode_cover_pixels(&path, (16, 16)).unwrap()
+        })
+        .join()
+        .unwrap();
+        assert_eq!((pixels.width(), pixels.height()), (16, 16));
+    }
+
+    #[test]
+    fn a_missing_file_is_unreadable() {
+        assert_eq!(
+            decode_cover_pixels(Path::new("/nonexistent/vx-cover.png"), (16, 16)).unwrap_err(),
+            CoverError::Unreadable
+        );
+    }
 }

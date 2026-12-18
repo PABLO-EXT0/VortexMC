@@ -19,6 +19,7 @@ slint = { version = "1.19", default-features = false, features = ["std", "compat
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
 rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
 vx-core = { path = "crates/vx-core" }
+vx-discord = { path = "crates/vx-discord" }
 vx-net = { path = "crates/vx-net" }
 vx-game = { path = "crates/vx-game" }
 vx-content = { path = "crates/vx-content" }

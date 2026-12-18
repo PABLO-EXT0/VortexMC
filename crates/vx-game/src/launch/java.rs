@@ -3,8 +3,11 @@
 
 use regex::Regex;
 use serde_json::{json, Value};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, LazyLock};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, LazyLock, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 use vx_core::fsutil::{read_json, write_json};
 use vx_core::paths::Paths;
 use vx_core::tasks::Task;
@@ -37,20 +40,73 @@ pub fn normal_arch(arch: &str) -> String {
     }
 }
 
+/// How long one `java -version` probe may run before its process tree is killed.
+pub const PROBE_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// Runs a command and returns (success, stdout + stderr), or None if it could not start or ran past `limit`.
+fn run_limited(mut cmd: std::process::Command, limit: Duration) -> Option<(bool, String)> {
+    use std::io::Read;
+    use std::process::Stdio;
+    use std::sync::mpsc;
+    cmd.stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut child = cmd.spawn().ok()?;
+    // Read both pipes on their own threads so a chatty process cannot block on a full pipe.
+    let (tx, rx) = mpsc::channel::<Vec<u8>>();
+    if let Some(mut out) = child.stdout.take() {
+        let tx = tx.clone();
+        std::thread::spawn(move || {
+            let mut buf = Vec::new();
+            let _ = out.read_to_end(&mut buf);
+            let _ = tx.send(buf);
+        });
+    }
+    if let Some(mut err) = child.stderr.take() {
+        let tx = tx.clone();
+        std::thread::spawn(move || {
+            let mut buf = Vec::new();
+            let _ = err.read_to_end(&mut buf);
+            let _ = tx.send(buf);
+        });
+    }
+    drop(tx);
+    let deadline = Instant::now() + limit;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(20)),
+            _ => {
+                vx_core::proc::kill_tree(&mut child);
+                let _ = child.wait();
+                return None;
+            }
+        }
+    };
+    // A grandchild may keep a pipe open after the probe exits; do not wait on it for more than 2 s.
+    let mut text = String::new();
+    let pipes_end = Instant::now() + Duration::from_secs(2);
+    while let Ok(buf) = rx.recv_timeout(pipes_end.saturating_duration_since(Instant::now())) {
+        text += &String::from_utf8_lossy(&buf);
+    }
+    Some((status.success(), text))
+}
+
 /// {path, major, version, arch, vendor}, or None if this is not a working Java.
 pub fn probe(java: &Path) -> Option<Value> {
+    probe_with_limit(java, PROBE_TIMEOUT)
+}
+
+fn probe_with_limit(java: &Path, limit: Duration) -> Option<Value> {
     let mut cmd = std::process::Command::new(java);
     cmd.args(["-XshowSettings:properties", "-version"])
         .env_clear()
-        .envs(vx_core::proc::child_env())
-        .stdin(std::process::Stdio::null());
+        .envs(vx_core::proc::child_env());
     vx_core::proc::spawn_flags(&mut cmd);
-    let out = cmd.output().ok()?;
-    if !out.status.success() {
+    let (ok, text) = run_limited(cmd, limit)?;
+    if !ok {
         return None;
     }
-    let text =
-        String::from_utf8_lossy(&out.stderr).to_string() + &String::from_utf8_lossy(&out.stdout);
     let props: std::collections::HashMap<String, String> = PROP
         .captures_iter(&text)
         .map(|c| (c[1].to_string(), c[2].trim_end_matches('\r').to_string()))
@@ -188,6 +244,43 @@ pub fn find_java(root: &Path) -> Option<PathBuf> {
     })
 }
 
+/// Unique per install: process id plus a counter, so concurrent installs never share scratch names.
+fn unique_tag() -> String {
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    format!(
+        "{}-{}",
+        std::process::id(),
+        COUNTER.fetch_add(1, Ordering::Relaxed)
+    )
+}
+
+/// One lock per runtime folder, shared by every install of that runtime in this process.
+fn runtime_lock(target: &Path) -> Arc<Mutex<()>> {
+    static LOCKS: LazyLock<Mutex<HashMap<PathBuf, Arc<Mutex<()>>>>> =
+        LazyLock::new(|| Mutex::new(HashMap::new()));
+    let mut map = LOCKS.lock().unwrap_or_else(PoisonError::into_inner);
+    map.entry(target.to_path_buf()).or_default().clone()
+}
+
+/// Put `new` at `target` by renames: move any old `target` to `old`, rename `new` in, then remove `old`
+/// best-effort. If the second rename fails, the old runtime is moved back.
+fn swap_into_place(new: &Path, target: &Path, old: &Path) -> std::io::Result<()> {
+    let had_old = target.exists();
+    if had_old {
+        std::fs::rename(target, old)?;
+    }
+    if let Err(e) = std::fs::rename(new, target) {
+        if had_old {
+            let _ = std::fs::rename(old, target);
+        }
+        return Err(e);
+    }
+    if had_old {
+        let _ = std::fs::remove_dir_all(old);
+    }
+    Ok(())
+}
+
 pub struct JavaManager {
     pub paths: Paths,
     pub dl: Arc<Downloader>,
@@ -208,11 +301,16 @@ impl JavaManager {
     }
 
     pub fn managed(&self) -> Vec<Value> {
+        // Dot folders are install scratch (`.unpack-*`) or a replaced runtime (`.old-*`), never a runtime.
         let mut dirs: Vec<PathBuf> = std::fs::read_dir(self.paths.runtimes_dir())
             .into_iter()
             .flatten()
             .flatten()
             .map(|e| e.path())
+            .filter(|p| {
+                !p.file_name()
+                    .is_some_and(|n| n.to_string_lossy().starts_with('.'))
+            })
             .collect();
         dirs.sort();
         dirs.into_iter()
@@ -343,7 +441,15 @@ impl JavaManager {
         if name.contains('/') || name.contains('\\') {
             return Err(VxError::network("Adoptium sent an unexpected file name"));
         }
-        let archive = self.paths.tmp_dir().join(name);
+        let target = self
+            .paths
+            .runtimes_dir()
+            .join(format!("temurin-{major}-{arch}"));
+        // One install per runtime at a time. A second request waits here, then installs over the first result.
+        let lock = runtime_lock(&target);
+        let _guard = lock.lock().unwrap_or_else(PoisonError::into_inner);
+        let tag = unique_tag();
+        let archive = self.paths.tmp_dir().join(format!("{tag}-{name}"));
         let item = Item {
             url: url.into(),
             dest: archive.clone(),
@@ -366,23 +472,14 @@ impl JavaManager {
             t.update(None, Some(&format!("Unpacking Java {major}")), None);
             t.check_cancelled()?;
         }
-        let target = self
-            .paths
-            .runtimes_dir()
-            .join(format!("temurin-{major}-{arch}"));
-        let work = self.paths.runtimes_dir().join(format!(
-            ".unpack-{}",
-            &uuid::Uuid::new_v4().simple().to_string()[..8]
-        ));
+        // Unpack next to the target (same filesystem, so the swap is a rename), under a unique name.
+        let work = self.paths.runtimes_dir().join(format!(".unpack-{tag}"));
+        let old = self.paths.runtimes_dir().join(format!(".old-{tag}"));
         let result = (|| -> VxResult<()> {
             std::fs::create_dir_all(&work)
                 .map_err(|e| VxError::fs(format!("Could not install Java {major}: {e}")))?;
             vx_core::security::safe_extract(&archive, &work)?;
-            if target.exists() {
-                std::fs::remove_dir_all(&target)
-                    .map_err(|e| VxError::fs(format!("Could not install Java {major}: {e}")))?;
-            }
-            std::fs::rename(&work, &target)
+            swap_into_place(&work, &target, &old)
                 .map_err(|e| VxError::fs(format!("Could not install Java {major}: {e}")))
         })();
         let _ = std::fs::remove_dir_all(&work);
@@ -419,5 +516,39 @@ impl JavaManager {
                 "Could not remove {runtime_id}. Is a game using it? ({e})"
             ))
         })
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn swap_replaces_an_existing_runtime_and_clears_the_old_one() {
+        let d = tempfile::tempdir().unwrap();
+        let (new, target, old) = (
+            d.path().join("new"),
+            d.path().join("t"),
+            d.path().join("old"),
+        );
+        std::fs::create_dir_all(&target).unwrap();
+        std::fs::write(target.join("v"), "old").unwrap();
+        std::fs::create_dir_all(&new).unwrap();
+        std::fs::write(new.join("v"), "new").unwrap();
+        swap_into_place(&new, &target, &old).unwrap();
+        assert_eq!(std::fs::read_to_string(target.join("v")).unwrap(), "new");
+        assert!(!new.exists() && !old.exists());
+    }
+
+    #[test]
+    fn probe_gives_up_on_a_java_that_hangs() {
+        let d = tempfile::tempdir().unwrap();
+        let fake = d.path().join("java");
+        std::fs::write(&fake, "#!/bin/sh\nsleep 30\n").unwrap();
+        std::fs::set_permissions(&fake, std::os::unix::fs::PermissionsExt::from_mode(0o755))
+            .unwrap();
+        let started = Instant::now();
+        assert!(probe_with_limit(&fake, Duration::from_millis(500)).is_none());
+        assert!(started.elapsed() < Duration::from_secs(5));
     }
 }

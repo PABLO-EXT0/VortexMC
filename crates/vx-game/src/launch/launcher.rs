@@ -5,7 +5,7 @@
 //! prepares their merged metadata), Horizon instances (phase 9), the pre-launch health gate and safe mode (phase 7),
 //! authlib-injector for Ely.by and the offline skin server.
 
-use super::command::{build_command, redact, LaunchPlan};
+use super::command::{build_command, redact, redact_with, LaunchPlan};
 use super::gameproc::GameSession;
 use super::instances::Instances;
 use super::java::{probe, JavaManager};
@@ -388,7 +388,7 @@ impl Launcher {
             ),
             "INFO",
         );
-        tracing::info!("Launching {id}: {}", plan.command.join(" "));
+        tracing::info!("Launching {id}: {}", redact(&plan.command));
         let hint = self.horizon.get().unwrap().clone();
         *session.exit_hint.lock().unwrap() = Some(Box::new(move |c| hint.exit_hint(c)));
         task.update(Some(1.0), Some("Starting"), Some("start"));
@@ -556,7 +556,8 @@ impl Launcher {
             ),
             "INFO",
         );
-        tracing::info!("Launching {id}: {}", redact(&command));
+        let token = account["token"].as_str().unwrap_or("").to_string();
+        tracing::info!("Launching {id}: {}", redact_with(&command, &[token]));
         task.update(Some(1.0), Some("Starting"), Some("start"));
         session.attach(&command, &game_dir, None, &[])
     }

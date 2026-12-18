@@ -4,6 +4,7 @@
 //! overwrites what the player changed, never brings back what they removed, and only deletes files still exactly as
 //! the pack left them.
 
+use super::prune::{dropped_overrides, kept_entries};
 use crate::content::store::{on_disk, with_disabled};
 use serde_json::{json, Map, Value};
 use std::path::Path;
@@ -69,7 +70,7 @@ pub fn view(record: Option<&Value>) -> Value {
         "can_update": r["source"].as_str().is_some_and(|s| SOURCES.contains(&s)) && r["project_id"].as_str().is_some_and(|p| !p.is_empty())})
 }
 
-fn sha1_on_disk(game: &Path, path: &str) -> VxResult<Option<String>> {
+pub(super) fn sha1_on_disk(game: &Path, path: &str) -> VxResult<Option<String>> {
     let plain = inside(game, path)?;
     for f in [plain.clone(), with_disabled(&plain)] {
         if f.is_file() {
@@ -80,7 +81,8 @@ fn sha1_on_disk(game: &Path, path: &str) -> VxResult<Option<String>> {
 }
 
 /// Decide, file by file, what an update to `items`/`overrides` does. Nothing is touched.
-/// Returns `{items, install, remove, write, removed_by_player, kept_changed, kept_overrides}`.
+/// Returns `{items, install, remove, write, removed_by_player, kept_changed, kept_overrides, remove_overrides,
+/// keep_overrides}`. `keep_overrides` are `{path, sha1}` entries the new record must keep.
 pub fn plan_update(
     old: &Value,
     items: &[Value],
@@ -195,8 +197,16 @@ pub fn plan_update(
         }
         write.push(o.clone());
     }
+    // overrides the new version no longer ships: removed when untouched, kept (and recorded) when the player edited them
+    let new_ov_paths: std::collections::HashSet<&str> = overrides
+        .iter()
+        .filter_map(|o| o["path"].as_str())
+        .collect();
+    let dropped = dropped_overrides(old_ov, &new_ov_paths, game)?;
+    kept_overrides += dropped.keep.len() as u64;
     Ok(
         json!({"items": included, "install": install, "remove": remove, "write": write, "removed_by_player": removed_by_player,
-        "kept_changed": kept_changed, "kept_overrides": kept_overrides}),
+        "kept_changed": kept_changed, "kept_overrides": kept_overrides, "remove_overrides": dropped.remove,
+        "keep_overrides": kept_entries(&dropped.keep)}),
     )
 }

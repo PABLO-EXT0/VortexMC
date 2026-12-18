@@ -10,6 +10,7 @@ import { DiscoverResult } from "pages/discover/model.slint";
 import { SettingsState } from "pages/settings/state.slint";
 import { ControlStyle } from "controls/style.slint";
 import { LaunchBlockedDialog, BlockedFinding } from "controls/launch_blocked_dialog.slint";
+import { ConfirmDialog } from "controls/confirm-dialog.slint";
 import { ResizeEdges } from "frame/resize-edges.slint";
 import { Nav, Chrome } from "host/nav.slint";
 import { HomeHost, HomeState } from "host/home.slint";
@@ -160,5 +161,11 @@ export component AppWindow inherits Window {
                 clicked => { CloseState.open = false; root.window-action("close-stop"); }
             }
         }
+    }
+    if InstanceMoreState.confirm-open : ConfirmDialog {
+        width: parent.width; height: parent.height;
+        title: InstanceMoreState.confirm-title; message: InstanceMoreState.confirm-message; confirm-label: InstanceMoreState.confirm-label;
+        confirmed => { InstanceMoreState.confirm-accepted(); }
+        cancelled => { InstanceMoreState.confirm-cancelled(); }
     }
 }

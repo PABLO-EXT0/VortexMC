@@ -9,20 +9,24 @@ use crate::{
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 use vx_ui_bridge::Bridge;
 use vx_ui_core::upgrade_in_event_loop;
+use vx_ui_skin::cover::Picture;
 use vx_ui_slint::{AppWindow, DiscoverResult, DiscoverState, Nav};
 
 /// Resolves a picture URL to a cached local file (blocking). None leaves the card icon blank.
+/// Only http(s) URLs are passed in; the shell's resolver returns files from the launcher's own icon cache.
 pub type IconFn = Arc<dyn Fn(&str) -> Option<PathBuf> + Send + Sync>;
 
 #[derive(Default)]
 struct Ctl {
     vm: DiscoverViewModel,
     instances: Vec<Instance>,
+    /// (label shown in the instance menu, instance id). Labels are unique, so a picked label maps to one id.
+    labels: Vec<(String, String)>,
     gate: SearchGate,
     loading_more: bool,
     failed_id: String,
@@ -30,7 +34,8 @@ struct Ctl {
     /// The modpack build picks for the results on screen, and the open pack picker.
     picks: PackPicks,
     /// Keyed by picture URL. A present key with None means requested and blank (or still loading).
-    icon_paths: HashMap<String, Option<PathBuf>>,
+    /// The picture is decoded on the icon worker, so the UI thread only wraps it.
+    icon_pictures: HashMap<String, Option<Picture>>,
 }
 
 thread_local! {
@@ -39,6 +44,33 @@ thread_local! {
 
 fn with<R>(f: impl FnOnce(&mut Ctl) -> R) -> R {
     CTL.with(|c| f(&mut c.borrow_mut()))
+}
+
+/// Menu labels for instances: the name, or "name (2)", "name (3)" for later duplicates, so two
+/// instances with the same name get different labels. Labels are also unique across the list.
+fn unique_labels(items: &[Instance]) -> Vec<String> {
+    let mut used: HashSet<String> = HashSet::new();
+    items
+        .iter()
+        .map(|i| {
+            let label = if used.contains(&i.name) {
+                (2..)
+                    .map(|k| format!("{} ({k})", i.name))
+                    .find(|cand| !used.contains(cand))
+                    .unwrap_or_else(|| i.name.clone())
+            } else {
+                i.name.clone()
+            };
+            used.insert(label.clone());
+            label
+        })
+        .collect()
+}
+
+/// The instance behind a menu label the page sent back. The label is mapped to an id first.
+fn instance_for_label(c: &Ctl, label: &str) -> Option<Instance> {
+    let id = &c.labels.iter().find(|(l, _)| l == label)?.1;
+    c.instances.iter().find(|i| &i.id == id).cloned()
 }
 
 /// Connects the page's callbacks and starts loading instances, versions and categories.
@@ -72,13 +104,8 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
                 c.vm.update_filter(key, &mapped);
                 c.loading_more = false;
                 if menu.as_str() == "loader" || menu.as_str() == "content" {
-                    let name = ui.global::<DiscoverState>().get_instance_name();
-                    if let Some(instance) = c
-                        .instances
-                        .iter()
-                        .find(|i| i.name == name.as_str())
-                        .cloned()
-                    {
+                    let label = ui.global::<DiscoverState>().get_instance_name();
+                    if let Some(instance) = instance_for_label(c, label.as_str()) {
                         ui.global::<DiscoverState>()
                             .set_instance_id(instance.id.as_str().into());
                         c.vm.select_instance(&instance);
@@ -103,28 +130,21 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
     ui.global::<DiscoverState>()
         .on_instance_selected(move |name, _| {
             let Some(ui) = w.upgrade() else { return };
-            with(|c| {
-                match c
-                    .instances
-                    .iter()
-                    .find(|i| i.name == name.as_str())
-                    .cloned()
-                {
-                    Some(instance) => {
-                        ui.global::<DiscoverState>()
-                            .set_instance_id(instance.id.as_str().into());
-                        c.vm.select_instance(&instance);
-                    }
-                    None => {
-                        ui.global::<DiscoverState>().set_instance_id("".into());
-                        c.vm.filters.instance_id.clear();
-                        c.vm.results = SearchResults::default();
-                        c.vm.result_state = if c.vm.filters.horizon() {
-                            ResultState::NoHorizonInstance
-                        } else {
-                            ResultState::Loading
-                        };
-                    }
+            with(|c| match instance_for_label(c, name.as_str()) {
+                Some(instance) => {
+                    ui.global::<DiscoverState>()
+                        .set_instance_id(instance.id.as_str().into());
+                    c.vm.select_instance(&instance);
+                }
+                None => {
+                    ui.global::<DiscoverState>().set_instance_id("".into());
+                    c.vm.filters.instance_id.clear();
+                    c.vm.results = SearchResults::default();
+                    c.vm.result_state = if c.vm.filters.horizon() {
+                        ResultState::NoHorizonInstance
+                    } else {
+                        ResultState::Loading
+                    };
                 }
             });
             push(&ui);
@@ -204,7 +224,7 @@ pub fn tour(ui: &AppWindow, name: &str) -> bool {
         f.results
             .items
             .iter()
-            .map(|item| row(item, &c.icon_paths, None))
+            .map(|item| row(item, &c.icon_pictures, None))
             .collect()
     });
     let s = ui.global::<DiscoverState>();
@@ -289,7 +309,7 @@ fn push(ui: &AppWindow) {
                 .map(|item| {
                     row(
                         item,
-                        &c.icon_paths,
+                        &c.icon_pictures,
                         modpack.then(|| c.picks.label(&item.id)),
                     )
                 })
@@ -342,12 +362,12 @@ fn fetch_missing_icons(ui: &AppWindow) {
             c.vm.visible_results()
                 .iter()
                 .map(|i| i.icon.clone())
-                .filter(|u| is_url(u) && !c.icon_paths.contains_key(u))
+                .filter(|u| is_url(u) && !c.icon_pictures.contains_key(u))
                 .collect();
         urls.sort();
         urls.dedup();
         for u in &urls {
-            c.icon_paths.insert(u.clone(), None);
+            c.icon_pictures.insert(u.clone(), None);
         }
         Some((icons, urls))
     }) else {
@@ -360,15 +380,17 @@ fn fetch_missing_icons(ui: &AppWindow) {
     std::thread::Builder::new()
         .name("vx-discover-icons".into())
         .spawn(move || {
-            let found: Vec<(String, Option<PathBuf>)> = urls
+            let found: Vec<(String, Option<Picture>)> = urls
                 .into_iter()
                 .map(|u| {
-                    let path = icons(&u);
-                    (u, path)
+                    let picture = icons(&u).map(|path| {
+                        Picture::decode(&path.to_string_lossy(), vx_ui_skin::cover::DISCOVER_ICON)
+                    });
+                    (u, picture)
                 })
                 .collect();
             upgrade_in_event_loop(weak, move |ui| {
-                with(|c| c.icon_paths.extend(found));
+                with(|c| c.icon_pictures.extend(found));
                 push(&ui);
             });
         })
@@ -384,10 +406,10 @@ fn apply_bootstrap(
     let default_instance = apply_instances(ui, instances);
     ui.global::<DiscoverState>().set_versions(strings(versions));
     // Mockup 09 opens with an instance selected, so Install is live from the first search.
-    if let Some(first) = default_instance {
+    if let Some((first, label)) = default_instance {
         let state = ui.global::<DiscoverState>();
         if state.get_instance_name().is_empty() {
-            state.set_instance_name(first.name.as_str().into());
+            state.set_instance_name(label.as_str().into());
             state.set_instance_id(first.id.as_str().into());
             with(|c| c.vm.select_instance(&first));
         }
@@ -395,21 +417,33 @@ fn apply_bootstrap(
     search(ui, bridge);
 }
 
-/// Sets the instance pickers from `instances` (normal first, then Horizon). Returns the first normal instance.
-fn apply_instances(ui: &AppWindow, instances: Vec<Instance>) -> Option<Instance> {
+/// Sets the instance pickers from `instances` (normal first, then Horizon). Returns the first normal
+/// instance with its menu label.
+fn apply_instances(ui: &AppWindow, instances: Vec<Instance>) -> Option<(Instance, String)> {
     let (normal, horizon): (Vec<Instance>, Vec<Instance>) =
         instances.into_iter().partition(|i| !i.horizon);
     let default_instance = normal.first().cloned();
-    ui.global::<DiscoverState>()
-        .set_instances(strings(normal.iter().map(|i| i.name.clone())));
-    ui.global::<DiscoverState>()
-        .set_instance_ids(strings(normal.iter().map(|i| i.id.clone())));
-    ui.global::<DiscoverState>()
-        .set_horizon_instances(strings(horizon.iter().map(|i| i.name.clone())));
-    ui.global::<DiscoverState>()
-        .set_horizon_instance_ids(strings(horizon.iter().map(|i| i.id.clone())));
-    with(|c| c.instances = normal.into_iter().chain(horizon).collect());
-    default_instance
+    let normal_labels = unique_labels(&normal);
+    let horizon_labels = unique_labels(&horizon);
+    // Labels are unique across both lists, so a label picked in either menu maps to one id.
+    let mut all_labels = normal_labels.clone();
+    all_labels.extend(horizon_labels.iter().cloned());
+    let all: Vec<Instance> = normal.into_iter().chain(horizon).collect();
+    let pairs: Vec<(String, String)> = all_labels
+        .into_iter()
+        .zip(all.iter().map(|i| i.id.clone()))
+        .collect();
+    let normal_count = all.iter().take_while(|i| !i.horizon).count();
+    let state = ui.global::<DiscoverState>();
+    state.set_instances(strings(normal_labels.iter().cloned()));
+    state.set_instance_ids(strings(all[..normal_count].iter().map(|i| i.id.clone())));
+    state.set_horizon_instances(strings(horizon_labels.iter().cloned()));
+    state.set_horizon_instance_ids(strings(all[normal_count..].iter().map(|i| i.id.clone())));
+    with(|c| {
+        c.labels = pairs;
+        c.instances = all;
+    });
+    default_instance.map(|i| (i, normal_labels[0].clone()))
 }
 
 /// Starts a fresh search for the current filters. Older replies are dropped by the gate.
@@ -565,14 +599,20 @@ fn install(ui: &AppWindow, bridge: &Bridge, id: &str) {
 /// One result card. `pack_version` is the picker label for a modpack card (None for other kinds).
 fn row(
     item: &ResultItem,
-    icon_paths: &HashMap<String, Option<PathBuf>>,
+    pictures: &HashMap<String, Option<Picture>>,
     pack_version: Option<String>,
 ) -> DiscoverResult {
-    // A picture URL is blank until its background fetch lands; a local path loads directly.
-    let path = if is_url(&item.icon) {
-        icon_paths.get(&item.icon).cloned().flatten()
+    // Only http(s) picture URLs are fetched and cached. Any other icon string is never opened as a
+    // file, so a remote value cannot make the UI thread read a network or arbitrary local path.
+    // A URL is blank until its background fetch lands.
+    let icon = if is_url(&item.icon) {
+        pictures
+            .get(&item.icon)
+            .cloned()
+            .flatten()
+            .and_then(Picture::into_image)
     } else {
-        Some(PathBuf::from(&item.icon))
+        None
     };
     DiscoverResult {
         id: item.id.as_str().into(),
@@ -581,14 +621,7 @@ fn row(
         horizon: item.source == "horizon",
         category: item.category.as_str().into(),
         updated: item.relative_updated.as_str().into(),
-        icon: path
-            .and_then(|p| {
-                vx_ui_skin::cover::cover_image(
-                    &p.to_string_lossy(),
-                    vx_ui_skin::cover::DISCOVER_ICON,
-                )
-            })
-            .unwrap_or_default(),
+        icon: icon.unwrap_or_default(),
         installed: item.installed,
         compatible: item.compatible != Some(false),
         can_install: item.can_install,
@@ -614,4 +647,69 @@ fn strings<I: IntoIterator<Item = String>>(items: I) -> ModelRc<SharedString> {
             .map(SharedString::from)
             .collect::<Vec<_>>(),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn inst(id: &str, name: &str) -> Instance {
+        Instance {
+            id: id.into(),
+            name: name.into(),
+            loader: "fabric".into(),
+            mc_version: "1.21.1".into(),
+            horizon: false,
+        }
+    }
+
+    #[test]
+    fn duplicate_names_get_distinct_labels_that_map_to_their_own_id() {
+        let items = [
+            inst("a", "1.21.1 Fabric"),
+            inst("b", "1.21.1 Fabric"),
+            inst("c", "Lake"),
+        ];
+        let labels = unique_labels(&items);
+        assert_eq!(labels, ["1.21.1 Fabric", "1.21.1 Fabric (2)", "Lake"]);
+        let c = Ctl {
+            instances: items.to_vec(),
+            labels: labels
+                .into_iter()
+                .zip(items.iter().map(|i| i.id.clone()))
+                .collect(),
+            ..Ctl::default()
+        };
+        assert_eq!(instance_for_label(&c, "1.21.1 Fabric (2)").unwrap().id, "b");
+        assert_eq!(instance_for_label(&c, "1.21.1 Fabric").unwrap().id, "a");
+        assert!(instance_for_label(&c, "Missing").is_none());
+    }
+
+    #[test]
+    fn generated_label_does_not_collide_with_a_real_name() {
+        let items = [inst("a", "X"), inst("b", "X (2)"), inst("c", "X")];
+        let labels = unique_labels(&items);
+        assert_eq!(labels[0], "X");
+        assert_eq!(labels[1], "X (2)");
+        assert_eq!(labels[2], "X (3)");
+    }
+
+    #[test]
+    fn an_icon_that_is_not_an_http_url_is_never_opened_as_a_file() {
+        // Even a path that exists on disk stays blank: only http(s) URLs go through the icon fetch.
+        let pictures: HashMap<String, Option<Picture>> = HashMap::new();
+        for icon in [
+            "/etc/hosts",
+            "\\\\host\\share\\x.png",
+            "file:///etc/hosts",
+            "data:image/png;base64,AAAA",
+        ] {
+            let item = ResultItem {
+                icon: icon.into(),
+                ..Default::default()
+            };
+            assert_eq!(row(&item, &pictures, None).icon.size().width, 0, "{icon}");
+        }
+        assert!(is_url("https://cdn.modrinth.com/a.png"));
+    }
 }

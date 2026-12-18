@@ -129,6 +129,13 @@ fn configured_wallpaper(ctx: &Arc<AppContext>) -> Option<std::path::PathBuf> {
     direct.is_file().then_some(direct)
 }
 
+/// The saved window spot, unchecked (the window keeps it only when a monitor still holds it).
+fn saved_spot(window: &serde_json::Value) -> Option<(i64, i64)> {
+    let (x, y) = (window["x"].as_i64()?, window["y"].as_i64()?);
+    let unknown = vx_core::config::rules::NO_POSITION;
+    (x != unknown && y != unknown).then_some((x, y))
+}
+
 pub fn run(
     cli: &Cli,
     ctx: Arc<AppContext>,
@@ -267,7 +274,8 @@ pub fn run(
             width: place.width,
             height: place.height,
             maximized: place.maximized,
-            position: place.position,
+            // The monitors are not known yet: the window checks the saved spot once it exists.
+            position: saved_spot(&cfg["window"]),
         },
         splash,
         frameless,

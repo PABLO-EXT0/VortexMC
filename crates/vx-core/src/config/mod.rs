@@ -241,6 +241,45 @@ pub fn merge(cur: &Value, patch: &Value, schema: &[(&str, Node)], path: &str) ->
 pub struct ConfigStore {
     pub path: PathBuf,
     inner: Mutex<(Value, Vec<String>)>,
+    /// The file as a newer version wrote it. Its keys this version does not know are kept on every save.
+    newer: Mutex<Option<Map<String, Value>>>,
+}
+
+fn is_newer(raw: &Map<String, Value>) -> bool {
+    raw.get("version")
+        .and_then(Value::as_u64)
+        .is_some_and(|v| v > CONFIG_VERSION as u64)
+}
+
+/// Writes the schema keys of `data` over `raw` (a newer file): keys this version knows take its values, absent ones
+/// are removed, and every other key stays as the newer version wrote it.
+fn overlay(
+    raw: &mut Map<String, Value>,
+    data: Option<&Map<String, Value>>,
+    schema: &[(&str, Node)],
+) {
+    let Some(data) = data else {
+        return;
+    };
+    for (key, node) in schema {
+        match data.get(*key) {
+            None => {
+                raw.remove(*key);
+            }
+            Some(value) => match node {
+                Node::Group(sub) if value.is_object() => {
+                    let slot = raw.entry((*key).to_string()).or_insert_with(|| json!({}));
+                    if !slot.is_object() {
+                        *slot = json!({});
+                    }
+                    overlay(slot.as_object_mut().unwrap(), value.as_object(), sub);
+                }
+                _ => {
+                    raw.insert((*key).to_string(), value.clone());
+                }
+            },
+        }
+    }
 }
 
 fn with_version(data: &Value) -> Value {
@@ -277,6 +316,7 @@ impl ConfigStore {
         Self {
             path: path.into(),
             inner: Mutex::new((DEFAULTS.clone(), Vec::new())),
+            newer: Mutex::new(None),
         }
     }
 
@@ -301,6 +341,7 @@ impl ConfigStore {
                 }
             }
         }
+        *self.newer.lock().unwrap() = raw.clone().filter(is_newer);
         let upgraded = raw.as_ref().and_then(migrate::migrate);
         let source = upgraded
             .as_ref()
@@ -364,7 +405,14 @@ impl ConfigStore {
     }
 
     fn save(&self, data: &Value) -> VxResult<()> {
-        fsutil::write_json(&self.path, &with_version(data), true)
+        let out = match self.newer.lock().unwrap().clone() {
+            Some(mut raw) => {
+                overlay(&mut raw, data.as_object(), SCHEMA);
+                Value::Object(raw)
+            }
+            None => with_version(data),
+        };
+        fsutil::write_json(&self.path, &out, true)
             .map_err(|e| VxError::fs(format!("Could not save settings: {}", e.message)))
     }
 }
@@ -487,5 +535,29 @@ mod tests {
         assert_eq!(settings["appearance"], DEFAULTS["appearance"]);
         assert_eq!(settings["ui"]["title_bar"], false);
         assert_eq!(settings["launcher"]["start_on"], "last");
+    }
+
+    #[test]
+    fn newer_config_keeps_keys_this_version_does_not_know() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.json");
+        let newer = json!({"version": CONFIG_VERSION + 1, "future": {"x": 1},
+            "ui": {"future_flag": true, "title_bar": false}});
+        std::fs::write(&path, newer.to_string()).unwrap();
+
+        let config = ConfigStore::new(path.clone());
+        config.load();
+        config.update(&json!({"launcher": {"tray": true}})).unwrap();
+        config
+            .update(&json!({"launcher": {"tray": false}}))
+            .unwrap();
+
+        let saved: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved["version"], CONFIG_VERSION + 1);
+        assert_eq!(saved["future"], json!({"x": 1}));
+        assert_eq!(saved["ui"]["future_flag"], true);
+        assert_eq!(saved["ui"]["title_bar"], false);
+        assert_eq!(saved["launcher"]["tray"], false);
+        assert_eq!(config.get()["launcher"]["tray"], false);
     }
 }

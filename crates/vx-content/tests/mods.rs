@@ -1,10 +1,17 @@
 //! Ports of test_mods.py and test_mod_icons.py (metadata, toggling, delete/undo, updates, icons, provenance).
+mod common;
 mod contentfx;
+use common::*;
 use serde_json::{json, Value};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use vx_content::content::snapshots::Snapshots;
+use vx_content::content::store::ContentStore;
 use vx_content::mods::icons::{jar_icon, ModIcons};
+use vx_content::mods::manager::Mods;
 use vx_content::mods::meta::read_mod;
+use vx_content::trash::Trash;
 
 fn jar(files: &[(&str, Vec<u8>)]) -> Vec<u8> {
     let mut z = zip::ZipWriter::new(std::io::Cursor::new(vec![]));
@@ -236,4 +243,118 @@ fn served_checks_the_file_name_keeps_the_picture_and_remembers_none() {
     for name in ["../a.jar", "a.txt", "sub/a.jar", "", "missing.jar"] {
         assert!(icons.served("x", name).is_none(), "{name}");
     }
+}
+
+struct M {
+    _env: Env,
+    mods: Arc<Mods>,
+    trash: Arc<Trash>,
+    game: PathBuf,
+    iid: String,
+}
+
+fn mods_fixture() -> M {
+    let env = Env::new();
+    let store = Arc::new(ContentStore::new(env.instances.clone()));
+    let snaps = Snapshots::new(env.instances.clone(), store.clone());
+    let a = env.active.clone();
+    let act: Arc<dyn Fn(&str) -> bool + Send + Sync> =
+        Arc::new(move |i| a.lock().unwrap().iter().any(|x| x == i));
+    let a2 = act.clone();
+    let trash = Arc::new(Trash::new(
+        env.paths.clone(),
+        env.audit.clone(),
+        || json!({"keep_days": 7, "max_mb": 64}),
+        None,
+        move |i| a2(i),
+    ));
+    let mods = Mods::new(env.instances.clone(), store, snaps, act, trash.clone());
+    let iid = Env::id(&env.a);
+    let game = env.instances.game_dir(&iid).unwrap();
+    M {
+        _env: env,
+        mods,
+        trash,
+        game,
+        iid,
+    }
+}
+
+#[test]
+fn a_disabled_mod_restored_under_a_new_name_stays_visible_and_can_be_turned_on() {
+    let m = mods_fixture();
+    std::fs::create_dir_all(m.game.join("mods")).unwrap();
+    std::fs::write(m.game.join("mods/x.jar.disabled"), b"old").unwrap();
+    let item = m
+        .trash
+        .put(
+            "mod",
+            &m.game.join("mods/x.jar.disabled"),
+            "x.jar.disabled",
+            &m.iid,
+            None,
+        )
+        .unwrap();
+    std::fs::write(m.game.join("mods/x.jar.disabled"), b"new").unwrap();
+    let done = m.trash.restore(&item["id"], "copy").unwrap();
+    assert_eq!(done["name"], "x (restored).jar.disabled");
+    let found = m.mods.scan(&m.iid, "fabric").unwrap();
+    let row = found
+        .iter()
+        .find(|r| r["file"] == "x (restored).jar.disabled")
+        .expect("the restored mod is listed");
+    assert_eq!(row["enabled"], false);
+    assert!(m
+        .mods
+        .toggle(&m.iid, &json!("mods/x (restored).jar"), true)
+        .unwrap());
+    assert!(m.game.join("mods/x (restored).jar").is_file());
+}
+
+#[test]
+fn undoing_a_mod_delete_is_all_or_nothing_when_one_copy_clashes() {
+    let m = mods_fixture();
+    std::fs::create_dir_all(m.game.join("mods")).unwrap();
+    std::fs::write(m.game.join("mods/a.jar"), b"on").unwrap();
+    std::fs::write(m.game.join("mods/a.jar.disabled"), b"off").unwrap();
+    let change = m.mods.delete(&m.iid, &json!("mods/a.jar")).unwrap();
+    assert_eq!(m.trash.list().len(), 2);
+    // something took the place of the off copy meanwhile
+    std::fs::write(m.game.join("mods/a.jar.disabled"), b"other").unwrap();
+    assert_eq!(
+        m.mods.undo(&m.iid, &change).unwrap_err().code,
+        "trash_conflict"
+    );
+    assert!(!m.game.join("mods/a.jar").exists());
+    assert_eq!(
+        m.trash.list().len(),
+        2,
+        "both copies are still in the trash"
+    );
+    std::fs::remove_file(m.game.join("mods/a.jar.disabled")).unwrap();
+    m.mods.undo(&m.iid, &change).unwrap();
+    assert!(m.game.join("mods/a.jar").is_file() && m.game.join("mods/a.jar.disabled").is_file());
+    assert!(m.trash.list().is_empty());
+}
+
+#[test]
+fn an_upper_case_jar_can_be_turned_off_on_and_deleted() {
+    let m = mods_fixture();
+    std::fs::create_dir_all(m.game.join("mods")).unwrap();
+    std::fs::write(m.game.join("mods/Foo.JAR"), b"x").unwrap();
+    assert!(!m
+        .mods
+        .toggle(&m.iid, &json!("mods/Foo.JAR"), false)
+        .unwrap());
+    assert!(m.game.join("mods/Foo.JAR.disabled").is_file());
+    assert!(m.mods.toggle(&m.iid, &json!("mods/Foo.JAR"), true).unwrap());
+    assert!(m.game.join("mods/Foo.JAR").is_file());
+    // a turned-off copy whose suffix is upper case is found and turned on
+    std::fs::write(m.game.join("mods/Bar.JAR.DISABLED"), b"y").unwrap();
+    assert!(m.mods.toggle(&m.iid, &json!("mods/Bar.JAR"), true).unwrap());
+    assert!(m.game.join("mods/Bar.JAR").is_file());
+    assert!(!m.game.join("mods/Bar.JAR.DISABLED").exists());
+    m.mods.delete(&m.iid, &json!("mods/Bar.JAR")).unwrap();
+    m.mods.delete(&m.iid, &json!("mods/Foo.JAR")).unwrap();
+    assert!(m.mods.scan(&m.iid, "fabric").unwrap().is_empty());
 }

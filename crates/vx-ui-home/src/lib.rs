@@ -6,7 +6,9 @@ pub const ROUTE_TITLE: &str = "Home";
 use serde_json::{json, Value};
 use slint::ComponentHandle;
 use std::cmp::Ordering;
+use std::collections::HashMap;
 use vx_ui_bridge::{ApiError, Bridge};
+use vx_ui_skin::cover::{Picture, HOME_COVER, HOME_ICON};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct HomeViewModel {
@@ -151,12 +153,42 @@ pub fn fixture(state: &str, now: f64) -> HomeViewModel {
     }
 }
 
-/// Loads real account and instance records off the UI thread, then applies the
-/// complete model on Slint's event loop. The caller owns component properties.
+/// Cover and icon pictures for the Home cards, keyed by instance id. Decoded on a worker thread.
+#[derive(Clone, Default)]
+pub struct HomeImages {
+    pub covers: HashMap<String, Picture>,
+    pub icons: HashMap<String, Picture>,
+}
+
+/// Decodes every card's cover and icon at its drawn size. Safe on a worker thread; the UI thread
+/// only wraps the result (`Picture::into_image`).
+pub fn decode_images(vm: &HomeViewModel) -> HomeImages {
+    let mut images = HomeImages::default();
+    for card in vm.recent.iter().chain(vm.instances.iter()) {
+        if let Some(cover) = card.cover.as_deref() {
+            images
+                .covers
+                .insert(card.id.clone(), decode_cover(cover, HOME_COVER));
+        }
+        let icon = card
+            .icon_data
+            .as_deref()
+            .map(|d| decode_icon_data(d, HOME_ICON))
+            .filter(|p| p.pixels.is_ok())
+            .or_else(|| card.icon.as_deref().map(|p| Picture::decode(p, HOME_ICON)));
+        if let Some(icon) = icon {
+            images.icons.insert(card.id.clone(), icon);
+        }
+    }
+    images
+}
+
+/// Loads real account and instance records off the UI thread, decodes their pictures on that same
+/// worker, then applies the complete model on Slint's event loop. The caller owns component properties.
 pub fn load<T, F>(bridge: Bridge, weak: slint::Weak<T>, now: f64, apply: F)
 where
     T: ComponentHandle + 'static,
-    F: FnOnce(T, Result<HomeViewModel, ApiError>) + Send + 'static,
+    F: FnOnce(T, Result<HomeViewModel, ApiError>, HomeImages) + Send + 'static,
 {
     let account_bridge = bridge.clone();
     let config_bridge = bridge.clone();
@@ -164,7 +196,8 @@ where
         account_bridge.spawn("list_accounts", vec![], move |accounts| {
             config_bridge.spawn("get_config", vec![], move |config| {
                 let result = combine(instances, accounts, config, now);
-                vx_ui_core::upgrade_in_event_loop(weak, move |ui| apply(ui, result));
+                let images = result.as_ref().map(decode_images).unwrap_or_default();
+                vx_ui_core::upgrade_in_event_loop(weak, move |ui| apply(ui, result, images));
             });
         });
     });
@@ -235,11 +268,11 @@ pub fn image_from_path(path: &str, size: (u32, u32)) -> Option<slint::Image> {
     vx_ui_skin::cover::cover_image(path, size)
 }
 
-/// Cover art for a Home card, decoded at `size`. Fixtures name a bundled picture as `builtin:<name>`;
-/// anything else is a file path.
-pub fn image_from_cover(cover: &str, size: (u32, u32)) -> Option<slint::Image> {
+/// Cover art for a Home card, decoded at `size`, as a worker-safe `Picture`. Fixtures name a bundled
+/// picture as `builtin:<name>`; anything else is a file path.
+pub fn decode_cover(cover: &str, size: (u32, u32)) -> Picture {
     let Some(name) = cover.strip_prefix("builtin:") else {
-        return image_from_path(cover, size);
+        return Picture::decode(cover, size);
     };
     let bytes: &[u8] = match name {
         "aurora" => include_bytes!("../../vx-home/assets/wallpapers/aurora.webp"),
@@ -247,22 +280,32 @@ pub fn image_from_cover(cover: &str, size: (u32, u32)) -> Option<slint::Image> {
         "lakeside" => include_bytes!("../../vx-home/assets/wallpapers/lakeside.webp"),
         "tropical-cove" => include_bytes!("../../vx-home/assets/wallpapers/tropical-cove.webp"),
         "windmill-dusk" => include_bytes!("../../vx-home/assets/wallpapers/windmill-dusk.webp"),
-        _ => return None,
+        _ => return Picture::decode("", size),
     };
-    let pixels = vx_ui_skin::wallpaper::load_blurred_bytes(cover, bytes, size, 0)?;
-    let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
-        &pixels.rgba,
-        pixels.width,
-        pixels.height,
-    );
-    Some(slint::Image::from_rgba8(buffer))
+    let pixels = vx_ui_skin::wallpaper::load_blurred_bytes(cover, bytes, size, 0)
+        .map(|p| {
+            slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+                &p.rgba, p.width, p.height,
+            )
+        })
+        .ok_or(vx_ui_skin::cover::CoverError::Unreadable);
+    Picture {
+        source: cover.to_string(),
+        pixels,
+    }
 }
 
-/// Decode the backend's `data:image/png;base64,...` custom-icon representation.
-pub fn image_from_data_uri(data_uri: &str, size: (u32, u32)) -> Option<slint::Image> {
-    let encoded = data_uri.split_once(',')?.1;
-    let texture = vx_ui_skin::decode_png_b64(encoded)?;
-    vx_ui_skin::cover::cover_from_rgba(texture.data, texture.w as u32, texture.h as u32, size)
+/// Decode the backend's `data:image/png;base64,...` custom icon, fitted to `size`, as a `Picture`.
+pub fn decode_icon_data(data_uri: &str, size: (u32, u32)) -> Picture {
+    let pixels = data_uri
+        .split_once(',')
+        .and_then(|(_, encoded)| vx_ui_skin::decode_png_b64(encoded))
+        .and_then(|t| vx_ui_skin::cover::fit_rgba(t.data, t.w as u32, t.h as u32, size))
+        .ok_or(vx_ui_skin::cover::CoverError::Unreadable);
+    Picture {
+        source: String::new(),
+        pixels,
+    }
 }
 
 /// Launch the selected real instance through the registered backend method.

@@ -33,6 +33,10 @@ export global InstanceMoreState {
     in-out property<string> original-jvm-args: "";
     in-out property<string> original-window-width: "";
     in-out property<string> original-window-height: "";
+    in-out property<bool> confirm-open: false;
+    in-out property<string> confirm-title: "";
+    in-out property<string> confirm-message: "";
+    in-out property<string> confirm-label: "";
 
     callback tab-changed(string);
     callback section-changed(string);
@@ -49,6 +53,8 @@ export global InstanceMoreState {
     callback save-settings(string, string, string, string, string, string, string);
     callback cancel-settings();
     callback delete-instance();
+    callback confirm-accepted();
+    callback confirm-cancelled();
 }
 
 export component InstanceMoreHost inherits InstanceMorePage {

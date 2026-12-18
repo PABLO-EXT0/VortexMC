@@ -187,18 +187,32 @@ impl Appearance {
         Ok(color)
     }
 
+    /// One undecodable wallpaper must not hide the rest of the list: fall back
+    /// to the default accent so the row can still be selected or removed.
+    fn accent_or_default(&self, path: &Path, key: &str) -> String {
+        self.cached_accent(path, key).unwrap_or_else(|error| {
+            tracing::warn!(
+                "Could not read the accent of a wallpaper: {}",
+                error.message
+            );
+            vx_core::config::DEFAULT_ACCENT.to_string()
+        })
+    }
+
     pub fn list_wallpapers(&self) -> VxResult<Value> {
         self.ensure_builtins()?;
         let mut rows = Vec::new();
         for (id, name, _) in BUILTINS {
             let path = self.wallpaper_dir().join(format!("{id}.webp"));
-            rows.push(json!({"id":id,"name":name,"path":path.to_string_lossy(),"accent":self.cached_accent(&path,id)?,"builtin":true}));
+            let accent = self.accent_or_default(&path, id);
+            rows.push(json!({"id":id,"name":name,"path":path.to_string_lossy(),"accent":accent,"builtin":true}));
         }
         for w in self.user_wallpapers() {
             let id = w["id"].as_str().unwrap_or("");
             let path = self.wallpaper_dir().join(w["file"].as_str().unwrap_or(""));
             if regular_file(&path) {
-                rows.push(json!({"id":id,"name":w["name"],"path":path.to_string_lossy(),"accent":self.cached_accent(&path,id)?,"builtin":false}));
+                let accent = self.accent_or_default(&path, id);
+                rows.push(json!({"id":id,"name":w["name"],"path":path.to_string_lossy(),"accent":accent,"builtin":false}));
             }
         }
         Ok(json!({"wallpapers":rows,"selected":self.ctx.config.section("appearance")["wallpaper"]}))

@@ -61,11 +61,11 @@ impl Item {
 
     fn tracked(&self) -> Tracked {
         let (algo, digest) = if let Some(d) = &self.sha512 {
-            (Some("sha512"), Some(d.clone()))
+            (Some("sha512"), Some(d.to_lowercase()))
         } else if let Some(d) = &self.sha256 {
-            (Some("sha256"), Some(d.clone()))
+            (Some("sha256"), Some(d.to_lowercase()))
         } else if let Some(d) = &self.sha1 {
-            (Some("sha1"), Some(d.clone()))
+            (Some("sha1"), Some(d.to_lowercase()))
         } else {
             (None, None)
         };
@@ -1149,5 +1149,24 @@ mod mirror_list_tests {
         std::fs::write(&part, b"partial").unwrap();
         assert_eq!(next_url(&urls[..1], 0, &part, "a.jar"), 0);
         assert!(part.exists());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tracked_digest_is_lower_case_like_the_hash_check() {
+        let item = Item {
+            url: "https://example.com/a.jar".into(),
+            dest: "libraries/a.jar".into(),
+            sha256: Some("AB".repeat(32)),
+            ..Default::default()
+        };
+        let tracked = item.tracked();
+        assert_eq!(tracked.algo, Some("sha256"));
+        assert_eq!(tracked.digest.as_deref(), Some("ab".repeat(32).as_str()));
+        assert_eq!(item.expected().as_deref(), Some("ab".repeat(32).as_str()));
     }
 }

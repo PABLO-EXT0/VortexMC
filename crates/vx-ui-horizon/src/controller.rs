@@ -1,6 +1,6 @@
 use crate::{from_bridge_data, HorizonViewModel};
 use serde_json::{json, Value};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use vx_core::events::Subscription;
 use vx_ui_bridge::{ApiError, Bridge};
 
@@ -32,7 +32,7 @@ impl Controller {
 
     pub fn refresh(&self, done: impl FnOnce(Result<HorizonViewModel, ApiError>) + Send + 'static) {
         // The callback waits in a slot so a failed spawn can still answer it; otherwise the page would load forever.
-        let slot = Arc::new(std::sync::Mutex::new(Some(done)));
+        let slot = Arc::new(Mutex::new(Some(done)));
         let worker = slot.clone();
         let bridge = self.bridge.clone();
         let spawned = std::thread::Builder::new()
