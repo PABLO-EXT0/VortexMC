@@ -27,20 +27,56 @@ pub fn update_error(message: impl Into<String>) -> VxError {
     VxError::new("update", message)
 }
 
-/// (major, minor, patch, release?, prerelease): a plain release sorts above its own pre-releases.
-pub type Version = (u32, u32, u32, u8, String);
+/// One dot-separated pre-release identifier. Numeric identifiers compare as numbers and sort below
+/// alphanumeric ones, as semver requires (`rc.9` < `rc.10`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PreId {
+    /// Digits only, leading zeros stripped, so length-then-text is numeric order for any size.
+    Num(String),
+    Alpha(String),
+}
+
+impl PreId {
+    fn new(text: &str) -> PreId {
+        if text.bytes().all(|b| b.is_ascii_digit()) {
+            let trimmed = text.trim_start_matches('0');
+            PreId::Num(if trimmed.is_empty() { "0" } else { trimmed }.to_string())
+        } else {
+            PreId::Alpha(text.to_string())
+        }
+    }
+}
+
+impl Ord for PreId {
+    fn cmp(&self, other: &PreId) -> std::cmp::Ordering {
+        use std::cmp::Ordering::*;
+        match (self, other) {
+            (PreId::Num(a), PreId::Num(b)) => a.len().cmp(&b.len()).then_with(|| a.cmp(b)),
+            (PreId::Num(_), PreId::Alpha(_)) => Less,
+            (PreId::Alpha(_), PreId::Num(_)) => Greater,
+            (PreId::Alpha(a), PreId::Alpha(b)) => a.cmp(b),
+        }
+    }
+}
+
+impl PartialOrd for PreId {
+    fn partial_cmp(&self, other: &PreId) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+/// (major, minor, patch, release?, prerelease identifiers): a plain release sorts above its own pre-releases,
+/// and a shorter identifier list sorts below a longer one with the same prefix (semver rules).
+pub type Version = (u32, u32, u32, u8, Vec<PreId>);
 
 pub fn parse_version(text: &str) -> Option<Version> {
     let m = VERSION.captures(text)?;
     let n = |i: usize| m[i].parse::<u32>().ok();
-    let pre = m.get(4).map(|p| p.as_str().to_string());
-    Some((
-        n(1)?,
-        n(2)?,
-        n(3)?,
-        u8::from(pre.is_none()),
-        pre.unwrap_or_default(),
-    ))
+    let pre: Vec<PreId> = m
+        .get(4)
+        .map(|p| p.as_str().split('.').map(PreId::new).collect())
+        .unwrap_or_default();
+    Some((n(1)?, n(2)?, n(3)?, u8::from(pre.is_empty()), pre))
 }
 
 pub fn is_newer(candidate: &str, current: &str) -> bool {
@@ -165,4 +201,47 @@ pub fn parse_manifest(data: &[u8], public_key: &str, signature: &[u8]) -> VxResu
         "notes": text(raw.get("notes"), 4000),
         "assets": assets,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pre_release_identifiers_compare_numerically() {
+        assert!(is_newer("1.4.0-rc.10", "1.4.0-rc.9"));
+        assert!(!is_newer("1.4.0-rc.9", "1.4.0-rc.10"));
+        assert!(is_newer("1.4.0", "1.4.0-rc.10"));
+        assert!(!is_newer("1.4.0-rc.10", "1.4.0"));
+        assert!(!is_newer("1.4.0-rc.01", "1.4.0-rc.1"));
+    }
+
+    #[test]
+    fn pre_release_order_follows_semver_examples() {
+        // The ordering example from the semver specification, lowest first.
+        let ordered = [
+            "1.0.0-alpha",
+            "1.0.0-alpha.1",
+            "1.0.0-alpha.beta",
+            "1.0.0-beta",
+            "1.0.0-beta.2",
+            "1.0.0-beta.11",
+            "1.0.0-rc.1",
+            "1.0.0",
+        ];
+        for pair in ordered.windows(2) {
+            assert!(
+                is_newer(pair[1], pair[0]),
+                "{} should be newer than {}",
+                pair[1],
+                pair[0]
+            );
+            assert!(
+                !is_newer(pair[0], pair[1]),
+                "{} should not be newer than {}",
+                pair[0],
+                pair[1]
+            );
+        }
+    }
 }

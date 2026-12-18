@@ -21,6 +21,8 @@ use vx_core::{VxError, VxResult};
 
 const MANAGED: &str = "This copy is a Flatpak, so VortexMC does not update itself. Update it with Flatpak (your software app or \"flatpak update\"), or install the newer bundle.";
 pub const AUTO_INTERVAL: f64 = 6.0 * 3600.0;
+/// A failed check is retried sooner than a successful one (offline start, GitHub blip).
+pub const ERROR_RETRY_INTERVAL: f64 = 15.0 * 60.0;
 pub(crate) static REPO: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}$").unwrap());
 
@@ -187,7 +189,12 @@ impl Updater {
             let last = self.status();
             if let Some(when) = last["checked_at"].as_f64() {
                 let age = (self.now)() - when;
-                if (0.0..AUTO_INTERVAL).contains(&age) {
+                let interval = if last["state"] == "error" {
+                    ERROR_RETRY_INTERVAL
+                } else {
+                    AUTO_INTERVAL
+                };
+                if (0.0..interval).contains(&age) {
                     return last; // the file is not trusted to be sane
                 }
             }
