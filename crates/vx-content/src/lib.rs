@@ -2,6 +2,7 @@
 
 #![allow(clippy::type_complexity, clippy::too_many_arguments)]
 
+pub mod auto_backup;
 pub mod backups;
 pub mod bridge;
 pub mod content;
@@ -19,6 +20,7 @@ pub mod screenshots;
 pub mod server_ping;
 pub mod servers;
 pub mod services;
+pub mod srv;
 pub mod storage_usage;
 pub mod textconfig;
 pub mod trash;
@@ -50,37 +52,12 @@ pub fn clean_text(value: &str, limit: usize) -> String {
 
 /// Free bytes on the disk holding `path` (unknown platforms report no limit).
 pub fn free_bytes(path: &std::path::Path) -> u64 {
-    #[cfg(unix)]
-    {
-        use std::os::unix::ffi::OsStrExt;
-        if let Ok(c) = std::ffi::CString::new(path.as_os_str().as_bytes()) {
-            let mut s: libc::statvfs = unsafe { std::mem::zeroed() };
-            if unsafe { libc::statvfs(c.as_ptr(), &mut s) } == 0 {
-                return (s.f_bavail as u64).saturating_mul(s.f_frsize as u64);
-            }
-        }
-    }
-    let _ = path;
-    u64::MAX
+    vx_core::fsutil::free_bytes(path).unwrap_or(u64::MAX)
 }
 
 /// (free, total) bytes of the disk holding `path`, like `shutil.disk_usage` (None where unknown).
 pub fn disk_usage(path: &std::path::Path) -> Option<(u64, u64)> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::ffi::OsStrExt;
-        let c = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
-        let mut s: libc::statvfs = unsafe { std::mem::zeroed() };
-        if unsafe { libc::statvfs(c.as_ptr(), &mut s) } == 0 {
-            let fr = s.f_frsize as u64;
-            return Some((
-                (s.f_bavail as u64).saturating_mul(fr),
-                (s.f_blocks as u64).saturating_mul(fr),
-            ));
-        }
-    }
-    let _ = path;
-    None
+    vx_core::fsutil::disk_usage(path)
 }
 
 /// `time.strftime("%Y%m%d-%H%M%S")` in local time.

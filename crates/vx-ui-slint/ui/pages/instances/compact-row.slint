@@ -1,6 +1,6 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
-import { Icons } from "../../icons/icons.slint";
+import { PlayButton } from "../../controls/play_button.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 
 // One instance in the compact list. Row width is the panel width (1356px).
@@ -15,9 +15,9 @@ export component InstanceCompactRow inherits Rectangle {
     in property<bool> running: false;
     in property<bool> installing: false;
     in property<bool> downloading: false;
-    // Play is off while an install, download or update runs and the game is not running (a launch would stop it).
-    property<bool> launch-blocked: root.broken || root.installing || (root.downloading && !root.running);
     in property<bool> broken: false;
+    in property<string> play-kind: "idle";
+    in property<string> play-label: "Play";
     in property<int> row-index: 0;
     callback launch-requested(string);
     callback stop-requested(string);
@@ -40,12 +40,13 @@ export component InstanceCompactRow inherits Rectangle {
         color: root.broken ? Tokens.error : root.running ? Tokens.accent : Tokens.ink; font-size: 17px; font-weight: 500; vertical-alignment: center; }
     Text { x: 888px; y: 0; width: 250px; height: 104px; text: root.last-played; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
 
-    // Play / stop: hit box x = width - 144px, centre x = width - 122px (mockup 1232).
-    if play-area.has-hover || play-area.pressed || play-focus.has-focus: Rectangle { x: parent.width - 147px; y: 28px; width: 44px; height: 44px; border-radius: 10px;
-        background: play-area.pressed ? #FFFFFF28 : #FFFFFF14; animate background { duration: ControlStyle.fast; easing: ease-out; } }
-    Image { x: parent.width - 136px; y: 33.5px; width: 23px; height: 27px; opacity: play-area.enabled ? 1 : 0.4;
-        colorize: root.broken ? Tokens.error : Tokens.accent;
-        source: root.broken ? Icons.refresh-cw : root.installing ? Icons.loader-circle : root.running ? Icons.square : root.downloading ? Icons.loader-circle : Icons.play-filled; }
+    // Play / stop: the shared PlayButton (compact), in the mockup 1232 slot. play_flow.rs sets play-kind and play-label.
+    PlayButton {
+        x: parent.width - 147px; y: 28px; width: 44px; height: 44px; compact: true;
+        state: root.play-kind; label: root.play-label;
+        play => { root.launch-requested(root.instance-id); }
+        stop => { root.stop-requested(root.instance-id); }
+    }
     // Settings: hit box x = width - 81px, centre x = width - 59px (mockup 1295).
     if settings-area.has-hover || settings-area.pressed || settings-focus.has-focus: Rectangle { x: parent.width - 82px; y: 28px; width: 44px; height: 44px; border-radius: 10px;
         background: settings-area.pressed ? #FFFFFF28 : #FFFFFF14; animate background { duration: ControlStyle.fast; easing: ease-out; } }
@@ -53,26 +54,11 @@ export component InstanceCompactRow inherits Rectangle {
     Image { x: parent.width - 73.5px; y: 35.5px; width: 25px; height: 25px; colorize: Tokens.ink; source: @image-url("cog.svg"); }
 
     row-area := TouchArea { x: 16px; y: 8px; width: parent.width - 198px; height: 88px; clicked => { root.open-requested(root.instance-id); } }
-    play-area := TouchArea {
-        x: parent.width - 147px; y: 28px; width: 44px; height: 44px; enabled: !root.launch-blocked;
-        clicked => { if root.running { root.stop-requested(root.instance-id); } else { root.launch-requested(root.instance-id); } }
-    }
     settings-area := TouchArea { x: parent.width - 82px; y: 28px; width: 44px; height: 44px; clicked => { root.settings-requested(root.instance-id); } }
-    play-focus := FocusScope {
-        x: parent.width - 147px; y: 28px; width: 44px; height: 44px; focus-on-click: false;
-        key-pressed(e) => {
-            if (e.text == Key.Return || e.text == " ") && !root.launch-blocked {
-                if root.running { root.stop-requested(root.instance-id); } else { root.launch-requested(root.instance-id); }
-                return accept;
-            }
-            reject
-        }
-    }
     settings-focus := FocusScope {
         x: parent.width - 82px; y: 28px; width: 44px; height: 44px; focus-on-click: false;
         key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.settings-requested(root.instance-id); return accept; } reject }
     }
-    if play-focus.has-focus: Rectangle { x: parent.width - 147px; y: 28px; width: 44px; height: 44px; border-width: 2px; border-color: Tokens.accent; border-radius: 10px; background: transparent; }
     if settings-focus.has-focus: Rectangle { x: parent.width - 82px; y: 28px; width: 44px; height: 44px; border-width: 2px; border-color: Tokens.accent; border-radius: 10px; background: transparent; }
     if root.row-index > 0: Rectangle { x: 35px; y: 0px; width: parent.width - 72px; height: 1px; background: #FFFFFF20; }
 }

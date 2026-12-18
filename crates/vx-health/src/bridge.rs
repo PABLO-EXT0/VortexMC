@@ -1,5 +1,5 @@
 //! Bridge methods of api_health.py ported so far: the compatibility checker (check, summaries, ignore, unignore).
-//! fix_health_issue, repair_instance, reinstall_loader, reset_instance_config and restore_instance_config follow
+//! fix_health_issue and apply_crash_fix are here. repair_instance, reinstall_loader, reset_instance_config and restore_instance_config follow
 //! with health_fixes.py and repair.py.
 
 use crate::engine::Health;
@@ -15,6 +15,7 @@ pub const METHODS: &[&str] = &[
     "unignore_health_issue",
     "open_finding_content",
     "fix_health_issue",
+    "apply_crash_fix",
     "get_performance",
     "apply_jvm_preset",
 ];
@@ -34,6 +35,10 @@ pub fn register(
             &a.str_max(1, "finding_id", 32)?,
             &json!(vx_core::bridge::require_int(a.get(2), "fix_index", 0, 20)?),
         )
+    });
+    let f = fixes.clone();
+    reg.add("apply_crash_fix", move |a: &Args| {
+        f.apply_crash_fix(&a.str_max(0, "instance_id", 64)?)
     });
     let (p, i) = (perf.clone(), instances.clone());
     reg.add("get_performance", move |a: &Args| {

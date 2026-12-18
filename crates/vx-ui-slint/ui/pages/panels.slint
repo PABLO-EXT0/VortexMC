@@ -20,12 +20,14 @@ export component PanelsPage inherits Rectangle {
     in property<[PanelLiveDownload]> live-downloads: [];
     in property<[PanelStoppedGroup]> stopped-groups: [];
     in property<bool> any-resumable: false;
+    in property<int> failed-count: 0;
     in property<[PanelNotification]> notifications: [];
     in property<int> unread-count: 0;
     in property<[PanelAccount]> accounts: [];
     in property<string> update-status: "Update status has not been checked";
     in property<bool> checking-updates: false;
     in property<color> accent: ControlStyle.accent;
+    in property<string> notification-notice: "";
 
     callback select-instance(string);
     callback dismiss-panel();
@@ -33,9 +35,11 @@ export component PanelsPage inherits Rectangle {
     callback resume-all-downloads();
     callback resume-download-group(string);
     callback dismiss-download-group(string);
+    callback retry-failed-downloads(string);
     callback mark-all-notifications-read();
     callback notification-activate(string);
     callback notification-dismiss(string);
+    callback notification-keep-newest(string, string);
     callback activate-account(string);
     callback open-settings(string);
     callback refresh-now();
@@ -96,6 +100,7 @@ export component PanelsPage inherits Rectangle {
         live: root.live-downloads;
         stopped: root.stopped-groups;
         any-resumable: root.any-resumable;
+        failed-count: root.failed-count;
         loading: root.loading;
         error-message: root.error-message;
         accent: root.accent;
@@ -103,6 +108,7 @@ export component PanelsPage inherits Rectangle {
         resume-all => { root.resume-all-downloads(); }
         resume-group(group) => { root.resume-download-group(group); }
         dismiss-group(group) => { root.dismiss-download-group(group); }
+        retry-failed(group) => { root.retry-failed-downloads(group); }
         retry => { root.retry-panel("downloads"); }
     }
     if root.active-panel == "notifications": NotificationsPanel {
@@ -117,9 +123,11 @@ export component PanelsPage inherits Rectangle {
         loading: root.loading;
         error-message: root.error-message;
         accent: root.accent;
+        notice: root.notification-notice;
         mark-all-read => { root.mark-all-notifications-read(); }
         activate(id) => { root.notification-activate(id); }
         dismiss(id) => { root.notification-dismiss(id); }
+        keep-newest(id, instance) => { root.notification-keep-newest(id, instance); }
         retry => { root.retry-panel("notifications"); }
     }
     if root.active-panel == "account" && root.ready: AccountMenu {

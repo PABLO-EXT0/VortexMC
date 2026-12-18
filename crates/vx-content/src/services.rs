@@ -284,6 +284,10 @@ impl ContentServices {
             active.clone(),
             trash.clone(),
         );
+        *content.mod_hook.lock().unwrap() = Some(crate::mods::checks::after_change(
+            mods.clone(),
+            notifications.clone(),
+        ));
         let provenance = Arc::new(Provenance::new(instances.clone(), content.store.clone()));
         let p2 = provenance.clone();
         *mods.provenance.lock().unwrap() = Some(Box::new(move |iid, paths| p2.states(iid, paths)));

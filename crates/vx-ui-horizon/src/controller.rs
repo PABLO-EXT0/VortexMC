@@ -32,7 +32,7 @@ impl Controller {
 
     pub fn refresh(&self, done: impl FnOnce(Result<HorizonViewModel, ApiError>) + Send + 'static) {
         // The callback waits in a slot so a failed spawn can still answer it; otherwise the page would load forever.
-        let slot = Arc::new(std::sync::Mutex::new(Some(done)));
+        let slot = Arc::new(Mutex::new(Some(done)));
         let worker = slot.clone();
         let bridge = self.bridge.clone();
         let spawned = std::thread::Builder::new()
@@ -43,12 +43,12 @@ impl Controller {
                     done(fetch(&bridge));
                 }
             });
-        if let Err(e) = spawned {
+        if spawned.is_err() {
             let done = slot.lock().ok().and_then(|mut s| s.take());
             if let Some(done) = done {
                 done(Err(ApiError {
                     code: "spawn_failed".into(),
-                    message: format!("Could not start a worker thread: {e}"),
+                    message: "Could not start the Horizon page refresh. Try again.".into(),
                     details: serde_json::Value::Null,
                 }));
             }

@@ -56,7 +56,8 @@ pub type LookFn = Box<dyn Fn(&Value) -> Value + Send + Sync>;
 pub type SkinModFn = Box<dyn Fn(&std::path::Path) -> Option<String> + Send + Sync>;
 
 /// (instance id, started, exit code, crashed, console) -> the crash history
-pub type ExitRecorder = Box<dyn Fn(&str, f64, i32, bool, Vec<String>) + Send + Sync>;
+pub type ExitRecorder =
+    Box<dyn Fn(&str, f64, i32, bool, Vec<String>) -> Option<Value> + Send + Sync>;
 
 /// What a Horizon launch runs (vx-horizon's `HorizonPlan`).
 pub struct HorizonLaunchPlan {

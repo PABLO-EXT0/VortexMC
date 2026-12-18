@@ -156,12 +156,18 @@ pub fn plan_update(
                 continue; // same build as before
             }
         }
+        // a file in both versions that the player changed by hand: the update still replaces it (the preview says so)
+        let player_edited = prev.is_some()
+            && replaces.is_none()
+            && sha1_on_disk(game, path)?
+                .is_some_and(|d| Some(d.as_str()) != prev.and_then(|p| p["sha1"].as_str()));
         let mut it = i.clone();
         it["action"] = json!(if prev.is_some() { "replace" } else { "install" });
         it["replaces"] = replaces.map_or(Value::Null, Value::from);
+        it["player_edited"] = json!(player_edited);
         install.push(it);
     }
-    let (mut remove, mut kept_changed) = (vec![], 0u64);
+    let (mut remove, mut kept_changed, mut kept_paths) = (vec![], 0u64, vec![]);
     for (path, e) in old_files {
         if new_paths.contains(path.as_str())
             || claimed.contains(path)
@@ -173,6 +179,7 @@ pub fn plan_update(
             remove.push(path.clone());
         } else {
             kept_changed += 1; // edited or swapped by hand: leave it
+            kept_paths.push(path.clone());
         }
     }
     let old_ov = old
@@ -190,6 +197,7 @@ pub fn plan_update(
             }
             if old_ov.get(path).and_then(Value::as_str) != Some(&disk) {
                 kept_overrides += 1; // the player changed this file (or it was theirs): keep it
+                kept_paths.push(path.to_string());
                 continue;
             }
         } else if old_ov.get(path) == Some(sha) {
@@ -204,9 +212,154 @@ pub fn plan_update(
         .collect();
     let dropped = dropped_overrides(old_ov, &new_ov_paths, game)?;
     kept_overrides += dropped.keep.len() as u64;
+    kept_paths.extend(dropped.keep.iter().map(|(p, _)| p.clone()));
     Ok(
         json!({"items": included, "install": install, "remove": remove, "write": write, "removed_by_player": removed_by_player,
         "kept_changed": kept_changed, "kept_overrides": kept_overrides, "remove_overrides": dropped.remove,
-        "keep_overrides": kept_entries(&dropped.keep)}),
+        "keep_overrides": kept_entries(&dropped.keep), "kept_paths": kept_paths}),
     )
+}
+
+/// How many names a preview lists per group; the counts are always complete.
+pub const PREVIEW_LIST_CAP: usize = 50;
+
+fn plural_mods(n: usize) -> String {
+    format!("{n} {}", if n == 1 { "mod" } else { "mods" })
+}
+
+/// The file name a preview shows for a planned item: its title when it has one, else the file name.
+fn item_name(i: &Value) -> String {
+    match i["title"].as_str().filter(|t| !t.is_empty()) {
+        Some(t) => t.to_string(),
+        None => i["path"]
+            .as_str()
+            .unwrap_or("")
+            .rsplit('/')
+            .next()
+            .unwrap_or("")
+            .to_string(),
+    }
+}
+
+/// The preview of a `plan_update` result, shown before an update is confirmed. Pure: nothing is read or written.
+/// Returns `{updated, added, removed, kept_edits, overwritten_edits, left_behind, line, details}`, where `details`
+/// has `updated`, `added`, `removed` and `kept` (each at most `PREVIEW_LIST_CAP` names). `removed` covers the mods and
+/// the pack's own files the update deletes, as the update's own summary does.
+pub fn summarize(plan: &Value) -> Value {
+    let arr = |k: &str| plan[k].as_array().cloned().unwrap_or_default();
+    let install = arr("install");
+    let updated: Vec<&Value> = install
+        .iter()
+        .filter(|i| i["action"] == "replace")
+        .collect();
+    let added: Vec<&Value> = install
+        .iter()
+        .filter(|i| i["action"] == "install")
+        .collect();
+    let overwritten = install
+        .iter()
+        .filter(|i| i["player_edited"] == true)
+        .count();
+    let removed: Vec<String> = arr("remove")
+        .iter()
+        .chain(arr("remove_overrides").iter())
+        .filter_map(Value::as_str)
+        .map(|p| p.rsplit('/').next().unwrap_or(p).to_string())
+        .collect();
+    let kept: Vec<String> = arr("kept_paths")
+        .iter()
+        .filter_map(Value::as_str)
+        .map(String::from)
+        .collect();
+    let kept_edits = kept.len();
+    let left_behind = plan["removed_by_player"].as_u64().unwrap_or(0);
+    let mut line = format!(
+        "{} updated, {} added, {} removed",
+        plural_mods(updated.len()),
+        added.len(),
+        removed.len()
+    );
+    if kept_edits > 0 {
+        line += &format!(", {kept_edits} of your edits kept");
+    }
+    if overwritten > 0 {
+        line += &format!(", {overwritten} of your edits will be replaced");
+    }
+    let names = |v: &[&Value]| -> Vec<String> {
+        v.iter()
+            .take(PREVIEW_LIST_CAP)
+            .map(|i| item_name(i))
+            .collect()
+    };
+    let cap = |v: Vec<String>| -> Vec<String> { v.into_iter().take(PREVIEW_LIST_CAP).collect() };
+    json!({"updated": updated.len(), "added": added.len(), "removed": removed.len(), "kept_edits": kept_edits,
+        "overwritten_edits": overwritten, "left_behind": left_behind, "line": line,
+        "details": {"updated": names(&updated), "added": names(&added), "removed": cap(removed), "kept": cap(kept)}})
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry(path: &str, action: &str, edited: bool) -> Value {
+        json!({"path": path, "title": path, "action": action, "replaces": null, "player_edited": edited})
+    }
+
+    #[test]
+    fn summary_counts_and_line_follow_the_plan() {
+        let plan = json!({
+            "install": [entry("mods/a.jar", "replace", false), entry("mods/b.jar", "replace", true),
+                        entry("mods/c.jar", "install", false)],
+            "remove": ["mods/old.jar"], "remove_overrides": ["config/x.toml"],
+            "kept_paths": ["config/c.toml", "mods/edited.jar"], "removed_by_player": 2,
+        });
+        let s = summarize(&plan);
+        assert_eq!(
+            (
+                s["updated"].as_u64(),
+                s["added"].as_u64(),
+                s["removed"].as_u64()
+            ),
+            (Some(2), Some(1), Some(2))
+        );
+        assert_eq!(
+            (s["kept_edits"].as_u64(), s["overwritten_edits"].as_u64()),
+            (Some(2), Some(1))
+        );
+        assert_eq!(s["left_behind"].as_u64(), Some(2));
+        assert_eq!(
+            s["line"],
+            "2 mods updated, 1 added, 2 removed, 2 of your edits kept, 1 of your edits will be replaced"
+        );
+        assert_eq!(s["details"]["updated"], json!(["mods/a.jar", "mods/b.jar"]));
+        assert_eq!(s["details"]["added"], json!(["mods/c.jar"]));
+        assert_eq!(s["details"]["removed"], json!(["old.jar", "x.toml"]));
+        assert_eq!(
+            s["details"]["kept"],
+            json!(["config/c.toml", "mods/edited.jar"])
+        );
+    }
+
+    #[test]
+    fn summary_of_an_empty_plan_says_nothing_changes() {
+        let s = summarize(&json!({"install": [], "remove": [], "kept_paths": []}));
+        assert_eq!(s["line"], "0 mods updated, 0 added, 0 removed");
+        assert_eq!(s["left_behind"].as_u64(), Some(0));
+    }
+
+    #[test]
+    fn singular_mod_and_lists_are_capped() {
+        let many: Vec<Value> = (0..60)
+            .map(|n| entry(&format!("mods/m{n}.jar"), "install", false))
+            .collect();
+        let s = summarize(&json!({"install": many, "remove": [], "kept_paths": []}));
+        assert_eq!(s["added"].as_u64(), Some(60));
+        assert_eq!(
+            s["details"]["added"].as_array().unwrap().len(),
+            PREVIEW_LIST_CAP
+        );
+        assert_eq!(s["details"]["added"][0], "mods/m0.jar");
+        let one = summarize(&json!({"install": [entry("mods/a.jar", "replace", false)]}));
+        assert_eq!(one["line"], "1 mod updated, 0 added, 0 removed");
+    }
 }

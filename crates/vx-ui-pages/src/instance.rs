@@ -1,6 +1,7 @@
 //! Instance pages in the screenshot tour: the overview and content tabs (InstanceState), then the
 //! saves, diagnostics and settings tabs (InstanceMoreState). Fixtures come from the instance crates.
 use super::model;
+use super::play_flow::{self, Base};
 use super::route::RouteDispatch;
 use super::tour;
 use serde_json::{json, Value};
@@ -14,9 +15,10 @@ use vx_ui_instance::{
 };
 use vx_ui_slint::{AppWindow, InstanceState, Nav};
 
-mod confirm;
-mod more;
+mod modpack;
 mod versions;
+
+use vx_ui_instance_more::{confirm, page as more};
 
 thread_local! {
     /// Counts the overview loads started on the UI thread. Only the newest load may fill the page.
@@ -32,6 +34,40 @@ fn status_name(status: &PageStatus) -> &'static str {
         PageStatus::Ready => "ready",
         PageStatus::Empty => "empty",
         PageStatus::Failed => "failed",
+    }
+}
+
+/// A Play error on the Instance page shows in its action line.
+fn page_notice(ui: &AppWindow, message: String) {
+    ui.global::<InstanceState>().set_save_error(message.into());
+}
+
+/// Fills the Play button and the crash line from the Play flow, for the instance with this id.
+fn show_play(ui: &AppWindow, id: &str) {
+    let view = play_flow::remembered_view(id);
+    let s = ui.global::<InstanceState>();
+    s.set_play_kind(view.kind.into());
+    s.set_play_label(view.label.into());
+    s.set_crash_line(
+        view.crash
+            .as_ref()
+            .map(|c| c.line.clone())
+            .unwrap_or_default()
+            .into(),
+    );
+    s.set_crash_has_fix(view.crash.as_ref().is_some_and(|c| c.has_fix));
+}
+
+/// Re-draw the Play button and the crash line of the open instance (after a game event).
+pub(crate) fn refresh_play(ui: &AppWindow) {
+    let id = open_instance_id(ui);
+    show_play(ui, &id);
+}
+
+/// A task ended after a busy instance was shown: reload the open instance, so its Play button comes back.
+pub(crate) fn refresh_busy(ui: &AppWindow, bridge: &Bridge) {
+    if !open_instance_id(ui).is_empty() {
+        show_live(ui, bridge);
     }
 }
 
@@ -88,6 +124,16 @@ fn apply_model(
     s.set_java_options(m.java_options.as_str().into());
     s.set_appearance_preset(m.appearance_preset.as_str().into());
     s.set_health_finding_id(m.health_finding_id.as_str().into());
+    play_flow::remember(
+        &m.instance_id,
+        Base::new(
+            &m.state,
+            m.downloading,
+            m.busy_task.as_deref(),
+            m.health_tone == "error",
+        ),
+    );
+    show_play(ui, &m.instance_id);
     s.set_cover(pictures.image(&m.cover));
     let list: &[ContentItem] = match content_tab {
         "resource-packs" => &m.resource_packs,
@@ -185,6 +231,7 @@ fn show_live(ui: &AppWindow, bridge: &Bridge) {
                 let tab = ui.global::<InstanceState>().get_content_tab().to_string();
                 apply_model(&ui, &m, &tab, "list", false, None, &pictures);
                 load_presets(&ui, &b);
+                modpack::load(&ui, &b, &requested);
             }
             Err(ViewError::Backend(message)) => {
                 let s = ui.global::<InstanceState>();
@@ -264,15 +311,21 @@ fn wire_actions(ui: &AppWindow, bridge: &Bridge) {
     s.on_launch(move || {
         if let Some(ui) = w.upgrade() {
             let instance_id = open_instance_id(&ui);
-            perform(
-                &ui,
-                &b,
-                InstanceIntent::Launch {
-                    instance_id,
-                    confirmed: false,
-                },
-                false,
-            );
+            play_flow::play(&ui, &b, &instance_id, page_notice);
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_stop(move || {
+        if let Some(ui) = w.upgrade() {
+            let instance_id = open_instance_id(&ui);
+            play_flow::stop(&ui, &b, &instance_id, page_notice);
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_fix_crash(move || {
+        if let Some(ui) = w.upgrade() {
+            let instance_id = open_instance_id(&ui);
+            play_flow::fix_crash(&ui, &b, &instance_id, page_notice);
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
@@ -451,6 +504,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     wire_actions(ui, bridge);
     more::attach(ui, bridge);
     versions::attach(ui, bridge);
+    modpack::attach(ui, bridge);
     let (w, b) = (ui.as_weak(), bridge.clone());
     routes.add(move |route| {
         if route != "instance" {

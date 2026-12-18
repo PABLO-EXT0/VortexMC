@@ -4,6 +4,8 @@ import { Dropdown, Tooltip } from "menus.slint";
 import { Chip, Badge, ProgressBar, ProgressRing, Avatar, Skeleton } from "indicators.slint";
 import { ControlStyle } from "style.slint";
 import { ControlStates } from "gallery-states.slint";
+import { PlayButton } from "play_button.slint";
+import { LaunchBlockedDialog } from "launch_blocked_dialog.slint";
 
 // Screenshot gallery: every shared control in its states. CI captures this component.
 // Section 1 is actions, 2 inputs, 3 tags and status; ControlStates adds rows, panels and menus.
@@ -59,6 +61,26 @@ export component ControlsGallery inherits Rectangle {
     Skeleton { x: 570px; y: 676px; width: 190px; height: 14px; }
     Skeleton { x: 570px; y: 700px; width: 128px; height: 10px; radius: 5px; }
     Tooltip { x: 790px; y: 672px; text: "Updated a moment ago"; }
+
+    // Play button states (right-hand column) and the launch-blocked dialog, kept hidden so the capture is unchanged.
+    PlayButton { x: 1140px; y: 145px; width: 200px; label: "Launch"; }
+    PlayButton { x: 1140px; y: 225px; width: 200px; label: "Stop"; state: "running"; }
+    PlayButton { x: 1140px; y: 305px; width: 200px; label: "Launching…"; state: "launching"; }
+    PlayButton { x: 1140px; y: 385px; width: 200px; label: "Unavailable"; state: "broken"; }
+    PlayButton { x: 1140px; y: 465px; width: 36px; label: "Launch"; compact: true; }
+    PlayButton { x: 1188px; y: 465px; width: 36px; label: "Stop"; state: "running"; compact: true; }
+    Rectangle {
+        x: 0px; y: 0px; width: 0px; height: 0px; clip: true;
+        LaunchBlockedDialog {
+            shown: false;
+            title: "This instance may not start";
+            message: "Fabric Loader is older than this game version needs.";
+            status: "Updating…";
+            findings: [
+                { id: "loader", title: "Fabric Loader is out of date", detail: "Version 0.15 is older than the one this game version needs.", severity: "warning", fixes: [{ index: 0, label: "Update Fabric Loader" }] },
+            ];
+        }
+    }
 
     ControlStates { x: 0px; y: 752px; }
 }

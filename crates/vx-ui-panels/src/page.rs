@@ -1,10 +1,9 @@
-use super::model;
-use super::route::RouteDispatch;
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::rc::Rc;
 use vx_ui_bridge::Bridge;
+use vx_ui_core::model;
+use vx_ui_core::route::RouteDispatch;
 use vx_ui_core::upgrade_in_event_loop as on_ui;
-use vx_ui_panels as p;
 use vx_ui_slint::{
     AppWindow, Chrome, Nav, PanelAccount, PanelInstance, PanelLiveDownload, PanelNotification,
     PanelStoppedGroup, PanelsState,
@@ -39,7 +38,7 @@ fn fail(ui: &AppWindow, message: String) {
     s.set_error_message(message.into());
 }
 
-fn show_notifications(ui: &AppWindow, v: p::NotificationsView) {
+fn show_notifications(ui: &AppWindow, v: crate::NotificationsView) {
     let s = ui.global::<PanelsState>();
     s.set_unread_count(v.unread as i32);
     ui.global::<Chrome>().set_has_unread(v.unread > 0);
@@ -53,6 +52,8 @@ fn show_notifications(ui: &AppWindow, v: p::NotificationsView) {
             icon: r.icon.into(),
             tone: r.tone.into(),
             unread: r.unread,
+            action_label: r.action_label.into(),
+            instance_id: r.instance_id.into(),
         })
         .collect();
     if let Some(m) = sync_rows(s.get_notifications(), rows) {
@@ -81,9 +82,10 @@ fn set_live_rows(s: &PanelsState, rows: Vec<PanelLiveDownload>) {
     }
 }
 
-fn show_downloads(ui: &AppWindow, v: p::DownloadsView) {
+fn show_downloads(ui: &AppWindow, v: crate::DownloadsView) {
     let s = ui.global::<PanelsState>();
     s.set_any_resumable(v.resumable > 0);
+    s.set_failed_count(v.failed_count as i32);
     let rows: Vec<PanelLiveDownload> = v
         .live
         .into_iter()
@@ -108,6 +110,8 @@ fn show_downloads(ui: &AppWindow, v: p::DownloadsView) {
             title: g.title.into(),
             message: g.message.into(),
             resumable: g.resumable,
+            failed_count: g.failed_count as i32,
+            failed_text: g.failed_text.into(),
         })
         .collect();
     if let Some(m) = sync_rows(s.get_stopped_groups(), stopped) {
@@ -118,10 +122,10 @@ fn show_downloads(ui: &AppWindow, v: p::DownloadsView) {
 
 /// Screenshot tour only: when the open shot names a panel fixture, it stands in for the bridge.
 /// Returns false when no fixture is set, so the caller asks the bridge as usual.
-fn tour_panel(ui: &AppWindow, show: impl FnOnce(&AppWindow, &p::Fixture)) -> bool {
+fn tour_panel(ui: &AppWindow, show: impl FnOnce(&AppWindow, &crate::Fixture)) -> bool {
     let state = ui.get_screenshot_state();
     let fixture = (!state.is_empty())
-        .then(|| p::screenshot_fixture(state.as_str()))
+        .then(|| crate::screenshot_fixture(state.as_str()))
         .flatten();
     let Some(f) = fixture else {
         return false;
@@ -136,9 +140,34 @@ fn tour_panel(ui: &AppWindow, show: impl FnOnce(&AppWindow, &p::Fixture)) -> boo
     true
 }
 
-fn load_notifications(ui: &AppWindow, c: &p::PanelController) {
+/// "Keep newest" on a duplicate-mod notification: removes the older copies, then marks the notification
+/// read by dismissing it, and shows the bridge's message under the list. A failure (such as "Stop the game
+/// first") is shown the same way and leaves the notification in place.
+fn keep_newest(ui: &AppWindow, c: &crate::PanelController, id: String, instance_id: String) {
+    let w = ui.as_weak();
+    let c2 = c.clone();
+    c.keep_newest_mods(&instance_id, move |result| {
+        let (notice, done) = match result {
+            Ok(v) => (crate::keep_newest_notice(&v), true),
+            Err(e) => (e.message, false),
+        };
+        on_ui(w, move |ui| {
+            ui.global::<PanelsState>()
+                .set_notification_notice(notice.into());
+            if !done {
+                return;
+            }
+            let (w2, c3) = (ui.as_weak(), c2.clone());
+            c2.dismiss_notification(&id, move |_| {
+                on_ui(w2, move |ui| load_notifications(&ui, &c3));
+            });
+        });
+    });
+}
+
+fn load_notifications(ui: &AppWindow, c: &crate::PanelController) {
     if tour_panel(ui, |ui, f| {
-        show_notifications(ui, p::notifications_view_at(&f.notifications, f.now));
+        show_notifications(ui, crate::notifications_view_at(&f.notifications, f.now));
     }) {
         return;
     }
@@ -151,9 +180,9 @@ fn load_notifications(ui: &AppWindow, c: &p::PanelController) {
     });
 }
 
-fn load_downloads(ui: &AppWindow, c: &p::PanelController) {
+fn load_downloads(ui: &AppWindow, c: &crate::PanelController) {
     if tour_panel(ui, |ui, f| {
-        show_downloads(ui, p::downloads_view(&f.live_downloads, &f.downloads));
+        show_downloads(ui, crate::downloads_view(&f.live_downloads, &f.downloads));
     }) {
         return;
     }
@@ -166,7 +195,7 @@ fn load_downloads(ui: &AppWindow, c: &p::PanelController) {
     });
 }
 
-fn load_accounts(ui: &AppWindow, c: &p::PanelController) {
+fn load_accounts(ui: &AppWindow, c: &crate::PanelController) {
     let w = ui.as_weak();
     c.load_accounts(move |result| {
         on_ui(w, move |ui| match result {
@@ -177,7 +206,7 @@ fn load_accounts(ui: &AppWindow, c: &p::PanelController) {
                     .iter()
                     .map(|a| PanelAccount {
                         id: a.id.clone().into(),
-                        label: p::account_label(&a.name, &a.kind).into(),
+                        label: crate::account_label(&a.name, &a.kind).into(),
                         active: a.active,
                     })
                     .collect();
@@ -191,7 +220,7 @@ fn load_accounts(ui: &AppWindow, c: &p::PanelController) {
     });
 }
 
-fn load_instances(ui: &AppWindow, c: &p::PanelController) {
+fn load_instances(ui: &AppWindow, c: &crate::PanelController) {
     let w = ui.as_weak();
     c.load_instances(move |result| {
         on_ui(w, move |ui| match result {
@@ -214,7 +243,7 @@ fn load_instances(ui: &AppWindow, c: &p::PanelController) {
     });
 }
 
-fn check_updates(ui: &AppWindow, c: &p::PanelController) {
+fn check_updates(ui: &AppWindow, c: &crate::PanelController) {
     let s = ui.global::<PanelsState>();
     s.set_checking_updates(true);
     let w = ui.as_weak();
@@ -225,14 +254,14 @@ fn check_updates(ui: &AppWindow, c: &p::PanelController) {
             // The refresh panel opens with loading set; clearing it here lets the menu and button show.
             s.set_loading(false);
             match result {
-                Ok(v) => s.set_update_status(p::update_status(&v).into()),
+                Ok(v) => s.set_update_status(crate::update_status(&v).into()),
                 Err(e) => s.set_update_status(e.message.into()),
             }
         });
     });
 }
 
-fn load_panel(ui: &AppWindow, c: &p::PanelController, name: &str) {
+fn load_panel(ui: &AppWindow, c: &crate::PanelController, name: &str) {
     ui.global::<PanelsState>().set_error_message("".into());
     match name {
         "downloads" => load_downloads(ui, c),
@@ -247,9 +276,9 @@ fn load_panel(ui: &AppWindow, c: &p::PanelController, name: &str) {
 /// Runs a controller action, then reloads the named panel. Failures show in the panel.
 fn act(
     ui: &AppWindow,
-    c: &p::PanelController,
+    c: &crate::PanelController,
     panel: &'static str,
-    start: impl FnOnce(&p::PanelController, Box<dyn FnOnce(Result<(), String>) + Send>),
+    start: impl FnOnce(&crate::PanelController, Box<dyn FnOnce(Result<(), String>) + Send>),
 ) {
     let (w, c2) = (ui.as_weak(), c.clone());
     start(
@@ -264,7 +293,7 @@ fn act(
 }
 
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) -> Rc<slint::Timer> {
-    let c = p::PanelController::new(bridge.clone());
+    let c = crate::PanelController::new(bridge.clone());
     let s = ui.global::<PanelsState>();
 
     // Live transfers change every second, so keep the open Downloads panel current.
@@ -274,6 +303,11 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) -> Rc
     ui.global::<Nav>().on_panel_opened(move |name| {
         if let Some(ui) = w.upgrade() {
             ui.global::<PanelsState>().set_loading(true);
+            if name == "notifications" {
+                // A notice from an earlier "Keep newest" does not belong to a fresh look at the list.
+                ui.global::<PanelsState>()
+                    .set_notification_notice("".into());
+            }
             load_panel(&ui, &cc, name.as_str());
         }
         if let (Some(t), true) = (tt.upgrade(), name == "downloads") {
@@ -328,6 +362,11 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) -> Rc
         .dismiss_download_group(g.as_str(), move |r| done(
             r.map(|_| ()).map_err(|e| e.message)
         )));
+    // An empty group name means every group ("Retry failed" in the panel header).
+    action!(on_retry_failed_downloads, "downloads", |ctl, done, g| ctl
+        .retry_failed((!g.is_empty()).then_some(g.as_str()), move |r| {
+            done(r.map(|_| ()).map_err(|e| e.message))
+        }));
     action!(
         on_mark_all_notifications_read,
         "notifications",
@@ -344,6 +383,13 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) -> Rc
         ctl.dismiss_notification(id.as_str(), move |r| {
             done(r.map(|_| ()).map_err(|e| e.message))
         })
+    });
+    let (w, cc) = (ui.as_weak(), c.clone());
+    s.on_notification_keep_newest(move |id, instance_id| {
+        let Some(ui) = w.upgrade() else {
+            return;
+        };
+        keep_newest(&ui, &cc, id.to_string(), instance_id.to_string());
     });
     action!(on_activate_account, "account", |ctl, done, id| ctl
         .activate_account(id.as_str(), move |r| done(

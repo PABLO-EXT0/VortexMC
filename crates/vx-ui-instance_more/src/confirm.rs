@@ -14,7 +14,7 @@ thread_local! {
 }
 
 /// Opens the dialog and keeps `action` until the person confirms.
-pub(super) fn ask(
+pub fn ask(
     ui: &AppWindow,
     title: &str,
     message: &str,
@@ -53,7 +53,7 @@ pub(super) fn attach(ui: &AppWindow, bridge: &Bridge) {
 }
 
 /// The text for a `confirm_required` reply: each risk's title, what it means, and the value.
-pub(super) fn risk_message(details: &Value) -> String {
+pub fn risk_message(details: &Value) -> String {
     let mut parts = Vec::new();
     for risk in details["risks"].as_array().into_iter().flatten() {
         let mut part = format!(

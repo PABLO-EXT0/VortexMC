@@ -17,7 +17,10 @@ pub const KEEP_SECONDS: f64 = 14.0 * 86400.0;
 pub const SCHEMA: &str = "CREATE TABLE IF NOT EXISTS downloads (
     dest TEXT PRIMARY KEY, url TEXT NOT NULL, size INTEGER, algo TEXT, digest TEXT, state TEXT NOT NULL,
     bytes_done INTEGER NOT NULL DEFAULT 0, etag TEXT, owner TEXT, grp TEXT, error TEXT,
-    created REAL NOT NULL, updated REAL NOT NULL)";
+    created REAL NOT NULL, updated REAL NOT NULL, mirrors TEXT)";
+
+/// Most backup links kept per download.
+pub const MAX_MIRRORS: usize = 8;
 
 fn hash_len(algo: &str) -> Option<usize> {
     match algo {
@@ -36,6 +39,8 @@ pub struct Tracked {
     pub size: Option<u64>,
     pub algo: Option<&'static str>,
     pub digest: Option<String>,
+    /// backup links, tried in order after `url` (stored as a JSON array)
+    pub mirrors: Vec<String>,
 }
 
 /// A checked row.
@@ -54,6 +59,7 @@ pub struct Row {
     pub group: String,
     pub error: String,
     pub resumable: bool,
+    pub mirrors: Vec<String>,
 }
 
 pub type HostOk = Arc<dyn Fn(&str) -> bool + Send + Sync>;
@@ -81,11 +87,23 @@ impl DownloadQueue {
             lock: Mutex::new(true),
         };
         q.exec(SCHEMA, vec![]);
+        q.add_mirrors_column();
         q.exec(
             "DELETE FROM downloads WHERE updated < ?",
             vec![Sql::Real(vx_core::now() - KEEP_SECONDS)],
         );
         q
+    }
+
+    /// Databases written before backup links existed lack the `mirrors` column: add it, only when it is missing.
+    fn add_mirrors_column(&self) {
+        let names = self.query("PRAGMA table_info(downloads)", vec![]);
+        let has = names
+            .iter()
+            .any(|c| matches!(c.get(1), Some(Sql::Text(n)) if n == "mirrors"));
+        if !has {
+            self.exec("ALTER TABLE downloads ADD COLUMN mirrors TEXT", vec![]);
+        }
     }
 
     /// One short connection per call: a broken database must never break a download.
@@ -163,6 +181,12 @@ impl DownloadQueue {
             .iter()
             .filter_map(|i| {
                 let rel = self.rel(&i.dest)?;
+                let mirrors = if i.mirrors.is_empty() {
+                    Sql::Null
+                } else {
+                    let kept: Vec<&String> = i.mirrors.iter().take(MAX_MIRRORS).collect();
+                    Sql::Text(serde_json::to_string(&kept).unwrap_or_default())
+                };
                 Some(vec![
                     Sql::Text(rel),
                     Sql::Text(i.url.clone()),
@@ -177,14 +201,16 @@ impl DownloadQueue {
                     Sql::Null,
                     Sql::Real(now),
                     Sql::Real(now),
+                    mirrors,
                 ])
             })
             .collect();
         if !rows.is_empty() {
             self.run(
-                "INSERT INTO downloads VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(dest) DO UPDATE SET
+                "INSERT INTO downloads (dest,url,size,algo,digest,state,bytes_done,etag,owner,grp,error,created,updated,mirrors)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(dest) DO UPDATE SET
                 url=excluded.url, size=excluded.size, algo=excluded.algo, digest=excluded.digest, state='queued',
-                owner=excluded.owner, grp=excluded.grp, error=NULL, updated=excluded.updated,
+                owner=excluded.owner, grp=excluded.grp, error=NULL, updated=excluded.updated, mirrors=excluded.mirrors,
                 etag=CASE WHEN downloads.url = excluded.url THEN downloads.etag ELSE NULL END",
                 rows,
                 false,
@@ -339,7 +365,19 @@ impl DownloadQueue {
             group: Self::text(&r[9]).unwrap_or_default(),
             error: Self::text(&r[10]).unwrap_or_default(),
             resumable: auto,
+            mirrors: Self::mirrors_of(r.get(13), &*self.host_ok),
         })
+    }
+
+    /// The stored backup links that pass the host check (anything else is dropped, as the row is not trusted).
+    fn mirrors_of(v: Option<&Sql>, host_ok: &dyn Fn(&str) -> bool) -> Vec<String> {
+        let text = v.and_then(Self::text).unwrap_or_default();
+        serde_json::from_str::<Vec<String>>(&text)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|m| m.chars().count() <= 2048 && host_ok(m))
+            .take(MAX_MIRRORS)
+            .collect()
     }
 
     /// Every remembered download that passes the checks. Rows that fail are deleted (and audited).
@@ -448,6 +486,7 @@ mod tests {
                 size: Some(3),
                 algo: Some("sha256"),
                 digest: Some(upper),
+                mirrors: Vec::new(),
             }],
             "test",
             None,

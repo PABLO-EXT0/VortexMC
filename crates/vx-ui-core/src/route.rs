@@ -2,20 +2,20 @@
 //! the last handler set on a callback, so the shell registers a single handler that runs these.
 
 /// A page's reaction to a route change; it gets the route the user just moved to.
-pub(crate) type RouteHook = Box<dyn Fn(&str)>;
+pub type RouteHook = Box<dyn Fn(&str)>;
 
 #[derive(Default)]
-pub(crate) struct RouteDispatch {
+pub struct RouteDispatch {
     hooks: Vec<RouteHook>,
 }
 
 impl RouteDispatch {
-    pub(crate) fn add(&mut self, hook: impl Fn(&str) + 'static) {
+    pub fn add(&mut self, hook: impl Fn(&str) + 'static) {
         self.hooks.push(Box::new(hook));
     }
 
     /// Runs every hook in the order they were added.
-    pub(crate) fn dispatch(&self, route: &str) {
+    pub fn dispatch(&self, route: &str) {
         for hook in &self.hooks {
             hook(route);
         }

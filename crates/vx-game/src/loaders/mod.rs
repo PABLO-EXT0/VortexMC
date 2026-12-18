@@ -187,7 +187,7 @@ impl Loaders {
             install::fetch_profile(&self.meta.ep, loader, mc, version)?
         } else {
             let entry = self.meta.resolve(loader, mc, version)?;
-            self.dl.run(
+            self.dl.run_urgent(
                 &[self.mojang.client_item(vanilla_meta)?],
                 Some(task),
                 RunOpts {

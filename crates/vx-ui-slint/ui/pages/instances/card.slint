@@ -1,7 +1,7 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
-import { Icons } from "../../icons/icons.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
+import { PlayButton } from "../../controls/play_button.slint";
 
 // One instance tile in the grid view. Play/stop and settings are separate hit areas.
 export component InstanceCard inherits Rectangle {
@@ -15,16 +15,16 @@ export component InstanceCard inherits Rectangle {
     in property<bool> running: false;
     in property<bool> installing: false;
     in property<bool> downloading: false;
-    // Play is off while an install, download or update runs and the game is not running (a launch would stop it).
-    property<bool> launch-blocked: root.broken || root.installing || (root.downloading && !root.running);
     in property<bool> broken: false;
     // Gap between loader, "/" and version on the meta line (tuned against the mockup).
     in property<length> meta-gap: 11.5px;
+    in property<string> play-kind: "idle";
+    in property<string> play-label: "Play";
     callback launch-requested(string);
     callback stop-requested(string);
     callback settings-requested(string);
     callback open-requested(string);
-    property<bool> hovered: card-area.has-hover || open-area.has-hover || launch-area.has-hover || settings-area.has-hover;
+    property<bool> hovered: card-area.has-hover || open-area.has-hover || settings-area.has-hover;
     background: hovered ? #292A2EEF : open-area.pressed ? #27282CF8 : #1D1E21E5;
     animate background { duration: ControlStyle.fast; easing: ease-out; }
     border-color: hovered ? #FFFFFF60 : #FFFFFF28;
@@ -52,12 +52,13 @@ export component InstanceCard inherits Rectangle {
         text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.running ? "Playing" : root.downloading ? "Downloading…" : root.playtime + " played   ·   " + root.last-played;
         color: root.broken ? #FF7777FF : root.running ? Tokens.accent : Tokens.muted; font-size: 17px; overflow: elide; }
 
-    // Play / stop button, centre x = width - 78px.
-    Rectangle { x: parent.width - 99px; y: 169px; width: 42px; height: 42px; border-radius: 9px;
-        background: !launch-area.enabled ? transparent : launch-area.pressed ? #FFFFFF28 : launch-area.has-hover ? #FFFFFF14 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } }
-    Image { x: parent.width - 91px; y: 173.5px; width: 23px; height: 27px; opacity: launch-area.enabled ? 1 : 0.4;
-        colorize: root.broken ? Tokens.error : Tokens.accent;
-        source: root.broken ? Icons.refresh-cw : root.installing ? Icons.loader-circle : root.running ? Icons.square : root.downloading ? Icons.loader-circle : Icons.play-filled; }
+    // Play / stop button, centre x = width - 78px. Shared PlayButton (compact); play_flow.rs sets play-kind and play-label.
+    PlayButton {
+        x: parent.width - 99px; y: 169px; width: 42px; height: 42px; compact: true;
+        state: root.play-kind; label: root.play-label;
+        play => { root.launch-requested(root.instance-id); }
+        stop => { root.stop-requested(root.instance-id); }
+    }
 
     // Settings button, centre x = width - 31px.
     Rectangle { x: parent.width - 54px; y: 169px; width: 42px; height: 42px; border-radius: 9px;
@@ -71,22 +72,6 @@ export component InstanceCard inherits Rectangle {
     }
     open-area := TouchArea { x: 0; y: 158px; width: parent.width - 100px; height: 130px; clicked => { root.open-requested(root.instance-id); } }
     if open-scope.has-focus: Rectangle { x: 2px; y: 160px; width: parent.width - 104px; height: 126px; border-width: 2px; border-color: Tokens.accent; border-radius: 12px; background: transparent; }
-
-    launch-focus := FocusScope {
-        x: parent.width - 99px; y: 169px; width: 42px; height: 42px; focus-on-click: false;
-        key-pressed(e) => {
-            if (e.text == Key.Return || e.text == " ") && !root.launch-blocked {
-                if root.running { root.stop-requested(root.instance-id); } else { root.launch-requested(root.instance-id); }
-                return accept;
-            }
-            reject
-        }
-    }
-    launch-area := TouchArea {
-        x: parent.width - 99px; y: 169px; width: 42px; height: 42px; enabled: !root.launch-blocked;
-        clicked => { if root.running { root.stop-requested(root.instance-id); } else { root.launch-requested(root.instance-id); } }
-    }
-    if launch-focus.has-focus: Rectangle { x: parent.width - 99px; y: 169px; width: 42px; height: 42px; border-width: 2px; border-color: Tokens.accent; border-radius: 9px; background: transparent; }
 
     settings-focus := FocusScope {
         x: parent.width - 54px; y: 169px; width: 42px; height: 42px; focus-on-click: false;

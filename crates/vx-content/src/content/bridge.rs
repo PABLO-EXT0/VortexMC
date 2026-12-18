@@ -1,6 +1,7 @@
 //! Bridge methods of api_content.py (Discover) and api_mods.py (the mod manager).
 
 use super::types::{check_kind, page_host_ok, SLUG, SORTS, SOURCES};
+use crate::mods::checks;
 use crate::services::ContentServices;
 use serde_json::{json, Map, Value};
 use std::sync::Arc;
@@ -10,7 +11,16 @@ use vx_core::{VxError, VxResult};
 use vx_game::loaders::meta::{check_id, LOADERS};
 
 /// Registered for the native UI only: neither the Python app nor the web UI has them.
-pub const NATIVE_ONLY: &[&str] = &["list_datapacks", "remove_datapack"];
+pub const NATIVE_ONLY: &[&str] = &[
+    "list_datapacks",
+    "remove_datapack",
+    "apply_crash_fix",
+    "find_duplicate_mods",
+    "get_modpack_preview",
+    "keep_newest_mods",
+    "preview_modpack_update",
+    "retry_failed_downloads",
+];
 
 pub const METHODS: &[&str] = &[
     "search_content",
@@ -48,6 +58,8 @@ pub const METHODS: &[&str] = &[
     "check_mod_updates",
     "update_mods",
     "switch_mod_version",
+    "find_duplicate_mods",
+    "keep_newest_mods",
 ];
 
 const QUERY_MAX: usize = 100;
@@ -527,6 +539,14 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let change = a.str_max(1, "change_id", 40)?;
         Ok(json!(s.guard_op(&iid, true, || s.mods.undo(&iid, &change))?))
     });
+    add!("find_duplicate_mods", |s, a| {
+        let groups = checks::find(&s.mods, &a.str_max(0, "instance_id", 64)?)?;
+        Ok(json!({"groups": groups.iter().map(checks::DupGroup::to_value).collect::<Vec<_>>()}))
+    });
+    add!("keep_newest_mods", |s, a| checks::keep_newest(
+        &s.mods,
+        &a.str_max(0, "instance_id", 64)?
+    ));
     add!("check_mod_updates", |s, a| s
         .mod_updates
         .check(&a.str_max(0, "instance_id", 64)?, &["mod"]));

@@ -17,7 +17,8 @@ pub const FLUSH_EVERY: Duration = Duration::from_millis(150);
 pub const STOP_WAIT: Duration = Duration::from_secs(6);
 
 type Hook = Box<dyn FnOnce() + Send>;
-type Finish = Box<dyn FnOnce(i32, bool, Vec<String>) + Send>;
+/// (exit code, crashed, console) -> the crash's plain-language reason, when there is one
+type Finish = Box<dyn FnOnce(i32, bool, Vec<String>) -> Option<Value> + Send>;
 type ExitFn = Box<dyn FnOnce(f64) + Send>;
 /// exit code -> a readable reason (Horizon sets one)
 pub type ExitHint = Box<dyn Fn(i32) -> Option<String> + Send>;
@@ -39,6 +40,8 @@ impl ConsoleLine {
 struct St {
     state: &'static str,
     exit_code: Option<i32>,
+    /// `{line, kind, fix?}` for a crash the rules recognise
+    reason: Option<Value>,
     task_id: Option<String>,
     started: f64,
     pid: Option<u32>,
@@ -69,6 +72,7 @@ impl GameSession {
             st: Mutex::new(St {
                 state: "preparing",
                 exit_code: None,
+                reason: None,
                 task_id: None,
                 started: vx_core::now(),
                 pid: None,
@@ -167,7 +171,7 @@ impl GameSession {
 
     pub fn to_value(&self) -> Value {
         let st = self.st.lock().unwrap();
-        json!({"instance_id": self.instance_id, "state": st.state, "exit_code": st.exit_code, "task_id": st.task_id, "pid": st.pid, "started": st.started})
+        json!({"instance_id": self.instance_id, "state": st.state, "exit_code": st.exit_code, "reason": st.reason.clone().unwrap_or(Value::Null), "task_id": st.task_id, "pid": st.pid, "started": st.started})
     }
 
     /// Console lines after `after` (by sequence number), as the JSON the UI receives.
@@ -318,17 +322,22 @@ impl GameSession {
         }
         self.flush();
         let played = vx_core::now() - self.started();
+        let mut reason = None;
         let hooks = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             if let Some(f) = self.on_exit.lock().unwrap().take() {
                 f(played);
             }
             if let Some(f) = self.on_finish.lock().unwrap().take() {
-                f(code, crashed, self.texts());
+                reason = f(code, crashed, self.texts());
             }
         }));
         if hooks.is_err() {
             tracing::error!("Exit hooks failed");
         }
+        if let Some(line) = reason.as_ref().and_then(|r| r["line"].as_str()) {
+            self.note(line, "ERROR");
+        }
+        self.st.lock().unwrap().reason = reason;
         self.set_state(if crashed { "crashed" } else { "stopped" });
     }
 

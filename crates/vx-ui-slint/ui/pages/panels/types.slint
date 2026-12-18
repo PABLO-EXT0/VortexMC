@@ -17,6 +17,8 @@ export struct PanelStoppedGroup {
     title: string,
     message: string,
     resumable: bool,
+    failed-count: int,
+    failed-text: string,
 }
 
 export struct PanelNotification {
@@ -26,6 +28,8 @@ export struct PanelNotification {
     icon: string,
     tone: string,
     unread: bool,
+    action-label: string,
+    instance-id: string,
 }
 
 export struct PanelAccount {

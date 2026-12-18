@@ -10,16 +10,24 @@ use vx_core::events::EventBus;
 use vx_core::fsutil::{read_json, write_json};
 
 pub const MAX_ITEMS: usize = 50;
-pub const KINDS: [&str; 5] = ["download", "update", "crash", "repair", "trash"];
+pub const KINDS: [&str; 6] = [
+    "download",
+    "update",
+    "crash",
+    "repair",
+    "trash",
+    "duplicate",
+];
 pub const TONES: [&str; 4] = ["info", "success", "warning", "danger"];
-pub const ACTIONS: [&str; 5] = [
+pub const ACTIONS: [&str; 6] = [
     "analyze",
     "repair",
     "view_update",
     "open_instance",
     "open_world_trash",
+    "keep_newest",
 ];
-pub const NEEDS_INSTANCE: [&str; 3] = ["analyze", "repair", "open_instance"];
+pub const NEEDS_INSTANCE: [&str; 4] = ["analyze", "repair", "open_instance", "keep_newest"];
 const TITLE_MAX: usize = 120;
 const BODY_MAX: usize = 280;
 const KEY_MAX: usize = 96;
@@ -327,8 +335,12 @@ impl Notifications {
             .filter_map(Value::as_str)
             .take(3)
             .collect();
+        let reason = text(&parsed["reason"]["line"], BODY_MAX);
         let mut body = text(&parsed["summary"], 160);
-        if !culprits.is_empty() {
+        if !reason.is_empty() {
+            // the plain-language reason already names the mod when it can
+            body = reason;
+        } else if !culprits.is_empty() {
             body = if body.is_empty() {
                 format!("Likely: {}.", culprits.join(", "))
             } else {

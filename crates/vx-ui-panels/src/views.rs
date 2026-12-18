@@ -14,6 +14,10 @@ pub struct NotificationRow {
     pub icon: &'static str,
     pub tone: String,
     pub action: Value,
+    /// Button text for the row's action, or empty when the row has no button (`notification_action_label`).
+    pub action_label: &'static str,
+    /// The instance an instance-bound action works on; empty when the action has none.
+    pub instance_id: String,
     pub unread: bool,
 }
 
@@ -37,6 +41,9 @@ pub struct LiveDownloadRow {
     pub detail: String,
 }
 
+/// How many failed file names a group row names before it says "…".
+const FAILED_NAMES_SHOWN: usize = 2;
+
 /// A queue group that stopped (interrupted, paused or failed) and can be resumed or dismissed.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct StoppedGroup {
@@ -44,6 +51,20 @@ pub struct StoppedGroup {
     pub title: String,
     pub message: String,
     pub resumable: bool,
+    /// Failed files in this group. The backend lists at most 20 errors per group, so this stops at 20.
+    pub failed_count: usize,
+    /// Names of the first failed files, at most `FAILED_NAMES_SHOWN`.
+    pub failed_names: Vec<String>,
+    /// "3 files failed: a.jar, b.jar…" (`failed_summary`), or empty when nothing failed.
+    pub failed_text: String,
+}
+
+/// One failed file from the downloads view's `errors` list (up to 20, across every group).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct FailedFile {
+    pub group: String,
+    pub name: String,
+    pub error: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -52,6 +73,9 @@ pub struct DownloadsView {
     pub stopped: Vec<StoppedGroup>,
     /// Number of groups `resume_downloads` can finish; drives the "Resume all" action.
     pub resumable: usize,
+    /// Failed files across every group; drives the top-level "Retry failed" link.
+    pub failed_count: usize,
+    pub errors: Vec<FailedFile>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -104,6 +128,8 @@ pub fn notifications_view_at(data: &Value, now: f64) -> NotificationsView {
                 icon: notification_icon_name(&kind),
                 kind,
                 tone: string(&item["tone"]),
+                action_label: notification_action_label(&item["action"]),
+                instance_id: string(&item["action"]["instance_id"]),
                 action: item["action"].clone(),
                 unread: item["read"] != true,
             })
@@ -134,19 +160,60 @@ pub fn downloads_view(live: &Value, stopped: &Value) -> DownloadsView {
                 "error" => "Could not finish",
                 _ => "Stopped",
             };
+            let errors = g["errors"].as_array().cloned().unwrap_or_default();
+            let failed_names: Vec<String> = errors
+                .iter()
+                .take(FAILED_NAMES_SHOWN)
+                .map(|e| string(&e["name"]))
+                .collect();
+            let failed_count = errors.len();
             Some(StoppedGroup {
                 title: string(&g["name"]).if_empty_then(group.as_str()),
                 group,
                 message: message.into(),
                 resumable: g["resumable"] == true,
+                failed_text: failed_summary(failed_count, &failed_names),
+                failed_count,
+                failed_names,
             })
+        })
+        .collect();
+    let errors = stopped["errors"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|e| FailedFile {
+            group: string(&e["group"]),
+            name: string(&e["name"]),
+            error: string(&e["error"]),
         })
         .collect();
     DownloadsView {
         live: live_download_rows(live),
         stopped: stopped_rows,
         resumable: stopped["resumable"].as_u64().unwrap_or(0) as usize,
+        failed_count: stopped["failed_count"].as_u64().unwrap_or(0) as usize,
+        errors,
     }
+}
+
+/// "1 file failed: a.jar", "3 files failed: a.jar, b.jar…". The "…" appears when more files failed than
+/// the names shown. Empty when nothing failed.
+pub fn failed_summary(count: usize, names: &[String]) -> String {
+    if count == 0 {
+        return String::new();
+    }
+    let noun = if count == 1 { "file" } else { "files" };
+    let shown: Vec<&str> = names
+        .iter()
+        .take(FAILED_NAMES_SHOWN)
+        .map(String::as_str)
+        .collect();
+    if shown.is_empty() {
+        return format!("{count} {noun} failed");
+    }
+    let more = if count > shown.len() { "…" } else { "" };
+    format!("{count} {noun} failed: {}{more}", shown.join(", "))
 }
 
 pub fn live_download_rows(data: &Value) -> Vec<LiveDownloadRow> {
@@ -276,8 +343,22 @@ pub fn notification_icon_name(kind: &str) -> &'static str {
         "crash" => "triangle-exclamation-point",
         "repair" => "wrench",
         "trash" => "trash",
+        "duplicate" => "copy",
         _ => "bell",
     }
+}
+
+/// The button text for a notification action, or "" when the action has no button in the panel.
+pub fn notification_action_label(action: &Value) -> &'static str {
+    match action["type"].as_str() {
+        Some("keep_newest") if !string(&action["instance_id"]).is_empty() => "Keep newest",
+        _ => "",
+    }
+}
+
+/// The line shown under the notifications after "Keep newest": the bridge's message, or a plain fallback.
+pub fn keep_newest_notice(result: &Value) -> String {
+    string(&result["message"]).if_empty_then("Older copies were moved to the trash.")
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -287,6 +368,7 @@ pub enum NotificationIntent {
     ViewUpdate,
     OpenInstance(String),
     OpenWorldTrash,
+    KeepNewest(String),
 }
 
 pub fn notification_intent(action: &Value) -> Option<NotificationIntent> {
@@ -299,6 +381,10 @@ pub fn notification_intent(action: &Value) -> Option<NotificationIntent> {
             &action["instance_id"],
         ))),
         "open_world_trash" => Some(NotificationIntent::OpenWorldTrash),
+        "keep_newest" => {
+            let instance_id = string(&action["instance_id"]);
+            (!instance_id.is_empty()).then_some(NotificationIntent::KeepNewest(instance_id))
+        }
         _ => None,
     }
 }
@@ -376,6 +462,72 @@ mod tests {
         assert_eq!(view.stopped[0].title, "Northstar");
         assert!(view.stopped[0].resumable);
         assert_eq!(view.resumable, 1);
+        assert_eq!(view.failed_count, 0);
+        assert_eq!(view.stopped[0].failed_count, 0);
+        assert_eq!(view.stopped[0].failed_text, "");
+    }
+
+    #[test]
+    fn stopped_groups_count_failed_files_and_name_the_first_few() {
+        let view = downloads_view(
+            &json!([]),
+            &json!({
+                "groups": [
+                    {"group":"packs","name":"Northstar","state":"error","resumable":false,
+                     "errors":[
+                        {"name":"a.jar","error":"404"},
+                        {"name":"b.jar","error":"timeout"},
+                        {"name":"c.jar","error":"404"}
+                     ]},
+                    {"group":"maps","name":"","state":"paused","resumable":true,"errors":[]}
+                ],
+                "resumable":1,
+                "failed_count":3,
+                "errors":[
+                    {"group":"packs","name":"a.jar","error":"404"},
+                    {"group":"packs","name":"b.jar","error":"timeout"},
+                    {"group":"packs","name":"c.jar","error":"404"}
+                ]
+            }),
+        );
+        assert_eq!(view.failed_count, 3);
+        assert_eq!(view.errors.len(), 3);
+        assert_eq!(
+            view.errors[1],
+            FailedFile {
+                group: "packs".into(),
+                name: "b.jar".into(),
+                error: "timeout".into()
+            }
+        );
+        let packs = &view.stopped[0];
+        assert_eq!(packs.message, "Could not finish");
+        assert_eq!(packs.failed_count, 3);
+        assert_eq!(packs.failed_names, vec!["a.jar", "b.jar"]);
+        assert_eq!(packs.failed_text, "3 files failed: a.jar, b.jar…");
+        assert!(!packs.resumable);
+        assert_eq!(view.stopped[1].title, "maps");
+        assert_eq!(view.stopped[1].failed_count, 0);
+        assert_eq!(view.stopped[1].failed_text, "");
+    }
+
+    #[test]
+    fn failed_summary_reads_as_a_plain_sentence() {
+        let names = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(failed_summary(0, &[]), "");
+        assert_eq!(
+            failed_summary(1, &names(&["a.jar"])),
+            "1 file failed: a.jar"
+        );
+        assert_eq!(
+            failed_summary(2, &names(&["a.jar", "b.jar"])),
+            "2 files failed: a.jar, b.jar"
+        );
+        assert_eq!(
+            failed_summary(3, &names(&["a.jar", "b.jar", "c.jar"])),
+            "3 files failed: a.jar, b.jar…"
+        );
+        assert_eq!(failed_summary(4, &[]), "4 files failed");
     }
 
     #[test]
@@ -435,5 +587,42 @@ mod tests {
             Some(NotificationIntent::ViewUpdate)
         );
         assert_eq!(notification_intent(&json!({"type":"unknown"})), None);
+    }
+
+    #[test]
+    fn keep_newest_rows_get_a_button_bound_to_their_instance() {
+        let view = notifications_view_at(
+            &json!({"items":[
+                {"id":"d","title":"Duplicate mods found","kind":"duplicate","time":990,"read":false,
+                 "action":{"type":"keep_newest","instance_id":"north"}},
+                {"id":"u","title":"Update","kind":"update","time":990,"read":false,
+                 "action":{"type":"view_update"}},
+                {"id":"x","title":"Bad","kind":"duplicate","time":990,"read":false,
+                 "action":{"type":"keep_newest"}}
+            ]}),
+            1000.0,
+        );
+        assert_eq!(view.rows[0].icon, "copy");
+        assert_eq!(view.rows[0].action_label, "Keep newest");
+        assert_eq!(view.rows[0].instance_id, "north");
+        assert_eq!(view.rows[1].action_label, "");
+        assert_eq!(view.rows[2].action_label, "");
+        assert_eq!(
+            notification_intent(&view.rows[0].action),
+            Some(NotificationIntent::KeepNewest("north".into()))
+        );
+        assert_eq!(notification_intent(&view.rows[2].action), None);
+    }
+
+    #[test]
+    fn keep_newest_notice_uses_the_bridge_message() {
+        assert_eq!(
+            keep_newest_notice(&json!({"removed":2,"message":"Removed 2 older copies."})),
+            "Removed 2 older copies."
+        );
+        assert_eq!(
+            keep_newest_notice(&json!({})),
+            "Older copies were moved to the trash."
+        );
     }
 }

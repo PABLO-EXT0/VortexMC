@@ -3,6 +3,7 @@
 //! before they change Slint properties.
 
 pub mod fixtures;
+pub mod page;
 pub mod views;
 
 pub use fixtures::{screenshot_fixture, screenshot_panel, screenshot_states, Fixture};
@@ -82,6 +83,15 @@ impl PanelController {
             .spawn("dismiss_downloads", vec![json!(group)], done);
     }
 
+    /// Re-runs the failed files of one group, or of every group when `group` is `None`.
+    pub fn retry_failed(
+        &self,
+        group: Option<&str>,
+        done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+    ) {
+        retry_failed(&self.bridge, group, done);
+    }
+
     pub fn load_accounts(
         &self,
         done: impl FnOnce(Result<AccountsView, ApiError>) + Send + 'static,
@@ -128,9 +138,34 @@ impl PanelController {
             .spawn("set_active_account", vec![json!(id)], done);
     }
 
+    /// Removes the older copies of every duplicate mod in one instance (`keep_newest_mods`). Resolves to the
+    /// bridge result: `message`, `removed`, `kept` and `change_ids`.
+    pub fn keep_newest_mods(
+        &self,
+        instance_id: &str,
+        done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+    ) {
+        self.bridge
+            .spawn("keep_newest_mods", vec![json!(instance_id)], done);
+    }
+
     pub fn check_for_updates(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
         self.bridge.spawn("check_for_updates", vec![], done);
     }
+}
+
+/// `retry_failed_downloads` runs the failed files again as one task. It resolves to that task, or to null
+/// when nothing had failed. A group argument of `None` sends null, which means every group.
+pub fn retry_failed(
+    bridge: &Bridge,
+    group: Option<&str>,
+    done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+) {
+    bridge.spawn("retry_failed_downloads", retry_failed_args(group), done);
+}
+
+fn retry_failed_args(group: Option<&str>) -> Vec<Value> {
+    vec![group.map_or(Value::Null, |g| json!(g))]
 }
 
 /// Move worker results back to Slint before mutating component properties.
@@ -139,4 +174,15 @@ pub fn on_ui<T: slint::ComponentHandle + 'static>(
     f: impl FnOnce(T) + Send + 'static,
 ) {
     vx_ui_core::upgrade_in_event_loop(weak, f);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn retry_sends_the_group_or_null_for_every_group() {
+        assert_eq!(retry_failed_args(None), vec![Value::Null]);
+        assert_eq!(retry_failed_args(Some("packs")), vec![json!("packs")]);
+    }
 }

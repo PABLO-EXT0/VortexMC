@@ -13,6 +13,7 @@ pub const METHODS: &[&str] = &[
     "pause_download",
     "pause_all_downloads",
     "resume_all_downloads",
+    "retry_failed_downloads",
     "list_live_downloads",
     "dismiss_downloads",
     "prefetch",
@@ -42,6 +43,15 @@ pub fn register(reg: &mut Registry, net: &Arc<Net>, ctx: &Arc<AppContext>) {
     });
     let n = net.clone();
     reg.add("resume_all_downloads", move |_| n.downloads.resume_all());
+    let n = net.clone();
+    reg.add("retry_failed_downloads", move |a| {
+        let group = if a.get(0).is_null() {
+            None
+        } else {
+            Some(a.str_max(0, "group", 32)?)
+        };
+        n.downloads.retry_failed(group.as_deref())
+    });
     let n = net.clone();
     reg.add("list_live_downloads", move |_| Ok(n.downloads.live()));
     let n = net.clone();

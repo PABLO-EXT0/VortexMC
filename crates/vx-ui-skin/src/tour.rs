@@ -5,21 +5,21 @@ use slint::{ComponentHandle, Rgba8Pixel, SharedPixelBuffer};
 use vx_ui_slint::{AppWindow, Chrome, Nav};
 
 /// The bundled skin of the tour account "Pablo" (64x64 RGBA).
-const PABLO_SKIN: &[u8] = include_bytes!("../../vx-ui-skin/fixtures/skin-pablo.png");
+const PABLO_SKIN: &[u8] = include_bytes!("../fixtures/skin-pablo.png");
 
 /// The state the tour opened `route` with, or None on a normal visit.
-pub(crate) fn state_for(ui: &AppWindow, route: &str) -> Option<String> {
+pub fn state_for(ui: &AppWindow, route: &str) -> Option<String> {
     let state = ui.get_screenshot_state();
     (!state.is_empty() && ui.global::<Nav>().get_route() == route).then(|| state.to_string())
 }
 
 /// True when the screenshot tour is running.
-pub(crate) fn enabled() -> bool {
+pub fn enabled() -> bool {
     std::env::var_os("VORTEXMC_UI_TOUR").is_some()
 }
 
 /// Tour only: the header shows the signed-in account "Pablo" with his skin head (mockups 01-54).
-pub(crate) fn sign_in_pablo(ui: &AppWindow) {
+pub fn sign_in_pablo(ui: &AppWindow) {
     let chrome = ui.global::<Chrome>();
     chrome.set_signed_in(true);
     chrome.set_account_name("Pablo".into());
@@ -30,8 +30,8 @@ pub(crate) fn sign_in_pablo(ui: &AppWindow) {
 }
 
 /// The skin texture of the tour account, decoded once per call.
-fn skin() -> Option<vx_ui_skin::Texture> {
-    vx_ui_skin::Texture::decode_png(PABLO_SKIN).ok()
+fn skin() -> Option<crate::Texture> {
+    crate::Texture::decode_png(PABLO_SKIN).ok()
 }
 
 /// The front of the head (skin x 8..16, y 8..16) with the hat layer (x 40..48) over it, scaled to `size`.
@@ -66,9 +66,9 @@ fn head_image(size: u32) -> Option<slint::Image> {
 }
 
 /// Tour only: the hero figure of the tour account, rendered from the bundled skin.
-pub(crate) fn hero_figure(accent: &str) -> Option<slint::Image> {
+pub fn hero_figure(accent: &str) -> Option<slint::Image> {
     let texture = skin()?;
-    let mut figure = vx_ui_skin::Figure::new(
+    let mut figure = crate::Figure::new(
         240.0, 320.0, 1.0, texture, false, accent, None, -1.0, 0.88, 0.0,
     );
     figure.set_shadow(true);

@@ -437,8 +437,7 @@ fn apply_instances(ui: &AppWindow, instances: Vec<Instance>) -> Option<Instance>
     all_labels.extend(horizon_labels.iter().cloned());
     let all: Vec<Instance> = normal.into_iter().chain(horizon).collect();
     let pairs: Vec<(String, String)> = all_labels
-        .iter()
-        .cloned()
+        .into_iter()
         .zip(all.iter().map(|i| i.id.clone()))
         .collect();
     let normal_count = all.iter().take_while(|i| !i.horizon).count();

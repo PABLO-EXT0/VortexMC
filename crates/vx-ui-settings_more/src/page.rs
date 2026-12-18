@@ -1,14 +1,14 @@
 //! Settings sections past the Settings page (Launcher to Usage). A normal run reads the bridge and
 //! fills SettingsMoreState; the screenshot tour skips the bridge and fills the mockup copy instead.
 //! Search and the audit filter run here on the UI thread, over the rows loaded last.
-use super::model;
-use super::route::RouteDispatch;
-use super::tour;
+use crate::{apply_setting, run_action, view, SettingsMoreData, StorageReport};
 use serde_json::{json, Value};
 use slint::{ComponentHandle, ModelRc, SharedString};
 use std::cell::RefCell;
 use vx_ui_bridge::{ApiError, Bridge};
-use vx_ui_settings_more::{apply_setting, run_action, view, SettingsMoreData, StorageReport};
+use vx_ui_core::model;
+use vx_ui_core::route::RouteDispatch;
+use vx_ui_skin::tour;
 use vx_ui_slint::{AppWindow, SettingsMoreState};
 
 thread_local! {
@@ -103,6 +103,8 @@ fn apply(ui: &AppWindow, mut data: SettingsMoreData, notice: Option<String>) {
     s.set_storage_fill(view::storage_fill_percent(&data.storage));
     s.set_trash_days(view::trash_days_text(cfg).into());
     s.set_trash_limit(view::trash_limit_text(cfg).into());
+    s.set_cfg_auto_backups(view::auto_backups_on(cfg));
+    s.set_backups_keep_auto(view::keep_auto_text(cfg).into());
 
     s.set_cfg_minimize(flag("launcher.minimize_on_launch", false));
     s.set_cfg_prefetch(flag("launcher.prefetch", true));
@@ -179,6 +181,8 @@ pub fn fill_tour(ui: &AppWindow) {
     s.set_storage_fill(20.2);
     s.set_trash_days("30 days".into());
     s.set_trash_limit("5 GB".into());
+    s.set_cfg_auto_backups(true);
+    s.set_backups_keep_auto("3".into());
     s.set_cfg_minimize(true);
     s.set_cfg_prefetch(true);
     s.set_cfg_tray(true);

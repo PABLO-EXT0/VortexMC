@@ -3,6 +3,8 @@ import { VersionPickerPanel } from "../pages/instance/versions.slint";
 import { InstanceActionButton } from "../pages/instance/action_button.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { DialogFrame } from "../controls/surfaces.slint";
+import { ConfirmDialog } from "../controls/confirm-dialog.slint";
+import { Tokens } from "../tokens.slint";
 
 // Instance overview and content data. Rust fills it (vx-shell pages/instance.rs); InstanceHost binds the page to it.
 export global InstanceState {
@@ -76,6 +78,12 @@ export global InstanceState {
     callback confirm-switch();
     callback cancel-switch();
     callback launch();
+    callback stop();
+    callback fix-crash();
+    in-out property<string> play-kind: "idle";
+    in-out property<string> play-label: "Launch";
+    in-out property<string> crash-line: "";
+    in-out property<bool> crash-has-fix: false;
     callback retry();
     callback toggle-item(string, bool);
     callback open-folder();
@@ -87,6 +95,23 @@ export global InstanceState {
     callback open-finding-content(string);
     callback set-appearance-preset(string);
     callback save-java-options(string);
+    // Modpack row (Overview tab). modpack-name is empty for an instance that was not installed from a modpack.
+    // Rust fills these (vx-shell pages/instance/modpack.rs); the confirm step shows modpack-confirm-message.
+    in-out property<string> modpack-name: "";
+    in-out property<string> modpack-version: "";
+    in-out property<bool> modpack-can-update: false;
+    in-out property<bool> modpack-available: false;
+    in-out property<string> modpack-latest: "";
+    in-out property<string> modpack-status: "";
+    in-out property<string> modpack-error: "";
+    in-out property<bool> modpack-busy: false;
+    in-out property<bool> modpack-confirm-open: false;
+    in-out property<string> modpack-confirm-title: "";
+    in-out property<string> modpack-confirm-message: "";
+    callback modpack-check();
+    callback modpack-update();
+    callback modpack-confirm();
+    callback modpack-cancel();
 }
 
 export component InstanceHost inherits InstancePage {
@@ -130,7 +155,13 @@ export component InstanceHost inherits InstancePage {
     operation-state: InstanceState.operation-state;
     cover: InstanceState.cover;
     change-version(path) => { InstanceState.open-versions(path); }
+    play-kind: InstanceState.play-kind;
+    play-label: InstanceState.play-label;
+    crash-line: InstanceState.crash-line;
+    crash-has-fix: InstanceState.crash-has-fix;
     launch-instance => { InstanceState.launch(); }
+    stop-instance => { InstanceState.stop(); }
+    fix-crash => { InstanceState.fix-crash(); }
     retry-load => { InstanceState.retry(); }
     toggle-item(path, enabled) => { InstanceState.toggle-item(path, enabled); }
     open-folder => { InstanceState.open-folder(); }
@@ -161,5 +192,40 @@ export component InstanceHost inherits InstancePage {
         }
         InstanceActionButton { x: 292px; y: 320px; width: 112px; height: 40px; label: "Cancel"; clicked => { InstanceState.cancel-switch(); } }
         InstanceActionButton { x: 416px; y: 320px; width: 128px; height: 40px; label: "Switch anyway"; primary: true; clicked => { InstanceState.confirm-switch(); } }
+    }
+
+    // Modpack row under the Overview panels (only for an instance installed from a modpack).
+    if InstanceState.modpack-name != "" && root.selected-tab == "overview": Rectangle {
+        x: 0px; y: 780px; width: 1392px; height: 56px;
+        background: Tokens.panel; border-color: #292D35FF; border-width: 1px; border-radius: 16px;
+        Text {
+            x: 24px; y: 0px; width: 390px; height: parent.height;
+            text: "Modpack: " + InstanceState.modpack-name + (InstanceState.modpack-version == "" ? "" : " " + InstanceState.modpack-version);
+            color: #FFFFFFFF; font-size: 16px; font-weight: 600; vertical-alignment: center; overflow: elide;
+        }
+        Text {
+            x: 430px; y: 0px; width: 556px; height: parent.height;
+            text: InstanceState.modpack-error != "" ? InstanceState.modpack-error : InstanceState.modpack-status;
+            color: InstanceState.modpack-error != "" ? Tokens.error : #C9C9CFFF; font-size: 15px; vertical-alignment: center; overflow: elide;
+        }
+        InstanceActionButton {
+            x: 1004px; y: 10px; width: 168px; height: 36px; label: "Check for update";
+            disabled: InstanceState.modpack-busy || !InstanceState.modpack-can-update;
+            clicked => { InstanceState.modpack-check(); }
+        }
+        if InstanceState.modpack-available: InstanceActionButton {
+            x: 1184px; y: 10px; width: 184px; height: 36px; label: "Update to " + InstanceState.modpack-latest; primary: true;
+            disabled: InstanceState.modpack-busy;
+            clicked => { InstanceState.modpack-update(); }
+        }
+    }
+    // The confirm step for an update: what changes, then Update or Cancel.
+    if InstanceState.modpack-confirm-open: ConfirmDialog {
+        x: 0px; y: 0px; width: 1392px; height: 868px;
+        title: InstanceState.modpack-confirm-title;
+        message: InstanceState.modpack-confirm-message;
+        confirm-label: "Update";
+        confirmed => { InstanceState.modpack-confirm(); }
+        cancelled => { InstanceState.modpack-cancel(); }
     }
 }

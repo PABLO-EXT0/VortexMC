@@ -1,0 +1,107 @@
+import { Button } from "buttons.slint";
+import { ScrollArea, DialogFrame } from "surfaces.slint";
+import { ControlStyle } from "style.slint";
+
+// One fix the user can apply for a finding. index is passed back in fix(finding-id, index).
+export struct BlockedFix {
+    index: int,
+    label: string,
+}
+
+// One reason the instance may not start. severity is "error", "warning" or anything else (shown as a note).
+// fixes is a nested list: each entry is one "Fix it" button.
+export struct BlockedFinding {
+    id: string,
+    title: string,
+    detail: string,
+    severity: string,
+    fixes: [BlockedFix],
+}
+
+// Pre-launch warning dialog. Built on DialogFrame, so Escape calls close() and the frame keeps its
+// fixed size (560 x 380 px). message shows in the frame's description line. findings scroll in the
+// middle. Footer: Cancel (close) and Launch anyway (launch-anyway). busy disables every button.
+// status shows one line above the footer when not empty.
+export component LaunchBlockedDialog inherits DialogFrame {
+    title: "This instance may not start";
+    in property<string> message: "";
+    in property<[BlockedFinding]> findings: [];
+    in property<bool> busy: false;
+    in property<string> status: "";
+    callback fix(string, int);
+    callback launch-anyway();
+
+    description: root.message;
+
+    ScrollArea {
+        x: 22px; y: 112px;
+        width: parent.width - 44px;
+        height: parent.height - 226px;
+        content-height: findings-list.preferred-height;
+
+        findings-list := VerticalLayout {
+            width: parent.width;
+            spacing: 14px;
+            for finding in root.findings: VerticalLayout {
+                spacing: 6px;
+                Text {
+                    text: finding.title;
+                    color: finding.severity == "error" ? ControlStyle.error
+                        : (finding.severity == "warning" ? ControlStyle.warning : ControlStyle.text);
+                    font-size: 14px;
+                    font-weight: 700;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: finding.detail;
+                    color: ControlStyle.muted;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+                for fix in finding.fixes: Button {
+                    width: parent.width;
+                    height: 32px;
+                    label: "Fix it: " + fix.label;
+                    kind: "secondary";
+                    disabled: root.busy;
+                    clicked => { root.fix(finding.id, fix.index); }
+                }
+            }
+        }
+    }
+
+    if root.status != "": Text {
+        x: 22px;
+        y: parent.height - 102px;
+        width: parent.width - 44px;
+        height: 18px;
+        text: root.status;
+        color: ControlStyle.muted;
+        font-size: 12px;
+        overflow: elide;
+    }
+
+    Rectangle {
+        x: 22px; y: parent.height - 66px;
+        width: parent.width - 44px; height: 44px;
+        HorizontalLayout {
+            width: parent.width; height: parent.height;
+            spacing: 12px;
+            alignment: end;
+            Button {
+                label: "Cancel";
+                kind: "secondary";
+                width: 110px;
+                disabled: root.busy;
+                clicked => { root.close(); }
+            }
+            Button {
+                label: "Launch anyway";
+                kind: "primary";
+                width: 170px;
+                disabled: root.busy;
+                clicked => { root.launch-anyway(); }
+            }
+        }
+    }
+}

@@ -1,13 +1,45 @@
 use super::model;
+use super::play_flow::{self, Base};
 use super::route::RouteDispatch;
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model};
 use vx_ui_bridge::Bridge;
 use vx_ui_home::{HomeImages, HomeViewModel, InstanceViewModel};
 use vx_ui_slint::{AppWindow, Chrome, HomeInstance, HomeState, Tokens};
 
+/// A Home error from the Play flow goes to the rail's error panel, as it always has.
+fn play_notice(ui: &AppWindow, message: String) {
+    ui.global::<HomeState>().set_error_text(message.into());
+}
+
+/// The Play button's kind and label for a card, from the card's own data.
+fn play_base(vm: &InstanceViewModel) -> Base {
+    Base::new(
+        &vm.state,
+        vm.downloading,
+        vm.busy_task.as_deref(),
+        vm.state == "broken",
+    )
+}
+
+/// Refresh the Play buttons on the rail and the picker in place, so the cards keep their place.
+pub(crate) fn refresh_play(ui: &AppWindow) {
+    let state = ui.global::<HomeState>();
+    for rows in [state.get_recent(), state.get_instances()] {
+        for i in 0..rows.row_count() {
+            if let Some(mut row) = rows.row_data(i) {
+                let (kind, label) = play_flow::cached_fields(row.id.as_str());
+                row.play_kind = kind.into();
+                row.play_label = label.into();
+                rows.set_row_data(i, row);
+            }
+        }
+    }
+}
+
 /// `wallpaper` is the blurred Home backdrop. A card without its own cover shows it, so no card is a flat colour.
 /// The pictures were decoded on a worker (`vx_ui_home::decode_images`); this only wraps them for Slint.
 fn row(vm: &InstanceViewModel, wallpaper: &slint::Image, images: &HomeImages) -> HomeInstance {
+    let (play_kind, play_label) = play_flow::play_fields(&vm.id, &play_base(vm));
     let cover = images
         .covers
         .get(&vm.id)
@@ -31,6 +63,8 @@ fn row(vm: &InstanceViewModel, wallpaper: &slint::Image, images: &HomeImages) ->
         icon: icon.unwrap_or_default(),
         state: vm.state.clone().into(),
         downloading: vm.downloading,
+        play_kind: play_kind.into(),
+        play_label: play_label.into(),
     }
 }
 
@@ -86,7 +120,7 @@ fn tour_fixture(ui: &AppWindow) -> Option<HomeViewModel> {
         .then(|| vx_ui_home::fixture(name, now()))
 }
 
-fn reload(ui: &AppWindow, bridge: &Bridge) {
+pub(crate) fn reload(ui: &AppWindow, bridge: &Bridge) {
     if let Some(vm) = tour_fixture(ui) {
         let loading = vm.loading;
         let images = vx_ui_home::decode_images(&vm);
@@ -173,17 +207,16 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     });
     let (b, w) = (bridge.clone(), ui.as_weak());
     state.on_launch_instance(move |id| {
-        let w = w.clone();
-        vx_ui_home::launch(&b, id.as_str(), move |result| {
-            if let Err(e) = result {
-                vx_ui_core::upgrade_in_event_loop(w, move |ui| {
-                    ui.global::<HomeState>().set_error_text(e.message.into())
-                });
-            }
-        });
+        if let Some(ui) = w.upgrade() {
+            play_flow::play(&ui, &b, id.as_str(), play_notice);
+        }
     });
-    let b = bridge.clone();
-    state.on_stop_instance(move |id| vx_ui_home::stop(&b, id.as_str(), |_| {}));
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    state.on_stop_instance(move |id| {
+        if let Some(ui) = w.upgrade() {
+            play_flow::stop(&ui, &b, id.as_str(), play_notice);
+        }
+    });
     let w = ui.as_weak();
     state.on_page_recent(move |delta| {
         if let Some(ui) = w.upgrade() {

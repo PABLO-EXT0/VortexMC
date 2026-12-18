@@ -106,7 +106,9 @@ pub fn fixture(state: &str) -> Option<TabData> {
                     "3 days ago   /   1.2 GB",
                     "bundled:tropical-cove",
                 ),
-            ])
+            ]);
+            data.rows[0].auto = true;
+            data.rows[2].auto = true;
         }
         "35-northstar-diagnostics" | "50-northstar-ignored-warnings" => {
             data.diagnostics.summary = "1 warning".into();
@@ -148,6 +150,9 @@ fn rows(items: &[(&str, &str, &str)]) -> Vec<Row> {
             detail: (*detail).into(),
             timestamp: 0,
             thumb: (*thumb).into(),
+            auto: false,
+            motd: Vec::new(),
+            badge: String::new(),
         })
         .collect()
 }

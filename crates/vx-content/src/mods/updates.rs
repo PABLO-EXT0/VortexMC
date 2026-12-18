@@ -174,6 +174,7 @@ impl ModUpdates {
         self.content
             .applier
             .apply(instance_id, &plans, task, &label, None, (0.05, 0.95))?;
+        self.content.after_mods_changed(instance_id, "mod");
         task.update(
             Some(1.0),
             Some(

@@ -1,4 +1,6 @@
 //! Controller and view model for instance save, diagnostics, and settings tabs.
+pub mod confirm;
+pub mod page;
 use serde_json::{json, Value};
 use vx_ui_bridge::{ApiError, Bridge};
 
@@ -12,6 +14,20 @@ pub struct Row {
     pub timestamp: i64,
     // Thumbnail source: a file path, or a `bundled:` fixture key. Empty when the row has none.
     pub thumb: String,
+    // Backups only: the backup was made automatically when the game closed.
+    pub auto: bool,
+    // Servers only: the MOTD as coloured runs, and a note such as "Needs 1.21.4" when the version differs.
+    pub motd: Vec<MotdSpan>,
+    pub badge: String,
+}
+
+/// One run of MOTD text with its colour (#RRGGBB) and style.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MotdSpan {
+    pub text: String,
+    pub color: String,
+    pub bold: bool,
+    pub italic: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -150,6 +166,9 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
                             detail: text(v, "detail"),
                             timestamp: 0,
                             thumb: String::new(),
+                            auto: false,
+                            motd: Vec::new(),
+                            badge: String::new(),
                         })
                         .collect()
                 })
@@ -165,6 +184,9 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
                             detail: text(v, "detail"),
                             timestamp: 0,
                             thumb: String::new(),
+                            auto: false,
+                            motd: Vec::new(),
+                            badge: String::new(),
                         })
                         .collect()
                 })
@@ -228,6 +250,9 @@ fn list_rows(
                         .and_then(|t| t.as_i64().or_else(|| t.as_f64().map(|n| n as i64)))
                         .unwrap_or(0),
                     thumb: text(v, "icon"),
+                    auto: v.get("auto").and_then(Value::as_bool).unwrap_or(false),
+                    motd: Vec::new(),
+                    badge: String::new(),
                 })
                 .collect()
         })
@@ -292,6 +317,26 @@ pub fn apply_server_pings(rows: &mut [Row], ping: &Value) {
             _ => String::new(),
         };
         row.detail = format!("{address}   /   {latency}{players}");
+        row.motd = result
+            .get("motd_spans")
+            .and_then(Value::as_array)
+            .map(|spans| {
+                spans
+                    .iter()
+                    .map(|s| MotdSpan {
+                        text: text(s, "text"),
+                        color: text(s, "color"),
+                        bold: s.get("bold").and_then(Value::as_bool).unwrap_or(false),
+                        italic: s.get("italic").and_then(Value::as_bool).unwrap_or(false),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        row.badge = if result.get("version_ok").and_then(Value::as_bool) == Some(false) {
+            text(result, "version_note")
+        } else {
+            String::new()
+        };
     }
 }
 
@@ -478,6 +523,56 @@ pub fn verify_instance_files(
 ) {
     bridge.spawn("verify_instance_files", vec![json!(id)], done);
 }
+/// Status line shown from the moment "Verify game files" starts, before the task reports anything.
+pub const VERIFY_START: &str = "Checking game files…";
+/// `list_tasks`: every task the app knows about, newest last.
+pub fn list_tasks(bridge: &Bridge, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
+    bridge.spawn("list_tasks", vec![], done);
+}
+/// The entry for `id` in a `list_tasks` answer.
+pub fn task_from_list(list: &Value, id: &str) -> Option<Value> {
+    list.as_array()?
+        .iter()
+        .find(|t| t["id"].as_str() == Some(id))
+        .cloned()
+}
+/// True once a task has stopped (done, error or cancelled).
+pub fn task_ended(task: &Value) -> bool {
+    task["state"].as_str().is_some_and(|s| s != "running")
+}
+/// The line under "Verify game files" while it runs: the task message, with its percentage when it has one.
+pub fn verify_progress_line(event: &Value) -> String {
+    let Some(message) = event["message"]
+        .as_str()
+        .map(str::trim)
+        .filter(|m| !m.is_empty())
+    else {
+        return VERIFY_START.into();
+    };
+    match event["progress"].as_f64() {
+        Some(p) => format!("{message} ({:.0}%)", (p * 100.0).clamp(0.0, 100.0)),
+        None => message.into(),
+    }
+}
+/// The one-line result once the check ends. A finished check shows the task's own summary
+/// ("All 1234 files are fine"); a failed one shows its error. Always ends with a full stop.
+pub fn verify_result_line(event: &Value) -> String {
+    match event["state"].as_str() {
+        Some("done") => sentence(event["message"].as_str(), "Game files checked."),
+        Some("cancelled") => "The file check was cancelled.".into(),
+        _ => sentence(event["error"].as_str(), "The file check failed."),
+    }
+}
+fn sentence(text: Option<&str>, fallback: &str) -> String {
+    let text = text.map(str::trim).unwrap_or("");
+    if text.is_empty() {
+        fallback.into()
+    } else if text.ends_with(['.', '!', '?']) {
+        text.into()
+    } else {
+        format!("{text}.")
+    }
+}
 pub fn upload_instance_icon(
     bridge: &Bridge,
     id: &str,
@@ -568,6 +663,62 @@ pub fn restore_backup(
 ) {
     bridge.spawn("restore_backup", vec![json!(id), json!(backup_id)], done);
 }
+/// The `world_backups` settings the Backups tab explains: whether a backup is made when the game closes,
+/// and how many automatic backups are kept per world.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BackupPolicy {
+    pub auto_on_exit: bool,
+    pub keep_auto: i64,
+}
+
+impl Default for BackupPolicy {
+    fn default() -> Self {
+        Self {
+            auto_on_exit: true,
+            keep_auto: 3,
+        }
+    }
+}
+
+impl BackupPolicy {
+    /// Reads the group from `get_config`. Missing fields take the config defaults; the count stays in 1..=20.
+    pub fn from_config(config: &Value) -> Self {
+        let group = &config["world_backups"];
+        let defaults = Self::default();
+        Self {
+            auto_on_exit: group["auto_on_exit"]
+                .as_bool()
+                .unwrap_or(defaults.auto_on_exit),
+            keep_auto: group["keep_auto"]
+                .as_i64()
+                .unwrap_or(defaults.keep_auto)
+                .clamp(1, 20),
+        }
+    }
+}
+
+/// The one-line hint at the top of the Backups tab.
+pub fn backup_hint(policy: BackupPolicy) -> String {
+    if policy.auto_on_exit {
+        format!(
+            "Worlds are backed up automatically when the game closes (last {} kept).",
+            policy.keep_auto
+        )
+    } else {
+        "Automatic backups are off. Worlds are only backed up when you choose Create backup.".into()
+    }
+}
+
+/// Reads the backup settings on a worker. `None` when the config could not be read, so the hint stays hidden.
+pub fn load_backup_policy(
+    bridge: &Bridge,
+    done: impl FnOnce(Option<BackupPolicy>) + Send + 'static,
+) {
+    bridge.spawn("get_config", vec![], move |result| {
+        done(result.ok().map(|config| BackupPolicy::from_config(&config)));
+    });
+}
+
 pub fn delete_backup(
     bridge: &Bridge,
     id: &str,
@@ -626,98 +777,5 @@ pub fn open_world_folder(
 ) {
     bridge.spawn("open_world_folder", vec![json!(id), json!(folder)], done);
 }
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-    fn timed(items: &[(&str, i64)]) -> Vec<Row> {
-        items
-            .iter()
-            .map(|(title, timestamp)| Row {
-                id: (*title).into(),
-                title: (*title).into(),
-                timestamp: *timestamp,
-                ..Row::default()
-            })
-            .collect()
-    }
-    #[test]
-    fn newest_sort_is_stable_on_ties() {
-        let mut r = timed(&[("z", 1), ("a", 4), ("b", 4)]);
-        sort_newest(&mut r);
-        assert_eq!(
-            r.iter().map(|x| x.title.as_str()).collect::<Vec<_>>(),
-            ["a", "b", "z"]
-        );
-    }
-    #[test]
-    fn ignore_from_the_page_always_sends_a_reason() {
-        // The page has no reason field; an empty reason is rejected by the engine.
-        let args = ignore_args("inst", "jvm_xmx", "");
-        assert_eq!(args[2], DEFAULT_IGNORE_REASON);
-        assert_eq!(
-            ignore_args("inst", "jvm_xmx", "   ")[2],
-            DEFAULT_IGNORE_REASON
-        );
-        assert_eq!(ignore_args("inst", "jvm_xmx", " old mod ")[2], "old mod");
-        assert_eq!(args[0], "inst");
-        assert_eq!(args[1], "jvm_xmx");
-    }
-    #[test]
-    fn title_filter_ignores_case_and_outer_space() {
-        let r = timed(&[("East Ridge", 1), ("Lake", 2)]);
-        assert_eq!(filter_title(&r, " ridge ").len(), 1);
-    }
-    #[test]
-    fn settings_formatters_handle_defaults() {
-        assert_eq!(format_memory(6144), "6144 MB");
-        assert_eq!(format_bytes(1_288_490_189), "1.2 GB");
-        assert_eq!(format_dimensions(1280, 720), "1280 × 720");
-        assert_eq!(format_dimensions(0, 0), "Default");
-        let patch = settings_patch("  Northstar ", "6144", "", "", "1280", "720").unwrap();
-        assert_eq!(patch["name"], "Northstar");
-        assert_eq!(patch["memory_mb"], 6144);
-        let blank = settings_patch("A", "4096", "", "", "", "").unwrap();
-        assert_eq!(blank["width"], 0);
-        assert_eq!(blank["height"], 0);
-        assert!(!settings_need_confirmation("", ""));
-        assert!(settings_need_confirmation("/custom/java", ""));
-    }
-    #[test]
-    fn settings_patch_rejects_unparsable_memory_instead_of_defaulting() {
-        assert!(settings_patch("A", "8 GB", "", "", "", "").is_err());
-        assert!(settings_patch("A", "8192 MB", "", "", "", "").is_err());
-        assert!(settings_patch("A", "", "", "", "", "").is_err());
-        assert!(settings_patch("A", "4096", "", "", "wide", "").is_err());
-    }
-    #[test]
-    fn relative_age_says_yesterday_for_one_day() {
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_secs_f64();
-        assert_eq!(format_relative_age(now - 90_000.0), "Yesterday");
-        assert_eq!(format_relative_age(now - 3.0 * 86_400.0), "3 days ago");
-    }
-    #[test]
-    fn server_address_drops_ping_suffix() {
-        assert_eq!(
-            server_address("play.example.net / 42 ms / 3/20 players"),
-            "play.example.net"
-        );
-        assert_eq!(server_address("play.example.net"), "play.example.net");
-    }
-    #[test]
-    fn java_options_put_automatic_first_and_skip_blanks() {
-        let value = json!(["/usr/lib/jvm/java-21/bin/java", "", {"path": "/opt/java/bin/java"}]);
-        assert_eq!(
-            java_options(&value),
-            [
-                "Automatic",
-                "/usr/lib/jvm/java-21/bin/java",
-                "/opt/java/bin/java"
-            ]
-        );
-        assert_eq!(java_options(&json!({"items": []})), ["Automatic"]);
-    }
-}
+mod tests;

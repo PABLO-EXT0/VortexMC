@@ -48,6 +48,10 @@ export component DiagnosticsPanel inherits Rectangle {
     in property<string> summary: "Not checked yet";
     in property<string> last-check: "Not checked yet";
     in property<bool> checking: false;
+    // "Verify game files": a repair run that re-checks and fixes libraries, assets, natives and the loader.
+    in property<bool> verifying: false;
+    in property<string> verify-status: "";
+    in property<bool> verify-failed: false;
     in property<string> status: "ready";
     in-out property<bool> show-ignored: false;
     // Check history has no data source yet; the tab shows an empty list.
@@ -57,6 +61,7 @@ export component DiagnosticsPanel inherits Rectangle {
     property<length> list-top: root.show-ignored ? 0px : 186px;
     property<length> row-top: root.show-ignored ? 132px : 112px;
     callback run-check;
+    callback verify-files;
     callback launch-safe-mode;
     callback open-content(string);
     callback ignore(string);
@@ -79,6 +84,19 @@ export component DiagnosticsPanel inherits Rectangle {
                 font-size: 17px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
             safe-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.launch-safe-mode(); } }
         }
+        Rectangle { x: parent.width - 705px; y: 59px; width: 216px; height: 48px;
+            border-radius: MoreStyle.control-radius; border-width: 1px; border-color: #FFFFFF1F;
+            background: root.verifying ? MoreStyle.control : verify-area.has-hover ? MoreStyle.control-hover : MoreStyle.control;
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
+            Text { width: parent.width; height: parent.height; text: root.verifying ? "Verifying…" : "Verify game files";
+                color: root.verifying ? MoreStyle.muted : MoreStyle.text;
+                font-size: 17px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
+            verify-area := TouchArea { width: parent.width; height: parent.height; enabled: !root.verifying;
+                clicked => { root.verify-files(); } }
+        }
+        if root.verify-status != "": Text { x: parent.width - 705px; y: 114px; width: 648px; height: 24px;
+            text: root.verify-status; color: root.verify-failed ? MoreStyle.danger : MoreStyle.muted;
+            font-size: 16px; overflow: elide; }
         Rectangle { x: parent.width - 237px; y: 59px; width: 197px; height: 48px;
             border-radius: MoreStyle.control-radius; background: root.checking ? #667078FF : run-area.has-hover ? Tokens.accent.mix(#FFFFFFFF, 0.8) : Tokens.accent; animate background { duration: ControlStyle.fast; easing: ease-out; }
             Text { width: parent.width; height: parent.height; text: root.checking ? "Checking…" : "Run check";

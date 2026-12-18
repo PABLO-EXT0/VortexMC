@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use vx_content::modpack::formats::read_pack;
 use vx_content::modpack::resolve::{attribution, resolve, Lookups};
-use vx_content::modpack::state::plan_update;
+use vx_content::modpack::state::{plan_update, summarize};
 use vx_core::VxResult;
 
 fn newjar() -> Vec<u8> {
@@ -447,6 +447,37 @@ fn plan_follows_renamed_files_of_the_same_project() {
     .unwrap();
     assert_eq!(plan["install"][0]["replaces"], "mods/lib-1.jar");
     assert_eq!(plan["remove"], json!([]));
+}
+
+#[test]
+fn plan_marks_player_edits_the_update_will_overwrite_and_previews_them() {
+    let t = tempfile::tempdir().unwrap();
+    let game = t.path().join("g");
+    std::fs::create_dir_all(game.join("mods")).unwrap();
+    std::fs::write(game.join("mods/keep.jar"), b"mine").unwrap(); // the player replaced the pack's file
+    std::fs::write(game.join("mods/old.jar"), jar()).unwrap(); // untouched, the new pack drops it
+    let e = |pid: &str| json!({"sha1": sha1(&jar()), "source": "modrinth", "project_id": pid});
+    let old = json!({"files": {"mods/keep.jar": e("K"), "mods/old.jar": e("O")}, "overrides": {}});
+    let plan = plan_update(
+        &old,
+        &[item("mods/keep.jar", &newjar(), "K", false)],
+        &[],
+        &game,
+    )
+    .unwrap();
+    assert_eq!(plan["install"][0]["action"], "replace");
+    assert_eq!(plan["install"][0]["player_edited"], true);
+    let s = summarize(&plan);
+    assert_eq!(s["overwritten_edits"].as_u64(), Some(1));
+    assert_eq!(s["kept_edits"].as_u64(), Some(0));
+    assert_eq!(
+        s["line"],
+        "1 mod updated, 0 added, 1 removed, 1 of your edits will be replaced"
+    );
+    assert_eq!(s["details"]["removed"], json!(["old.jar"]));
+    // the preview changes nothing on disk
+    assert_eq!(std::fs::read(game.join("mods/keep.jar")).unwrap(), b"mine");
+    assert!(game.join("mods/old.jar").is_file());
 }
 
 // --- update + undo through the fake sites ---

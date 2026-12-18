@@ -6,6 +6,7 @@ import { ContentPanel } from "instance/content.slint";
 import { ModInformationPanel } from "instance/mod_information.slint";
 import { Tokens } from "../tokens.slint";
 import { ItemIcon } from "../controls/item_icon.slint";
+import { PlayButton } from "../controls/play_button.slint";
 
 export component InstancePage inherits Rectangle {
     in property<string> instance-id: "";
@@ -50,9 +51,17 @@ export component InstancePage inherits Rectangle {
     in property<[image]> item-thumbnails: [];
     in property<string> operation-state: "";
     in property<bool> downloading: false;
+    // Play button (play_flow.rs fills these). crash-line is the plain-language reason after a crash;
+    // crash-has-fix shows its "Fix it" button.
+    in property<string> play-kind: "idle";
+    in property<string> play-label: "Launch";
+    in property<string> crash-line: "";
+    in property<bool> crash-has-fix: false;
     callback navigate-tab(string);
     callback navigate-content(string);
     callback launch-instance();
+    callback stop-instance();
+    callback fix-crash();
     callback back();
     callback toggle-item(string, bool);
     callback show-information(string);
@@ -106,21 +115,23 @@ export component InstancePage inherits Rectangle {
         }
         Text { font-family: "Inter"; x: 165px; y: 33px; text: root.instance-name; color: #FFFFFFFF; font-size: 20px; font-weight: 700; }
         Text { x: 165px; y: 64px; text: root.subtitle; color: #C9C9CFFF; font-size: 16px; }
-        Rectangle { x: 1176px; y: 34px; width: 176px; height: 49px; background: Tokens.accent; border-radius: 10px; opacity: root.downloading ? 0.5 : 1;
-            border-color: launch-focus.has-focus ? #FFFFFFFF : transparent; border-width: launch-focus.has-focus ? 2px : 0px;
-            launch-focus := FocusScope {
-                width: parent.width; height: parent.height;
-                key-pressed(event) => {
-                    if ((event.text == " " || event.text == "\n") && !root.downloading) {
-                        root.launch-instance();
-                        return accept;
-                    }
-                    return reject;
-                }
-            }
-            TouchArea { width: parent.width; height: parent.height; enabled: !root.downloading; clicked => { root.launch-instance(); } }
-            Text { font-family: "Inter"; x: 18px; y: -3px; width: 20px; height: 49px; text: "▶"; color: #25211BFF; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
-            Text { font-family: "Inter"; x: 69px; y: 0px; width: 100px; height: 49px; text: root.downloading ? "Downloading…" : "Launch"; overflow: elide; color: #25211BFF; font-size: 16.5px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; }
+        PlayButton {
+            x: 1176px; y: 34px; width: 176px; height: 49px;
+            state: root.play-kind; label: root.play-label;
+            play => { root.launch-instance(); }
+            stop => { root.stop-instance(); }
+        }
+        // The plain-language crash line after a crash, with "Fix it" when the game has a fix for it.
+        if root.crash-line != "": Text {
+            x: 700px; y: 91px; width: 460px; height: 20px;
+            text: root.crash-line; color: Tokens.error; font-size: 14px; horizontal-alignment: right; overflow: elide;
+        }
+        if root.crash-line != "" && root.crash-has-fix: Rectangle {
+            x: 1176px; y: 88px; width: 176px; height: 28px; border-radius: 8px;
+            background: crash-fix-area.pressed ? #FFFFFF28 : crash-fix-area.has-hover ? #FFFFFF20 : #FFFFFF14;
+            border-width: 1px; border-color: Tokens.accent;
+            Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "Fix it"; color: Tokens.ink; font-size: 14px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            crash-fix-area := TouchArea { mouse-cursor: pointer; clicked => { root.fix-crash(); } }
         }
         // Tabs are sized to their text: a 22 px gap plus the 8 px pad each side, which matches the label x of mockup 26.
         HorizontalLayout {

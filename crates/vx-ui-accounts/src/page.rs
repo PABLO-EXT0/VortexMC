@@ -1,9 +1,8 @@
-use super::model;
-use super::route::RouteDispatch;
-use super::tour;
 use slint::ComponentHandle;
-use vx_ui_accounts as acc;
 use vx_ui_bridge::Bridge;
+use vx_ui_core::model;
+use vx_ui_core::route::RouteDispatch;
+use vx_ui_skin::tour;
 use vx_ui_slint::{AccountRow, AccountsState, AppWindow, Nav};
 
 fn initials(name: &str) -> String {
@@ -28,7 +27,7 @@ fn face(name: &str) -> slint::Image {
 /// Side of an account head in pixels: 2x the 56px slot, so it stays sharp on HiDPI.
 const HEAD_PX: u32 = 112;
 
-fn apply(ui: &AppWindow, bridge: &Bridge, m: acc::AccountsModel) {
+fn apply(ui: &AppWindow, bridge: &Bridge, m: crate::AccountsModel) {
     let state = ui.global::<AccountsState>();
     // A fresh successful load replaces any error left by an earlier failed action.
     state.set_message("".into());
@@ -90,7 +89,7 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: acc::AccountsModel) {
     // Live accounts load their real skin heads; the tour has no skin bridge and keeps its fixture heads.
     if !tour::enabled() {
         for a in m.accounts.iter() {
-            acc::load_avatar(bridge, ui.as_weak(), a.id.clone(), |ui, id, result| {
+            crate::load_avatar(bridge, ui.as_weak(), a.id.clone(), |ui, id, result| {
                 let Ok(Some(img)) = result else { return };
                 let state = ui.global::<AccountsState>();
                 if state.get_active_id() == id.as_str() {
@@ -125,7 +124,7 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: acc::AccountsModel) {
 
 /// Screenshot tour only: a named accounts state stands in for the bridge.
 fn tour_show(ui: &AppWindow, bridge: &Bridge, state: &str) {
-    let Some(f) = acc::screenshot_fixture(state) else {
+    let Some(f) = crate::screenshot_fixture(state) else {
         return;
     };
     let s = ui.global::<AccountsState>();
@@ -143,7 +142,7 @@ fn tour_show(ui: &AppWindow, bridge: &Bridge, state: &str) {
 
 fn reload(ui: &AppWindow, bridge: &Bridge) {
     let b = bridge.clone();
-    acc::load(bridge, ui.as_weak(), move |ui, result| match result {
+    crate::load(bridge, ui.as_weak(), move |ui, result| match result {
         Ok(m) => apply(&ui, &b, m),
         Err(e) => {
             let state = ui.global::<AccountsState>();
@@ -156,7 +155,7 @@ fn reload(ui: &AppWindow, bridge: &Bridge) {
 /// Runs an account mutation, then reloads the list (or shows the error).
 fn mutate(ui: &AppWindow, bridge: &Bridge, (method, args): (&'static str, Vec<serde_json::Value>)) {
     let (w, b) = (ui.as_weak(), bridge.clone());
-    acc::action(bridge, method, args, move |result| {
+    crate::action(bridge, method, args, move |result| {
         vx_ui_core::upgrade_in_event_loop(w, move |ui| match result {
             Ok(_) => reload(&ui, &b),
             Err(e) => ui.global::<AccountsState>().set_message(e.message.into()),
@@ -169,31 +168,31 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let (w, b) = (ui.as_weak(), bridge.clone());
     state.on_add_offline(move |name| {
         if let Some(ui) = w.upgrade() {
-            mutate(&ui, &b, acc::add_offline(name.as_str()));
+            mutate(&ui, &b, crate::add_offline(name.as_str()));
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
     state.on_make_active(move |id| {
         if let Some(ui) = w.upgrade() {
-            mutate(&ui, &b, acc::set_active(id.as_str()));
+            mutate(&ui, &b, crate::set_active(id.as_str()));
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
     state.on_sign_out(move |id| {
         if let Some(ui) = w.upgrade() {
-            mutate(&ui, &b, acc::sign_out(id.as_str()));
+            mutate(&ui, &b, crate::sign_out(id.as_str()));
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
     state.on_confirm_remove_account(move |id| {
         if let Some(ui) = w.upgrade() {
-            mutate(&ui, &b, acc::remove_account(id.as_str()));
+            mutate(&ui, &b, crate::remove_account(id.as_str()));
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
     state.on_sign_in_microsoft(move || {
         if let Some(ui) = w.upgrade() {
-            mutate(&ui, &b, acc::start_microsoft_login(None));
+            mutate(&ui, &b, crate::start_microsoft_login(None));
         }
     });
     // The Skin page edits the active account, which is the only one with a Change skin button.
@@ -211,9 +210,9 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         state.set_elyby_error("".into());
         let code = (!code.is_empty()).then(|| code.to_string());
         let (method, args) =
-            acc::sign_in_elyby(user.as_str(), pass.as_str(), code.as_deref(), None);
+            crate::sign_in_elyby(user.as_str(), pass.as_str(), code.as_deref(), None);
         let (w, b) = (w.clone(), b.clone());
-        acc::action(&b.clone(), method, args, move |result| {
+        crate::action(&b.clone(), method, args, move |result| {
             vx_ui_core::upgrade_in_event_loop(w, move |ui| {
                 let state = ui.global::<AccountsState>();
                 state.set_elyby_busy(false);

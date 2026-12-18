@@ -10,10 +10,10 @@ use crate::queue::{DownloadQueue, Tracked};
 use futures_util::StreamExt;
 use sha1::Digest as _;
 use sha2::Digest as _;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard, TryLockError};
 use std::time::{Duration, Instant};
 use vx_core::tasks::Task;
 use vx_core::{VxError, VxResult};
@@ -34,6 +34,8 @@ pub struct Item {
     pub sha256: Option<String>,
     /// the strongest hash given is the one checked
     pub sha512: Option<String>,
+    /// backup links for the same file, tried in order after `url` (on a server error, a timeout, or a bad checksum)
+    pub mirrors: Vec<String>,
 }
 
 impl Item {
@@ -43,6 +45,11 @@ impl Item {
             dest: dest.into(),
             ..Default::default()
         }
+    }
+
+    pub fn with_mirrors<S: Into<String>>(mut self, mirrors: impl IntoIterator<Item = S>) -> Self {
+        self.mirrors = mirrors.into_iter().map(Into::into).collect();
+        self
     }
 
     fn expected(&self) -> Option<String> {
@@ -69,8 +76,48 @@ impl Item {
             size: self.size,
             algo,
             digest,
+            mirrors: self.mirrors.clone(),
         }
     }
+}
+
+/// Every link to try, in order: the item's own URL, then each mirror that passes the trusted-site check.
+/// An untrusted mirror is dropped (logged once); the item's own URL must pass, or the download is refused.
+fn candidates(item: &Item) -> VxResult<Vec<String>> {
+    let mut urls = vec![trusted_url(&item.url)?];
+    let mut dropped = 0usize;
+    for m in &item.mirrors {
+        match trusted_url(m) {
+            Ok(u) if !urls.contains(&u) => urls.push(u),
+            Ok(_) => {}
+            Err(_) => dropped += 1,
+        }
+    }
+    if dropped > 0 {
+        tracing::warn!(
+            "Skipped {dropped} backup link(s) that are not on the list of trusted sites"
+        );
+    }
+    Ok(urls)
+}
+
+/// Just the host of a URL, for the log ("served from ...").
+fn host_name(url: &str) -> String {
+    url::Url::parse(url)
+        .ok()
+        .and_then(|u| u.host_str().map(str::to_string))
+        .unwrap_or_else(|| "an unknown site".into())
+}
+
+/// The link to try after a failure: the next one, wrapping around. A switch to another host drops the partial file,
+/// because ranges and etags belong to the host that sent them.
+fn next_url(urls: &[String], idx: usize, part: &Path, name: &str) -> usize {
+    let next = (idx + 1) % urls.len();
+    if next != idx {
+        let _ = std::fs::remove_file(part);
+        tracing::info!("Trying {name} from {}", host_name(&urls[next]));
+    }
+    next
 }
 
 pub enum Hasher {
@@ -248,9 +295,101 @@ impl From<std::io::Error> for Fail {
 
 pub type Parallel = Arc<dyn Fn() -> usize + Send + Sync>;
 
+/// One file that could not be downloaded: its name, its link and why it failed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FailedFile {
+    pub name: String,
+    pub url: String,
+    pub reason: String,
+}
+
+/// What a batch did: how many files were fetched, and which ones failed.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct BatchReport {
+    pub downloaded: usize,
+    pub failed: Vec<FailedFile>,
+}
+
+/// Internal: the report, with each failure's own error (a plain `run` returns the first one).
+struct Outcome {
+    downloaded: usize,
+    failed: Vec<(FailedFile, VxError)>,
+}
+
+/// Names a failed file for the report. The reason is the error text without the "Could not download X:" lead-in.
+fn failed_file(item: &Item, e: &VxError) -> FailedFile {
+    let name = item
+        .dest
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned();
+    let reason = e
+        .message
+        .strip_prefix(&format!("Could not download {name}: "))
+        .unwrap_or(&e.message)
+        .to_string();
+    FailedFile {
+        name,
+        url: item.url.clone(),
+        reason,
+    }
+}
+
+/// What `run` returns: Ok with the count, or the first failure's error with the batch details added.
+fn into_result(o: Outcome) -> VxResult<usize> {
+    let Some((_, first)) = o.failed.first() else {
+        return Ok(o.downloaded);
+    };
+    let count = o.failed.len();
+    let mut err = if count == 1 {
+        first.clone()
+    } else {
+        let rest = if o.downloaded > 0 {
+            " The rest finished."
+        } else {
+            ""
+        };
+        VxError::new(
+            first.code,
+            format!("{count} files could not be downloaded.{rest}"),
+        )
+    };
+    let list: Vec<serde_json::Value> = o
+        .failed
+        .iter()
+        .take(20)
+        .map(|(f, _)| serde_json::json!({"name": f.name, "reason": f.reason}))
+        .collect();
+    err.details.insert("failed".into(), serde_json::json!(list));
+    err.details
+        .insert("failed_count".into(), serde_json::json!(count));
+    err.details
+        .insert("downloaded".into(), serde_json::json!(o.downloaded));
+    Err(err)
+}
+
+/// Releases a batch's claims when the batch ends, however it ends.
+struct Claim<'a> {
+    dl: &'a Downloader,
+    dests: Vec<PathBuf>,
+}
+
+impl Drop for Claim<'_> {
+    fn drop(&mut self) {
+        let mut held = self.dl.claims.lock().unwrap_or_else(|e| e.into_inner());
+        for d in &self.dests {
+            held.remove(d);
+        }
+    }
+}
+
 pub struct Downloader {
     parallel: Parallel,
+    /// held by one background batch at a time (urgent batches skip it)
     busy: Mutex<()>,
+    /// destinations a running batch is fetching, so two batches never write one file at once
+    claims: Mutex<HashSet<PathBuf>>,
     pub queue: Option<Arc<DownloadQueue>>,
     pub staging: Option<PathBuf>,
     /// first retry pause, doubled each time (tests shorten it)
@@ -292,11 +431,64 @@ impl Downloader {
         Self {
             parallel,
             busy: Mutex::new(()),
+            claims: Mutex::new(HashSet::new()),
             queue,
             staging,
             backoff: BACKOFF,
             save_every: SAVE_EVERY,
         }
+    }
+
+    /// Room kept free after the downloads, so the disk never fills to the brim.
+    pub const DISK_MARGIN: u64 = 256 * 1024 * 1024;
+
+    /// `(required, free)` when `free` bytes can't take `pending` (size, bytes its partial file holds) pairs:
+    /// `required` is the bytes still to write plus [`Self::DISK_MARGIN`]. Unknown sizes count as 0.
+    pub fn disk_shortfall(free: u64, pending: &[(Option<u64>, u64)]) -> Option<(u64, u64)> {
+        let need = pending.iter().fold(0u64, |sum, (size, have)| {
+            sum.saturating_add(size.unwrap_or(0).saturating_sub(*have))
+        });
+        let required = need.saturating_add(Self::DISK_MARGIN);
+        (free < required).then_some((required, free))
+    }
+
+    /// Refuse before any byte is requested when the disk holding the partial files can't take them.
+    /// Items on the same disk share its free space; a disk whose free space can't be read is skipped.
+    fn preflight(&self, pending: &[Item]) -> VxResult<()> {
+        // one row per disk: (free, total) as read now, the folder checked, and each item's (size, bytes held)
+        type Disk = ((u64, u64), PathBuf, Vec<(Option<u64>, u64)>);
+        let mut disks: Vec<Disk> = Vec::new();
+        for item in pending {
+            let part = self.part_path(item);
+            let dir = part
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or(Path::new("."));
+            let Some(usage) = vx_core::fsutil::disk_usage(dir) else {
+                continue;
+            };
+            let held = std::fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
+            match disks.iter_mut().find(|d| d.0 == usage) {
+                Some(disk) => disk.2.push((item.size, held)),
+                None => disks.push((usage, dir.to_path_buf(), vec![(item.size, held)])),
+            }
+        }
+        for ((free, _), dir, sizes) in &disks {
+            if let Some((required, free)) = Self::disk_shortfall(*free, sizes) {
+                return Err(VxError::fs(format!(
+                    "Not enough disk space. This download needs {} but only {} is free.",
+                    human_size(required as f64),
+                    human_size(free as f64)
+                ))
+                .with_details(serde_json::json!({
+                    "needs": "disk",
+                    "required": required,
+                    "free": free,
+                    "path": dir.display().to_string(),
+                })));
+            }
+        }
+        Ok(())
     }
 
     pub fn part_path(&self, item: &Item) -> PathBuf {
@@ -336,23 +528,53 @@ impl Downloader {
         gone
     }
 
-    /// Fetch whatever is missing. Returns how many files were downloaded.
+    /// Fetch whatever is missing. Returns how many files were downloaded. When some files fail, the rest still finish
+    /// and this returns the first failure's error, with `failed` (up to 20 names and reasons) and `failed_count` in its
+    /// details.
     pub fn run(&self, items: &[Item], task: Option<&Task>, opts: RunOpts) -> VxResult<usize> {
+        into_result(self.run_batch(items, task, opts, false)?)
+    }
+
+    /// Like [`Self::run`], for a launch: it does not wait behind a background batch. The two may run together, but
+    /// never fetch the same file at once.
+    pub fn run_urgent(
+        &self,
+        items: &[Item],
+        task: Option<&Task>,
+        opts: RunOpts,
+    ) -> VxResult<usize> {
+        into_result(self.run_batch(items, task, opts, true)?)
+    }
+
+    /// Like [`Self::run`], but failed files come back in the report instead of as an error.
+    pub fn run_report(
+        &self,
+        items: &[Item],
+        task: Option<&Task>,
+        opts: RunOpts,
+    ) -> VxResult<BatchReport> {
+        let o = self.run_batch(items, task, opts, false)?;
+        Ok(BatchReport {
+            downloaded: o.downloaded,
+            failed: o.failed.into_iter().map(|(f, _)| f).collect(),
+        })
+    }
+
+    fn run_batch(
+        &self,
+        items: &[Item],
+        task: Option<&Task>,
+        opts: RunOpts,
+        urgent: bool,
+    ) -> VxResult<Outcome> {
         if let Some(task) = task {
             task.merge_public(serde_json::json!({"download":true,"icon":"download","percent":0,"bytes_done":0,"bytes_total":items.iter().map(|i|i.size.unwrap_or(0)).sum::<u64>()}));
         }
-        let _guard = loop {
-            match self.busy.try_lock() {
-                Ok(g) => break g,
-                // a panicked download must not wedge every later one; the guard holds no data
-                Err(std::sync::TryLockError::Poisoned(e)) => break e.into_inner(),
-                Err(std::sync::TryLockError::WouldBlock) => {}
-            }
-            if let Some(t) = task {
-                t.update(None, Some("Waiting for another download to finish"), None);
-                t.check_cancelled()?;
-            }
-            std::thread::sleep(Duration::from_millis(200));
+        // a background batch takes its turn; an urgent one runs beside it, and per-file claims keep the files apart
+        let _turn = if urgent {
+            None
+        } else {
+            Some(self.take_turn(task)?)
         };
         let mut order: Vec<PathBuf> = Vec::new();
         let mut last: HashMap<PathBuf, &Item> = HashMap::new();
@@ -362,6 +584,7 @@ impl Downloader {
             }
         }
         let mut pending = Vec::new();
+        let mut refused = Vec::new();
         for (n, dest) in order.iter().enumerate() {
             if n % 256 == 0 {
                 if let Some(t) = task {
@@ -370,15 +593,34 @@ impl Downloader {
             }
             let item = last[dest];
             if !is_valid(item, opts.thorough) {
-                pending.push(Item {
-                    url: trusted_url(&item.url)?,
-                    ..item.clone()
-                }); // refused before a byte is requested
+                match trusted_url(&item.url) {
+                    Ok(url) => pending.push(Item {
+                        url,
+                        ..item.clone()
+                    }),
+                    // refused before a byte is requested; this file fails and the rest of the batch goes on
+                    Err(e) => refused.push((failed_file(item, &e), e)),
+                }
             }
         }
         if pending.is_empty() {
-            return Ok(0);
+            return Ok(Outcome {
+                downloaded: 0,
+                failed: refused,
+            });
         }
+        let (_claim, waited) = self.claim(&pending, task)?;
+        if waited {
+            // another batch may have finished some of these while this one waited
+            pending.retain(|i| !is_valid(i, opts.thorough));
+            if pending.is_empty() {
+                return Ok(Outcome {
+                    downloaded: 0,
+                    failed: refused,
+                });
+            }
+        }
+        self.preflight(&pending)?;
         let owner = if !opts.owner.is_empty() {
             opts.owner.to_string()
         } else {
@@ -398,30 +640,76 @@ impl Downloader {
             Progress::new(&pending, opts.label, opts.span),
             task,
         ));
-        if let Err(e) = &result {
-            if let (Some(q), Some(g)) = (&self.queue, &group) {
-                if e.code == "cancelled" {
-                    let paused = task.is_some_and(|t| t.cancel_mode() == "pause");
-                    q.settle_group(g, if paused { "paused" } else { "gone" });
-                    if !paused {
-                        for item in &pending {
-                            let _ = std::fs::remove_file(self.part_path(item));
+        let failures = match result {
+            Ok(failures) => failures,
+            Err(e) => {
+                if let (Some(q), Some(g)) = (&self.queue, &group) {
+                    if e.code == "cancelled" {
+                        let paused = task.is_some_and(|t| t.cancel_mode() == "pause");
+                        q.settle_group(g, if paused { "paused" } else { "gone" });
+                        if !paused {
+                            for item in &pending {
+                                let _ = std::fs::remove_file(self.part_path(item));
+                            }
                         }
+                    } else {
+                        q.settle_group(g, "interrupted");
                     }
-                } else {
-                    q.settle_group(g, "interrupted");
                 }
+                return Err(e);
             }
-        }
-        result.map(|_| pending.len())
+        };
+        let mut failed = refused;
+        let downloaded = pending.len() - failures.len();
+        failed.extend(failures);
+        Ok(Outcome { downloaded, failed })
     }
 
+    /// Wait for the background lane. A panicked download must not wedge every later one; the guard holds no data.
+    fn take_turn(&self, task: Option<&Task>) -> VxResult<MutexGuard<'_, ()>> {
+        loop {
+            match self.busy.try_lock() {
+                Ok(g) => return Ok(g),
+                Err(TryLockError::Poisoned(e)) => return Ok(e.into_inner()),
+                Err(TryLockError::WouldBlock) => {}
+            }
+            if let Some(t) = task {
+                t.update(None, Some("Waiting for another download to finish"), None);
+                t.check_cancelled()?;
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        }
+    }
+
+    /// Claim these files for one batch. All or nothing: a batch never waits while holding part of its claim, so two
+    /// batches cannot deadlock. The bool says whether it had to wait.
+    fn claim(&self, pending: &[Item], task: Option<&Task>) -> VxResult<(Claim<'_>, bool)> {
+        let dests: Vec<PathBuf> = pending.iter().map(|i| i.dest.clone()).collect();
+        let mut waited = false;
+        loop {
+            {
+                let mut held = self.claims.lock().unwrap_or_else(|e| e.into_inner());
+                if !dests.iter().any(|d| held.contains(d)) {
+                    held.extend(dests.iter().cloned());
+                    return Ok((Claim { dl: self, dests }, waited));
+                }
+            }
+            if let Some(t) = task {
+                t.update(None, Some("Waiting for another download to finish"), None);
+                t.check_cancelled()?;
+            }
+            waited = true;
+            std::thread::sleep(Duration::from_millis(200));
+        }
+    }
+
+    /// Fetch every item. A file that fails is collected and the rest keep going; cancelling still stops at once.
     async fn run_all(
         &self,
         items: &[Item],
         progress: Progress,
         task: Option<&Task>,
-    ) -> VxResult<()> {
+    ) -> VxResult<Vec<(FailedFile, VxError)>> {
         let workers = (self.parallel)().max(1);
         let shared = Shared {
             dl: self,
@@ -431,23 +719,35 @@ impl Downloader {
         let mut jobs = futures_util::stream::iter(items.iter().map(|i| {
             let s = &shared;
             async move {
-                let r = s.dl.fetch(s, i).await;
-                if r.is_ok() {
-                    s.progress
-                        .lock()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .finished += 1;
+                match s.dl.fetch(s, i).await {
+                    Ok(()) => {
+                        s.progress
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .finished += 1;
+                        Ok(())
+                    }
+                    Err(e) => Err((i, e)),
                 }
-                r
             }
         }))
         .buffer_unordered(workers);
+        let mut failed = Vec::new();
         let mut tick = tokio::time::interval(Duration::from_millis(100));
         loop {
             tokio::select! {
                 next = jobs.next() => match next {
                     Some(Ok(())) => {}
-                    Some(Err(e)) => return Err(e),
+                    Some(Err((item, e))) => {
+                        if e.code == "cancelled" {
+                            return Err(e);
+                        }
+                        let file = failed_file(item, &e);
+                        if let Some(q) = &self.queue {
+                            q.fail(&item.dest, &file.reason);
+                        }
+                        failed.push((file, e));
+                    }
                     None => break,
                 },
                 _ = tick.tick() => {
@@ -463,7 +763,7 @@ impl Downloader {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .report(task);
-        Ok(())
+        Ok(failed)
     }
 
     async fn fetch(&self, s: &Shared<'_>, item: &Item) -> VxResult<()> {
@@ -483,15 +783,22 @@ impl Downloader {
         for dir in [item.dest.parent(), part.parent()].into_iter().flatten() {
             std::fs::create_dir_all(dir).map_err(fs_err)?;
         }
+        let urls = candidates(item)?;
+        let mut idx = 0usize;
         let mut reason = String::from("unknown error");
-        for attempt in 0..RETRIES {
+        let mut attempt = 0u32;
+        while attempt < RETRIES {
             let mut credited = 0i64;
-            let delay = match self.attempt(s, item, &part, &mut credited).await {
+            let delay = match self
+                .attempt(s, item, &urls[idx], &part, &mut credited)
+                .await
+            {
                 Ok(()) => {
                     vx_core::fsutil::replace_file(&part, &item.dest).map_err(fs_err)?;
                     if let Some(q) = &self.queue {
                         q.finish(&item.dest);
                     }
+                    tracing::info!("Downloaded {name} from {}", host_name(&urls[idx]));
                     return Ok(());
                 }
                 Err(Fail::Retry(why, delay)) => {
@@ -501,6 +808,7 @@ impl Downloader {
                         .unwrap_or_else(|e| e.into_inner())
                         .add(-credited);
                     tracing::info!("Retrying {name} ({reason})");
+                    idx = next_url(&urls, idx, &part, &name);
                     delay
                         .map(Duration::from_secs_f64)
                         .unwrap_or(self.backoff * 2u32.pow(attempt))
@@ -511,9 +819,16 @@ impl Downloader {
                         .lock()
                         .unwrap_or_else(|e| e.into_inner())
                         .add(-credited);
+                    idx = next_url(&urls, idx, &part, &name);
                     self.backoff * 2u32.pow(attempt)
                 }
                 Err(Fail::Vx(e)) => {
+                    // a permanent refusal (404, 403, ...) from this link: a backup link may still have the file
+                    if idx + 1 < urls.len() {
+                        reason = e.message.clone();
+                        idx = next_url(&urls, idx, &part, &name);
+                        continue; // not a retry: no pause, no retry used up
+                    }
                     if let Some(q) = &self.queue {
                         q.fail(&item.dest, &e.message);
                     }
@@ -521,7 +836,8 @@ impl Downloader {
                 }
                 Err(Fail::Io(e)) => return Err(fs_err(e)),
             };
-            if attempt < RETRIES - 1 {
+            attempt += 1;
+            if attempt < RETRIES {
                 tokio::time::sleep(delay).await;
             }
         }
@@ -538,6 +854,7 @@ impl Downloader {
         &self,
         s: &Shared<'_>,
         item: &Item,
+        url: &str,
         part: &Path,
         credited: &mut i64,
     ) -> Result<(), Fail> {
@@ -569,7 +886,7 @@ impl Downloader {
                 }
             }
         }
-        let mut res = stream(&s.client, &item.url, headers).await?;
+        let mut res = stream(&s.client, url, headers).await?;
         let status = res.status().as_u16();
         if status == 416 {
             let _ = std::fs::remove_file(part);
@@ -584,7 +901,7 @@ impl Downloader {
                 VxError::network(format!(
                     "Could not download {name}: server replied {status}"
                 ))
-                .with_details(serde_json::json!({"url": item.url})),
+                .with_details(serde_json::json!({"url": url})),
             ));
         }
         if status == 429 || status >= 500 {
@@ -717,6 +1034,122 @@ mod retry_after_tests {
         assert_eq!(parse_retry_after("inf"), None);
         assert_eq!(parse_retry_after("1e30"), Some(MAX_RETRY_AFTER));
         assert_eq!(parse_retry_after(" 2 "), Some(2.0));
+    }
+}
+
+#[cfg(test)]
+mod disk_preflight_tests {
+    use super::*;
+
+    const M: u64 = Downloader::DISK_MARGIN;
+
+    #[test]
+    fn shortfall_counts_margin_and_pending_bytes() {
+        // plenty of room
+        assert_eq!(Downloader::disk_shortfall(10 * M, &[(Some(M), 0)]), None);
+        // exactly enough: need + margin == free passes, one byte less fails
+        let required = 3 * M;
+        assert_eq!(
+            Downloader::disk_shortfall(required, &[(Some(2 * M), 0)]),
+            None
+        );
+        assert_eq!(
+            Downloader::disk_shortfall(required - 1, &[(Some(2 * M), 0)]),
+            Some((required, required - 1))
+        );
+    }
+
+    #[test]
+    fn partial_bytes_already_on_disk_are_not_needed_again() {
+        assert_eq!(Downloader::disk_shortfall(M, &[(Some(100), 100)]), None);
+        assert_eq!(Downloader::disk_shortfall(M, &[(Some(100), 500)]), None);
+        assert_eq!(
+            Downloader::disk_shortfall(M - 1, &[(Some(100), 40)]),
+            Some((M + 60, M - 1))
+        );
+    }
+
+    #[test]
+    fn unknown_sizes_count_as_zero() {
+        assert_eq!(Downloader::disk_shortfall(M, &[(None, 0), (None, 0)]), None);
+        assert_eq!(
+            Downloader::disk_shortfall(M - 1, &[(None, 0)]),
+            Some((M, M - 1))
+        );
+    }
+
+    #[test]
+    fn huge_sizes_saturate_instead_of_wrapping() {
+        let items = [(Some(u64::MAX), 0), (Some(u64::MAX), 0)];
+        assert_eq!(Downloader::disk_shortfall(u64::MAX, &items), None);
+        assert_eq!(Downloader::disk_shortfall(0, &items), Some((u64::MAX, 0)));
+    }
+
+    #[test]
+    fn preflight_refuses_a_download_larger_than_any_disk() {
+        let dir = tempfile::tempdir().unwrap();
+        let dl = Downloader::new(Arc::new(|| 1), None, None);
+        // 4 EiB cannot fit on any disk this runs on, so this checks the wiring, not the real free space
+        let mut item = Item::new(
+            "https://example.invalid/a.jar",
+            dir.path().join("sub").join("a.jar"),
+        );
+        item.size = Some(1 << 62);
+        let err = dl.preflight(&[item]).unwrap_err();
+        assert_eq!(err.code, "fs");
+        assert!(err
+            .message
+            .starts_with("Not enough disk space. This download needs "));
+        assert_eq!(err.details["needs"], "disk");
+        assert_eq!(err.details["required"], serde_json::json!((1u64 << 62) + M));
+        assert!(err.details["free"].is_u64());
+        assert!(err.details["path"].as_str().unwrap().ends_with("sub"));
+    }
+}
+
+#[cfg(test)]
+mod mirror_list_tests {
+    use super::*;
+
+    #[test]
+    fn primary_comes_first_then_trusted_mirrors_without_repeats() {
+        let item = Item::new("https://cdn.modrinth.com/a.jar", "/tmp/a.jar").with_mirrors([
+            "https://cdn.modrinth.com/a.jar",
+            "http://edge.forgecdn.net/a.jar",
+            "https://edge.forgecdn.net/a.jar",
+        ]);
+        assert_eq!(
+            candidates(&item).unwrap(),
+            vec![
+                "https://cdn.modrinth.com/a.jar".to_string(),
+                "https://edge.forgecdn.net/a.jar".to_string(),
+            ]
+        );
+    }
+
+    #[test]
+    fn untrusted_mirrors_are_dropped_and_an_untrusted_primary_is_refused() {
+        let item = Item::new("https://cdn.modrinth.com/a.jar", "/tmp/a.jar")
+            .with_mirrors(["https://evil.example/a.jar"]);
+        assert_eq!(candidates(&item).unwrap().len(), 1);
+        let bad = Item::new("https://evil.example/a.jar", "/tmp/a.jar");
+        assert!(candidates(&bad).is_err());
+    }
+
+    #[test]
+    fn next_url_wraps_and_only_drops_the_partial_when_the_host_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let part = dir.path().join("a.jar.part");
+        let urls = vec![
+            "https://a.example/x".to_string(),
+            "https://b.example/x".to_string(),
+        ];
+        std::fs::write(&part, b"partial").unwrap();
+        assert_eq!(next_url(&urls, 0, &part, "a.jar"), 1);
+        assert!(!part.exists());
+        std::fs::write(&part, b"partial").unwrap();
+        assert_eq!(next_url(&urls[..1], 0, &part, "a.jar"), 0);
+        assert!(part.exists());
     }
 }
 

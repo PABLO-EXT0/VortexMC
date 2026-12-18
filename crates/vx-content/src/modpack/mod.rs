@@ -18,10 +18,10 @@ use crate::content::Content;
 use files::{PackFile, PackFiles};
 use resolve::{HostOk, Lookups};
 use serde_json::{json, Map, Value};
-use state::{plan_update, read_record, view, write_record, RECORD};
-use std::collections::HashSet;
+use state::{plan_update, read_record, summarize, view, write_record, RECORD};
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use vx_core::audit::AuditLog;
 use vx_core::fsutil::inside;
 use vx_core::paths::Paths;
@@ -92,12 +92,24 @@ pub struct Modpacks {
     archive_host_ok: Box<dyn Fn(&str) -> bool + Send + Sync>,
     pack_host_ok: Arc<HostOk>,
     applier: Applier,
+    /// The last update preview per instance id, for `get_modpack_preview`.
+    previews: Mutex<HashMap<String, Value>>,
 }
 
 pub struct Parsed {
     pub pack: Value,
     pub res: Value,
     pub entry: PackFile,
+}
+
+/// An update's downloaded pack and its plan, before anything in the game folder changes.
+struct Prepared {
+    pack: Value,
+    res: Value,
+    entry: PackFile,
+    version: String,
+    staged: Vec<Value>,
+    plan: Value,
 }
 
 impl Modpacks {
@@ -164,6 +176,7 @@ impl Modpacks {
             archive_host_ok,
             pack_host_ok,
             applier,
+            previews: Mutex::new(HashMap::new()),
         }
     }
 
@@ -645,58 +658,11 @@ impl Modpacks {
         )
     }
 
-    /// Move the instance to `version_id` of its pack (newer or older), as one undoable change.
-    pub fn update(
-        self: &Arc<Self>,
-        instance_id: &str,
-        version_id: &str,
-        task: &Task,
-    ) -> VxResult<Value> {
-        if (self.is_active)(instance_id) {
-            return Err(VxError::validation("Stop the game first"));
-        }
-        let (instance, record) = self.installed(instance_id)?;
-        if record["version_id"] == version_id {
-            return Err(VxError::validation(
-                "The instance is already on that version.",
-            ));
-        }
-        let game = self.instances.game_dir(instance_id)?;
-        let source = record["source"].as_str().unwrap_or("").to_string();
-        let (handle, _) = {
-            let (pid, vid) = (
-                check_ref(&record["project_id"], "project id")?,
-                check_ref(&json!(version_id), "version id")?,
-            );
-            self.content.client(&source)?;
-            self.files.new_with_origin(
-                "modpack",
-                json!({"source": source, "project_id": pid, "version_id": vid}),
-            )
-        };
-        let stage = self.paths.tmp_dir().join(format!(
-            "modpack-{}",
-            &uuid::Uuid::new_v4().simple().to_string()[..10]
-        ));
-        let r = self.update_inner(
-            instance_id,
-            version_id,
-            task,
-            &instance,
-            &record,
-            &game,
-            &handle,
-            &stage,
-        );
-        let _ = std::fs::remove_dir_all(&stage);
-        self.files.drop_handle(&handle);
-        r
-    }
-
+    /// The checks and the download shared by the preview and the update: the new version's pack, its checked
+    /// loader, the staged override files and the plan against what is installed. Nothing in the game folder changes.
     #[allow(clippy::too_many_arguments)]
-    fn update_inner(
+    fn prepare_update(
         &self,
-        instance_id: &str,
         version_id: &str,
         task: &Task,
         instance: &Value,
@@ -704,7 +670,7 @@ impl Modpacks {
         game: &Path,
         handle: &str,
         stage: &Path,
-    ) -> VxResult<Value> {
+    ) -> VxResult<Prepared> {
         self.run_fetch(
             handle,
             record["source"].as_str().unwrap_or(""),
@@ -737,6 +703,134 @@ impl Modpacks {
         )?;
         let items = res["items"].as_array().cloned().unwrap_or_default();
         let plan = plan_update(record, &items, &staged, game)?;
+        Ok(Prepared {
+            pack,
+            res,
+            entry,
+            version,
+            staged,
+            plan,
+        })
+    }
+
+    fn update_handle(&self, record: &Value, version_id: &str) -> VxResult<String> {
+        let source = record["source"].as_str().unwrap_or("").to_string();
+        let (pid, vid) = (
+            check_ref(&record["project_id"], "project id")?,
+            check_ref(&json!(version_id), "version id")?,
+        );
+        self.content.client(&source)?;
+        let (handle, _) = self.files.new_with_origin(
+            "modpack",
+            json!({"source": source, "project_id": pid, "version_id": vid}),
+        );
+        Ok(handle)
+    }
+
+    fn scratch_dir(&self) -> std::path::PathBuf {
+        self.paths.tmp_dir().join(format!(
+            "modpack-{}",
+            &uuid::Uuid::new_v4().simple().to_string()[..10]
+        ))
+    }
+
+    /// What updating to `version_id` would change, for the person to confirm first. Downloads the pack like an
+    /// update does, but changes nothing in the instance. The result is kept for `get_modpack_preview`.
+    pub fn preview(&self, instance_id: &str, version_id: &str, task: &Task) -> VxResult<Value> {
+        let (instance, record) = self.installed(instance_id)?;
+        if record["version_id"] == version_id {
+            return Err(VxError::validation(
+                "The instance is already on that version.",
+            ));
+        }
+        let game = self.instances.game_dir(instance_id)?;
+        let handle = self.update_handle(&record, version_id)?;
+        let stage = self.scratch_dir();
+        let r = self.prepare_update(version_id, task, &instance, &record, &game, &handle, &stage);
+        let _ = std::fs::remove_dir_all(&stage);
+        self.files.drop_handle(&handle);
+        let p = r?;
+        let mut out = summarize(&p.plan);
+        out["instance_id"] = json!(instance_id);
+        out["version_id"] = json!(version_id);
+        out["from_version"] = record["pack_version"].clone();
+        out["to_version"] = p.pack["version"].clone();
+        task.update(Some(1.0), Some(out["line"].as_str().unwrap_or("")), None);
+        self.previews
+            .lock()
+            .unwrap()
+            .insert(instance_id.to_string(), out.clone());
+        Ok(out)
+    }
+
+    /// The last preview made for an instance, or null. Only the newest one is kept.
+    pub fn last_preview(&self, instance_id: &str) -> Value {
+        self.previews
+            .lock()
+            .unwrap()
+            .get(instance_id)
+            .cloned()
+            .unwrap_or(Value::Null)
+    }
+
+    /// Move the instance to `version_id` of its pack (newer or older), as one undoable change.
+    pub fn update(
+        self: &Arc<Self>,
+        instance_id: &str,
+        version_id: &str,
+        task: &Task,
+    ) -> VxResult<Value> {
+        if (self.is_active)(instance_id) {
+            return Err(VxError::validation("Stop the game first"));
+        }
+        let (instance, record) = self.installed(instance_id)?;
+        if record["version_id"] == version_id {
+            return Err(VxError::validation(
+                "The instance is already on that version.",
+            ));
+        }
+        let game = self.instances.game_dir(instance_id)?;
+        let handle = self.update_handle(&record, version_id)?;
+        let stage = self.scratch_dir();
+        let r = self.update_inner(
+            instance_id,
+            version_id,
+            task,
+            &instance,
+            &record,
+            &game,
+            &handle,
+            &stage,
+        );
+        let _ = std::fs::remove_dir_all(&stage);
+        self.files.drop_handle(&handle);
+        if r.is_ok() {
+            self.previews.lock().unwrap().remove(instance_id);
+        }
+        r
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn update_inner(
+        &self,
+        instance_id: &str,
+        version_id: &str,
+        task: &Task,
+        instance: &Value,
+        record: &Value,
+        game: &Path,
+        handle: &str,
+        stage: &Path,
+    ) -> VxResult<Value> {
+        let Prepared {
+            pack,
+            res,
+            entry,
+            version,
+            staged,
+            plan,
+        } = self.prepare_update(version_id, task, instance, record, game, handle, stage)?;
+        let loader = pack["loader"].as_str().unwrap_or("");
         let pack_version = pack["version"]
             .as_str()
             .filter(|v| !v.is_empty())

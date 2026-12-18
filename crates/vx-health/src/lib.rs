@@ -4,6 +4,7 @@ pub mod base;
 pub mod bridge;
 pub mod cache;
 pub mod crash;
+pub mod crash_reason;
 pub mod diagnostics;
 pub mod engine;
 pub mod fast_mode;
