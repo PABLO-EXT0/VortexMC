@@ -37,13 +37,39 @@ pub enum CoverError {
     Unreadable,
 }
 
+/// Largest width or height of a decoded cover, in pixels.
+const MAX_SIDE_PX: u32 = 8192;
+/// Largest decoder allocation for a cover, in bytes.
+const MAX_ALLOC: u64 = 256 * 1024 * 1024;
+
 /// Size limits applied on every decode path, so a huge picture cannot get around them.
 fn limits() -> image::Limits {
     let mut limits = image::Limits::default();
-    limits.max_image_width = Some(8192);
-    limits.max_image_height = Some(8192);
-    limits.max_alloc = Some(256 * 1024 * 1024);
+    limits.max_image_width = Some(MAX_SIDE_PX);
+    limits.max_image_height = Some(MAX_SIDE_PX);
+    limits.max_alloc = Some(MAX_ALLOC);
     limits
+}
+
+/// True when `path` is a regular file within the cover size limits (file size, pixel size and
+/// allocation). Reads only the file metadata and header, so it is cheap to call before a decode
+/// on any thread. A file that fails this check must not be decoded by any other loader.
+pub fn within_limits(path: &Path) -> bool {
+    let Ok(metadata) = std::fs::metadata(path) else {
+        return false;
+    };
+    if !metadata.is_file() || metadata.len() > MAX_BYTES {
+        return false;
+    }
+    let Ok(reader) = ImageReader::open(path).and_then(|r| r.with_guessed_format()) else {
+        return false;
+    };
+    let Ok((width, height)) = reader.into_dimensions() else {
+        return false;
+    };
+    width <= MAX_SIDE_PX
+        && height <= MAX_SIDE_PX
+        && u64::from(width) * u64::from(height) * 4 <= MAX_ALLOC
 }
 
 /// Decode `path` cover-fitted to exactly `size` (aspect kept, centre crop, Lanczos3 both ways).
@@ -174,6 +200,13 @@ mod tests {
         .join()
         .unwrap();
         assert_eq!((pixels.width(), pixels.height()), (16, 16));
+    }
+
+    #[test]
+    fn within_limits_refuses_an_oversized_picture_before_any_decode() {
+        assert!(within_limits(&write_png("limit-ok.png", 40, 20)));
+        assert!(!within_limits(&write_png("limit-wide.png", 8193, 1)));
+        assert!(!within_limits(Path::new("/nonexistent/vx-cover.png")));
     }
 
     #[test]

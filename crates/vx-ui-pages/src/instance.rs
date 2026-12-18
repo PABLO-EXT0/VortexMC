@@ -10,7 +10,7 @@ use std::path::Path;
 use vx_ui_bridge::Bridge;
 use vx_ui_instance::{
     display_label, ContentItem, Fixture, InstanceController, InstanceIntent, InstanceViewModel,
-    PageStatus, ViewError,
+    PageStatus, Pictures, ViewError,
 };
 use vx_ui_slint::{AppWindow, InstanceState, Nav};
 
@@ -35,6 +35,7 @@ fn status_name(status: &PageStatus) -> &'static str {
 }
 
 fn show_overview(ui: &AppWindow, f: &Fixture) {
+    // Fixture pictures are bundled keys or empty paths, so nothing is read from disk here.
     apply_model(
         ui,
         &f.model,
@@ -42,10 +43,12 @@ fn show_overview(ui: &AppWindow, f: &Fixture) {
         f.detail_mode,
         f.profile_menu_open,
         f.mod_detail.as_ref(),
+        &Pictures::decode(&f.model),
     );
 }
 
 /// Fills InstanceState from a view model. Fixtures and live bridge data both come through here.
+/// `pictures` must come from `Pictures::decode` (on a worker for live data); this only wraps them.
 fn apply_model(
     ui: &AppWindow,
     m: &InstanceViewModel,
@@ -53,6 +56,7 @@ fn apply_model(
     detail_mode: &str,
     profile_menu_open: bool,
     mod_detail: Option<&ContentItem>,
+    pictures: &Pictures,
 ) {
     let s = ui.global::<InstanceState>();
     s.set_instance_name(m.name.as_str().into());
@@ -82,7 +86,7 @@ fn apply_model(
     s.set_java_options(m.java_options.as_str().into());
     s.set_appearance_preset(m.appearance_preset.as_str().into());
     s.set_health_finding_id(m.health_finding_id.as_str().into());
-    s.set_cover(vx_ui_instance::source_image(&m.cover, 112));
+    s.set_cover(pictures.image(&m.cover));
     let list: &[ContentItem] = match content_tab {
         "resource-packs" => &m.resource_packs,
         "shaders" => &m.shaders,
@@ -97,7 +101,9 @@ fn apply_model(
     s.set_item_files(model(list.iter().map(|i| i.file.as_str().into()).collect()));
     s.set_item_ids(model(list.iter().map(|i| i.id.as_str().into()).collect()));
     s.set_item_enabled(model(list.iter().map(|i| i.enabled).collect()));
-    s.set_item_thumbnails(model(vx_ui_instance::load_thumbnails(list)));
+    s.set_item_thumbnails(model(
+        list.iter().map(|i| pictures.image(&i.icon_path)).collect(),
+    ));
     if let Some(item) = mod_detail {
         s.set_mod_name(item.name.as_str().into());
         s.set_mod_version(item.version.as_str().into());
@@ -105,7 +111,7 @@ fn apply_model(
         s.set_mod_game_version(item.game_version.as_str().into());
         s.set_mod_build(m.base_build.as_str().into());
         s.set_mod_enabled(item.enabled);
-        s.set_mod_icon(vx_ui_instance::source_image(&item.icon_path, 112));
+        s.set_mod_icon(pictures.image(&item.icon_path));
         s.set_mod_state("ready".into());
     }
 }
@@ -161,7 +167,7 @@ fn show_live(ui: &AppWindow, bridge: &Bridge) {
     });
     let b = bridge.clone();
     let requested = id.clone();
-    InstanceController::new(bridge.clone()).load(ui.as_weak(), id, move |ui, result| {
+    InstanceController::new(bridge.clone()).load(ui.as_weak(), id, move |ui, result, pictures| {
         let is_newest = OVERVIEW_LOAD.with(|c| c.get() == load);
         if !is_newest || open_instance_id(&ui) != requested {
             return;
@@ -169,7 +175,7 @@ fn show_live(ui: &AppWindow, bridge: &Bridge) {
         match result {
             Ok(m) => {
                 let tab = ui.global::<InstanceState>().get_content_tab().to_string();
-                apply_model(&ui, &m, &tab, "list", false, None);
+                apply_model(&ui, &m, &tab, "list", false, None, &pictures);
                 load_presets(&ui, &b);
             }
             Err(ViewError::Backend(message)) => {
