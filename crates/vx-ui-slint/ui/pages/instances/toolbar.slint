@@ -4,6 +4,7 @@ import { Tokens } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
 import { InstancesPageStyle } from "style.slint";
 import { SlidingTab } from "../instance/tabs.slint";
+import { ToolFace } from "press.slint";
 
 // Header strip of the Instances page: title, search, sort, new instance, filters, view toggle.
 export component InstancesToolbar inherits Rectangle {
@@ -40,12 +41,15 @@ export component InstancesToolbar inherits Rectangle {
         }
     }
 
-    // Sort trigger
-    Rectangle {
-        x: 851px; y: 28px; width: 227px; height: 48px;
-        background: sort-area.pressed ? #FFFFFF38 : sort-area.has-hover ? #FFFFFF30 : #FFFFFF24;
-        animate background { duration: ControlStyle.fast; easing: ease-out; }
-        border-color: sort-focus.has-focus ? Tokens.accent : #FFFFFF30; border-width: sort-focus.has-focus ? 2px : 1px; border-radius: 11px;
+    // Sort trigger (pressed: the face insets and ripples)
+    ToolFace {
+        x: 851px; y: 28px; width: 227px; height: 48px; pressed: sort-area.pressed;
+        Rectangle {
+            width: parent.width; height: parent.height;
+            background: sort-area.pressed ? #FFFFFF38 : sort-area.has-hover ? #FFFFFF30 : #FFFFFF24;
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
+            border-color: sort-focus.has-focus ? Tokens.accent : #FFFFFF30; border-width: sort-focus.has-focus ? 2px : 1px; border-radius: 11px;
+        }
         Text { font-family: "Inter"; x: 19px; y: 13px; text: root.sort-key == "name" ? "Name" : root.sort-key == "played" ? "Most played" : "Recently played"; color: root.loading ? Tokens.muted : Tokens.ink; font-size: 17px; font-weight: 500; }
         Image { x: 193px; y: 15px; width: 18px; height: 18px; source: Icons.chevron-down; colorize: Tokens.ink; }
         sort-area := TouchArea { width: parent.width; height: parent.height; enabled: !root.loading; clicked => { root.sort-open = !root.sort-open; } }
@@ -59,11 +63,14 @@ export component InstancesToolbar inherits Rectangle {
         }
     }
 
-    // New instance
-    Rectangle {
-        x: 1095px; y: 28px; width: 225px; height: 48px;
-        background: root.loading ? #8F7253FF : new-area.pressed ? #E9A353FF : new-area.has-hover ? #FFD091FF : Tokens.accent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 11px;
-        border-color: new-focus.has-focus ? #FFFFFFFF : transparent; border-width: new-focus.has-focus ? 2px : 0px;
+    // New instance (pressed: the face insets and ripples)
+    ToolFace {
+        x: 1095px; y: 28px; width: 225px; height: 48px; pressed: new-area.pressed;
+        Rectangle {
+            width: parent.width; height: parent.height;
+            background: root.loading ? #8F7253FF : new-area.pressed ? #E9A353FF : new-area.has-hover ? #FFD091FF : Tokens.accent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 11px;
+            border-color: new-focus.has-focus ? #FFFFFFFF : transparent; border-width: new-focus.has-focus ? 2px : 0px;
+        }
         Image { x: 15.5px; y: 9.5px; width: 19px; height: 19px; source: Icons.plus; colorize: #17120DFF; }
         Text { font-family: "Inter"; x: 68px; y: 0; width: 140px; height: parent.height; text: "New instance"; color: #17120DFF; font-size: 17px; font-weight: 700; vertical-alignment: center; }
         new-area := TouchArea { width: parent.width; height: parent.height; enabled: !root.loading; clicked => { root.create-requested(); } }
@@ -109,31 +116,35 @@ export component InstancesToolbar inherits Rectangle {
         animate x, width, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     }
 
-    // View toggles: grid (cards) and list (compact).
-    Rectangle { x: 1214px; y: 100px; width: 44px; height: 42px; background: grid-area.pressed ? #FFFFFF28 : grid-area.has-hover ? #FFFFFF14 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 8px;
-        border-color: grid-focus.has-focus ? Tokens.accent : transparent; border-width: grid-focus.has-focus ? 2px : 0px; }
-    // Both views always draw the same glyph; only the colour says which view is active.
-    for dot[index] in [0, 1, 2, 3, 4, 5, 6, 7, 8] : Rectangle {
-        x: 1226px + mod(index, 3) * 7px; y: 111px + floor(index / 3) * 7px; width: 5px; height: 5px; background: root.compact ? Tokens.muted : Tokens.accent;
+    // View toggles: grid (cards) and list (compact). Each is a ToolFace; its children sit relative to its own corner.
+    ToolFace { x: 1214px; y: 97px; width: 44px; height: 48px; radius: 8px; pressed: grid-area.pressed;
+        Rectangle { x: 0px; y: 3px; width: parent.width; height: 42px; background: grid-area.pressed ? #FFFFFF28 : grid-area.has-hover ? #FFFFFF14 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 8px;
+            border-color: grid-focus.has-focus ? Tokens.accent : transparent; border-width: grid-focus.has-focus ? 2px : 0px; }
+        // Both views always draw the same glyph; only the colour says which view is active.
+        for dot[index] in [0, 1, 2, 3, 4, 5, 6, 7, 8] : Rectangle {
+            x: 12px + mod(index, 3) * 7px; y: 14px + floor(index / 3) * 7px; width: 5px; height: 5px; background: root.compact ? Tokens.muted : Tokens.accent;
+        }
+        grid-area := TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; enabled: !root.loading; clicked => { root.compact = false; root.view-changed(false); } }
+        grid-focus := FocusScope {
+            x: 0px; y: 0px; width: parent.width; height: parent.height; focus-on-click: false;
+            key-pressed(e) => { if (e.text == Key.Return || e.text == " ") && !root.loading { root.compact = false; root.view-changed(false); return accept; } reject }
+        }
     }
-    grid-area := TouchArea { x: 1214px; y: 97px; width: 44px; height: 48px; enabled: !root.loading; clicked => { root.compact = false; root.view-changed(false); } }
-    grid-focus := FocusScope {
-        x: 1214px; y: 97px; width: 44px; height: 48px; focus-on-click: false;
-        key-pressed(e) => { if (e.text == Key.Return || e.text == " ") && !root.loading { root.compact = false; root.view-changed(false); return accept; } reject }
-    }
-    Rectangle { x: 1275px; y: 100px; width: 44px; height: 42px; background: list-area.pressed ? #FFFFFF28 : list-area.has-hover ? #FFFFFF14 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 8px;
-        border-color: list-focus.has-focus ? Tokens.accent : transparent; border-width: list-focus.has-focus ? 2px : 0px; }
-    // The list glyph is the same three thumbnail bars in both states; only the colour changes.
-    for bar[index] in [0, 1, 2] : Rectangle {
-        x: 1286px; y: 112px + index * 7px; width: 5px; height: 4px; background: root.compact ? Tokens.accent : Tokens.muted;
-    }
-    for bar[index] in [0, 1, 2] : Rectangle {
-        x: 1293px; y: 112px + index * 7px; width: 14px; height: 4px; background: root.compact ? Tokens.accent : Tokens.muted;
-    }
-    list-area := TouchArea { x: 1275px; y: 97px; width: 44px; height: 48px; enabled: !root.loading; clicked => { root.compact = true; root.view-changed(true); } }
-    list-focus := FocusScope {
-        x: 1275px; y: 97px; width: 44px; height: 48px; focus-on-click: false;
-        key-pressed(e) => { if (e.text == Key.Return || e.text == " ") && !root.loading { root.compact = true; root.view-changed(true); return accept; } reject }
+    ToolFace { x: 1275px; y: 97px; width: 44px; height: 48px; radius: 8px; pressed: list-area.pressed;
+        Rectangle { x: 0px; y: 3px; width: parent.width; height: 42px; background: list-area.pressed ? #FFFFFF28 : list-area.has-hover ? #FFFFFF14 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 8px;
+            border-color: list-focus.has-focus ? Tokens.accent : transparent; border-width: list-focus.has-focus ? 2px : 0px; }
+        // The list glyph is the same three thumbnail bars in both states; only the colour changes.
+        for bar[index] in [0, 1, 2] : Rectangle {
+            x: 11px; y: 15px + index * 7px; width: 5px; height: 4px; background: root.compact ? Tokens.accent : Tokens.muted;
+        }
+        for bar[index] in [0, 1, 2] : Rectangle {
+            x: 18px; y: 15px + index * 7px; width: 14px; height: 4px; background: root.compact ? Tokens.accent : Tokens.muted;
+        }
+        list-area := TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; enabled: !root.loading; clicked => { root.compact = true; root.view-changed(true); } }
+        list-focus := FocusScope {
+            x: 0px; y: 0px; width: parent.width; height: parent.height; focus-on-click: false;
+            key-pressed(e) => { if (e.text == Key.Return || e.text == " ") && !root.loading { root.compact = true; root.view-changed(true); return accept; } reject }
+        }
     }
 
     // Sort popup (156px tall, rows 47px, top pad 6px).
