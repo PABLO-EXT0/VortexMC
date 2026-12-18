@@ -37,6 +37,7 @@ pub const METHODS: &[&str] = &[
     "import_appearance_preset",
     "export_appearance_preset",
     "open_appearance_presets_folder",
+    "pick_instance_cover",
 ];
 
 /// How long the installer has to start before the window closes out of its way.
@@ -57,6 +58,7 @@ pub struct Home {
     pub pick_folder: std::sync::Mutex<Option<FolderDialog>>,
     pub appearance: Arc<vx_home::appearance::Appearance>,
     pub pick_wallpaper: std::sync::Mutex<Option<FileDialog>>,
+    pub pick_cover: std::sync::Mutex<Option<FileDialog>>,
     pub pick_theme: std::sync::Mutex<Option<FileDialog>>,
     pub save_theme: std::sync::Mutex<Option<SaveDialog>>,
 }
@@ -88,6 +90,7 @@ impl Home {
             pick_folder: Default::default(),
             appearance,
             pick_wallpaper: Default::default(),
+            pick_cover: Default::default(),
             pick_theme: Default::default(),
             save_theme: Default::default(),
         }
@@ -193,6 +196,15 @@ pub fn register(reg: &mut Registry, app: &App) {
             &ctx.paths.root.join("startup.json"),
             &marks,
         ))
+    });
+    let (home, content) = (app.home.clone(), app.content.clone());
+    reg.add("pick_instance_cover", move |a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let pick =
+            home.pick_cover.lock().unwrap().clone().ok_or_else(|| {
+                vx_core::VxError::validation("Image picking is not available here.")
+            })?;
+        vx_content::bridge::choose_cover(&content, &iid, || pick())
     });
     let service = app.home.appearance.clone();
     reg.add("list_wallpapers", move |_| service.list_wallpapers());

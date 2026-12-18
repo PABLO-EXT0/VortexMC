@@ -38,4 +38,6 @@ export global ControlStyle {
     out property<duration> slow: root.reduced-motion ? 0ms : 260ms;
     // How far a page or popover travels as it appears.
     out property<length> rise: 10px;
+    // Easing for every page and popover move.
+    out property<easing> ease: ease-out-quart;
 }

@@ -20,13 +20,20 @@ export component Button inherits Rectangle {
     border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : (root.kind == "secondary" ? 1px : 0px);
     border-color: (root.focused || kbd.has-focus) ? (root.kind == "primary" ? ControlStyle.text : ControlStyle.accent) : ControlStyle.edge;
     opacity: root.disabled ? 0.44 : 1;
-    animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-out; }
+    // Primary buttons get a soft accent glow on hover; the glow fades in and out.
+    drop-shadow-blur: 14px;
+    drop-shadow-color: (root.kind == "primary" && (root.hovered || action.has-hover) && !root.disabled) ? ControlStyle.accent.with-alpha(0.38) : #00000000;
+    animate background, border-color, border-width, opacity, drop-shadow-color { duration: ControlStyle.normal; easing: ease-out; }
     Text {
         width: parent.width; height: parent.height;
         text: root.label;
         color: root.kind == "primary" ? ControlStyle.on-accent : ControlStyle.text;
  font-size: 13px; font-weight: 600;
         horizontal-alignment: center; vertical-alignment: center;
+        // Press feedback: the label sinks 1 px while the button is held.
+        y: (root.down || action.pressed) ? 1px : 0px;
+        animate y { duration: ControlStyle.fast; easing: ease-out; }
+        animate color { duration: ControlStyle.normal; easing: ease-out; }
     }
     action := TouchArea {
         width: parent.width; height: parent.height;
@@ -60,13 +67,16 @@ export component IconButton inherits Rectangle {
     border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : 0px;
     border-color: ControlStyle.accent;
     opacity: root.disabled ? 0.42 : 1;
-    animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-out; }
+    animate background, border-color, border-width, opacity { duration: ControlStyle.normal; easing: ease-out; }
     Text {
         width: parent.width; height: parent.height;
         text: root.icon;
         color: root.danger && (root.hovered || action.has-hover) ? Tokens.error : ControlStyle.text;
  font-size: 17px;
         horizontal-alignment: center; vertical-alignment: center;
+        y: (root.down || action.pressed) ? 1px : 0px;
+        animate y { duration: ControlStyle.fast; easing: ease-out; }
+        animate color { duration: ControlStyle.normal; easing: ease-out; }
     }
     action := TouchArea {
         width: parent.width; height: parent.height;
@@ -99,22 +109,31 @@ export component PillTabs inherits Rectangle {
     border-color: ControlStyle.accent;
     opacity: root.disabled ? 0.45 : 1;
     animate border-color, opacity { duration: ControlStyle.normal; }
+    // The selection highlight slides from segment to segment; the segments only draw hover and press.
+    Rectangle {
+        x: root.selected * (parent.width / max(1, root.items.length));
+        width: parent.width / max(1, root.items.length);
+        height: parent.height;
+        border-radius: 16px;
+        background: #FFFFFF25;
+        visible: root.selected >= 0 && root.items.length > 0;
+        animate x { duration: ControlStyle.normal; easing: ease-in-out; }
+    }
     for item[index] in root.items: Rectangle {
         x: index * (parent.width / max(1, root.items.length));
         width: parent.width / max(1, root.items.length);
         height: parent.height;
         border-radius: 16px;
-        background: root.selected == index
-            ? (tab.pressed || root.pressed-index == index ? #FFFFFF30 : #FFFFFF25)
-            : (tab.pressed || root.pressed-index == index ? #FFFFFF1C
-                : (tab.has-hover || root.hovered-index == index ? ControlStyle.hover : #00000000));
-        animate background { duration: ControlStyle.normal; easing: ease-out; }
+        background: tab.pressed || root.pressed-index == index ? (root.selected == index ? #FFFFFF30 : #FFFFFF1C)
+            : (tab.has-hover || root.hovered-index == index ? ControlStyle.hover : #00000000);
+        animate background { duration: ControlStyle.fast; easing: ease-out; }
         Text {
             width: parent.width; height: parent.height;
             text: item;
             color: root.selected == index ? ControlStyle.text : ControlStyle.muted;
  font-size: 12px; font-weight: 600;
             horizontal-alignment: center; vertical-alignment: center;
+            animate color { duration: ControlStyle.normal; easing: ease-in-out; }
         }
         tab := TouchArea {
             width: parent.width; height: parent.height;
@@ -152,22 +171,31 @@ export component Segmented inherits Rectangle {
     border-color: ControlStyle.edge;
     opacity: root.disabled ? 0.45 : 1;
     animate opacity, border-color { duration: ControlStyle.normal; }
+    // The selection highlight slides from segment to segment; the segments only draw hover and press.
+    Rectangle {
+        x: root.selected * (parent.width / max(1, root.items.length));
+        width: parent.width / max(1, root.items.length);
+        height: parent.height;
+        border-radius: 7px;
+        background: #FFFFFF32;
+        visible: root.selected >= 0 && root.items.length > 0;
+        animate x { duration: ControlStyle.normal; easing: ease-in-out; }
+    }
     for item[index] in root.items: Rectangle {
         x: index * (parent.width / max(1, root.items.length));
         width: parent.width / max(1, root.items.length);
         height: parent.height;
         border-radius: 7px;
-        background: root.selected == index
-            ? (tab.pressed || root.pressed-index == index ? Tokens.divider : #FFFFFF32)
-            : (tab.pressed || root.pressed-index == index ? #FFFFFF1C
-                : (tab.has-hover || root.hovered-index == index ? ControlStyle.hover : #00000000));
-        animate background { duration: ControlStyle.normal; easing: ease-out; }
+        background: tab.pressed || root.pressed-index == index ? (root.selected == index ? Tokens.divider : #FFFFFF1C)
+            : (tab.has-hover || root.hovered-index == index ? ControlStyle.hover : #00000000);
+        animate background { duration: ControlStyle.fast; easing: ease-out; }
         Text {
             width: parent.width; height: parent.height;
             text: item;
             color: root.selected == index ? ControlStyle.text : ControlStyle.muted;
  font-size: 12px; font-weight: 600;
             horizontal-alignment: center; vertical-alignment: center;
+            animate color { duration: ControlStyle.normal; easing: ease-in-out; }
         }
         tab := TouchArea {
             width: parent.width; height: parent.height;

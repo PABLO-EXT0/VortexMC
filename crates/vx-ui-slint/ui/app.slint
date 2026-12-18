@@ -37,6 +37,7 @@ export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, Insta
 import "../assets/fonts/Inter.ttf";
 import "../assets/fonts/SpaceGrotesk.ttf";
 import { Tokens } from "tokens.slint";
+import { Backdrop } from "widgets/frost.slint";
 export component AppWindow inherits Window {
     title: Chrome.window-title; default-font-family: "Inter"; no-frame: true; resize-border-width: root.resize-border; preferred-width: 1920px; preferred-height: 1080px;
     // Grab strip for resizing, logical px. shell.rs sets it to 6 OS px for the current design scale.
@@ -50,7 +51,7 @@ export component AppWindow inherits Window {
     property<float> ui-scale: min(root.width / 1920px, root.height / 1080px);
     property<length> chrome-height: Tokens.header-height * root.ui-scale;
     in-out property<image> wallpaper: @image-url("../assets/wallpaper-placeholder.png");
-    in-out property<image> blurred-wallpaper: @image-url("../assets/wallpaper-placeholder.png");
+    in-out property<image> blurred-wallpaper <=> Backdrop.blurred;
     // true once the real wallpaper is decoded: it fades in over the placeholder.
     in-out property<bool> wallpaper-ready: false;
     // Forces every animation off (the CI screenshot tour sets it so shots never catch a transition).
@@ -70,8 +71,10 @@ export component AppWindow inherits Window {
     callback drag-window();
     callback resize-edge(string);
     property<bool> reduce-motion: SettingsState.reduced-motion || root.still;
-    init => { ControlStyle.reduced-motion = root.reduce-motion; }
+    init => { ControlStyle.reduced-motion = root.reduce-motion; Backdrop.window-width = root.width; Backdrop.window-height = root.height; }
     changed reduce-motion => { ControlStyle.reduced-motion = root.reduce-motion; }
+    changed width => { Backdrop.window-width = root.width; }
+    changed height => { Backdrop.window-height = root.height; }
     // Page switch: the incoming page rises the last few pixels into place (y only; opacity on a whole page
     // would cost a full-size layer in the software renderer).
     // Settings sections the Settings page draws itself; the others come from SettingsMoreHost.
