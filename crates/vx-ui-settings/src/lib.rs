@@ -1,6 +1,9 @@
 //! Settings page view model and bridge controller.
 mod controller;
+mod header_tabs;
 mod patch;
+
+pub use header_tabs::{header_tab_model, header_tabs};
 
 pub use controller::attach;
 pub use patch::{

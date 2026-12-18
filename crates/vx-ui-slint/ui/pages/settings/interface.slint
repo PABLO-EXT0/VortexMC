@@ -11,6 +11,6 @@ export component InterfaceView inherits Rectangle {
     PageTitle { value: "Interface"; }
     Rule { x: 42px; y: 109px; }
     SettingRow { x: 42px; y: 122.6px; label: "Tab order & visibility"; value: "Edit tabs"; action(key) => { root.action("tab_order", ""); } }
-    SettingRow { x: 42px; y: 122.6px + SettingsStyle.row-pitch; label: "Title bar"; kind: "select"; value <=> SettingsState.title-bar; options: ["Integrated", "System"]; changed(key, value) => { root.changed("ui.title_bar", value); } }
+    SettingRow { x: 42px; y: 122.6px + SettingsStyle.row-pitch; label: "Title bar"; hint: "Takes effect on the next launch"; kind: "select"; value <=> SettingsState.title-bar; options: ["Integrated", "System"]; changed(key, value) => { root.changed("ui.title_bar", value); } }
     SettingRow { x: 42px; y: 122.6px + 2 * SettingsStyle.row-pitch; label: "Design gallery"; value: "Browse"; show-rule: false; action(key) => { root.action("design_gallery", ""); } }
 }

@@ -10,7 +10,7 @@ export component StartupView inherits Rectangle {
     PageTitle { value: "Home & startup"; }
     Rule { x: 42px; y: 109px; }
     SettingRow { x: 42px; y: 122.6px; label: "Start on"; kind: "select"; value <=> SettingsState.start-on; options: ["Home", "Last page"]; changed(key, value) => { root.changed("launcher.start_on", value); } }
-    SettingRow { x: 42px; y: 122.6px + SettingsStyle.row-pitch; label: "Show splash screen"; kind: "toggle"; checked <=> SettingsState.splash; changed(key, value) => { root.changed("ui.splash", value); } }
+    SettingRow { x: 42px; y: 122.6px + SettingsStyle.row-pitch; label: "Show splash screen"; hint: "Takes effect on the next launch"; kind: "toggle"; checked <=> SettingsState.splash; changed(key, value) => { root.changed("ui.splash", value); } }
     SettingRow { x: 42px; y: 122.6px + 2 * SettingsStyle.row-pitch; label: "Home scenery"; kind: "toggle"; checked <=> SettingsState.scenery; changed(key, value) => { root.changed("appearance.scenery", value); } }
     SettingRow { x: 42px; y: 122.6px + 3 * SettingsStyle.row-pitch; label: "Player model"; kind: "toggle"; checked <=> SettingsState.player-model; changed(key, value) => { root.changed("appearance.player_model", value); } }
     SettingRow { x: 42px; y: 122.6px + 4 * SettingsStyle.row-pitch; label: "Skin source"; kind: "select"; value <=> SettingsState.skin-source; options: ["Active account", "Microsoft account", "Offline profile"]; changed(key, value) => { root.changed("appearance.skin_source", value); } }

@@ -343,6 +343,9 @@ fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs, bridge: &Bridge) {
     s.set_tab_visible(ModelRc::new(VecModel::from(
         order.iter().map(|id| !m.tab_hidden(id)).collect::<Vec<_>>(),
     )));
+    // The header row follows the same saved order and hidden list (applied at startup and after each change).
+    ui.global::<Nav>()
+        .set_header_tabs(crate::header_tab_model(&m.config));
 
     let selected = m
         .selected_wallpaper

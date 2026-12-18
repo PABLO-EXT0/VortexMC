@@ -10,6 +10,7 @@ mod instances;
 mod play_flow;
 mod settings;
 mod skin;
+mod start_route;
 
 use slint::ComponentHandle;
 use vx_ui_bridge::Bridge;
@@ -59,8 +60,24 @@ pub fn attach(
     discover_tour(ui, &mut routes);
     discover::attach(ui, &bridge, &mut routes);
     let panel_timer = vx_ui_panels::page::attach(ui, &bridge, &mut routes);
+    // The saved config decides the first page; the tour always opens Home and never writes the setting.
+    let config = bridge.call("get_config", vec![]).ok();
+    let startup = config
+        .as_ref()
+        .filter(|_| !tour::enabled())
+        .and_then(start_route::startup_route);
+    if !tour::enabled() {
+        let saved = config
+            .as_ref()
+            .map(start_route::saved_route)
+            .unwrap_or_default();
+        start_route::remember(&bridge, saved, &mut routes);
+    }
     ui.global::<Nav>()
         .on_route_changed(move |route| routes.dispatch(&route));
+    if let Some(route) = startup {
+        ui.global::<Nav>().invoke_go(route.into());
+    }
     vx_ui_discover::attach(ui, &bridge, icons);
     vx_ui_settings::attach(ui, &bridge);
     Box::new((frame, panel_timer, servers_timers))

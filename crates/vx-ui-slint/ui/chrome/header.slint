@@ -4,6 +4,7 @@ import { ControlStyle } from "../controls/style.slint";
 import { CaptionWindows } from "../frame/caption-windows.slint";
 import { CaptionLinux } from "../frame/caption-linux.slint";
 import { LogoTint } from "logo-tint.slint";
+import { Nav, HeaderTab } from "../host/nav.slint";
 
 // One round icon button in the right group. `center-x` is on the 1920 reference canvas, measured from the
 // right edge so the group stays put when the window is resized.
@@ -96,16 +97,8 @@ export component Header inherits Rectangle {
     // Tabs: each label's left edge is at its measured reference x. Instance detail pages (route "instance")
     // belong to the Instances tab. The active tab gets its own underline, as wide as its label.
     property<string> tab-route: root.route == "instance" ? "instances" : root.route;
-    for tab in [
-        { id: "home", label: "Home", x: 277px },
-        { id: "discover", label: "Discover", x: 383px },
-        { id: "instances", label: "Instances", x: 517px },
-        { id: "skin", label: "Skin", x: 665px },
-        { id: "accounts", label: "Accounts", x: 754px },
-        { id: "horizon", label: "Horizon", x: 893px },
-        { id: "servers", label: "My servers", x: 1010px },
-    ]: tab-area := TouchArea {
-        x: tab.x * root.ui-scale - 6px * root.ui-scale;
+    for tab in Nav.header-tabs: tab-area := TouchArea {
+        x: tab.x * 1px * root.ui-scale - 6px * root.ui-scale;
         y: 0px;
         // Sized to the label so long names such as "Instances" are not cut off.
         width: label.preferred-width + 12px * root.ui-scale; height: root.chrome-height;
