@@ -24,9 +24,16 @@ export component SkinTab inherits Rectangle {
                 color: root.selected ? Tokens.accent : area.pressed ? Tokens.muted : area.has-hover || focus-scope.has-focus ? Tokens.ink : Tokens.muted;
                 animate color { duration: ControlStyle.fast; easing: ease-out; }
                 font-size: 19px; font-weight: 600; vertical-alignment: center; }
-            if root.selected || focus-scope.has-focus: Rectangle {
-                x: 0px; y: root.underline-y; width: root.underline-width; height: root.selected ? 3px : 2px;
+            // The underline grows in and out under the selected tab instead of jumping.
+            Rectangle {
+                x: 0px; y: root.underline-y;
+                width: root.selected || focus-scope.has-focus ? root.underline-width : 0px;
+                height: root.selected ? 3px : 2px;
+                opacity: root.selected || focus-scope.has-focus ? 1 : 0;
                 background: root.selected ? Tokens.accent : #FFFFFF99;
+                animate width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+                animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+                animate height { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             }
         }
     }
