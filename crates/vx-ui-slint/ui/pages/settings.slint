@@ -3,18 +3,32 @@ import { InterfaceView } from "settings/interface.slint";
 import { StartupView } from "settings/startup.slint";
 import { MotionView } from "settings/motion.slint";
 import { TabOrderView } from "settings/tab-order.slint";
-import { SettingsNav } from "settings/nav.slint";
+import { SettingsNav, SettingsNavIndicator } from "settings/nav.slint";
 import { SettingsState } from "settings/state.slint";
+import { SectionFade } from "settings/controls.slint";
 import { Icons } from "../icons/icons.slint";
 import { Tokens } from "../tokens.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { SettingsStyle } from "settings/style.slint";
+import { FrostPanel } from "../widgets/frost.slint";
 
 // Sections other than these five (Launcher, Java, ...) are drawn by SettingsMorePage.
 export component SettingsPage inherits Rectangle {
     in property<float> ui-scale: 1;
     in-out property<string> search: "";
     background: transparent;
+    // Top of the sidebar entry for the current section (the indicator's target).
+    property<length> nav-y: SettingsState.section == "Interface" || SettingsState.section == "Tab order & visibility" ? 244px
+        : SettingsState.section == "Home & startup" ? 290px
+        : SettingsState.section == "Motion & sound" ? 336px
+        : SettingsState.section == "Launcher" ? 424px
+        : SettingsState.section == "Java" ? 470px
+        : SettingsState.section == "Downloads" ? 516px
+        : SettingsState.section == "Storage" ? 603px
+        : SettingsState.section == "Security & privacy" ? 649px
+        : SettingsState.section == "Updates" ? 737px
+        : SettingsState.section == "About" ? 783px
+        : 198px;
     function select(item: string) { SettingsState.section = item; }
     function changed(key: string, value: string) { SettingsState.setting-changed(key, value); }
     function act(key: string, value: string) {
@@ -22,9 +36,11 @@ export component SettingsPage inherits Rectangle {
         else { SettingsState.action(key, value); }
     }
 
+    // Sidebar: frosted panel, with the selection indicator sliding behind the entries.
+    FrostPanel { x: 0px; y: 0px; width: 372px; height: 850px; border-radius: 22px; }
+    SettingsNavIndicator { visible: root.search == ""; target-y: root.nav-y; }
     Rectangle {
-        x: 0px; y: 0px; width: 372px; height: 850px;
-        background: SettingsStyle.panel; border-color: #FFFFFF24; border-width: 1px; border-radius: 22px;
+        x: 0px; y: 0px; width: 372px; height: 850px; background: transparent;
         Text { x: 35px; y: 35px; text: "Settings"; color: #F7F5F2FF; font-family: "Inter"; font-size: 34px; font-weight: 700; }
         Rectangle {
             x: 30px; y: 99px; width: 308px; height: 49px;
@@ -46,16 +62,17 @@ export component SettingsPage inherits Rectangle {
         for item[index] in ["Storage", "Security & privacy"]: SettingsNav { visible: root.search == ""; x: 21px; y: 603px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
         if root.search == "": Text { x: 34px; y: 710px; text: "APPLICATION"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
         for item[index] in ["Updates", "About"]: SettingsNav { visible: root.search == ""; x: 21px; y: 737px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
-        for item[index] in SettingsState.filtered-sections: SettingsNav { visible: root.search != "" && !SettingsState.no-search-results; x: 21px; y: 171px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
+        for item[index] in SettingsState.filtered-sections: SettingsNav { visible: root.search != "" && !SettingsState.no-search-results; own-highlight: true; x: 21px; y: 171px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
     }
+    // Content: frosted panel at the stronger tint so the text stays readable over the wallpaper.
+    FrostPanel { x: 392px; y: 0px; width: 974px; height: 850px; border-radius: 22px; tint-alpha: Tokens.frost-alpha-strong; }
     Rectangle {
-        x: 392px; y: 0px; width: 974px; height: 850px;
-        background: SettingsStyle.panel; border-color: #FFFFFF24; border-width: 1px; border-radius: 22px;
-        if SettingsState.section == "Appearance": AppearanceView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
-        if SettingsState.section == "Interface": InterfaceView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
-        if SettingsState.section == "Tab order & visibility": TabOrderView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
-        if SettingsState.section == "Home & startup": StartupView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
-        if SettingsState.section == "Motion & sound": MotionView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
+        x: 392px; y: 0px; width: 974px; height: 850px; background: transparent;
+        if SettingsState.section == "Appearance": SectionFade { AppearanceView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } } }
+        if SettingsState.section == "Interface": SectionFade { InterfaceView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } } }
+        if SettingsState.section == "Tab order & visibility": SectionFade { TabOrderView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } } }
+        if SettingsState.section == "Home & startup": SectionFade { StartupView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } } }
+        if SettingsState.section == "Motion & sound": SectionFade { MotionView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } } }
         if SettingsState.save-error != "": Rectangle {
             x: 42px; y: 790px; width: 890px; height: 40px; background: #2A1F1FFF; border-color: Tokens.error.with-alpha(0.38); border-width: 1px; border-radius: 8px;
             Text { x: 14px; width: parent.width - 60px; height: parent.height; text: SettingsState.save-error; color: Tokens.error; font-size: 15px; vertical-alignment: center; overflow: elide; }
