@@ -7,6 +7,7 @@ import { DiscoverResultCard } from "result_card.slint";
 import { DiscoverButton } from "filter_panel.slint";
 import { Button } from "../../controls/buttons.slint";
 import { Icons } from "../../icons/icons.slint";
+import { BouncyScroll } from "../../widgets/scroll.slint";
 
 export component DiscoverResultsPanel inherits FrostPanel {
     in property <[DiscoverResult]> results: [];
@@ -42,7 +43,7 @@ export component DiscoverResultsPanel inherits FrostPanel {
 
     Rectangle { x: 471px; y: 27px; width: 1px; height: 505px; background: #FFFFFF1A; visible: root.result-state == "ready" && root.results.length > 0; }
     Rectangle { x: 929px; y: 27px; width: 1px; height: 505px; background: #FFFFFF1A; visible: root.result-state == "ready" && root.results.length > 0; }
-    if root.result-state == "loading": Flickable {
+    if root.result-state == "loading": BouncyScroll {
         x: 26px; y: 16px; width: parent.width - 44px; height: parent.height - 34px;
         content-width: self.width; content-height: 540px;
         opacity: (root.pulse-on || ControlStyle.reduced-motion) ? 1 : 0.5;
@@ -86,14 +87,12 @@ export component DiscoverResultsPanel inherits FrostPanel {
     }
     if root.result-state == "ready" && root.results.length > 0: Rectangle {
         width: parent.width; height: parent.height; background: transparent;
-        // 0 at the top, 1 at the bottom of the scroll range. Drives the thumb below.
-        property <float> scroll-ratio: grid.content-height > grid.height ? (-grid.content-y / 1px) / ((grid.content-height - grid.height) / 1px) : 0;
         // The footer (Showing N of M, Load more) follows the last row inside the scroll content, so it scrolls with the cards.
         // A short page that leaves room under the cards asks for the next page once (no scroll to reach it).
         property <bool> room-for-more: root.has-more && !root.loading-more && grid.content-height <= grid.height;
         changed room-for-more => { if self.room-for-more && root.auto-asked != root.results.length { root.auto-asked = root.results.length; root.load-more-request(); } }
         init => { if self.room-for-more && root.auto-asked != root.results.length { root.auto-asked = root.results.length; root.load-more-request(); } }
-        grid := Flickable {
+        grid := BouncyScroll {
         x: 26px; y: 16px; width: parent.width - 44px; height: parent.height - 34px;
         content-width: self.width; content-height: floor((root.results.length + 2) / 3) * 108px + 102px;
 
@@ -125,11 +124,5 @@ export component DiscoverResultsPanel inherits FrostPanel {
         }
         changed content-y => { if self.content-y + self.height >= self.content-height - 120px { root.load-more-request(); } }
     }
-        // Thin scroll thumb: a track and a thumb that follows the Flickable's scroll position.
-        Rectangle { x: parent.width - 13px; y: 30px; width: 5px; height: parent.height - 60px; border-radius: 3px; background: #FFFFFF0A; }
-        Rectangle {
-            x: parent.width - 13px; y: 30px + (parent.height - 60px - self.height) * parent.scroll-ratio;
-            width: 5px; height: min(90px, parent.height - 60px); border-radius: 3px; background: #77736DFF;
-        }
     }
 }
