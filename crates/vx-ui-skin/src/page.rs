@@ -542,6 +542,7 @@ impl IdlePreview {
         let mut figure = Figure::new(
             width, height, dpr, skin, slim, accent, cape, -1.0, 0.88, 0.0,
         );
+        figure.set_rest_turn(0.8);
         figure.set_still(false);
         Self { figure }
     }
