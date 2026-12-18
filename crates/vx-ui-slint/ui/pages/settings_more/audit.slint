@@ -25,13 +25,13 @@ export component AuditLogSection inherits Rectangle {
     callback action-requested(string);
     Text { x: 0px; y: 45px; text: "Audit log"; color: #f0f0f2FF; font-family: Type.ui-family; font-size: 25px; font-weight: Type.heading-weight; }
     Rectangle { x: 0px; y: 111px; width: 519px; height: 49px; border-radius: 9px; background: #101114FF; border-color: #ffffff25; border-width: 1px;
-        Image { x: 16px; y: 14px; width: 20px; height: 20px; source: Icons.search-filled; colorize: #c8c8ccFF; }
+        Image { x: 14px; y: 8px; width: 21px; height: 21px; source: Icons.search-filled; colorize: #c8c8ccFF; }
         Text { x: 52px; y: 13px; text: "Search events"; color: #9a9aa0FF; font-size: 17px; visible: root.query == ""; }
         TextInput { x: 52px; y: 13px; width: parent.width - 64px; text <=> root.query; color: #efeff1FF; font-size: 17px; edited => { root.search-changed(self.text); } }
     }
     Rectangle { x: 539px; y: 111px; width: 345px; height: 49px; border-radius: 9px; background: #25272cFF; border-color: #ffffff1c; border-width: 1px;
-        Text { x: 18px; y: 0px; width: parent.width - 50px; height: parent.height; vertical-alignment: center; text: root.kind; color: #f0f0f2FF; font-size: 17px; overflow: elide; }
-        Chevron { x: parent.width - 33px; y: (parent.height - 14px) / 2 - 4px; tint: #E0E0E4FF; }
+        Text { x: 20px; y: -1px; width: parent.width - 52px; height: parent.height; vertical-alignment: center; text: root.kind; color: #f0f0f2FF; font-size: 17px; overflow: elide; }
+        Chevron { x: parent.width - 32px; y: (parent.height - 14px) / 2 - 5px; tint: #E0E0E4FF; }
         TouchArea { clicked => { root.kind-menu-open = !root.kind-menu-open; } }
     }
     Flickable { x: 0px; y: 184px; width: parent.width; height: 440px; content-height: max(440px, root.events.length * 78px);

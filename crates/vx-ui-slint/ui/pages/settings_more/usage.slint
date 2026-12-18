@@ -15,7 +15,7 @@ component UsageBar inherits Rectangle {
     in property<float> backups-fill: 0; in property<float> screenshots-fill: 0; in property<float> trash-fill: 0;
     in property<color> accent;
     property<float> total: max(0.0001, root.instances-fill + root.worlds-fill + root.java-fill + root.backups-fill + root.screenshots-fill + root.trash-fill);
-    property<length> span: root.width - 15px;
+    property<length> span: root.width - 18px;
     height: 16px; background: transparent;
     Rectangle { x: 0px; width: root.span * root.instances-fill / root.total; height: parent.height; border-radius: 2px; background: root.accent; }
     Rectangle { x: root.span * (root.instances-fill) / root.total + 3px; width: root.span * root.worlds-fill / root.total; height: parent.height; border-radius: 2px; background: #c8a0f0FF; }
@@ -48,5 +48,5 @@ export component UsageSection inherits Rectangle {
     UsageLegendRow { y: 399px; width: parent.width; label: "Backups"; value: root.backups-size; tint: #7fd6b0FF; }
     UsageLegendRow { y: 470px; width: parent.width; label: "Screenshots"; value: root.screenshots-size; tint: #e8d890FF; }
     UsageLegendRow { y: 541px; width: parent.width; label: "Trash"; value: root.trash-size; tint: #b0b4bcFF; }
-    Rectangle { x: parent.width - 224px; y: 643px; width: 224px; height: 48px; border-radius: 9px; background: #25272cFF; border-color: #ffffff1c; border-width: 1px; Text { width: parent.width; height: parent.height; text: "Open data folder"; color: #f3f3f4FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } TouchArea { clicked => { root.action-requested("open_folder:data"); } } }
+    Rectangle { x: parent.width - 226px; y: 641px; width: 224px; height: 48px; border-radius: 9px; background: #25272cFF; border-color: #ffffff1c; border-width: 1px; Text { width: parent.width; height: parent.height; text: "Open data folder"; color: #f3f3f4FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } TouchArea { clicked => { root.action-requested("open_folder:data"); } } }
 }
