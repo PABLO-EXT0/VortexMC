@@ -1,5 +1,6 @@
 //! The shared state the bridge handlers use: the servers folder, the downloader, and the Java manager.
 
+use crate::lifecycle::Supervisor;
 use crate::store::ServerStore;
 use std::sync::Arc;
 use vx_core::context::AppContext;
@@ -11,6 +12,7 @@ pub struct ServerServices {
     pub store: ServerStore,
     pub downloader: Arc<Downloader>,
     pub java: Arc<JavaManager>,
+    pub supervisor: Supervisor,
 }
 
 impl ServerServices {
@@ -25,6 +27,7 @@ impl ServerServices {
             store,
             downloader,
             java,
+            supervisor: Supervisor::shared(),
         })
     }
 }

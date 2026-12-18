@@ -1,6 +1,6 @@
-//! VortexMC local server hosting (version 1.4). Phase A: server jar sources (Vanilla, Paper, Purpur, Fabric), server
-//! folders with server.json, server.properties and eula.txt, and the bridge. Phase B (start, stop, console) will
-//! attach at `lifecycle`.
+//! VortexMC local server hosting (version 1.4). Server jar sources (Vanilla, Paper, Purpur, Fabric), server folders
+//! with server.json, server.properties and eula.txt, the bridge, and (phase B) the process lifecycle: start, stop,
+//! kill, the console and the player list.
 
 pub mod bridge;
 pub mod create;
