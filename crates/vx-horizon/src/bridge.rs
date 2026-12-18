@@ -683,7 +683,7 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
         let c = s.channels.clone();
         Ok(s.ctx
             .tasks
-            .start("Converting the instance", true, move |t| {
+            .start_instance(iid.clone(), "Converting the instance", true, move |t| {
                 c.convert(&iid, &Span::whole(t))
             })
             .to_value())

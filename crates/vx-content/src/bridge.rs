@@ -73,6 +73,7 @@ fn instance_view(s: &ContentServices, data: &Value) -> Value {
     let id = data["id"].as_str().unwrap_or("");
     let mut view = data.clone();
     view["state"] = json!(s.launch.launcher.state(id));
+    view["downloading"] = json!(s.ctx.tasks.busy_instance(id).is_some());
     if let Ok(dir) = s.launch.instances.game_dir(id) {
         if let (Some(v), Value::Object(facts)) = (
             view.as_object_mut(),

@@ -159,6 +159,18 @@ impl Launcher {
         ACTIVE.contains(&self.state(id))
     }
 
+    /// Refuses while an install, download or update task is unfinished on this instance (its files are not whole
+    /// yet, and a launch would stop that work).
+    pub fn check_not_downloading(tasks: &TaskManager, id: &str, name: &str) -> VxResult<()> {
+        match tasks.busy_instance(id) {
+            Some(_) => Err(VxError::new(
+                "instance_busy",
+                format!("{name} is still downloading. Wait for it to finish."),
+            )),
+            None => Ok(()),
+        }
+    }
+
     pub fn any_active(&self) -> bool {
         self.games
             .lock()
@@ -185,6 +197,7 @@ impl Launcher {
         safe: bool,
     ) -> VxResult<Value> {
         let mut instance = self.instances.get(id)?;
+        Self::check_not_downloading(&self.tasks, id, instance["name"].as_str().unwrap_or(""))?;
         let horizon = instance["type"] == "horizon";
         if quick.is_some() && horizon {
             return Err(VxError::validation(
@@ -683,4 +696,38 @@ fn vx_core_time(_t: std::time::SystemTime) -> (i32, u8, u8, u8, u8, u8) {
         d.minute(),
         d.second(),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::mpsc;
+    use vx_core::events::EventBus;
+
+    #[test]
+    fn launch_is_refused_while_the_instance_is_downloading() {
+        let tasks = TaskManager::new(EventBus::new());
+        let (tx, rx) = mpsc::channel::<()>();
+        let task = tasks.start_instance("abc".into(), "Updating mods in Demo", true, move |_| {
+            let _ = rx.recv();
+            Ok(Value::Null)
+        });
+        let err = Launcher::check_not_downloading(&tasks, "abc", "Demo").unwrap_err();
+        assert_eq!(err.code, "instance_busy");
+        assert_eq!(
+            err.message,
+            "Demo is still downloading. Wait for it to finish."
+        );
+        // another instance is not held up
+        assert!(Launcher::check_not_downloading(&tasks, "other", "Other").is_ok());
+        // once the work ends the instance can start again
+        tx.send(()).unwrap();
+        for _ in 0..500 {
+            if task.finished() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(Launcher::check_not_downloading(&tasks, "abc", "Demo").is_ok());
+    }
 }

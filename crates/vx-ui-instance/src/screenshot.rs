@@ -83,6 +83,7 @@ fn sample_model() -> InstanceViewModel {
         worlds: "3".into(),
         screenshots: "128".into(),
         last_played: "12 min ago".into(),
+        downloading: false,
         base_build: "Nightly 184".into(),
         build_profile: "Performance".into(),
         health_title: "1 warning".into(),
