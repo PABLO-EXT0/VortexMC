@@ -1,0 +1,21 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { InstanceStyle } from "style.slint";
+
+// One row of the tile "..." menu: a label, a hover wash, and red text for Remove.
+export component ModMenuRow inherits Rectangle {
+    in property<string> label: "";
+    in property<bool> danger: false;
+    callback clicked();
+    height: 36px;
+    border-radius: 8px;
+    background: row-area.has-hover ? #FFFFFF14 : transparent;
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    Text {
+        x: 10px; y: 0px; width: parent.width - 20px; height: parent.height;
+        font-family: "Inter"; text: root.label; font-size: 15px; font-weight: 500;
+        color: root.danger ? InstanceStyle.danger : Tokens.ink;
+        vertical-alignment: center; overflow: elide;
+    }
+    row-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}

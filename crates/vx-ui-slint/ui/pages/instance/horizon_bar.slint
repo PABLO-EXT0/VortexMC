@@ -12,7 +12,7 @@ component MenuRow inherits Rectangle {
     in property<bool> checked: false;
     in property<bool> active: true;
     callback clicked();
-    height: 44px;
+    height: 38px;
     background: row-area.has-hover && root.active ? #FFFFFF0D : transparent;
     animate background { duration: ControlStyle.fast; easing: ease-out; }
     Text {
@@ -86,43 +86,43 @@ export component HorizonBar inherits Rectangle {
     if root.menu != "": TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.menu = ""; } }
 
     // Labels and the three dropdowns (mockups 27-30).
-    Text { x: 39px; y: 110px; text: "Runtime"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
-    Text { x: 294px; y: 110px; text: "Base build"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
-    Text { x: 503px; y: 110px; text: "Build profile"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
-    InstanceDropdown { x: 39px; y: 140px; width: 240px; height: 47px; value: root.is-horizon ? "Horizon native" : root.loader; visible: root.is-horizon; clicked => { root.toggle("runtime"); } }
-    InstanceDropdown { x: 294px; y: 140px; width: 192px; height: 47px; value: root.base-build == "" ? "Not set" : root.base-build; visible: root.is-horizon; clicked => { root.toggle("base"); } }
-    InstanceDropdown { x: 503px; y: 140px; width: 219px; height: 47px; value: root.build-profile; visible: root.is-horizon; clicked => { root.toggle("profile"); } }
+    Text { x: 22px; y: 60px; text: "Runtime"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
+    Text { x: 236px; y: 60px; text: "Base build"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
+    Text { x: 420px; y: 60px; text: "Build profile"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
+    InstanceDropdown { x: 22px; y: 78px; width: 200px; height: 36px; value: root.is-horizon ? "Horizon native" : root.loader; visible: root.is-horizon; clicked => { root.toggle("runtime"); } }
+    InstanceDropdown { x: 236px; y: 78px; width: 170px; height: 36px; value: root.base-build == "" ? "Not set" : root.base-build; visible: root.is-horizon; clicked => { root.toggle("base"); } }
+    InstanceDropdown { x: 420px; y: 78px; width: 180px; height: 36px; value: root.build-profile; visible: root.is-horizon; clicked => { root.toggle("profile"); } }
 
     // Actions.
-    InstanceActionButton { x: 742px; y: 140px; width: 168px; height: 47px; label: "Check base"; disabled: root.operation-state != ""; visible: root.is-horizon; clicked => { root.check-base(); } }
-    InstanceActionButton { x: 928px; y: 140px; width: 186px; height: 47px; label: "Prepare game"; disabled: root.operation-state != "" || root.base-build == ""; visible: root.is-horizon; clicked => { root.prepare-game(); } }
-    InstanceActionButton { x: 1132px; y: 140px; width: 220px; height: 47px; label: root.operation-state == "building" ? "Building…" : "Build mods"; primary: true; disabled: root.operation-state != ""; visible: root.is-horizon; clicked => { root.build-mods(); } }
+    InstanceActionButton { x: 616px; y: 78px; width: 140px; height: 36px; label: "Check base"; disabled: root.operation-state != ""; visible: root.is-horizon; clicked => { root.check-base(); } }
+    InstanceActionButton { x: 768px; y: 78px; width: 160px; height: 36px; label: "Prepare game"; disabled: root.operation-state != "" || root.base-build == ""; visible: root.is-horizon; clicked => { root.prepare-game(); } }
+    InstanceActionButton { x: parent.width - 182px; y: 78px; width: 160px; height: 36px; label: root.operation-state == "building" ? "Building…" : "Build mods"; primary: true; disabled: root.operation-state != ""; visible: root.is-horizon; clicked => { root.build-mods(); } }
 
     // Status line under the controls: progress, the result of Check base, or the error of an action.
     Text {
-        x: 39px; y: 196px; width: 1312px; height: 20px; visible: root.is-horizon && root.status-text != "";
+        x: 22px; y: 120px; width: parent.width - 44px; height: 18px; visible: root.is-horizon && root.status-text != "";
         text: root.status-text; color: root.status-error ? Tokens.error : InstanceStyle.secondary-text;
-        font-family: "Inter"; font-size: 14px; overflow: elide;
+        font-family: "Inter"; font-size: 13px; overflow: elide;
     }
 
     // Runtime menu: Horizon native is the only runtime. Nothing to choose, so no backend call.
     Popover {
-        x: 39px; width: 320px; height: 90px; rest-y: 193px; open: root.menu == "runtime";
+        x: 22px; width: 300px; height: 84px; rest-y: 116px; open: root.menu == "runtime";
         MenuRow { x: 0px; y: 6px; width: parent.width; label: "Horizon native"; checked: true; active: root.menu == "runtime"; clicked => { root.menu = ""; } }
         Text {
-            x: 16px; y: 52px; width: parent.width - 32px; height: 24px;
+            x: 16px; y: 46px; width: parent.width - 32px; height: 22px;
             text: "Horizon instances run on Horizon native"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 13px; overflow: elide;
         }
     }
 
     // Base build menu: the builds this instance can use. None installed: a note and a way to Horizon.
     Popover {
-        x: 294px; width: 300px; height: min(root.base-rows * 44px, 264px) + 12px; rest-y: 193px; open: root.menu == "base";
+        x: 236px; width: 300px; height: min(root.base-rows * 38px, 228px) + 12px; rest-y: 116px; open: root.menu == "base";
         Flickable {
             x: 0px; y: 6px; width: parent.width; height: parent.height - 12px;
-            content-width: parent.width; content-height: root.base-rows * 44px;
+            content-width: parent.width; content-height: root.base-rows * 38px;
             for name[i] in root.base-build-names: MenuRow {
-                x: 0px; y: i * 44px; width: parent.width;
+                x: 0px; y: i * 38px; width: parent.width;
                 label: name;
                 detail: i < root.base-build-versions.length ? root.base-build-versions[i] : "";
                 checked: i < root.base-build-ids.length && root.base-build-ids[i] == root.base-build-current;
@@ -133,11 +133,11 @@ export component HorizonBar inherits Rectangle {
                 }
             }
             if root.base-build-names.length == 0: Text {
-                x: 16px; y: 0px; width: parent.width - 32px; height: 44px;
+                x: 16px; y: 0px; width: parent.width - 32px; height: 38px;
                 text: "No builds installed"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; vertical-alignment: center;
             }
             if root.base-build-names.length == 0: MenuRow {
-                x: 0px; y: 44px; width: parent.width; label: "Open Horizon"; active: root.menu == "base";
+                x: 0px; y: 38px; width: parent.width; label: "Open Horizon"; active: root.menu == "base";
                 clicked => { root.menu = ""; Nav.go("horizon"); }
             }
         }
@@ -145,9 +145,9 @@ export component HorizonBar inherits Rectangle {
 
     // Build profile menu: Performance, Dev and Release. The choice is sent in lower case, as the backend names it.
     Popover {
-        x: 503px; width: 219px; height: 3 * 44px + 12px; rest-y: 193px; open: root.menu == "profile";
+        x: 420px; width: 180px; height: 3 * 38px + 12px; rest-y: 116px; open: root.menu == "profile";
         for option[i] in ["Performance", "Dev", "Release"]: MenuRow {
-            x: 0px; y: 6px + i * 44px; width: parent.width;
+            x: 0px; y: 6px + i * 38px; width: parent.width;
             label: option;
             checked: option.to-lowercase() == root.build-profile.to-lowercase();
             active: root.menu == "profile";

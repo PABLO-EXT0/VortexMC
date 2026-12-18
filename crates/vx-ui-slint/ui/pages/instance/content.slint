@@ -1,15 +1,19 @@
 import { FrostPanel } from "../../widgets/frost.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 import { ControlStyle } from "../../controls/style.slint";
-import { Icons } from "../../icons/icons.slint";
 import { Tokens } from "../../tokens.slint";
 import { InstanceStyle } from "style.slint";
 import { InstanceActionButton } from "action_button.slint";
-import { InstanceItemToggle } from "item_toggle.slint";
 import { HorizonBar } from "horizon_bar.slint";
 import { SlidingTab } from "tabs.slint";
+import { ModTile } from "mod_tile.slint";
+import { ModMenuRow } from "mod_menu.slint";
+import { SearchField } from "../../controls/inputs.slint";
+import { SectionSwap, Pop } from "../../widgets/motion.slint";
 
-// Content tab panel. Mockups 27-29 show the Horizon controls row on every content tab.
+// Content tab panel: sub-tabs, the Horizon controls, a search field and the installed items as a tile grid.
+// Three tiles across at full width, two when the page is narrower than 1100 px. The list is keyed on the sub-tab,
+// so switching sub-tabs slides the grid in. Mockups 27-29 show the Horizon controls row on every content tab.
 export component ContentPanel inherits Rectangle {
     in property<string> selected-content: "mods";
     in property<bool> is-horizon: true;
@@ -28,6 +32,7 @@ export component ContentPanel inherits Rectangle {
     in property<[bool]> item-enabled: [];
     in property<[bool]> item-switchable: [];
     in property<[image]> item-thumbnails: [];
+    in-out property<string> item-query: "";
     in property<bool> downloading: false;
     in property<[string]> base-build-ids: [];
     in property<[string]> base-build-names: [];
@@ -52,112 +57,42 @@ export component ContentPanel inherits Rectangle {
     callback build-mods();
     callback scroll-items(int);
     callback navigate-content(string);
+    callback search-items(string);
+
     background: transparent;
     property<bool> entered: false;
     init => { entered = true; }
     opacity: entered ? 1 : 0;
     animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
-    // The one underline slides under the selected sub-tab.
-    property<length> sub-x: root.selected-content == "resource-packs" ? sub-packs.x + 8px : root.selected-content == "shaders" ? sub-shaders.x + 8px : sub-mods.x + 8px;
-    property<length> sub-w: root.selected-content == "resource-packs" ? sub-packs.width - 16px : root.selected-content == "shaders" ? sub-shaders.width - 16px : sub-mods.width - 16px;
+
+    // Grid geometry: tiles 72 px tall with 10 px gaps; the grid starts at y 246.
+    property<int> cols: root.width < 1100px ? 2 : 3;
+    property<length> tile-w: (root.width - 44px - (root.cols - 1) * 12px) / root.cols;
+    property<length> grid-top: 246px;
+    property<int> menu-index: -1;
+    property<image> no-image;
+    // The menu opens for an item of the current list. A new list (another sub-tab, a reload) closes it.
+    changed item-names => { root.menu-index = -1; }
+    changed selected-content => { root.menu-index = -1; }
+
     // One frosted panel behind the whole tab; rows and menus draw on top of it.
     FrostPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; tint-alpha: Tokens.frost-alpha-strong; border-radius: InstanceStyle.panel-radius; }
 
-    // Sub-tabs 22 px apart, each sized to its text. One underline slides under the selected one.
-    sub-mods := SlidingTab { x: 30px; y: 26px; height: 46px; label: "Mods"; text-size: 19px; selected: root.selected-content == "mods"; clicked => { root.navigate-content("mods"); } }
-    sub-packs := SlidingTab { x: sub-mods.x + sub-mods.width + 22px; y: 26px; height: 46px; label: "Resource packs"; text-size: 19px; selected: root.selected-content == "resource-packs"; clicked => { root.navigate-content("resource-packs"); } }
-    sub-shaders := SlidingTab { x: sub-packs.x + sub-packs.width + 22px; y: 26px; height: 46px; label: "Shaders"; text-size: 19px; selected: root.selected-content == "shaders"; clicked => { root.navigate-content("shaders"); } }
+    // Sub-tabs 18 px apart, each sized to its text. One underline springs under the selected one.
+    property<length> sub-x: root.selected-content == "resource-packs" ? sub-packs.x + 8px : root.selected-content == "shaders" ? sub-shaders.x + 8px : sub-mods.x + 8px;
+    property<length> sub-w: root.selected-content == "resource-packs" ? sub-packs.width - 16px : root.selected-content == "shaders" ? sub-shaders.width - 16px : sub-mods.width - 16px;
+    sub-mods := SlidingTab { x: 22px; y: 8px; height: 34px; label: "Mods"; text-size: 16px; selected: root.selected-content == "mods"; clicked => { root.navigate-content("mods"); } }
+    sub-packs := SlidingTab { x: sub-mods.x + sub-mods.width + 18px; y: 8px; height: 34px; label: "Resource packs"; text-size: 16px; selected: root.selected-content == "resource-packs"; clicked => { root.navigate-content("resource-packs"); } }
+    sub-shaders := SlidingTab { x: sub-packs.x + sub-packs.width + 18px; y: 8px; height: 34px; label: "Shaders"; text-size: 16px; selected: root.selected-content == "shaders"; clicked => { root.navigate-content("shaders"); } }
     Rectangle {
-        x: root.sub-x; y: 75px; width: root.sub-w; height: 3px; border-radius: 1.5px; background: Tokens.accent;
-        animate x, width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        x: root.sub-x; y: 42px; width: root.sub-w; height: 3px; border-radius: 1.5px; background: Tokens.accent;
+        animate x, width { duration: ControlStyle.slow; easing: ControlStyle.spring; }
     }
-    InstanceActionButton { x: 964px; y: 27px; width: 172px; height: 47px; label: "Export pack"; disabled: root.list-state != "ready" || root.operation-state != ""; clicked => { root.export-content(); } }
-    InstanceActionButton { x: 1151px; y: 27px; width: 201px; height: 47px; label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add resource packs"; primary: true; disabled: root.operation-state != ""; clicked => { root.add-content(); } }
+    InstanceActionButton { x: root.width - 372px; y: 8px; width: 150px; height: 36px; label: "Export pack"; disabled: root.list-state != "ready" || root.operation-state != ""; clicked => { root.export-content(); } }
+    InstanceActionButton { x: root.width - 214px; y: 8px; width: 192px; height: 36px; label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add resource packs"; primary: true; disabled: root.operation-state != ""; clicked => { root.add-content(); } }
 
-    Rectangle { x: 39px; y: 224px; width: 1312px; height: 1px; background: InstanceStyle.divider; }
-    Text { x: 39px; y: 258px; text: "Installed   /   " + root.item-names.length; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 23px; font-weight: 700; }
-    InstanceActionButton { x: 953px; y: 251px; width: 216px; height: 48px; label: root.operation-state == "checking" ? "Checking…" : "Check for updates"; disabled: root.operation-state != "" || root.list-state != "ready"; clicked => { root.check-updates(); } }
-    InstanceActionButton { x: 1183px; y: 251px; width: 169px; height: 48px; label: "Open folder"; clicked => { root.open-folder(); } }
-
-    Rectangle { x: 39px; y: 314px; width: 1312px; height: 1px; background: InstanceStyle.divider; visible: root.item-names.length > 0; }
-    // Scrollable list region (y 315 to 16 px above the panel bottom). Every row is drawn and the Flickable
-    // scrolls them with the wheel, touchpad or drag. Row coordinates are relative to the Flickable's content.
-    item-list := Flickable {
-        x: 0px; y: 315px; width: root.width; height: max(0px, root.height - 331px);
-        content-width: self.width;
-        content-height: max(self.height, root.item-names.length * 112px);
-    for row[i] in root.item-names: Rectangle {
-        // Rows rise and fade in once, staggered by index (capped at 8 steps).
-        property<bool> entered: false;
-        init => { entered = true; }
-        x: 39px; y: i * 112px + (entered ? 0px : 10px); width: 1312px; height: 112px;
-        opacity: entered ? 1 : 0;
-        animate opacity, y { duration: ControlStyle.normal; delay: min(i, 8) * 25ms; easing: ease-out; }
-        border-radius: 12px;
-        background: row-area.has-hover ? #FFFFFF0A : transparent;
-        animate background { duration: ControlStyle.fast; easing: ease-out; }
-        // The glyph stays under the thumbnail, so it shows whenever no image has loaded.
-        // An empty image (no icon on disk) is not a picture: such rows get the letter tile, as everywhere else.
-        if i < root.item-thumbnails.length && root.item-thumbnails[i].width > 0: ItemIcon { x: 0px; y: 23px; size: 56px; name: row; has-image: true; image-source: root.item-thumbnails[i]; }
-        if !(i < root.item-thumbnails.length && root.item-thumbnails[i].width > 0): ItemIcon { x: 0px; y: 23px; size: 56px; name: row; }
-        Text { x: 76px; y: 24px; width: 760px; text: row; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 20px; font-weight: 700; overflow: elide; }
-        Text { x: 76px; y: 57px; width: 760px; text: i < root.item-details.length ? root.item-details[i] : ""; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; overflow: elide; }
-        InstanceItemToggle { x: 1017px; y: 33px; label: "Enable " + row; checked: i < root.item-enabled.length && root.item-enabled[i]; changed(value) => { if i < root.item-files.length { root.toggle-item(root.item-files[i], value); } } }
-        // Folder glyph drawn from rectangles (tab and body), centred on x 1145, y 51.
-        Rectangle { x: 1136px; y: 42px; width: 8px; height: 4px; border-radius: 1px; background: reveal-area.has-hover ? Tokens.accent : #D8D8DCFF; animate background { duration: ControlStyle.fast; easing: ease-out; } }
-        Rectangle { x: 1136px; y: 45px; width: 18px; height: 13px; border-radius: 2px; background: reveal-area.has-hover ? Tokens.accent : #D8D8DCFF; animate background { duration: ControlStyle.fast; easing: ease-out; } }
-        reveal-area := TouchArea { x: 1117px; y: 33px; width: 56px; height: 44px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Open folder for " + row; clicked => { if i < root.item-files.length { root.reveal-item(root.item-files[i]); } } }
-        Image { x: 1206px; y: 41px; width: 20px; height: 20px; source: Icons.info; colorize: info-area.has-hover ? Tokens.accent : #D8D8DCFF; animate colorize { duration: ControlStyle.fast; easing: ease-out; } }
-        info-area := TouchArea { x: 1188px; y: 33px; width: 56px; height: 44px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Information for " + row; clicked => { if i < root.item-files.length { root.show-information(root.item-files[i]); } } }
-        // Trash glyph drawn from rectangles: lid with handle, then the bin. Centred on x 1287, y 51.
-        Rectangle { x: 1285px; y: 40px; width: 4px; height: 2px; background: remove-area.has-hover ? InstanceStyle.danger : #D8D8DCFF; animate background { duration: ControlStyle.fast; easing: ease-out; } }
-        Rectangle { x: 1279px; y: 42px; width: 16px; height: 2px; border-radius: 1px; background: remove-area.has-hover ? InstanceStyle.danger : #D8D8DCFF; animate background { duration: ControlStyle.fast; easing: ease-out; } }
-        Rectangle { x: 1281px; y: 45px; width: 12px; height: 13px; border-radius: 2px; background: remove-area.has-hover ? InstanceStyle.danger : #D8D8DCFF; animate background { duration: ControlStyle.fast; easing: ease-out; } }
-        remove-area := TouchArea { x: 1263px; y: 33px; width: 49px; height: 44px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Remove " + row; clicked => { if i < root.item-files.length { root.remove-item(root.item-files[i]); } } }
-        // Rows are divided from the next one; the last row has no trailing rule (mockup 27).
-        Rectangle { x: 0px; y: 111px; width: 1312px; height: 1px; background: InstanceStyle.divider; visible: i < root.item-names.length - 1; }
-        row-area := TouchArea { x: 0px; y: 0px; width: 960px; height: 111px; }
-        // Change version (mods tab, store-installed mods only). Drawn after row-area so it takes the clicks.
-        Text { x: 852px; y: 40px; width: 150px; height: 30px; text: "Change version"; color: (root.operation-state == "" && !root.downloading) ? (change-area.has-hover ? Tokens.accent : #D8D8DCFF) : #6F7380FF; animate color { duration: ControlStyle.fast; easing: ease-out; } font-family: "Inter"; font-size: 16px; font-weight: 500; horizontal-alignment: right; vertical-alignment: center; visible: root.selected-content == "mods" && !root.is-horizon && i < root.item-switchable.length && root.item-switchable[i]; }
-        change-area := TouchArea { x: 852px; y: 33px; width: 150px; height: 44px; visible: root.selected-content == "mods" && !root.is-horizon && i < root.item-switchable.length && root.item-switchable[i]; mouse-cursor: pointer; accessible-role: button; accessible-label: "Change version of " + row; enabled: root.operation-state == "" && !root.downloading; clicked => { if i < root.item-files.length { root.change-version(root.item-files[i]); } } }
-    }
-    }
-    // Thin overlay thumb on the right of the list. It shows only while the rows overflow.
-    property <float> list-ratio: item-list.content-height > item-list.height ? (-item-list.content-y / 1px) / ((item-list.content-height - item-list.height) / 1px) : 0;
-    Rectangle {
-        x: root.width - 14px; y: item-list.y + 8px; width: 5px; height: max(0px, item-list.height - 16px); border-radius: 3px;
-        background: #FFFFFF0A;
-        opacity: item-list.content-height > item-list.height ? 1 : 0;
-        animate opacity { duration: ControlStyle.normal; easing: ease-out; }
-    }
-    Rectangle {
-        x: root.width - 14px; y: item-list.y + 8px + (max(0px, item-list.height - 16px) - self.height) * root.list-ratio;
-        width: 5px; height: max(24px, (item-list.height - 16px) * min(1, item-list.height / max(1px, item-list.content-height)));
-        border-radius: 3px; background: #FFFFFF9E;
-        opacity: item-list.content-height > item-list.height ? 1 : 0;
-        animate opacity { duration: ControlStyle.normal; easing: ease-out; }
-    }
-    if root.list-state == "loading": Text { x: 39px; y: 355px; width: 1312px; text: "Loading installed content…"; color: InstanceStyle.secondary-text; font-size: 17px; horizontal-alignment: center; }
-    if root.list-state == "failed": Text { x: 39px; y: 340px; width: 1312px; text: root.error-message == "" ? "Could not load installed content. Try again." : root.error-message; color: Tokens.error; font-size: 17px; horizontal-alignment: center; wrap: word-wrap; }
-    // Designed empty state: a tile, one line of copy and the add action, sized to its content.
-    if root.list-state == "empty" || (root.list-state == "ready" && root.item-names.length == 0): Rectangle {
-        x: 39px; y: 340px; width: 1312px; height: 226px; background: transparent;
-        Rectangle { x: (parent.width - 60px) / 2; y: 0px; width: 60px; height: 60px; border-radius: 18px; background: #30343DFF; }
-        Text { x: (parent.width - 60px) / 2; y: 0px; width: 60px; height: 60px;
-            text: root.selected-content == "mods" ? "◆" : root.selected-content == "shaders" ? "☆" : "▢";
-            color: Tokens.accent; font-size: 26px; horizontal-alignment: center; vertical-alignment: center; }
-        Text { x: 0px; y: 80px; width: parent.width; height: 28px;
-            text: root.selected-content == "mods" ? "No mods installed yet" : root.selected-content == "shaders" ? "No shaders installed yet" : "No resource packs installed yet";
-            color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 21px; font-weight: 600; horizontal-alignment: center; }
-        Text { x: 0px; y: 116px; width: parent.width; height: 24px;
-            text: root.selected-content == "mods" ? "Add a mod file to get started." : root.selected-content == "shaders" ? "Add a shader pack file to use it here." : "Add a resource pack file to use it here.";
-            color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; horizontal-alignment: center; }
-        InstanceActionButton { x: (parent.width - 216px) / 2; y: 162px; width: 216px; height: 47px;
-            label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add resource packs";
-            primary: true; disabled: root.operation-state != ""; clicked => { root.add-content(); } }
-    }
-    // Horizon runtime, base build, build profile and actions (horizon_bar.slint). Drawn last so its open menus
-    // sit above the rows.
+    Rectangle { x: 22px; y: 50px; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; }
+    // Horizon runtime, base build, build profile and actions (horizon_bar.slint), in the band from y 60 to 140.
     HorizonBar {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         is-horizon: root.is-horizon; build-profile: root.build-profile; base-build: root.base-build; loader: root.loader;
@@ -171,5 +106,109 @@ export component ContentPanel inherits Rectangle {
         check-base => { root.check-base(); }
         prepare-game => { root.prepare-game(); }
         build-mods => { root.build-mods(); }
+    }
+
+    Rectangle { x: 22px; y: 146px; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; }
+    Text { x: 22px; y: 156px; height: 36px; text: "Installed"; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 17px; font-weight: 700; vertical-alignment: center; }
+    InstanceActionButton { x: root.width - 372px; y: 156px; width: 190px; height: 36px; label: root.operation-state == "checking" ? "Checking…" : "Check for updates"; disabled: root.operation-state != "" || root.list-state != "ready"; clicked => { root.check-updates(); } }
+    InstanceActionButton { x: root.width - 174px; y: 156px; width: 152px; height: 36px; label: "Open folder"; clicked => { root.open-folder(); } }
+
+    // Search and the count of the rows shown. Typing filters the rows in Rust (the text lives in InstanceState).
+    SearchField { x: 22px; y: 200px; width: 300px; text <=> root.item-query; edited(t) => { root.search-items(t); } }
+    Text {
+        x: 336px; y: 200px; width: 320px; height: 36px;
+        text: root.item-names.length == 1 ? "1 " + (root.selected-content == "mods" ? "mod" : root.selected-content == "shaders" ? "shader" : "resource pack")
+            : root.item-names.length + " " + (root.selected-content == "mods" ? "mods" : root.selected-content == "shaders" ? "shaders" : "resource packs");
+        color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 14px; vertical-alignment: center;
+        visible: root.list-state == "ready";
+    }
+
+    // The tile grid for the current sub-tab. Keyed on the sub-tab: each switch slides the grid in.
+    for section-key in [root.selected-content]: SectionSwap {
+        key: section-key;
+        direction: 1;
+        x: 0px; y: root.grid-top; width: root.width; height: max(0px, root.height - root.grid-top);
+
+        grid := Flickable {
+            x: 22px; y: 0px; width: parent.width - 44px; height: max(0px, parent.height - 8px);
+            content-width: self.width;
+            content-height: max(self.height, ceil(root.item-names.length * 1.0 / root.cols) * 82px + 4px);
+            for row[i] in root.item-names: ModTile {
+                x: mod(i, root.cols) * (root.tile-w + 12px);
+                y: floor(i * 1.0 / root.cols) * 82px;
+                width: root.tile-w; height: 72px;
+                index: i;
+                name: row;
+                detail: i < root.item-details.length ? root.item-details[i] : "";
+                on: i < root.item-enabled.length && root.item-enabled[i];
+                menu-open: root.menu-index == i;
+                has-thumbnail: i < root.item-thumbnails.length && root.item-thumbnails[i].width > 0;
+                thumbnail: i < root.item-thumbnails.length ? root.item-thumbnails[i] : root.no-image;
+                toggled(value) => { if i < root.item-files.length { root.toggle-item(root.item-files[i], value); } }
+                info-clicked => { if i < root.item-files.length { root.show-information(root.item-files[i]); } }
+                menu-clicked => { root.menu-index = root.menu-index == i ? -1 : i; }
+            }
+        }
+
+        if root.list-state == "loading": Text { x: 22px; y: 40px; width: parent.width - 44px; text: "Loading installed content…"; color: InstanceStyle.secondary-text; font-size: 16px; horizontal-alignment: center; }
+        if root.list-state == "failed": Text { x: 22px; y: 40px; width: parent.width - 44px; text: root.error-message == "" ? "Could not load installed content. Try again." : root.error-message; color: Tokens.error; font-size: 16px; horizontal-alignment: center; wrap: word-wrap; }
+        // Designed empty state: a tile, one line of copy and the add action, sized to its content.
+        if (root.list-state == "empty" || (root.list-state == "ready" && root.item-names.length == 0)) && root.item-query == "": Rectangle {
+            x: 22px; y: 40px; width: parent.width - 44px; height: 196px; background: transparent;
+            Rectangle { x: (parent.width - 52px) / 2; y: 0px; width: 52px; height: 52px; border-radius: 16px; background: #30343DFF; }
+            Text { x: (parent.width - 52px) / 2; y: 0px; width: 52px; height: 52px;
+                text: root.selected-content == "mods" ? "◆" : root.selected-content == "shaders" ? "☆" : "▢";
+                color: Tokens.accent; font-size: 22px; horizontal-alignment: center; vertical-alignment: center; }
+            Text { x: 0px; y: 66px; width: parent.width; height: 26px;
+                text: root.selected-content == "mods" ? "No mods installed yet" : root.selected-content == "shaders" ? "No shaders installed yet" : "No resource packs installed yet";
+                color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 18px; font-weight: 600; horizontal-alignment: center; }
+            Text { x: 0px; y: 98px; width: parent.width; height: 22px;
+                text: root.selected-content == "mods" ? "Add a mod file to get started." : root.selected-content == "shaders" ? "Add a shader pack file to use it here." : "Add a resource pack file to use it here.";
+                color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 15px; horizontal-alignment: center; }
+            InstanceActionButton { x: (parent.width - 200px) / 2; y: 136px; width: 200px; height: 40px;
+                label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add resource packs";
+                primary: true; disabled: root.operation-state != ""; clicked => { root.add-content(); } }
+        }
+        if root.list-state == "ready" && root.item-names.length == 0 && root.item-query != "": Text {
+            x: 22px; y: 40px; width: parent.width - 44px; text: "Nothing matches \"" + root.item-query + "\".";
+            color: InstanceStyle.secondary-text; font-size: 16px; horizontal-alignment: center;
+        }
+
+        // Outside click closes an open tile menu. It sits over the grid, under the menu.
+        if root.menu-index >= 0: TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.menu-index = -1; } }
+        // The "..." menu of one tile: Open folder, Change version (store-installed mods), Information, Remove.
+        if root.menu-index >= 0 && root.menu-index < root.item-files.length: Pop {
+            x: 22px + mod(root.menu-index, root.cols) * (root.tile-w + 12px) + root.tile-w - 196px;
+            y: grid.y + grid.content-y + floor(root.menu-index * 1.0 / root.cols) * 82px + 78px;
+            width: 196px;
+            height: (root.item-switchable.length > root.menu-index && root.item-switchable[root.menu-index] ? 4 : 3) * 36px + 12px;
+            origin-x: self.width; origin-y: 0px;
+            Rectangle {
+                width: parent.width; height: parent.height;
+                background: ControlStyle.menu; border-radius: 12px; border-width: 1px; border-color: ControlStyle.edge-strong;
+                drop-shadow-blur: 18px; drop-shadow-offset-y: 6px; drop-shadow-color: #00000080;
+                ModMenuRow { x: 4px; y: 6px; width: parent.width - 8px; label: "Open folder";
+                    clicked => { root.reveal-item(root.item-files[root.menu-index]); root.menu-index = -1; } }
+                ModMenuRow { x: 4px; y: 42px; width: parent.width - 8px; label: "Change version"; visible: root.item-switchable.length > root.menu-index && root.item-switchable[root.menu-index];
+                    clicked => { root.change-version(root.item-files[root.menu-index]); root.menu-index = -1; } }
+                ModMenuRow { x: 4px; y: root.item-switchable.length > root.menu-index && root.item-switchable[root.menu-index] ? 78px : 42px; width: parent.width - 8px; label: "Information";
+                    clicked => { root.show-information(root.item-files[root.menu-index]); root.menu-index = -1; } }
+                ModMenuRow { x: 4px; y: root.item-switchable.length > root.menu-index && root.item-switchable[root.menu-index] ? 114px : 78px; width: parent.width - 8px; label: "Remove"; danger: true;
+                    clicked => { root.remove-item(root.item-files[root.menu-index]); root.menu-index = -1; } }
+            }
+        }
+        // Thin overlay thumb on the right of the grid. It shows only while the rows overflow.
+        Rectangle {
+            x: parent.width - 12px; y: 8px; width: 4px; height: max(0px, grid.height - 16px); border-radius: 2px;
+            background: #FFFFFF0A; opacity: grid.content-height > grid.height ? 1 : 0;
+            animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+        }
+        Rectangle {
+            x: parent.width - 12px;
+            y: 8px + (max(0px, grid.height - 16px) - self.height) * clamp((-grid.content-y / 1px) / max(1, (grid.content-height - grid.height) / 1px), 0, 1);
+            width: 4px; height: max(24px, (grid.height - 16px) * min(1, grid.height / max(1px, grid.content-height))); border-radius: 2px;
+            background: #FFFFFF9E; opacity: grid.content-height > grid.height ? 1 : 0;
+            animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+        }
     }
 }

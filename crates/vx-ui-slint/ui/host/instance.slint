@@ -13,6 +13,8 @@ export global InstanceState {
     in-out property<string> instance-name: "";
     in-out property<string> subtitle: "";
     in-out property<string> content-tab: "mods";
+    // The installed-list search text. Rust filters the rows by it (vx-ui-pages instance/content.rs).
+    in-out property<string> item-query: "";
     in-out property<string> detail-mode: "list";
     in-out property<string> page-status: "loading";
     in-out property<string> error-message: "";
@@ -95,6 +97,7 @@ export global InstanceState {
     callback show-information(string);
     callback reveal-item(string);
     callback scroll-items(int);
+    callback search-items(string);
     callback toggle-mod-information(bool);
     callback remove-mod-information();
     callback reveal-mod-information();
@@ -202,6 +205,8 @@ export component InstanceHost inherits InstancePage {
     show-information(path) => { InstanceState.show-information(path); }
     reveal-item(path) => { InstanceState.reveal-item(path); }
     scroll-items(offset) => { InstanceState.scroll-items(offset); }
+    item-query <=> InstanceState.item-query;
+    search-items(text) => { InstanceState.search-items(text); }
     toggle-mod-information(enabled) => { InstanceState.toggle-mod-information(enabled); }
     remove-mod-information => { InstanceState.remove-mod-information(); }
     reveal-mod-information => { InstanceState.reveal-mod-information(); }
@@ -220,7 +225,7 @@ export component InstanceHost inherits InstancePage {
 
     // Change version picker (over the whole page) and the confirmation of a switch that has warnings.
     VersionPickerPanel {
-        x: 0px; y: 0px; width: 1392px; height: 868px;
+        x: 0px; y: 0px; width: root.width; height: root.height;
         visible: InstanceState.versions-open && !InstanceState.confirm-open;
         title: InstanceState.versions-title; subtitle: InstanceState.versions-subtitle; note: InstanceState.versions-note;
         error: InstanceState.versions-error; loading: InstanceState.versions-loading; show-incompatible: InstanceState.versions-show-incompatible;
@@ -231,7 +236,7 @@ export component InstanceHost inherits InstancePage {
         pick(id) => { InstanceState.pick-version(id); }
     }
     if InstanceState.confirm-open: DialogFrame {
-        x: 0px; y: 0px; width: 1392px; height: 868px;
+        x: 0px; y: 0px; width: root.width; height: root.height;
         title: InstanceState.confirm-title;
         description: "The install check found problems with this build. Read them before you switch.";
         close => { InstanceState.cancel-switch(); }
@@ -245,32 +250,32 @@ export component InstanceHost inherits InstancePage {
 
     // Modpack row under the Overview panels (only for an instance installed from a modpack).
     if InstanceState.modpack-name != "" && root.selected-tab == "overview": FrostPanel {
-        x: 0px; y: 780px; width: 1392px; height: 56px;
+        x: 0px; y: 574px; width: root.width; height: 52px;
         border-radius: 16px;
         Text {
-            x: 24px; y: 0px; width: 390px; height: parent.height;
+            x: 22px; y: 0px; width: 300px; height: parent.height;
             text: "Modpack: " + InstanceState.modpack-name + (InstanceState.modpack-version == "" ? "" : " " + InstanceState.modpack-version);
             color: #FFFFFFFF; font-size: 16px; font-weight: 600; vertical-alignment: center; overflow: elide;
         }
         Text {
-            x: 430px; y: 0px; width: 556px; height: parent.height;
+            x: 330px; y: 0px; width: parent.width - 330px - 350px; height: parent.height;
             text: InstanceState.modpack-error != "" ? InstanceState.modpack-error : InstanceState.modpack-status;
             color: InstanceState.modpack-error != "" ? Tokens.error : #C9C9CFFF; font-size: 15px; vertical-alignment: center; overflow: elide;
         }
         InstanceActionButton {
-            x: 1004px; y: 10px; width: 168px; height: 36px; label: "Check for update";
+            x: parent.width - 336px; y: 8px; width: 160px; height: 36px; label: "Check for update";
             disabled: InstanceState.modpack-busy || !InstanceState.modpack-can-update;
             clicked => { InstanceState.modpack-check(); }
         }
         if InstanceState.modpack-available: InstanceActionButton {
-            x: 1184px; y: 10px; width: 184px; height: 36px; label: "Update to " + InstanceState.modpack-latest; primary: true;
+            x: parent.width - 168px; y: 8px; width: 150px; height: 36px; label: "Update to " + InstanceState.modpack-latest; primary: true;
             disabled: InstanceState.modpack-busy;
             clicked => { InstanceState.modpack-update(); }
         }
     }
     // The confirm step for an update: what changes, then Update or Cancel.
     if InstanceState.modpack-confirm-open: ConfirmDialog {
-        x: 0px; y: 0px; width: 1392px; height: 868px;
+        x: 0px; y: 0px; width: root.width; height: root.height;
         title: InstanceState.modpack-confirm-title;
         message: InstanceState.modpack-confirm-message;
         confirm-label: "Update";
