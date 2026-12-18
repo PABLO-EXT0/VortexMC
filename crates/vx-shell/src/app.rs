@@ -117,8 +117,15 @@ impl App {
             *crashes.on_crash.lock().unwrap() =
                 Some(Box::new(move |id, name, parsed| n.crash(id, name, parsed)));
             let c2 = crashes.clone();
+            let auto = vx_content::auto_backup::AutoBackup::new(
+                ctx.clone(),
+                content.backups.clone(),
+                content.worlds.clone(),
+                content.worlds.is_active.clone(),
+            );
             let _ = launch.launcher.recorder.set(Arc::new(Box::new(
                 move |id, started, code, crashed, lines| {
+                    auto.on_exit(id, started);
                     c2.record_exit(id, started, code as i64, crashed, &lines)
                 },
             )));

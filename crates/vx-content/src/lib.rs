@@ -2,6 +2,7 @@
 
 #![allow(clippy::type_complexity, clippy::too_many_arguments)]
 
+pub mod auto_backup;
 pub mod backups;
 pub mod bridge;
 pub mod content;

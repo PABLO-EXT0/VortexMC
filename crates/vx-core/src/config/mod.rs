@@ -118,6 +118,10 @@ pub const SCHEMA: &[(&str, Node)] = &[
         "world_trash",
         G(&[("keep_days", V(Int(1, 30))), ("max_gb", V(Int(1, 2000)))]),
     ),
+    (
+        "world_backups",
+        G(&[("auto_on_exit", V(Bool)), ("keep_auto", V(Int(1, 20)))]),
+    ),
     ("session", V(Session)),
     (
         "window",
@@ -163,6 +167,7 @@ pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
         "downloads": {"max_parallel": 8, "resume": "ask"},
         "trash": {"keep_days": 7, "max_mb": 2048},
         "world_trash": {"keep_days": 7, "max_gb": 50},
+        "world_backups": {"auto_on_exit": true, "keep_auto": 3},
         "session": {"route": "", "scroll": 0, "instance": "", "tab": "", "query": "", "filters": {}},
         "window": {"width": 1600, "height": 900, "x": NO_POSITION, "y": NO_POSITION, "maximized": false},
         "onboarding": {"state": "new", "step": "welcome", "skipped": false}

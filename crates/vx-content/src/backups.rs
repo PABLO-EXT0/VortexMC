@@ -172,7 +172,7 @@ impl Backups {
             } else {
                 Value::Null
             };
-            found.push(json!({"id": stem, "kind": kind, "label": text(&meta["label"], 80),
+            found.push(json!({"id": stem, "kind": kind, "auto": meta["auto"] == true, "label": text(&meta["label"], 80),
                 "world": text(&meta["world"], 200), "created": created, "size": md.len(),
                 "thumbnail": thumbnail, "files": meta["files"].as_i64().unwrap_or(0), "mc_version": text(&meta["mc_version"], 32)}));
         }
@@ -541,4 +541,29 @@ fn backup_thumbnail(path: &Path, total_bytes: &mut usize) -> Value {
         }
     }
     Value::Null
+}
+
+impl Backups {
+    /// An automatic world backup (written when a game closes): the same zip as `create_world`, with `auto: true`
+    /// in its note so pruning and the list can tell it from a manual one.
+    pub fn create_world_auto(
+        &self,
+        instance_id: &str,
+        world: &Value,
+        task: &dyn Progress,
+    ) -> VxResult<Value> {
+        self.require_stopped(instance_id)?;
+        let src = self.worlds.path(instance_id, world)?;
+        task.update(None, Some("Counting files"), None);
+        let name = src.file_name().unwrap().to_string_lossy().to_string();
+        let entries = walk(&src, &name, &[])?;
+        let mc = self.instances.get(instance_id)?["mc_version"].clone();
+        self.write(
+            instance_id,
+            "world",
+            &entries,
+            json!({"world": name, "label": name, "mc_version": mc, "auto": true}),
+            task,
+        )
+    }
 }
