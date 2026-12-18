@@ -102,7 +102,7 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
         Tab::Worlds => {
             out.rows = list_rows(value, "folder", "title", |v| {
                 format!(
-                    "{} / {}",
+                    "{}  /  {}",
                     v.get("last_played")
                         .and_then(Value::as_f64)
                         .map(format_relative_age)
@@ -114,7 +114,7 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
         Tab::Screenshots => {
             out.rows = list_rows(value, "id", "name", |v| {
                 format!(
-                    "{} / {} × {}",
+                    "{}  /  {} × {}",
                     v.get("taken")
                         .and_then(Value::as_f64)
                         .map(format_relative_age)
@@ -129,7 +129,7 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
             out.rows = list_rows(value, "id", "label", |v| {
                 let size = v.get("size").and_then(Value::as_u64).unwrap_or(0);
                 format!(
-                    "{} / {}",
+                    "{}  /  {}",
                     v.get("created")
                         .and_then(Value::as_f64)
                         .map(format_relative_age)
@@ -270,6 +270,8 @@ pub fn format_relative_age(epoch_seconds: f64) -> String {
         format!("{} min ago", seconds / 60)
     } else if seconds < 86_400 {
         format!("{} hr ago", seconds / 3600)
+    } else if seconds < 172_800 {
+        "1 day ago".into()
     } else {
         format!("{} days ago", seconds / 86_400)
     }
@@ -297,10 +299,10 @@ pub fn apply_server_pings(rows: &mut [Row], ping: &Value) {
             result.get("online").and_then(Value::as_u64),
             result.get("max").and_then(Value::as_u64),
         ) {
-            (Some(online), Some(max)) => format!(" / {online}/{max} players"),
+            (Some(online), Some(max)) => format!("  /  {online}/{max} players"),
             _ => String::new(),
         };
-        row.detail = format!("{address} / {latency}{players}");
+        row.detail = format!("{address}  /  {latency}{players}");
     }
 }
 
@@ -414,7 +416,7 @@ pub fn join_server(
 }
 /// The address part of a server row detail such as "play.example.net / 42 ms / 3/20 players".
 pub fn server_address(detail: &str) -> &str {
-    detail.split(" / ").next().unwrap_or(detail).trim()
+    detail.split('/').next().unwrap_or(detail).trim()
 }
 pub fn launch_safe_mode(
     bridge: &Bridge,
@@ -641,6 +643,15 @@ mod tests {
         assert_eq!(patch["memory_mb"], 6144);
         assert!(!settings_need_confirmation("", ""));
         assert!(settings_need_confirmation("/custom/java", ""));
+    }
+    #[test]
+    fn relative_age_uses_singular_day() {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs_f64();
+        assert_eq!(format_relative_age(now - 90_000.0), "1 day ago");
+        assert_eq!(format_relative_age(now - 3.0 * 86_400.0), "3 days ago");
     }
     #[test]
     fn server_address_drops_ping_suffix() {

@@ -75,7 +75,9 @@ fn apply(ui: &AppWindow, section: &str, data: &TabData) {
         "Settings" => {
             let cfg = &data.settings;
             let memory = cfg.memory_mb.to_string();
-            let (width, height) = (cfg.width.to_string(), cfg.height.to_string());
+            // 0 means the game's default size: the fields stay empty and the page shows "Default".
+            let dimension = |v: i64| if v > 0 { v.to_string() } else { String::new() };
+            let (width, height) = (dimension(cfg.width), dimension(cfg.height));
             s.set_instance_name(cfg.name.as_str().into());
             s.set_memory_mb(memory.as_str().into());
             s.set_java_path(cfg.java_path.as_str().into());

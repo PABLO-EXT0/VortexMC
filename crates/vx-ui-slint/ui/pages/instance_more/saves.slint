@@ -36,7 +36,7 @@ export component SavesPanel inherits Rectangle {
                 tab-label := Text { x: 0px; height: parent.height; text: name;
                     color: root.section == name ? Tokens.accent : (tab-area.has-hover ? #D7D9DFFF : MoreStyle.muted);
                     animate color { duration: ControlStyle.fast; easing: ease-out; }
-                    font-size: 19px; font-weight: root.section == name ? 600 : 400; vertical-alignment: center; }
+                    font-size: 19.5px; font-weight: root.section == name ? 600 : 400; vertical-alignment: center; }
                 if root.section == name: Rectangle { x: 0px; y: 51px; width: parent.width; height: 3px; background: Tokens.accent; }
                 tab-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.section-changed(name); } }
             }
@@ -44,7 +44,8 @@ export component SavesPanel inherits Rectangle {
 
         Rectangle {
             x: parent.width - 236px; y: 25px; width: 197px; height: 49px;
-            border-radius: MoreStyle.control-radius; background: header-area.has-hover ? MoreStyle.control-hover : MoreStyle.control; animate background { duration: ControlStyle.fast; easing: ease-out; }
+            border-radius: MoreStyle.control-radius; border-width: 1px; border-color: #FFFFFF1F;
+            background: header-area.has-hover ? MoreStyle.control-hover : MoreStyle.control; animate background { duration: ControlStyle.fast; easing: ease-out; }
             Text { width: parent.width; height: parent.height; text: root.header-label;
                 color: MoreStyle.text; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
             header-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.header-action(root.section); } }
@@ -100,7 +101,7 @@ export component SavesPanel inherits Rectangle {
             // On Servers this button is Join; the frame launches the instance for that server index.
             Rectangle {
                 x: parent.width - 225px; y: 45px; width: 166px; height: 49px;
-                border-radius: MoreStyle.control-radius; background: action-area.has-hover ? MoreStyle.control-hover : action-area.pressed ? MoreStyle.control-pressed : MoreStyle.control; animate background { duration: ControlStyle.fast; easing: ease-out; }
+                border-radius: MoreStyle.control-radius; border-width: 1px; border-color: #FFFFFF1F; background: action-area.has-hover ? MoreStyle.control-hover : action-area.pressed ? MoreStyle.control-pressed : MoreStyle.control; animate background { duration: ControlStyle.fast; easing: ease-out; }
                 Text { width: parent.width; height: parent.height; text: root.action-label;
                     color: MoreStyle.text; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
                 action-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.row-action(root.section, row.id); } }

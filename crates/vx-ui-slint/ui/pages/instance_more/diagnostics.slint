@@ -3,6 +3,22 @@ import { Tokens } from "../../tokens.slint";
 import { MoreStyle } from "./style.slint";
 import { MoreRow } from "./saves.slint";
 
+// Empty list state: a tile, one line of copy and one detail line. Sized to its content, not the panel.
+component DiagEmpty inherits Rectangle {
+    in property<string> glyph;
+    in property<string> title;
+    in property<string> detail;
+    in property<color> glyph-color: Tokens.accent;
+    height: 176px;
+    Rectangle { x: (parent.width - 60px) / 2; y: 0px; width: 60px; height: 60px; border-radius: 18px; background: #30343DFF; }
+    Text { x: (parent.width - 60px) / 2; y: 0px; width: 60px; height: 60px; text: root.glyph; color: root.glyph-color;
+        font-size: 26px; horizontal-alignment: center; vertical-alignment: center; }
+    Text { x: 0px; y: 80px; width: parent.width; height: 28px; text: root.title; color: MoreStyle.text;
+        font-family: "Inter"; font-size: 21px; font-weight: 600; horizontal-alignment: center; }
+    Text { x: 0px; y: 116px; width: parent.width; height: 24px; text: root.detail; color: MoreStyle.muted;
+        font-family: "Inter"; font-size: 16px; horizontal-alignment: center; }
+}
+
 // One tab label with an optional count. Width follows the text, so the underline is as wide as the label.
 component DiagTab inherits Rectangle {
     in property<string> label;
@@ -56,7 +72,8 @@ export component DiagnosticsPanel inherits Rectangle {
             font-size: 26px; font-weight: 600; }
         Text { x: 39px; y: 93px; text: "Last check  /  " + root.last-check; color: MoreStyle.muted; font-size: 19px; }
         Rectangle { x: parent.width - 473px; y: 59px; width: 216px; height: 48px;
-            border-radius: MoreStyle.control-radius; background: safe-area.has-hover ? MoreStyle.control-hover : MoreStyle.control; animate background { duration: ControlStyle.fast; easing: ease-out; }
+            border-radius: MoreStyle.control-radius; border-width: 1px; border-color: #FFFFFF1F;
+            background: safe-area.has-hover ? MoreStyle.control-hover : MoreStyle.control; animate background { duration: ControlStyle.fast; easing: ease-out; }
             Text { width: parent.width; height: parent.height; text: "Launch safe mode"; color: MoreStyle.text;
                 font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
             safe-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.launch-safe-mode(); } }
@@ -104,15 +121,16 @@ export component DiagnosticsPanel inherits Rectangle {
                 retry-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.retry(); } }
             }
         }
-        if root.status == "ready" && root.show-history: Text {
-            x: 39px; y: root.row-top + 56px; width: parent.width - 78px;
-            text: "No checks recorded yet";
-            color: MoreStyle.muted; font-size: 18px; horizontal-alignment: center;
+        if root.status == "ready" && root.show-history: DiagEmpty {
+            x: 39px; y: root.row-top; width: parent.width - 78px;
+            glyph: "◷"; title: "No checks recorded yet"; detail: "Each health check you run is listed here.";
         }
-        if root.status == "ready" && !root.show-history && root.shown-rows.length == 0: Text {
-            x: 39px; y: root.row-top + 56px; width: parent.width - 78px;
-            text: root.show-ignored ? "No ignored warnings" : "No warnings to review";
-            color: MoreStyle.muted; font-size: 18px; horizontal-alignment: center;
+        if root.status == "ready" && !root.show-history && root.shown-rows.length == 0: DiagEmpty {
+            x: 39px; y: root.row-top; width: parent.width - 78px;
+            glyph: root.show-ignored ? "◇" : "✓";
+            glyph-color: root.show-ignored ? Tokens.accent : #8FD5A7FF;
+            title: root.show-ignored ? "No ignored warnings" : "No warnings to review";
+            detail: root.show-ignored ? "Warnings you ignore are kept here." : "Run a check after you change mods or settings.";
         }
         for row[i] in root.shown-rows: Rectangle {
             visible: root.status == "ready" && !root.show-history;

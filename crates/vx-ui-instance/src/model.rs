@@ -75,14 +75,14 @@ impl InstanceViewModel {
             cover: str_at(instance, "cover"),
             instance_type: str_at(instance, "type"),
             minecraft_version: str_at(instance, "mc_version"),
-            loader: str_at(instance, "loader"),
+            loader: display_label(&str_at(instance, "loader")),
             playtime: format_duration(instance["playtime_s"].as_f64().unwrap_or(0.0)),
             sessions: count_or_blank(instance, "sessions"),
             worlds: count_or_blank(instance, "world_count"),
             screenshots: count_or_blank(instance, "screenshot_count"),
             last_played: relative_time(instance["last_played"].as_f64()),
             base_build: str_at(horizon, "base_title"),
-            build_profile: str_at(horizon, "profile"),
+            build_profile: display_label(&str_at(horizon, "profile")),
             health_title: health_title(health),
             health_detail: health_detail(health),
             health_tone: health_tone(health),
@@ -106,14 +106,14 @@ impl InstanceViewModel {
             // Vanilla and other loader-less instances: name the type instead of leaving the loader blank.
             model.loader = match model.instance_type.as_str() {
                 "vanilla" | "" => "Vanilla".into(),
-                other => other.to_owned(),
+                other => display_label(other),
             };
         }
         if model.last_played.is_empty() {
             model.last_played = "Never".into();
         }
         if model.subtitle.is_empty() {
-            model.subtitle = format!("{} / {}", model.loader, model.minecraft_version);
+            model.subtitle = format!("{}  /  {}", model.loader, model.minecraft_version);
         }
         if model.mods.is_empty() && model.resource_packs.is_empty() && model.shaders.is_empty() {
             model.status = PageStatus::Empty;
@@ -203,6 +203,9 @@ fn health_detail(health: &Value) -> String {
     if health.is_null() {
         return "The health check could not be loaded.".into();
     }
+    if health["findings"].as_array().is_some_and(Vec::is_empty) {
+        return "No issues found in the last check.".into();
+    }
     health
         .get("findings")
         .and_then(Value::as_array)
@@ -251,8 +254,29 @@ pub fn relative_time(timestamp: Option<f64>) -> String {
         format!("{} min ago", elapsed / 60)
     } else if elapsed < 86_400 {
         format!("{} hr ago", elapsed / 3600)
+    } else if elapsed < 172_800 {
+        "1 day ago".into()
     } else {
         format!("{} days ago", elapsed / 86_400)
+    }
+}
+
+/// Display name for a raw loader, build profile or instance type id: "horizon" becomes "Horizon".
+pub fn display_label(raw: &str) -> String {
+    let raw = raw.trim();
+    match raw.to_ascii_lowercase().as_str() {
+        "" => String::new(),
+        "neoforge" => "NeoForge".into(),
+        _ => {
+            let mut chars = raw.chars();
+            match chars.next() {
+                Some(first) => first
+                    .to_uppercase()
+                    .chain(chars.flat_map(|c| c.to_lowercase()))
+                    .collect(),
+                None => String::new(),
+            }
+        }
     }
 }
 
@@ -269,7 +293,30 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn display_labels_capitalise_raw_ids() {
+        assert_eq!(display_label("horizon"), "Horizon");
+        assert_eq!(display_label("performance"), "Performance");
+        assert_eq!(display_label("neoforge"), "NeoForge");
+        assert_eq!(display_label(""), "");
+    }
+
+    #[test]
+    fn health_detail_says_so_when_nothing_is_found() {
+        let clean =
+            json!({"findings": [], "summary": {"counts": {"red": 0, "amber": 0, "blue": 0}}});
+        assert_eq!(health_detail(&clean), "No issues found in the last check.");
+    }
+
+    #[test]
     fn duration_and_relative_time_are_human_readable() {
+        assert_eq!(
+            relative_time(Some(now_epoch() - 86_400.0 - 600.0)),
+            "1 day ago"
+        );
+        assert_eq!(
+            relative_time(Some(now_epoch() - 3.0 * 86_400.0)),
+            "3 days ago"
+        );
         assert_eq!(format_duration(84.0 * 3600.0 + 12.0 * 60.0), "84h 12m");
         assert_eq!(relative_time(None), "");
         assert_eq!(relative_time(Some(now_epoch() - 12.0 * 60.0)), "12 min ago");

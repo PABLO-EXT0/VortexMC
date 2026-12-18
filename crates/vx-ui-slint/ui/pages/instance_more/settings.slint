@@ -45,8 +45,8 @@ component SettingsDropdown inherits Rectangle {
         color: MoreStyle.text; font-size: 17px; vertical-alignment: center; overflow: elide;
     }
     Text {
-        x: root.width - 30px; y: 8px; width: 10px; height: 20px; text: "⌄";
-        color: MoreStyle.muted; font-size: 17px; horizontal-alignment: center; vertical-alignment: center;
+        x: root.width - 32px; y: 8px; width: 14px; height: 20px; text: "⌄";
+        color: MoreStyle.muted; font-size: 20px; horizontal-alignment: center; vertical-alignment: center;
     }
     area := TouchArea { width: parent.width; height: parent.height; clicked => { root.toggle(); } }
 }
@@ -64,7 +64,7 @@ component MemoryInput inherits Rectangle {
     // Zero-opacity copies of the strings give the widths used to centre the pair.
     measure-value := Text { opacity: 0; text: root.text; font-size: 17px; }
     measure-unit := Text { opacity: 0; text: "MB"; font-size: 17px; }
-    property<length> group: measure-value.preferred-width + 6px + measure-unit.preferred-width;
+    property<length> group: measure-value.preferred-width + 4px + measure-unit.preferred-width;
     input := TextInput {
         x: (root.width - root.group) / 2; y: 0px; width: measure-value.preferred-width + 8px; height: root.height;
         text <=> root.text;
@@ -72,7 +72,7 @@ component MemoryInput inherits Rectangle {
         horizontal-alignment: left; vertical-alignment: center;
     }
     Text {
-        x: (root.width - root.group) / 2 + measure-value.preferred-width + 6px; y: 0px;
+        x: (root.width - root.group) / 2 + measure-value.preferred-width + 4px; y: 0px;
         height: root.height; text: "MB"; color: MoreStyle.text; font-size: 17px; vertical-alignment: center;
     }
 }
@@ -91,12 +91,18 @@ component WindowSizeInput inherits Rectangle {
     measure-width := Text { opacity: 0; text: root.width-text; font-size: 17px; }
     measure-height := Text { opacity: 0; text: root.height-text; font-size: 17px; }
     measure-cross := Text { opacity: 0; text: "×"; font-size: 17px; }
-    property<length> group: measure-width.preferred-width + 12px + measure-cross.preferred-width + 12px + measure-height.preferred-width;
+    property<length> group: measure-width.preferred-width + 4px + measure-cross.preferred-width + 4px + measure-height.preferred-width;
     width-input := TextInput { x: (root.width - root.group) / 2; y: 0px; width: measure-width.preferred-width + 8px; height: root.height;
         text <=> root.width-text; color: MoreStyle.text; font-size: 17px; horizontal-alignment: left; vertical-alignment: center; }
-    Text { x: (root.width - root.group) / 2 + measure-width.preferred-width + 12px; y: 0px; width: measure-cross.preferred-width; height: root.height;
-        text: "×"; color: MoreStyle.text; font-size: 17px; vertical-alignment: center; }
-    height-input := TextInput { x: (root.width - root.group) / 2 + measure-width.preferred-width + 24px + measure-cross.preferred-width; y: 0px;
+    Text { x: (root.width - root.group) / 2 + measure-width.preferred-width + 4px; y: 0px; width: measure-cross.preferred-width; height: root.height;
+        text: "×"; color: MoreStyle.text; font-size: 17px; vertical-alignment: center;
+        visible: !(root.width-text == "" && root.height-text == ""); }
+    // Both fields empty means the game's default size: say so instead of showing 0 × 0.
+    if root.width-text == "" && root.height-text == "": Text {
+        width: root.width; height: root.height; text: "Default"; color: MoreStyle.text; font-size: 17px;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
+    height-input := TextInput { x: (root.width - root.group) / 2 + measure-width.preferred-width + 8px + measure-cross.preferred-width; y: 0px;
         width: measure-height.preferred-width + 8px; height: root.height;
         text <=> root.height-text; color: MoreStyle.text; font-size: 17px; horizontal-alignment: left; vertical-alignment: center; }
 }
@@ -133,7 +139,7 @@ export component SettingsPanel inherits Rectangle {
         background: MoreStyle.panel; border-width: 1px; border-color: MoreStyle.panel-border;
 
         for label[i] in ["Instance name", "Appearance preset", "Memory limit", "Java path", "JVM arguments", "Window size"]: Rectangle {
-            x: 39px; y: 16px + i * 84px; width: parent.width - 78px; height: 84px; background: transparent;
+            x: 39px; y: 16px + i * 84px; width: parent.width - 84px; height: 84px; background: transparent;
             Rectangle { x: 0px; y: 83px; width: parent.width; height: 1px; background: #2A2D35FF; }
             Text { x: 0px; y: 0px; width: 500px; height: 84px; text: label; color: MoreStyle.text; font-size: 20px; vertical-alignment: center; }
         }
@@ -161,7 +167,7 @@ export component SettingsPanel inherits Rectangle {
             color: MoreStyle.danger; font-size: 15px; wrap: word-wrap;
         }
 
-        delete-text := Text { x: 39px; y: 584px; text: "Delete instance"; color: delete-area.has-hover ? #FFC4BEFF : #FFA798FF; animate color { duration: ControlStyle.fast; easing: ease-out; }
+        delete-text := Text { x: 39px; y: 584px; text: "Delete instance"; font-weight: 600; color: delete-area.has-hover ? #FFC4BEFF : #FFA798FF; animate color { duration: ControlStyle.fast; easing: ease-out; }
             font-size: 19px; vertical-alignment: center; }
         delete-area := TouchArea { x: 39px; y: 576px; width: 150px; height: 36px; clicked => { root.delete-instance(); } }
 

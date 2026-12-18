@@ -7,8 +7,8 @@ use serde_json::{json, Value};
 use slint::{ComponentHandle, SharedString};
 use vx_ui_bridge::Bridge;
 use vx_ui_instance::{
-    ContentItem, Fixture, InstanceController, InstanceIntent, InstanceViewModel, PageStatus,
-    ViewError,
+    display_label, ContentItem, Fixture, InstanceController, InstanceIntent, InstanceViewModel,
+    PageStatus, ViewError,
 };
 use vx_ui_slint::{AppWindow, InstanceState, Nav};
 
@@ -55,7 +55,7 @@ fn apply_model(
     s.set_screenshots(m.screenshots.as_str().into());
     s.set_minecraft_version(m.minecraft_version.as_str().into());
     s.set_loader(m.loader.as_str().into());
-    s.set_instance_type(m.instance_type.as_str().into());
+    s.set_instance_type(display_label(&m.instance_type).as_str().into());
     s.set_base_build(m.base_build.as_str().into());
     s.set_build_profile(m.build_profile.as_str().into());
     s.set_last_played(m.last_played.as_str().into());
@@ -83,11 +83,7 @@ fn apply_model(
     s.set_item_names(model(list.iter().map(|i| i.name.as_str().into()).collect()));
     s.set_item_details(model(
         list.iter()
-            .map(|i| {
-                format!("v{} / {}", i.version, i.game_version)
-                    .as_str()
-                    .into()
-            })
+            .map(|i| item_detail(&i.version, &i.game_version).as_str().into())
             .collect(),
     ));
     s.set_item_files(model(list.iter().map(|i| i.file.as_str().into()).collect()));
@@ -103,6 +99,20 @@ fn apply_model(
         s.set_mod_enabled(item.enabled);
         s.set_mod_state("ready".into());
     }
+}
+
+/// "v1.4.2  /  1.21.4" for a row; a missing part is left out rather than shown blank.
+fn item_detail(version: &str, game_version: &str) -> String {
+    let version = if version.is_empty() {
+        String::new()
+    } else {
+        format!("v{version}")
+    };
+    [version.as_str(), game_version]
+        .into_iter()
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("  /  ")
 }
 
 /// Shows one instance state. Returns false for a name this page does not know.
