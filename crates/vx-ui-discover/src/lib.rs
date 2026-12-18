@@ -54,6 +54,29 @@ mod tests {
         assert_eq!(args[0]["show_incompatible"], json!(true));
     }
     #[test]
+    fn discover_opens_on_modrinth_and_searches_only_it() {
+        let f = Filters::default();
+        assert_eq!(f.source, "modrinth");
+        let (method, args) = f.search_call();
+        assert_eq!(method, "search_content");
+        assert_eq!(args[0]["sources"], json!(["modrinth"]));
+        // Leaving a Horizon instance also returns to Modrinth, not CurseForge.
+        let mut f = Filters {
+            source: "horizon".into(),
+            loader: "horizon".into(),
+            kind: "horizon_mod".into(),
+            ..Filters::default()
+        };
+        f.set_instance(&Instance {
+            id: "fabric".into(),
+            name: "Lake".into(),
+            loader: "Fabric".into(),
+            mc_version: "1.21.1".into(),
+            horizon: false,
+        });
+        assert_eq!(f.source, "modrinth");
+    }
+    #[test]
     fn horizon_instance_forces_horizon_search() {
         let mut f = Filters::default();
         f.set_instance(&Instance {
