@@ -81,10 +81,27 @@ export component DownloadsPanel inherits PanelFrame {
         content-height: (root.live.length + root.stopped.length) * 96px;
         for item[i] in root.live: Rectangle {
             x: 0;
-            y: i * 96px;
             width: root.width;
             height: 96px;
             background: transparent;
+            property<bool> shown: false;
+            init => { self.shown = true; }
+            y: i * 96px + (self.shown ? 0px : 6px);
+            opacity: self.shown ? 1 : 0;
+            animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: ControlStyle.reduced-motion ? 0ms : min(i, 8) * 30ms; }
+            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: ControlStyle.reduced-motion ? 0ms : min(i, 8) * 30ms; }
+            live-hover := TouchArea {
+                width: parent.width;
+                height: parent.height;
+            }
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                background: live-hover.has-hover ? PanelStyle.hover : transparent;
+                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            }
             ItemIcon {
                 x: 30px;
                 y: 19px;
@@ -156,10 +173,27 @@ export component DownloadsPanel inherits PanelFrame {
         }
         for item[j] in root.stopped: Rectangle {
             x: 0;
-            y: (root.live.length + j) * 96px;
             width: root.width;
             height: 96px;
             background: transparent;
+            property<bool> shown: false;
+            init => { self.shown = true; }
+            y: (root.live.length + j) * 96px + (self.shown ? 0px : 6px);
+            opacity: self.shown ? 1 : 0;
+            animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: ControlStyle.reduced-motion ? 0ms : min(j, 8) * 30ms; }
+            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: ControlStyle.reduced-motion ? 0ms : min(j, 8) * 30ms; }
+            stopped-hover := TouchArea {
+                width: parent.width;
+                height: parent.height;
+            }
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                background: stopped-hover.has-hover ? PanelStyle.hover : transparent;
+                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            }
             PanelTile {
                 x: 30px;
                 y: 19px;
