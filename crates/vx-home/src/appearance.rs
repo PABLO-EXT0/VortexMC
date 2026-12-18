@@ -367,10 +367,9 @@ impl Appearance {
             .unwrap_or("off")
             .to_string();
         let now = now_seconds();
-        let due = match mode.as_str() {
-            "on_launch" => !self.launch_rotation_checked.swap(true, Ordering::Relaxed),
-            "hourly" | "daily" => {
-                let interval = if mode == "hourly" { 3600 } else { 86400 };
+        let due = match (mode.as_str(), rotation_interval_secs(&mode)) {
+            ("on_launch", _) => !self.launch_rotation_checked.swap(true, Ordering::Relaxed),
+            (_, Some(interval)) => {
                 let last = read_regular_json(&self.rotation_state())
                     .and_then(|v| v["rotated_at"].as_i64());
                 match last {
@@ -723,6 +722,16 @@ fn read_regular_json(path: &Path) -> Option<Value> {
         .flatten()
 }
 
+/// Seconds between wallpaper rotations for a timed `wallpaper_rotate` mode; None for modes that never rotate on a timer.
+fn rotation_interval_secs(mode: &str) -> Option<i64> {
+    match mode {
+        "hourly" => Some(3600),
+        "daily" => Some(86400),
+        "weekly" => Some(7 * 86400),
+        _ => None,
+    }
+}
+
 fn now_seconds() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -752,6 +761,15 @@ fn decode_small(path: &Path) -> VxResult<image::DynamicImage> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn timed_rotation_modes_have_real_intervals() {
+        assert_eq!(rotation_interval_secs("hourly"), Some(3600));
+        assert_eq!(rotation_interval_secs("daily"), Some(86400));
+        assert_eq!(rotation_interval_secs("weekly"), Some(7 * 86400));
+        assert_eq!(rotation_interval_secs("on_launch"), None);
+        assert_eq!(rotation_interval_secs("off"), None);
+    }
 
     #[test]
     fn preset_names_do_not_escape_the_presets_folder() {

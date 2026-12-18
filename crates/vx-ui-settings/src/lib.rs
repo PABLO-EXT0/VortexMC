@@ -247,7 +247,7 @@ mod tests {
         );
         assert_eq!(
             patch("appearance.wallpaper_rotate", "Weekly"),
-            json!({"appearance":{"wallpaper_rotate":"daily"}})
+            json!({"appearance":{"wallpaper_rotate":"weekly"}})
         );
         assert_eq!(
             patch("ui.title_bar", "System"),
@@ -279,6 +279,11 @@ mod tests {
         assert_eq!(
             label_for("appearance.wallpaper_rotate", &cfg),
             Some("Daily")
+        );
+        let weekly = json!({"appearance":{"wallpaper_rotate":"weekly"}});
+        assert_eq!(
+            label_for("appearance.wallpaper_rotate", &weekly),
+            Some("Weekly")
         );
         assert_eq!(label_for("ui.title_bar", &cfg), Some("System"));
     }

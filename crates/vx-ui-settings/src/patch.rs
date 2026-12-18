@@ -11,7 +11,7 @@ pub enum SettingPatch {
 }
 
 /// (page label, config value). Several labels may map to one value; the first entry wins when reading back.
-/// Labels the schema lacks map to the nearest value (Compact layout, Weekly, Spacious, Microsoft account, Offline profile).
+/// Labels the schema lacks map to the nearest value (Compact layout, Spacious).
 pub type Table = &'static [(&'static str, &'static str)];
 
 pub fn table(key: &str) -> Option<Table> {
@@ -26,7 +26,7 @@ pub fn table(key: &str) -> Option<Table> {
             ("Off", "off"),
             ("Hourly", "hourly"),
             ("Daily", "daily"),
-            ("Weekly", "daily"),
+            ("Weekly", "weekly"),
             ("On launch", "on_launch"),
         ],
         "appearance.layout" => &[
@@ -41,11 +41,6 @@ pub fn table(key: &str) -> Option<Table> {
             ("Spacious", "comfortable"),
         ],
         "appearance.font" => &[("Inter", "inter"), ("System", "system")],
-        "appearance.skin_source" => &[
-            ("Active account", "active_account"),
-            ("Microsoft account", "active_account"),
-            ("Offline profile", "default"),
-        ],
         "launcher.start_on" => &[("Home", "home"), ("Last page", "last")],
         "ui.title_bar" => &[("Integrated", "true"), ("System", "false")],
         _ => return None,
@@ -99,31 +94,28 @@ pub fn config_patch(key: &str, value: &str) -> SettingPatch {
         | "appearance.wallpaper_match_accent"
         | "appearance.scenery"
         | "appearance.player_model"
-        | "appearance.sound_enabled"
         | "ui.splash"
         | "ui.reduced_motion"
-        | "ui.lite"
-        | "ui.track_outside" => match value.parse::<bool>() {
+        | "ui.lite" => match value.parse::<bool>() {
             Ok(b) => nest(key, json!(b)),
             Err(_) => SettingPatch::Unsupported(format!("Invalid value for {key}")),
         },
-        "appearance.glass"
-        | "appearance.wallpaper_dimming"
-        | "appearance.sound_volume"
-        | "appearance.corner_radius" => match value.parse::<i64>() {
-            Ok(n) => nest(
-                key,
-                json!(n.clamp(
-                    0,
-                    if key.ends_with("corner_radius") {
-                        24
-                    } else {
-                        100
-                    }
-                )),
-            ),
-            Err(_) => SettingPatch::Unsupported(format!("Invalid number for {key}")),
-        },
+        "appearance.glass" | "appearance.wallpaper_dimming" | "appearance.corner_radius" => {
+            match value.parse::<i64>() {
+                Ok(n) => nest(
+                    key,
+                    json!(n.clamp(
+                        0,
+                        if key.ends_with("corner_radius") {
+                            24
+                        } else {
+                            100
+                        }
+                    )),
+                ),
+                Err(_) => SettingPatch::Unsupported(format!("Invalid number for {key}")),
+            }
+        }
         "appearance.accent" if valid_accent(value) => nest(key, json!(value.to_uppercase())),
         "appearance.accent" if value.len() < 7 => SettingPatch::Skip,
         "appearance.accent" => SettingPatch::Unsupported("Accent must look like #FFBC79".into()),
@@ -140,7 +132,6 @@ pub fn config_patch(key: &str, value: &str) -> SettingPatch {
         | "appearance.navigation"
         | "appearance.density"
         | "appearance.font"
-        | "appearance.skin_source"
         | "launcher.start_on" => {
             match table(key).and_then(|t| t.iter().find(|(l, _)| *l == value)) {
                 Some((_, "true")) if key == "ui.title_bar" => nest(key, json!(true)),
