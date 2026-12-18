@@ -12,6 +12,9 @@ use vx_game::loaders::meta::{check_id, LOADERS};
 
 /// Registered for the native UI only: neither the Python app nor the web UI has them.
 pub const NATIVE_ONLY: &[&str] = &[
+    "set_instance_cover",
+    "clear_instance_cover",
+    "pick_instance_cover",
     "list_datapacks",
     "remove_datapack",
     "apply_crash_fix",
