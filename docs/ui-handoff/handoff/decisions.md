@@ -116,3 +116,12 @@ Each entry: what I decided, why, and how to undo it. Your answers from before yo
 - The sha2/md5 crates were left on 0.10, since Dependabot didn't propose bumps for them.
 7. **PR 22 (UI polish)** was hand-merged into this branch by the rework thread (a7f8fe9), so it was not merged on GitHub. Its follow-up merge (window scaling default, app-icon logo, fractional glass clips, float last-played) comes through PR 22 again. Build 50197748872 on it passed. Fresh test AppImage: appimage/VortexMC-1.3.3-x86_64-a7f8fe9.AppImage in project files.
 8. **PR 22's second round** (vortex logo restored, sharp wallpaper) merged on GitHub (2b006519) after its checks were green. Fresh test AppImage: appimage/VortexMC-1.3.3-x86_64-2b00651.AppImage in project files.
+
+## 2026-12-18 — Polish round 2 on the "needs work" pages (PR 22)
+- **Settings sidebar:** the Launcher…Usage sections now use the same sidebar as Appearance (icons, left active bar, search icon). This also removes the stray caret in "Security & privacy".
+- **About:** the "Run 5 s demo" row is gone (owner decision 6), although mockup 49 still shows it.
+- **Instances tab** is highlighted on instance pages, as in mockups 26-36.
+- **Accounts:** "1 player" (singular). The Other players card shrinks to its rows. Discover and Accounts widths were left as they are: the mockups have the same edges.
+- **Launcher:** "Show on Discord" is disabled while Rich Presence is off.
+- **Tour only:** states 02/03 apply the Cherry dusk and Aurora wallpapers and accents, and every state closes the dropdown and panels from the one before.
+- **Not changed:** the accent stays #FFBC79. The mockups use the gold #FFD277, but the accent is a config default the rework thread chose. Owner's call.

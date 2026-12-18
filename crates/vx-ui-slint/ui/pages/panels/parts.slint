@@ -185,12 +185,12 @@ export component PanelLink inherits Rectangle {
     border-radius: 6px;
     border-width: keys.has-focus ? ControlStyle.ring : 0px;
     border-color: root.accent;
-    opacity: root.disabled ? 0.44 : 1;
+    // Disabled links keep full opacity and switch to the muted ink, so the label stays readable on the dark panel.
     label-text := Text {
         x: 4px;
         height: parent.height;
         text: root.label;
-        color: touch.has-hover && !root.disabled ? root.accent.brighter(0.12) : root.accent;
+        color: root.disabled ? PanelStyle.muted : (touch.has-hover ? root.accent.brighter(0.12) : root.accent);
         animate color { duration: ControlStyle.fast; easing: ease-out; }
         font-family: "Inter";
         font-size: 16px;

@@ -41,9 +41,9 @@ export component NotificationsPanel inherits PanelFrame {
         clicked => { root.mark-all-read(); }
     }
     Rectangle {
-        x: 0;
+        x: 30px;
         y: 74px;
-        width: parent.width;
+        width: parent.width - 60px;
         height: 1px;
         background: PanelStyle.divider;
     }
@@ -115,9 +115,9 @@ export component NotificationsPanel inherits PanelFrame {
                 clicked => { root.dismiss(item.id); }
             }
             Rectangle {
-                x: 0;
+                x: 30px;
                 y: 92px;
-                width: root.width;
+                width: root.width - 60px;
                 height: 1px;
                 background: PanelStyle.divider;
             }

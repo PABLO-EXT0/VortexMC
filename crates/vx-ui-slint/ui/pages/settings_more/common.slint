@@ -17,7 +17,7 @@ export component ActionButton inherits Rectangle {
     Text { x: parent.width - 28px; y: 0px; height: parent.height; text: "⌄"; color: #c8c8ccFF; font-size: 16px; vertical-alignment: center; visible: root.dropdown; }
     Rectangle { x: -2px; y: -2px; width: parent.width + 4px; height: parent.height + 4px; border-color: root.accent; border-width: 2px; border-radius: 11px; background: transparent; visible: focus-scope.has-focus; }
     touch := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.activated(root.action); } }
-    focus-scope := FocusScope { focus-on-click: true; key-pressed(event) => { if event.text == Key.Return || event.text == " " { root.activated(root.action); return accept; } reject } }
+    focus-scope := FocusScope { focus-on-click: true; key-pressed(event) => { if !root.disabled && (event.text == Key.Return || event.text == " ") { root.activated(root.action); return accept; } reject } }
 }
 
 // Row pitch and control width come from the mockup measurements; each section sets its own row-height.

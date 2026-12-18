@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
 use vx_ui_core::host::{NativeHost, WindowCmd};
-use vx_ui_slint::{AppWindow, Chrome, Nav, SettingsState, Tokens};
+use vx_ui_slint::{AppWindow, Chrome, DiscoverState, HomeState, Nav, SettingsState, Tokens};
 
 /// The PNG name for a tour entry, shared with scripts/local-shots.sh: a mockup state
 /// (`Settings@37-settings-appearance`) is named by the state (`37-settings-appearance`); any other
@@ -112,6 +112,41 @@ fn start_wallpaper(
             });
         })
         .ok();
+}
+
+/// Bundled themes the screenshot tour applies (mockups 02 and 03): the wallpaper and the accent the app decodes from it.
+const TOUR_CHERRY_DUSK: &[u8] = include_bytes!("../../vx-home/assets/wallpapers/cherry-dusk.webp");
+const TOUR_AURORA: &[u8] = include_bytes!("../../vx-home/assets/wallpapers/aurora.webp");
+
+/// Screenshot tour only: sets the Home wallpaper (sharp and blurred) and accent for a named theme state. Any other
+/// state restores the bundled windmill wallpaper and `default_accent`.
+fn set_tour_theme(ui: &AppWindow, state: &str, default_accent: slint::Color) {
+    let theme = match state {
+        "02-home-cherry-dusk" => Some(("cherry-dusk", TOUR_CHERRY_DUSK)),
+        "03-home-aurora" => Some(("aurora", TOUR_AURORA)),
+        _ => None,
+    };
+    let (key, bytes) = theme.unwrap_or(("bundled-windmill", BUNDLED_WALLPAPER));
+    let size = ui.window().size();
+    let target = vx_ui_skin::wallpaper::capped_target(size.width, size.height);
+    let sharp = vx_ui_skin::wallpaper::load_blurred_bytes(key, bytes, target, 0);
+    let blurred = vx_ui_skin::wallpaper::load_blurred_bytes(key, bytes, target, BLUR_RADIUS);
+    let (Some(sharp), Some(blurred)) = (sharp, blurred) else {
+        return;
+    };
+    let (r, g, b) = vx_ui_skin::wallpaper::accent(&sharp);
+    let color = if theme.is_some() {
+        slint::Color::from_rgb_u8(r, g, b)
+    } else {
+        default_accent
+    };
+    ui.set_wallpaper(to_image(sharp));
+    ui.set_blurred_wallpaper(to_image(blurred));
+    ui.set_wallpaper_ready(true);
+    let settings = ui.global::<SettingsState>();
+    settings.set_wallpaper_accent(slint::Color::from_rgb_u8(r, g, b));
+    settings.set_has_wallpaper_accent(true);
+    ui.global::<Tokens>().set_accent(color);
 }
 
 /// Window size for the screenshot tour: `VORTEXMC_UI_TOUR_SIZE="WxH"`, else the 1920x1080 design canvas.
@@ -502,6 +537,9 @@ pub fn run(
         // A header panel's data loads after it opens, so its snapshot waits for the next tick (after ~tour_ms,
         // well past the load) and is always taken before the next route change.
         let mut pending: Option<String> = None;
+        // The theme the last shot showed (None: the default), and the accent to restore after a theme.
+        let mut theme_applied = false;
+        let mut default_accent: Option<slint::Color> = None;
         tour_timer.start(
             slint::TimerMode::Repeated,
             std::time::Duration::from_millis(tour_ms),
@@ -520,6 +558,17 @@ pub fn run(
                 step.set(index + 1);
                 let name = &routes[index];
                 let (target, state) = name.split_once('@').unwrap_or((name.as_str(), ""));
+                // Each shot starts clean: the instance picker (04) and any header panel close before the next state.
+                window.global::<HomeState>().set_picker_open(false);
+                window.global::<Nav>().set_active_panel("".into());
+                // Themes (02, 03) apply their wallpaper and accent; the state after them restores the default.
+                let theme_state = matches!(state, "02-home-cherry-dusk" | "03-home-aurora");
+                if theme_state || theme_applied {
+                    let base = *default_accent
+                        .get_or_insert_with(|| window.global::<Tokens>().get_accent());
+                    set_tour_theme(&window, state, base);
+                    theme_applied = theme_state;
+                }
                 // The state goes first so the page reload that Nav.go triggers can pick its fixture.
                 window.set_screenshot_state(state.to_owned().into());
                 // Each mockup state shows its own wallpaper. It is decoded here, before the snapshot below,
@@ -572,6 +621,11 @@ pub fn run(
                             .global::<SettingsState>()
                             .set_section(settings_section(part).into()),
                         "instance" if !part.is_empty() => nav.set_instance_tab(part.into()),
+                        // Discover has no route hook for live data: a live search reloads its results.
+                        "discover" if state.is_empty() => {
+                            let discover = window.global::<DiscoverState>();
+                            discover.invoke_search_request(discover.get_search_text());
+                        }
                         _ => {}
                     }
                 }
@@ -579,7 +633,9 @@ pub fn run(
                 let chrome = window.global::<Chrome>();
                 chrome.set_signed_in(true);
                 chrome.set_account_name("Pablo".into());
-                if is_panel {
+                // Panels and live entries (no state) load their data after the route change, so their snapshot
+                // waits for the next tick; it is still taken before the next route change.
+                if is_panel || state.is_empty() {
                     pending = Some(name.clone());
                 } else {
                     save_tour_shot(&window, &dir, name);

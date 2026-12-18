@@ -33,6 +33,9 @@ export component WallpapersPanel inherits Rectangle {
             remove => { root.action("remove_wallpaper", id); }
         }
     }
+    // Scroll cue: the grid is taller than its 278 px window once there are more than three rotations, so fade its cut bottom edge.
+    Rectangle { x: 0px; y: 500px; width: 889px; height: 40px; visible: SettingsState.wallpaper-ids.length > 3;
+        background: @linear-gradient(180deg, #14161A00 0%, #14161AFF 100%); }
     if SettingsState.wallpaper-state == "loading": Text { x: 0px; y: 278px; width: 889px; height: 200px; text: "Loading wallpapers…"; color: Tokens.muted; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
     if SettingsState.wallpaper-state == "error": Rectangle { x: 0px; y: 278px; width: 889px; height: 200px;
         Text { y: 60px; width: parent.width; text: "Could not load wallpapers"; color: #F08A7AFF; font-size: 18px; horizontal-alignment: center; }

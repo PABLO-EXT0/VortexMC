@@ -53,7 +53,7 @@ export component DiscoverResultsPanel inherits Rectangle {
         Text { text: "Create a Horizon instance to browse and install native mods."; color: Style.muted; font-size: 16px; horizontal-alignment: center; }
         HorizontalLayout {
             alignment: center;
-            DiscoverButton { width: 184px; height: 40px; label: "Create Horizon instance"; accent: true; clicked => { root.create-horizon-request(); } }
+            DiscoverButton { width: 212px; height: 40px; label: "Create Horizon instance"; accent: true; clicked => { root.create-horizon-request(); } }
         }
     }
     if root.result-state == "ready" && root.results.length == 0: VerticalLayout {

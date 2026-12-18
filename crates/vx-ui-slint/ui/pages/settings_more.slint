@@ -1,26 +1,8 @@
 import { SettingsMoreStyle } from "settings_more/style.slint";
 import { SettingsMoreContent } from "settings_more/content.slint";
-import { ControlStyle } from "../controls/style.slint";
+import { SettingsNav } from "settings/nav.slint";
 import { Icons } from "../icons/icons.slint";
-
-component SettingsNavRow inherits Rectangle {
-    in property<string> label;
-    in property<bool> active: false;
-    in property<color> accent;
-    callback clicked();
-    x: 20px; width: 330px; height: 46px; border-radius: 9px;
-    background: active ? #3a2f26FF : (nav-area.pressed ? #FFFFFF24 : (nav-area.has-hover ? #FFFFFF16 : transparent)); animate background { duration: ControlStyle.fast; easing: ease-out; }
-    Rectangle { x: 0px; width: 3px; height: 24px; y: 11px; background: root.active ? root.accent : transparent; }
-    // The same glyph per section as the Settings sidebar on the core pages (pages/settings/nav.slint).
-    Image { x: 22px; y: 13px; width: 20px; height: 20px; colorize: root.active ? root.accent : #D6D6D9FF;
-        source: root.label == "Appearance" ? Icons.palette : root.label == "Interface" ? Icons.layout-grid : root.label == "Home & startup" ? Icons.house
-            : root.label == "Motion & sound" ? Icons.volume-2 : root.label == "Launcher" ? Icons.sliders-horizontal : root.label == "Java" ? Icons.cpu
-            : root.label == "Downloads" ? Icons.download : root.label == "Storage" ? Icons.server : root.label == "Security & privacy" ? Icons.shield
-            : root.label == "Updates" ? Icons.refresh-cw : Icons.info;
-    }
-    Text { x: 65px; y: 11px; text: root.label; color: root.active ? root.accent : #efeff1FF; font-size: 18px; font-weight: root.active ? 600 : 500; }
-    nav-area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
-}
+import { Tokens } from "../tokens.slint";
 
 export component SettingsMorePage inherits Rectangle {
     in-out property<string> section: "Launcher";
@@ -31,24 +13,30 @@ export component SettingsMorePage inherits Rectangle {
     width: 1364px;
     height: 850px;
 
+    // Same sidebar as the Appearance and Interface pages (settings/nav.slint), so the two stay identical.
     Rectangle {
-        x: 0px; width: 371px; height: parent.height; border-radius: 20px;
-        background: SettingsMoreStyle.panel; border-color: SettingsMoreStyle.border; border-width: 1px;
-        Text { x: 35px; y: 42px; text: "Settings"; color: #f5f5f6FF; font-family: "Space Grotesk"; font-size: 34px; font-weight: 700; }
+        x: 0px; width: 371px; height: parent.height; border-radius: 22px;
+        background: #14161AE0; border-color: #FFFFFF24; border-width: 1px;
+        Text { x: 35px; y: 35px; text: "Settings"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 34px; font-weight: 700; }
         Rectangle {
-            x: 30px; y: 99px; width: parent.width - 60px; height: 49px; border-radius: 10px;
-            background: #101114FF; border-color: #ffffff25; border-width: 1px;
-            Text { x: 17px; y: 13px; text: "⌕"; color: #c8c8ccFF; font-size: 20px; }
-            TextInput { x: 43px; y: 13px; width: parent.width - 56px; text <=> root.search-query; color: #eeeeefFF; font-size: 17px; edited => { root.search-query = self.text; } }
+            x: 30px; y: 99px; width: 308px; height: 49px;
+            background: #101216FF; border-color: field.has-focus ? Tokens.accent : #FFFFFF2A; border-width: field.has-focus ? 2px : 1px; border-radius: 10px;
+            Image { x: 14px; y: 13px; width: 22px; height: 22px; source: Icons.search; colorize: Tokens.muted; }
+            field := TextInput {
+                x: 52px; y: 0px; width: 244px; height: 49px; text <=> root.search-query;
+                color: Tokens.ink; font-size: 17px; vertical-alignment: center;
+                edited => { root.search-query = self.text; }
+            }
+            if root.search-query == "": Text { x: 52px; y: 0px; height: 49px; text: "Search settings"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
         }
-        Text { x: 34px; y: 171px; text: "PERSONALIZATION"; color: #9a9aa0FF; font-size: 14px; font-weight: 600; }
-        for item[index] in ["Appearance", "Interface", "Home & startup", "Motion & sound"] : SettingsNavRow { y: 203px + index * 46px; label: item; active: root.section == item; accent: root.accent; visible: root.search-query == "" || (item == root.search-query); clicked => { root.section = item; root.section-selected(item); } }
-        Text { x: 34px; y: 397px; text: "GAME"; color: #9a9aa0FF; font-size: 14px; font-weight: 600; }
-        for item[index] in ["Launcher", "Java", "Downloads"] : SettingsNavRow { y: 429px + index * 46px; label: item; active: root.section == item; accent: root.accent; clicked => { root.section = item; root.section-selected(item); } }
-        Text { x: 34px; y: 577px; text: "DATA"; color: #9a9aa0FF; font-size: 14px; font-weight: 600; }
-        for item[index] in ["Storage", "Security & privacy"] : SettingsNavRow { y: 609px + index * 46px; label: item; active: root.section == item || (root.section == "Usage" && item == "Storage") || (root.section == "Audit log" && item == "Security & privacy"); accent: root.accent; clicked => { root.section = item; root.section-selected(item); } }
-        Text { x: 34px; y: 723px; text: "APPLICATION"; color: #9a9aa0FF; font-size: 14px; font-weight: 600; }
-        for item[index] in ["Updates", "About"] : SettingsNavRow { y: 755px + index * 46px; label: item; active: root.section == item; accent: root.accent; clicked => { root.section = item; root.section-selected(item); } }
+        if root.search-query == "": Text { x: 32px; y: 169px; text: "PERSONALIZATION"; color: #9699A1FF; font-size: 14px; font-weight: 600; }
+        for item[index] in ["Appearance", "Interface", "Home & startup", "Motion & sound"] : SettingsNav { visible: root.search-query == "" || item == root.search-query; x: 19px; y: 198px + index * 46px; label: item; active: root.section == item || (item == "Interface" && root.section == "Tab order & visibility"); clicked => { root.section = item; root.section-selected(item); } }
+        if root.search-query == "": Text { x: 32px; y: 398px; text: "GAME"; color: #9699A1FF; font-size: 14px; font-weight: 600; }
+        for item[index] in ["Launcher", "Java", "Downloads"] : SettingsNav { visible: root.search-query == "" || item == root.search-query; x: 19px; y: 424px + index * 46px; label: item; active: root.section == item; clicked => { root.section = item; root.section-selected(item); } }
+        if root.search-query == "": Text { x: 32px; y: 577px; text: "DATA"; color: #9699A1FF; font-size: 14px; font-weight: 600; }
+        for item[index] in ["Storage", "Security & privacy"] : SettingsNav { visible: root.search-query == "" || item == root.search-query; x: 19px; y: 603px + index * 46px; label: item; active: root.section == item || (root.section == "Usage" && item == "Storage") || (root.section == "Audit log" && item == "Security & privacy"); clicked => { root.section = item; root.section-selected(item); } }
+        if root.search-query == "": Text { x: 32px; y: 711px; text: "APPLICATION"; color: #9699A1FF; font-size: 14px; font-weight: 600; }
+        for item[index] in ["Updates", "About"] : SettingsNav { visible: root.search-query == "" || item == root.search-query; x: 19px; y: 737px + index * 46px; label: item; active: root.section == item; clicked => { root.section = item; root.section-selected(item); } }
         Text { x: 35px; y: 795px; text: "No settings found"; color: SettingsMoreStyle.muted; font-size: 16px; visible: root.search-query != ""; }
     }
     SettingsMoreContent {

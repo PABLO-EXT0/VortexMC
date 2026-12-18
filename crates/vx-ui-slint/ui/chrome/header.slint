@@ -90,7 +90,7 @@ export component Header inherits Rectangle {
     }
 
     // Tabs: each label's left edge is at its measured reference x. One underline slides between them.
-    // An instance page (overview, content, saves...) belongs to the Instances tab, as in mockups 26-36.
+    // Instance detail pages (route "instance") belong to the Instances tab.
     property<string> tab-route: root.route == "instance" ? "instances" : root.route;
     property<length> tab-x: root.tab-route == "home" ? 277px
         : root.tab-route == "discover" ? 383px
