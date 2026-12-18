@@ -24,6 +24,8 @@ pub const METHODS: &[&str] = &[
     "list_saved_skins",
     "save_skin",
     "delete_saved_skin",
+    "list_cape_favourites",
+    "set_cape_favourite",
     "skin_catalog",
     "skin_capes",
     "skin_texture",
@@ -132,6 +134,14 @@ pub fn register(reg: &mut Registry, s: &Arc<AccountServices>) {
         s.saved
             .delete(&require_str(a.get(0), "skin_id", 32, false)?)?;
         Ok(json!(true))
+    });
+    add!("list_cape_favourites", |s, _a| Ok(s.capes.list()));
+    add!("set_cape_favourite", |s, a| {
+        let cape = require_str(a.get(0), "cape_id", 64, false)?;
+        let Some(favourite) = a.get(1).as_bool() else {
+            return Err(VxError::validation("favourite must be true or false"));
+        };
+        s.capes.set(&cape, favourite)
     });
     // cursor_pos.py: Windows GetCursorPos, X11 through libX11 loaded at run time; unsupported on Wayland and macOS, as in Python
     static CURSOR: std::sync::LazyLock<crate::cursor_pos::CursorPosition> =

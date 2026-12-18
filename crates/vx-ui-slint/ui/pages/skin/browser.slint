@@ -101,7 +101,7 @@ export component SkinBrowser inherits Rectangle {
         saved: root.card-saved.length > i && root.card-saved[i];
         enabled: !root.busy;
         apply-enabled: root.account-ready && !root.busy;
-        save-enabled: !root.busy && root.category == "Skins" && root.card-images.length > i;
+        save-enabled: !root.busy && root.card-images.length > i;
         apply(n) => { root.apply-card(n); }
         toggle-saved(n) => { root.toggle-saved(n); }
     }

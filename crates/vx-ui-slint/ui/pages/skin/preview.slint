@@ -12,6 +12,9 @@ export component SkinPreview inherits Rectangle {
     in property<bool> busy: false;
     in property<string> profile-state: "loading";
     in property<string> profile-message: "Loading skin profile…";
+    in property<bool> has-custom: false;
+    in property<string> custom-name: "";
+    in property<string> file-error: "";
     callback choose-png();
     callback apply-current();
     callback reset-current();
@@ -66,7 +69,8 @@ export component SkinPreview inherits Rectangle {
 
     Text { x: 331px; y: 37px; text: root.player-name == "" ? "Skin preview" : root.player-name;
         color: Tokens.ink; font-family: "Space Grotesk"; font-size: 36px; font-weight: 700; }
-    Text { x: 331px; y: 113px; text: "Skin file"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
+    Text { x: 331px; y: 113px; width: 160px; text: root.has-custom ? root.custom-name : "Skin file"; color: Tokens.muted; font-size: 17px; overflow: elide; vertical-alignment: center; }
+    Text { x: 331px; y: 152px; width: 458px; visible: root.file-error != ""; text: root.file-error; color: #FF8989FF; font-size: 14px; wrap: word-wrap; }
     SkinButton {
         x: 504px; y: 99px; width: 192px; label: "Choose PNG"; enabled: root.account-ready && !root.busy;
         clicked => { root.choose-png(); }
@@ -83,7 +87,7 @@ export component SkinPreview inherits Rectangle {
     Rectangle { x: 333px; y: 255px; width: 458px; height: 1px; background: SkinStyle.line; }
     SkinButton {
         x: 333px; y: 290px; width: 145px; label: root.busy ? "Applying…" : "Apply"; kind: "primary";
-        enabled: root.account-ready && root.has-preview && !root.busy;
+        enabled: root.account-ready && root.has-custom && !root.busy;
         clicked => { root.apply-current(); }
     }
     SkinButton {

@@ -13,6 +13,7 @@ use vx_ui_skin::decode_png_b64;
 use vx_ui_skin::page::{
     slint_image_from_png_b64, spawn_intent, Card, Category, IdlePreview, Intent, Model, View,
 };
+use vx_ui_skin::upload::{self, PickedSkin};
 use vx_ui_slint::{AppWindow, Nav, SkinState};
 
 /// Accent used to rim-light the figure; matches Tokens.accent.
@@ -33,6 +34,13 @@ thread_local! {
     /// Set when a tour fixture replaces the page; start-up replies must not overwrite it.
     static FIXTURE: Cell<bool> = const { Cell::new(false) };
     static CLOCK: Instant = Instant::now();
+    /// The PNG chosen with Choose PNG; Apply uploads it. None when nothing is chosen.
+    static PENDING: RefCell<Option<PickedSkin>> = const { RefCell::new(None) };
+    static FILE_ERROR: RefCell<String> = const { RefCell::new(String::new()) };
+    /// True while the file dialog is open, so a second click does not open another.
+    static PICKING: Cell<bool> = const { Cell::new(false) };
+    /// Favourite cape ids from the backend, applied to the cape cards.
+    static FAV_IDS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
 fn now_ms() -> f64 {
@@ -112,6 +120,14 @@ fn show(ui: &AppWindow) {
         s.set_profile_state(profile.into());
         s.set_profile_message(message.into());
         s.set_has_preview(FIGURE.with(|f| f.borrow().is_some()));
+        s.set_has_custom(PENDING.with(|p| p.borrow().is_some()));
+        s.set_custom_name(
+            PENDING
+                .with(|p| p.borrow().as_ref().map(|c| c.name.clone()))
+                .unwrap_or_default()
+                .into(),
+        );
+        s.set_file_error(FILE_ERROR.with(|e| e.borrow().clone()).into());
     });
 }
 
@@ -141,6 +157,7 @@ fn fetch(ui: &AppWindow, bridge: &Bridge, intent: Intent, kind: Kind, gen: u64) 
                 Err(e) => m.accept_error(e.message),
             }
         });
+        mark_favourites();
         show(&ui);
         fetch_textures(&ui, &b, gen);
     });
@@ -213,17 +230,21 @@ fn load_profile(ui: &AppWindow, bridge: &Bridge) {
 /// Stores the profile and builds the figure from its skin PNG. Runs on the UI thread.
 fn apply_profile(value: &Value) {
     MODEL.with(|m| m.borrow_mut().accept_profile(value));
-    let (texture, slim) = MODEL.with(|m| {
-        let m = m.borrow();
-        (
-            m.preview_png.as_deref().and_then(decode_png_b64),
-            m.arm_model == "slim",
-        )
-    });
+    let ready = build_figure();
+    PROFILE.with(|p| p.set(if ready { "ready" } else { "none" }));
+}
+
+/// Rebuilds the figure from the chosen file while one is pending, otherwise from the account's skin. True when a figure exists.
+fn build_figure() -> bool {
+    let png = PENDING
+        .with(|p| p.borrow().as_ref().map(|c| c.data.clone()))
+        .or_else(|| MODEL.with(|m| m.borrow().preview_png.clone()));
+    let texture = png.as_deref().and_then(decode_png_b64);
+    let slim = MODEL.with(|m| m.borrow().arm_model == "slim");
     let figure = texture.map(|t| IdlePreview::new(FIGURE_W, FIGURE_H, 1.0, t, slim, ACCENT, None));
     let ready = figure.is_some();
     FIGURE.with(|f| *f.borrow_mut() = figure);
-    PROFILE.with(|p| p.set(if ready { "ready" } else { "none" }));
+    ready
 }
 
 /// Draws the current figure pose into the preview image now, without waiting for the next clock tick.
@@ -267,6 +288,112 @@ fn after_profile_change(ui: &AppWindow, bridge: &Bridge, result: Result<Value, A
         Ok(_) => load_profile(ui, bridge),
         Err(e) => fail(e),
     }
+}
+
+/// Applies the favourite ids to the cape cards on screen. Skin cards are not touched.
+fn mark_favourites() {
+    FAV_IDS.with(|f| {
+        MODEL.with(|m| m.borrow_mut().mark_favourite_capes(&f.borrow()));
+    });
+}
+
+fn accept_favourites(value: &Value) {
+    let ids = value
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|v| v.as_str().map(str::to_owned))
+        .collect();
+    FAV_IDS.with(|f| *f.borrow_mut() = ids);
+    mark_favourites();
+}
+
+fn load_cape_favourites(ui: &AppWindow, bridge: &Bridge) {
+    spawn_intent(
+        bridge,
+        ui.as_weak(),
+        Model::cape_favourites_call(),
+        move |ui, result| {
+            if FIXTURE.with(Cell::get) {
+                return;
+            }
+            if let Ok(value) = result {
+                accept_favourites(&value);
+            }
+            show(&ui);
+        },
+    );
+}
+
+/// Adds or removes the cape from favourites; the backend returns the full list.
+fn toggle_cape_favourite(ui: &AppWindow, bridge: &Bridge, index: i32) {
+    let Some(card) = card_at(index) else { return };
+    if card.id == "__no_cape__" {
+        return;
+    }
+    let intent = Model::cape_favourite_call(&card.id, !card.saved);
+    act(ui, bridge, intent, |_, _, result| match result {
+        Ok(value) => accept_favourites(&value),
+        Err(e) => fail(e),
+    });
+}
+
+fn set_file_error(message: impl Into<String>) {
+    FILE_ERROR.with(|e| *e.borrow_mut() = message.into());
+}
+
+fn clear_custom_skin() {
+    PENDING.with(|p| *p.borrow_mut() = None);
+    FILE_ERROR.with(|e| e.borrow_mut().clear());
+}
+
+/// Opens the file dialog on a worker thread. The reply comes back to the UI thread in finish_pick.
+fn choose_png(ui: &AppWindow) {
+    if PICKING.with(Cell::get) {
+        return;
+    }
+    PICKING.with(|p| p.set(true));
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let picked = upload::pick_png_file().map(|path| upload::load_picked_skin(&path));
+        vx_ui_core::upgrade_in_event_loop(weak, move |ui| finish_pick(&ui, picked));
+    });
+}
+
+fn finish_pick(ui: &AppWindow, picked: Option<Result<PickedSkin, String>>) {
+    PICKING.with(|p| p.set(false));
+    match picked {
+        // The dialog was cancelled: keep whatever was chosen before.
+        None => {}
+        Some(Err(message)) => set_file_error(message),
+        Some(Ok(skin)) => {
+            PENDING.with(|p| *p.borrow_mut() = Some(skin));
+            FILE_ERROR.with(|e| e.borrow_mut().clear());
+            build_figure();
+            push_figure(ui);
+        }
+    }
+    show(ui);
+}
+
+/// Uploads the chosen file as the account's skin.
+fn apply_custom(ui: &AppWindow, bridge: &Bridge) {
+    let Some(skin) = PENDING.with(|p| p.borrow().clone()) else {
+        return;
+    };
+    let Some(intent) = MODEL.with(|m| m.borrow().upload_call(&skin.data)) else {
+        set_file_error("Add an account first");
+        show(ui);
+        return;
+    };
+    FILE_ERROR.with(|e| e.borrow_mut().clear());
+    act(ui, bridge, intent, |ui, bridge, result| match result {
+        Ok(_) => {
+            clear_custom_skin();
+            load_profile(ui, bridge);
+        }
+        Err(e) => set_file_error(e.message),
+    });
 }
 
 fn mark_saved(id: &str, saved: bool) {
@@ -331,8 +458,9 @@ fn apply_card(ui: &AppWindow, bridge: &Bridge, index: i32) {
 }
 
 fn toggle_saved(ui: &AppWindow, bridge: &Bridge, index: i32) {
-    // Only skins can be saved; the cape cards have no heart action.
+    // Capes get a favourite heart; skins can be saved to My Skins.
     if MODEL.with(|m| m.borrow().category == Some(Category::Capes)) {
+        toggle_cape_favourite(ui, bridge, index);
         return;
     }
     let Some(card) = card_at(index) else { return };
@@ -485,7 +613,13 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     s.on_reset_current(move || {
         let Some(ui) = w.upgrade() else { return };
         if let Some(intent) = MODEL.with(|m| m.borrow().reset_call()) {
-            act(&ui, &b, intent, after_profile_change);
+            // A reset account has no chosen file left to show or apply.
+            act(&ui, &b, intent, |ui, bridge, result| {
+                if result.is_ok() {
+                    clear_custom_skin();
+                }
+                after_profile_change(ui, bridge, result);
+            });
         }
     });
     s.on_rotate(|degrees| {
@@ -521,12 +655,22 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
             }
         });
     });
-    // Choose PNG and Apply (custom file) need a file picker, which this page does not have yet.
-    s.on_choose_png(|| {});
-    s.on_apply_current(|| {});
+    let w = ui.as_weak();
+    s.on_choose_png(move || {
+        if let Some(ui) = w.upgrade() {
+            choose_png(&ui);
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_apply_current(move || {
+        if let Some(ui) = w.upgrade() {
+            apply_custom(&ui, &b);
+        }
+    });
 
     show(ui);
     start_figure(ui);
     reload(ui, bridge);
     load_account(ui, bridge);
+    load_cape_favourites(ui, bridge);
 }

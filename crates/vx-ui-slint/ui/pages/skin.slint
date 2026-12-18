@@ -13,6 +13,7 @@ export component SkinPage inherits Rectangle {
         preview-image: SkinState.preview-image; has-preview: SkinState.has-preview;
         account-ready: SkinState.account-ready; busy: SkinState.busy;
         profile-state: SkinState.profile-state; profile-message: SkinState.profile-message;
+        has-custom: SkinState.has-custom; custom-name: SkinState.custom-name; file-error: SkinState.file-error;
         choose-png => { SkinState.choose-png(); }
         apply-current => { SkinState.apply-current(); }
         reset-current => { SkinState.reset-current(); }

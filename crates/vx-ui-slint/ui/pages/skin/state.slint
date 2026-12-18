@@ -17,6 +17,9 @@ export global SkinState {
     in property<bool> account-ready: false;
     in property<bool> busy: false;
     in property<bool> has-more: false;
+    in property<bool> has-custom: false;
+    in property<string> custom-name: "";
+    in property<string> file-error: "";
 
     callback choose-png();
     callback apply-current();

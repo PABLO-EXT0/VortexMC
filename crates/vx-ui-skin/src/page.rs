@@ -430,6 +430,30 @@ impl Model {
             offline,
         )
     }
+    /// The favourite ids the backend keeps for capes (the hearts on the cape cards).
+    pub fn cape_favourites_call() -> Intent {
+        Intent {
+            method: "list_cape_favourites",
+            args: vec![],
+        }
+    }
+    pub fn cape_favourite_call(cape_id: &str, favourite: bool) -> Intent {
+        Intent {
+            method: "set_cape_favourite",
+            args: vec![json!(cape_id), json!(favourite)],
+        }
+    }
+    /// Marks the cape cards whose ids are favourites. Skin cards are never touched.
+    pub fn mark_favourite_capes(&mut self, ids: &[String]) {
+        if self.category != Some(Category::Capes) {
+            return;
+        }
+        for card in &mut self.cards {
+            if card.id != "__no_cape__" {
+                card.saved = ids.contains(&card.id);
+            }
+        }
+    }
     /// Fetch remote cape art before invoking the account-specific cape setter.
     pub fn cape_texture_call_for(&self, card: &Card) -> Option<Intent> {
         Some(Self::cape_texture_call(card.texture_url.as_deref()?))
@@ -641,6 +665,29 @@ mod tests {
         assert_eq!(screenshot_fixture("20-skin-catalog").state(), "ready");
         assert_eq!(screenshot_fixture("21-skin-my-skins").state(), "ready");
         assert_eq!(screenshot_fixture("22-skin-capes").state(), "ready");
+    }
+    #[test]
+    fn cape_hearts_send_the_id_and_mark_only_favourite_capes() {
+        let intent = Model::cape_favourite_call("minecon2011", true);
+        assert_eq!(intent.method, "set_cape_favourite");
+        assert_eq!(intent.args, vec![json!("minecon2011"), json!(true)]);
+        assert_eq!(Model::cape_favourites_call().method, "list_cape_favourites");
+        let mut m = Model::new();
+        m.category = Some(Category::Capes);
+        m.accept_capes(&json!([{"id":"a","name":"A","url":"https://x"},{"id":"b","name":"B","url":"https://x"}]));
+        m.mark_favourite_capes(&["b".to_string()]);
+        assert_eq!(
+            m.cards.iter().map(|c| c.saved).collect::<Vec<_>>(),
+            vec![false, false, true]
+        );
+        // The remove action never gets a heart.
+        assert!(!m.cards[0].saved);
+        // On the skin list nothing is marked.
+        let mut skins = Model::new();
+        skins.accept_saved(&json!([{"id":"a","name":"A","variant":"slim","data":"x"}]));
+        skins.cards[0].saved = false;
+        skins.mark_favourite_capes(&["a".to_string()]);
+        assert!(!skins.cards[0].saved);
     }
     #[test]
     fn model_choices_and_byte_labels_are_stable() {

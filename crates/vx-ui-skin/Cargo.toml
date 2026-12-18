@@ -5,6 +5,7 @@ edition.workspace=true
 license-file.workspace=true
 [dependencies]
 image = { workspace = true }
+rfd = { workspace = true }
 png="0.18"
 base64="0.22"
 serde_json.workspace=true

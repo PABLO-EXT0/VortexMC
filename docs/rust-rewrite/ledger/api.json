@@ -6260,5 +6260,48 @@
    "return_keys": [],
    "doc": "Add a mod or other content file to a non-Horizon instance."
   }
+ },
+ {
+  "id": "api/list_cape_favourites",
+  "kind": "api",
+  "source": "new: Skin page cape hearts (no Python counterpart)",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/cape_favourites.rs::a_favourite_cape_is_kept_across_a_restart_and_can_be_removed",
+  "notes": "Stored in cape_favourites.json in the data folder; only catalog cape ids are returned.",
+  "signature": {
+   "class": "SkinsApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Returns the favourite cape ids as a list of strings, in the order they were added."
+  }
+ },
+ {
+  "id": "api/set_cape_favourite",
+  "kind": "api",
+  "source": "new: Skin page cape hearts (no Python counterpart)",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/cape_favourites.rs::adding_the_same_cape_twice_keeps_one_entry_and_keeps_order",
+  "notes": "Refuses ids outside the cape catalog. Adding an id that is already a favourite keeps one entry.",
+  "signature": {
+   "class": "SkinsApi",
+   "args": [
+    "cape_id",
+    "favourite"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Adds (favourite true) or removes (false) one catalog cape id. Returns the full favourite id list after the change."
+  }
  }
 ]

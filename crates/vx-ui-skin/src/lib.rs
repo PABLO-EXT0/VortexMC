@@ -6,6 +6,7 @@ pub mod cover;
 mod fixtures;
 pub mod motion;
 pub mod page;
+pub mod upload;
 use crate::motion::{step_spring, Spring, SpringState};
 include!("renderer_geometry.inc.rs");
 include!("renderer_draw.inc.rs");

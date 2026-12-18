@@ -60,6 +60,7 @@ export component SkinCard inherits Rectangle {
         text: root.title; color: Tokens.ink; font-size: 18px; font-weight: 600; overflow: elide; vertical-alignment: center; }
     heart-focus := FocusScope {
         x: 150px; y: 145px; width: 30px; height: 32px; enabled: root.save-enabled;
+        visible: !(root.cape && root.title == "No cape");
         key-pressed(event) => {
             if event.text == Key.Return || event.text == Key.Space { root.toggle-saved(root.index); accept }
             else { reject }
