@@ -1,4 +1,6 @@
 import { ControlStyle } from "../controls/style.slint";
+import { FrostPanel } from "../widgets/frost.slint";
+import { Tokens } from "../tokens.slint";
 import { PanelStyle } from "panels/style.slint";
 import { PanelState } from "panels/parts.slint";
 import { PanelInstance, PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "panels/types.slint";
@@ -76,6 +78,16 @@ export component PanelsPage inherits Rectangle {
         width: parent.width;
         height: parent.height;
         clicked => { root.dismiss-panel(); }
+        // Dim layer: fades in with the first popover so the header reads as the focus.
+        Rectangle {
+            property<bool> shown: false;
+            init => { self.shown = true; }
+            width: parent.width;
+            height: parent.height;
+            background: ControlStyle.scrim;
+            opacity: self.shown ? 0.22 : 0;
+            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        }
     }
 
     if root.active-panel == "instances" && root.ready: InstancePicker {
@@ -84,7 +96,8 @@ export component PanelsPage inherits Rectangle {
         init => { self.shown = true; }
         y: 463px - (self.shown ? 0px : ControlStyle.rise);
         opacity: self.shown ? 1 : 0;
-        animate y, opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
+        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         rows: root.instances;
         selected: root.selected-instance;
         accent: root.accent;
@@ -96,7 +109,8 @@ export component PanelsPage inherits Rectangle {
         init => { self.shown = true; }
         y: 96px - (self.shown ? 0px : ControlStyle.rise);
         opacity: self.shown ? 1 : 0;
-        animate y, opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
+        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         live: root.live-downloads;
         stopped: root.stopped-groups;
         any-resumable: root.any-resumable;
@@ -117,7 +131,8 @@ export component PanelsPage inherits Rectangle {
         init => { self.shown = true; }
         y: 96px - (self.shown ? 0px : ControlStyle.rise);
         opacity: self.shown ? 1 : 0;
-        animate y, opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
+        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         rows: root.notifications;
         unread-count: root.unread-count;
         loading: root.loading;
@@ -136,7 +151,8 @@ export component PanelsPage inherits Rectangle {
         init => { self.shown = true; }
         y: 96px - (self.shown ? 0px : ControlStyle.rise);
         opacity: self.shown ? 1 : 0;
-        animate y, opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
+        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         accounts: root.accounts;
         accent: root.accent;
         chosen(id) => { root.activate-account(id); }
@@ -148,7 +164,8 @@ export component PanelsPage inherits Rectangle {
         init => { self.shown = true; }
         y: 96px - (self.shown ? 0px : ControlStyle.rise);
         opacity: self.shown ? 1 : 0;
-        animate y, opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
+        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         accent: root.accent;
         open-settings(section) => { root.open-settings(section); }
     }
@@ -158,7 +175,8 @@ export component PanelsPage inherits Rectangle {
         init => { self.shown = true; }
         y: 96px - (self.shown ? 0px : ControlStyle.rise);
         opacity: self.shown ? 1 : 0;
-        animate y, opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
+        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         accent: root.accent;
         status: root.update-status;
         busy: root.checking-updates;
@@ -166,14 +184,13 @@ export component PanelsPage inherits Rectangle {
     }
 
     // Loading and error cover for the menus that do not render their own states.
-    if root.active-panel != "" && !root.ready && root.active-panel != "downloads" && root.active-panel != "notifications": Rectangle {
+    if root.active-panel != "" && !root.ready && root.active-panel != "downloads" && root.active-panel != "notifications": FrostPanel {
         x: root.card-x;
         y: root.card-y;
         width: root.card-w;
         height: root.card-h;
-        background: PanelStyle.panel-fill;
-        border-color: PanelStyle.panel-edge;
-        border-width: 1px;
+        tint: #14171DFF;
+        tint-alpha: Tokens.frost-alpha-strong;
         border-radius: PanelStyle.radius;
         PanelState {
             x: 0px;

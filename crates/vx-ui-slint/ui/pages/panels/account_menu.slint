@@ -26,8 +26,13 @@ export component AccountMenu inherits PanelFrame {
         vertical-alignment: center;
     }
     for item[i] in root.accounts: Rectangle {
+        property<bool> shown: false;
+        init => { self.shown = true; }
         x: 8px;
-        y: 44px + i * 52px;
+        y: 44px + i * 52px + (self.shown ? 0px : 6px);
+        opacity: self.shown ? 1 : 0;
+        animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: ControlStyle.reduced-motion ? 0ms : min(i, 8) * 30ms; }
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: ControlStyle.reduced-motion ? 0ms : min(i, 8) * 30ms; }
         width: parent.width - 16px;
         height: 48px;
         border-radius: 9px;

@@ -1,9 +1,10 @@
 import { PanelStyle } from "style.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
+import { Tokens } from "../../tokens.slint";
 
-// Shared popover surface. Panels inherit it and set their own width and height.
-export component PanelFrame inherits Rectangle {
-    background: PanelStyle.panel-fill;
-    border-color: PanelStyle.panel-edge;
-    border-width: 1px;
+// Shared popover surface: frosted glass over the blurred wallpaper. Panels inherit it and set their own width and height.
+export component PanelFrame inherits FrostPanel {
+    tint: #14171DFF;
+    tint-alpha: Tokens.frost-alpha-strong;
     border-radius: PanelStyle.radius;
 }
