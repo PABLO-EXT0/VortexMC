@@ -3,6 +3,7 @@ pub mod age;
 pub mod host;
 pub mod image_file;
 pub mod imgcache;
+pub mod play;
 pub mod single;
 
 /// A route name is intentionally open-ended so page crates do not need to modify shared navigation code.
