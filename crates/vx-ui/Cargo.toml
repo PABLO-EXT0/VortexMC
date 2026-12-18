@@ -5,6 +5,10 @@ version.workspace = true
 edition.workspace = true
 license-file.workspace = true
 
+[lib]
+# no doc examples in this crate; rustdoc still spent about a minute on the generated UI code in every CI test run
+doctest = false
+
 [features]
 default = ["gui"]
 # The Slint window. Off for headless logic tests.
