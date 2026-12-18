@@ -1,0 +1,82 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { ItemIcon } from "../../controls/item_icon.slint";
+import { ToggleSwitch } from "../../controls/inputs.slint";
+import { Icons } from "../../icons/icons.slint";
+import { Pressable, Reveal } from "../../widgets/motion.slint";
+import { InstanceStyle } from "style.slint";
+
+// One installed item as a compact tile (72 px tall): icon, name, detail, enable switch and a "..." button.
+// Clicking the body asks for the information panel; the switch and the button sit above the body and take their own clicks.
+// A disabled item dims. The tile lifts 2 px on hover, ripples on press and enters with Reveal (stagger capped at 10).
+export component ModTile inherits Rectangle {
+    in property<int> index: 0;
+    in property<string> name: "";
+    in property<string> detail: "";
+    in property<bool> on: true;
+    in property<bool> menu-open: false;
+    in property<bool> has-thumbnail: false;
+    in property<image> thumbnail;
+    callback toggled(bool);
+    callback info-clicked();
+    callback menu-clicked();
+    background: transparent;
+
+    Reveal {
+        index: root.index;
+        width: parent.width;
+        height: parent.height;
+        card := Rectangle {
+            width: parent.width;
+            height: parent.height;
+            y: (pr.has-hover || root.menu-open) ? -2px : 0px;
+            animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            opacity: root.on ? 1 : 0.5;
+            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            background: root.menu-open ? #FFFFFF1C : pr.pressed ? #FFFFFF18 : pr.has-hover ? #FFFFFF14 : #FFFFFF0C;
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: (pr.has-hover || root.menu-open) ? #FFFFFF30 : #FFFFFF14;
+            animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+
+            // The body: the whole tile opens the information panel. Declared first, so the controls above win their clicks.
+            pr := Pressable {
+                width: parent.width;
+                height: parent.height;
+                clicked => { root.info-clicked(); }
+            }
+            if root.has-thumbnail: Rectangle {
+                x: 12px; y: (parent.height - 40px) / 2; width: 40px; height: 40px; border-radius: 8px; clip: true;
+                background: #30343DFF;
+                Image { width: parent.width; height: parent.height; source: root.thumbnail; image-fit: ImageFit.cover; }
+            }
+            if !root.has-thumbnail: ItemIcon { x: 12px; y: (parent.height - 40px) / 2; size: 40px; name: root.name; }
+            Text {
+                x: 64px; y: 12px; width: parent.width - 176px; height: 20px;
+                font-family: "Inter"; text: root.name; color: InstanceStyle.primary-text;
+                font-size: 15px; font-weight: 700; overflow: elide; vertical-alignment: center;
+            }
+            Text {
+                x: 64px; y: 36px; width: parent.width - 176px; height: 18px;
+                font-family: "Inter"; text: root.detail; color: InstanceStyle.secondary-text;
+                font-size: 13px; overflow: elide; vertical-alignment: center;
+            }
+            ToggleSwitch {
+                x: parent.width - 104px; y: (parent.height - 26px) / 2;
+                checked: root.on;
+                changed(value) => { root.toggled(value); }
+            }
+            Rectangle {
+                x: parent.width - 40px; y: (parent.height - 28px) / 2; width: 28px; height: 28px; border-radius: 8px;
+                background: (menu-area.has-hover || root.menu-open) ? #FFFFFF1E : transparent;
+                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+                Image { x: 6px; y: 6px; width: 16px; height: 16px; source: Icons.ellipsis; colorize: #D8D8DCFF; }
+                menu-area := TouchArea {
+                    width: parent.width; height: parent.height; mouse-cursor: pointer;
+                    accessible-role: button; accessible-label: "More actions for " + root.name;
+                    clicked => { root.menu-clicked(); }
+                }
+            }
+        }
+    }
+}
