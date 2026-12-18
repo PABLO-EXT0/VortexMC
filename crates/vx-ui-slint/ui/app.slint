@@ -3,7 +3,7 @@ import { SkinPage } from "pages/skin.slint";
 import { SettingsPage } from "pages/settings.slint";
 import { InstanceHost, InstanceState } from "host/instance.slint";
 import { InstanceMoreHost, InstanceMoreState } from "host/instance_more.slint";
-import { SettingsMoreHost, SettingsMoreState } from "host/settings_more.slint";
+import { SettingsMoreState } from "host/settings_more.slint";
 import { DiscoverPage } from "pages/discover.slint";
 import { DiscoverState } from "pages/discover/state.slint";
 import { DiscoverResult } from "pages/discover/model.slint";
@@ -85,8 +85,6 @@ export component AppWindow inherits Window {
     // right of the old one when its position is larger), then settles it to 0 over ControlStyle.page. Positions:
     // header tabs by their slot; an instance page sits just right of the Instances tab; Settings and the rest count
     // as after the last tab. The jump and the settle run on two timer ticks so the renderer sees both states.
-    // Settings sections the Settings page draws itself; the others come from SettingsMoreHost.
-    property<bool> settings-core: SettingsState.section == "Appearance" || SettingsState.section == "Interface" || SettingsState.section == "Home & startup" || SettingsState.section == "Motion & sound" || SettingsState.section == "Tab order & visibility";
     pure function fade(active: bool) -> float { active ? 1.0 : 0.0 }
     property<float> travel-pos: 0;
     property<bool> slide-jump: false;
@@ -139,8 +137,7 @@ export component AppWindow inherits Window {
         SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale + root.slide; y: 60px * root.ui-scale; opacity: root.fade(Nav.route == "skin"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         AccountsHost { visible: Nav.route == "accounts"; x: 86px * root.ui-scale + root.slide; y: 75px * root.ui-scale; opacity: root.fade(Nav.route == "accounts"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         HorizonHost { visible: Nav.route == "horizon"; x: 86px * root.ui-scale + root.slide; y: 75px * root.ui-scale; opacity: root.fade(Nav.route == "horizon"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
-        SettingsPage { visible: Nav.route == "settings" && root.settings-core; x: 86px * root.ui-scale + root.slide; y: 57px * root.ui-scale; opacity: root.fade(self.visible); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
-        SettingsMoreHost { visible: Nav.route == "settings" && !root.settings-core; x: 86px * root.ui-scale + root.slide; y: 57px * root.ui-scale; opacity: root.fade(self.visible); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
+        SettingsPage { visible: Nav.route == "settings"; x: 86px * root.ui-scale + root.slide; y: 57px * root.ui-scale; opacity: root.fade(self.visible); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         InstanceHost {
             visible: Nav.route == "instance";
             x: 87px * root.ui-scale + root.slide; selected-tab: Nav.instance-tab;

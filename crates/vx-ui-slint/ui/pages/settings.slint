@@ -5,38 +5,65 @@ import { MotionView } from "settings/motion.slint";
 import { TabOrderView } from "settings/tab-order.slint";
 import { SettingsNav, SettingsNavIndicator } from "settings/nav.slint";
 import { SettingsState } from "settings/state.slint";
-import { SectionFade } from "settings/controls.slint";
+import { SettingsMoreState } from "settings_more/state.slint";
+import { SettingsMorePage } from "settings_more.slint";
 import { Icons } from "../icons/icons.slint";
 import { Tokens } from "../tokens.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { SettingsStyle } from "settings/style.slint";
 import { FrostPanel } from "../widgets/frost.slint";
+import { SectionSwap, Reveal } from "../widgets/motion.slint";
 
-// Sections other than these five (Launcher, Java, ...) are drawn by SettingsMorePage.
+// The one Settings page. One sidebar for every section, so switching sections never redraws it. The right panel
+// swaps only its content: the core sections (Appearance to Motion & sound, Tab order) come from the views below,
+// Launcher to Usage from SettingsMorePage. Sidebar order sets the swap direction.
 export component SettingsPage inherits Rectangle {
     in property<float> ui-scale: 1;
     in-out property<string> search: "";
+    // Sidebar index of the section the content panel showed last: the next swap comes from below when it moves down.
+    property<int> from-index: 0;
     background: transparent;
+
+    // Sidebar rows, top to bottom. Interface and Tab order share a row; Usage sits under Storage; Audit log under Security.
+    pure function index-of(name: string) -> int {
+        name == "Appearance" ? 0
+            : name == "Interface" || name == "Tab order & visibility" ? 1
+            : name == "Home & startup" ? 2
+            : name == "Motion & sound" ? 3
+            : name == "Launcher" ? 4
+            : name == "Java" ? 5
+            : name == "Downloads" ? 6
+            : name == "Storage" || name == "Usage" ? 7
+            : name == "Security & privacy" || name == "Audit log" ? 8
+            : name == "Updates" ? 9
+            : name == "About" ? 10
+            : 0
+    }
+    pure function row-y(row: int) -> length {
+        row == 0 ? 198px : row == 1 ? 244px : row == 2 ? 290px : row == 3 ? 336px
+            : row == 4 ? 424px : row == 5 ? 470px : row == 6 ? 516px : row == 7 ? 603px
+            : row == 8 ? 649px : row == 9 ? 737px : 783px
+    }
+    pure function is-more(name: string) -> bool {
+        name == "Launcher" || name == "Java" || name == "Downloads" || name == "Storage" || name == "Usage"
+            || name == "Security & privacy" || name == "Audit log" || name == "Updates" || name == "About"
+    }
+    function is-active(item: string) -> bool { root.index-of(item) == root.index-of(SettingsState.section) }
     // Top of the sidebar entry for the current section (the indicator's target).
-    property<length> nav-y: SettingsState.section == "Interface" || SettingsState.section == "Tab order & visibility" ? 244px
-        : SettingsState.section == "Home & startup" ? 290px
-        : SettingsState.section == "Motion & sound" ? 336px
-        : SettingsState.section == "Launcher" ? 424px
-        : SettingsState.section == "Java" ? 470px
-        : SettingsState.section == "Downloads" ? 516px
-        : SettingsState.section == "Storage" ? 603px
-        : SettingsState.section == "Security & privacy" ? 649px
-        : SettingsState.section == "Updates" ? 737px
-        : SettingsState.section == "About" ? 783px
-        : 198px;
-    function select(item: string) { SettingsState.section = item; }
+    property<length> nav-y: root.row-y(root.index-of(SettingsState.section));
+
+    function select(item: string) {
+        root.from-index = root.index-of(SettingsState.section);
+        SettingsState.section = item;
+        if (root.is-more(item)) { SettingsMoreState.section-opened(item); }
+    }
     function changed(key: string, value: string) { SettingsState.setting-changed(key, value); }
     function act(key: string, value: string) {
-        if (key == "tab_order") { SettingsState.section = "Tab order & visibility"; }
+        if (key == "tab_order") { root.select("Tab order & visibility"); }
         else { SettingsState.action(key, value); }
     }
 
-    // Sidebar: frosted panel, with the selection indicator sliding behind the entries.
+    // Sidebar: frosted panel, with the selection indicator springing behind the entries.
     FrostPanel { x: 0px; y: 0px; width: 372px; height: 850px; border-radius: 22px; }
     SettingsNavIndicator { visible: root.search == ""; target-y: root.nav-y; }
     Rectangle {
@@ -55,24 +82,33 @@ export component SettingsPage inherits Rectangle {
         }
         if SettingsState.no-search-results: Text { x: 34px; y: 190px; width: 300px; text: "No settings found"; color: Tokens.muted; font-size: 16px; }
         if root.search == "": Text { x: 34px; y: 170px; text: "PERSONALIZATION"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
-        for item[index] in ["Appearance", "Interface", "Home & startup", "Motion & sound"]: SettingsNav { visible: root.search == ""; x: 21px; y: 198px + index * 46px; label: item; active: item == SettingsState.section || (item == "Interface" && SettingsState.section == "Tab order & visibility"); clicked => { root.select(item); } }
+        for item[index] in ["Appearance", "Interface", "Home & startup", "Motion & sound"]: SettingsNav { visible: root.search == ""; x: 21px; y: 198px + index * 46px; label: item; active: root.is-active(item); clicked => { root.select(item); } }
         if root.search == "": Text { x: 34px; y: 396px; text: "GAME"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
-        for item[index] in ["Launcher", "Java", "Downloads"]: SettingsNav { visible: root.search == ""; x: 21px; y: 424px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
+        for item[index] in ["Launcher", "Java", "Downloads"]: SettingsNav { visible: root.search == ""; x: 21px; y: 424px + index * 46px; label: item; active: root.is-active(item); clicked => { root.select(item); } }
         if root.search == "": Text { x: 34px; y: 575px; text: "DATA"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
-        for item[index] in ["Storage", "Security & privacy"]: SettingsNav { visible: root.search == ""; x: 21px; y: 603px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
+        for item[index] in ["Storage", "Security & privacy"]: SettingsNav { visible: root.search == ""; x: 21px; y: 603px + index * 46px; label: item; active: root.is-active(item); clicked => { root.select(item); } }
         if root.search == "": Text { x: 34px; y: 710px; text: "APPLICATION"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
-        for item[index] in ["Updates", "About"]: SettingsNav { visible: root.search == ""; x: 21px; y: 737px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
-        for item[index] in SettingsState.filtered-sections: SettingsNav { visible: root.search != "" && !SettingsState.no-search-results; own-highlight: true; x: 21px; y: 171px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
+        for item[index] in ["Updates", "About"]: SettingsNav { visible: root.search == ""; x: 21px; y: 737px + index * 46px; label: item; active: root.is-active(item); clicked => { root.select(item); } }
+        // Search results: each entry fades and rises in, one step after the last (capped at 10).
+        for item[index] in SettingsState.filtered-sections: Reveal { index: index; visible: root.search != "" && !SettingsState.no-search-results; x: 21px; y: 171px + index * 46px; width: 330px; height: 46px;
+            SettingsNav { own-highlight: true; label: item; active: root.is-active(item); clicked => { root.select(item); } }
+        }
     }
-    // Content: frosted panel at the stronger tint so the text stays readable over the wallpaper.
-    FrostPanel { x: 392px; y: 0px; width: 974px; height: 850px; border-radius: 22px; tint-alpha: Tokens.frost-alpha-strong; }
+    // Content: one frosted panel. A slightly darker tint at the regular alpha keeps it lighter than the sidebar's
+    // stronger tint while the text stays readable over the wallpaper.
+    FrostPanel { x: 392px; y: 0px; width: 974px; height: 850px; border-radius: 22px; tint: #080B11FF; tint-alpha: Tokens.frost-alpha; }
     Rectangle {
-        x: 392px; y: 0px; width: 974px; height: 850px; background: transparent;
-        if SettingsState.section == "Appearance": SectionFade { AppearanceView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } } }
-        if SettingsState.section == "Interface": SectionFade { InterfaceView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } } }
-        if SettingsState.section == "Tab order & visibility": SectionFade { TabOrderView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } } }
-        if SettingsState.section == "Home & startup": SectionFade { StartupView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } } }
-        if SettingsState.section == "Motion & sound": SectionFade { MotionView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } } }
+        x: 392px; y: 0px; width: 974px; height: 850px; background: transparent; clip: true;
+        // A new key is a new SectionSwap (its init runs again), so each section slides in from its sidebar side.
+        for sec in [SettingsState.section]: SectionSwap {
+            key: sec; direction: root.index-of(sec) >= root.from-index ? 1 : -1; width: 100%; height: 100%;
+            if sec == "Appearance": AppearanceView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
+            if sec == "Interface": InterfaceView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
+            if sec == "Tab order & visibility": TabOrderView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
+            if sec == "Home & startup": StartupView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
+            if sec == "Motion & sound": MotionView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
+            if root.is-more(sec): SettingsMorePage { section: sec; section-selected(name) => { root.select(name); } }
+        }
         if SettingsState.save-error != "": Rectangle {
             x: 42px; y: 790px; width: 890px; height: 40px; background: #2A1F1FFF; border-color: Tokens.error.with-alpha(0.38); border-width: 1px; border-radius: 8px;
             Text { x: 14px; width: parent.width - 60px; height: parent.height; text: SettingsState.save-error; color: Tokens.error; font-size: 15px; vertical-alignment: center; overflow: elide; }

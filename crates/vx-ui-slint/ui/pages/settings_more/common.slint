@@ -31,7 +31,7 @@ export component SettingRow inherits Rectangle {
         width: parent.width; height: parent.height; background: transparent;
         opacity: root.shown ? 1 : 0;
         y: root.shown ? 0px : 6px;
-        animate opacity, y { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: ControlStyle.reduced-motion ? 0ms : min(floor(root.y / 80px), 8) * 40ms; }
+        animate opacity, y { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(floor(root.y / 80px), 10) * ControlStyle.stagger; }
     Text { x: 0px; y: 0px; width: 400px; height: root.height; text: root.label; color: root.disabled ? #888A90FF : #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; vertical-alignment: center; }
     if !root.toggle : ActionControl {
         x: root.width - root.control-width; y: (root.height - SettingsStyle.control-height) / 2; width: root.control-width;
