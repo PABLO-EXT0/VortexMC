@@ -231,11 +231,13 @@ pub fn run(
         on_exit,
         wallpaper,
         single,
+        splash,
         ..
     } = host;
     let ui = AppWindow::new().map_err(|e| e.to_string())?;
     ui.set_route("home".into());
     ui.set_linux(cfg!(target_os = "linux"));
+    ui.set_splash_wanted(splash);
     let tour_enabled = std::env::var_os("VORTEXMC_UI_TOUR").is_some();
     // Frame offsets (ms) for motion strips; None: still shots. Motion frames keep the animations running.
     let motion_offsets = if tour_enabled {
