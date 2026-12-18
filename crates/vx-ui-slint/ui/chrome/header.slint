@@ -4,18 +4,25 @@ import { ControlStyle } from "../controls/style.slint";
 import { CaptionWindows } from "../frame/caption-windows.slint";
 import { CaptionLinux } from "../frame/caption-linux.slint";
 import { LogoTint } from "logo-tint.slint";
-import { Nav, HeaderTab } from "../host/nav.slint";
+import { Nav, HeaderTab, Chrome } from "../host/nav.slint";
 import { Ripple } from "../widgets/motion.slint";
 
 // One round icon button in the right group. `center-x` is on the 1920 reference canvas, measured from the
 // right edge so the group stays put when the window is resized.
 // Press: the glyph shrinks by 2 px (geometry, not transform-scale) and a ripple grows from the pointer.
+// `kind` picks a one-shot motion that replays whenever `replay` changes (see the keyed holder below):
+// "bounce" drops the glyph 4 px, springs it back and fills it with the accent; "wiggle" sways it left and right.
+// Replay 0 is the startup load, so nothing moves then.
 component HeaderIcon inherits TouchArea {
     in property<image> icon;
     in property<float> ui-scale: 1;
     in property<bool> dot: false;
     // Glyph colour; the settings gear turns accent while the Settings page is open (mockup 37).
     in property<color> tint: Tokens.ink;
+    // Download ring: progress 0..1 while transfers run, -1 when none does.
+    in property<float> ring: -1;
+    in property<int> replay: 0;
+    in property<string> kind: "";
     property<length> press-x: 0px;
     property<length> press-y: 0px;
     width: 40px * root.ui-scale;
@@ -38,25 +45,75 @@ component HeaderIcon inherits TouchArea {
         pressed: root.pressed;
         origin-x: root.press-x - self.x; origin-y: root.press-y - self.y;
     }
-    Image {
-        width: (root.pressed ? 20px : 22px) * root.ui-scale; height: (root.pressed ? 20px : 22px) * root.ui-scale;
+    // Download ring: a faint track with a 2 px accent arc that runs clockwise from the top (Path geometry).
+    Rectangle {
+        width: 36px * root.ui-scale; height: 36px * root.ui-scale;
         x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
-        source: root.icon; colorize: root.tint;
-        animate width, height { duration: root.pressed ? ControlStyle.press : ControlStyle.release; easing: root.pressed ? ease-out : ControlStyle.spring; }
+        border-radius: self.height / 2;
+        border-width: 2px * root.ui-scale; border-color: Tokens.ink.with-alpha(0.14); background: transparent;
+        opacity: root.ring >= 0 ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     }
-    // Unread dot: 10 px, centre 10 px right and 11 px above the glyph centre (mockups 01-07).
-    // It pops in once when it first appears: its size and opacity ease from 0 to full (geometry, not scale).
-    if root.dot: Rectangle {
-        property<float> appear: 0;
-        init => { self.appear = 1; }
-        property<length> size: 10px * root.ui-scale * self.appear;
-        x: parent.width / 2 + 10px * root.ui-scale - self.size / 2;
-        y: parent.height / 2 - 11px * root.ui-scale - self.size / 2;
-        width: self.size; height: self.size;
-        border-radius: 5px * root.ui-scale;
-        background: Tokens.accent;
-        opacity: self.appear;
-        animate appear { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+    arc := Path {
+        width: 36px * root.ui-scale; height: 36px * root.ui-scale;
+        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+        property<float> sweep-p: max(0.001, min(0.999, root.ring));
+        animate sweep-p { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        // Path coordinates are plain numbers (logical px): the arc's radius sits 1 px inside the box.
+        property<float> radius: self.width / 1px / 2 - root.ui-scale;
+        stroke: Tokens.accent; stroke-width: 2px * root.ui-scale; fill: transparent;
+        opacity: root.ring >= 0 ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        MoveTo { x: arc.width / 2 / 1px; y: arc.height / 2 / 1px - arc.radius; }
+        ArcTo {
+            x: arc.width / 2 / 1px + arc.radius * sin(arc.sweep-p * 360deg);
+            y: arc.height / 2 / 1px - arc.radius * cos(arc.sweep-p * 360deg);
+            radius-x: arc.radius; radius-y: arc.radius;
+            large-arc: arc.sweep-p > 0.5; sweep: true;
+        }
+    }
+    // The glyph and the unread dot live in a keyed holder: each new `replay` value rebuilds them, so the one-shot
+    // motion plays again. The holder fills the button, so `parent` sizes below match the button.
+    for k in [root.replay]: holder := Rectangle {
+        width: parent.width; height: parent.height; background: transparent;
+        property<bool> shown: false;
+        init => { self.shown = true; }
+        property<int> step: 0;
+        // Bounce: starts 4 px low and springs to rest. Wiggle: 3, -3, 2, -2, 1, 0 px, one step every 70 ms.
+        property<length> dy: (k > 0 && root.kind == "bounce" && !self.shown) ? 4px : 0px;
+        animate dy { duration: ControlStyle.slow; easing: ControlStyle.spring; }
+        property<float> accent-mix: (k > 0 && root.kind == "bounce" && !self.shown) ? 1 : 0;
+        animate accent-mix { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        property<length> dx: (k > 0 && root.kind == "wiggle" && !ControlStyle.reduced-motion)
+            ? (step == 0 ? 3px : step == 1 ? -3px : step == 2 ? 2px : step == 3 ? -2px : step == 4 ? 1px : 0px)
+            : 0px;
+        animate dx { duration: ControlStyle.press; easing: ease-in-out; }
+        Timer {
+            interval: 70ms;
+            running: k > 0 && root.kind == "wiggle" && holder.step < 5 && !ControlStyle.reduced-motion;
+            triggered => { holder.step += 1; }
+        }
+        Image {
+            width: (root.pressed ? 20px : 22px) * root.ui-scale; height: (root.pressed ? 20px : 22px) * root.ui-scale;
+            x: (parent.width - self.width) / 2 + holder.dx; y: (parent.height - self.height) / 2 + holder.dy;
+            source: root.icon; colorize: Tokens.accent.mix(root.tint, holder.accent-mix);
+            animate width, height { duration: root.pressed ? ControlStyle.press : ControlStyle.release; easing: root.pressed ? ease-out : ControlStyle.spring; }
+        }
+        // Unread dot: 10 px, centre 10 px right and 11 px above the glyph centre (mockups 01-07).
+        // It pops in once when it first appears: its size and opacity ease from 0 to full (geometry, not scale).
+        // Rebuilt on each replay, so a new notification pops it again.
+        if root.dot: Rectangle {
+            property<float> appear: 0;
+            init => { self.appear = 1; }
+            property<length> size: 10px * root.ui-scale * self.appear;
+            x: parent.width / 2 + 10px * root.ui-scale - self.size / 2;
+            y: parent.height / 2 - 11px * root.ui-scale - self.size / 2;
+            width: self.size; height: self.size;
+            border-radius: 5px * root.ui-scale;
+            background: Tokens.accent;
+            opacity: self.appear;
+            animate appear { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        }
     }
 }
 
@@ -108,6 +165,22 @@ export component Header inherits Rectangle {
         border-width: 0px;
     }
     Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: Tokens.hairline; }
+    // Route change: a short accent light runs once along the bottom hairline. `sweep-n` bumps on each route change
+    // and the keyed element replays; 0 is the startup load and draws nothing.
+    property<int> sweep-n: 0;
+    changed route => { root.sweep-n += 1; }
+    for k in [root.sweep-n]: Rectangle {
+        y: root.height - 1px; width: root.width; height: 1px; clip: true; background: transparent;
+        visible: k > 0 && !ControlStyle.reduced-motion;
+        Rectangle {
+            property<bool> shown: false;
+            init => { self.shown = true; }
+            width: parent.width * 0.3; height: parent.height;
+            x: self.shown ? parent.width : -self.width;
+            background: @linear-gradient(90deg, #FFBC7300 0%, #FFBC79 50%, #FFBC7300 100%);
+            animate x { duration: ControlStyle.page; easing: ControlStyle.ease; }
+        }
+    }
 
     // Brand: the vortex swirl (a white mask) at x 38-82, centred in the 86 px header, tinted with the
     // current wallpaper's palette colour; wordmark at x 95.
@@ -116,9 +189,26 @@ export component Header inherits Rectangle {
     property<bool> logo-hover: drag-area.has-hover
         && drag-area.mouse-x >= 38px * root.ui-scale && drag-area.mouse-x <= 82px * root.ui-scale
         && drag-area.mouse-y >= 23px * root.ui-scale && drag-area.mouse-y <= 67px * root.ui-scale;
+    // Hover glow: a soft accent radial behind the logo (centre 60, 45 on the 1920 canvas), fading with the hover.
+    Rectangle {
+        x: 28px * root.ui-scale; y: 13px * root.ui-scale;
+        width: 64px * root.ui-scale; height: 64px * root.ui-scale;
+        border-radius: self.width / 2;
+        background: @radial-gradient(circle, #FFBC7366 0%, #FFBC7300 70%);
+        opacity: root.logo-hover ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    }
+    // Start: the logo fades in and springs from 70% to full size (rotation is ignored by the software renderer).
+    // The 44 px box is centred on 60, 45; the hover turn stays as it was.
     Image {
-        x: 38px * root.ui-scale; y: 23px * root.ui-scale;
-        width: 44px * root.ui-scale; height: 44px * root.ui-scale;
+        property<bool> logo-in: false;
+        init => { self.logo-in = true; }
+        width: (self.logo-in ? 44px : 30.8px) * root.ui-scale;
+        height: (self.logo-in ? 44px : 30.8px) * root.ui-scale;
+        x: 60px * root.ui-scale - self.width / 2; y: 45px * root.ui-scale - self.height / 2;
+        opacity: self.logo-in ? 1 : 0;
+        animate width, height { duration: ControlStyle.slow; easing: ControlStyle.spring; }
+        animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
         source: @image-url("vortex-swirl.png");
         colorize: LogoTint.tint;
         image-fit: ImageFit.contain;
@@ -239,12 +329,14 @@ export component Header inherits Rectangle {
         x: root.width - (1920px - 1442px) * root.ui-scale - 20px * root.ui-scale;
         y: (root.chrome-height - self.height) / 2;
         icon: @image-url("../icons/download-filled.svg"); ui-scale: root.ui-scale;
+        ring: Chrome.download-progress; replay: Chrome.download-done-serial; kind: "bounce";
         clicked => { root.navigate("downloads"); }
     }
     HeaderIcon {
         x: root.width - (1920px - 1502px) * root.ui-scale - 20px * root.ui-scale;
         y: (root.chrome-height - self.height) / 2;
         icon: @image-url("../icons/bell.svg"); ui-scale: root.ui-scale; dot: root.has-unread;
+        replay: Chrome.notify-serial; kind: "wiggle";
         clicked => { root.navigate("notifications"); }
     }
 

@@ -12,6 +12,7 @@ use vx_ui_slint::{
 };
 
 mod blur;
+mod header_feed;
 mod position;
 mod single_instance;
 mod tour_settings;
@@ -395,7 +396,7 @@ pub fn run(
             ),
         )
     });
-    let _bridge = bridge;
+    header_feed::attach(&bridge, ui.as_weak());
     let winit_setup = std::rc::Rc::new(std::cell::Cell::new(false));
     // The outer position last saved, in logical pixels: a move is reported only when it changes.
     let last_pos = std::rc::Rc::new(std::cell::Cell::new(None::<(f64, f64)>));

@@ -6999,7 +6999,11 @@ dependencies = [
  "png",
  "serde_json",
  "slint",
+ "vx-core",
+ "vx-ui-bridge",
  "vx-ui-core",
+ "vx-ui-downloads",
+ "vx-ui-notifications",
  "vx-ui-skin",
  "vx-ui-slint",
 ]
