@@ -141,7 +141,7 @@ export component SettingsPanel inherits Rectangle {
         for label[i] in ["Instance name", "Appearance preset", "Memory limit", "Java path", "JVM arguments", "Window size"]: Rectangle {
             x: 39px; y: 16px + i * 84px; width: parent.width - 84px; height: 84px; background: transparent;
             Rectangle { x: 0px; y: 83px; width: parent.width; height: 1px; background: #2A2D35FF; }
-            Text { x: 0px; y: 0px; width: 500px; height: 84px; text: label; color: MoreStyle.text; font-size: 19px; vertical-alignment: center; }
+            Text { x: 0px; y: 0px; width: 500px; height: 84px; text: label; color: MoreStyle.text; font-size: 19.5px; vertical-alignment: center; }
         }
 
         SettingsInput { x: parent.width - 257px; y: 36px; text <=> root.instance-name; }

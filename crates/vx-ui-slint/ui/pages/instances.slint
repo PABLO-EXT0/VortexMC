@@ -63,7 +63,7 @@ export component InstancesPage inherits Rectangle {
                 ? 10px + root.instances.length * InstancesPageStyle.row-height
                 : max(InstancesPageStyle.list-height, 51px + ceil(root.instances.length / 3.0) * InstancesPageStyle.card-row-pitch);
             for item[index] in (root.compact ? [] : root.instances) : InstanceCard {
-                x: 28px + mod(index, 3) * (InstancesPageStyle.card-width + InstancesPageStyle.card-gap-x);
+                x: 29px + mod(index, 3) * (InstancesPageStyle.card-width + InstancesPageStyle.card-gap-x);
                 y: 26px + floor(index / 3.0) * InstancesPageStyle.card-row-pitch;
                 width: InstancesPageStyle.card-width; height: InstancesPageStyle.card-height;
                 instance-id: item.id; name: item.name; loader: item.loader; version: item.version;

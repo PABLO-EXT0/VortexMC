@@ -178,6 +178,7 @@ export component PanelLink inherits Rectangle {
     in property<string> label: "Action";
     in property<bool> disabled: false;
     in property<color> accent: ControlStyle.accent;
+    in property<int> label-weight: 600;
     callback clicked();
     height: 30px;
     width: label-text.preferred-width + 8px;
@@ -193,8 +194,9 @@ export component PanelLink inherits Rectangle {
         color: root.disabled ? PanelStyle.muted : (touch.has-hover ? root.accent.brighter(0.12) : root.accent);
         animate color { duration: ControlStyle.fast; easing: ease-out; }
         font-family: "Inter";
-        font-size: 16px;
-        font-weight: 600;
+        // 16.5px: the mockup's "Pause all" (68 px) and "Mark all read" (101 px) are about 4% wider than 16px.
+        font-size: 16.5px;
+        font-weight: root.label-weight;
         vertical-alignment: center;
     }
     touch := TouchArea {

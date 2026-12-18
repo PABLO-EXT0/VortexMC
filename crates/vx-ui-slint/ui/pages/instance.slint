@@ -116,12 +116,12 @@ export component InstancePage inherits Rectangle {
                 }
             }
             TouchArea { width: parent.width; height: parent.height; clicked => { root.launch-instance(); } }
-            Text { font-family: "Inter"; x: 24px; y: 0px; width: 20px; height: 49px; text: "▶"; color: #25211BFF; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
-            Text { font-family: "Inter"; x: 69px; y: 0px; width: 80px; height: 49px; text: "Launch"; color: #25211BFF; font-size: 16px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; }
+            Text { font-family: "Inter"; x: 18px; y: -3px; width: 20px; height: 49px; text: "▶"; color: #25211BFF; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+            Text { font-family: "Inter"; x: 69px; y: 0px; width: 80px; height: 49px; text: "Launch"; color: #25211BFF; font-size: 16.5px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; }
         }
-        // Tabs are sized to their text: labels sit 37 px apart (21 px gap plus the 8 px pad each side), as in mockup 26.
+        // Tabs are sized to their text: a 22 px gap plus the 8 px pad each side, which matches the label x of mockup 26.
         HorizontalLayout {
-            x: 30px; y: 113px; height: 48px; spacing: 21px; alignment: start;
+            x: 30px; y: 113px; height: 48px; spacing: 22px; alignment: start;
             for tab[i] in [{id: "overview", label: "Overview"}, {id: "content", label: "Content"}, {id: "saves", label: "Saves"}, {id: "diagnostics", label: "Diagnostics"}, {id: "settings", label: "Settings"}]: Rectangle {
                 width: tab-label.preferred-width + 16px; height: parent.height;
                 border-radius: 8px; background: transparent;
