@@ -37,7 +37,7 @@ export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, Insta
 import "../assets/fonts/Inter.ttf";
 import "../assets/fonts/SpaceGrotesk.ttf";
 import { Tokens } from "tokens.slint";
-import { Backdrop } from "widgets/frost.slint";
+import { Backdrop, FrostPanel } from "widgets/frost.slint";
 export component AppWindow inherits Window {
     title: Chrome.window-title; default-font-family: "Inter"; no-frame: true; resize-border-width: root.resize-border; preferred-width: 1920px; preferred-height: 1080px;
     // Grab strip for resizing, logical px. shell.rs sets it to 6 OS px for the current design scale.
@@ -75,11 +75,12 @@ export component AppWindow inherits Window {
     changed reduce-motion => { ControlStyle.reduced-motion = root.reduce-motion; }
     changed width => { Backdrop.window-width = root.width; }
     changed height => { Backdrop.window-height = root.height; }
-    // Page switch: the incoming page rises the last few pixels into place (y only; opacity on a whole page
-    // would cost a full-size layer in the software renderer).
+    // Page switch: the incoming page fades in and rises into place. Opacity on a page only costs a full-size
+    // layer while it is below 1, so the fade is short and ends at exactly 1 for the active page.
     // Settings sections the Settings page draws itself; the others come from SettingsMoreHost.
     property<bool> settings-core: SettingsState.section == "Appearance" || SettingsState.section == "Interface" || SettingsState.section == "Home & startup" || SettingsState.section == "Motion & sound" || SettingsState.section == "Tab order & visibility";
-    pure function lift(active: bool) -> length { active ? 0px : ControlStyle.rise * root.ui-scale }
+    pure function lift(active: bool) -> length { active ? 0px : ControlStyle.rise * 1.6 * root.ui-scale }
+    pure function fade(active: bool) -> float { active ? 1.0 : 0.0 }
     Image {
         visible: wallpaper-image.opacity < 1;
         source: @image-url("../assets/wallpaper-placeholder.png"); image-fit: ImageFit.cover; width: parent.width; height: parent.height;
@@ -95,20 +96,22 @@ export component AppWindow inherits Window {
     Rectangle {
         y: root.chrome-height; height: parent.height - root.chrome-height; width: parent.width;
         background: transparent;
-        HomeHost { visible: Nav.route == "home"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "home"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } width: max(0px, parent.width - 174px); height: max(0px, parent.height - 60px); ui-scale: root.ui-scale; }
-        DiscoverPage { visible: Nav.route == "discover"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "discover"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
-        InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale; y: 58px * root.ui-scale + root.lift(Nav.route == "instances"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
-        ServersPage { visible: Nav.route == "servers"; x: 86px * root.ui-scale; y: 58px * root.ui-scale + root.lift(Nav.route == "servers"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
-        SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "skin"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
-        AccountsHost { visible: Nav.route == "accounts"; x: 86px * root.ui-scale; y: 75px * root.ui-scale + root.lift(Nav.route == "accounts"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
-        HorizonHost { visible: Nav.route == "horizon"; x: 86px * root.ui-scale; y: 75px * root.ui-scale + root.lift(Nav.route == "horizon"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
-        SettingsPage { visible: Nav.route == "settings" && root.settings-core; x: 86px * root.ui-scale; y: 57px * root.ui-scale + root.lift(Nav.route == "settings"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
-        SettingsMoreHost { visible: Nav.route == "settings" && !root.settings-core; x: 86px * root.ui-scale; y: 57px * root.ui-scale + root.lift(self.visible); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
+        HomeHost { visible: Nav.route == "home"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "home"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "home"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } width: max(0px, parent.width - 174px); height: max(0px, parent.height - 60px); ui-scale: root.ui-scale; }
+        DiscoverPage { visible: Nav.route == "discover"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "discover"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "discover"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
+        InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale; y: 58px * root.ui-scale + root.lift(Nav.route == "instances"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "instances"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
+        ServersPage { visible: Nav.route == "servers"; x: 86px * root.ui-scale; y: 58px * root.ui-scale + root.lift(Nav.route == "servers"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "servers"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
+        SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "skin"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "skin"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
+        AccountsHost { visible: Nav.route == "accounts"; x: 86px * root.ui-scale; y: 75px * root.ui-scale + root.lift(Nav.route == "accounts"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "accounts"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
+        HorizonHost { visible: Nav.route == "horizon"; x: 86px * root.ui-scale; y: 75px * root.ui-scale + root.lift(Nav.route == "horizon"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "horizon"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
+        SettingsPage { visible: Nav.route == "settings" && root.settings-core; x: 86px * root.ui-scale; y: 57px * root.ui-scale + root.lift(Nav.route == "settings"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(self.visible); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
+        SettingsMoreHost { visible: Nav.route == "settings" && !root.settings-core; x: 86px * root.ui-scale; y: 57px * root.ui-scale + root.lift(self.visible); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(self.visible); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
         InstanceHost {
             visible: Nav.route == "instance";
             x: 87px * root.ui-scale; selected-tab: Nav.instance-tab;
             y: 53px * root.ui-scale + root.lift(self.visible);
-            animate y { duration: ControlStyle.page; easing: ease-out-quart; }
+            animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+            opacity: root.fade(self.visible);
+            animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
             navigate-tab(tab) => { Nav.instance-tab = tab; InstanceMoreState.tab-changed(tab); }
         }
     }
@@ -116,7 +119,9 @@ export component AppWindow inherits Window {
         visible: Nav.route == "instance" && (Nav.instance-tab == "saves" || Nav.instance-tab == "diagnostics" || Nav.instance-tab == "settings");
         x: 0px; instance-id: Nav.instance-id;
         y: root.lift(self.visible);
-        animate y { duration: ControlStyle.page; easing: ease-out-quart; }
+        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        opacity: root.fade(self.visible);
+        animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
     }
     PanelsHost { visible: Nav.active-panel != ""; x: 0px; y: 0px; width: parent.width; height: parent.height; }
     Header {
@@ -146,12 +151,23 @@ export component AppWindow inherits Window {
     }
     ResizeEdges { x: 0px; y: 0px; visible: !root.window-maximized; width: parent.width; height: parent.height; edge: root.resize-border; resize(edge) => { root.resize-edge(edge); } }
     if CloseState.open: Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: parent.height; background: #00000099;
+        // False until created, so the scrim fades in and the card rises 14 px while fading in.
+        property<bool> entered: false;
+        init => { self.entered = true; }
+        x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
+        Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: parent.height; background: #00000099;
+            opacity: parent.entered ? 1 : 0;
+            animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        }
         // swallows clicks on the page behind the prompt
         TouchArea { }
-        Rectangle {
-            x: (parent.width - 560px) / 2; y: (parent.height - 230px) / 2; width: 560px; height: 230px;
-            border-radius: 18px; background: #1B1D22FF; border-color: #3A3E46FF; border-width: 1px;
+        FrostPanel {
+            tint-alpha: Tokens.frost-alpha-strong; border-radius: 18px;
+            x: (parent.width - 560px) / 2; y: (parent.height - 230px) / 2 + (parent.entered ? 0px : 14px); width: 560px; height: 230px;
+            opacity: parent.entered ? 1 : 0;
+            animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+            animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
             Text { x: 32px; y: 28px; text: "Stop the server too?"; color: Tokens.ink; font-family: "Inter"; font-size: 23px; font-weight: 700; }
             Text { x: 32px; y: 72px; width: 496px; height: 60px; wrap: word-wrap; font-size: 15px; color: Tokens.muted;
                 text: CloseState.local ? "A server this launcher hosts is running. Closing the launcher stops it."

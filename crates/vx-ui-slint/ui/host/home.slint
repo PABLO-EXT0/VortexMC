@@ -19,6 +19,8 @@ export global HomeState {
     callback page-recent(int);
     callback next-wallpaper();
     callback retry();
+    callback pick-cover(string);
+    callback reset-cover(string);
 }
 
 export component HomeHost inherits HomePage {
@@ -40,4 +42,6 @@ export component HomeHost inherits HomePage {
     toggle-picker => { HomeState.picker-open = !HomeState.picker-open; }
     create-instance => { Nav.go("instances"); }
     retry => { HomeState.retry(); }
+    pick-cover(id) => { HomeState.pick-cover(id); }
+    reset-cover(id) => { HomeState.reset-cover(id); }
 }

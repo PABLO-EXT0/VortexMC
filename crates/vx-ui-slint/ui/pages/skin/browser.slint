@@ -1,11 +1,12 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
 import { SkinStyle } from "style.slint";
 import { SkinCard } from "skin-card.slint";
 import { SkinTab } from "tab.slint";
 import { SkinButton } from "button.slint";
 
-export component SkinBrowser inherits Rectangle {
+export component SkinBrowser inherits FrostPanel {
     in-out property<string> view: "Catalog";
     in-out property<string> category: "Skins";
     in-out property<string> source: "laby";
@@ -27,7 +28,7 @@ export component SkinBrowser inherits Rectangle {
     callback retry();
 
     width: 1334px; height: 444px;
-    background: SkinStyle.panel; border-color: SkinStyle.line; border-width: 1px; border-radius: 22px;
+    border-radius: 22px;
 
     SkinTab {
         x: 38px; y: 20px; width: 90px; label: "Catalog"; selected: root.view == "Catalog"; underline-width: 72px;
@@ -67,49 +68,58 @@ export component SkinBrowser inherits Rectangle {
         clicked => { root.change-source(provider); }
     }
 
-    Text {
-        x: 38px; y: 104px;
-        text: root.category == "Capes" ? "Available capes" : (root.view == "Catalog" ? "Suggested skins" : "Saved skins");
-        color: Tokens.ink; font-family: "Space Grotesk"; font-size: 23.5px; font-weight: 700;
-    }
-    if root.content-state != "ready" || root.card-names.length == 0: Rectangle {
-        x: 38px; y: 156px; width: 1258px; height: 258px; border-radius: 15px;
-        background: #181A2099; border-color: #33363DFF; border-width: 1px;
-        Text {
-            x: 40px; y: 84px; width: 1178px; height: 42px;
-            text: root.content-state == "loading" ? root.status
-                : root.content-state == "error" ? root.status
-                : root.content-state == "empty" ? root.status : root.status;
-            color: root.content-state == "error" ? #FF8989FF : Tokens.muted;
-            font-size: 17px; horizontal-alignment: center; vertical-alignment: center;
-        }
-        if root.content-state == "error": Text { x: 0px; y: 132px; width: parent.width;
-            text: "Check your connection and try again."; color: Tokens.muted; font-size: 14px; horizontal-alignment: center; }
-        if root.content-state == "error": SkinButton {
-            x: (parent.width - self.width) / 2; y: 172px; width: 150px; label: "Retry";
-            clicked => { root.retry(); }
-        }
-    }
-    for title[i] in root.card-names: SkinCard {
-        visible: root.content-state == "ready" && root.card-names.length > 0;
-        x: 38px + i * 212px; y: 156px; index: i; title: title;
-        cape: root.category == "Capes";
-        has-art: root.card-images.length > i && root.card-images[i].width > 0;
-        // Read only when has-art is true, so the out-of-range default is never shown.
-        art: root.card-images[i];
-        saved: root.card-saved.length > i && root.card-saved[i];
-        enabled: !root.busy;
-        apply-enabled: root.account-ready && !root.busy;
-        save-enabled: !root.busy && root.card-images.length > i;
-        apply(n) => { root.apply-card(n); }
-        toggle-saved(n) => { root.toggle-saved(n); }
-    }
+    // Everything under the tabs is rebuilt for each view, category and provider, so the content fades in on every switch.
+    for section-key in [root.view + "/" + root.category + "/" + root.source]: Rectangle {
+        property<bool> shown: false;
+        init => { self.shown = true; }
+        x: 0px; y: 0px; width: 1334px; height: 444px; background: transparent;
+        opacity: self.shown ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
 
-    if root.category == "Skins" && root.has-more && (root.view == "Catalog" || root.view == "My Skins"): TouchArea {
-        x: 1172px; y: 104px; width: 120px; height: 32px; enabled: !root.busy;
-        clicked => { root.load-more(); }
-        Text { text: root.busy ? "Loading…" : root.view == "Catalog" ? "Load more →" : "More saved →";
-            color: root.busy ? Tokens.muted : Tokens.accent;
-            font-size: 14px; horizontal-alignment: right; }
+        Text {
+            x: 38px; y: 104px;
+            text: root.category == "Capes" ? "Available capes" : (root.view == "Catalog" ? "Suggested skins" : "Saved skins");
+            color: Tokens.ink; font-family: "Space Grotesk"; font-size: 23.5px; font-weight: 700;
+        }
+        if root.content-state != "ready" || root.card-names.length == 0: Rectangle {
+            x: 38px; y: 156px; width: 1258px; height: 258px; border-radius: 15px;
+            background: #181A2099; border-color: #33363DFF; border-width: 1px;
+            Text {
+                x: 40px; y: 84px; width: 1178px; height: 42px;
+                text: root.content-state == "loading" ? root.status
+                    : root.content-state == "error" ? root.status
+                    : root.content-state == "empty" ? root.status : root.status;
+                color: root.content-state == "error" ? #FF8989FF : Tokens.muted;
+                font-size: 17px; horizontal-alignment: center; vertical-alignment: center;
+            }
+            if root.content-state == "error": Text { x: 0px; y: 132px; width: parent.width;
+                text: "Check your connection and try again."; color: Tokens.muted; font-size: 14px; horizontal-alignment: center; }
+            if root.content-state == "error": SkinButton {
+                x: (parent.width - self.width) / 2; y: 172px; width: 150px; label: "Retry";
+                clicked => { root.retry(); }
+            }
+        }
+        for title[i] in root.card-names: SkinCard {
+            visible: root.content-state == "ready" && root.card-names.length > 0;
+            x: 38px + i * 212px; y: 156px; index: i; title: title;
+            cape: root.category == "Capes";
+            has-art: root.card-images.length > i && root.card-images[i].width > 0;
+            // Read only when has-art is true, so the out-of-range default is never shown.
+            art: root.card-images[i];
+            saved: root.card-saved.length > i && root.card-saved[i];
+            enabled: !root.busy;
+            apply-enabled: root.account-ready && !root.busy;
+            save-enabled: !root.busy && root.card-images.length > i;
+            apply(n) => { root.apply-card(n); }
+            toggle-saved(n) => { root.toggle-saved(n); }
+        }
+
+        if root.category == "Skins" && root.has-more && (root.view == "Catalog" || root.view == "My Skins"): TouchArea {
+            x: 1172px; y: 104px; width: 120px; height: 32px; enabled: !root.busy;
+            clicked => { root.load-more(); }
+            Text { text: root.busy ? "Loading…" : root.view == "Catalog" ? "Load more →" : "More saved →";
+                color: root.busy ? Tokens.muted : Tokens.accent;
+                font-size: 14px; horizontal-alignment: right; }
+        }
     }
 }

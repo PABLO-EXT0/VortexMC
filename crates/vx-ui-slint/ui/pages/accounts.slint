@@ -2,6 +2,8 @@ import { Tokens } from "../tokens.slint";
 import { AccountLine, AccountRow } from "accounts/account_line.slint";
 import { ProfileButton } from "accounts/profile_button.slint";
 import { EmptyState, Skeleton } from "../controls/indicators.slint";
+import { ControlStyle } from "../controls/style.slint";
+import { FrostPanel } from "../widgets/frost.slint";
 export { AccountRow } from "accounts/account_line.slint";
 
 // Coordinates are on the 1920x1080 canvas, measured from mockups 23 and 24 with the page origin at (86, 161).
@@ -54,6 +56,11 @@ export component AccountsPage inherits Rectangle {
     property <string> range-text: root.others-count > 4 ? root.first-row + "–" + root.last-row + " of " + root.others-count : "";
     changed first-visible => { list.content-y = -(root.first-visible - 1) * 110px; }
 
+    // Active-profile marker: nudges down 12 px and springs back whenever the active account changes.
+    property <length> marker-dy: 0px;
+    changed active-id => { root.marker-dy = 12px; }
+    marker-timer := Timer { interval: ControlStyle.reduced-motion ? 1ms : ControlStyle.fast; running: root.marker-dy != 0px; triggered => { root.marker-dy = 0px; } }
+
     width: 100%; height: 100%; background: transparent;
     Rectangle {
         x: 0px; y: 0px; width: 1144px; height: 115px; border-radius: 22px; background: Tokens.panel; border-width: 1px; border-color: #2A2D34FF;
@@ -62,6 +69,11 @@ export component AccountsPage inherits Rectangle {
     }
     Rectangle {
         x: 0px; y: 134px; width: 1144px; height: 152px; border-radius: 22px; background: Tokens.panel; border-width: 1px; border-color: #2A2D34FF;
+        // Marker bar at the card's left edge; it fades in when an account becomes active and nudges on every switch.
+        Rectangle { x: 14px; y: 35px + root.marker-dy; width: 4px; height: 81px; border-radius: 2px; background: #99DFB1FF;
+            opacity: root.has-active ? 1 : 0;
+            animate opacity, y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        }
         if root.has-active : Rectangle { x: 39px; y: 35px; width: 81px; height: 81px; border-radius: 4px; clip: true; background: #37333BFF;
             if root.has-active-avatar : Image { width: 81px; height: 81px; source: root.active-avatar; image-fit: contain; image-rendering: pixelated; }
             if !root.has-active-avatar : Text { text: root.active-avatar-fallback; color: #E5E8EEFF; font-size: 24px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
@@ -76,8 +88,8 @@ export component AccountsPage inherits Rectangle {
         if root.has-active && root.active-provider == "Offline" : Text { x: 805px; y: 52px; width: 300px; height: 48px; text: "Offline profiles use the default skin"; color: Tokens.muted; font-size: 15px; horizontal-alignment: right; vertical-alignment: center; }
         if !root.has-active : Text { x: 39px; y: 0px; width: 1067px; height: 100%; text: "No active profile selected"; color: Tokens.muted; font-size: 22px; vertical-alignment: center; }
     }
-    Rectangle {
-        x: 0px; y: 305px; width: 1144px; height: root.others-card-h; border-radius: 22px; background: Tokens.panel; border-width: 1px; border-color: #2A2D34FF;
+    FrostPanel {
+        x: 0px; y: 305px; width: 1144px; height: root.others-card-h; border-radius: 22px; tint-alpha: Tokens.frost-alpha-strong;
         Text { x: 39px; y: 30px; width: 500px; height: 35px; text: "Other players"; color: Tokens.ink; font-family: "Inter"; font-size: 23px; font-weight: 600; vertical-alignment: center; }
         Text { x: 804px; y: 33px; width: 300px; height: 30px; text: root.range-text; color: Tokens.muted; font-size: 17px; horizontal-alignment: right; vertical-alignment: center; }
         if root.loading && root.message == "" && root.accounts.length == 0 : Rectangle {
@@ -94,7 +106,7 @@ export component AccountsPage inherits Rectangle {
             interactive: root.content-h > root.list-h;
             for account[index] in root.accounts : AccountLine {
                 // The divider is dropped for the last row and for any row whose divider falls at the bottom edge of the visible list.
-                x: 0px; y: index * 110px; width: 1059px; height: 110px; account: account; last: index == root.accounts.length - 1 || (index + 1) * 110px >= list.height - list.content-y;
+                x: 0px; y: index * 110px; width: 1059px; height: 110px; account: account; index: index; last: index == root.accounts.length - 1 || (index + 1) * 110px >= list.height - list.content-y;
                 make-active(id) => { root.make-active(id); }
                 change-skin(id) => { root.change-skin(id); }
                 sign-out(id) => { root.sign-out(id); }

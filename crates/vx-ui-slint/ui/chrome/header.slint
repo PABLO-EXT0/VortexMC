@@ -22,20 +22,30 @@ component HeaderIcon inherits TouchArea {
         x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
         border-radius: self.height / 2;
         background: root.pressed ? ControlStyle.pressed : (root.has-hover ? ControlStyle.hover : #FFFFFF00);
-        animate background { duration: ControlStyle.fast; easing: ease-out; }
+        animate background { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     }
     Image {
         width: 22px * root.ui-scale; height: 22px * root.ui-scale;
         x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
         source: root.icon; colorize: root.tint;
+        // Press feedback: the glyph dips slightly while the button is held.
+        transform-scale: root.pressed ? 0.85 : 1;
+        animate transform-scale { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     }
     // Unread dot: 10 px, centre 10 px right and 11 px above the glyph centre (mockups 01-07).
+    // It pops in once when it first appears: scale and opacity ease from 0 to full.
     if root.dot: Rectangle {
+        property<float> appear: 0;
+        init => { self.appear = 1; }
         x: parent.width / 2 + 10px * root.ui-scale - 5px * root.ui-scale;
         y: parent.height / 2 - 11px * root.ui-scale - 5px * root.ui-scale;
         width: 10px * root.ui-scale; height: 10px * root.ui-scale;
         border-radius: 5px * root.ui-scale;
         background: Tokens.accent;
+        transform-scale: self.appear;
+        opacity: self.appear;
+        animate transform-scale { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
     }
 }
 
@@ -60,7 +70,7 @@ export component Header inherits Rectangle {
     background: transparent;
 
     // Drag target sits below everything else; every control is a sibling drawn on top of it.
-    TouchArea {
+    drag-area := TouchArea {
         width: parent.width; height: parent.height;
         pointer-event(event) => {
             if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
@@ -81,12 +91,19 @@ export component Header inherits Rectangle {
 
     // Brand: the vortex swirl (a white mask) at x 38-82, centred in the 86 px header, tinted with the
     // current wallpaper's palette colour; wordmark at x 95.
+    // The logo turns gently on hover. The drag area reports hover and pointer position, so the logo
+    // needs no TouchArea of its own and still drags the window like the rest of the header.
+    property<bool> logo-hover: drag-area.has-hover
+        && drag-area.mouse-x >= 38px * root.ui-scale && drag-area.mouse-x <= 82px * root.ui-scale
+        && drag-area.mouse-y >= 23px * root.ui-scale && drag-area.mouse-y <= 67px * root.ui-scale;
     Image {
         x: 38px * root.ui-scale; y: 23px * root.ui-scale;
         width: 44px * root.ui-scale; height: 44px * root.ui-scale;
         source: @image-url("vortex-swirl.png");
         colorize: LogoTint.tint;
         image-fit: ImageFit.contain;
+        transform-rotation: root.logo-hover ? 25deg : 0deg;
+        animate transform-rotation { duration: ControlStyle.slow; easing: ControlStyle.ease; }
     }
     Text {
         x: 95px * root.ui-scale; height: root.chrome-height;
@@ -95,8 +112,18 @@ export component Header inherits Rectangle {
     }
 
     // Tabs: each label's left edge is at its measured reference x. Instance detail pages (route "instance")
-    // belong to the Instances tab. The active tab gets its own underline, as wide as its label.
+    // belong to the Instances tab. One shared indicator under the tabs slides to the active tab.
     property<string> tab-route: root.route == "instance" ? "instances" : root.route;
+    // Where the indicator is headed: the tab whose label it underlines, and that label's x and width.
+    // Each tab writes these when it is (or becomes) active, so the single indicator can animate between them.
+    property<string> ind-route: "";
+    property<length> ind-x: 0px;
+    property<length> ind-w: 0px;
+    function show-indicator(id: string, x: length, w: length) {
+        root.ind-route = id;
+        root.ind-x = x;
+        root.ind-w = w;
+    }
     for tab in Nav.header-tabs: tab-area := TouchArea {
         x: tab.x * 1px * root.ui-scale - 6px * root.ui-scale;
         y: 0px;
@@ -105,6 +132,19 @@ export component Header inherits Rectangle {
         mouse-cursor: pointer;
         clicked => { root.navigate(tab.id); }
         property<bool> active: root.tab-route == tab.id;
+        // Keep the shared indicator on this label whenever this tab is active, through moves, resizes and scale changes.
+        init => { if self.active { root.show-indicator(tab.id, self.x + 6px * root.ui-scale, self.width - 12px * root.ui-scale); } }
+        changed active => { if self.active { root.show-indicator(tab.id, self.x + 6px * root.ui-scale, self.width - 12px * root.ui-scale); } }
+        changed x => { if self.active { root.show-indicator(tab.id, self.x + 6px * root.ui-scale, self.width - 12px * root.ui-scale); } }
+        changed width => { if self.active { root.show-indicator(tab.id, self.x + 6px * root.ui-scale, self.width - 12px * root.ui-scale); } }
+        // Hover background: a soft rounded pill that fades in and out behind the label.
+        Rectangle {
+            x: 2px * root.ui-scale; y: (parent.height - 40px * root.ui-scale) / 2;
+            width: parent.width - 4px * root.ui-scale; height: 40px * root.ui-scale;
+            border-radius: 8px * root.ui-scale;
+            background: tab-area.has-hover ? ControlStyle.hover : #FFFFFF00;
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        }
         // Keyboard focus: Tab reaches each tab; Return or Space activates it. The ring shows only while focused.
         if tab-keys.has-focus: Rectangle {
             x: 2px * root.ui-scale; y: (parent.height - 40px * root.ui-scale) / 2;
@@ -123,18 +163,23 @@ export component Header inherits Rectangle {
             x: 6px * root.ui-scale; y: 0px; height: parent.height;
             text: tab.label;
             color: tab-area.active ? Tokens.accent : (tab-area.has-hover ? Tokens.ink.mix(Tokens.accent, 0.7) : Tokens.ink);
-            animate color { duration: ControlStyle.fast; easing: ease-out; }
+            animate color { duration: ControlStyle.normal; easing: ControlStyle.ease; }
             font-family: "Inter"; font-size: 19.5px * root.ui-scale;
             font-weight: tab-area.active ? 600 : 500;
             vertical-alignment: center;
         }
-        Rectangle {
-            x: label.x; y: parent.height - 3px * root.ui-scale;
-            width: label.preferred-width; height: 3px * root.ui-scale;
-            background: Tokens.accent;
-            opacity: tab-area.active ? 1 : 0;
-            animate opacity { duration: ControlStyle.fast; easing: ease-out; }
-        }
+    }
+
+    // The active-tab indicator: one bar that slides and resizes between labels. It hides when no tab is
+    // active (Settings, Downloads and so on) by fading out in place.
+    Rectangle {
+        x: root.ind-x; y: root.chrome-height - 3px * root.ui-scale;
+        width: root.ind-w; height: 3px * root.ui-scale;
+        background: Tokens.accent;
+        opacity: root.tab-route == root.ind-route ? 1 : 0;
+        animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        animate x { duration: ControlStyle.page; easing: ControlStyle.ease; }
+        animate width { duration: ControlStyle.page; easing: ControlStyle.ease; }
     }
 
     // Right group, positioned from the right edge by glyph centre: settings 1322, refresh 1382, downloads 1442, bell 1502 (60 px pitch, Linux home mockup).
@@ -179,7 +224,17 @@ export component Header inherits Rectangle {
             width: parent.width + 16px * root.ui-scale; height: 48px * root.ui-scale;
             border-radius: 12px * root.ui-scale;
             background: account-area.pressed ? ControlStyle.pressed : (account-area.has-hover ? ControlStyle.hover : #FFFFFF00);
-            animate background { duration: ControlStyle.fast; easing: ease-out; }
+            animate background { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        }
+        // Avatar ring: a faint outline that brightens on hover.
+        Rectangle {
+            x: -3px * root.ui-scale; y: (parent.height - 40px * root.ui-scale) / 2;
+            width: 40px * root.ui-scale; height: 40px * root.ui-scale;
+            border-radius: 7px * root.ui-scale;
+            background: #FFFFFF00;
+            border-width: 1.5px * root.ui-scale;
+            border-color: account-area.has-hover ? Tokens.ink.with-alpha(0.9) : Tokens.ink.with-alpha(0.18);
+            animate border-color { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         }
         Rectangle {
             x: 0px; y: (parent.height - 34px * root.ui-scale) / 2;

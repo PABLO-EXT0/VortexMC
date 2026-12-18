@@ -1,6 +1,7 @@
 import { SettingsMoreStyle } from "settings_more/style.slint";
 import { SettingsMoreContent } from "settings_more/content.slint";
-import { SettingsNav } from "settings/nav.slint";
+import { SettingsNav, SettingsNavIndicator } from "settings/nav.slint";
+import { FrostPanel } from "../widgets/frost.slint";
 import { Icons } from "../icons/icons.slint";
 import { Tokens } from "../tokens.slint";
 import { SettingsStyle } from "settings/style.slint";
@@ -10,14 +11,27 @@ export component SettingsMorePage inherits Rectangle {
     in property<color> accent: #ffbc79FF;
     in-out property<string> search-query: "";
     callback section-selected(string);
+    // Top of the sidebar entry for the current section (the indicator's target). Usage and Audit log sit under Storage and Security.
+    property<length> nav-y: root.section == "Interface" || root.section == "Tab order & visibility" ? 244px
+        : root.section == "Home & startup" ? 290px
+        : root.section == "Motion & sound" ? 336px
+        : root.section == "Launcher" ? 424px
+        : root.section == "Java" ? 470px
+        : root.section == "Downloads" ? 516px
+        : root.section == "Storage" || root.section == "Usage" ? 603px
+        : root.section == "Security & privacy" || root.section == "Audit log" ? 649px
+        : root.section == "Updates" ? 737px
+        : root.section == "About" ? 783px
+        : 198px;
     background: transparent;
     width: 1364px;
     height: 850px;
 
     // Same sidebar as the Appearance and Interface pages (settings.slint), so the two stay identical.
+    FrostPanel { x: 0px; width: 372px; height: parent.height; border-radius: 22px; }
+    SettingsNavIndicator { visible: root.search-query == ""; target-y: root.nav-y; }
     Rectangle {
-        x: 0px; width: 372px; height: parent.height; border-radius: 22px;
-        background: SettingsStyle.panel; border-color: #FFFFFF24; border-width: 1px;
+        x: 0px; width: 372px; height: parent.height; background: transparent;
         Text { x: 35px; y: 35px; text: "Settings"; color: #F7F5F2FF; font-family: "Inter"; font-size: 34px; font-weight: 700; }
         Rectangle {
             x: 30px; y: 99px; width: 308px; height: 49px;
@@ -31,13 +45,13 @@ export component SettingsMorePage inherits Rectangle {
             if root.search-query == "": Text { x: 54px; y: 0px; height: 49px; text: "Search settings"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
         }
         if root.search-query == "": Text { x: 34px; y: 170px; text: "PERSONALIZATION"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
-        for item[index] in ["Appearance", "Interface", "Home & startup", "Motion & sound"] : SettingsNav { visible: root.search-query == "" || item == root.search-query; x: 21px; y: 198px + index * 46px; label: item; active: root.section == item || (item == "Interface" && root.section == "Tab order & visibility"); clicked => { root.section = item; root.section-selected(item); } }
+        for item[index] in ["Appearance", "Interface", "Home & startup", "Motion & sound"] : SettingsNav { visible: root.search-query == "" || item == root.search-query; own-highlight: root.search-query != ""; x: 21px; y: 198px + index * 46px; label: item; active: root.section == item || (item == "Interface" && root.section == "Tab order & visibility"); clicked => { root.section = item; root.section-selected(item); } }
         if root.search-query == "": Text { x: 34px; y: 396px; text: "GAME"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
-        for item[index] in ["Launcher", "Java", "Downloads"] : SettingsNav { visible: root.search-query == "" || item == root.search-query; x: 21px; y: 424px + index * 46px; label: item; active: root.section == item; clicked => { root.section = item; root.section-selected(item); } }
+        for item[index] in ["Launcher", "Java", "Downloads"] : SettingsNav { visible: root.search-query == "" || item == root.search-query; own-highlight: root.search-query != ""; x: 21px; y: 424px + index * 46px; label: item; active: root.section == item; clicked => { root.section = item; root.section-selected(item); } }
         if root.search-query == "": Text { x: 34px; y: 575px; text: "DATA"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
-        for item[index] in ["Storage", "Security & privacy"] : SettingsNav { visible: root.search-query == "" || item == root.search-query; x: 21px; y: 603px + index * 46px; label: item; active: root.section == item || (root.section == "Usage" && item == "Storage") || (root.section == "Audit log" && item == "Security & privacy"); clicked => { root.section = item; root.section-selected(item); } }
+        for item[index] in ["Storage", "Security & privacy"] : SettingsNav { visible: root.search-query == "" || item == root.search-query; own-highlight: root.search-query != ""; x: 21px; y: 603px + index * 46px; label: item; active: root.section == item || (root.section == "Usage" && item == "Storage") || (root.section == "Audit log" && item == "Security & privacy"); clicked => { root.section = item; root.section-selected(item); } }
         if root.search-query == "": Text { x: 34px; y: 710px; text: "APPLICATION"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
-        for item[index] in ["Updates", "About"] : SettingsNav { visible: root.search-query == "" || item == root.search-query; x: 21px; y: 737px + index * 46px; label: item; active: root.section == item; clicked => { root.section = item; root.section-selected(item); } }
+        for item[index] in ["Updates", "About"] : SettingsNav { visible: root.search-query == "" || item == root.search-query; own-highlight: root.search-query != ""; x: 21px; y: 737px + index * 46px; label: item; active: root.section == item; clicked => { root.section = item; root.section-selected(item); } }
         Text { x: 34px; y: 795px; text: "No settings found"; color: SettingsMoreStyle.muted; font-size: 16px; visible: root.search-query != ""; }
     }
     SettingsMoreContent {

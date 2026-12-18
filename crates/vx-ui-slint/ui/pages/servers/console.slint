@@ -3,15 +3,17 @@ import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Button } from "../../controls/buttons.slint";
 import { TextField } from "../../controls/inputs.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
 
 // The console tab: the server's output (newest at the bottom) and one line to send to the server.
 export component ConsolePanel inherits Rectangle {
     in property<bool> live: false;
     background: transparent;
 
-    Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: parent.height - 62px;
-        background: #0E1115E6; border-radius: 12px; border-width: 1px; border-color: ControlStyle.edge; clip: true;
+    // Strong frost so the console text stays readable over the wallpaper.
+    FrostPanel {
+        x: 0px; y: 0px; width: parent.width; height: parent.height - 62px; border-radius: 12px;
+        tint-alpha: Tokens.frost-alpha-strong;
         Flickable {
             x: 14px; y: 10px; width: parent.width - 28px; height: parent.height - 20px;
             viewport-height: console-column.preferred-height;
