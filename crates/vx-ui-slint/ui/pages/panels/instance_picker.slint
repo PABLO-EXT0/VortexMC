@@ -3,8 +3,10 @@ import { PanelFrame } from "frame.slint";
 import { PanelInstance } from "types.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Icons } from "../../icons/icons.slint";
+import { Pressable } from "../../widgets/motion.slint";
 
 // Choose-instance picker (mockup 04). Rows are 47 px apart; the active instance shows a check.
+// Rows rise in staggered (cap 10), shrink and ripple on press.
 export component InstancePicker inherits PanelFrame {
     in property<[PanelInstance]> rows: [];
     in property<string> selected: "";
@@ -21,27 +23,24 @@ export component InstancePicker inherits PanelFrame {
         height: parent.height - 16px;
         content-width: self.width;
         content-height: root.rows.length * 47px;
-        for item[i] in root.rows: Rectangle {
+        for item[i] in root.rows: touch := Pressable {
+            property<bool> shown: false;
+            init => { self.shown = true; }
             x: 0;
-            y: i * 47px;
+            y: i * 47px + (self.shown ? 0px : 6px);
+            opacity: self.shown ? 1 : 0;
+            animate y, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: min(i, 10) * ControlStyle.stagger; }
             width: parent.width;
             height: 47px;
-            background: transparent;
-            touch := TouchArea {
-                width: parent.width;
-                height: parent.height;
-                mouse-cursor: pointer;
-                clicked => { keys.focus(); root.chosen(item.id); }
-            }
+            scale-down: ControlStyle.card-press-scale;
+            clicked => { root.chosen(item.id); }
             Rectangle {
-                x: 0;
-                y: 0;
                 width: parent.width;
                 height: parent.height;
                 border-radius: 7px;
                 background: touch.pressed ? PanelStyle.pressed : (touch.has-hover ? PanelStyle.hover : transparent);
                 animate background { duration: ControlStyle.fast; easing: ease-out; }
-                border-width: keys.has-focus ? ControlStyle.ring : 0px;
+                border-width: touch.has-focus ? ControlStyle.ring : 0px;
                 border-color: root.accent;
             }
             Text {
@@ -61,13 +60,6 @@ export component InstancePicker inherits PanelFrame {
                 height: 17px;
                 source: Icons.check;
                 colorize: root.accent;
-            }
-            keys := FocusScope {
-                focus-on-click: false;
-                key-pressed(e) => {
-                    if e.text == Key.Return || e.text == " " { root.chosen(item.id); return accept; }
-                    reject
-                }
             }
         }
         if root.rows.length == 0: Text {
