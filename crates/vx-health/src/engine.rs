@@ -491,7 +491,21 @@ impl Health {
             .filter(|f| f["severity"] == "red")
             .collect();
         if !red.is_empty() && !confirmed {
-            let top: Vec<Value> = red.iter().take(6).map(|f| json!({"id": f["id"], "title": f["title"], "detail": f["detail"], "evidence": f["evidence"]})).collect();
+            let top: Vec<Value> = red
+                .iter()
+                .take(6)
+                .map(|f| {
+                    json!({
+                        "id": f["id"],
+                        "title": f["title"],
+                        "detail": f["detail"],
+                        "evidence": f["evidence"],
+                        "severity": f["severity"],
+                        "fixes": f["fixes"].as_array().cloned().unwrap_or_default(),
+                        "mods_involved": f["mods_involved"].as_array().cloned().unwrap_or_default(),
+                    })
+                })
+                .collect();
             let n = red.len();
             return Err(VxError::new("launch_blocked", format!("{n} problem{} will probably stop the game from starting", if n != 1 { "s" } else { "" }))
                 .with_details(json!({"findings": top, "total": n, "type": self.instances.get(id)?["type"].as_str().unwrap_or("")})));

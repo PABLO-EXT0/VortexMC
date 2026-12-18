@@ -118,6 +118,10 @@ fn a_red_finding_blocks_the_launch_until_confirmed_and_the_event_fires_on_change
         e.to_value()["details"]["findings"][0]["title"],
         "Missing dependency: missinglib"
     );
+    let first = &e.to_value()["details"]["findings"][0];
+    assert_eq!(first["severity"], "red");
+    assert!(first["fixes"].is_array());
+    assert!(first["mods_involved"].is_array());
     assert_eq!(t.h.gate(&t.id, true).unwrap()["worst"], "red");
     let ev = t.events.lock().unwrap().clone();
     assert_eq!(ev.len(), 1, "announced once, when the answer changed");

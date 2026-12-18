@@ -62,6 +62,14 @@ impl HealthServices {
     }
 }
 
+/// File-changing jobs must not run while the game is open on the same instance.
+fn ensure_stopped(s: &HealthServices, iid: &str) -> VxResult<()> {
+    if s.launcher.is_active(iid) {
+        return Err(VxError::validation("Stop the game first"));
+    }
+    Ok(())
+}
+
 pub fn register(reg: &mut Registry, s: &Arc<HealthServices>) {
     macro_rules! add {
         ($name:literal, |$s:ident, $a:ident| $body:expr) => {{
@@ -75,6 +83,7 @@ pub fn register(reg: &mut Registry, s: &Arc<HealthServices>) {
             .as_str()
             .unwrap_or("")
             .to_string();
+        ensure_stopped(&s, &iid)?;
         let s2 = s.clone();
         Ok(s.ctx
             .tasks
@@ -233,9 +242,7 @@ pub fn register(reg: &mut Registry, s: &Arc<HealthServices>) {
             .as_str()
             .unwrap_or("")
             .to_string();
-        if s.launcher.is_active(&iid) {
-            return Err(VxError::validation("Stop the game first"));
-        }
+        ensure_stopped(&s, &iid)?;
         let v = s.verifier.clone();
         Ok(s.ctx
             .tasks
