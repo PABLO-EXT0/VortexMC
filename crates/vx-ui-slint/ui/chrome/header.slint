@@ -3,6 +3,7 @@ import { Glass } from "../widgets/glass.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { CaptionWindows } from "../frame/caption-windows.slint";
 import { CaptionLinux } from "../frame/caption-linux.slint";
+import { LogoTint } from "logo-tint.slint";
 
 // One round icon button in the right group. `center-x` is on the 1920 reference canvas, measured from the
 // right edge so the group stays put when the window is resized.
@@ -77,11 +78,13 @@ export component Header inherits Rectangle {
     }
     Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: Tokens.hairline; }
 
-    // Brand: the app icon at x 38-82, centred in the 86 px header; wordmark at x 95.
+    // Brand: the vortex swirl (a white mask) at x 38-82, centred in the 86 px header, tinted with the
+    // current wallpaper's palette colour; wordmark at x 95.
     Image {
         x: 38px * root.ui-scale; y: 23px * root.ui-scale;
         width: 44px * root.ui-scale; height: 44px * root.ui-scale;
-        source: @image-url("../icons/app-icon.png");
+        source: @image-url("vortex-swirl.png");
+        colorize: LogoTint.tint;
         image-fit: ImageFit.contain;
     }
     Text {

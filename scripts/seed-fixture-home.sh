@@ -98,7 +98,7 @@ instances = [
          worlds=[("Winterhold", 5, "1.20.1")], shots=["aurora"], servers=[], backups=[]),
     dict(id="create-workshop-e6b218", name="Create Workshop", type="modded", loader="neoforge", mc="1.21.1",
          played=2 * 3600 + 11 * 60, ago=14 * DAY, memory=6144,
-         worlds=[("Workshop", 8, "1.21.1")], shots=[], servers=[], backups=[]),
+         worlds=[("Workshop", 8, "1.21.1")], shots=["lakeside"], servers=[], backups=[]),
 ]
 
 def stamp(ts):

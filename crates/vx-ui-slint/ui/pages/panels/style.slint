@@ -1,7 +1,8 @@
 import { Tokens } from "../../tokens.slint";
 // Page-local sizes and colours for the header panels. The accent comes from ControlStyle.
 export global PanelStyle {
-    out property <color> panel-fill: Tokens.popover;
+    // Cool slate with a faint top-to-bottom light falloff, matching the mockup popovers (05/06).
+    out property <brush> panel-fill: @linear-gradient(180deg, #25272EFF 0%, #1C1D20FF 100%);
     out property <color> panel-edge: #FFFFFF24;
     out property <color> ink: Tokens.ink;
     out property <color> text: Tokens.ink;

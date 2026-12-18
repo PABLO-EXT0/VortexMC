@@ -9,6 +9,6 @@
   stroke-linecap="round"
   stroke-linejoin="round"
 >
-  <path d="m20.5 20.5-4.9-4.9" stroke-width="3.4" />
-  <circle cx="10.5" cy="10.5" r="7.2" />
+  <path d="m14 14 6.4 6.4" stroke-width="2.6" />
+  <circle cx="9.8" cy="9.8" r="6" stroke-width="3.2" />
 </svg>

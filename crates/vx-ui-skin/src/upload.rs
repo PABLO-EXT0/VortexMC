@@ -39,6 +39,14 @@ pub fn pick_png_file() -> Option<PathBuf> {
         .pick_file()
 }
 
+/// Wraps bytes that are already a checked skin PNG, as a pending file (the screenshot tour seeds one this way).
+pub fn picked_from_bytes(name: &str, bytes: &[u8]) -> PickedSkin {
+    PickedSkin {
+        name: name.to_string(),
+        data: base64::engine::general_purpose::STANDARD.encode(bytes),
+    }
+}
+
 /// Reads a picked file and checks it as a skin.
 pub fn load_picked_skin(path: &Path) -> Result<PickedSkin, String> {
     let len = std::fs::metadata(path)

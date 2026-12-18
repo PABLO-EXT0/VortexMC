@@ -38,7 +38,7 @@ export component ActionControl inherits Rectangle {
         }
     }
     Text { x: root.dropdown ? 20px : 12px; width: root.dropdown ? root.width - 60px : root.width - 24px; height: 44px; text: root.value; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.control-value; font-weight: Type.label-weight; horizontal-alignment: root.dropdown ? left : center; vertical-alignment: center; overflow: elide; }
-    if root.dropdown: Chevron { x: root.width - 33px; y: 11px; tint: #E0E0E4FF; }
+    if root.dropdown: Chevron { x: root.width - 33px; y: 11px; size: 16px; tint: #E0E0E4FF; }
     keys := FocusScope { width: parent.width; height: parent.height;
         key-pressed(event) => {
             if (event.text == Key.Return || event.text == " ") { root.activate(); return accept; }

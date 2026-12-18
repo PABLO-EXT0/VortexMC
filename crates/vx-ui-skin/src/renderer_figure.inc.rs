@@ -161,6 +161,10 @@ pub struct Figure {
     tilt: f64,
     phase: f64,
     want: (f64, f64),
+    /// Rest pose: the head keeps this turn ahead of the torso (the idle target follows the torso instead of facing the viewer).
+    rest_turn: Option<f64>,
+    /// True while the cursor drives the head (look_at with a non-zero target); the rest turn then stays out of the way.
+    cursor_look: bool,
     look: Look,
     wave: f64,
     held: bool,
@@ -214,6 +218,8 @@ impl Figure {
             tilt: PITCH,
             phase: 0.0,
             want: (0.0, 0.0),
+            rest_turn: None,
+            cursor_look: false,
             look: Look::default(),
             wave: 0.0,
             held: false,
@@ -321,6 +327,12 @@ impl Figure {
         (&self.buf.px, self.buf.w, self.buf.h)
     }
 
+    /// Fix the head's turn (radians, + = toward the viewer when the body is turned left) and nod, without springs.
+    pub fn set_head(&mut self, yaw: f64, pitch: f64) {
+        self.look.yaw.x = yaw;
+        self.look.pitch.x = pitch;
+    }
+
     /// Draw a soft ground shadow under the feet of every frame made by `render`.
     pub fn set_shadow(&mut self, on: bool) {
         self.shadow = on;
@@ -406,6 +418,9 @@ impl Figure {
             self.yaw += self.spin * dt;
             self.spin *= 0.994f64.powf(dt);
         }
+        if let (Some(turn), false) = (self.rest_turn, self.cursor_look) {
+            self.want.0 = self.yaw + turn;
+        }
         self.look.tyaw = wrap(self.want.0 - self.yaw).clamp(-1.4, 1.4);
         self.look.tpitch = self.want.1;
         step_look(&mut self.look, ((now - self.stepped) / 1000.0).min(0.1));
@@ -450,11 +465,19 @@ impl Figure {
         self.wake(now, BUSY_FOR_MS)
     }
 
+    /// Makes the idle target a head turned `turn` radians off the torso's heading, wherever the figure is dragged.
+    pub fn set_rest_turn(&mut self, turn: f64) {
+        self.rest_turn = Some(turn);
+        self.look.yaw.x = turn;
+        self.look.body.x = turn * BODY_SHARE;
+    }
+
     pub fn look_at(&mut self, now: f64, yaw: f64, pitch: f64) {
         if self.still {
             return;
         }
         self.want = (yaw, pitch);
+        self.cursor_look = yaw != 0.0 || pitch != 0.0;
         if !look_settled(&self.look) || yaw != 0.0 || pitch != 0.0 {
             self.wake_default(now);
         }

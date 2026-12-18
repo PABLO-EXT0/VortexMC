@@ -45,6 +45,7 @@ export component DownloadsPanel inherits PanelFrame {
         x: parent.width - 28px - self.width;
         y: 26px;
         label: root.live.length > 0 ? "Pause all" : "Resume all";
+        label-weight: 500;
         accent: root.accent;
         // Shown only when there is something to pause or resume.
         visible: root.live.length > 0 || root.any-resumable;

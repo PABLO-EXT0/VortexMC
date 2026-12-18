@@ -33,8 +33,8 @@ export component InstanceCompactRow inherits Rectangle {
         Image { width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
         if root.cover.width == 0 : ItemIcon { size: 56px; name: root.name; }
     }
-    Text { font-family: "Inter"; x: 111px; y: 23.5px; width: 420px; height: 27px; text: root.name; color: Tokens.ink; font-size: 20px; font-weight: 700; overflow: elide; }
-    Text { font-family: "Inter"; x: 111px; y: 58px; width: 420px; height: 24px; text: root.loader + "  /   " + root.version; color: Tokens.muted; font-size: 17px; overflow: elide; }
+    Text { font-family: "Inter"; x: 111px; y: 26px; width: 420px; height: 27px; text: root.name; color: Tokens.ink; font-size: 20px; font-weight: 700; overflow: elide; }
+    Text { font-family: "Inter"; x: 111px; y: 59px; width: 420px; height: 24px; text: root.loader + "  /   " + root.version; color: Tokens.muted; font-size: 17px; overflow: elide; }
     Text { font-family: "Inter"; x: 606px; y: 0; width: 270px; height: 104px;
         text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.running ? "Playing" : root.downloading ? "Downloading…" : root.playtime + " played";
         color: root.broken ? Tokens.error : root.running ? Tokens.accent : Tokens.ink; font-size: 17px; font-weight: 500; vertical-alignment: center; }
@@ -51,7 +51,7 @@ export component InstanceCompactRow inherits Rectangle {
     if settings-area.has-hover || settings-area.pressed || settings-focus.has-focus: Rectangle { x: parent.width - 82px; y: 28px; width: 44px; height: 44px; border-radius: 10px;
         background: settings-area.pressed ? #FFFFFF28 : #FFFFFF14; animate background { duration: ControlStyle.fast; easing: ease-out; } }
     // Gear: 25 px box, about 21 px of glyph; centred on the 44 px button.
-    Image { x: parent.width - 72.5px; y: 37.5px; width: 25px; height: 25px; colorize: Tokens.ink; source: @image-url("cog.svg"); }
+    Image { x: parent.width - 73.5px; y: 35.5px; width: 25px; height: 25px; colorize: Tokens.ink; source: @image-url("cog.svg"); }
 
     row-area := TouchArea { x: 16px; y: 8px; width: parent.width - 198px; height: 88px; clicked => { root.open-requested(root.instance-id); } }
     settings-area := TouchArea { x: parent.width - 82px; y: 28px; width: 44px; height: 44px; clicked => { root.settings-requested(root.instance-id); } }

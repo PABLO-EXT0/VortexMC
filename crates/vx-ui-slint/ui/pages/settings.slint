@@ -29,7 +29,7 @@ export component SettingsPage inherits Rectangle {
         Rectangle {
             x: 30px; y: 99px; width: 308px; height: 49px;
             background: #101216FF; border-color: field.has-focus ? Tokens.accent : #FFFFFF2A; border-width: field.has-focus ? 2px : 1px; border-radius: 10px;
-            Image { x: 14px; y: 13px; width: 22px; height: 22px; source: Icons.search-filled; colorize: Tokens.muted; }
+            Image { x: 16px; y: 9px; width: 22px; height: 22px; source: Icons.search-filled; colorize: Tokens.muted; }
             field := TextInput {
                 x: 54px; y: 0px; width: 240px; height: 49px; text <=> root.search;
                 color: Tokens.ink; font-size: 17px; vertical-alignment: center;

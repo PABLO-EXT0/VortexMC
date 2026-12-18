@@ -133,9 +133,9 @@ export component InstancePage inherits Rectangle {
             Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "Fix it"; color: Tokens.ink; font-size: 14px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
             crash-fix-area := TouchArea { mouse-cursor: pointer; clicked => { root.fix-crash(); } }
         }
-        // Tabs are sized to their text: labels sit 37 px apart (21 px gap plus the 8 px pad each side), as in mockup 26.
+        // Tabs are sized to their text: a 22 px gap plus the 8 px pad each side, which matches the label x of mockup 26.
         HorizontalLayout {
-            x: 30px; y: 113px; height: 48px; spacing: 21px; alignment: start;
+            x: 30px; y: 113px; height: 48px; spacing: 22px; alignment: start;
             for tab[i] in [{id: "overview", label: "Overview"}, {id: "content", label: "Content"}, {id: "saves", label: "Saves"}, {id: "diagnostics", label: "Diagnostics"}, {id: "settings", label: "Settings"}]: Rectangle {
                 width: tab-label.preferred-width + 16px; height: parent.height;
                 border-radius: 8px; background: transparent;
