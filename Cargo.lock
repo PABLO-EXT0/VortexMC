@@ -6591,6 +6591,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "vx-server"
+version = "1.3.3"
+dependencies = [
+ "hex",
+ "md-5",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha1",
+ "tempfile",
+ "tracing",
+ "vx-core",
+ "vx-game",
+ "vx-net",
+]
+
+[[package]]
 name = "vx-shell"
 version = "1.3.3"
 dependencies = [
@@ -6614,6 +6631,7 @@ dependencies = [
  "vx-horizon",
  "vx-import",
  "vx-net",
+ "vx-server",
  "vx-ui-accounts",
  "vx-ui-bridge",
  "vx-ui-core",
