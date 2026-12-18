@@ -4,8 +4,7 @@ import { Tokens } from "../tokens.slint";
 export component Glass inherits Rectangle {
     in property<image> blurred-image;
     in property<color> tint: Tokens.glass;
-    // Crop as fractions (0-1) of the blurred image, so it lines up at any blur resolution and aspect ratio.
-    // clip-width / clip-height of 0 mean the full image.
+    // Crop in design-canvas units (1920x1080). clip-width / clip-height of 0 mean the full image.
     in property<float> clip-x: 0;
     in property<float> clip-y: 0;
     in property<float> clip-width: 0;
@@ -14,12 +13,14 @@ export component Glass inherits Rectangle {
     border-width: 1px;
     border-color: Tokens.hairline;
     clip: true;
+    // clip-* are on the 1920-wide design canvas; the blurred image is decoded at a fraction of the window size,
+    // so map canvas units onto its pixels (it covers the window, so one factor serves both axes).
+    property<float> k: root.blurred-image.width / 1920;
     Image {
         source: root.blurred-image; image-fit: fill;
-        source-clip-x: round(root.clip-x * root.blurred-image.width);
-        source-clip-y: round(root.clip-y * root.blurred-image.height);
-        source-clip-width: root.clip-width > 0 ? round(root.clip-width * root.blurred-image.width) : root.blurred-image.width;
-        source-clip-height: root.clip-height > 0 ? round(root.clip-height * root.blurred-image.height) : root.blurred-image.height;
+        source-clip-x: round(root.clip-x * root.k); source-clip-y: round(root.clip-y * root.k);
+        source-clip-width: root.clip-width > 0 ? round(root.clip-width * root.k) : root.blurred-image.width;
+        source-clip-height: root.clip-height > 0 ? round(root.clip-height * root.k) : root.blurred-image.height;
         width: parent.width; height: parent.height;
     }
     Rectangle { width: parent.width; height: parent.height; background: root.tint; border-radius: root.border-radius; }

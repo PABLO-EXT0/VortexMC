@@ -96,3 +96,15 @@ Each entry: what I decided, why, and how to undo it. Your answers from before yo
 
 ## 2026-12-18 (merge thread, continued)
 6. **PR 19 merged**: PR 21's CI caching (cache saved on every run, sccache kept alive through the UI compile, no slow disk cleanup) is on this branch. The first full Build after it (run 50186174789: checks plus Windows and Linux packages) passed in 14 min end to end.
+
+## 2026-12-18 — Fix visual bugs from UI screenshots (PR 22)
+
+- **Scaling:** the window's scale factor is set so the logical canvas is always 1920x1080 (`apply_design_scale` in shell.rs). This replaces per-page `* ui-scale` multiplications, because the software renderer ignores transform-scale. At 1180x760, text renders at about 61% of mockup size. A larger default window would make text more readable; it was not changed.
+- **Pixelation:** the software renderer scales images nearest-neighbour and ignores `image-rendering`. The wallpaper is decoded with Lanczos3 at the exact physical window size (capped at 2560x1440, re-decoded 250 ms after a resize). The blurred copy is 1/4 size. Covers and icons are decoded at their drawn size. Above 2560x1440 the wallpaper is still upscaled; a higher-resolution source asset would be needed.
+- **Logo:** restored the gold "V" tile (Pablo: "don't change the logo"). The swirl app icon (packaging/icons) is the alternative if that was meant.
+- **Settings:** Launcher, Java, Downloads, Storage, Security & privacy, Updates and About are embedded and show live values. "Community link" (Home & startup) and "Preview sound" (Motion) are hidden because no backend exists. The update check result is cached. Settings never fetches on refresh; only "Check now" does.
+- **Accounts:** the active account is no longer repeated in "Other players". The row "Change skin" button is hidden there (the Skin page edits the active account only). The hero "Change skin" opens Skin.
+- **Horizon:** the remove control has its own column, and an empty-state "Create instance" button was added.
+- **Home:** with no skin figure, the greeting moves left to x 86. Cards without a cover use one gradient and the box icon. The selected card is pinned first in the rail. A trailing "New instance" tile shows when there are fewer than 5 recents.
+- **Instance pages:** every tab shares one header frame. Diagnostics shows a "Check history" tab (not wired). Data is not wired: the instance controller is not attached (u5a).
+- **Panels:** the header icon toggles its panel. The "Settings quick menu" and `panels/instance_picker.slint` are unreachable and were kept; deleting them is the owner's call.
