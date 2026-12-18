@@ -54,6 +54,8 @@ export component Pressable inherits Rectangle {
     in property<color> ripple-color: #FFFFFF2E;
     out property<bool> pressed: ta.pressed || key-held;
     out property<bool> has-hover: ta.has-hover;
+    out property<bool> has-focus: fs.has-focus;
+    in property<MouseCursor> cursor: pointer;
     property<length> press-inset: (1 - root.scale-down) * 50px;
     callback clicked();
     property<bool> key-held: false;
@@ -72,6 +74,7 @@ export component Pressable inherits Rectangle {
     }
     ta := TouchArea {
         enabled: root.enabled;
+        mouse-cursor: root.cursor;
         pointer-event(event) => {
             if (event.kind == PointerEventKind.down) { root.press-x = self.mouse-x; root.press-y = self.mouse-y; }
         }
@@ -80,7 +83,11 @@ export component Pressable inherits Rectangle {
     fs := FocusScope {
         enabled: root.enabled;
         key-pressed(event) => {
-            if (event.text == " " || event.text == "\n") { root.key-held = true; return accept; }
+            if (event.text == " " || event.text == "\n") {
+                // Keyboard presses ripple from the centre.
+                root.press-x = root.width / 2; root.press-y = root.height / 2;
+                root.key-held = true; return accept;
+            }
             reject
         }
         key-released(event) => {

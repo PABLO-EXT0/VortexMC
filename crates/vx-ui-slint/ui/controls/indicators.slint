@@ -1,7 +1,10 @@
 import { ControlStyle } from "style.slint";
 import { Tokens } from "../tokens.slint";
 
+import { Pop, Shimmer } from "../widgets/motion.slint";
+
 // Tag chip. Click the label to select; the × removes it. focused shows the keyboard ring.
+// Pops in when it is created (Pop: grows from 0.94 with a spring, fades in).
 export component Chip inherits Rectangle {
     in property<string> label: "Filter";
     in property<bool> selected: false;
@@ -10,59 +13,77 @@ export component Chip inherits Rectangle {
     in property<bool> focused: false;
     callback clicked();
     callback remove();
-    width: 92px; height: 28px; border-radius: 14px;
-    background: root.selected ? #FFFFFF32 : ((root.hovered || label-area.has-hover) ? ControlStyle.hover : #FFFFFF1C);
-    border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : 1px;
-    border-color: (root.selected || root.focused || kbd.has-focus) ? ControlStyle.accent : ControlStyle.edge;
+    width: 92px; height: 28px;
     opacity: root.disabled ? 0.45 : 1;
-    animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-out; }
-    Text {
-        x: 10px; width: parent.width - 38px; height: parent.height;
-        text: root.label; color: root.selected ? ControlStyle.accent : ControlStyle.text;
- font-size: 12px; vertical-alignment: center;
-        animate color { duration: ControlStyle.normal; easing: ease-in-out; }
-    }
-    Rectangle {
-        x: parent.width - 26px; y: 4px; width: 22px; height: 20px; border-radius: 10px;
-        background: remove-area.has-hover ? ControlStyle.hover : #00000000;
-        animate background { duration: ControlStyle.fast; easing: ease-out; }
-        Text { text: "×"; color: ControlStyle.muted; horizontal-alignment: center; vertical-alignment: center; }
-        remove-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.remove(); } }
-    }
-    kbd := FocusScope {
-        focus-on-click: false;
-        key-pressed(e) => {
-            if !root.disabled && (e.text == Key.Return || e.text == Key.Space) { root.clicked(); return accept; }
-            if !root.disabled && e.text == Key.Delete { root.remove(); return accept; }
-            reject
+    animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+    Pop {
+        width: parent.width;
+        height: parent.height;
+        Rectangle {
+            width: parent.width; height: parent.height; border-radius: 14px;
+            background: root.selected ? #FFFFFF32 : ((root.hovered || label-area.has-hover) ? ControlStyle.hover : #FFFFFF1C);
+            border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : 1px;
+            border-color: (root.selected || root.focused || kbd.has-focus) ? ControlStyle.accent : ControlStyle.edge;
+            animate background, border-color { duration: ControlStyle.normal; easing: ease-out; }
+            Text {
+                x: 10px; width: parent.width - 38px; height: parent.height;
+                text: root.label; color: root.selected ? ControlStyle.accent : ControlStyle.text;
+                font-size: 12px; vertical-alignment: center;
+                animate color { duration: ControlStyle.normal; easing: ease-in-out; }
+            }
+            Rectangle {
+                x: parent.width - 26px; y: 4px; width: 22px; height: 20px; border-radius: 10px;
+                background: remove-area.has-hover ? ControlStyle.hover : #00000000;
+                animate background { duration: ControlStyle.fast; easing: ease-out; }
+                Text { text: "×"; color: ControlStyle.muted; horizontal-alignment: center; vertical-alignment: center; }
+                remove-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.remove(); } }
+            }
         }
-    }
-    label-area := TouchArea {
-        width: parent.width - 26px; height: parent.height;
-        enabled: !root.disabled; mouse-cursor: pointer;
-        clicked => { kbd.focus(); root.clicked(); }
+        kbd := FocusScope {
+            focus-on-click: false;
+            key-pressed(e) => {
+                if !root.disabled && (e.text == Key.Return || e.text == Key.Space) { root.clicked(); return accept; }
+                if !root.disabled && e.text == Key.Delete { root.remove(); return accept; }
+                reject
+            }
+        }
+        label-area := TouchArea {
+            width: parent.width - 26px; height: parent.height;
+            enabled: !root.disabled; mouse-cursor: pointer;
+            clicked => { kbd.focus(); root.clicked(); }
+        }
     }
 }
 
-// Status pill. tone is "accent", "success", "warning" or "danger".
+// Status pill. tone is "accent", "success", "warning" or "danger". Pops in when created.
 export component Badge inherits Rectangle {
     in property<string> label: "Ready";
     in property<string> tone: "accent";
-    width: 68px; height: 22px; border-radius: 11px;
-    background: root.tone == "success" ? #63C27E2A : root.tone == "warning" ? #F0B84F2A : root.tone == "danger" ? Tokens.error.with-alpha(0.165) : #FFFFFF2A;
-    Text {
-        x: 8px; width: parent.width - 16px; height: parent.height;
-        text: root.label;
-        color: root.tone == "success" ? ControlStyle.success : root.tone == "warning" ? ControlStyle.warning : root.tone == "danger" ? Tokens.error : ControlStyle.text;
- font-size: 11px; font-weight: 600;
-        horizontal-alignment: center; vertical-alignment: center;
+    width: 68px; height: 22px;
+    Pop {
+        width: parent.width;
+        height: parent.height;
+        Rectangle {
+            width: parent.width; height: parent.height; border-radius: 11px;
+            background: root.tone == "success" ? #63C27E2A : root.tone == "warning" ? #F0B84F2A : root.tone == "danger" ? Tokens.error.with-alpha(0.165) : #FFFFFF2A;
+            Text {
+                x: 8px; width: parent.width - 16px; height: parent.height;
+                text: root.label;
+                color: root.tone == "success" ? ControlStyle.success : root.tone == "warning" ? ControlStyle.warning : root.tone == "danger" ? Tokens.error : ControlStyle.text;
+                font-size: 11px; font-weight: 600;
+                horizontal-alignment: center; vertical-alignment: center;
+            }
+        }
     }
 }
 
 // Linear progress. value is 0 to 1. indeterminate runs a sliding segment (value is ignored).
+// The fill eases to new values. A moving sheen crosses the fill while the bar is indeterminate or active
+// (set active while work runs); the sheen stops under reduced motion.
 export component ProgressBar inherits Rectangle {
     in property<float> value: 0.62;
     in property<bool> indeterminate: false;
+    in property<bool> active: false;
     in property<bool> disabled: false;
     height: 5px; background: #FFFFFF35; border-radius: 3px; clip: true;
     opacity: root.disabled ? 0.42 : 1;
@@ -72,7 +93,16 @@ export component ProgressBar inherits Rectangle {
             : ControlStyle.reduced-motion ? (parent.width - self.width) / 2
             : (mod(animation-tick() / 1ms, 1400) / 1400) * (parent.width + self.width) - self.width;
         height: parent.height; border-radius: 3px; background: ControlStyle.accent;
+        clip: true;
         animate width { duration: ControlStyle.slow; easing: ease-out-quart; }
+        sheen := Rectangle {
+            y: 0px;
+            width: parent.width * 0.45;
+            height: parent.height;
+            background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF59 50%, #FFFFFF00 100%);
+            visible: (root.indeterminate || root.active) && !ControlStyle.reduced-motion && !root.disabled;
+            x: (mod(animation-tick() / 1ms, 1800) / 1800) * (parent.width + self.width) - self.width;
+        }
     }
 }
 
@@ -131,18 +161,10 @@ export component Avatar inherits Rectangle {
     }
 }
 
-// Loading placeholder with a moving highlight. Set width and height on the instance.
-export component Skeleton inherits Rectangle {
-    in property<length> radius: 6px;
-    border-radius: root.radius; background: #FFFFFF24; clip: true;
-    Rectangle {
-        width: parent.width * 0.5;
-        height: parent.height;
-        // A still placeholder under reduced motion: no shimmer, and no redraw every frame.
-        visible: !ControlStyle.reduced-motion;
-        x: (mod(animation-tick() / 1ms, 1400) / 1400) * (parent.width + self.width) - self.width;
-        background: @linear-gradient(90deg, #FFFFFF00 0%, Tokens.hairline 50%, #FFFFFF00 100%);
-    }
+// Loading placeholder with a moving highlight (Shimmer). Set width and height on the instance.
+export component Skeleton inherits Shimmer {
+    radius: 6px;
+    background: #FFFFFF24;
 }
 
 // Empty state with an optional action. Set action-label to show the button.

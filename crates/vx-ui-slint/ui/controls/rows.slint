@@ -1,7 +1,9 @@
 import { ControlStyle } from "style.slint";
 import { Tokens } from "../tokens.slint";
+import { Ripple } from "../widgets/motion.slint";
 
 // List row, 56 px tall. Click the row to select it; the ⋯ button fires trailing-action().
+// Hover tints the row; a press insets it by card-press-scale and ripples from the click point.
 export component ListRow inherits Rectangle {
     in property<string> title: "Resource name";
     in property<string> detail: "Details and metadata";
@@ -13,30 +15,46 @@ export component ListRow inherits Rectangle {
     callback clicked();
     callback trailing-action();
     height: 56px;
-    border-radius: 10px;
-    background: root.selected ? #FFFFFF1E : ((root.hovered || row-area.has-hover) ? ControlStyle.hover : #00000000);
-    border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : 0px;
-    border-color: ControlStyle.accent;
     opacity: root.disabled ? 0.45 : 1;
-    animate background, border-width, opacity { duration: ControlStyle.normal; easing: ease-out; }
-    Rectangle {
-        x: 10px; y: 5px; width: 46px; height: 46px; border-radius: 9px; background: #FFFFFF24;
-        Text { width: parent.width; height: parent.height; text: root.leading-icon; color: ControlStyle.accent; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; }
-    }
-    Text {
-        x: 68px; y: 9px; width: parent.width - 156px; height: 22px; text: root.title;
-        color: ControlStyle.text; font-size: 14px; font-weight: 600;
-    }
-    Text {
-        x: 68px; y: 31px; width: parent.width - 156px; height: 20px; text: root.detail;
-        color: ControlStyle.muted; font-size: 12px;
-    }
-    Rectangle {
-        x: parent.width - 54px; y: 10px; width: 38px; height: 36px; border-radius: 8px;
-        background: action-area.has-hover ? ControlStyle.hover : #00000000;
-        animate background { duration: ControlStyle.fast; easing: ease-out; }
-        Text { width: parent.width; height: parent.height; text: "…"; color: ControlStyle.text; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; }
-        action-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.trailing-action(); } }
+    animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+    body := Rectangle {
+        // The press inset: 1 px per side (card-press-scale 0.98) while the row is held, springing back on release.
+        property<length> inset: row-area.pressed ? (1 - ControlStyle.card-press-scale) * 50px : 0px;
+        x: self.inset;
+        y: self.inset;
+        width: parent.width - 2 * self.inset;
+        height: parent.height - 2 * self.inset;
+        border-radius: 10px;
+        clip: true;
+        background: root.selected ? #FFFFFF1E : ((root.hovered || row-area.has-hover) ? ControlStyle.hover : #00000000);
+        border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : 0px;
+        border-color: ControlStyle.accent;
+        animate x, y, width, height { duration: row-area.pressed ? ControlStyle.press : ControlStyle.release; easing: row-area.pressed ? ease-out : ControlStyle.spring; }
+        animate background, border-width { duration: ControlStyle.normal; easing: ease-out; }
+        Ripple {
+            width: parent.width; height: parent.height; radius: 10px;
+            pressed: row-area.pressed;
+            origin-x: row-area.pressed-x; origin-y: row-area.pressed-y;
+        }
+        Rectangle {
+            x: 10px; y: 5px; width: 46px; height: 46px; border-radius: 9px; background: #FFFFFF24;
+            Text { width: parent.width; height: parent.height; text: root.leading-icon; color: ControlStyle.accent; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; }
+        }
+        Text {
+            x: 68px; y: 9px; width: parent.width - 156px; height: 22px; text: root.title;
+            color: ControlStyle.text; font-size: 14px; font-weight: 600;
+        }
+        Text {
+            x: 68px; y: 31px; width: parent.width - 156px; height: 20px; text: root.detail;
+            color: ControlStyle.muted; font-size: 12px;
+        }
+        Rectangle {
+            x: parent.width - 54px; y: 10px; width: 38px; height: 36px; border-radius: 8px;
+            background: action-area.has-hover ? ControlStyle.hover : #00000000;
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
+            Text { width: parent.width; height: parent.height; text: "…"; color: ControlStyle.text; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; }
+            action-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.trailing-action(); } }
+        }
     }
     kbd := FocusScope {
         focus-on-click: false;

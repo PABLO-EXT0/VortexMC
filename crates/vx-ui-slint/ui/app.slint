@@ -10,6 +10,7 @@ import { DiscoverResult } from "pages/discover/model.slint";
 import { SettingsState } from "pages/settings/state.slint";
 import { ControlStyle } from "controls/style.slint";
 import { MotionLab } from "widgets/motion-lab.slint";
+import { ControlsGallery } from "controls/gallery.slint";
 import { LaunchBlockedDialog, BlockedFinding } from "controls/launch_blocked_dialog.slint";
 import { ConfirmDialog } from "controls/confirm-dialog.slint";
 import { ResizeEdges } from "frame/resize-edges.slint";
@@ -196,4 +197,6 @@ export component AppWindow inherits Window {
     }
     // Screenshot tour only: `Motion@lab` shows the motion primitives frozen in mid states (widgets/motion-lab.slint).
     if root.screenshot-state == "lab": MotionLab { x: 0px; y: 0px; width: parent.width; height: parent.height; }
+    // Screenshot tour only: `Controls@gallery` shows every shared control in its states (controls/gallery.slint).
+    if root.screenshot-state == "gallery": ControlsGallery { x: 0px; y: 0px; }
 }
