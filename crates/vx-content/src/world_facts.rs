@@ -292,13 +292,24 @@ pub fn session_locked(folder: &Path) -> bool {
         }
         fl.l_type != libc::F_UNLCK as libc::c_short
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
     {
-        // Windows refuses to open a file the game has locked
-        std::fs::OpenOptions::new()
+        // Minecraft takes a byte-range lock (LockFileEx) on session.lock; opening the file
+        // still succeeds, so probe the lock with a non-blocking exclusive attempt instead.
+        let f = match std::fs::OpenOptions::new()
             .read(true)
             .write(true)
             .open(&lock)
-            .is_err()
+        {
+            Ok(f) => f,
+            Err(_) => return true,
+        };
+        match f.try_lock() {
+            Ok(()) => {
+                let _ = f.unlock();
+                false
+            }
+            Err(_) => true,
+        }
     }
 }

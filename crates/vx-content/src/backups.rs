@@ -38,16 +38,19 @@ const COPIED: [&str; 10] = [
 pub type Entry = (PathBuf, String, u64);
 
 /// (file, name inside the zip, size) for every real file under root. Links are skipped, not followed.
+/// Anything the backup cannot read is an error: a silently missing file would make a "good" backup.
+/// Only `session.lock` (SKIP_FILES) and links are left out on purpose.
 pub fn walk(root: &Path, arc: &str, skip_dirs: &[&str]) -> VxResult<Vec<Entry>> {
     let (mut out, mut stack) = (Vec::new(), vec![root.to_path_buf()]);
     while let Some(here) = stack.pop() {
-        let Ok(rd) = std::fs::read_dir(&here) else {
-            continue;
-        };
-        let mut items: Vec<_> = rd.flatten().collect();
+        let rd = std::fs::read_dir(&here).map_err(|e| unreadable(&here, &e))?;
+        let mut items = Vec::new();
+        for item in rd {
+            items.push(item.map_err(|e| unreadable(&here, &e))?);
+        }
         items.sort_by_key(|e| e.file_name());
         for e in items {
-            let Ok(ft) = e.file_type() else { continue };
+            let ft = e.file_type().map_err(|err| unreadable(&e.path(), &err))?;
             let name = e.file_name().to_string_lossy().to_string();
             if ft.is_symlink() {
                 continue;
@@ -61,7 +64,7 @@ pub fn walk(root: &Path, arc: &str, skip_dirs: &[&str]) -> VxResult<Vec<Entry>> 
             if SKIP_FILES.contains(&name.as_str()) {
                 continue;
             }
-            let Ok(md) = e.metadata() else { continue };
+            let md = e.metadata().map_err(|err| unreadable(&e.path(), &err))?;
             let rel = e
                 .path()
                 .strip_prefix(root)
@@ -77,6 +80,13 @@ pub fn walk(root: &Path, arc: &str, skip_dirs: &[&str]) -> VxResult<Vec<Entry>> 
         }
     }
     Ok(out)
+}
+
+fn unreadable(path: &Path, e: &std::io::Error) -> VxError {
+    VxError::fs(format!(
+        "Could not read {} for the backup ({e}). No backup was saved.",
+        path.display()
+    ))
 }
 
 fn text(v: &Value, limit: usize) -> String {
@@ -231,9 +241,12 @@ impl Backups {
             let mut done = 0u64;
             for (src, arc, size) in entries {
                 task.check()?;
-                let Ok(mut f) = std::fs::File::open(src) else {
-                    continue;
-                };
+                let mut f = std::fs::File::open(src).map_err(|e| {
+                    VxError::fs(format!(
+                        "Could not read {} for the backup ({e}). No backup was saved.",
+                        src.display()
+                    ))
+                })?;
                 z.start_file(arc.as_str(), opts).map_err(|e| io(e.into()))?;
                 let mut buf = vec![0u8; 256 * 1024];
                 loop {
