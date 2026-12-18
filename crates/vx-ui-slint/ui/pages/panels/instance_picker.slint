@@ -1,0 +1,85 @@
+import { PanelStyle } from "style.slint";
+import { PanelFrame } from "frame.slint";
+import { PanelInstance } from "types.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Icons } from "../../icons/icons.slint";
+
+// Choose-instance picker (mockup 04). Rows are 47 px apart; the active instance shows a check.
+export component InstancePicker inherits PanelFrame {
+    in property<[PanelInstance]> rows: [];
+    in property<string> selected: "";
+    in property<color> accent: ControlStyle.accent;
+    callback chosen(string);
+    width: 481px;
+    height: 298px;
+    border-radius: 14px;
+
+    Flickable {
+        x: 8px;
+        y: 8px;
+        width: parent.width - 16px;
+        height: parent.height - 16px;
+        content-width: self.width;
+        content-height: root.rows.length * 47px;
+        for item[i] in root.rows: Rectangle {
+            x: 0;
+            y: i * 47px;
+            width: parent.width;
+            height: 47px;
+            background: transparent;
+            touch := TouchArea {
+                width: parent.width;
+                height: parent.height;
+                mouse-cursor: pointer;
+                clicked => { keys.focus(); root.chosen(item.id); }
+            }
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                border-radius: 7px;
+                background: touch.pressed ? PanelStyle.pressed : (touch.has-hover ? PanelStyle.hover : transparent);
+                animate background { duration: ControlStyle.fast; easing: ease-out; }
+                border-width: keys.has-focus ? ControlStyle.ring : 0px;
+                border-color: root.accent;
+            }
+            Text {
+                x: 19px;
+                width: parent.width - 60px;
+                height: parent.height;
+                text: item.name;
+                color: item.id == root.selected ? root.accent : PanelStyle.text;
+                font-size: 18px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if item.id == root.selected: Image {
+                x: parent.width - 40px;
+                y: 15px;
+                width: 17px;
+                height: 17px;
+                source: Icons.check;
+                colorize: root.accent;
+            }
+            keys := FocusScope {
+                focus-on-click: false;
+                key-pressed(e) => {
+                    if e.text == Key.Return || e.text == " " { root.chosen(item.id); return accept; }
+                    reject
+                }
+            }
+        }
+        if root.rows.length == 0: Text {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: 60px;
+            text: "No instances yet";
+            color: PanelStyle.muted;
+            font-size: 16px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}

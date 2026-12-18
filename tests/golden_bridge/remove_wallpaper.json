@@ -1,0 +1,17 @@
+[
+ {
+  "case": "validation:user_wallpaper_only",
+  "args": [
+   "lakeside"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "Only user wallpapers can be removed.",
+    "details": {}
+   }
+  },
+  "ms": 0.5
+ }
+]

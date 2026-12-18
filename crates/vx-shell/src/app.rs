@@ -20,6 +20,7 @@ pub struct App {
     pub health: Arc<vx_health::engine::Health>,
     pub imports: Arc<vx_import::bridge::ImportServices>,
     pub horizon: Arc<vx_horizon::bridge::HorizonServices>,
+    pub servers: Arc<vx_server::services::ServerServices>,
     pub safe_mode: Arc<vx_health::safe_mode::SafeMode>,
     pub presence: Arc<crate::presence::Presence>,
     pub home: Arc<crate::home::Home>,
@@ -116,8 +117,15 @@ impl App {
             *crashes.on_crash.lock().unwrap() =
                 Some(Box::new(move |id, name, parsed| n.crash(id, name, parsed)));
             let c2 = crashes.clone();
+            let auto = vx_content::auto_backup::AutoBackup::new(
+                ctx.clone(),
+                content.backups.clone(),
+                content.worlds.clone(),
+                content.worlds.is_active.clone(),
+            );
             let _ = launch.launcher.recorder.set(Arc::new(Box::new(
                 move |id, started, code, crashed, lines| {
+                    auto.on_exit(id, started);
                     c2.record_exit(id, started, code as i64, crashed, &lines)
                 },
             )));
@@ -153,7 +161,7 @@ impl App {
                 .set(Box::new(move |id, confirmed| g.gate(id, confirmed)));
             let g = h.clone();
             *content.mods.problems.lock().unwrap() =
-                Some(Box::new(move |id| g.problems_by_mod(id)));
+                Some(Arc::new(move |id| g.problems_by_mod(id)));
             h
         };
         let imports = vx_import::bridge::ImportServices::new(&ctx, &content, &net);
@@ -244,6 +252,11 @@ impl App {
                 },
             ))
         };
+        let servers = vx_server::services::ServerServices::new(
+            ctx.clone(),
+            net.downloader.clone(),
+            launch.java.clone(),
+        );
         let mut app = App {
             ctx,
             audit,
@@ -254,6 +267,7 @@ impl App {
             health,
             imports,
             horizon,
+            servers,
             safe_mode: safe_mode.expect("built with health"),
             presence,
             home,
@@ -267,7 +281,6 @@ impl App {
         let mut reg = Registry::new();
         crate::handlers::register(&mut reg, &app);
         crate::home::register(&mut reg, &app);
-        vx_home::bridge::register(&mut reg, &app.ctx);
         vx_net::bridge::register(&mut reg, &app.net, &app.ctx);
         vx_game::accounts::bridge::register(&mut reg, &app.accounts);
         vx_game::accounts::bridge::register_catalog(
@@ -366,6 +379,7 @@ impl App {
         }
         vx_import::bridge::register(&mut reg, &app.imports);
         vx_horizon::bridge::register(&mut reg, &app.horizon);
+        vx_server::bridge::register(&mut reg, &app.servers);
         let content = app.content.clone();
         app.config_hooks
             .lock()
@@ -408,6 +422,18 @@ impl App {
             .ok()
     }
 
+    /// What closing now would leave running: a server this launcher hosts, and the Horizon server.
+    /// Returns (a hosted server runs, the Horizon server runs).
+    pub fn running_servers(&self) -> (bool, bool) {
+        let horizon = self
+            .horizon
+            .server
+            .status()
+            .map(|s| s["running"] == true)
+            .unwrap_or(false);
+        (self.servers.supervisor.any_running(), horizon)
+    }
+
     /// The launcher is closing (Python's `AppServices.stop`, the parts that exist so far).
     pub fn stop(&self) {
         self.net.downloads.stop();
@@ -415,6 +441,9 @@ impl App {
         self.presence.stop();
         self.tray.stop();
         self.launch.launcher.shutdown(); // games stop and their exit hooks (play time) run
+        self.servers
+            .supervisor
+            .stop_all(vx_server::lifecycle::STOP_GRACE); // hosted servers save and stop
         let left = self.ctx.tasks.shutdown(std::time::Duration::from_secs(4));
         if left > 0 {
             tracing::warn!("{left} background task(s) were still running at exit");

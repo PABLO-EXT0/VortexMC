@@ -83,12 +83,70 @@ crate = "vx-shell"
 expression = "LicenseRef-VortexMC-Proprietary"
 license-files = [{ path = "../../LICENSE", hash = 0xdfcca356 }]
 
+
 [[licenses.clarify]]
-crate = "vx-ui"
+crate = "vx-ui-slint"
+expression = "LicenseRef-VortexMC-Proprietary"
+license-files = [{ path = "../../LICENSE", hash = 0xdfcca356 }]
+
+
+
+[[licenses.clarify]]
+crate = "xtask"
 expression = "LicenseRef-VortexMC-Proprietary"
 license-files = [{ path = "../../LICENSE", hash = 0xdfcca356 }]
 
 [[licenses.clarify]]
-crate = "xtask"
+crate = "vx-ui-bridge"
+expression = "LicenseRef-VortexMC-Proprietary"
+license-files = [{ path = "../../LICENSE", hash = 0xdfcca356 }]
+
+[[licenses.clarify]]
+crate = "vx-ui-core"
+expression = "LicenseRef-VortexMC-Proprietary"
+license-files = [{ path = "../../LICENSE", hash = 0xdfcca356 }]
+
+[[licenses.clarify]]
+crate = "vx-ui-skin"
+expression = "LicenseRef-VortexMC-Proprietary"
+license-files = [{ path = "../../LICENSE", hash = 0xdfcca356 }]
+
+[[licenses.clarify]]
+crate = "vx-ui-home"
+expression = "LicenseRef-VortexMC-Proprietary"
+license-files = [{ path = "../../LICENSE", hash = 0xdfcca356 }]
+
+[[licenses.clarify]]
+crate = "vx-ui-discover"
+expression = "LicenseRef-VortexMC-Proprietary"
+license-files = [{ path = "../../LICENSE", hash = 0xdfcca356 }]
+
+[[licenses.clarify]]
+crate = "vx-ui-instances"
+expression = "LicenseRef-VortexMC-Proprietary"
+license-files = [{ path = "../../LICENSE", hash = 0xdfcca356 }]
+
+[[licenses.clarify]]
+crate = "vx-ui-accounts"
+expression = "LicenseRef-VortexMC-Proprietary"
+license-files = [{ path = "../../LICENSE", hash = 0xdfcca356 }]
+
+[[licenses.clarify]]
+crate = "vx-ui-horizon"
+expression = "LicenseRef-VortexMC-Proprietary"
+license-files = [{ path = "../../LICENSE", hash = 0xdfcca356 }]
+
+[[licenses.clarify]]
+crate = "vx-ui-settings"
+expression = "LicenseRef-VortexMC-Proprietary"
+license-files = [{ path = "../../LICENSE", hash = 0xdfcca356 }]
+
+[[licenses.clarify]]
+crate = "vx-ui-downloads"
+expression = "LicenseRef-VortexMC-Proprietary"
+license-files = [{ path = "../../LICENSE", hash = 0xdfcca356 }]
+
+[[licenses.clarify]]
+crate = "vx-ui-notifications"
 expression = "LicenseRef-VortexMC-Proprietary"
 license-files = [{ path = "../../LICENSE", hash = 0xdfcca356 }]

@@ -1,0 +1,64 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { PlayButton } from "../../controls/play_button.slint";
+import { ItemIcon } from "../../controls/item_icon.slint";
+
+// One instance in the compact list. Row width is the panel width (1356px).
+export component InstanceCompactRow inherits Rectangle {
+    in property<string> instance-id;
+    in property<string> name;
+    in property<string> loader;
+    in property<string> version;
+    in property<string> playtime;
+    in property<string> last-played;
+    in property<image> cover;
+    in property<bool> running: false;
+    in property<bool> installing: false;
+    in property<bool> downloading: false;
+    in property<bool> broken: false;
+    in property<string> play-kind: "idle";
+    in property<string> play-label: "Play";
+    in property<int> row-index: 0;
+    callback launch-requested(string);
+    callback stop-requested(string);
+    callback settings-requested(string);
+    callback open-requested(string);
+    property<bool> hovered: row-area.has-hover;
+    background: hovered ? #FFFFFF12 : transparent;
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
+
+    if hovered: Rectangle { x: 16px; y: 8px; width: parent.width - 32px; height: 88px; background: #FFFFFF0F; border-radius: 11px; }
+    Rectangle {
+        x: 35px; y: 24px; width: 56px; height: 56px; border-radius: 8px; clip: true;
+        Image { width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
+        if root.cover.width == 0 : ItemIcon { size: 56px; name: root.name; }
+    }
+    Text { font-family: "Inter"; x: 111px; y: 26px; width: 420px; height: 27px; text: root.name; color: Tokens.ink; font-size: 20px; font-weight: 700; overflow: elide; }
+    Text { font-family: "Inter"; x: 111px; y: 59px; width: 420px; height: 24px; text: root.loader + "  /   " + root.version; color: Tokens.muted; font-size: 17px; overflow: elide; }
+    Text { font-family: "Inter"; x: 606px; y: 0; width: 270px; height: 104px;
+        text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.running ? "Playing" : root.downloading ? "Downloading…" : root.playtime + " played";
+        color: root.broken ? Tokens.error : root.running ? Tokens.accent : Tokens.ink; font-size: 17px; font-weight: 500; vertical-alignment: center; }
+    Text { x: 888px; y: 0; width: 250px; height: 104px; text: root.last-played; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
+
+    // Play / stop: the shared PlayButton (compact), in the mockup 1232 slot. play_flow.rs sets play-kind and play-label.
+    PlayButton {
+        x: parent.width - 147px; y: 28px; width: 44px; height: 44px; compact: true;
+        state: root.play-kind; label: root.play-label;
+        play => { root.launch-requested(root.instance-id); }
+        stop => { root.stop-requested(root.instance-id); }
+    }
+    // Settings: hit box x = width - 81px, centre x = width - 59px (mockup 1295).
+    if settings-area.has-hover || settings-area.pressed || settings-focus.has-focus: Rectangle { x: parent.width - 82px; y: 28px; width: 44px; height: 44px; border-radius: 10px;
+        background: settings-area.pressed ? #FFFFFF28 : #FFFFFF14; animate background { duration: ControlStyle.fast; easing: ease-out; } }
+    // Gear: 25 px box, about 21 px of glyph; centred on the 44 px button.
+    Image { x: parent.width - 73.5px; y: 35.5px; width: 25px; height: 25px; colorize: Tokens.ink; source: @image-url("cog.svg"); }
+
+    row-area := TouchArea { x: 16px; y: 8px; width: parent.width - 198px; height: 88px; clicked => { root.open-requested(root.instance-id); } }
+    settings-area := TouchArea { x: parent.width - 82px; y: 28px; width: 44px; height: 44px; clicked => { root.settings-requested(root.instance-id); } }
+    settings-focus := FocusScope {
+        x: parent.width - 82px; y: 28px; width: 44px; height: 44px; focus-on-click: false;
+        key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.settings-requested(root.instance-id); return accept; } reject }
+    }
+    if settings-focus.has-focus: Rectangle { x: parent.width - 82px; y: 28px; width: 44px; height: 44px; border-width: 2px; border-color: Tokens.accent; border-radius: 10px; background: transparent; }
+    if root.row-index > 0: Rectangle { x: 35px; y: 0px; width: parent.width - 72px; height: 1px; background: #FFFFFF20; }
+}

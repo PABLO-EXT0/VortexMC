@@ -1,0 +1,70 @@
+// Linux caption controls: three 36 px circles on a 58 px pitch, centres at x 1759/1817/1874 on the 1920 canvas
+// and centre y 43 (the Linux home mockup). Icons only, no labels. Fixed 181 x 86 so the header can place it at
+// its right edge (x = parent.width - 181px).
+export component CaptionLinux inherits Rectangle {
+    callback minimize();
+    callback maximize();
+    callback close();
+    in property<bool> maximized: false;
+    width: 181px;
+    height: 86px;
+    background: transparent;
+
+    min-btn := TouchArea {
+        x: 2px; y: 25px; width: 36px; height: 36px;
+        mouse-cursor: pointer;
+        accessible-role: button;
+        accessible-label: "Minimize";
+        accessible-action-default => { root.minimize(); }
+        clicked => { root.minimize(); }
+        Rectangle { width: parent.width; height: parent.height; border-radius: 18px; background: min-btn.has-hover ? #454A4CFF : #333636FF; }
+        Path {
+            x: 10px; y: 10px; width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
+            commands: "M 1.5 8 L 14.5 8";
+            fill: transparent; stroke: #FAFAFAFF; stroke-width: 1.5px;
+        }
+        min-focus := FocusScope {
+            focus-on-click: false;
+            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.minimize(); return accept; } reject }
+        }
+        if min-focus.has-focus: Rectangle { x: 0px; y: 0px; width: 36px; height: 36px; border-radius: 18px; border-width: 1px; border-color: #FFBC79FF; background: transparent; }
+    }
+    max-btn := TouchArea {
+        x: 60px; y: 25px; width: 36px; height: 36px;
+        mouse-cursor: pointer;
+        accessible-role: button;
+        accessible-label: root.maximized ? "Restore" : "Maximize";
+        accessible-action-default => { root.maximize(); }
+        clicked => { root.maximize(); }
+        Rectangle { width: parent.width; height: parent.height; border-radius: 18px; background: max-btn.has-hover ? #454A4CFF : #333636FF; }
+        Path {
+            x: 10px; y: 10px; width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
+            commands: root.maximized ? "M 4 1.5 L 14.5 1.5 L 14.5 12 M 1.5 4 L 12 4 L 12 14.5 L 1.5 14.5 Z" : "M 1.5 1.5 L 14.5 1.5 L 14.5 14.5 L 1.5 14.5 Z";
+            fill: transparent; stroke: #FAFAFAFF; stroke-width: 1.5px;
+        }
+        max-focus := FocusScope {
+            focus-on-click: false;
+            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.maximize(); return accept; } reject }
+        }
+        if max-focus.has-focus: Rectangle { x: 0px; y: 0px; width: 36px; height: 36px; border-radius: 18px; border-width: 1px; border-color: #FFBC79FF; background: transparent; }
+    }
+    close-btn := TouchArea {
+        x: 117px; y: 25px; width: 36px; height: 36px;
+        mouse-cursor: pointer;
+        accessible-role: button;
+        accessible-label: "Close";
+        accessible-action-default => { root.close(); }
+        clicked => { root.close(); }
+        Rectangle { width: parent.width; height: parent.height; border-radius: 18px; background: close-btn.has-hover ? #D34446FF : #333636FF; }
+        Path {
+            x: 10px; y: 10px; width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
+            commands: "M 2.5 2.5 L 13.5 13.5 M 13.5 2.5 L 2.5 13.5";
+            fill: transparent; stroke: #FAFAFAFF; stroke-width: 1.5px;
+        }
+        close-focus := FocusScope {
+            focus-on-click: false;
+            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.close(); return accept; } reject }
+        }
+        if close-focus.has-focus: Rectangle { x: 0px; y: 0px; width: 36px; height: 36px; border-radius: 18px; border-width: 1px; border-color: #FFBC79FF; background: transparent; }
+    }
+}

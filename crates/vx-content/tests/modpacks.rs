@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use vx_content::modpack::formats::read_pack;
 use vx_content::modpack::resolve::{attribution, resolve, Lookups};
-use vx_content::modpack::state::plan_update;
+use vx_content::modpack::state::{plan_update, summarize};
 use vx_core::VxResult;
 
 fn newjar() -> Vec<u8> {
@@ -449,9 +449,139 @@ fn plan_follows_renamed_files_of_the_same_project() {
     assert_eq!(plan["remove"], json!([]));
 }
 
+#[test]
+fn plan_marks_player_edits_the_update_will_overwrite_and_previews_them() {
+    let t = tempfile::tempdir().unwrap();
+    let game = t.path().join("g");
+    std::fs::create_dir_all(game.join("mods")).unwrap();
+    std::fs::write(game.join("mods/keep.jar"), b"mine").unwrap(); // the player replaced the pack's file
+    std::fs::write(game.join("mods/old.jar"), jar()).unwrap(); // untouched, the new pack drops it
+    let e = |pid: &str| json!({"sha1": sha1(&jar()), "source": "modrinth", "project_id": pid});
+    let old = json!({"files": {"mods/keep.jar": e("K"), "mods/old.jar": e("O")}, "overrides": {}});
+    let plan = plan_update(
+        &old,
+        &[item("mods/keep.jar", &newjar(), "K", false)],
+        &[],
+        &game,
+    )
+    .unwrap();
+    assert_eq!(plan["install"][0]["action"], "replace");
+    assert_eq!(plan["install"][0]["player_edited"], true);
+    let s = summarize(&plan);
+    assert_eq!(s["overwritten_edits"].as_u64(), Some(1));
+    assert_eq!(s["kept_edits"].as_u64(), Some(0));
+    assert_eq!(
+        s["line"],
+        "1 mod updated, 0 added, 1 removed, 1 of your edits will be replaced"
+    );
+    assert_eq!(s["details"]["removed"], json!(["old.jar"]));
+    // the preview changes nothing on disk
+    assert_eq!(std::fs::read(game.join("mods/keep.jar")).unwrap(), b"mine");
+    assert!(game.join("mods/old.jar").is_file());
+}
+
 // --- update + undo through the fake sites ---
+
+/// An instance on disk with a game folder, and the history service that undo uses.
+fn instance_with_history(
+    root: &Path,
+) -> (
+    std::sync::Arc<vx_game::instances::Instances>,
+    std::sync::Arc<vx_content::content::snapshots::Snapshots>,
+    String,
+) {
+    let instances = std::sync::Arc::new(vx_game::instances::Instances::new(root.join("instances")));
+    let store = std::sync::Arc::new(vx_content::content::store::ContentStore::new(
+        instances.clone(),
+    ));
+    let snaps = vx_content::content::snapshots::Snapshots::new(instances.clone(), store);
+    let inst = make_instance(&instances, "Pack", "fabric", "vanilla", "1.21.1");
+    (instances, snaps, inst["id"].as_str().unwrap().to_string())
+}
+
+#[test]
+fn update_drops_the_override_the_new_pack_no_longer_ships_and_undo_restores_it() {
+    use vx_content::modpack::prune::remove_files;
+    let t = tempfile::tempdir().unwrap();
+    let (instances, snaps, id) = instance_with_history(t.path());
+    let game = instances.game_dir(&id).unwrap();
+    std::fs::create_dir_all(game.join("mods")).unwrap();
+    std::fs::create_dir_all(game.join("config")).unwrap();
+    std::fs::write(game.join("mods/a.jar"), jar()).unwrap(); // installed from overrides/mods/a.jar, untouched
+    std::fs::write(game.join("config/c.toml"), "player edit").unwrap(); // the pack's config, edited by the player
+                                                                        // version 1 shipped both files; version 2 ships neither of them any more
+    let old = json!({"files": {}, "overrides": {
+        "mods/a.jar": sha1(&jar()),
+        "config/c.toml": sha1(b"pack 1 config"),
+    }});
+    let plan = plan_update(&old, &[], &[], &game).unwrap();
+    assert_eq!(plan["remove_overrides"], json!(["mods/a.jar"]));
+    assert_eq!(
+        plan["keep_overrides"],
+        json!([{"path": "config/c.toml", "sha1": sha1(b"pack 1 config")}])
+    );
+    assert_eq!(plan["kept_overrides"].as_u64(), Some(1));
+
+    // apply the removal the way the update does, inside a history change
+    let mut change = snaps.begin(&id, "Updated Quiet Pack to 2").unwrap();
+    let removed: Vec<String> = plan["remove_overrides"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p.as_str().unwrap().to_string())
+        .collect();
+    remove_files(&mut change, &game, &removed).unwrap();
+    change.commit(&[]).unwrap();
+    assert!(
+        !game.join("mods/a.jar").exists(),
+        "the dropped override must be gone"
+    );
+    assert_eq!(
+        std::fs::read_to_string(game.join("config/c.toml")).unwrap(),
+        "player edit",
+        "the player's edited config must be kept"
+    );
+
+    // undo puts the removed jar back
+    snaps.undo(&id, &change.id).unwrap();
+    assert_eq!(std::fs::read(game.join("mods/a.jar")).unwrap(), jar());
+}
+
+#[test]
+fn override_the_player_already_deleted_is_not_removed_or_kept() {
+    let t = tempfile::tempdir().unwrap();
+    let (instances, _, id) = instance_with_history(t.path());
+    let game = instances.game_dir(&id).unwrap();
+    std::fs::create_dir_all(game.join("mods")).unwrap();
+    let old = json!({"files": {}, "overrides": {"mods/gone.jar": sha1(&jar())}});
+    let plan = plan_update(&old, &[], &[], &game).unwrap();
+    assert_eq!(plan["remove_overrides"], json!([]));
+    assert_eq!(plan["keep_overrides"], json!([]));
+    assert_eq!(plan["kept_overrides"].as_u64(), Some(0));
+}
 
 // --- export ---
 
 #[allow(dead_code)]
 fn unused(_: Mutex<()>) {}
+
+#[test]
+fn downloaded_items_are_checked_for_programs_and_loose_jars_too() {
+    let pack = json!({"overrides": [{"path": "config/a.jar"}, {"path": "mods/fine.jar"}]});
+    let res = json!({"items": [
+        {"path": "mods/helper.exe", "kind": "mod"},
+        {"path": "resourcepacks/run.bat", "kind": "resourcepack"},
+        {"path": "Shaderpacks/x.JAR", "kind": "other"},
+        {"path": "mods/ok.jar", "kind": "mod"},
+        {"path": "resourcepacks/pack.zip", "kind": "resourcepack"},
+    ]});
+    assert_eq!(
+        vx_content::modpack::Modpacks::programs(&pack, &res),
+        vec![
+            "mods/helper.exe".to_string(),
+            "resourcepacks/run.bat".to_string(),
+            "config/a.jar".to_string(),
+            "Shaderpacks/x.JAR".to_string(),
+        ]
+    );
+}

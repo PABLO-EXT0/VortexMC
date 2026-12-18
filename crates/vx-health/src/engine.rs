@@ -5,12 +5,13 @@
 //! The crash history, repair's file state, the Modrinth lookups and the sqlite cache are attached with `attach`; without
 //! them (some tests) the `files`, `crashes` and `modrinth_incompatible` rules see empty input and the caches are in memory.
 
-use crate::base::{rank, Ctx, Mod};
+use crate::base::{rank, severity_level, Ctx, Mod};
 use crate::cache::HealthCache;
 use crate::crash::Crashes;
 use crate::remote::Remote;
 use crate::repair::Repair;
 use crate::rules::{per_mod_check, required_java, run_all, RULES_VERSION};
+use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -24,6 +25,25 @@ use vx_core::{VxError, VxResult};
 use vx_game::instances::Instances;
 
 pub const MAX_IGNORED: usize = 200;
+
+/// The part of an ignore record that decides whether it still applies. Records written before the severity was
+/// stored have none, so they count as the lowest (blue) and come back once the problem gets worse.
+#[derive(Deserialize)]
+struct IgnoreRecord {
+    #[serde(default = "lowest_severity")]
+    severity: String,
+}
+
+fn lowest_severity() -> String {
+    "blue".into()
+}
+
+/// An ignore hides a finding only while its current severity is no worse than the one it was ignored at.
+pub fn ignore_hides(finding: &Value, record: &Value) -> bool {
+    let stored = serde_json::from_value::<IgnoreRecord>(record.clone())
+        .map_or(0, |r| severity_level(&r.severity));
+    severity_level(finding["severity"].as_str().unwrap_or("")) <= stored
+}
 
 pub fn summarize(findings: &[Value], checked: f64) -> Value {
     let count = |s: &str| findings.iter().filter(|f| f["severity"] == s).count();
@@ -335,15 +355,20 @@ impl Health {
             let _g = self.lock.lock().unwrap();
             let mut state = self.state(id)?;
             let ignored = state["ignored"].as_object().cloned().unwrap_or_default();
+            let ignore_for = |f: &Value| {
+                ignored
+                    .get(f["id"].as_str().unwrap_or(""))
+                    .filter(|i| ignore_hides(f, i))
+            };
             shown = found
                 .iter()
-                .filter(|f| !ignored.contains_key(f["id"].as_str().unwrap_or("")))
+                .filter(|f| ignore_for(f).is_none())
                 .cloned()
                 .collect::<Vec<_>>();
             hidden = found
                 .iter()
                 .filter_map(|f| {
-                    ignored.get(f["id"].as_str().unwrap_or("")).map(|i| {
+                    ignore_for(f).map(|i| {
                         let mut f = f.clone();
                         f["reason"] = json!(i["reason"].as_str().unwrap_or(""));
                         f
@@ -491,7 +516,21 @@ impl Health {
             .filter(|f| f["severity"] == "red")
             .collect();
         if !red.is_empty() && !confirmed {
-            let top: Vec<Value> = red.iter().take(6).map(|f| json!({"id": f["id"], "title": f["title"], "detail": f["detail"], "evidence": f["evidence"]})).collect();
+            let top: Vec<Value> = red
+                .iter()
+                .take(6)
+                .map(|f| {
+                    json!({
+                        "id": f["id"],
+                        "title": f["title"],
+                        "detail": f["detail"],
+                        "evidence": f["evidence"],
+                        "severity": f["severity"],
+                        "fixes": f["fixes"].as_array().cloned().unwrap_or_default(),
+                        "mods_involved": f["mods_involved"].as_array().cloned().unwrap_or_default(),
+                    })
+                })
+                .collect();
             let n = red.len();
             return Err(VxError::new("launch_blocked", format!("{n} problem{} will probably stop the game from starting", if n != 1 { "s" } else { "" }))
                 .with_details(json!({"findings": top, "total": n, "type": self.instances.get(id)?["type"].as_str().unwrap_or("")})));
@@ -550,7 +589,7 @@ impl Health {
             if !state["ignored"].is_object() {
                 state["ignored"] = json!({})
             }
-            state["ignored"][finding_id] = json!({"reason": reason.chars().take(200).collect::<String>(), "time": vx_core::now(), "title": found["title"].as_str().unwrap_or("").chars().take(120).collect::<String>()});
+            state["ignored"][finding_id] = json!({"reason": reason.chars().take(200).collect::<String>(), "time": vx_core::now(), "title": found["title"].as_str().unwrap_or("").chars().take(120).collect::<String>(), "severity": found["severity"].as_str().unwrap_or("blue")});
             self.save(id, &state);
         }
         self.check(id, true)
@@ -566,6 +605,34 @@ impl Health {
             self.save(id, &state);
         }
         self.check(id, true)
+    }
+
+    /// Opens the Modrinth page of the first mod a finding names. The UI only sends the finding id.
+    pub fn open_finding_content(&self, id: &str, finding_id: &str) -> VxResult<Value> {
+        let report = self.check(id, false)?;
+        let found = report["findings"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|f| f["id"] == finding_id)
+            .ok_or_else(|| VxError::not_found("That problem is already gone. Check again."))?;
+        let ctx = self.context(id)?;
+        let urls = found["mods_involved"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|m| {
+                let path = m["path"].as_str().unwrap_or("");
+                let entry = &ctx.mods.iter().find(|x| x.path == path)?.entry;
+                modrinth_project_url(entry)
+            });
+        let Some(url) = urls.into_iter().next() else {
+            return Err(VxError::not_found(
+                "No project page for this problem. It is not from Modrinth.",
+            ));
+        };
+        vx_core::osutil::open_url(&url)?;
+        Ok(json!({"url": url}))
     }
 
     /// (finding, fix) as the checker sees them now. The UI only ever names a finding and a fix number.
@@ -586,5 +653,75 @@ impl Health {
             Some(i) if (i as usize) < fixes.len() => Ok((found.clone(), fixes[i as usize].clone())),
             _ => Err(VxError::validation("Unknown fix")),
         }
+    }
+}
+
+/// Modrinth project page for a mod entry that came from Modrinth. Other sources have no link here.
+fn modrinth_project_url(entry: &Value) -> Option<String> {
+    let pid = entry["project_id"].as_str()?;
+    let from_modrinth = entry["source"]
+        .as_str()
+        .is_some_and(|s| s.eq_ignore_ascii_case("modrinth"));
+    let plain = !pid.is_empty() && pid.chars().all(|c| c.is_ascii_alphanumeric());
+    (from_modrinth && plain).then(|| format!("https://modrinth.com/project/{pid}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ignore_hides, modrinth_project_url};
+    use serde_json::json;
+
+    #[test]
+    fn an_ignored_amber_comes_back_when_it_turns_red() {
+        let record = json!({"reason": "later", "severity": "amber"});
+        assert!(ignore_hides(&json!({"severity": "amber"}), &record));
+        assert!(ignore_hides(&json!({"severity": "blue"}), &record));
+        assert!(
+            !ignore_hides(&json!({"severity": "red"}), &record),
+            "amber ignored, now red: must be shown again"
+        );
+    }
+
+    #[test]
+    fn an_ignored_red_stays_hidden_while_red() {
+        let record = json!({"reason": "duplicate id, known", "severity": "red"});
+        assert!(ignore_hides(&json!({"severity": "red"}), &record));
+        assert!(ignore_hides(&json!({"severity": "amber"}), &record));
+        assert!(ignore_hides(&json!({"severity": "blue"}), &record));
+    }
+
+    #[test]
+    fn old_records_without_a_severity_count_as_the_lowest() {
+        let old = json!({"reason": "from before", "time": 1, "title": "x"});
+        assert!(ignore_hides(&json!({"severity": "blue"}), &old));
+        assert!(
+            !ignore_hides(&json!({"severity": "amber"}), &old),
+            "an old record must not hide a finding that is worse than blue"
+        );
+        assert!(!ignore_hides(&json!({"severity": "red"}), &old));
+    }
+
+    #[test]
+    fn an_unknown_severity_is_never_hidden() {
+        let record = json!({"severity": "red"});
+        assert!(!ignore_hides(&json!({"severity": "purple"}), &record));
+        assert!(!ignore_hides(&json!({}), &record));
+    }
+
+    #[test]
+    fn only_modrinth_projects_get_a_page_link() {
+        let modrinth = json!({"source": "Modrinth", "project_id": "AANobbMI"});
+        assert_eq!(
+            modrinth_project_url(&modrinth).as_deref(),
+            Some("https://modrinth.com/project/AANobbMI")
+        );
+        assert_eq!(
+            modrinth_project_url(&json!({"source": "CurseForge", "project_id": "123"})),
+            None
+        );
+        assert_eq!(
+            modrinth_project_url(&json!({"source": "Modrinth", "project_id": "x/../y"})),
+            None
+        );
     }
 }

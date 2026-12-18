@@ -1,0 +1,15 @@
+[
+ {
+  "case": "validation:picker_unavailable",
+  "args": [],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "Theme importing is not available here.",
+    "details": {}
+   }
+  },
+  "ms": 0.5
+ }
+]

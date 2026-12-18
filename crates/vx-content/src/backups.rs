@@ -5,6 +5,7 @@
 use crate::progress::Progress;
 use crate::worlds::{IsActive, Worlds};
 use crate::{free_bytes, fsx};
+use base64::Engine;
 use regex::Regex;
 use serde_json::{json, Value};
 use std::io::{Read, Write};
@@ -37,16 +38,19 @@ const COPIED: [&str; 10] = [
 pub type Entry = (PathBuf, String, u64);
 
 /// (file, name inside the zip, size) for every real file under root. Links are skipped, not followed.
+/// Anything the backup cannot read is an error: a silently missing file would make a "good" backup.
+/// Only `session.lock` (SKIP_FILES) and links are left out on purpose.
 pub fn walk(root: &Path, arc: &str, skip_dirs: &[&str]) -> VxResult<Vec<Entry>> {
     let (mut out, mut stack) = (Vec::new(), vec![root.to_path_buf()]);
     while let Some(here) = stack.pop() {
-        let Ok(rd) = std::fs::read_dir(&here) else {
-            continue;
-        };
-        let mut items: Vec<_> = rd.flatten().collect();
+        let rd = std::fs::read_dir(&here).map_err(|e| unreadable(&here, &e))?;
+        let mut items = Vec::new();
+        for item in rd {
+            items.push(item.map_err(|e| unreadable(&here, &e))?);
+        }
         items.sort_by_key(|e| e.file_name());
         for e in items {
-            let Ok(ft) = e.file_type() else { continue };
+            let ft = e.file_type().map_err(|err| unreadable(&e.path(), &err))?;
             let name = e.file_name().to_string_lossy().to_string();
             if ft.is_symlink() {
                 continue;
@@ -60,7 +64,7 @@ pub fn walk(root: &Path, arc: &str, skip_dirs: &[&str]) -> VxResult<Vec<Entry>> 
             if SKIP_FILES.contains(&name.as_str()) {
                 continue;
             }
-            let Ok(md) = e.metadata() else { continue };
+            let md = e.metadata().map_err(|err| unreadable(&e.path(), &err))?;
             let rel = e
                 .path()
                 .strip_prefix(root)
@@ -76,6 +80,13 @@ pub fn walk(root: &Path, arc: &str, skip_dirs: &[&str]) -> VxResult<Vec<Entry>> 
         }
     }
     Ok(out)
+}
+
+fn unreadable(path: &Path, e: &std::io::Error) -> VxError {
+    VxError::fs(format!(
+        "Could not read {} for the backup ({e}). No backup was saved.",
+        path.display()
+    ))
 }
 
 fn text(v: &Value, limit: usize) -> String {
@@ -146,6 +157,7 @@ impl Backups {
             .unwrap_or_default();
         notes.sort();
         let mut found = Vec::new();
+        let mut thumbnail_bytes = 0usize;
         for n in notes {
             let Some(stem) = n.strip_suffix(".json") else {
                 continue;
@@ -165,9 +177,14 @@ impl Backups {
                 json!("world")
             };
             let created = meta["created"].as_f64().unwrap_or(0.0);
-            found.push(json!({"id": stem, "kind": kind, "label": text(&meta["label"], 80),
+            let thumbnail = if kind == "world" {
+                backup_thumbnail(&zip, &mut thumbnail_bytes)
+            } else {
+                Value::Null
+            };
+            found.push(json!({"id": stem, "kind": kind, "auto": meta["auto"] == true, "label": text(&meta["label"], 80),
                 "world": text(&meta["world"], 200), "created": created, "size": md.len(),
-                "files": meta["files"].as_i64().unwrap_or(0), "mc_version": text(&meta["mc_version"], 32)}));
+                "thumbnail": thumbnail, "files": meta["files"].as_i64().unwrap_or(0), "mc_version": text(&meta["mc_version"], 32)}));
         }
         found.sort_by(|a, b| {
             b["created"]
@@ -224,9 +241,12 @@ impl Backups {
             let mut done = 0u64;
             for (src, arc, size) in entries {
                 task.check()?;
-                let Ok(mut f) = std::fs::File::open(src) else {
-                    continue;
-                };
+                let mut f = std::fs::File::open(src).map_err(|e| {
+                    VxError::fs(format!(
+                        "Could not read {} for the backup ({e}). No backup was saved.",
+                        src.display()
+                    ))
+                })?;
                 z.start_file(arc.as_str(), opts).map_err(|e| io(e.into()))?;
                 let mut buf = vec![0u8; 256 * 1024];
                 loop {
@@ -422,7 +442,19 @@ impl Backups {
                     .next()
                     .unwrap()
                     .path();
-                fsx::mv(&first, &target).map_err(io)?;
+                if std::fs::rename(&first, &target).is_err() {
+                    // Another disk: copy into saves/ (a name crash recovery sweeps), then rename into place.
+                    let staged = saves.join(format!(
+                        ".vortex-transfer-{}",
+                        &uuid::Uuid::new_v4().simple().to_string()[..8]
+                    ));
+                    let copied = fsx::copy_tree(&first, &staged)
+                        .and_then(|_| std::fs::rename(&staged, &target));
+                    if let Err(e) = copied {
+                        let _ = std::fs::remove_dir_all(&staged);
+                        return Err(io(e));
+                    }
+                }
             } else {
                 let game = self.instances.game_dir(&plan.new_id)?;
                 let _ = std::fs::remove_dir_all(&game);
@@ -500,5 +532,66 @@ impl Backups {
             }
         });
         r.map_err(|e| VxError::fs(format!("Could not delete the backup: {e}")))
+    }
+}
+
+fn backup_thumbnail(path: &Path, total_bytes: &mut usize) -> Value {
+    const THUMBNAIL_LIMIT: usize = 256 * 1024;
+    const LISTING_LIMIT: usize = 4 * 1024 * 1024;
+    if *total_bytes >= LISTING_LIMIT {
+        return Value::Null;
+    }
+    let Ok(file) = std::fs::File::open(path) else {
+        return Value::Null;
+    };
+    let Ok(mut zip) = zip::ZipArchive::new(file) else {
+        return Value::Null;
+    };
+    for i in 0..zip.len() {
+        let Ok(mut entry) = zip.by_index(i) else {
+            continue;
+        };
+        let Ok(name) = entry.name().map(|n| n.into_owned()) else {
+            continue;
+        };
+        if !name.ends_with("/icon.png") && name != "icon.png" {
+            continue;
+        }
+        if entry.size() > THUMBNAIL_LIMIT as u64
+            || *total_bytes + entry.size() as usize > LISTING_LIMIT
+        {
+            continue;
+        }
+        let mut bytes = Vec::with_capacity(entry.size() as usize);
+        if entry.read_to_end(&mut bytes).is_ok() && bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+            *total_bytes += bytes.len();
+            return json!(base64::engine::general_purpose::STANDARD.encode(bytes));
+        }
+    }
+    Value::Null
+}
+
+impl Backups {
+    /// An automatic world backup (written when a game closes): the same zip as `create_world`, with `auto: true`
+    /// in its note so pruning and the list can tell it from a manual one.
+    pub fn create_world_auto(
+        &self,
+        instance_id: &str,
+        world: &Value,
+        task: &dyn Progress,
+    ) -> VxResult<Value> {
+        self.require_stopped(instance_id)?;
+        let src = self.worlds.path(instance_id, world)?;
+        task.update(None, Some("Counting files"), None);
+        let name = src.file_name().unwrap().to_string_lossy().to_string();
+        let entries = walk(&src, &name, &[])?;
+        let mc = self.instances.get(instance_id)?["mc_version"].clone();
+        self.write(
+            instance_id,
+            "world",
+            &entries,
+            json!({"world": name, "label": name, "mc_version": mc, "auto": true}),
+            task,
+        )
     }
 }

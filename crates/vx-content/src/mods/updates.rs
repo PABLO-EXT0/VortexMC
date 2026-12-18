@@ -12,6 +12,17 @@ use vx_core::{VxError, VxResult};
 
 pub const WORKERS: usize = 6;
 
+/// The title of the mod a plan updates (its main item). Not `wanted[0]`: that one may have been skipped.
+fn plan_title(plan: &Value) -> &str {
+    plan["items"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|i| i["role"] == "main")
+        .and_then(|i| i["title"].as_str())
+        .unwrap_or("")
+}
+
 pub struct ModUpdates {
     pub content: Arc<Content>,
     pub mods: Arc<Mods>,
@@ -158,11 +169,12 @@ impl ModUpdates {
         let label = if plans.len() > 1 {
             format!("Updated {} mods", plans.len())
         } else {
-            format!("Updated {}", wanted[0]["title"].as_str().unwrap_or(""))
+            format!("Updated {}", plan_title(&plans[0]))
         };
         self.content
             .applier
             .apply(instance_id, &plans, task, &label, None, (0.05, 0.95))?;
+        self.content.after_mods_changed(instance_id, "mod");
         task.update(
             Some(1.0),
             Some(
@@ -176,5 +188,20 @@ impl ModUpdates {
             None,
         );
         Ok(json!({"updated": plans.len(), "skipped": skipped}))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_label_names_the_mod_that_was_updated_not_the_first_candidate() {
+        let plan = json!({"items": [
+            {"role": "dependency", "title": "Lib"},
+            {"role": "main", "title": "Real Mod"},
+        ]});
+        assert_eq!(plan_title(&plan), "Real Mod");
+        assert_eq!(plan_title(&json!({"items": []})), "");
     }
 }

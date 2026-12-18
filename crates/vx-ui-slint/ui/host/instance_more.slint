@@ -1,0 +1,110 @@
+import { InstanceMorePage } from "../pages/instance_more.slint";
+import { MoreRow } from "../pages/instance_more/saves.slint";
+import { SettingsState } from "../pages/settings/state.slint";
+import { Nav } from "nav.slint";
+
+// Saves, diagnostics and instance settings data. Rust fills the properties and handles the callbacks
+// (vx-shell pages/instance_more.rs). Fixtures only run in tour mode.
+export global InstanceMoreState {
+    in-out property<string> section: "Worlds";
+    in-out property<[MoreRow]> rows: [];
+    in-out property<[MoreRow]> diagnostic-rows: [];
+    in-out property<[MoreRow]> ignored-rows: [];
+    in-out property<[string]> findings: [];
+    in-out property<string> status: "loading";
+    in-out property<string> summary: "Not checked yet";
+    in-out property<string> last-check: "Not checked yet";
+    in-out property<bool> checking: false;
+    in-out property<bool> verifying: false;
+    in-out property<string> verify-status: "";
+    in-out property<bool> verify-failed: false;
+    in-out property<bool> saving: false;
+    in-out property<bool> show-ignored: false;
+    in-out property<string> save-error: "";
+    in-out property<[string]> java-options: ["Automatic"];
+    in-out property<string> instance-name: "";
+    in-out property<string> memory-mb: "4096";
+    in-out property<string> java-path: "";
+    in-out property<string> jvm-args: "";
+    in-out property<string> window-width: "0";
+    in-out property<string> window-height: "0";
+    in-out property<string> appearance-preset: "Automatic";
+    in-out property<string> original-name: "";
+    in-out property<string> original-memory-mb: "";
+    in-out property<string> original-java-path: "";
+    in-out property<string> original-jvm-args: "";
+    in-out property<string> original-window-width: "";
+    in-out property<string> original-window-height: "";
+    in-out property<bool> confirm-open: false;
+    in-out property<string> confirm-title: "";
+    in-out property<string> confirm-message: "";
+    in-out property<string> confirm-label: "";
+    in-out property<string> backup-hint: "";
+
+    callback tab-changed(string);
+    callback section-changed(string);
+    callback header-action(string);
+    callback row-action(string, string);
+    callback row-menu-action(string, string, string);
+    callback retry();
+    callback run-check();
+    callback verify-files();
+    callback launch-safe-mode();
+    callback open-content(string);
+    callback ignore-warning(string);
+    callback restore-warning(string);
+    callback save-settings(string, string, string, string, string, string, string);
+    callback cancel-settings();
+    callback delete-instance();
+    callback confirm-accepted();
+    callback confirm-cancelled();
+}
+
+export component InstanceMoreHost inherits InstanceMorePage {
+    section: InstanceMoreState.section;
+    rows: InstanceMoreState.rows;
+    diagnostic-rows: InstanceMoreState.diagnostic-rows;
+    ignored-rows: InstanceMoreState.ignored-rows;
+    findings: InstanceMoreState.findings;
+    status: InstanceMoreState.status;
+    backup-hint: InstanceMoreState.backup-hint;
+    summary: InstanceMoreState.summary;
+    last-check: InstanceMoreState.last-check;
+    checking: InstanceMoreState.checking;
+    verifying: InstanceMoreState.verifying;
+    verify-status: InstanceMoreState.verify-status;
+    verify-failed: InstanceMoreState.verify-failed;
+    saving: InstanceMoreState.saving;
+    save-error: InstanceMoreState.save-error;
+    java-options: InstanceMoreState.java-options;
+    show-ignored <=> InstanceMoreState.show-ignored;
+    instance-name <=> InstanceMoreState.instance-name;
+    memory-mb <=> InstanceMoreState.memory-mb;
+    java-path <=> InstanceMoreState.java-path;
+    jvm-args <=> InstanceMoreState.jvm-args;
+    window-width <=> InstanceMoreState.window-width;
+    window-height <=> InstanceMoreState.window-height;
+    appearance-preset <=> InstanceMoreState.appearance-preset;
+    original-name: InstanceMoreState.original-name;
+    original-memory-mb: InstanceMoreState.original-memory-mb;
+    original-java-path: InstanceMoreState.original-java-path;
+    original-jvm-args: InstanceMoreState.original-jvm-args;
+    original-window-width: InstanceMoreState.original-window-width;
+    original-window-height: InstanceMoreState.original-window-height;
+
+    section-changed(tab) => { InstanceMoreState.section-changed(tab); }
+    header-action(tab) => { InstanceMoreState.header-action(tab); }
+    row-action(tab, id) => { InstanceMoreState.row-action(tab, id); }
+    row-menu-action(tab, id, action) => { InstanceMoreState.row-menu-action(tab, id, action); }
+    retry => { InstanceMoreState.retry(); }
+    run-check => { InstanceMoreState.run-check(); }
+    verify-files => { InstanceMoreState.verify-files(); }
+    launch-safe-mode => { InstanceMoreState.launch-safe-mode(); }
+    open-content(id) => { InstanceMoreState.open-content(id); }
+    ignore-warning(id) => { InstanceMoreState.ignore-warning(id); }
+    restore-warning(id) => { InstanceMoreState.restore-warning(id); }
+    save-settings(name, memory, java, args, width, height, appearance) => { InstanceMoreState.save-settings(name, memory, java, args, width, height, appearance); }
+    cancel-settings => { InstanceMoreState.cancel-settings(); }
+    delete-instance => { InstanceMoreState.delete-instance(); }
+    open-backup-settings => { SettingsState.section = "Storage"; Nav.go("settings"); }
+}

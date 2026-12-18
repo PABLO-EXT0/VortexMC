@@ -1,0 +1,18 @@
+// Place above page content at the root-window level. Corner targets sit over edge targets.
+export component ResizeEdges inherits Rectangle {
+    in property<bool> maximized: false;
+    // Width of the grab strip (logical px). Corners are 2px wider than the edges.
+    in property<length> edge: 6px;
+    callback resize(string);
+    background: transparent;
+
+    TouchArea { x: root.edge; y: 0px; width: parent.width - 2 * root.edge; height: root.edge; enabled: !root.maximized; mouse-cursor: n-resize; pointer-event(event) => { if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { root.resize("north"); } } }
+    TouchArea { x: root.edge; y: parent.height - root.edge; width: parent.width - 2 * root.edge; height: root.edge; enabled: !root.maximized; mouse-cursor: s-resize; pointer-event(event) => { if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { root.resize("south"); } } }
+    TouchArea { x: 0px; y: root.edge; width: root.edge; height: parent.height - 2 * root.edge; enabled: !root.maximized; mouse-cursor: w-resize; pointer-event(event) => { if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { root.resize("west"); } } }
+    TouchArea { x: parent.width - root.edge; y: root.edge; width: root.edge; height: parent.height - 2 * root.edge; enabled: !root.maximized; mouse-cursor: e-resize; pointer-event(event) => { if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { root.resize("east"); } } }
+
+    TouchArea { x: 0px; y: 0px; width: root.edge + 2px; height: root.edge + 2px; enabled: !root.maximized; mouse-cursor: nw-resize; pointer-event(event) => { if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { root.resize("north-west"); } } }
+    TouchArea { x: parent.width - root.edge - 2px; y: 0px; width: root.edge + 2px; height: root.edge + 2px; enabled: !root.maximized; mouse-cursor: ne-resize; pointer-event(event) => { if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { root.resize("north-east"); } } }
+    TouchArea { x: 0px; y: parent.height - root.edge - 2px; width: root.edge + 2px; height: root.edge + 2px; enabled: !root.maximized; mouse-cursor: sw-resize; pointer-event(event) => { if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { root.resize("south-west"); } } }
+    TouchArea { x: parent.width - root.edge - 2px; y: parent.height - root.edge - 2px; width: root.edge + 2px; height: root.edge + 2px; enabled: !root.maximized; mouse-cursor: se-resize; pointer-event(event) => { if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { root.resize("south-east"); } } }
+}

@@ -6,7 +6,7 @@ use std::io::Write;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use vx_core::config::{ConfigStore, DEFAULTS};
+use vx_core::config::{ConfigStore, CONFIG_VERSION, DEFAULTS};
 use vx_core::events::EventBus;
 use vx_core::tasks::TaskManager;
 use vx_core::{fsutil, paths, security, VxError};
@@ -173,14 +173,14 @@ fn update_persists_and_reloads() {
     let c = ConfigStore::new(&path);
     c.load();
     let out = c
-        .update(&json!({"ui": {"theme": "amoled", "accent": "#AABBCC"}}))
+        .update(&json!({"ui": {"instances_view": "list", "community_url": "https://ok.test/a"}}))
         .unwrap();
-    assert_eq!(out["ui"]["theme"], "amoled");
-    assert_eq!(out["ui"]["accent"], "#aabbcc");
-    assert_eq!(fsutil::read_json(&path).unwrap()["version"], 7);
+    assert_eq!(out["ui"]["instances_view"], "list");
+    assert_eq!(out["ui"]["community_url"], "https://ok.test/a");
+    assert_eq!(fsutil::read_json(&path).unwrap()["version"], CONFIG_VERSION);
     let c2 = ConfigStore::new(&path);
     c2.load();
-    assert_eq!(c2.get()["ui"]["theme"], "amoled");
+    assert_eq!(c2.get()["ui"]["instances_view"], "list");
     assert!(!std::fs::read_dir(d.path())
         .unwrap()
         .flatten()
@@ -192,8 +192,9 @@ fn invalid_patch_rejected_and_state_unchanged() {
     for patch in [
         json!({"nope": 1}),
         json!({"ui": {"nope": 1}}),
-        json!({"ui": {"theme": "pink"}}),
-        json!({"ui": {"accent": "red"}}),
+        json!({"ui": {"theme": "dark"}}), // a removed appearance setting
+        json!({"ui": {"instances_view": "pink"}}),
+        json!({"ui": {"community_url": "http://x.test"}}),
         json!({"ui": {"reduced_motion": "yes"}}),
         json!({"downloads": {"max_parallel": true}}),
         json!({"downloads": {"max_parallel": 0}}),
@@ -228,14 +229,17 @@ fn invalid_values_fall_back_individually() {
     let d = tempfile::tempdir().unwrap();
     std::fs::write(
         d.path().join("config.json"),
-        r#"{"ui": {"theme": "light", "accent": "bad"}, "extra": 1}"#,
+        r#"{"ui": {"instances_view": "list", "instances_sort": "bad"}, "extra": 1}"#,
     )
     .unwrap();
     let c = ConfigStore::new(d.path().join("config.json"));
     c.load();
     let got = c.get();
-    assert_eq!(got["ui"]["theme"], "light");
-    assert_eq!(got["ui"]["accent"], DEFAULTS["ui"]["accent"]);
+    assert_eq!(got["ui"]["instances_view"], "list");
+    assert_eq!(
+        got["ui"]["instances_sort"],
+        DEFAULTS["ui"]["instances_sort"]
+    );
     assert!(got.get("extra").is_none());
     assert_eq!(c.warnings().len(), 1);
 }
@@ -527,13 +531,13 @@ fn config_comes_back_from_its_last_good_copy() {
     let store = ConfigStore::new(d.path().join("config.json"));
     store.load();
     store
-        .update(&json!({"ui": {"density": "compact"}}))
+        .update(&json!({"ui": {"instances_view": "list"}}))
         .unwrap();
-    store.update(&json!({"ui": {"radius": 4}})).unwrap();
+    store.update(&json!({"ui": {"splash": false}})).unwrap();
     std::fs::write(d.path().join("config.json"), "{ broken").unwrap();
     let again = ConfigStore::new(d.path().join("config.json"));
     again.load();
-    assert_eq!(again.get()["ui"]["density"], "compact");
+    assert_eq!(again.get()["ui"]["instances_view"], "list");
     assert!(again.warnings().iter().any(|w| w.contains("restored")));
 }
 
@@ -543,7 +547,7 @@ fn config_without_a_copy_falls_back_to_defaults() {
     std::fs::write(d.path().join("config.json"), b"\xff\xfe not json").unwrap();
     let store = ConfigStore::new(d.path().join("config.json"));
     store.load();
-    assert_eq!(store.get()["ui"]["theme"], "dark");
+    assert_eq!(store.get()["ui"], DEFAULTS["ui"]);
 }
 
 #[test]
@@ -1051,56 +1055,82 @@ fn loaded(dir: &std::path::Path, data: serde_json::Value) -> serde_json::Value {
 }
 
 #[test]
-fn motion_mode_defaults_to_animated_and_is_kept() {
-    use serde_json::json;
-    let d = tempfile::tempdir().unwrap();
-    let mode = |ui: serde_json::Value| {
-        loaded(d.path(), json!({"version": 7, "ui": ui}))["ui"]["motion_mode"].clone()
-    };
-    // an existing config without the key, a saved choice, and a value nobody knows
-    assert_eq!(mode(json!({})), "animated");
-    assert_eq!(mode(json!({"motion_mode": "motionless"})), "motionless");
-    assert_eq!(mode(json!({"motion_mode": "bouncy"})), "animated");
-}
-
-#[test]
-fn retired_effect_settings_are_gone_and_effect_settings_are_validated() {
+fn retired_settings_are_dropped_and_the_rest_are_validated() {
     use serde_json::json;
     let ui = &DEFAULTS["ui"];
     for gone in [
-        "ambient",
         "ambient_particles",
-        "ambient_spotlight",
         "auto_degrade",
-        "degrade",
+        "theme",
+        "accent",
+        "motion_mode",
+        "pointer_effects",
+        "sound",
+        "themes",
+        "presets",
+        "skin_file",
     ] {
         assert!(ui.get(gone).is_none(), "{gone}");
     }
-    assert_eq!(
-        (&ui["pointer_effects"], &ui["follow_system_motion"]),
-        (&json!(true), &json!(true))
-    );
     let d = tempfile::tempdir().unwrap();
     let out = loaded(
         d.path(),
-        json!({"version": 2, "ui": {"hero_particles": false}}),
+        json!({"version": 2, "ui": {"hero_particles": false, "lite": true}}),
     );
-    assert_eq!(out["version"], 7);
+    assert_eq!(out["version"], CONFIG_VERSION);
     assert!(
         out["ui"].get("ambient_particles").is_none() && out["ui"].get("hero_particles").is_none()
     );
-    for (key, bad) in [
-        ("sound_volume", json!(999)),
-        ("sound", json!("yes")),
-        ("lite", json!(2)),
-        ("pointer_effects", json!("no")),
-    ] {
+    assert_eq!(out["ui"]["lite"], true);
+    for (key, bad) in [("lite", json!(2)), ("reduced_motion", json!("no"))] {
         let out = loaded(d.path(), json!({"version": 7, "ui": {key: bad}}));
         assert_eq!(out["ui"][key], DEFAULTS["ui"][key], "{key}");
     }
-    let out = loaded(
-        d.path(),
-        json!({"version": 7, "ui": {"pointer_effects": false}}),
-    );
-    assert_eq!(out["ui"]["pointer_effects"], false);
+}
+
+#[test]
+fn an_old_file_full_of_appearance_settings_loads_and_sheds_them() {
+    use serde_json::json;
+    let d = tempfile::tempdir().unwrap();
+    let path = d.path().join("config.json");
+    let look = json!({"theme": "light", "accent": "#123456", "colors": {"bg": "#000000"}, "bg_image": "0123456789abcdef.png",
+        "themes": [{"id": "my-theme", "name": "My theme", "values": {"theme": "light"}}], "skin_file": "x.png",
+        "ui_scale": 120, "layout": "prismlayout", "motion_mode": "motionless"});
+    let only_removed: Vec<String> = look.as_object().unwrap().keys().cloned().collect();
+    // a version-1 file: the old migration steps still run, now as plain version bumps
+    let mut ui = look.clone();
+    ui["splash"] = json!(false);
+    std::fs::write(&path, json!({"ui": ui}).to_string()).unwrap();
+    let c = ConfigStore::new(&path);
+    c.load();
+    assert!(c.warnings().is_empty(), "{:?}", c.warnings());
+    assert_eq!(c.get()["ui"]["splash"], false);
+    let on_disk = fsutil::read_json(&path).unwrap();
+    assert_eq!(on_disk["version"], CONFIG_VERSION);
+    for k in &only_removed {
+        assert!(
+            c.get()["ui"].get(k).is_none() && on_disk["ui"].get(k).is_none(),
+            "{k}"
+        );
+    }
+    // a current file: the stale keys are ignored on load and gone after the next save
+    let mut ui = look;
+    ui["instances_view"] = json!("list");
+    std::fs::write(
+        &path,
+        json!({"version": CONFIG_VERSION, "ui": ui}).to_string(),
+    )
+    .unwrap();
+    let c = ConfigStore::new(&path);
+    c.load();
+    assert_eq!(c.get()["ui"]["instances_view"], "list");
+    assert!(fsutil::read_json(&path).unwrap()["ui"]
+        .get("theme")
+        .is_some()); // untouched until something is saved
+    c.update(&json!({"ui": {"splash": true}})).unwrap();
+    let on_disk = fsutil::read_json(&path).unwrap();
+    assert_eq!(on_disk["ui"]["instances_view"], "list");
+    for k in &only_removed {
+        assert!(on_disk["ui"].get(k).is_none(), "{k}");
+    }
 }

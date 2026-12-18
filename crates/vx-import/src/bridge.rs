@@ -185,13 +185,20 @@ pub fn register(reg: &mut Registry, s: &Arc<ImportServices>) {
         let sid = a.str_max(0, "source_id", 32)?;
         let clean = clean_source_options(a.get(1))?;
         let (instance, job) = s.importers.prepare_install(&sid, &clean)?;
-        let label = format!("Importing {}", instance["name"].as_str().unwrap_or(""));
+        let (iid, name) = (
+            instance["id"].as_str().unwrap_or("").to_string(),
+            instance["name"].as_str().unwrap_or("").to_string(),
+        );
+        let label = format!("Importing {name}");
         let s2 = s.clone();
-        let task = s.ctx.tasks.start(&label, true, move |t| {
-            let r = job.run(t);
-            s2.importers.finish(&sid);
-            r
-        });
+        let task = s
+            .ctx
+            .tasks
+            .try_start_instance(iid, &name, &label, true, None, move |t| {
+                let r = job.run(t);
+                s2.importers.finish(&sid);
+                r
+            })?;
         Ok(json!({"instance": instance_view(&s, &instance), "task": task.to_value()}))
     });
     add!("discard_source_import", |s, a| {
@@ -216,8 +223,15 @@ pub fn register(reg: &mut Registry, s: &Arc<ImportServices>) {
         let handle = a.str_max(0, "handle", 32)?;
         let clean = clean_zip_options(a.get(1))?;
         let (instance, job) = s.zip.prepare_install(&handle, &clean)?;
-        let label = format!("Importing {}", instance["name"].as_str().unwrap_or(""));
-        let task = s.ctx.tasks.start(&label, true, job);
+        let (iid, name) = (
+            instance["id"].as_str().unwrap_or("").to_string(),
+            instance["name"].as_str().unwrap_or("").to_string(),
+        );
+        let label = format!("Importing {name}");
+        let task = s
+            .ctx
+            .tasks
+            .try_start_instance(iid, &name, &label, true, None, job)?;
         Ok(json!({"instance": instance_view(&s, &instance), "task": task.to_value()}))
     });
 }

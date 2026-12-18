@@ -1,6 +1,7 @@
 //! Accounts and sign-in (phase 4a). `AccountServices` is what Python's GameServices holds for them.
 
 pub mod bridge;
+pub mod cape_favourites;
 pub mod ely_skins;
 pub mod elyby;
 pub mod msa;
@@ -19,6 +20,7 @@ pub struct AccountServices {
     pub sessions: Arc<sessions::AccountSessions>,
     pub skins: Arc<skins::SkinRouter>,
     pub saved: Arc<skins::SavedSkins>,
+    pub capes: Arc<cape_favourites::CapeFavourites>,
 }
 
 /// Where the sign-in services live (tests point them at the Python fakes).
@@ -136,11 +138,15 @@ impl AccountServices {
         let saved = Arc::new(skins::SavedSkins {
             folder: root.join("skins_saved"),
         });
+        let capes = Arc::new(cape_favourites::CapeFavourites::new(
+            root.join("cape_favourites.json"),
+        ));
         Arc::new(Self {
             accounts,
             sessions,
             skins,
             saved,
+            capes,
         })
     }
 }

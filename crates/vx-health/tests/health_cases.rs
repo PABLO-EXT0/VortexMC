@@ -396,7 +396,7 @@ fn findings_are_json_and_stable() {
 fn mod_list_rows_carry_the_worst_level() {
     let r = rig();
     let h = r.h.clone();
-    *r.mods.problems.lock().unwrap() = Some(Box::new(move |id| h.problems_by_mod(id)));
+    *r.mods.problems.lock().unwrap() = Some(std::sync::Arc::new(move |id| h.problems_by_mod(id)));
     r.put(
         "old.jar",
         fab_json("old", json!({"depends": {"minecraft": "~1.19"}})),

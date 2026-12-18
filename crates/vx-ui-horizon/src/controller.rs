@@ -1,0 +1,146 @@
+use crate::{from_bridge_data, HorizonViewModel};
+use serde_json::{json, Value};
+use std::sync::{Arc, Mutex};
+use vx_core::events::Subscription;
+use vx_ui_bridge::{ApiError, Bridge};
+
+/// Blocking bridge reads for the Horizon page; call only off the UI thread.
+fn fetch(bridge: &Bridge) -> Result<HorizonViewModel, ApiError> {
+    let status = bridge.call("horizon_status", vec![])?;
+    let setup = bridge.call("horizon_setup_status", vec![])?;
+    let instances = bridge.call("list_instances", vec![])?;
+    let storage = bridge.call("get_storage_usage", vec![])?;
+    // The server line is secondary: a failed status read shows "Stopped" rather than hiding the whole page.
+    let server = bridge
+        .call("horizon_server_status", vec![])
+        .unwrap_or(serde_json::Value::Null);
+    let mut vm = from_bridge_data(&status, &setup, &instances, &storage);
+    vm.server = crate::view_model::server_panel(&server);
+    Ok(vm)
+}
+
+/// Performs all blocking bridge work away from the UI thread.
+#[derive(Clone)]
+pub struct Controller {
+    bridge: Bridge,
+}
+
+impl Controller {
+    pub fn new(bridge: Bridge) -> Self {
+        Self { bridge }
+    }
+
+    pub fn refresh(&self, done: impl FnOnce(Result<HorizonViewModel, ApiError>) + Send + 'static) {
+        // The callback waits in a slot so a failed spawn can still answer it; otherwise the page would load forever.
+        let slot = Arc::new(Mutex::new(Some(done)));
+        let worker = slot.clone();
+        let bridge = self.bridge.clone();
+        let spawned = std::thread::Builder::new()
+            .name("vx-horizon-view".into())
+            .spawn(move || {
+                let done = worker.lock().ok().and_then(|mut s| s.take());
+                if let Some(done) = done {
+                    done(fetch(&bridge));
+                }
+            });
+        if spawned.is_err() {
+            let done = slot.lock().ok().and_then(|mut s| s.take());
+            if let Some(done) = done {
+                done(Err(ApiError {
+                    code: "spawn_failed".into(),
+                    message: "Could not start the Horizon page refresh. Try again.".into(),
+                    details: serde_json::Value::Null,
+                }));
+            }
+        }
+    }
+
+    /// Load a cover image from the live instance path on the UI thread before assigning it to Slint.
+    pub fn load_cover_image(path: &str) -> Option<slint::Image> {
+        if path.is_empty() {
+            return None;
+        }
+        vx_ui_skin::cover::cover_image(path, vx_ui_skin::cover::HORIZON_COVER)
+    }
+
+    /// Refresh the model and deliver it on Slint's event loop before changing UI properties.
+    pub fn refresh_in_event_loop<T>(
+        &self,
+        weak: slint::Weak<T>,
+        done: impl FnOnce(T, Result<HorizonViewModel, ApiError>) + Send + 'static,
+    ) where
+        T: slint::ComponentHandle + 'static,
+    {
+        self.refresh(move |result| {
+            vx_ui_core::upgrade_in_event_loop(weak, move |ui| done(ui, result));
+        });
+    }
+
+    pub fn server_start(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
+        self.bridge.spawn("horizon_server_start", vec![], done);
+    }
+
+    pub fn server_stop(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
+        self.bridge.spawn("horizon_server_stop", vec![], done);
+    }
+
+    pub fn check_update(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
+        self.bridge.spawn("horizon_check_update", vec![], done);
+    }
+
+    pub fn install(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
+        self.bridge.spawn("horizon_install", vec![], done);
+    }
+
+    pub fn prepare(
+        &self,
+        build_id: Option<String>,
+        done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+    ) {
+        self.bridge.spawn(
+            "horizon_prepare",
+            vec![build_id.map(Value::String).unwrap_or(Value::Null)],
+            done,
+        );
+    }
+
+    pub fn remove_build(
+        &self,
+        build_id: String,
+        done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+    ) {
+        self.bridge
+            .spawn("horizon_remove_build", vec![json!(build_id)], done);
+    }
+
+    /// Keep the returned subscription alive while rendering progress for a task id returned by install/prepare.
+    pub fn on_task(
+        &self,
+        task_id: String,
+        on_update: impl Fn(Value) + Send + Sync + 'static,
+    ) -> Subscription {
+        self.bridge.on("task", move |event| {
+            if event["id"].as_str() == Some(task_id.as_str()) {
+                on_update(event.clone());
+            }
+        })
+    }
+
+    /// Subscribe to a task and deliver each matching update on Slint's event loop.
+    pub fn on_task_in_event_loop<T>(
+        &self,
+        weak: slint::Weak<T>,
+        task_id: String,
+        on_update: impl Fn(T, Value) + Send + Sync + 'static,
+    ) -> Subscription
+    where
+        T: slint::ComponentHandle + 'static,
+    {
+        let callback: Arc<dyn Fn(T, Value) + Send + Sync> = Arc::new(on_update);
+        self.on_task(task_id, move |event| {
+            let weak = weak.clone();
+            let callback = callback.clone();
+            vx_ui_core::upgrade_in_event_loop(weak, move |ui| callback(ui, event));
+        })
+    }
+}

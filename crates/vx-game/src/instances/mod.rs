@@ -87,6 +87,17 @@ pub fn clean(field: &str, v: &Value) -> VxResult<Value> {
             _ => return Err(VxError::validation("Auto-update must be on or off")),
         },
         "icon" => json!(icons::check_key(v)?),
+        // Empty means "use the global appearance". Otherwise a preset id from list_appearance_presets.
+        "appearance_preset" => match v.as_str() {
+            Some(s)
+                if s.len() <= 64
+                    && s.chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') =>
+            {
+                json!(s)
+            }
+            _ => return Err(VxError::validation("Appearance preset must be a preset id")),
+        },
         _ => {
             return Err(VxError::validation(format!(
                 "Unknown instance setting: {field}"
@@ -370,5 +381,28 @@ impl Instances {
         let p = self.game_dir(id)?;
         std::fs::create_dir_all(&p)?;
         Ok(p)
+    }
+}
+
+#[cfg(test)]
+mod appearance_preset_tests {
+    use super::clean;
+    use serde_json::json;
+
+    #[test]
+    fn appearance_preset_accepts_ids_and_empty_for_global() {
+        assert_eq!(
+            clean("appearance_preset", &json!("night-cherry_2")).unwrap(),
+            json!("night-cherry_2")
+        );
+        assert_eq!(clean("appearance_preset", &json!("")).unwrap(), json!(""));
+    }
+
+    #[test]
+    fn appearance_preset_rejects_paths_and_long_ids() {
+        assert!(clean("appearance_preset", &json!("../evil")).is_err());
+        assert!(clean("appearance_preset", &json!("a b")).is_err());
+        assert!(clean("appearance_preset", &json!(5)).is_err());
+        assert!(clean("appearance_preset", &json!("x".repeat(65))).is_err());
     }
 }

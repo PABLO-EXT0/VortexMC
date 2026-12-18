@@ -15,6 +15,8 @@ pub const METHODS: &[&str] = &[
     "install_modpack",
     "get_modpack_info",
     "check_modpack_update",
+    "preview_modpack_update",
+    "get_modpack_preview",
     "update_modpack",
     "preview_modpack_export",
     "export_modpack",
@@ -102,11 +104,16 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let handle = a.str_max(0, "handle", 32)?;
         let clean = clean_install_options(a.get(1))?;
         let (instance, job) = s.modpacks.prepare_install(&handle, &clean)?;
-        let task = s.ctx.tasks.start(
-            &format!("Installing {}", instance["name"].as_str().unwrap_or("")),
+        let iid = instance["id"].as_str().unwrap_or("").to_string();
+        let name = instance["name"].as_str().unwrap_or("").to_string();
+        let task = s.ctx.tasks.try_start_instance(
+            iid,
+            &name,
+            &format!("Installing {name}"),
             true,
+            None,
             job,
-        );
+        )?;
         let mut view = instance.clone();
         view["state"] = json!(s
             .launch
@@ -122,6 +129,31 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
     add!("check_modpack_update", |s, a| s
         .modpacks
         .check_update(&a.str_max(0, "instance_id", 64)?));
+    add!("preview_modpack_update", |s, a| {
+        let (iid, vid) = (
+            a.str_max(0, "instance_id", 64)?,
+            a.str_max(1, "version_id", 64)?,
+        );
+        let name = s.launch.instances.get(&iid)?["name"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
+        let m = s.modpacks.clone();
+        Ok(s.ctx
+            .tasks
+            .try_start_instance(
+                iid.clone(),
+                &name,
+                "Checking what changes",
+                true,
+                None,
+                move |t| m.preview(&iid, &vid, t),
+            )?
+            .to_value())
+    });
+    add!("get_modpack_preview", |s, a| Ok(s
+        .modpacks
+        .last_preview(&a.str_max(0, "instance_id", 64)?)));
     add!("update_modpack", |s, a| {
         let (iid, vid) = (
             a.str_max(0, "instance_id", 64)?,
@@ -134,9 +166,14 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let m = s.modpacks.clone();
         Ok(s.ctx
             .tasks
-            .start(&format!("Updating {name}"), true, move |t| {
-                m.update(&iid, &vid, t)
-            })
+            .try_start_instance(
+                iid.clone(),
+                &name,
+                &format!("Updating {name}"),
+                true,
+                None,
+                move |t| m.update(&iid, &vid, t),
+            )?
             .to_value())
     });
     add!("preview_modpack_export", |s, a| {
@@ -152,9 +189,14 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let s2 = s.clone();
         Ok(s.ctx
             .tasks
-            .start(&format!("Exporting {name}"), true, move |t| {
-                s2.exporter.write(&iid, &opts, t)
-            })
+            .try_start_instance(
+                iid.clone(),
+                &name,
+                &format!("Exporting {name}"),
+                true,
+                None,
+                move |t| s2.exporter.write(&iid, &opts, t),
+            )?
             .to_value())
     });
 }

@@ -18,15 +18,25 @@ pub const METHODS: &[&str] = &[
     "get_data_folder",
     "choose_data_folder",
     "reset_data_folder",
-    "set_custom_skin",
-    "clear_custom_skin",
     "get_home_stats",
     "get_integrations",
     "get_release_notes",
     "check_for_updates",
     "install_update",
     "report_startup",
-    "pick_appearance_file",
+    "list_wallpapers",
+    "add_wallpaper",
+    "remove_wallpaper",
+    "next_wallpaper",
+    "current_wallpaper",
+    "reset_appearance",
+    "list_appearance_presets",
+    "save_appearance_preset",
+    "apply_appearance_preset",
+    "delete_appearance_preset",
+    "import_appearance_preset",
+    "export_appearance_preset",
+    "open_appearance_presets_folder",
 ];
 
 /// How long the installer has to start before the window closes out of its way.
@@ -35,10 +45,9 @@ pub const INSTALLER_QUIT_DELAY: Duration = Duration::from_secs(2);
 /// The system folder dialog (None when cancelled). Wired once the window exists; until then choosing is refused.
 pub type FolderDialog =
     Arc<dyn Fn() -> vx_core::VxResult<Option<std::path::PathBuf>> + Send + Sync>;
-
-/// The system open-file dialog for the given file types (None when cancelled), wired like `FolderDialog`.
-pub type FileDialog =
-    Arc<dyn Fn(&[&str]) -> vx_core::VxResult<Option<std::path::PathBuf>> + Send + Sync>;
+pub type FileDialog = Arc<dyn Fn() -> vx_core::VxResult<Option<std::path::PathBuf>> + Send + Sync>;
+pub type SaveDialog =
+    Arc<dyn Fn(&str, &str) -> vx_core::VxResult<Option<std::path::PathBuf>> + Send + Sync>;
 
 pub struct Home {
     pub updater: Arc<Updater>,
@@ -46,7 +55,10 @@ pub struct Home {
     pub onboarding: vx_home::onboarding::Onboarding,
     pub data_folder: vx_home::data_folder::DataFolder,
     pub pick_folder: std::sync::Mutex<Option<FolderDialog>>,
-    pub pick_file: std::sync::Mutex<Option<FileDialog>>,
+    pub appearance: Arc<vx_home::appearance::Appearance>,
+    pub pick_wallpaper: std::sync::Mutex<Option<FileDialog>>,
+    pub pick_theme: std::sync::Mutex<Option<FileDialog>>,
+    pub save_theme: std::sync::Mutex<Option<SaveDialog>>,
 }
 
 impl Home {
@@ -63,6 +75,8 @@ impl Home {
         rn.enabled = Box::new(move || {
             vx_core::bridge::truthy(&c.config.section("launcher")["check_updates"])
         });
+        let appearance = Arc::new(vx_home::appearance::Appearance::new(app_ctx.clone()));
+        appearance.start_rotation();
         Home {
             updater: Arc::new(up),
             release_notes: Arc::new(rn),
@@ -72,7 +86,10 @@ impl Home {
             },
             data_folder: vx_home::data_folder::DataFolder::new(&app_ctx.paths.root, None),
             pick_folder: Default::default(),
-            pick_file: Default::default(),
+            appearance,
+            pick_wallpaper: Default::default(),
+            pick_theme: Default::default(),
+            save_theme: Default::default(),
         }
     }
 
@@ -132,39 +149,7 @@ pub fn register(reg: &mut Registry, app: &App) {
         }
     });
     let h = app.home.clone();
-    reg.add("pick_appearance_file", move |a| {
-        // a theme or background picture chosen in the system dialog: its path, or null if cancelled
-        let kind = require_str(a.get(0), "kind", 16, false)?;
-        let types = crate::dialogs::appearance_types(&kind)
-            .ok_or_else(|| vx_core::VxError::validation("Unknown file kind"))?;
-        let pick = h.pick_file.lock().unwrap().clone().ok_or_else(|| {
-            vx_core::VxError::validation("Choosing a file is not available here.")
-        })?;
-        Ok(pick(types)?.map_or(Value::Null, |p| json!(p.to_string_lossy())))
-    });
-    let h = app.home.clone();
     reg.add("reset_data_folder", move |_| h.data_folder.reset());
-    let (ctx, store) = (app.ctx.clone(), app.content.content.store.clone());
-    let _ = store; // read per instance below
-    let c = app.ctx.clone();
-    reg.add("set_custom_skin", move |a| {
-        let kind = require_str(a.get(0), "kind", 8, false)?;
-        let name =
-            vx_home::home_media::save_skin_file(&c.paths.backgrounds_dir(), &kind, a.get(1))?;
-        let key = vx_home::home_media::file_key(&kind).unwrap_or("skin_file");
-        let config = c.config.update(&json!({"ui": {key: name}}))?;
-        vx_home::bridge::tidy(&c, &config);
-        Ok(config)
-    });
-    let c = app.ctx.clone();
-    reg.add("clear_custom_skin", move |a| {
-        let kind = require_str(a.get(0), "kind", 8, false)?;
-        let key = vx_home::home_media::file_key(&kind)
-            .ok_or_else(|| vx_core::VxError::validation("Unknown skin file kind"))?;
-        let config = c.config.update(&json!({"ui": {key: ""}}))?;
-        vx_home::bridge::tidy(&c, &config);
-        Ok(config)
-    });
     let (instances, store) = (
         app.launch.instances.clone(),
         app.content.content.store.clone(),
@@ -177,7 +162,6 @@ pub fn register(reg: &mut Registry, app: &App) {
         stats["recent_play"] = json!(instances.recent_play());
         Ok(stats)
     });
-    let _ = ctx;
     let (home, presence, taskbar, tray) = (
         app.home.clone(),
         app.presence.clone(),
@@ -209,5 +193,70 @@ pub fn register(reg: &mut Registry, app: &App) {
             &ctx.paths.root.join("startup.json"),
             &marks,
         ))
+    });
+    let service = app.home.appearance.clone();
+    reg.add("list_wallpapers", move |_| service.list_wallpapers());
+    let (service, home) = (app.home.appearance.clone(), app.home.clone());
+    reg.add("add_wallpaper", move |_| {
+        let pick =
+            home.pick_wallpaper.lock().unwrap().clone().ok_or_else(|| {
+                vx_core::VxError::validation("Image picking is not available here.")
+            })?;
+        match pick()? {
+            Some(path) => service.add_wallpaper(&path),
+            None => Ok(Value::Null),
+        }
+    });
+    let service = app.home.appearance.clone();
+    reg.add("remove_wallpaper", move |a| {
+        service.remove_wallpaper(&a.str_max(0, "id", 64)?)
+    });
+    let service = app.home.appearance.clone();
+    reg.add("next_wallpaper", move |_| service.next_wallpaper());
+    let service = app.home.appearance.clone();
+    reg.add("current_wallpaper", move |_| service.current_wallpaper());
+    let service = app.home.appearance.clone();
+    reg.add("reset_appearance", move |_| service.reset());
+    let service = app.home.appearance.clone();
+    reg.add("list_appearance_presets", move |_| service.list_presets());
+    let service = app.home.appearance.clone();
+    reg.add("save_appearance_preset", move |a| {
+        service.save_preset(&a.str_max(0, "name", 128)?)
+    });
+    let service = app.home.appearance.clone();
+    reg.add("apply_appearance_preset", move |a| {
+        service.apply_preset(&a.str_max(0, "name", 128)?)
+    });
+    let service = app.home.appearance.clone();
+    reg.add("delete_appearance_preset", move |a| {
+        service.delete_preset(&a.str_max(0, "name", 128)?)
+    });
+    let (service, home) = (app.home.appearance.clone(), app.home.clone());
+    reg.add("import_appearance_preset", move |_| {
+        let pick = home.pick_theme.lock().unwrap().clone().ok_or_else(|| {
+            vx_core::VxError::validation("Theme importing is not available here.")
+        })?;
+        match pick()? {
+            Some(path) => service.import_preset(&path),
+            None => Ok(Value::Null),
+        }
+    });
+    let (service, home) = (app.home.appearance.clone(), app.home.clone());
+    reg.add("export_appearance_preset", move |a| {
+        let name = a.str_max(0, "name", 128)?;
+        let save = home.save_theme.lock().unwrap().clone().ok_or_else(|| {
+            vx_core::VxError::validation("Theme exporting is not available here.")
+        })?;
+        match save(
+            &format!("{}.json", vx_home::appearance::safe_slug_for_export(&name)),
+            "JSON theme (*.json)",
+        )? {
+            Some(path) => service.export_preset(&name, &path),
+            None => Ok(Value::Null),
+        }
+    });
+    let service = app.home.appearance.clone();
+    reg.add("open_appearance_presets_folder", move |_| {
+        service.open_presets_folder()
     });
 }

@@ -1,4 +1,4 @@
-//! The window: backend, window controller, tray hooks, window state and housekeeping around the Slint window of `vx-ui`.
+//! The window: backend, window controller, tray hooks, window state and housekeeping around the Slint window of `vx-ui-slint`.
 //! The bridge is called in-process (no localhost server): `dispatch::dispatch` on plain threads, events straight from the bus.
 
 use crate::app::App;
@@ -13,8 +13,31 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use vx_core::context::AppContext;
 use vx_core::release_info::APP_NAME;
-use vx_ui::bridge::{Bridge, CallFn};
-use vx_ui::host::{NativeHost, Placement, WindowCmd, WindowEvent};
+use vx_ui_bridge::{Bridge, CallFn};
+use vx_ui_core::host::{NativeHost, Placement, WindowCmd, WindowEvent};
+
+const PAGE_ROUTES: &[(&str, &str)] = &[
+    (vx_ui_home::ROUTE_ID, vx_ui_home::ROUTE_TITLE),
+    (vx_ui_discover::ROUTE_ID, vx_ui_discover::ROUTE_TITLE),
+    (vx_ui_instances::ROUTE_ID, vx_ui_instances::ROUTE_TITLE),
+    (vx_ui_skin::ROUTE_ID, vx_ui_skin::ROUTE_TITLE),
+    (vx_ui_accounts::ROUTE_ID, vx_ui_accounts::ROUTE_TITLE),
+    (vx_ui_horizon::ROUTE_ID, vx_ui_horizon::ROUTE_TITLE),
+    ("panels", "Panels"),
+    (vx_ui_settings::ROUTE_ID, vx_ui_settings::ROUTE_TITLE),
+    (vx_ui_downloads::ROUTE_ID, vx_ui_downloads::ROUTE_TITLE),
+    (
+        vx_ui_notifications::ROUTE_ID,
+        vx_ui_notifications::ROUTE_TITLE,
+    ),
+];
+
+fn route_title(id: &str) -> &'static str {
+    PAGE_ROUTES
+        .iter()
+        .find(|(route, _)| *route == id)
+        .map_or("Home", |(_, title)| title)
+}
 
 /// `WindowOps` over a channel: the controller (any thread) asks, the Slint loop does.
 struct ChannelOps(Mutex<Sender<WindowCmd>>);
@@ -56,6 +79,12 @@ impl WindowOps for ChannelOps {
     fn set_progress(&self, state: &str, fraction: f64) {
         self.send(WindowCmd::Progress(state.to_string(), fraction))
     }
+    fn ask_close(&self, local: bool, horizon: bool) {
+        self.send(WindowCmd::AskClose(vx_ui_core::host::CloseAsk {
+            local,
+            horizon,
+        }))
+    }
 }
 
 pub enum Claim {
@@ -69,15 +98,42 @@ pub enum Claim {
 
 /// Before anything heavy starts: one copy per data folder (and the link argument is passed on).
 pub fn claim(ctx: &AppContext, cli: &Cli) -> Claim {
-    let port = vx_ui::single::port_for(&ctx.paths.root);
-    match vx_ui::single::claim(port, cli.link.as_deref(), std::time::Duration::from_secs(5)) {
-        Ok(vx_ui::single::Role::First(l)) => Claim::First(l),
-        Ok(vx_ui::single::Role::Second) => Claim::Second,
+    let port = vx_ui_core::single::port_for(&ctx.paths.root);
+    match vx_ui_core::single::claim(port, cli.link.as_deref(), std::time::Duration::from_secs(5)) {
+        Ok(vx_ui_core::single::Role::First(l)) => Claim::First(l),
+        Ok(vx_ui_core::single::Role::Second) => Claim::Second,
         Err(e) => {
             tracing::warn!("single-instance check failed: {e}");
             Claim::Unprotected
         }
     }
+}
+
+/// The file behind `appearance.wallpaper`. The config holds an id ("lakeside", a user wallpaper's id), so it is
+/// looked up in the wallpaper list. A value that is already an existing file is taken as a path.
+fn configured_wallpaper(ctx: &Arc<AppContext>) -> Option<std::path::PathBuf> {
+    let value = ctx.config.get()["appearance"]["wallpaper"]
+        .as_str()?
+        .to_string();
+    let appearance = vx_home::appearance::Appearance::new(ctx.clone());
+    let listed = appearance.list_wallpapers().ok()?;
+    let row = listed["wallpapers"]
+        .as_array()?
+        .iter()
+        .find(|row| row["id"].as_str() == Some(value.as_str()))?;
+    let path = std::path::PathBuf::from(row["path"].as_str()?);
+    if path.is_file() {
+        return Some(path);
+    }
+    let direct = std::path::PathBuf::from(&value);
+    direct.is_file().then_some(direct)
+}
+
+/// The saved window spot, unchecked (the window keeps it only when a monitor still holds it).
+fn saved_spot(window: &serde_json::Value) -> Option<(i64, i64)> {
+    let (x, y) = (window["x"].as_i64()?, window["y"].as_i64()?);
+    let unknown = vx_core::config::rules::NO_POSITION;
+    (x != unknown && y != unknown).then_some((x, y))
 }
 
 pub fn run(
@@ -93,6 +149,9 @@ pub fn run(
     let ui = cfg["ui"].clone();
     let place = boot::placement(&cfg["window"], &[], MIN_SIZE); // monitors are not known before the window exists
     let frameless = boot::frameless(&ui);
+    let match_accent = cfg["appearance"]["wallpaper_match_accent"]
+        .as_bool()
+        .unwrap_or(true);
     let splash = !(cli.no_splash || cli.link.is_some())
         && vx_core::bridge::truthy(&ui["splash"])
         && !vx_core::bridge::truthy(&ui["lite"])
@@ -157,10 +216,38 @@ pub fn run(
     let (close_app, close_state) = (app.clone(), state.clone());
     let on_close_request: Arc<dyn Fn() -> bool + Send + Sync> = Arc::new(move || {
         let quit = close_app.window.on_closing();
-        if quit {
-            close_state.flush();
+        if !quit {
+            return false;
         }
-        quit
+        // A close the user picks (not a quit) with servers running asks first; the answer comes back as `on_close_answer`.
+        if !close_app.window.quitting() {
+            let (local, horizon) = close_app.running_servers();
+            if local || horizon {
+                close_app.window.ask_close(local, horizon);
+                return false;
+            }
+        }
+        close_state.flush();
+        true
+    });
+    let answer_app = app.clone();
+    let on_close_answer: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |choice: &str| {
+        let (app, stop) = (answer_app.clone(), choice == "stop");
+        // Stopping can take the server's grace period: it runs off the UI thread, and quit is safe to ask from any thread.
+        std::thread::spawn(move || {
+            if stop {
+                app.servers
+                    .supervisor
+                    .stop_all(vx_server::lifecycle::STOP_GRACE);
+                if let Err(e) = app.horizon.server.stop() {
+                    tracing::warn!(
+                        "Could not stop the Horizon server before closing: {}",
+                        e.message
+                    );
+                }
+            }
+            app.window.quit();
+        });
     });
     let ready_app = app.clone();
     let ready_rt = rt.handle().clone();
@@ -187,16 +274,20 @@ pub fn run(
             width: place.width,
             height: place.height,
             maximized: place.maximized,
-            position: place.position,
+            // The monitors are not known yet: the window checks the saved spot once it exists.
+            position: saved_spot(&cfg["window"]),
         },
         splash,
         frameless,
+        match_accent,
+        wallpaper: configured_wallpaper(&ctx),
         link: cli.link.clone(),
         data_dir: ctx.paths.root.clone(),
         started,
         commands: rx,
         on_event,
         on_close_request,
+        on_close_answer,
         on_ready,
         icons: Some({
             let cache = Arc::new(vx_net::icon_cache::IconCache::new(
@@ -208,7 +299,16 @@ pub fn run(
         single,
     };
     let _rt = rt; // handlers that need async I/O reach the runtime through vx_net's own handle; keep it alive
-    match vx_ui::shell::run(host) {
+    tracing::debug!(
+        initial_route = route_title("home"),
+        page_count = PAGE_ROUTES.len(),
+        "registered native UI routes"
+    );
+    let page_bridge = host.bridge.clone();
+    let page_icons = host.icons.clone();
+    match vx_ui_shell::run(host, move |ui| {
+        vx_ui_pages::attach(ui, page_bridge, page_icons)
+    }) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("{APP_NAME} could not open its window: {e}");

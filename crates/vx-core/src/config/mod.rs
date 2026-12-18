@@ -13,6 +13,9 @@ use std::sync::{LazyLock, Mutex, RwLock};
 
 pub use migrate::CONFIG_VERSION;
 
+/// The default accent (owner decision). The Slint `Tokens.accent` literal in `vx-ui-slint/ui/tokens.slint` must match.
+pub const DEFAULT_ACCENT: &str = "#FFBC79";
+
 /// A schema node: a rule for a value, or a nested group.
 #[derive(Debug, Clone, Copy)]
 pub enum Node {
@@ -22,69 +25,68 @@ pub enum Node {
 use Node::{Group as G, Rule as V};
 
 const UI: &[(&str, Node)] = &[
-    ("theme", V(Enum(THEMES))),
-    ("accent", V(Hex)),
-    ("colors", V(Colors)),
-    ("nav", V(Enum(&["sidebar", "top"]))),
     ("tabs_order", V(TabIds)),
     ("tabs_hidden", V(HiddenTabs)),
-    ("density", V(Enum(&["comfortable", "compact"]))),
-    ("radius", V(Int(0, 24))),
-    ("font", V(Enum(FONTS))),
-    ("bg_image", V(Background)),
-    ("bg_blur", V(Int(0, 30))),
-    ("bg_dim", V(Int(0, 90))),
-    ("glass_intensity", V(Int(0, 100))),
-    ("reduced_transparency", V(Bool)),
     ("reduced_motion", V(Bool)),
-    ("motion_mode", V(Enum(&["animated", "motionless"]))),
     ("language", V(Enum(&["en"]))),
     ("splash", V(Bool)),
     ("lite", V(Bool)),
-    ("hero", V(Bool)),
-    ("hero_skin", V(Bool)),
-    ("sound", V(Bool)),
-    ("sound_volume", V(Int(0, 100))),
-    ("pointer_effects", V(Bool)),
-    ("follow_system_motion", V(Bool)),
-    ("layout", V(Enum(LAYOUTS))),
-    ("nav_compact", V(Bool)),
     ("title_bar", V(Bool)),
     ("palette_recent", V(PaletteRecent)),
     ("instances_view", V(Enum(&["grid", "list"]))),
     ("instances_sort", V(Enum(&["recent", "name", "played"]))),
-    // APPEARANCE_SCHEMA
-    ("theme_id", V(RecordId)),
-    ("preset_id", V(RecordId)),
-    ("themes", V(ThemeRecords)),
-    ("presets", V(PresetRecords)),
-    ("instance_presets", V(Bindings)),
-    ("page_accents", V(PageAccents)),
-    ("prismlayout", V(PrismLayout)),
     ("track_outside", V(Bool)),
     ("community_url", V(CommunityUrl)),
-    ("tint_hue", V(Int(0, 360))),
-    ("tint_strength", V(Int(0, 100))),
-    ("warmth", V(Int(-100, 100))),
-    ("surface_style", V(Enum(SURFACES))),
-    ("glass_blur", V(Int(-1, 40))),
-    ("glass_opacity", V(Int(-1, 100))),
-    ("glass_sat", V(Int(100, 240))),
-    ("border_strength", V(Int(0, 100))),
-    ("shadow_strength", V(Int(0, 200))),
-    ("ui_scale", V(Int(80, 130))),
-    ("tint_auto", V(Enum(TINT_SOURCES))),
-    ("skin_source", V(Enum(SKIN_SOURCES))),
-    ("skin_file", V(Background)),
-    ("skin_variant", V(Enum(&["classic", "slim"]))),
-    ("cape_file", V(Background)),
-    ("flat_file", V(Background)),
     ("instance_notice_key", V(Int(0, 9_007_199_254_740_991))),
     ("instance_notice_until", V(Int(0, 9_007_199_254_740_991))),
+    (
+        "home",
+        G(&[
+            ("selected_instance", V(Text(64))),
+            ("java_major", V(Int(8, 99))),
+        ]),
+    ),
+    (
+        "instances",
+        G(&[
+            (
+                "filter_tab",
+                V(Enum(&["all", "modded", "vanilla", "horizon"])),
+            ),
+            ("last_install_to", V(Text(64))),
+        ]),
+    ),
+];
+
+pub const APPEARANCE: &[(&str, Node)] = &[
+    ("theme", V(AppearanceId)),
+    ("theme_name", V(AppearanceName)),
+    ("accent", V(AccentHex)),
+    ("glass", V(Int(0, 100))),
+    ("blur", V(Enum(&["off", "low", "medium", "high"]))),
+    ("reduce_transparency", V(Bool)),
+    ("wallpaper", V(AppearanceId)),
+    (
+        "wallpaper_rotate",
+        V(Enum(&["off", "hourly", "daily", "on_launch"])),
+    ),
+    ("wallpaper_match_accent", V(Bool)),
+    ("wallpaper_dimming", V(Int(0, 100))),
+    ("layout", V(Enum(&["vortexmc", "wide"]))),
+    ("navigation", V(Enum(&["top_tabs", "sidebar"]))),
+    ("density", V(Enum(&["comfortable", "compact"]))),
+    ("font", V(Enum(&["inter", "system"]))),
+    ("corner_radius", V(Int(0, 24))),
+    ("scenery", V(Bool)),
+    ("player_model", V(Bool)),
+    ("skin_source", V(Enum(&["active_account", "default"]))),
+    ("sound_enabled", V(Bool)),
+    ("sound_volume", V(Int(0, 100))),
 ];
 
 pub const SCHEMA: &[(&str, Node)] = &[
     ("ui", G(UI)),
+    ("appearance", G(APPEARANCE)),
     (
         "launcher",
         G(&[
@@ -116,6 +118,10 @@ pub const SCHEMA: &[(&str, Node)] = &[
         "world_trash",
         G(&[("keep_days", V(Int(1, 30))), ("max_gb", V(Int(1, 2000)))]),
     ),
+    (
+        "world_backups",
+        G(&[("auto_on_exit", V(Bool)), ("keep_auto", V(Int(1, 20)))]),
+    ),
     ("session", V(Session)),
     (
         "window",
@@ -137,39 +143,33 @@ pub const SCHEMA: &[(&str, Node)] = &[
     ),
 ];
 
-/// APPEARANCE_DEFAULTS, in Python's order.
-pub fn appearance_defaults() -> Value {
-    json!({
-        "theme_id": "dark", "preset_id": "ember", "themes": [], "presets": [], "instance_presets": {}, "page_accents": {},
-        "prismlayout": {}, "tint_hue": 72, "tint_strength": 0, "tint_auto": "off", "warmth": 0, "surface_style": "auto",
-        "glass_blur": -1, "glass_opacity": -1, "glass_sat": 180, "border_strength": 50, "shadow_strength": 100,
-        "ui_scale": 100, "skin_source": "account", "skin_file": "", "skin_variant": "classic", "cape_file": "",
-        "flat_file": "", "track_outside": false, "community_url": ""
-    })
-}
-
-/// DEFAULTS, in Python's order.
+/// Defaults for a fresh data directory.
 pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
-    let mut ui = json!({
-        "theme": "dark", "accent": "#f7a830", "colors": {}, "nav": "sidebar", "tabs_order": [], "tabs_hidden": [],
-        "density": "comfortable", "radius": 12, "font": "onest", "bg_image": "", "bg_blur": 8, "bg_dim": 45,
-        "glass_intensity": 60, "reduced_transparency": false, "reduced_motion": false, "motion_mode": "animated", "language": "en",
-        "splash": true, "lite": false, "hero": true, "hero_skin": true, "sound": false, "sound_volume": 40,
-        "pointer_effects": true, "follow_system_motion": true, "layout": "vortex", "nav_compact": false,
-        "title_bar": cfg!(windows), "palette_recent": [], "instances_view": "grid", "instances_sort": "recent"
+    let ui = json!({
+        "tabs_order": [], "tabs_hidden": [], "reduced_motion": false, "language": "en", "splash": true, "lite": false,
+        "title_bar": true, "palette_recent": [], "instances_view": "grid", "instances_sort": "recent",
+        "track_outside": false, "community_url": "", "home": {"selected_instance": "", "java_major": 21},
+        "instances": {"filter_tab": "all", "last_install_to": ""}
     });
-    for (k, v) in appearance_defaults().as_object().unwrap() {
-        ui[k] = v.clone();
-    }
     json!({
         "ui": ui,
+        "appearance": {
+            "theme": "custom", "theme_name": "Lakeside", "accent": DEFAULT_ACCENT,
+            "glass": 72, "blur": "medium", "reduce_transparency": false,
+            "wallpaper": "lakeside", "wallpaper_rotate": "daily", "wallpaper_match_accent": false,
+            "wallpaper_dimming": 35, "layout": "vortexmc", "navigation": "top_tabs",
+            "density": "comfortable", "font": "inter", "corner_radius": 12,
+            "scenery": true, "player_model": true, "skin_source": "active_account",
+            "sound_enabled": true, "sound_volume": 45
+        },
         "launcher": {"minimize_on_launch": false, "check_updates": true, "tray": false, "close_to_tray": false,
-                     "discord_rpc": false, "discord_detail": "minimal", "start_on": "last", "prefetch": true},
+                     "discord_rpc": false, "discord_detail": "minimal", "start_on": "home", "prefetch": true},
         "downloads": {"max_parallel": 8, "resume": "ask"},
         "trash": {"keep_days": 7, "max_mb": 2048},
         "world_trash": {"keep_days": 7, "max_gb": 50},
+        "world_backups": {"auto_on_exit": true, "keep_auto": 3},
         "session": {"route": "", "scroll": 0, "instance": "", "tab": "", "query": "", "filters": {}},
-        "window": {"width": 1180, "height": 760, "x": NO_POSITION, "y": NO_POSITION, "maximized": false},
+        "window": {"width": 1600, "height": 900, "x": NO_POSITION, "y": NO_POSITION, "maximized": false},
         "onboarding": {"state": "new", "step": "welcome", "skipped": false}
     })
 });
@@ -241,6 +241,45 @@ pub fn merge(cur: &Value, patch: &Value, schema: &[(&str, Node)], path: &str) ->
 pub struct ConfigStore {
     pub path: PathBuf,
     inner: Mutex<(Value, Vec<String>)>,
+    /// The file as a newer version wrote it. Its keys this version does not know are kept on every save.
+    newer: Mutex<Option<Map<String, Value>>>,
+}
+
+fn is_newer(raw: &Map<String, Value>) -> bool {
+    raw.get("version")
+        .and_then(Value::as_u64)
+        .is_some_and(|v| v > CONFIG_VERSION as u64)
+}
+
+/// Writes the schema keys of `data` over `raw` (a newer file): keys this version knows take its values, absent ones
+/// are removed, and every other key stays as the newer version wrote it.
+fn overlay(
+    raw: &mut Map<String, Value>,
+    data: Option<&Map<String, Value>>,
+    schema: &[(&str, Node)],
+) {
+    let Some(data) = data else {
+        return;
+    };
+    for (key, node) in schema {
+        match data.get(*key) {
+            None => {
+                raw.remove(*key);
+            }
+            Some(value) => match node {
+                Node::Group(sub) if value.is_object() => {
+                    let slot = raw.entry((*key).to_string()).or_insert_with(|| json!({}));
+                    if !slot.is_object() {
+                        *slot = json!({});
+                    }
+                    overlay(slot.as_object_mut().unwrap(), value.as_object(), sub);
+                }
+                _ => {
+                    raw.insert((*key).to_string(), value.clone());
+                }
+            },
+        }
+    }
 }
 
 fn with_version(data: &Value) -> Value {
@@ -277,6 +316,7 @@ impl ConfigStore {
         Self {
             path: path.into(),
             inner: Mutex::new((DEFAULTS.clone(), Vec::new())),
+            newer: Mutex::new(None),
         }
     }
 
@@ -301,6 +341,7 @@ impl ConfigStore {
                 }
             }
         }
+        *self.newer.lock().unwrap() = raw.clone().filter(is_newer);
         let upgraded = raw.as_ref().and_then(migrate::migrate);
         let source = upgraded
             .as_ref()
@@ -343,7 +384,7 @@ impl ConfigStore {
         self.inner.lock().unwrap().1.clone()
     }
 
-    /// `{"version": 7, ...settings}`
+    /// Settings with the current schema version.
     pub fn get(&self) -> Value {
         with_version(&self.inner.lock().unwrap().0)
     }
@@ -364,7 +405,14 @@ impl ConfigStore {
     }
 
     fn save(&self, data: &Value) -> VxResult<()> {
-        fsutil::write_json(&self.path, &with_version(data), true)
+        let out = match self.newer.lock().unwrap().clone() {
+            Some(mut raw) => {
+                overlay(&mut raw, data.as_object(), SCHEMA);
+                Value::Object(raw)
+            }
+            None => with_version(data),
+        };
+        fsutil::write_json(&self.path, &out, true)
             .map_err(|e| VxError::fs(format!("Could not save settings: {}", e.message)))
     }
 }
@@ -416,7 +464,100 @@ pub fn owner_gate_enabled() -> bool {
     env_flag("VORTEX_OWNER_GATE", "owner_gate_enabled", false)
 }
 
-/// The data-file name pattern for stored backgrounds (`/media/` and `ui.bg_image`).
-pub fn background_name_ok(s: &str) -> bool {
-    rules::background_name_ok(s)
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn appearance_accepts_the_mockup_defaults_and_normalizes_accent() {
+        let defaults = &DEFAULTS["appearance"];
+        assert_eq!(defaults.as_object().unwrap().len(), APPEARANCE.len());
+        assert_eq!(
+            merge(defaults, defaults, APPEARANCE, "appearance.").unwrap(),
+            *defaults
+        );
+        let patch = json!({"accent": "#12ab3f", "wallpaper": "user-01234", "theme": "evening",
+            "wallpaper_rotate": "on_launch", "theme_name": " Evening "});
+        let next = merge(defaults, &patch, APPEARANCE, "appearance.").unwrap();
+        assert_eq!(next["accent"], "#12AB3F");
+        assert_eq!(next["theme_name"], "Evening");
+        assert_eq!(next["wallpaper"], "user-01234");
+        assert_eq!(next["wallpaper_rotate"], "on_launch");
+    }
+
+    #[test]
+    fn invalid_appearance_and_hidden_home_patches_are_rejected() {
+        let defaults = &DEFAULTS["appearance"];
+        for patch in [
+            json!({"accent": "#123"}),
+            json!({"theme": "../preset"}),
+            json!({"theme_name": "a\nb"}),
+            json!({"wallpaper": "subdir/image"}),
+            json!({"wallpaper_rotate": "weekly"}),
+            json!({"corner_radius": 25}),
+            json!({"sound_volume": 101}),
+        ] {
+            assert!(
+                merge(defaults, &patch, APPEARANCE, "appearance.").is_err(),
+                "{patch}"
+            );
+        }
+        assert!(merge(
+            &DEFAULTS,
+            &json!({"ui": {"tabs_hidden": ["home"]}}),
+            SCHEMA,
+            ""
+        )
+        .is_err());
+        assert!(merge(
+            &DEFAULTS,
+            &json!({"ui": {"tabs_hidden": ["skin"]}}),
+            SCHEMA,
+            ""
+        )
+        .is_ok());
+    }
+
+    #[test]
+    fn migration_keeps_explicit_startup_preferences_and_supplies_new_defaults() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.json");
+        let old =
+            json!({"version": 7, "ui": {"title_bar": false}, "launcher": {"start_on": "last"}});
+        std::fs::write(&path, old.to_string()).unwrap();
+
+        assert_eq!(DEFAULTS["ui"]["title_bar"], true);
+        assert_eq!(DEFAULTS["launcher"]["start_on"], "home");
+        let config = ConfigStore::new(path);
+        config.load();
+        let settings = config.get();
+        assert_eq!(settings["version"], CONFIG_VERSION);
+        assert_eq!(settings["appearance"], DEFAULTS["appearance"]);
+        assert_eq!(settings["ui"]["title_bar"], false);
+        assert_eq!(settings["launcher"]["start_on"], "last");
+    }
+
+    #[test]
+    fn newer_config_keeps_keys_this_version_does_not_know() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.json");
+        let newer = json!({"version": CONFIG_VERSION + 1, "future": {"x": 1},
+            "ui": {"future_flag": true, "title_bar": false}});
+        std::fs::write(&path, newer.to_string()).unwrap();
+
+        let config = ConfigStore::new(path.clone());
+        config.load();
+        config.update(&json!({"launcher": {"tray": true}})).unwrap();
+        config
+            .update(&json!({"launcher": {"tray": false}}))
+            .unwrap();
+
+        let saved: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved["version"], CONFIG_VERSION + 1);
+        assert_eq!(saved["future"], json!({"x": 1}));
+        assert_eq!(saved["ui"]["future_flag"], true);
+        assert_eq!(saved["ui"]["title_bar"], false);
+        assert_eq!(saved["launcher"]["tray"], false);
+        assert_eq!(config.get()["launcher"]["tray"], false);
+    }
 }

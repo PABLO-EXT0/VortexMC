@@ -1,0 +1,112 @@
+import { ItemIcon } from "../../controls/item_icon.slint";
+import { PlayButton } from "../../controls/play_button.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { HomeStyle } from "style.slint";
+
+export component HomeInstanceCard inherits Rectangle {
+    accessible-role: button;
+    accessible-label: root.instance-name + (root.selected ? ", selected instance" : ", recently played instance");
+    in property<string> instance-id;
+    in property<string> instance-name;
+    in property<string> loader;
+    in property<string> version;
+    in property<string> played;
+    in property<string> launch-state: "idle";
+    in property<image> cover;
+    in property<image> icon;
+    in property<image> fallback;
+    in property<bool> selected: false;
+    in property<bool> has-cover: false;
+    in property<bool> has-icon: false;
+    in property<string> instance-state: "stopped";
+    in property<bool> running: false;
+    in property<bool> downloading: false;
+    // Play button state and label from play_flow.rs (play_kind / play_label of the Rust PlayState).
+    in property<string> play-kind: "idle";
+    in property<string> play-label: "Play";
+    callback selected-clicked(string);
+    callback launch-clicked(string);
+    callback stop-clicked(string);
+    callback picker-clicked();
+
+    height: 100%;
+    border-radius: HomeStyle.card-radius;
+    clip: true;
+    background: #141A24D8;
+    border-width: 1px;
+    border-color: HomeStyle.light-border;
+
+    Image {
+        source: root.has-cover ? root.cover : root.fallback;
+        width: parent.width; height: parent.height; image-fit: ImageFit.cover;
+    }
+    Rectangle {
+        width: parent.width; height: parent.height;
+        background: @linear-gradient(180deg, #090B1200 35%, #090B1240 57%, #090B12F2 100%);
+    }
+    if root.selected: Rectangle {
+        x: 25px; y: 22px; width: 134px; height: 38px; border-radius: 8px;
+        background: #101116D6;
+        Text { x: 24px; y: 9px; text: "SELECTED"; color: Tokens.accent; font-size: 15px; font-weight: 700; }
+    }
+    if !root.selected: Rectangle {
+        x: 22px; y: parent.height - 165px; width: 50px; height: 50px;
+        border-radius: 12px; background: #111827FF; border-width: 1px; border-color: #FFFFFF33;
+        if root.has-icon: Image { source: root.icon; width: parent.width; height: parent.height; image-fit: ImageFit.cover; }
+        if !root.has-icon: ItemIcon { size: 50px; name: root.instance-name; }
+    }
+    if root.selected: Rectangle {
+        x: 29px; y: parent.height - 223px; width: 270px; height: 58px;
+        background: transparent;
+        Text { x: 0px; y: 0px; width: 230px; height: 56px; text: root.instance-name; overflow: elide;
+            color: HomeStyle.text-primary; font-family: "Space Grotesk"; font-size: 44px; font-weight: 700; }
+        Text { x: 244px; y: 4px; width: 20px; height: 24px; text: "⌄"; color: #FFFFFFFF; font-size: 22px; }
+        TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.picker-clicked(); } }
+        picker-keys := FocusScope {
+            x: 0px; y: 0px; width: parent.width; height: parent.height; focus-on-click: false;
+            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.picker-clicked(); return accept; } reject }
+        }
+        if picker-keys.has-focus: Rectangle {
+            x: -2px; y: -2px; width: parent.width + 4px; height: parent.height + 4px;
+            border-radius: 6px; border-width: HomeStyle.focus-width; border-color: Tokens.accent; background: transparent;
+        }
+    }
+    if root.selected: Text {
+        x: 30px; y: parent.height - 157px; width: parent.width - 58px; height: 28px;
+        text: root.loader + "   /   " + root.version + "   ·   " + root.played; overflow: elide;
+        color: #FFFFFFE8; font-size: 18.8px;
+    }
+    if !root.selected: VerticalLayout {
+        x: 22px; y: parent.height - 96px; width: parent.width - 44px; height: 80px; spacing: 5px;
+        Text { text: root.instance-name; color: HomeStyle.text-primary; font-size: 22px; font-weight: 700; overflow: elide; }
+        Text { text: root.played; color: HomeStyle.text-muted; font-size: 17px; overflow: elide; }
+    }
+    if root.selected: PlayButton {
+        x: 29px; y: parent.height - 95px; width: parent.width - 57px; height: 68px;
+        state: root.play-kind;
+        label: root.play-label;
+        play => { root.launch-clicked(root.instance-id); }
+        stop => { root.stop-clicked(root.instance-id); }
+    }
+    // Unselected cards: hover, press, focus and click share one scope, so every id stays local.
+    if !root.selected: Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        background: card-area.pressed ? #FFFFFF20 : (card-area.has-hover || card-keys.has-focus ? HomeStyle.hover-fill : #FFFFFF00);
+        animate background { duration: ControlStyle.fast; easing: ease-out; }
+        border-radius: HomeStyle.card-radius;
+        card-area := TouchArea {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            mouse-cursor: pointer; clicked => { root.selected-clicked(root.instance-id); }
+        }
+        card-keys := FocusScope {
+            x: 0px; y: 0px; width: parent.width; height: parent.height; focus-on-click: false;
+            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.selected-clicked(root.instance-id); return accept; } reject }
+        }
+        if card-keys.has-focus: Rectangle {
+            x: -2px; y: -2px; width: parent.width + 4px; height: parent.height + 4px;
+            border-radius: HomeStyle.card-radius; border-width: HomeStyle.focus-width; border-color: Tokens.accent;
+            background: transparent;
+        }
+    }
+}

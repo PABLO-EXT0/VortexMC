@@ -39,7 +39,7 @@ pub fn run(
     }
     let home = std::env::temp_dir().join(format!("vx-uiram-{}", std::process::id()));
     let _ = std::fs::create_dir_all(&home);
-    let _ = std::fs::write(home.join("config.json"), r#"{"ui":{"theme":"dark"}}"#);
+    let _ = std::fs::write(home.join("config.json"), r#"{"ui":{}}"#);
     let mut child = match Command::new(&bin)
         .args(["--native", "--home"])
         .arg(&home)

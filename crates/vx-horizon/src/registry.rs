@@ -10,6 +10,7 @@ use crate::store::ModStore;
 use crate::Span;
 use regex::Regex;
 use serde_json::{json, Value};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
@@ -120,6 +121,125 @@ pub struct Registry {
     /// tests replace the index download (no network): the bytes fetched, or the failure
     #[doc(hidden)]
     pub index_fetch: Mutex<Option<IndexFetch>>,
+}
+
+/// Registry data prepared once for an installed-mod view. Values are cloned once per
+/// project, then all per-row lookups use borrowed map entries.
+pub struct RegistryView {
+    projects: HashMap<String, Value>,
+    files: HashMap<(String, String), (String, Value)>,
+    revoked: HashMap<(String, String), String>,
+}
+
+// Display-only: launch/build paths use the uncached Registry::signature_status.
+type SignatureCache = Mutex<HashMap<(PathBuf, u64, u128, String, String), &'static str>>;
+static SIGNATURE_CACHE: LazyLock<SignatureCache> = LazyLock::new(|| Mutex::new(HashMap::new()));
+
+impl RegistryView {
+    pub fn new(registry: &Registry) -> Self {
+        let index = registry
+            .index(false)
+            .unwrap_or_else(|_| json!({"projects": [], "revoked": []}));
+        let mut projects = HashMap::new();
+        let mut files = HashMap::new();
+        for project in index["projects"].as_array().into_iter().flatten() {
+            let Some(id) = project["id"].as_str().filter(|id| ID.is_match(id)) else {
+                continue;
+            };
+            projects.insert(id.to_owned(), project.clone());
+            for version in Registry::versions(project) {
+                if let Some(sha) = version["file"]["sha256"].as_str() {
+                    files.insert((id.to_owned(), sha.to_owned()), (id.to_owned(), version));
+                }
+            }
+        }
+        let mut revoked = HashMap::new();
+        for entry in index["revoked"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|v| v.is_object())
+        {
+            let Some(id) = entry["id"].as_str() else {
+                continue;
+            };
+            let reason = if vx_core::bridge::truthy(&entry["reason"]) {
+                crate::pystr(&entry["reason"])
+            } else {
+                "It was taken down.".into()
+            };
+            if vx_core::bridge::truthy(&entry["sha256"]) {
+                let Some(sha) = entry["sha256"].as_str() else {
+                    continue;
+                };
+                revoked.insert((id.to_owned(), sha.to_owned()), crate::cut(&reason, 300));
+            } else {
+                revoked.insert((id.to_owned(), String::new()), crate::cut(&reason, 300));
+            }
+        }
+        Self {
+            projects,
+            files,
+            revoked,
+        }
+    }
+
+    pub fn project(&self, id: &str) -> Option<&Value> {
+        self.projects.get(id)
+    }
+    pub fn file(&self, id: &str, sha: &str) -> Option<(&Value, &Value)> {
+        let (project_id, version) = self.files.get(&(id.to_owned(), sha.to_owned()))?;
+        Some((self.projects.get(project_id)?, version))
+    }
+    pub fn revoked(&self, id: &str, sha: &str) -> Option<&str> {
+        self.revoked
+            .get(&(id.to_owned(), sha.to_owned()))
+            .or_else(|| self.revoked.get(&(id.to_owned(), String::new())))
+            .map(String::as_str)
+    }
+    pub fn signature_status(&self, mod_id: &str, sha256: &str, path: &Path) -> &'static str {
+        let Some((project, version)) = self.file(mod_id, sha256) else {
+            return "unsigned";
+        };
+        if vx_core::bridge::truthy(&project["key"]) {
+            let Ok(metadata) = std::fs::metadata(path) else {
+                return "unsigned";
+            };
+            let modified = metadata
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map_or(0, |d| d.as_nanos());
+            let cache_key = (
+                std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf()),
+                metadata.len(),
+                modified,
+                project["key"].to_string(),
+                version["file"]["signature"].to_string(),
+            );
+            if let Some(result) = SIGNATURE_CACHE
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .get(&cache_key)
+            {
+                return result;
+            }
+            let ok = read_key(&project["key"]).and_then(|k| {
+                std::fs::read(path)
+                    .map_err(|e| crate::fs_err(&e, path))
+                    .and_then(|d| check(&d, &version["file"]["signature"], &k))
+            });
+            let result = if ok.is_ok() { "minisign" } else { "unsigned" };
+            let mut cache = SIGNATURE_CACHE.lock().unwrap_or_else(|e| e.into_inner());
+            if cache.len() >= 512 {
+                cache.clear();
+            }
+            cache.insert(cache_key, result);
+            result
+        } else {
+            "registry"
+        }
+    }
 }
 
 fn parse(raw: &[u8]) -> VxResult<Value> {
@@ -519,6 +639,18 @@ impl Registry {
         if project["id"] != info.id.as_str() || version["version"] != info.version.as_str() {
             return Err(bad(
                 "The file says it is a different mod than the registry lists",
+            ));
+        }
+        let expected_kind = match project["kind"].as_str() {
+            Some("native-mod") => Some("native"),
+            Some("mod") => Some("content"),
+            Some("modpack") => Some("pack"),
+            Some("shader") if path.extension().is_some_and(|e| e == "hshader") => Some("shader"),
+            _ => None,
+        };
+        if expected_kind.is_some_and(|kind| info.kind != kind) {
+            return Err(bad(
+                "The file is a different kind of mod than the registry lists",
             ));
         }
         if let Some(n) = &info.native {

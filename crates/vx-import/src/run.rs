@@ -45,8 +45,9 @@ pub struct Job {
     pub prepare: Option<Prepare>,
 }
 
-/// Copy every file; returns ({mod path: sha1}, files that vanished since the review). A world may be in use, so a file
-/// that is gone is skipped; anything that looks like tampering stops the whole import.
+/// Copy every file; returns ({path: sha1 of what was written} for every copied file, files that vanished since the
+/// review). A world may be in use, so a file that is gone is skipped; anything that looks like tampering stops the
+/// whole import.
 fn copy_all(
     root: &Path,
     files: &[SrcFile],
@@ -54,7 +55,7 @@ fn copy_all(
     task: &Task,
 ) -> VxResult<(Vec<(String, String)>, usize)> {
     let total = files.iter().map(|f| f.size).sum::<u64>().max(1);
-    let (mut done, mut since, mut hashes, mut missing) = (0u64, 0u64, vec![], 0usize);
+    let (mut done, mut since, mut shas, mut missing) = (0u64, 0u64, vec![], 0usize);
     for (n, f) in files.iter().enumerate() {
         if n % 50 == 0 {
             task.check_cancelled()?;
@@ -82,11 +83,7 @@ fn copy_all(
         };
         let dest = safe_join(stage, &f.path)?;
         match copy_source_file(root, &f.path, &dest, MAX_SOURCE_MEMBER, &mut tick) {
-            Ok(sha) => {
-                if is_mod_jar(&f.path) {
-                    hashes.push((f.path.clone(), sha));
-                }
-            }
+            Ok(sha) => shas.push((f.path.clone(), sha)),
             Err(CopyError::Missing) => missing += 1,
             Err(CopyError::Fail(e)) => return Err(e),
             Err(CopyError::Io(e)) => {
@@ -97,7 +94,60 @@ fn copy_all(
             return Err(e); // noticed inside a big file: the unfinished file is not kept
         }
     }
-    Ok((hashes, missing))
+    Ok((shas, missing))
+}
+
+/// "move" only: re-read every copied file from disk, flush it, and compare it with the hash of what was written.
+/// Any mismatch stops the import before a single source file is removed.
+fn verify_copies(game: &Path, copied: &[(String, String)], task: &Task) -> VxResult<()> {
+    use sha1::Digest;
+    use std::io::Read;
+    for (n, (rel, sha)) in copied.iter().enumerate() {
+        if n % 200 == 0 {
+            task.check_cancelled()?;
+            task.update(None, Some("Checking the copy"), None);
+        }
+        let io = |e: std::io::Error| VxError::fs(format!("Could not check the copy: {e}"));
+        let mut f = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(safe_join(game, rel)?)
+            .map_err(io)?;
+        let mut digest = sha1::Sha1::new();
+        let mut buf = vec![0u8; 256 * 1024];
+        loop {
+            let k = f.read(&mut buf).map_err(io)?;
+            if k == 0 {
+                break;
+            }
+            digest.update(&buf[..k]);
+        }
+        f.sync_all().map_err(io)?;
+        if hex::encode(digest.finalize()) != *sha {
+            return Err(VxError::fs(format!(
+                "The copy of {} does not match the original, so nothing was removed from the source.",
+                rel.chars().take(80).collect::<String>()
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// "move" refuses while a world is open: the game holds session.lock on it while it runs.
+fn refuse_if_open(root: &Path) -> VxResult<()> {
+    let Ok(rd) = std::fs::read_dir(root.join("saves")) else {
+        return Ok(());
+    };
+    for e in rd.flatten() {
+        let p = e.path();
+        if p.is_dir() && vx_content::world_facts::session_locked(&p) {
+            return Err(VxError::validation(format!(
+                "\"{}\" is open in a game right now, so it cannot be moved. Close the game and try again, or import with copy.",
+                e.file_name().to_string_lossy()
+            )));
+        }
+    }
+    Ok(())
 }
 
 impl Job {
@@ -107,20 +157,26 @@ impl Job {
             "import-{}",
             &uuid::Uuid::new_v4().simple().to_string()[..10]
         ));
+        if self.move_files {
+            refuse_if_open(&self.root)?;
+        }
         let staged = (|| -> VxResult<(Vec<(String, String)>, usize)> {
             std::fs::create_dir_all(&stage)
                 .map_err(|e| VxError::fs(format!("Could not copy the instance: {e}")))?;
-            let (hashes, missing) = copy_all(&self.root, &self.files, &stage, task)?;
+            let (copied, missing) = copy_all(&self.root, &self.files, &stage, task)?;
             task.check_cancelled()?;
             let game = self.instances.game_dir(&iid)?;
             let _ = std::fs::remove_dir_all(&game);
             std::fs::rename(&stage, &game)
                 .or_else(|_| move_tree(&stage, &game))
                 .map_err(|e| VxError::fs(format!("Could not copy the instance: {e}")))?;
-            Ok((hashes, missing))
+            if self.move_files {
+                verify_copies(&game, &copied, task)?;
+            }
+            Ok((copied, missing))
         })();
         let _ = std::fs::remove_dir_all(&stage);
-        let (hashes, missing) = match staged {
+        let (copied, missing) = match staged {
             Ok(v) => v,
             Err(e) => {
                 if self.instances.delete(&iid).is_err() {
@@ -130,6 +186,8 @@ impl Job {
             }
         };
         // From here on the instance exists and is complete: nothing below may undo it.
+        let hashes: Vec<(String, String)> =
+            copied.into_iter().filter(|(p, _)| is_mod_jar(p)).collect();
         let mut found = Found::default();
         if self.identify {
             if let (Some(m), Some(s)) = (&self.modrinth, &self.store) {
@@ -171,21 +229,29 @@ impl Job {
                 Some("Removing the original files"),
                 None,
             );
-            for f in &self.files {
-                if remove_source_file(&self.root, &f.path, f.size, f.mtime) {
-                    moved += 1
-                } else {
-                    kept += 1
+            // A world may have been opened while the copy ran: keep every original then.
+            if refuse_if_open(&self.root).is_err() {
+                tracing::warn!(
+                    "A world of {iid} was opened during the import; the originals were kept"
+                );
+                kept = self.files.len();
+            } else {
+                for f in &self.files {
+                    if remove_source_file(&self.root, &f.path, f.size, f.mtime) {
+                        moved += 1
+                    } else {
+                        kept += 1
+                    }
                 }
+                prune_empty(
+                    &self.root,
+                    &self
+                        .files
+                        .iter()
+                        .map(|f| f.path.clone())
+                        .collect::<Vec<_>>(),
+                );
             }
-            prune_empty(
-                &self.root,
-                &self
-                    .files
-                    .iter()
-                    .map(|f| f.path.clone())
-                    .collect::<Vec<_>>(),
-            );
         }
         let name = self.instance["name"].as_str().unwrap_or("");
         let copied = self.files.len() - missing;
@@ -215,7 +281,7 @@ impl Job {
 }
 
 /// `shutil.move` across file systems: copy the tree, then remove it.
-fn move_tree(src: &Path, dst: &Path) -> std::io::Result<()> {
+pub(crate) fn move_tree(src: &Path, dst: &Path) -> std::io::Result<()> {
     fn copy(src: &Path, dst: &Path) -> std::io::Result<()> {
         std::fs::create_dir_all(dst)?;
         for e in std::fs::read_dir(src)? {

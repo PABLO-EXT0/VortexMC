@@ -2,6 +2,7 @@
 //! else comes from the checker, so a forged request cannot reach outside the checker's own findings. Each fix answers
 //! `{message, undo, task, recheck}`. The Horizon fixes go through `HorizonFixes` (vx-horizon); none of them can compile.
 
+use crate::crash::Crashes;
 use crate::engine::Health;
 use serde_json::{json, Map, Value};
 use std::sync::Arc;
@@ -71,6 +72,22 @@ impl Fixes {
         fix_index: &Value,
     ) -> VxResult<Value> {
         let (_, fix) = self.health.find(id, finding_id, fix_index)?;
+        self.apply_fix(id, fix)
+    }
+
+    /// The "Fix it" on a crash line: the fix the crash analyzer stored with the newest crash since the last good run.
+    /// Only the two fixes that analyzer can store are accepted. The crash history lives on disk, so a fresh reader
+    /// sees the same rows the game's own `Crashes` wrote.
+    pub fn apply_crash_fix(self: &Arc<Self>, id: &str) -> VxResult<Value> {
+        let fix = Crashes::new(self.instances.clone()).last(id)["reason"]["fix"].clone();
+        if !matches!(fix["type"].as_str(), Some("set_memory" | "set_java")) {
+            return Err(VxError::validation("There's no fix for this crash."));
+        }
+        self.apply_fix(id, fix)
+    }
+
+    /// Runs one fix (a `{type, ...}` value from a finding or a crash): the running-game guard, then the handler.
+    fn apply_fix(self: &Arc<Self>, id: &str, fix: Value) -> VxResult<Value> {
         let kind = fix["type"].as_str().unwrap_or("");
         if kind != "find" && kind != "horizon_prepare" && self.launcher.is_active(id) {
             return Err(VxError::validation("Stop the game first"));
@@ -214,9 +231,20 @@ impl Fixes {
     }
 
     fn remove(&self, id: &str, fix: &Value) -> VxResult<Value> {
-        let mut changes = vec![];
+        let mut changes: Vec<String> = vec![];
         for p in Self::paths(fix)? {
-            changes.push(self.mods.delete(id, &json!(p))?)
+            match self.mods.delete(id, &json!(p)) {
+                Ok(change) => changes.push(change),
+                Err(e) => {
+                    // all or nothing, as `toggle` is: put back what already went to the trash
+                    for change in &changes {
+                        if let Err(u) = self.mods.undo(id, change) {
+                            tracing::warn!("Could not put a removed mod back: {}", u.message);
+                        }
+                    }
+                    return Err(e);
+                }
+            }
         }
         Ok(
             json!({"message": format!("Removed {} mod{}", changes.len(), plural(changes.len())), "undo": {"kind": "change", "instance_id": id, "change_ids": changes}}),
@@ -294,7 +322,15 @@ impl Fixes {
             .as_str()
             .unwrap_or("")
             .to_string();
-        let task = self.tasks.start(&format!("{title} ({name})"), true, work);
+        // the busy lock; the game check for each kind stays in the caller (horizon_prepare may run beside a game)
+        let task = self.tasks.try_start_instance(
+            id.to_string(),
+            &name,
+            &format!("{title} ({name})"),
+            true,
+            None,
+            work,
+        )?;
         Ok(json!({"message": message, "task": task.to_value(), "undo": undo}))
     }
 

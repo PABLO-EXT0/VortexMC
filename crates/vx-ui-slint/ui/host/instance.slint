@@ -1,0 +1,231 @@
+import { InstancePage } from "../pages/instance.slint";
+import { VersionPickerPanel } from "../pages/instance/versions.slint";
+import { InstanceActionButton } from "../pages/instance/action_button.slint";
+import { ControlStyle } from "../controls/style.slint";
+import { DialogFrame } from "../controls/surfaces.slint";
+import { ConfirmDialog } from "../controls/confirm-dialog.slint";
+import { Tokens } from "../tokens.slint";
+
+// Instance overview and content data. Rust fills it (vx-shell pages/instance.rs); InstanceHost binds the page to it.
+export global InstanceState {
+    in-out property<string> instance-name: "";
+    in-out property<string> subtitle: "";
+    in-out property<string> content-tab: "mods";
+    in-out property<string> detail-mode: "list";
+    in-out property<string> page-status: "loading";
+    in-out property<string> error-message: "";
+    in-out property<string> playtime: "";
+    in-out property<string> sessions: "";
+    in-out property<string> worlds: "";
+    in-out property<string> screenshots: "";
+    in-out property<string> minecraft-version: "";
+    in-out property<string> loader: "";
+    in-out property<string> instance-type: "";
+    in-out property<string> base-build: "";
+    in-out property<string> build-profile: "";
+    in-out property<string> last-played: "";
+    in-out property<string> health-title: "";
+    in-out property<string> health-detail: "";
+    in-out property<string> health-tone: "warning";
+    in-out property<string> mod-name: "";
+    in-out property<string> mod-version: "";
+    in-out property<string> mod-file: "";
+    in-out property<string> mod-game-version: "";
+    in-out property<string> mod-build: "";
+    in-out property<bool> mod-enabled: true;
+    in-out property<string> mod-state: "ready";
+    in-out property<image> mod-icon;
+    in-out property<bool> is-horizon: true;
+    in-out property<bool> downloading: false;
+    in-out property<bool> profile-menu-open: false;
+    in-out property<[string]> item-names: [];
+    in-out property<[string]> item-details: [];
+    in-out property<[string]> item-files: [];
+    in-out property<[string]> item-ids: [];
+    in-out property<[bool]> item-enabled: [];
+    in-out property<[image]> item-thumbnails: [];
+    in-out property<image> cover;
+    // Action results, the Java options text, the appearance preset and the first health finding.
+    in-out property<string> save-error: "";
+    in-out property<string> java-options: "";
+    in-out property<string> appearance-preset: "";
+    in-out property<[string]> appearance-preset-names: [];
+    in-out property<[string]> appearance-preset-ids: [];
+    in-out property<string> health-finding-id: "";
+    // Change version: the picker of one mod, then the confirmation of a switch that has warnings.
+    in-out property<string> operation-state: "";
+    in-out property<[bool]> item-switchable: [];
+    in-out property<bool> versions-open: false;
+    in-out property<string> versions-title: "";
+    in-out property<string> versions-subtitle: "";
+    in-out property<string> versions-note: "";
+    in-out property<string> versions-error: "";
+    in-out property<bool> versions-loading: false;
+    in-out property<bool> versions-show-incompatible: false;
+    in-out property<[string]> versions-ids: [];
+    in-out property<[string]> versions-names: [];
+    in-out property<[string]> versions-dates: [];
+    in-out property<[string]> versions-channels: [];
+    in-out property<[string]> versions-reasons: [];
+    in-out property<[bool]> versions-installed: [];
+    in-out property<bool> confirm-open: false;
+    in-out property<string> confirm-title: "";
+    in-out property<[string]> confirm-problems: [];
+    callback open-versions(string);
+    callback close-versions();
+    callback toggle-incompatible();
+    callback pick-version(string);
+    callback confirm-switch();
+    callback cancel-switch();
+    callback launch();
+    callback stop();
+    callback fix-crash();
+    in-out property<string> play-kind: "idle";
+    in-out property<string> play-label: "Launch";
+    in-out property<string> crash-line: "";
+    in-out property<bool> crash-has-fix: false;
+    callback retry();
+    callback toggle-item(string, bool);
+    callback open-folder();
+    callback export-content();
+    callback check-updates();
+    callback select-profile(string);
+    callback join-server(string);
+    callback launch-safe-mode();
+    callback open-finding-content(string);
+    callback set-appearance-preset(string);
+    callback save-java-options(string);
+    // Modpack row (Overview tab). modpack-name is empty for an instance that was not installed from a modpack.
+    // Rust fills these (vx-shell pages/instance/modpack.rs); the confirm step shows modpack-confirm-message.
+    in-out property<string> modpack-name: "";
+    in-out property<string> modpack-version: "";
+    in-out property<bool> modpack-can-update: false;
+    in-out property<bool> modpack-available: false;
+    in-out property<string> modpack-latest: "";
+    in-out property<string> modpack-status: "";
+    in-out property<string> modpack-error: "";
+    in-out property<bool> modpack-busy: false;
+    in-out property<bool> modpack-confirm-open: false;
+    in-out property<string> modpack-confirm-title: "";
+    in-out property<string> modpack-confirm-message: "";
+    callback modpack-check();
+    callback modpack-update();
+    callback modpack-confirm();
+    callback modpack-cancel();
+}
+
+export component InstanceHost inherits InstancePage {
+    instance-name: InstanceState.instance-name;
+    subtitle: InstanceState.subtitle;
+    content-tab: InstanceState.content-tab;
+    detail-mode: InstanceState.detail-mode;
+    page-status: InstanceState.page-status;
+    error-message: InstanceState.error-message;
+    playtime: InstanceState.playtime;
+    sessions: InstanceState.sessions;
+    worlds: InstanceState.worlds;
+    screenshots: InstanceState.screenshots;
+    minecraft-version: InstanceState.minecraft-version;
+    loader: InstanceState.loader;
+    instance-type: InstanceState.instance-type;
+    base-build: InstanceState.base-build;
+    build-profile: InstanceState.build-profile;
+    last-played: InstanceState.last-played;
+    health-title: InstanceState.health-title;
+    health-detail: InstanceState.health-detail;
+    health-tone: InstanceState.health-tone;
+    mod-name: InstanceState.mod-name;
+    mod-version: InstanceState.mod-version;
+    mod-file: InstanceState.mod-file;
+    mod-game-version: InstanceState.mod-game-version;
+    mod-build: InstanceState.mod-build;
+    mod-enabled: InstanceState.mod-enabled;
+    mod-state: InstanceState.mod-state;
+    mod-icon: InstanceState.mod-icon;
+    is-horizon: InstanceState.is-horizon;
+    downloading: InstanceState.downloading;
+    profile-menu-open: InstanceState.profile-menu-open;
+    item-names: InstanceState.item-names;
+    item-details: InstanceState.item-details;
+    item-files: InstanceState.item-files;
+    item-ids: InstanceState.item-ids;
+    item-enabled: InstanceState.item-enabled;
+    item-thumbnails: InstanceState.item-thumbnails;
+    item-switchable: InstanceState.item-switchable;
+    operation-state: InstanceState.operation-state;
+    cover: InstanceState.cover;
+    change-version(path) => { InstanceState.open-versions(path); }
+    play-kind: InstanceState.play-kind;
+    play-label: InstanceState.play-label;
+    crash-line: InstanceState.crash-line;
+    crash-has-fix: InstanceState.crash-has-fix;
+    launch-instance => { InstanceState.launch(); }
+    stop-instance => { InstanceState.stop(); }
+    fix-crash => { InstanceState.fix-crash(); }
+    retry-load => { InstanceState.retry(); }
+    toggle-item(path, enabled) => { InstanceState.toggle-item(path, enabled); }
+    open-folder => { InstanceState.open-folder(); }
+    export-content => { InstanceState.export-content(); }
+    check-updates => { InstanceState.check-updates(); }
+    select-profile(profile) => { InstanceState.select-profile(profile); }
+
+    // Change version picker (over the whole page) and the confirmation of a switch that has warnings.
+    VersionPickerPanel {
+        x: 0px; y: 0px; width: 1392px; height: 868px;
+        visible: InstanceState.versions-open && !InstanceState.confirm-open;
+        title: InstanceState.versions-title; subtitle: InstanceState.versions-subtitle; note: InstanceState.versions-note;
+        error: InstanceState.versions-error; loading: InstanceState.versions-loading; show-incompatible: InstanceState.versions-show-incompatible;
+        ids: InstanceState.versions-ids; names: InstanceState.versions-names; dates: InstanceState.versions-dates;
+        channels: InstanceState.versions-channels; reasons: InstanceState.versions-reasons; installed: InstanceState.versions-installed;
+        close => { InstanceState.close-versions(); }
+        toggle-incompatible => { InstanceState.toggle-incompatible(); }
+        pick(id) => { InstanceState.pick-version(id); }
+    }
+    if InstanceState.confirm-open: DialogFrame {
+        x: 0px; y: 0px; width: 1392px; height: 868px;
+        title: InstanceState.confirm-title;
+        description: "The install check found problems with this build. Read them before you switch.";
+        close => { InstanceState.cancel-switch(); }
+        for problem[i] in InstanceState.confirm-problems: Text {
+            x: 22px; y: 116px + i * 22px; width: parent.width - 44px; height: 22px;
+            text: "•  " + problem; color: ControlStyle.text; font-size: 14px; overflow: elide;
+        }
+        InstanceActionButton { x: 292px; y: 320px; width: 112px; height: 40px; label: "Cancel"; clicked => { InstanceState.cancel-switch(); } }
+        InstanceActionButton { x: 416px; y: 320px; width: 128px; height: 40px; label: "Switch anyway"; primary: true; clicked => { InstanceState.confirm-switch(); } }
+    }
+
+    // Modpack row under the Overview panels (only for an instance installed from a modpack).
+    if InstanceState.modpack-name != "" && root.selected-tab == "overview": Rectangle {
+        x: 0px; y: 780px; width: 1392px; height: 56px;
+        background: Tokens.panel; border-color: #292D35FF; border-width: 1px; border-radius: 16px;
+        Text {
+            x: 24px; y: 0px; width: 390px; height: parent.height;
+            text: "Modpack: " + InstanceState.modpack-name + (InstanceState.modpack-version == "" ? "" : " " + InstanceState.modpack-version);
+            color: #FFFFFFFF; font-size: 16px; font-weight: 600; vertical-alignment: center; overflow: elide;
+        }
+        Text {
+            x: 430px; y: 0px; width: 556px; height: parent.height;
+            text: InstanceState.modpack-error != "" ? InstanceState.modpack-error : InstanceState.modpack-status;
+            color: InstanceState.modpack-error != "" ? Tokens.error : #C9C9CFFF; font-size: 15px; vertical-alignment: center; overflow: elide;
+        }
+        InstanceActionButton {
+            x: 1004px; y: 10px; width: 168px; height: 36px; label: "Check for update";
+            disabled: InstanceState.modpack-busy || !InstanceState.modpack-can-update;
+            clicked => { InstanceState.modpack-check(); }
+        }
+        if InstanceState.modpack-available: InstanceActionButton {
+            x: 1184px; y: 10px; width: 184px; height: 36px; label: "Update to " + InstanceState.modpack-latest; primary: true;
+            disabled: InstanceState.modpack-busy;
+            clicked => { InstanceState.modpack-update(); }
+        }
+    }
+    // The confirm step for an update: what changes, then Update or Cancel.
+    if InstanceState.modpack-confirm-open: ConfirmDialog {
+        x: 0px; y: 0px; width: 1392px; height: 868px;
+        title: InstanceState.modpack-confirm-title;
+        message: InstanceState.modpack-confirm-message;
+        confirm-label: "Update";
+        confirmed => { InstanceState.modpack-confirm(); }
+        cancelled => { InstanceState.modpack-cancel(); }
+    }
+}

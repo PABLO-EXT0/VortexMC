@@ -6,7 +6,7 @@ members = ["crates/*"]
 version = "1.3.3"
 edition = "2021"
 license-file = "LICENSE"
-rust-version = "1.80"
+rust-version = "1.95"
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
@@ -15,7 +15,11 @@ thiserror = "2"
 anyhow = "1"
 tracing = "0.1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "io-util", "net", "process", "signal"] }
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit-wayland", "backend-winit-x11", "renderer-software", "accessibility", "unstable-winit-030"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
 vx-core = { path = "crates/vx-core" }
+vx-discord = { path = "crates/vx-discord" }
 vx-net = { path = "crates/vx-net" }
 vx-game = { path = "crates/vx-game" }
 vx-content = { path = "crates/vx-content" }
@@ -24,23 +28,45 @@ vx-import = { path = "crates/vx-import" }
 vx-horizon = { path = "crates/vx-horizon" }
 vx-home = { path = "crates/vx-home" }
 vx-ledger = { path = "crates/vx-ledger" }
+vx-server = { path = "crates/vx-server" }
 vx-shell = { path = "crates/vx-shell", default-features = false }
-vx-ui = { path = "crates/vx-ui", default-features = false }
+vx-ui-bridge = { path = "crates/vx-ui-bridge" }
+vx-ui-core = { path = "crates/vx-ui-core" }
+vx-ui-skin = { path = "crates/vx-ui-skin" }
+vx-ui-slint = { path = "crates/vx-ui-slint" }
+vx-ui-shell = { path = "crates/vx-ui-shell" }
+vx-ui-home = { path = "crates/vx-ui-home" }
+vx-ui-discover = { path = "crates/vx-ui-discover" }
+vx-ui-instances = { path = "crates/vx-ui-instances" }
+vx-ui-servers = { path = "crates/vx-ui-servers" }
+vx-ui-servers-page = { path = "crates/vx-ui-servers-page" }
+vx-ui-accounts = { path = "crates/vx-ui-accounts" }
+vx-ui-horizon = { path = "crates/vx-ui-horizon" }
+vx-ui-settings = { path = "crates/vx-ui-settings" }
+vx-ui-downloads = { path = "crates/vx-ui-downloads" }
+vx-ui-notifications = { path = "crates/vx-ui-notifications" }
+vx-ui-instance = { path = "crates/vx-ui-instance" }
+vx-ui-instance_more = { path = "crates/vx-ui-instance_more" }
+vx-ui-settings_more = { path = "crates/vx-ui-settings_more" }
+vx-ui-panels = { path = "crates/vx-ui-panels" }
+vx-ui-frame = { path = "crates/vx-ui-frame" }
+vx-ui-pages = { path = "crates/vx-ui-pages" }
 
 [profile.release]
 lto = "thin"
 codegen-units = 4
 strip = true
 
-# vx-ui holds the Slint-generated item tree and bindings and the skin figure rasteriser. It is one huge compile, so release
-# builds it at opt-level 1 with 16 codegen units on every platform (Linux CI already shipped this; "s" was tried and slows render paths).
-[profile.release.package.vx-ui]
+# vx-ui-slint holds the Slint-generated item tree and bindings. It is one huge compile, so release builds it at
+# opt-level 1 with 16 codegen units on every platform (Linux CI already shipped this; "s" was tried and slows render paths).
+[profile.release.package.vx-ui-slint]
 opt-level = 1
 codegen-units = 16
 
 # Debug info for the generated UI code is huge and never read; CI already turns it off for every crate.
-[profile.dev.package.vx-ui]
+[profile.dev.package.vx-ui-slint]
 debug = 0
+
 
 # Fast iteration build (headless render tests): `cargo build --profile fastrel -p vx-shell`, binary in target/fastrel/.
 # Real --release stays for shipping and the final RAM measurement.
@@ -53,9 +79,20 @@ incremental = true
 debug = 0
 strip = false
 
-# The Slint-generated vx-ui crate is one huge compile (10 GB, ~10 min at opt 2); opt 1 trades some render speed for a faster, lighter build.
-[profile.fastrel.package.vx-ui]
+
+# Unoptimised test AppImage (workflow input `quick`, `cargo xtask package --profile quick`): never shipped.
+# Workspace crates at opt-level 1 with no LTO; third-party deps stay at opt-level 2 so they compile once and stay fast.
+[profile.quick]
+inherits = "release"
 opt-level = 1
+lto = false
+codegen-units = 256
+incremental = false
+debug = 0
+strip = true
+
+[profile.quick.package."*"]
+opt-level = 2
 
 # Headless render tests (layout.rs, golden.rs, motion_mode.rs) draw thousands of frames in software;
 # optimising just the rasteriser crates keeps dev/test builds fast while cutting test runtime dramatically.

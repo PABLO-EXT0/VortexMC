@@ -1,0 +1,57 @@
+[
+ {
+  "case": "happy:no_args",
+  "args": [],
+  "response": {
+   "ok": true,
+   "data": {
+    "selected": "lakeside",
+    "wallpapers": [
+     {
+      "id": "windmill-dusk",
+      "name": "Windmill dusk",
+      "path": "<HOME>/appearance/wallpapers/windmill-dusk.webp",
+      "accent": "#9A691E",
+      "builtin": true
+     },
+     {
+      "id": "cherry-grove",
+      "name": "Cherry Grove",
+      "path": "<HOME>/appearance/wallpapers/cherry-grove.webp",
+      "accent": "#5651A0",
+      "builtin": true
+     },
+     {
+      "id": "lakeside",
+      "name": "Lakeside",
+      "path": "<HOME>/appearance/wallpapers/lakeside.webp",
+      "accent": "#974D15",
+      "builtin": true
+     },
+     {
+      "id": "cherry-dusk",
+      "name": "Cherry dusk",
+      "path": "<HOME>/appearance/wallpapers/cherry-dusk.webp",
+      "accent": "#A01F75",
+      "builtin": true
+     },
+     {
+      "id": "aurora",
+      "name": "Aurora",
+      "path": "<HOME>/appearance/wallpapers/aurora.webp",
+      "accent": "#055D9C",
+      "builtin": true
+     },
+     {
+      "id": "tropical-cove",
+      "name": "Tropical cove",
+      "path": "<HOME>/appearance/wallpapers/tropical-cove.webp",
+      "accent": "#007C9D",
+      "builtin": true
+     }
+    ]
+   }
+  },
+  "ms": 1.0
+ }
+]

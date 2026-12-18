@@ -1,0 +1,67 @@
+import { PanelsPage } from "../pages/panels.slint";
+import { PanelInstance, PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "../pages/panels/types.slint";
+import { Nav } from "nav.slint";
+
+export global PanelsState {
+    in-out property<bool> loading: false;
+    in-out property<string> error-message: "";
+    in-out property<[PanelInstance]> instances: [];
+    in-out property<string> selected-instance: "";
+    in-out property<[PanelLiveDownload]> live-downloads: [];
+    in-out property<[PanelStoppedGroup]> stopped-groups: [];
+    in-out property<bool> any-resumable: false;
+    in-out property<int> failed-count: 0;
+    in-out property<[PanelNotification]> notifications: [];
+    in-out property<int> unread-count: 0;
+    in-out property<string> notification-notice: "";
+    in-out property<[PanelAccount]> accounts: [];
+    in-out property<string> update-status: "Update status has not been checked";
+    in-out property<bool> checking-updates: false;
+    callback select-instance(string);
+    callback pause-all-downloads();
+    callback resume-all-downloads();
+    callback resume-download-group(string);
+    callback dismiss-download-group(string);
+    callback retry-failed-downloads(string);
+    callback mark-all-notifications-read();
+    callback notification-activate(string);
+    callback notification-dismiss(string);
+    callback notification-keep-newest(string, string);
+    callback activate-account(string);
+    callback open-settings(string);
+    callback refresh-now();
+    callback retry-panel(string);
+}
+
+export component PanelsHost inherits PanelsPage {
+    active-panel: Nav.active-panel;
+    loading: PanelsState.loading;
+    error-message: PanelsState.error-message;
+    instances: PanelsState.instances;
+    selected-instance: PanelsState.selected-instance;
+    live-downloads: PanelsState.live-downloads;
+    stopped-groups: PanelsState.stopped-groups;
+    any-resumable: PanelsState.any-resumable;
+    failed-count: PanelsState.failed-count;
+    notifications: PanelsState.notifications;
+    unread-count: PanelsState.unread-count;
+    notification-notice: PanelsState.notification-notice;
+    accounts: PanelsState.accounts;
+    update-status: PanelsState.update-status;
+    checking-updates: PanelsState.checking-updates;
+    dismiss-panel => { Nav.active-panel = ""; }
+    select-instance(id) => { Nav.active-panel = ""; PanelsState.select-instance(id); }
+    pause-all-downloads => { PanelsState.pause-all-downloads(); }
+    resume-all-downloads => { PanelsState.resume-all-downloads(); }
+    resume-download-group(g) => { PanelsState.resume-download-group(g); }
+    dismiss-download-group(g) => { PanelsState.dismiss-download-group(g); }
+    retry-failed-downloads(g) => { PanelsState.retry-failed-downloads(g); }
+    mark-all-notifications-read => { PanelsState.mark-all-notifications-read(); }
+    notification-activate(id) => { PanelsState.notification-activate(id); }
+    notification-dismiss(id) => { PanelsState.notification-dismiss(id); }
+    notification-keep-newest(id, instance) => { PanelsState.notification-keep-newest(id, instance); }
+    activate-account(id) => { Nav.active-panel = ""; PanelsState.activate-account(id); }
+    open-settings(section) => { PanelsState.open-settings(section); Nav.go("settings"); }
+    refresh-now => { Nav.active-panel = ""; PanelsState.refresh-now(); }
+    retry-panel(name) => { PanelsState.retry-panel(name); }
+}

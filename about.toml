@@ -27,6 +27,12 @@ license = "LicenseRef-VortexMC-Proprietary"
 path = "../../LICENSE"
 checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
 
+[vx-discord.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-discord.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
 [vx-health.clarify]
 license = "LicenseRef-VortexMC-Proprietary"
 [[vx-health.clarify.files]]
@@ -63,14 +69,80 @@ license = "LicenseRef-VortexMC-Proprietary"
 path = "../../LICENSE"
 checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
 
-[vx-ui.clarify]
-license = "LicenseRef-VortexMC-Proprietary"
-[[vx-ui.clarify.files]]
-path = "../../LICENSE"
-checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
-
 [vx-content.clarify]
 license = "LicenseRef-VortexMC-Proprietary"
 [[vx-content.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-ui-home.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-ui-home.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-ui-discover.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-ui-discover.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-ui-instances.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-ui-instances.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-ui-accounts.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-ui-accounts.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-ui-horizon.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-ui-horizon.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-ui-settings.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-ui-settings.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-ui-downloads.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-ui-downloads.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-ui-notifications.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-ui-notifications.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-ui-bridge.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-ui-bridge.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-ui-core.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-ui-core.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-ui-skin.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-ui-skin.clarify.files]]
+path = "../../LICENSE"
+checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"
+
+[vx-ui-slint.clarify]
+license = "LicenseRef-VortexMC-Proprietary"
+[[vx-ui-slint.clarify.files]]
 path = "../../LICENSE"
 checksum = "2d5561ba600a019749937b04b81bac27b6af198a0b0d409744de73d303bedd34"

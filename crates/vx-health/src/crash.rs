@@ -3,10 +3,11 @@
 //! crashes again. History lives in `instances/<id>/crashes.json` (newest 20). Everything read from a report is
 //! untrusted text: lengths are capped and home folders are replaced before anything is stored or shown.
 
+use crate::crash_reason::{explain, ReasonCtx};
 use regex::Regex;
 use serde_json::{json, Value};
 use sha1::{Digest, Sha1};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex};
 use vx_content::textconfig::splitlines;
 use vx_core::fsutil::{read_json, write_json};
@@ -152,6 +153,25 @@ pub fn parse_text(text: &str, exit_code: Option<i64>) -> Value {
     json!({"summary": summary, "signature": &sig[..12], "culprits": culprits, "hint": hint})
 }
 
+/// Modification time in seconds since the epoch.
+fn mtime(p: &Path) -> Option<f64> {
+    std::fs::metadata(p)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_secs_f64())
+}
+
+/// The first `MAX_REPORT` bytes of a file, decoded leniently.
+fn read_capped(p: &Path) -> Option<String> {
+    use std::io::Read;
+    let mut buf = vec![];
+    std::fs::File::open(p)
+        .and_then(|f| f.take(MAX_REPORT as u64).read_to_end(&mut buf))
+        .ok()?;
+    Some(String::from_utf8_lossy(&buf).into_owned())
+}
+
 pub type OnCrash = Box<dyn Fn(&str, &str, &Value) + Send + Sync>;
 
 pub struct Crashes {
@@ -203,13 +223,6 @@ impl Crashes {
         let Ok(rd) = std::fs::read_dir(game.join("crash-reports")) else {
             return (String::new(), None);
         };
-        let mtime = |p: &PathBuf| {
-            std::fs::metadata(p)
-                .and_then(|m| m.modified())
-                .ok()
-                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                .map(|d| d.as_secs_f64())
-        };
         let mut reports: Vec<(f64, PathBuf)> = rd
             .flatten()
             .map(|e| e.path())
@@ -240,7 +253,61 @@ impl Crashes {
         )
     }
 
+    /// The newest `hs_err_pid*.log` the JVM wrote during this run, next to the game.
+    fn hs_err(&self, id: &str, since: f64) -> Option<String> {
+        let game = self.instances.game_dir(id).ok()?;
+        let newest = std::fs::read_dir(game)
+            .ok()?
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| {
+                p.is_file()
+                    && p.file_name().is_some_and(|n| {
+                        let n = n.to_string_lossy();
+                        n.starts_with("hs_err_pid") && n.ends_with(".log")
+                    })
+            })
+            .filter_map(|p| mtime(&p).filter(|t| *t >= since - 5.0).map(|t| (t, p)))
+            .max_by(|a, b| a.0.total_cmp(&b.0))?;
+        read_capped(&newest.1)
+    }
+
+    /// The plain-language reason for a crash: the rules first, then the parser's hint when no rule knew the crash.
+    fn reason(
+        &self,
+        id: &str,
+        started: f64,
+        text: &str,
+        exit_code: i64,
+        parsed: &Value,
+    ) -> Option<Value> {
+        let memory_mb = self
+            .instances
+            .get(id)
+            .ok()
+            .and_then(|i| i["memory_mb"].as_i64())
+            .unwrap_or(4096);
+        let ctx = ReasonCtx {
+            memory_mb,
+            system_mb: vx_core::osutil::total_memory_mb().map(|m| m as i64),
+            java_major: None,
+        };
+        let culprits: Vec<String> = parsed["culprits"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|c| c.as_str().map(String::from))
+            .collect();
+        let hs = self.hs_err(id, started);
+        explain(text, hs.as_deref(), Some(exit_code), &culprits, &ctx).or_else(|| {
+            let hint = parsed["hint"].as_str().unwrap_or("");
+            (!hint.is_empty()).then(|| json!({"line": hint, "kind": "hint"}))
+        })
+    }
+
     /// Called when a game ends. Never fails: a failure here must not hide the real exit.
+    /// Returns the crash's plain-language reason (`{line, kind, fix?}`), or None for a clean run or an unknown crash.
+    /// The reason is also stored on the crash row and passed to `on_crash` as `parsed["reason"]`.
     pub fn record_exit(
         &self,
         id: &str,
@@ -248,7 +315,7 @@ impl Crashes {
         exit_code: i64,
         crashed: bool,
         console: &[String],
-    ) {
+    ) -> Option<Value> {
         let parsed = {
             let _g = self.lock.lock().unwrap();
             let mut rows = self.history(id);
@@ -259,7 +326,7 @@ impl Crashes {
                         tracing::warn!("Could not record the run: {}", e.message);
                     }
                 }
-                return;
+                return None;
             }
             let (text, name) = self.report(id, started);
             let text = if text.is_empty() {
@@ -267,7 +334,9 @@ impl Crashes {
             } else {
                 text
             };
-            let parsed = parse_text(&text, Some(exit_code));
+            let mut parsed = parse_text(&text, Some(exit_code));
+            let reason = self.reason(id, started, &text, exit_code, &parsed);
+            parsed["reason"] = reason.unwrap_or(Value::Null);
             let mut row = json!({"time": vx_core::now(), "exit_code": exit_code, "report": name});
             for (k, v) in parsed.as_object().unwrap() {
                 row[k] = v.clone();
@@ -287,6 +356,8 @@ impl Crashes {
                 .unwrap_or_default();
             f(id, &name, &parsed);
         }
+        let reason = parsed["reason"].clone();
+        (!reason.is_null()).then_some(reason)
     }
 
     /// The newest crash since the last good run, for the Issues panel.

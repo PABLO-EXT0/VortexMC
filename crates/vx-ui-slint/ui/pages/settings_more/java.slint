@@ -1,0 +1,34 @@
+import { SettingRow } from "common.slint";
+import { Icons } from "../../icons/icons.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Type, Tokens } from "../../tokens.slint";
+
+// One detected or managed runtime. Rows are read-only: removing a runtime needs its own confirmation.
+component RuntimeRow inherits Rectangle {
+    in property<string> name; in property<string> subtitle; in property<color> accent;
+    height: 92px;
+    Rectangle { x: 0px; y: 4px; width: 56px; height: 56px; border-radius: 12px; background: #d9874b28; border-color: #ffbc7940; border-width: 1px;
+        Image { x: 14px; y: 14px; width: 28px; height: 28px; source: Icons.cpu; colorize: root.accent; }
+    }
+    Text { x: 76px; y: 4px; text: root.name; color: #f0f0f2FF; font-family: Type.ui-family; font-size: 21px; font-weight: 700; }
+    Text { x: 76px; y: 37px; text: root.subtitle; color: #a0a0a6FF; font-family: Type.ui-family; font-size: 18px; }
+    Text { x: parent.width - 202px; y: 21px; width: 200px; horizontal-alignment: right; text: "Installed"; color: #7ED69AFF; font-family: Type.ui-family; font-size: 18px; font-weight: Type.label-weight; }
+}
+
+export component JavaSection inherits Rectangle {
+    in property<color> accent;
+    in-out property<string> selected-major: "21";
+    in-out property<bool> major-menu-open: false;
+    in property<[string]> names;
+    in property<[string]> subtitles;
+    callback setting-changed(string, string);
+    callback action-requested(string);
+    SettingRow { y: 22px; row-height: 86px; width: parent.width; label: "Java version"; value: root.selected-major; key: "java.major"; action: "select:java.major"; accent: root.accent; activated(key) => { root.major-menu-open = !root.major-menu-open; } }
+    Rectangle { x: parent.width - 212px; y: 91px; width: 212px; height: 132px; border-radius: 9px; background: Tokens.popover; border-color: #ffffff25; border-width: 1px; visible: root.major-menu-open;
+        for major[index] in ["21", "17", "8"] : Rectangle { y: index * 44px; width: parent.width; height: 44px; background: root.selected-major == major ? #ffbc7918 : (major-area.pressed ? #FFFFFF24 : (major-area.has-hover ? #FFFFFF16 : transparent)); animate background { duration: ControlStyle.fast; easing: ease-out; } Text { x: 18px; y: 12px; text: major; color: root.selected-major == major ? root.accent : #efeff1FF; font-family: Type.ui-family; font-size: 17px; font-weight: Type.label-weight; } major-area := TouchArea { mouse-cursor: pointer; clicked => { root.selected-major = major; root.major-menu-open = false; } } }
+    }
+    SettingRow { y: 108px; row-height: 86px; last: true; width: parent.width; label: "Managed runtime"; value: "Install"; key: "install_java"; action: "install_java:" + root.selected-major; accent: root.accent; activated(key) => { root.action-requested(key); } }
+    Text { x: 0px; y: 246px; text: "Detected runtimes"; color: #f0f0f2FF; font-family: Type.ui-family; font-size: Type.section-heading; font-weight: Type.heading-weight; }
+    for name[index] in root.names : RuntimeRow { y: 314px + index * 114px; width: parent.width; name: name; subtitle: root.subtitles[index]; accent: root.accent; }
+    Text { x: 0px; y: 314px; text: "No runtimes detected"; visible: root.names.length == 0; color: #b0b0b6FF; font-family: Type.ui-family; font-size: 18px; }
+}

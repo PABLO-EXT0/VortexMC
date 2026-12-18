@@ -1,0 +1,61 @@
+import { HomeBackground } from "home/background.slint";
+import { HomeHero } from "home/hero.slint";
+import { RecentRail } from "home/recent_rail.slint";
+import { InstancePicker } from "home/instance_picker.slint";
+import { HomeInstance } from "home/types.slint";
+export { HomeInstance } from "home/types.slint";
+
+export component HomePage inherits Rectangle {
+    in property<float> ui-scale: 1;
+    in property<string> account-name: "";
+    in property<string> account-type: "";
+    in property<image> wallpaper;
+    in property<image> player;
+    in property<[HomeInstance]> recent;
+    in property<[HomeInstance]> instances;
+    in property<string> selected-id: "";
+    in property<string> launch-state: "idle";
+    in property<bool> loading: false;
+    in property<string> error-text: "";
+    in property<bool> picker-open: false;
+    callback select-instance(string);
+    callback launch-instance(string);
+    callback stop-instance(string);
+    callback page-recent(int);
+    callback next-wallpaper();
+    callback toggle-picker();
+    callback create-instance();
+    callback retry();
+
+    background: transparent;
+
+    HomeBackground { width: parent.width + 174px; height: parent.height + 60px; wallpaper: root.wallpaper; }
+    HomeHero {
+        account-name: root.account-name;
+        account-type: root.account-type;
+        player: root.player;
+    }
+    RecentRail {
+        recent: root.recent;
+        wallpaper: root.wallpaper;
+        selected-id: root.selected-id;
+        launch-state: root.launch-state;
+        loading: root.loading;
+        error-text: root.error-text;
+        retry-clicked => { root.retry(); }
+        create => { root.create-instance(); }
+        selected(instance-id) => { root.select-instance(instance-id); }
+        launch(instance-id) => { root.launch-instance(instance-id); }
+        stop(instance-id) => { root.stop-instance(instance-id); }
+        page(delta) => { root.page-recent(delta); }
+        next-wallpaper => { root.next-wallpaper(); }
+        open-picker => { root.toggle-picker(); }
+    }
+    if root.picker-open: InstancePicker {
+        instances: root.instances;
+        selected-id: root.selected-id;
+        close => { root.toggle-picker(); }
+        choose(instance-id) => { root.select-instance(instance-id); root.toggle-picker(); }
+        create => { root.create-instance(); }
+    }
+}

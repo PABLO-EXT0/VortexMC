@@ -1,331 +1,787 @@
-//! Theme files and background images (services/appearance.py). No UI or bridge knowledge.
+//! Minimal wallpaper and appearance preset storage. Image work is bounded and cached in the data folder.
 
-use base64::Engine;
-use serde_json::{json, Map, Value};
-use sha2::{Digest, Sha256};
-use std::collections::BTreeSet;
-use std::io::Write;
+use serde_json::{json, Value};
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::LazyLock;
-use vx_core::config::rules::{
-    check_values, clean_name, Rules, MAX_RECORDS, PRESET_EXTRA, THEME_RULES,
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc, Mutex,
 };
-use vx_core::{pyjson, VxError, VxResult};
+use vx_core::context::AppContext;
+use vx_core::{VxError, VxResult};
+mod accent;
+use accent::accent_from_pixels;
 
-pub const THEME_FORMAT: &str = "vortexmc-theme";
-pub const THEME_VERSION: i64 = 2;
-pub const THEME_SUFFIX: &str = ".vortextheme.json";
-pub const PRESET_FORMAT: &str = "vortexmc-preset";
-pub const PRESET_VERSION: i64 = 1;
-pub const PRESET_SUFFIX: &str = ".vortexpreset.json";
-pub const MAX_FILE_CHARS: usize = 256 * 1024;
-pub const MAX_BACKGROUND_BYTES: usize = 10 * 1024 * 1024;
-const FILE_KEYS: [&str; 3] = ["format", "version", "name"];
-/// Stored next to backgrounds (home_media.py).
-pub const HOME_FILES: [&str; 3] = ["skin_file", "cape_file", "flat_file"];
+const MAX_UPLOAD: u64 = 32 * 1024 * 1024;
+const MAX_PRESET: u64 = 64 * 1024;
+const MAX_IMAGE: u32 = 2560;
+const BUILTINS: &[(&str, &str, &[u8])] = &[
+    (
+        "windmill-dusk",
+        "Windmill dusk",
+        include_bytes!("../assets/wallpapers/windmill-dusk.webp"),
+    ),
+    (
+        "cherry-grove",
+        "Cherry Grove",
+        include_bytes!("../assets/wallpapers/cherry-grove.webp"),
+    ),
+    (
+        "lakeside",
+        "Lakeside",
+        include_bytes!("../assets/wallpapers/lakeside.webp"),
+    ),
+    (
+        "cherry-dusk",
+        "Cherry dusk",
+        include_bytes!("../assets/wallpapers/cherry-dusk.webp"),
+    ),
+    (
+        "aurora",
+        "Aurora",
+        include_bytes!("../assets/wallpapers/aurora.webp"),
+    ),
+    (
+        "tropical-cove",
+        "Tropical cove",
+        include_bytes!("../assets/wallpapers/tropical-cove.webp"),
+    ),
+];
 
-fn bad(m: impl Into<String>) -> VxError {
-    VxError::validation(m)
+pub struct Appearance {
+    ctx: Arc<AppContext>,
+    blur_jobs: Arc<Mutex<HashSet<String>>>,
+    accents: Mutex<HashMap<String, (u64, String)>>,
+    wallpapers_lock: Mutex<()>,
+    presets_lock: Mutex<()>,
+    launch_rotation_checked: AtomicBool,
 }
 
-pub fn build_theme(name: &str, ui: &Value) -> Value {
-    let mut m = Map::new();
-    m.insert("format".into(), json!(THEME_FORMAT));
-    m.insert("version".into(), json!(THEME_VERSION));
-    m.insert("name".into(), json!(name));
-    for (k, _) in THEME_RULES {
-        m.insert((*k).into(), ui[*k].clone());
-    }
-    Value::Object(m)
-}
-
-/// Write a new file (never overwrites an earlier export).
-fn write_new(folder: &Path, name: &str, suffix: &str, data: &Value) -> VxResult<PathBuf> {
-    let mut slug = String::new();
-    for c in name.to_lowercase().chars() {
-        if c.is_ascii_lowercase() || c.is_ascii_digit() {
-            slug.push(c);
-        } else if !slug.ends_with('-') {
-            slug.push('-');
+impl Appearance {
+    pub fn new(ctx: Arc<AppContext>) -> Self {
+        let cache_path = ctx.paths.root.join("appearance").join("accent-cache.json");
+        let accents = read_regular_json(&cache_path)
+            .and_then(|v| v.as_object().cloned())
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|(id, v)| {
+                let accent = v["accent"].as_str().filter(|s| valid_accent(s))?;
+                Some((id, (v["modified"].as_u64()?, accent.to_string())))
+            })
+            .collect();
+        Self {
+            ctx,
+            blur_jobs: Arc::default(),
+            accents: Mutex::new(accents),
+            wallpapers_lock: Mutex::new(()),
+            presets_lock: Mutex::new(()),
+            launch_rotation_checked: AtomicBool::new(false),
         }
     }
-    let slug: String = slug.trim_matches('-').chars().take(40).collect();
-    let slug = if slug.is_empty() {
-        "custom".to_string()
-    } else {
-        slug
-    };
-    let body = pyjson::dumps_indent2(data);
-    let fail = |e: std::io::Error| VxError::fs(format!("Could not save the file: {e}"));
-    std::fs::create_dir_all(folder).map_err(fail)?;
-    for n in 1..1000 {
-        let path = folder.join(if n == 1 {
-            format!("{slug}{suffix}")
-        } else {
-            format!("{slug}-{n}{suffix}")
+
+    fn root(&self) -> PathBuf {
+        self.ctx.paths.root.join("appearance")
+    }
+    fn wallpaper_dir(&self) -> PathBuf {
+        self.root().join("wallpapers")
+    }
+    fn users_file(&self) -> PathBuf {
+        self.root().join("user-wallpapers.json")
+    }
+    fn accent_file(&self) -> PathBuf {
+        self.root().join("accent-cache.json")
+    }
+    fn presets_dir(&self) -> PathBuf {
+        self.ctx.paths.themes_dir().join("appearance-presets")
+    }
+
+    pub fn start_rotation(self: &Arc<Self>) {
+        let service = Arc::downgrade(self);
+        std::thread::spawn(move || loop {
+            std::thread::sleep(std::time::Duration::from_secs(60));
+            let Some(service) = service.upgrade() else {
+                break;
+            };
+            if let Err(error) = service.rotate_if_due() {
+                tracing::warn!("Could not rotate wallpaper: {}", error.message);
+            }
         });
-        match std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)
-        {
-            Ok(mut f) => {
-                f.write_all(body.as_bytes()).map_err(fail)?;
-                return Ok(path);
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(e) => return Err(fail(e)),
-        }
     }
-    Err(VxError::fs(format!("Too many exported files named {slug}")))
-}
 
-pub fn export_theme(folder: &Path, name: &str, ui: &Value) -> VxResult<PathBuf> {
-    write_new(folder, name, THEME_SUFFIX, &build_theme(name, ui))
-}
-
-pub fn export_preset(folder: &Path, record: &Value) -> VxResult<PathBuf> {
-    // bg_image and theme_id are local to this machine
-    let values: Map<String, Value> = record["values"]
-        .as_object()
-        .map(|m| {
-            m.iter()
-                .filter(|(k, _)| !matches!(k.as_str(), "bg_image" | "theme_id"))
-                .map(|(k, v)| (k.clone(), v.clone()))
-                .collect()
-        })
-        .unwrap_or_default();
-    let data = json!({"format": PRESET_FORMAT, "version": PRESET_VERSION, "name": record["name"], "values": values});
-    write_new(
-        folder,
-        record["name"].as_str().unwrap_or(""),
-        PRESET_SUFFIX,
-        &data,
-    )
-}
-
-fn read(text: &str, fmt: &str, newest: i64, label: &str) -> VxResult<Map<String, Value>> {
-    if text.chars().count() > MAX_FILE_CHARS {
-        return Err(bad("That file is too large (256 KB maximum)"));
-    }
-    let raw: Value = serde_json::from_str(text).map_err(|_| bad("That file is not valid JSON"))?;
-    let Some(obj) = raw
-        .as_object()
-        .filter(|o| o.get("format") == Some(&json!(fmt)))
-    else {
-        return Err(bad(format!("That file is not a VortexMC {label}")));
-    };
-    match obj.get("version").and_then(|v| {
-        if v.is_i64() || v.is_u64() {
-            v.as_i64().or(Some(i64::MAX))
-        } else {
-            None
-        }
-    }) {
-        Some(v) if v >= 1 => {
-            if v > newest {
-                return Err(bad(format!(
-                    "This {label} was made by a newer VortexMC. Update to use it."
-                )));
+    fn ensure_builtins(&self) -> VxResult<()> {
+        std::fs::create_dir_all(self.wallpaper_dir()).map_err(fs_error)?;
+        for (id, _, bytes) in BUILTINS {
+            let path = self.wallpaper_dir().join(format!("{id}.webp"));
+            if !regular_file(&path) {
+                vx_core::fsutil::write_bytes(&path, bytes)?;
             }
         }
-        _ => return Err(bad(format!("The {label} has no valid version"))),
+        Ok(())
     }
-    Ok(obj.clone())
-}
 
-fn file_name(raw: &Value, fallback: &str) -> String {
-    raw.get("name")
-        .and_then(|n| clean_name(n).ok())
-        .unwrap_or_else(|| fallback.to_string())
-}
+    fn user_wallpapers(&self) -> Vec<Value> {
+        read_regular_json(&self.users_file())
+            .and_then(|v| v.as_array().cloned())
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|v| {
+                v["id"].as_str().is_some_and(valid_id)
+                    && v["name"]
+                        .as_str()
+                        .is_some_and(|s| !s.is_empty() && s.len() <= 64)
+                    && v["file"].as_str().is_some_and(|s| {
+                        s.ends_with(".jpg")
+                            && s.chars()
+                                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.')
+                    })
+            })
+            .collect()
+    }
 
-/// Validate theme JSON and return a ui config patch. Values only: extra keys are refused.
-pub fn parse_theme(text: &str) -> VxResult<Map<String, Value>> {
-    let raw = read(text, THEME_FORMAT, THEME_VERSION, "theme")?;
-    for key in ["theme", "accent"] {
-        if !raw.contains_key(key) {
-            return Err(bad(format!("The theme is missing “{key}”")));
+    fn file_for(&self, id: &str) -> Option<(PathBuf, String)> {
+        if !valid_id(id) {
+            return None;
         }
+        if let Some((_, _, _)) = BUILTINS.iter().find(|(builtin, _, _)| *builtin == id) {
+            return Some((
+                self.wallpaper_dir().join(format!("{id}.webp")),
+                id.to_string(),
+            ));
+        }
+        self.user_wallpapers()
+            .into_iter()
+            .find(|w| w["id"] == id)
+            .and_then(|w| {
+                let file = w["file"].as_str()?.to_string();
+                let path = self.wallpaper_dir().join(&file);
+                regular_file(&path).then_some((path, id.to_string()))
+            })
     }
-    let fields: Vec<(&String, &Value)> = raw
-        .iter()
-        .filter(|(k, _)| !FILE_KEYS.contains(&k.as_str()))
-        .collect();
-    let rule = |k: &str| THEME_RULES.iter().find(|(n, _)| *n == k).map(|(_, r)| *r);
-    let mut unknown: Vec<&str> = fields
-        .iter()
-        .filter(|(k, _)| rule(k).is_none())
-        .map(|(k, _)| k.as_str())
-        .collect();
-    unknown.sort();
-    if !unknown.is_empty() {
-        let j = unknown.join(", ");
-        return Err(bad(format!(
-            "Theme file: unknown values: {}",
-            j.chars().take(200).collect::<String>()
-        )));
-    }
-    let mut patch = Map::new();
-    for (k, v) in fields {
-        let v = rule(k)
+
+    fn cached_accent(&self, path: &Path, key: &str) -> VxResult<String> {
+        let modified = std::fs::metadata(path)
+            .map_err(fs_error)?
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map_or(0, |d| d.as_secs());
+        if let Some((time, color)) = self.accents.lock().unwrap().get(key) {
+            if *time == modified {
+                return Ok(color.clone());
+            }
+        }
+        let image = decode_small(path)?;
+        let color = accent_from_pixels(&image.thumbnail(96, 96).to_rgb8());
+        self.accents
+            .lock()
             .unwrap()
-            .apply(v)
-            .map_err(|e| bad(format!("Theme value “{k}” {e}")))?;
-        patch.insert(k.clone(), v);
-    }
-    patch.entry("colors").or_insert_with(|| json!({})); // a theme without colors must not inherit the current ones
-    Ok(patch)
-}
-
-pub fn theme_name(text: &str) -> String {
-    let raw: Value = serde_json::from_str(text).unwrap_or(Value::Null);
-    file_name(&raw, "Imported theme")
-}
-
-static IMPORT_RULES: LazyLock<Rules> = LazyLock::new(|| {
-    let mut v: Vec<_> = THEME_RULES.to_vec();
-    v.extend(
-        PRESET_EXTRA
+            .insert(key.to_string(), (modified, color.clone()));
+        let data = self
+            .accents
+            .lock()
+            .unwrap()
             .iter()
-            .filter(|(k, _)| !matches!(*k, "bg_image" | "theme_id"))
-            .copied(),
-    );
-    Box::leak(v.into_boxed_slice())
-});
-
-/// Validate preset JSON and return a record without an id. bg_image and theme_id are local, so a file cannot set them.
-pub fn parse_preset(text: &str) -> VxResult<Value> {
-    let raw = read(text, PRESET_FORMAT, PRESET_VERSION, "preset")?;
-    let mut extra: Vec<&str> = raw
-        .keys()
-        .map(String::as_str)
-        .filter(|k| !FILE_KEYS.contains(k) && *k != "values")
-        .collect();
-    extra.sort();
-    if !extra.is_empty() {
-        let j = extra.join(", ");
-        return Err(bad(format!(
-            "Preset file: unknown values: {}",
-            j.chars().take(200).collect::<String>()
-        )));
+            .map(|(k, (t, c))| (k.clone(), json!({"modified": t, "accent": c})))
+            .collect::<serde_json::Map<String, Value>>();
+        let _ = vx_core::fsutil::write_json(&self.accent_file(), &Value::Object(data), false);
+        Ok(color)
     }
-    let values = check_values(raw.get("values").unwrap_or(&Value::Null), *IMPORT_RULES)
-        .map_err(|e| bad(format!("Preset file: {e}")))?;
-    Ok(json!({"name": file_name(&Value::Object(raw), "Imported preset"), "values": values}))
-}
 
-/// `json.dumps(v, sort_keys=True)`.
-fn sorted(v: &Value) -> Value {
-    match v {
-        Value::Object(m) => {
-            let mut keys: Vec<&String> = m.keys().collect();
-            keys.sort();
-            Value::Object(
-                keys.into_iter()
-                    .map(|k| (k.clone(), sorted(&m[k])))
-                    .collect(),
-            )
+    /// One undecodable wallpaper must not hide the rest of the list: fall back
+    /// to the default accent so the row can still be selected or removed.
+    fn accent_or_default(&self, path: &Path, key: &str) -> String {
+        self.cached_accent(path, key).unwrap_or_else(|error| {
+            tracing::warn!(
+                "Could not read the accent of a wallpaper: {}",
+                error.message
+            );
+            vx_core::config::DEFAULT_ACCENT.to_string()
+        })
+    }
+
+    pub fn list_wallpapers(&self) -> VxResult<Value> {
+        self.ensure_builtins()?;
+        let mut rows = Vec::new();
+        for (id, name, _) in BUILTINS {
+            let path = self.wallpaper_dir().join(format!("{id}.webp"));
+            let accent = self.accent_or_default(&path, id);
+            rows.push(json!({"id":id,"name":name,"path":path.to_string_lossy(),"accent":accent,"builtin":true}));
         }
-        Value::Array(a) => Value::Array(a.iter().map(sorted).collect()),
-        other => other.clone(),
+        for w in self.user_wallpapers() {
+            let id = w["id"].as_str().unwrap_or("");
+            let path = self.wallpaper_dir().join(w["file"].as_str().unwrap_or(""));
+            if regular_file(&path) {
+                let accent = self.accent_or_default(&path, id);
+                rows.push(json!({"id":id,"name":w["name"],"path":path.to_string_lossy(),"accent":accent,"builtin":false}));
+            }
+        }
+        Ok(json!({"wallpapers":rows,"selected":self.ctx.config.section("appearance")["wallpaper"]}))
     }
-}
 
-/// Append with an id made from the content, so importing the same file twice keeps one copy.
-pub fn add_record(records: &Value, record: &Value, kind: &str) -> VxResult<(Value, String)> {
-    let digest = hex::encode(Sha256::digest(
-        pyjson::dumps(&sorted(record), pyjson::Style::Default).as_bytes(),
-    ));
-    let rid = format!("u-{}", &digest[..12]);
-    let list = records.as_array().cloned().unwrap_or_default();
-    if list.iter().any(|r| r["id"] == json!(rid)) {
-        return Ok((Value::Array(list), rid));
+    pub fn add_wallpaper(&self, source: &Path) -> VxResult<Value> {
+        let _guard = self.wallpapers_lock.lock().unwrap();
+        self.ensure_builtins()?;
+        let meta = std::fs::metadata(source).map_err(fs_error)?;
+        if !meta.is_file() || meta.len() == 0 || meta.len() > MAX_UPLOAD {
+            return Err(VxError::validation("Choose an image smaller than 32 MB."));
+        }
+        let facts = vx_core::imagecheck::image_facts(source, Some(meta.len()))
+            .filter(|f| f.complete && matches!(f.kind, "png" | "jpeg"))
+            .ok_or_else(|| VxError::validation("Choose a complete PNG or JPEG image."))?;
+        if facts.width > 16384 || facts.height > 16384 {
+            return Err(VxError::validation("Image dimensions are too large."));
+        }
+        let image = decode_small(source)?;
+        let mut jpeg = Vec::new();
+        image
+            .to_rgb8()
+            .write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(
+                &mut jpeg, 86,
+            ))
+            .map_err(|e| VxError::validation(format!("Could not encode image: {e}")))?;
+        let suffix = hex::encode(rand::random::<[u8; 8]>());
+        let id = format!("user-{suffix}");
+        let file = format!("{id}.jpg");
+        let path = self.wallpaper_dir().join(&file);
+        vx_core::fsutil::write_bytes(&path, &jpeg)?;
+        let mut title = source
+            .file_stem()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .chars()
+            .take(64)
+            .collect::<String>();
+        while title.len() > 64 {
+            title.pop();
+        }
+        let name = if title.is_empty() {
+            "My wallpaper".to_string()
+        } else {
+            title
+        };
+        let mut users = self.user_wallpapers();
+        users.push(json!({"id":id,"name":name,"file":file}));
+        vx_core::fsutil::write_json(&self.users_file(), &Value::Array(users), false)?;
+        let accent = self.cached_accent(&path, &id)?;
+        Ok(
+            json!({"id":id,"name":name,"path":path.to_string_lossy(),"accent":accent,"builtin":false}),
+        )
     }
-    if list.len() >= MAX_RECORDS {
-        return Err(bad(format!(
-            "You already have {MAX_RECORDS} saved {kind}s. Delete one first."
-        )));
-    }
-    let mut item = Map::new();
-    item.insert("id".into(), json!(rid));
-    item.extend(record.as_object().cloned().unwrap_or_default());
-    let mut out = list;
-    out.push(Value::Object(item));
-    Ok((Value::Array(out), rid))
-}
 
-/// Pictures a saved preset or theme still points at survive a change of the current background.
-pub fn backgrounds_in_use(ui: &Value) -> BTreeSet<String> {
-    let keys = ["bg_image", HOME_FILES[0], HOME_FILES[1], HOME_FILES[2]];
-    let mut names: BTreeSet<String> = keys
-        .iter()
-        .filter_map(|k| ui[*k].as_str())
-        .map(String::from)
-        .collect();
-    for r in ui["presets"].as_array().into_iter().flatten() {
-        names.extend(
-            keys.iter()
-                .filter_map(|k| r["values"][*k].as_str())
-                .map(String::from),
+    pub fn remove_wallpaper(&self, id: &str) -> VxResult<Value> {
+        let _guard = self.wallpapers_lock.lock().unwrap();
+        let mut users = self.user_wallpapers();
+        let owned_file = users
+            .iter()
+            .find(|w| w["id"] == id)
+            .and_then(|w| w["file"].as_str())
+            .map(str::to_string);
+        let before = users.len();
+        users.retain(|w| w["id"] != id);
+        if users.len() == before {
+            return Err(VxError::validation("Only user wallpapers can be removed."));
+        }
+        if let Some(file) = owned_file {
+            let _ = std::fs::remove_file(self.wallpaper_dir().join(file));
+        }
+        self.accents.lock().unwrap().remove(id);
+        let cached = self
+            .accents
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|(key, (modified, accent))| {
+                (key.clone(), json!({"modified":modified,"accent":accent}))
+            })
+            .collect::<serde_json::Map<String, Value>>();
+        let _ = vx_core::fsutil::write_json(&self.accent_file(), &Value::Object(cached), false);
+        if let Ok(entries) = std::fs::read_dir(self.wallpaper_dir()) {
+            for entry in entries.flatten() {
+                if entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with(&format!("blur-{id}-"))
+                {
+                    let _ = std::fs::remove_file(entry.path());
+                }
+            }
+        }
+        vx_core::fsutil::write_json(&self.users_file(), &Value::Array(users), false)?;
+        if self.ctx.config.section("appearance")["wallpaper"] == id {
+            self.apply_config_patch(json!({"appearance":{"wallpaper":"lakeside"}}))?;
+        }
+        Ok(json!({"removed":id}))
+    }
+
+    pub fn next_wallpaper(&self) -> VxResult<Value> {
+        let all = self.list_wallpapers()?;
+        let rows = all["wallpapers"].as_array().cloned().unwrap_or_default();
+        if rows.is_empty() {
+            return Err(VxError::validation("No wallpapers are available."));
+        }
+        let current = all["selected"].as_str().unwrap_or("lakeside");
+        let index = rows.iter().position(|w| w["id"] == current).unwrap_or(0);
+        let next = rows[(index + 1) % rows.len()]["id"]
+            .as_str()
+            .unwrap_or("lakeside");
+        let config = self.apply_config_patch(json!({"appearance":{"wallpaper":next}}))?;
+        Ok(json!({"wallpaper":next,"config":config["appearance"]}))
+    }
+
+    pub fn apply_config_patch(&self, patch: Value) -> VxResult<Value> {
+        let before = self.ctx.config.section("appearance")["wallpaper"]
+            .as_str()
+            .unwrap_or("lakeside")
+            .to_string();
+        let patch = self.validate_config_patch(patch)?;
+        let after = patch
+            .pointer("/appearance/wallpaper")
+            .and_then(Value::as_str)
+            .unwrap_or(&before)
+            .to_string();
+        let updated = self.ctx.config.update(&patch)?;
+        if after != before {
+            self.record_rotation();
+            self.ctx
+                .bus
+                .emit("wallpaper_changed", json!({"wallpaper":after}));
+        }
+        Ok(updated)
+    }
+
+    fn rotation_state(&self) -> PathBuf {
+        self.root().join("wallpaper-rotation.json")
+    }
+
+    fn record_rotation(&self) {
+        let _ = vx_core::fsutil::write_json(
+            &self.rotation_state(),
+            &json!({"rotated_at":now_seconds()}),
+            false,
         );
     }
-    names.remove("");
-    names
-}
 
-/// Identify by content, never by the file name. SVG is excluded on purpose (it can script).
-pub fn image_extension(d: &[u8]) -> Option<&'static str> {
-    if d.starts_with(b"\x89PNG\r\n\x1a\n") {
-        Some("png")
-    } else if d.starts_with(b"\xff\xd8\xff") {
-        Some("jpg")
-    } else if d.starts_with(b"GIF87a") || d.starts_with(b"GIF89a") {
-        Some("gif")
-    } else if d.len() >= 12 && &d[..4] == b"RIFF" && &d[8..12] == b"WEBP" {
-        Some("webp")
-    } else {
-        None
+    fn rotate_if_due(&self) -> VxResult<()> {
+        let mode = self.ctx.config.section("appearance")["wallpaper_rotate"]
+            .as_str()
+            .unwrap_or("off")
+            .to_string();
+        let now = now_seconds();
+        let due = match mode.as_str() {
+            "on_launch" => !self.launch_rotation_checked.swap(true, Ordering::Relaxed),
+            "hourly" | "daily" => {
+                let interval = if mode == "hourly" { 3600 } else { 86400 };
+                let last = read_regular_json(&self.rotation_state())
+                    .and_then(|v| v["rotated_at"].as_i64());
+                match last {
+                    Some(t) => now.saturating_sub(t) >= interval,
+                    None => {
+                        self.record_rotation();
+                        false
+                    }
+                }
+            }
+            _ => false,
+        };
+        if due {
+            self.next_wallpaper()?;
+        }
+        Ok(())
     }
-}
 
-/// Decode, verify and store an image. Returns its generated file name.
-pub fn save_background(folder: &Path, encoded: &Value) -> VxResult<String> {
-    let Some(text) = encoded.as_str().filter(|s| !s.is_empty()) else {
-        return Err(bad("No image data received"));
-    };
-    if text.len() > (MAX_BACKGROUND_BYTES / 3 + 1) * 4 {
-        return Err(bad("That image is too large (10 MB maximum)"));
-    }
-    let data = base64::engine::general_purpose::STANDARD
-        .decode(text)
-        .map_err(|_| bad("The image data is damaged"))?;
-    let ext = image_extension(&data).ok_or_else(|| bad("Use a PNG, JPEG, WebP or GIF image"))?;
-    let name = format!("{}.{ext}", &hex::encode(Sha256::digest(&data))[..16]);
-    let tmp = folder.join(format!("{name}.tmp"));
-    let store = || -> std::io::Result<()> {
-        std::fs::create_dir_all(folder)?;
-        std::fs::write(&tmp, &data)?;
-        vx_core::fsutil::replace_file(&tmp, &folder.join(&name))
-    };
-    store().map_err(|e| {
-        let _ = std::fs::remove_file(&tmp);
-        VxError::fs(format!("Could not save the image: {e}"))
-    })?;
-    Ok(name)
-}
-
-/// Best effort: a locked old file only wastes a little disk.
-pub fn remove_backgrounds(folder: &Path, keep: &BTreeSet<String>) {
-    let Ok(rd) = std::fs::read_dir(folder) else {
-        return;
-    };
-    for e in rd.flatten() {
-        let name = e.file_name().to_string_lossy().to_string();
-        if e.path().is_file() && !keep.contains(&name) {
-            if let Err(err) = std::fs::remove_file(e.path()) {
-                tracing::warn!("Could not remove {name}: {err}");
+    pub fn validate_config_patch(&self, patch: Value) -> VxResult<Value> {
+        let requested = patch.get("appearance").and_then(Value::as_object);
+        let Some(requested) = requested else {
+            return Ok(patch);
+        };
+        let current = self.ctx.config.section("appearance");
+        if let Some(accent) = requested.get("accent") {
+            vx_core::config::merge(
+                &current,
+                &json!({"accent":accent}),
+                vx_core::config::APPEARANCE,
+                "appearance.",
+            )?;
+        }
+        if let Some(id) = requested.get("wallpaper").and_then(Value::as_str) {
+            self.ensure_builtins()?;
+            if self.file_for(id).is_none() {
+                return Err(VxError::validation("Selected wallpaper was not found."));
             }
         }
+        Ok(patch)
+    }
+
+    pub fn current_wallpaper(&self) -> VxResult<Value> {
+        self.rotate_if_due()?;
+        self.ensure_builtins()?;
+        let settings = self.ctx.config.section("appearance");
+        let id = settings["wallpaper"].as_str().unwrap_or("lakeside");
+        let Some((path, file_key)) = self.file_for(id) else {
+            return Err(VxError::validation("Selected wallpaper was not found."));
+        };
+        if !regular_file(&path) {
+            return Err(VxError::validation("Selected wallpaper was not found."));
+        }
+        let image_accent = self.cached_accent(&path, &file_key)?;
+        let accent = if settings["wallpaper_match_accent"] == true {
+            image_accent
+        } else {
+            settings["accent"]
+                .as_str()
+                .unwrap_or(vx_core::config::DEFAULT_ACCENT)
+                .to_string()
+        };
+        let level = settings["blur"].as_str().unwrap_or("medium");
+        let blurred = if level == "off" {
+            None
+        } else {
+            let cache = self.wallpaper_dir().join(format!("blur-{id}-{level}.jpg"));
+            if !cache.is_file() {
+                self.queue_blur(path.clone(), cache.clone(), level);
+            }
+            cache
+                .is_file()
+                .then(|| cache.to_string_lossy().into_owned())
+        };
+        Ok(json!({"id":id,"path":path.to_string_lossy(),"accent":accent,"blurred_path":blurred}))
+    }
+
+    fn queue_blur(&self, source: PathBuf, target: PathBuf, level: &str) {
+        let key = target.to_string_lossy().to_string();
+        let mut jobs = self.blur_jobs.lock().unwrap();
+        if !jobs.insert(key.clone()) {
+            return;
+        }
+        drop(jobs);
+        let jobs = self.blur_jobs.clone();
+        let bus = self.ctx.bus.clone();
+        let sigma = match level {
+            "low" => 3.0,
+            "high" => 14.0,
+            _ => 7.0,
+        };
+        std::thread::spawn(move || {
+            let result = (|| -> Result<(), String> {
+                let image = decode_small(&source).map_err(|e| e.message)?;
+                let blurred = image::imageops::blur(&image, sigma);
+                let mut out = Vec::new();
+                image::DynamicImage::ImageRgba8(blurred)
+                    .to_rgb8()
+                    .write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(
+                        &mut out, 82,
+                    ))
+                    .map_err(|e| e.to_string())?;
+                vx_core::fsutil::write_bytes(&target, &out).map_err(|e| e.message)
+            })();
+            match result {
+                Ok(()) => bus.emit(
+                    "wallpaper_blur_ready",
+                    json!({"path":target.to_string_lossy()}),
+                ),
+                Err(e) => tracing::warn!("Could not create blurred wallpaper: {e}"),
+            }
+            jobs.lock().unwrap().remove(&key);
+        });
+    }
+
+    pub fn reset(&self) -> VxResult<Value> {
+        let before = self.ctx.config.section("appearance")["wallpaper"]
+            .as_str()
+            .unwrap_or("lakeside")
+            .to_string();
+        let defaults = &vx_core::config::DEFAULTS["appearance"];
+        let updated = self.ctx.config.update(&json!({"appearance":defaults}))?;
+        let after = updated["appearance"]["wallpaper"]
+            .as_str()
+            .unwrap_or("lakeside");
+        if before != after {
+            self.record_rotation();
+            self.ctx
+                .bus
+                .emit("wallpaper_changed", json!({"wallpaper":after}));
+        }
+        Ok(updated)
+    }
+
+    pub fn list_presets(&self) -> VxResult<Value> {
+        std::fs::create_dir_all(self.presets_dir()).map_err(fs_error)?;
+        let mut presets = Vec::new();
+        for entry in std::fs::read_dir(self.presets_dir()).map_err(fs_error)? {
+            let entry = entry.map_err(fs_error)?;
+            if entry.path().extension().is_some_and(|x| x == "json") && regular_file(&entry.path())
+            {
+                if let Some(v) = vx_core::fsutil::read_json(&entry.path()) {
+                    if valid_preset(&v) {
+                        presets
+                            .push(json!({"name":v["name"],"file":entry.path().to_string_lossy()}));
+                    }
+                }
+            }
+        }
+        presets.sort_by_key(|v| v["name"].as_str().unwrap_or("").to_lowercase());
+        Ok(json!({"presets":presets}))
+    }
+
+    pub fn save_preset(&self, name: &str) -> VxResult<Value> {
+        let _guard = self.presets_lock.lock().unwrap();
+        let name = clean_name(name)?;
+        let path = self
+            .presets_dir()
+            .join(format!("{}.json", safe_slug(&name)));
+        std::fs::create_dir_all(self.presets_dir()).map_err(fs_error)?;
+        ensure_preset_target(&path, &name)?;
+        let mut appearance = self.ctx.config.section("appearance");
+        appearance["theme"] = json!(safe_slug(&name));
+        appearance["theme_name"] = json!(name);
+        let data = json!({"version":1,"name":name,"appearance":appearance});
+        vx_core::fsutil::write_json(&path, &data, false)?;
+        self.ctx
+            .config
+            .update(&json!({"appearance":{"theme":safe_slug(&name),"theme_name":name}}))?;
+        Ok(json!({"name":name,"path":path.to_string_lossy()}))
+    }
+
+    pub fn apply_preset(&self, name: &str) -> VxResult<Value> {
+        let path = self.preset_path(name)?;
+        let value = vx_core::fsutil::read_json(&path)
+            .ok_or_else(|| VxError::validation("Preset could not be read."))?;
+        if !valid_preset(&value) {
+            return Err(VxError::validation("Preset file is invalid."));
+        }
+        let mut appearance = value["appearance"].clone();
+        appearance["theme"] = json!(safe_slug(value["name"].as_str().unwrap_or("custom")));
+        appearance["theme_name"] = value["name"].clone();
+        let updated = self.apply_config_patch(json!({"appearance":appearance}))?;
+        Ok(updated["appearance"].clone())
+    }
+
+    pub fn delete_preset(&self, name: &str) -> VxResult<Value> {
+        let _guard = self.presets_lock.lock().unwrap();
+        let path = self.preset_path(name)?;
+        std::fs::remove_file(&path).map_err(fs_error)?;
+        Ok(json!({"deleted":name}))
+    }
+
+    fn preset_path(&self, name: &str) -> VxResult<PathBuf> {
+        let name = clean_name(name)?;
+        let path = self
+            .presets_dir()
+            .join(format!("{}.json", safe_slug(&name)));
+        if !regular_file(&path) {
+            return Err(VxError::validation("Preset was not found."));
+        }
+        let value = vx_core::fsutil::read_json(&path)
+            .ok_or_else(|| VxError::validation("Preset was not found."))?;
+        if !valid_preset(&value) || value["name"] != name {
+            return Err(VxError::validation("Preset was not found."));
+        }
+        Ok(path)
+    }
+
+    pub fn import_preset(&self, source: &Path) -> VxResult<Value> {
+        let meta = std::fs::metadata(source).map_err(fs_error)?;
+        if !meta.is_file() || meta.len() > MAX_PRESET {
+            return Err(VxError::validation(
+                "Theme files must be smaller than 64 KB.",
+            ));
+        }
+        let value = vx_core::fsutil::read_json(source)
+            .ok_or_else(|| VxError::validation("Theme file is not valid JSON."))?;
+        if !valid_preset(&value) {
+            return Err(VxError::validation(
+                "Theme file has unsupported or invalid settings.",
+            ));
+        }
+        let name = clean_name(value["name"].as_str().unwrap_or(""))?;
+        let appearance = vx_core::config::merge(
+            &vx_core::config::DEFAULTS["appearance"],
+            &value["appearance"],
+            vx_core::config::APPEARANCE,
+            "appearance.",
+        )?;
+        let path = self
+            .presets_dir()
+            .join(format!("{}.json", safe_slug(&name)));
+        let _guard = self.presets_lock.lock().unwrap();
+        std::fs::create_dir_all(self.presets_dir()).map_err(fs_error)?;
+        ensure_preset_target(&path, &name)?;
+        vx_core::fsutil::write_json(
+            &path,
+            &json!({"version":1,"name":name,"appearance":appearance}),
+            false,
+        )?;
+        Ok(json!({"name":name}))
+    }
+
+    pub fn export_preset(&self, name: &str, target: &Path) -> VxResult<Value> {
+        let path = self.preset_path(name)?;
+        let value = vx_core::fsutil::read_json(&path)
+            .ok_or_else(|| VxError::validation("Preset could not be read."))?;
+        vx_core::fsutil::write_json(target, &value, false)?;
+        Ok(json!({"path":target.to_string_lossy()}))
+    }
+
+    pub fn open_presets_folder(&self) -> VxResult<Value> {
+        std::fs::create_dir_all(self.presets_dir()).map_err(fs_error)?;
+        vx_core::osutil::open_path(&self.presets_dir())?;
+        Ok(json!({"path":self.presets_dir().to_string_lossy()}))
+    }
+}
+
+fn valid_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 64
+        && id
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
+}
+
+fn valid_accent(accent: &str) -> bool {
+    accent.len() == 7
+        && accent.starts_with('#')
+        && accent[1..].bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+fn clean_name(name: &str) -> VxResult<String> {
+    let name = name.trim();
+    if name.is_empty() || name.chars().count() > 32 || name.chars().any(char::is_control) {
+        return Err(VxError::validation(
+            "Theme name must contain 1 to 32 printable characters.",
+        ));
+    }
+    Ok(name.to_string())
+}
+
+fn safe_slug(name: &str) -> String {
+    let slug = name
+        .to_ascii_lowercase()
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+        .collect::<String>();
+    let mut parts = slug
+        .split('-')
+        .filter(|p| !p.is_empty())
+        .collect::<Vec<_>>()
+        .join("-");
+    if parts.is_empty() {
+        parts = "theme".into();
+    }
+    parts
+}
+
+fn ensure_preset_target(path: &Path, name: &str) -> VxResult<()> {
+    match std::fs::symlink_metadata(path) {
+        Ok(meta) if meta.file_type().is_file() => {
+            let existing = vx_core::fsutil::read_json(path)
+                .ok_or_else(|| VxError::validation("Existing preset file is invalid."))?;
+            if existing["name"] != name {
+                return Err(VxError::validation(
+                    "Another preset uses a conflicting file name.",
+                ));
+            }
+            Ok(())
+        }
+        Ok(_) => Err(VxError::validation("Preset target is not a regular file.")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(fs_error(e)),
+    }
+}
+
+pub fn safe_slug_for_export(name: &str) -> String {
+    safe_slug(name)
+}
+
+fn valid_preset(value: &Value) -> bool {
+    let Some(name) = value["name"].as_str().filter(|n| clean_name(n).is_ok()) else {
+        return false;
+    };
+    if value["version"] != 1 || name.trim().is_empty() || !value["appearance"].is_object() {
+        return false;
+    }
+    let defaults = &vx_core::config::DEFAULTS["appearance"];
+    vx_core::config::merge(
+        defaults,
+        &value["appearance"],
+        vx_core::config::APPEARANCE,
+        "appearance.",
+    )
+    .is_ok()
+}
+
+fn fs_error(e: std::io::Error) -> VxError {
+    VxError::fs(e.to_string())
+}
+
+fn regular_file(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_file())
+}
+
+fn read_regular_json(path: &Path) -> Option<Value> {
+    regular_file(path)
+        .then(|| vx_core::fsutil::read_json(path))
+        .flatten()
+}
+
+fn now_seconds() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64)
+}
+
+fn decode_small(path: &Path) -> VxResult<image::DynamicImage> {
+    let file = std::fs::File::open(path).map_err(fs_error)?;
+    let mut reader = image::ImageReader::new(std::io::BufReader::new(file))
+        .with_guessed_format()
+        .map_err(|e| VxError::validation(format!("Invalid image: {e}")))?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(16384);
+    limits.max_image_height = Some(16384);
+    limits.max_alloc = Some(512 * 1024 * 1024);
+    reader.limits(limits);
+    let image = reader
+        .decode()
+        .map_err(|e| VxError::validation(format!("Could not decode image: {e}")))?;
+    Ok(if image.width().max(image.height()) > MAX_IMAGE {
+        image.thumbnail(MAX_IMAGE, MAX_IMAGE)
+    } else {
+        image
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn preset_names_do_not_escape_the_presets_folder() {
+        assert!(clean_name("../outside").is_ok());
+        assert_eq!(safe_slug("../outside"), "outside");
+        assert!(clean_name(" ").is_err());
+        assert!(clean_name(&"a".repeat(33)).is_err());
+    }
+
+    #[test]
+    fn imported_preset_values_use_the_config_validator() {
+        let valid = json!({"version":1,"name":"Evening","appearance":vx_core::config::DEFAULTS["appearance"]});
+        assert!(valid_preset(&valid));
+        let mut invalid = valid;
+        invalid["appearance"]["accent"] = json!("orange");
+        assert!(!valid_preset(&invalid));
+        assert!(!valid_id("../wallpaper"));
+        assert!(valid_id("user-0123abcd"));
+    }
+
+    #[test]
+    fn distinct_preset_names_cannot_overwrite_a_shared_slug() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("night-sky.json");
+        vx_core::fsutil::write_json(
+            &path,
+            &json!({"version":1,"name":"Night Sky","appearance":vx_core::config::DEFAULTS["appearance"]}),
+            false,
+        ).unwrap();
+        assert!(ensure_preset_target(&path, "Night Sky").is_ok());
+        assert!(ensure_preset_target(&path, "Night-Sky").is_err());
     }
 }

@@ -8,7 +8,7 @@ use crate::build::VERSION;
 use crate::native::{channel_mismatch, HorizonNative, IsActive};
 use crate::registry::FAILURE_TTL;
 use crate::release::Release;
-use crate::runtime::Horizon;
+use crate::runtime::{chosen, Horizon};
 use crate::{list_dir, name_of, Span};
 use regex::Regex;
 use serde_json::{json, Map, Value};
@@ -18,6 +18,30 @@ use std::time::{Duration, Instant};
 use vx_core::audit::AuditLog;
 use vx_core::{VxError, VxResult};
 use vx_game::instances::{horizon_has_mods, CreateSpec, Instances};
+
+fn build_size(root: &Path) -> u64 {
+    let mut total = 0u64;
+    let mut pending = vec![root.to_path_buf()];
+    while let Some(dir) = pending.pop() {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            if kind.is_symlink() {
+                continue;
+            }
+            if kind.is_dir() {
+                pending.push(entry.path());
+            } else if kind.is_file() {
+                total = total.saturating_add(entry.metadata().map(|m| m.len()).unwrap_or(0));
+            }
+        }
+    }
+    total
+}
 
 pub const LATEST_TTL: Duration = Duration::from_secs(900);
 pub const CHECK_FAILED: &str = "Could not check for a new build. You can try again later.";
@@ -203,6 +227,19 @@ impl HorizonChannels {
         } else {
             self.native.versions_for(instance_id)?
         };
+        let options: Vec<Value> = options
+            .into_iter()
+            .map(|mut row| {
+                let id = row["value"].as_str().unwrap_or("");
+                let path = if channel == "nightly" {
+                    self.horizon.build_dir(id)?
+                } else {
+                    self.native.builder.at.versions().join(id)
+                };
+                row["size"] = json!(build_size(&path));
+                Ok(row)
+            })
+            .collect::<VxResult<_>>()?;
         let newest = options
             .first()
             .map(|o| o["label"].clone())
@@ -322,7 +359,9 @@ impl HorizonChannels {
                 "Native instances are pinned. Use Check for new base version on the Mods tab.",
             ));
         }
+        let before = self.effective_id(&instance);
         let build = self.horizon.setup(task)?;
+        self.guard_change(instance_id, before.as_deref(), &crate::pystr(&build["id"]))?;
         let mut patch = Map::new();
         patch.insert("horizon_build".into(), json!(""));
         self.instances.update(instance_id, &patch)?;
@@ -364,6 +403,22 @@ impl HorizonChannels {
         }
     }
 
+    /// The build an instance plays now: its pinned one, or the newest when it follows the newest.
+    fn effective_id(&self, instance: &Value) -> Option<String> {
+        self.horizon
+            .build(&chosen(instance))
+            .ok()
+            .map(|b| crate::pystr(&b["id"]))
+    }
+
+    /// Backs up the instance's worlds when its build is about to change. A change to the same build needs no backup.
+    fn guard_change(&self, instance_id: &str, before: Option<&str>, after: &str) -> VxResult<()> {
+        if before == Some(after) {
+            return Ok(());
+        }
+        self.horizon.before_build_change(instance_id)
+    }
+
     // --- native base ---
     /// User-initiated only: a Native instance never looks for updates by itself.
     pub fn base_status(&self, instance_id: &str) -> VxResult<Value> {
@@ -376,7 +431,13 @@ impl HorizonChannels {
     }
 
     pub fn move_base(&self, instance_id: &str, task: &Span) -> VxResult<Value> {
+        let before = self
+            .native
+            .base_of(instance_id)
+            .ok()
+            .map(|b| crate::pystr(&b["id"]));
         let build = self.horizon.setup(task)?;
+        self.guard_change(instance_id, before.as_deref(), &crate::pystr(&build["id"]))?;
         self.native
             .set_base(instance_id, &crate::pystr(&build["id"]))?;
         *self.latest.lock().unwrap() = Latest::default();

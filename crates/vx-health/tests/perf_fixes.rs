@@ -472,3 +472,127 @@ fn repeat_crashes_show_up_and_a_good_run_clears_them() {
     crashes.record_exit(&id, now - 120.0, 0, false, &[]);
     assert!(!has(&health));
 }
+
+/// The "Fix it" on a crash line: the fix stored with the newest crash runs with no finding id, and it is refused when
+/// there is none, when the type is not one the analyzer stores, and while the game runs.
+#[test]
+fn crash_fix_runs_the_stored_fix_and_refuses_the_rest() {
+    use vx_content::mods::updates::ModUpdates;
+    use vx_health::{engine::Health, fixes::Fixes};
+    let d = tempfile::tempdir().unwrap();
+    std::env::set_var("VORTEXMC_TOKEN_STORE", "memory");
+    let ctx = vx_core::context::AppContext::create(Some(d.path().join("home"))).unwrap();
+    let audit = || Arc::new(vx_core::audit::AuditLog::new(ctx.paths.audit_file()));
+    let net = vx_net::Net::new(&ctx, audit());
+    let accounts = vx_game::accounts::AccountServices::new(&ctx, audit(), Default::default());
+    let launch = vx_game::launch::LaunchServices::new(&ctx, &net, &accounts);
+    let content = vx_content::services::ContentServices::new(&ctx, audit(), &launch, &net);
+    let instances = launch.instances.clone();
+    let id = instances
+        .create(CreateSpec {
+            name: &json!("T"),
+            mc_version: "1.21.1",
+            memory_mb: &json!(2048),
+            kind: "vanilla",
+            loader: "fabric",
+            loader_version: "0.16.9",
+            channel: "nightly",
+            fast: false,
+        })
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let health = Health::new(
+        instances.clone(),
+        content.content.store.clone(),
+        content.mods.clone(),
+        ctx.bus.clone(),
+        |_| Some(json!({"javaVersion": {"majorVersion": 21}})),
+    );
+    let fixes = Arc::new(Fixes {
+        repair: None,
+        horizon: Default::default(),
+        health: health.clone(),
+        instances: instances.clone(),
+        mods: content.mods.clone(),
+        updates: Arc::new(ModUpdates {
+            content: content.content.clone(),
+            mods: content.mods.clone(),
+        }),
+        loaders: launch.loaders.clone(),
+        mojang: launch.mojang.clone(),
+        java: launch.java.clone(),
+        launcher: launch.launcher.clone(),
+        tasks: ctx.tasks.clone(),
+    });
+    // crashes.json sits next to the game folder; write the newest crash row directly
+    let crash_file = instances
+        .game_dir(&id)
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("crashes.json");
+    let write = |reason: Value| {
+        let row = json!({"time": vx_core::now(), "exit_code": 1, "report": null, "reason": reason});
+        std::fs::write(
+            &crash_file,
+            json!({"version": 1, "entries": [row]}).to_string(),
+        )
+        .unwrap();
+    };
+    // no stored fix, and a fix type the analyzer never stores
+    write(Value::Null);
+    assert_eq!(
+        fixes.apply_crash_fix(&id).unwrap_err().message,
+        "There's no fix for this crash."
+    );
+    write(json!({"line": "Ran out of memory", "kind": "memory"}));
+    assert_eq!(
+        fixes.apply_crash_fix(&id).unwrap_err().message,
+        "There's no fix for this crash."
+    );
+    write(json!({"line": "x", "kind": "memory", "fix": {"type": "disable", "paths": ["a.jar"]}}));
+    assert_eq!(
+        fixes.apply_crash_fix(&id).unwrap_err().message,
+        "There's no fix for this crash."
+    );
+    assert_eq!(instances.get(&id).unwrap()["memory_mb"], 2048);
+    // the stored memory fix patches the instance and its undo puts the old value back
+    write(json!({
+        "line": "The game ran out of memory.",
+        "kind": "memory",
+        "fix": {"type": "set_memory", "label": "Raise memory to 6 GB", "mb": 6144}
+    }));
+    let out = fixes.apply_crash_fix(&id).unwrap();
+    assert_eq!(instances.get(&id).unwrap()["memory_mb"], 6144);
+    assert_eq!(
+        out["undo"],
+        json!({"kind": "patch", "instance_id": id, "patch": {"memory_mb": 2048}})
+    );
+    assert_eq!(out["recheck"], true);
+    assert!(out["task"].is_null());
+    // no fix while the game runs (a fake game registered with the launcher)
+    let session =
+        vx_game::launch::gameproc::GameSession::new(&id, ctx.bus.clone(), Box::new(|_| {}));
+    session
+        .attach(
+            &["sh", "-c", "sleep 30"].map(String::from),
+            d.path(),
+            None,
+            &[],
+        )
+        .unwrap();
+    launch.launcher.adopt_session(&id, session.clone());
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while session.state() != "running" && std::time::Instant::now() < end {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert_eq!(
+        fixes.apply_crash_fix(&id).unwrap_err().message,
+        "Stop the game first"
+    );
+    assert_eq!(instances.get(&id).unwrap()["memory_mb"], 6144);
+    launch.launcher.stop(&id);
+    session.wait_ended(std::time::Duration::from_secs(10));
+}

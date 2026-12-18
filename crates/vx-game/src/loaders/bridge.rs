@@ -67,22 +67,31 @@ pub fn register(
                 instance["name"].as_str().unwrap_or("")
             )
         };
+        let instance_name = instance["name"].as_str().unwrap_or("").to_string();
+        let game_la = la.clone();
         let (l, la) = (l.clone(), la.clone());
         Ok(c.tasks
-            .start(&name, true, move |t| {
-                let meta = l
-                    .mojang
-                    .meta(instance["mc_version"].as_str().unwrap_or(""))?;
-                let java = if loader == "forge" || loader == "neoforge" {
-                    la.java_for(&instance, &meta, t, (0.0, 0.05), None)?
-                } else {
-                    String::new()
-                };
-                let mut updated =
-                    l.switch(&la.instances, &instance, &loader, &version, &java, t)?;
-                updated["state"] = json!(la.state(&iid));
-                Ok(updated)
-            })
+            .try_start_instance(
+                iid.clone(),
+                &instance_name,
+                &name,
+                true,
+                Some(&|i: &str| game_la.is_active(i)),
+                move |t| {
+                    let meta = l
+                        .mojang
+                        .meta(instance["mc_version"].as_str().unwrap_or(""))?;
+                    let java = if loader == "forge" || loader == "neoforge" {
+                        la.java_for(&instance, &meta, t, (0.0, 0.05), None)?
+                    } else {
+                        String::new()
+                    };
+                    let mut updated =
+                        l.switch(&la.instances, &instance, &loader, &version, &java, t)?;
+                    updated["state"] = json!(la.state(&iid));
+                    Ok(updated)
+                },
+            )?
             .to_value())
     });
 }

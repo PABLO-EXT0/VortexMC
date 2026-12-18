@@ -45,7 +45,7 @@ impl AuthlibInjector {
         let mut item = Item::new(&self.url, &jar);
         item.size = Some(self.size);
         item.sha256 = Some(self.sha256.clone());
-        self.dl.run(
+        self.dl.run_urgent(
             &[item],
             task,
             RunOpts {

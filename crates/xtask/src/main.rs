@@ -1,9 +1,13 @@
-//! `cargo xtask package [--app-only]`, `cargo xtask whatsnew [--check]`, `cargo xtask ledger check [--upto PHASE]`, `cargo xtask ledger report`,
+//! `cargo xtask package [--app-only] [--profile NAME]`, `cargo xtask whatsnew [--check]`, `cargo xtask ledger check [--upto PHASE]`, `cargo xtask ledger report`,
 //! `cargo xtask ledger mark --status S [--rust-path P] [--test T] ID...`.
 
+// Everything except lint-size and uiram needs the `full` feature (vx-ledger, vx-shell, vx-core).
+#[cfg(feature = "full")]
 mod package;
+#[cfg(feature = "full")]
 mod uiledger;
 mod uiram;
+#[cfg(feature = "full")]
 mod whatsnew;
 
 use std::path::PathBuf;
@@ -15,11 +19,28 @@ fn root() -> PathBuf {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    #[cfg(feature = "full")]
     let dir = root().join("docs/rust-rewrite/ledger");
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     match words.as_slice() {
-        ["package", rest @ ..] => finish(package::package(&root(), rest.contains(&"--app-only"))),
+        ["lint-size"] => finish(lint_size(&root())),
+        #[cfg(not(feature = "full"))]
+        ["package" | "whatsnew" | "ledger" | "uiledger", ..] => {
+            fail("this command needs the full xtask: run `cargo xtask` (default features), not --no-default-features")
+        }
+        #[cfg(feature = "full")]
+        ["package", rest @ ..] => {
+            let profile = rest
+                .iter()
+                .position(|a| *a == "--profile")
+                .and_then(|i| rest.get(i + 1))
+                .copied()
+                .unwrap_or("release");
+            finish(package::package(&root(), rest.contains(&"--app-only"), profile))
+        }
+        #[cfg(feature = "full")]
         ["whatsnew", rest @ ..] => finish(whatsnew::run(&root(), rest.contains(&"--check"))),
+        #[cfg(feature = "full")]
         ["ledger", "report", ..] => match vx_ledger::load(&dir) {
             Ok(l) => {
                 print!("{}", vx_ledger::report(&l));
@@ -27,6 +48,7 @@ fn main() -> ExitCode {
             }
             Err(e) => fail(&e),
         },
+        #[cfg(feature = "full")]
         ["ledger", "check", rest @ ..] => {
             let upto = flag(rest, "--upto");
             if let Some(p) = upto {
@@ -57,6 +79,7 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         }
+        #[cfg(feature = "full")]
         ["ledger", "mark", rest @ ..] => {
             let Some(status) = flag(rest, "--status") else {
                 return fail("--status is required");
@@ -85,6 +108,7 @@ fn main() -> ExitCode {
             println!("marked {n} of {} ids {status}", ids.len());
             if n == ids.len() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
         }
+        #[cfg(feature = "full")]
         ["uiledger", sub, rest @ ..] => {
             let udir = root().join("docs/native-ui/ledger");
             let mut l = match vx_ledger::load(&udir) {
@@ -136,7 +160,7 @@ fn main() -> ExitCode {
             let num = |name: &str, d: u64| flag(rest, name).and_then(|v| v.parse().ok()).unwrap_or(d);
             uiram::run(&root(), flag(rest, "--bin"), num("--secs", 12), num("--budget-mb", 120), num("--soak-minutes", 0))
         }
-        _ => fail("usage: cargo xtask package [--app-only] [--native: ignored], uiram, whatsnew [--check], or ledger (check [--upto PHASE] | report | mark --status S [--rust-path P] [--test T] [--notes TEXT] ID...)"),
+        _ => fail("usage: cargo xtask package [--app-only] [--profile NAME] [--native: ignored], uiram, whatsnew [--check], or ledger (check [--upto PHASE] | report | mark --status S [--rust-path P] [--test T] [--notes TEXT] ID...)"),
     }
 }
 
@@ -156,4 +180,68 @@ fn finish(r: Result<(), String>) -> ExitCode {
 fn fail(msg: &str) -> ExitCode {
     eprintln!("{msg}");
     ExitCode::FAILURE
+}
+
+fn lint_size(root: &std::path::Path) -> Result<(), String> {
+    let mut failures = Vec::new();
+    // The U0 guard covers the new native UI and its shell. Backend modules have older, larger files
+    // and are explicitly outside this task's edit scope.
+    let crates = root.join("crates");
+    let mut scan_roots = Vec::new();
+    for entry in std::fs::read_dir(&crates).map_err(|e| e.to_string())? {
+        let path = entry.map_err(|e| e.to_string())?.path();
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or_default();
+        if path.is_dir() && (name == "vx-shell" || name.starts_with("vx-ui-")) {
+            scan_roots.push(path);
+        }
+    }
+    let mut totals = std::collections::BTreeMap::<std::path::PathBuf, usize>::new();
+    for (ext, cap) in [("rs", 800usize), ("slint", 500usize)] {
+        for root in &scan_roots {
+            let mut dirs = vec![root.clone()];
+            while let Some(dir) = dirs.pop() {
+                for entry in
+                    std::fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))?
+                {
+                    let path = entry.map_err(|e| e.to_string())?.path();
+                    if path.is_dir() {
+                        dirs.push(path);
+                    } else if path.extension().and_then(|e| e.to_str()) == Some(ext) {
+                        let text = std::fs::read_to_string(&path)
+                            .map_err(|e| format!("{}: {e}", path.display()))?;
+                        let count = text.lines().count();
+                        *totals.entry(root.clone()).or_default() += count;
+                        if count > cap {
+                            failures
+                                .push(format!("{}: {count} lines exceeds {cap}", path.display()));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    for (root, total) in &totals {
+        // vx-ui-slint holds the generated Slint markup as one compile unit; the cap does not apply to it.
+        if matches!(
+            root.file_name().and_then(|n| n.to_str()),
+            Some("vx-ui-slint")
+        ) {
+            continue;
+        }
+        if *total > 4000 {
+            failures.push(format!(
+                "{}: {total} lines exceeds the 4000-line crate cap",
+                root.display()
+            ));
+        }
+    }
+    if failures.is_empty() {
+        println!("source size caps passed");
+        Ok(())
+    } else {
+        Err(failures.join("\n"))
+    }
 }

@@ -1,0 +1,17 @@
+GOAL: Merge ten branches into the integration worktree, resolving every conflict correctly, one merge commit each.
+WORKTREE (the only place you may edit): /mnt/storage/VortexMC/GITCLONE/VortexMC/.claude/worktrees/brave-chatelet-eec0fe (branch claude/brave-chatelet-eec0fe, a Rust + Slint launcher, VortexMC).
+MERGE IN THIS ORDER: claude/night-b2, claude/night-win, claude/night-u5b, claude/night-u9b, claude/night-u9a, claude/night-u2, claude/night-u3, claude/night-u4, claude/night-u6, claude/night-u7.
+For each: `git merge --no-commit --no-ff claude/night-<x>`, resolve, then `/tmp/claude-1000/s/306288474776/scratchpad/vcommit.sh "Merge claude/night-<x> into the integration branch"` (it handles commit authorship; never run git commit yourself, never pass paths to it during a merge).
+The merge base of every branch is 43d51ff3. HEAD added a back-end pass since then (6177dbc2: live downloads, join server, install state, backup thumbnails, Horizon build sizes, ui.home/ui.instances config keys) and split some test files into parts.
+RESOLUTION RULES:
+- crates/vx-core/src/config/mod.rs: keep both sides. DEFAULTS ui: keep HEAD's "home" and "instances" objects, and use "title_bar": true (owner decision: integrated title bar is the default everywhere). Keep b2's APPEARANCE schema and its CONFIG_VERSION/migration step; if both sides bumped the version, make the steps sequential and the final version the highest + consistent.
+- docs/rust-rewrite/ledger/api.json, METHODS lists, tests/golden_bridge fixtures, crates/vx-shell/tests/shell.rs: union of both sides, keep the file's existing order/format. JSON must stay valid (check with python3 -m json.tool).
+- Tests HEAD split into include!-ed parts (e.g. crates/vx-shell/tests/home_api.rs -> home_api_part1.rs + part2.rs): keep HEAD's split; put tests the branch added into the right part or a new partN.rs include, with no duplicates; each .rs file must stay <= 800 lines.
+- Cargo.toml files (root and crate): union of dependencies and features; one entry per dependency; keep the highest version if they differ.
+- Page crates (crates/vx-ui-<page>/Cargo.toml, src/lib.rs, crates/vx-ui-slint/ui/pages/<page>.slint): HEAD has only stubs, the branch is the real page. Take the branch side (`git checkout --theirs <file>`) unless `git log 43d51ff3..HEAD -- <file>` shows a real HEAD change; then merge by hand.
+- Anything else: keep both sides' intent; never drop a side's feature silently.
+AFTER EACH MERGE, BEFORE vcommit: no conflict markers (`git diff --check`, `grep -rn '^<<<<<<<\|^>>>>>>>' crates docs tests Cargo.toml`), `cargo metadata --format-version 1 --no-deps >/dev/null` passes, `rustfmt --edition 2021 --check <changed .rs files>` passes (run rustfmt without --check to fix formatting).
+AFTER ALL MERGES: in crates/vx-home/src/appearance.rs import_preset, change `vx_core::config::merge(...).map_err(VxError::validation)?` to `vx_core::config::merge(...)?` (merge already returns VxResult); commit with vcommit.sh "Fix the appearance preset import error type".
+FORBIDDEN: cargo build/check/test/clippy/xtask (CI builds; local builds crash this PC), git push, git stash, git reset, editing anything outside the worktree, editing ~/.claude or settings.
+If a conflict needs a design decision you cannot make from these rules, pick the option that keeps both features, note it, and continue.
+REPORT (max 200 words): STATUS done|partial|failed; one line per merge: branch, commit hash, files you resolved by hand and how; NOTES: decisions taken, anything risky; CONFIDENCE.

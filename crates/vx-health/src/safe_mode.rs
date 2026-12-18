@@ -62,7 +62,8 @@ impl SafeMode {
         self.record(id).is_ok_and(|p| p.is_file())
     }
 
-    /// Put every renamed mod back. A mod whose original name is taken again (the person added it) stays as it is.
+    /// Put every renamed mod back. A mod whose original name is taken again (the person added it) is not overwritten:
+    /// its pair stays in the record, so the next run can try again and the file is never orphaned.
     pub fn restore_mods(&self, id: &str) -> usize {
         let Ok(rec_path) = self.record(id) else {
             return 0;
@@ -77,7 +78,9 @@ impl SafeMode {
             return self.restore_horizon(id, &game, &rec_path, &record);
         }
         let folder = game.join("mods");
-        let (mut back, mut stuck) = (0, false);
+        let mut back = 0;
+        // pairs not put back yet: the original name is taken, or the rename failed (a running game locks the file)
+        let mut pending: Vec<Value> = vec![];
         let _g = self.lock.lock().unwrap();
         for pair in record["renamed"].as_array().into_iter().flatten() {
             let (Some(name), Some(target)) = (
@@ -90,18 +93,30 @@ impl SafeMode {
                 continue; // the record is on disk, so it is not trusted either
             }
             let (src, dst) = (folder.join(target), folder.join(name));
-            if src.is_file() && !dst.exists() {
-                match std::fs::rename(&src, &dst) {
-                    Ok(()) => back += 1,
-                    Err(e) => {
-                        stuck = true;
-                        tracing::warn!("Safe mode could not turn {name} back on: {e}")
-                    } // locked by a running game: try again next time
+            if !src.is_file() {
+                continue; // already back, or removed by the person
+            }
+            if dst.exists() {
+                tracing::warn!(
+                    "Safe mode could not turn {name} back on: a file with that name is already there"
+                );
+                pending.push(pair.clone());
+                continue;
+            }
+            match std::fs::rename(&src, &dst) {
+                Ok(()) => back += 1,
+                Err(e) => {
+                    tracing::warn!("Safe mode could not turn {name} back on: {e}");
+                    pending.push(pair.clone());
                 }
             }
         }
-        if !stuck {
+        if pending.is_empty() {
             let _ = std::fs::remove_file(&rec_path);
+        } else {
+            let mut rec = record.clone();
+            rec["renamed"] = json!(pending);
+            let _ = write_json(&rec_path, &rec, false);
         }
         if let Some(a) = &self.audit {
             a.record(

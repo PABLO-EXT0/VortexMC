@@ -21,6 +21,14 @@ use vx_game::launch::mojang::Mojang;
 use vx_net::downloader::{is_valid, Downloader, Item};
 
 pub const API_LINE: &str = "0.1.";
+/// A build id becomes a path, so reject separators and dot names (the regex alone allows "..").
+fn plain_build_id(id: &str) -> VxResult<()> {
+    if id == "." || id == ".." || !BUILD_ID.is_match(id) {
+        return Err(VxError::validation("Bad Horizon build id"));
+    }
+    Ok(())
+}
+
 static BUILD_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z0-9._-]{1,64}$").unwrap());
 static PIN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9a-f]{40}$").unwrap());
 pub const BUILD_FILE: &str = "vortexmc-build.json";
@@ -156,7 +164,12 @@ pub struct Horizon {
     /// tests answer `setup` themselves
     #[doc(hidden)]
     pub setup_hook: Mutex<Option<SetupHook>>,
+    /// backs up an instance's worlds before its build changes (set by the bridge, which owns the backups)
+    pub world_backup: OnceLock<WorldBackup>,
 }
+
+/// Backs up one instance's worlds; an error stops the build change it guards.
+pub type WorldBackup = Arc<dyn Fn(&str) -> VxResult<()> + Send + Sync>;
 
 impl Horizon {
     pub fn new(
@@ -186,6 +199,7 @@ impl Horizon {
             find_java: Mutex::new(None),
             latest_hook: Mutex::new(None),
             setup_hook: Mutex::new(None),
+            world_backup: OnceLock::new(),
         })
     }
 
@@ -199,9 +213,7 @@ impl Horizon {
 
     // --- layout ---
     pub fn build_dir(&self, build_id: &str) -> VxResult<PathBuf> {
-        if !BUILD_ID.is_match(build_id) {
-            return Err(VxError::validation("Bad Horizon build id"));
-        }
+        plain_build_id(build_id)?;
         Ok(self.root.join("builds").join(build_id))
     }
 
@@ -241,6 +253,18 @@ impl Horizon {
         found
     }
 
+    /// Empty means the newest build; anything else must be a plain name of an installed build.
+    pub fn check_build_id(&self, build_id: &str) -> VxResult<()> {
+        if build_id.is_empty() {
+            return Ok(());
+        }
+        plain_build_id(build_id)?;
+        if self.builds().iter().any(|b| b["id"] == build_id) {
+            return Ok(());
+        }
+        Err(VxError::validation("That Horizon build is not installed"))
+    }
+
     pub fn build(&self, build_id: &str) -> VxResult<Value> {
         let builds = self.builds();
         if builds.is_empty() {
@@ -274,10 +298,10 @@ impl Horizon {
         if let Some(f) = self.fetch.lock().unwrap().as_ref() {
             return f(url);
         }
-        let token = std::env::var("VORTEX_HORIZON_BACKUP_TOKEN")
-            .ok()
-            .filter(|s| !s.trim().is_empty());
-        vx_net::net::fetch_bytes_with_bearer(url, 2, vx_net::net::MAX_BYTES, token.as_deref())
+        let configured = self.backup_url.lock().unwrap().clone();
+        let token = crate::backup_auth::env_token();
+        let token = crate::backup_auth::token_for(url, &configured, token.as_deref());
+        vx_net::net::fetch_bytes_with_bearer(url, 2, vx_net::net::MAX_BYTES, token)
     }
 
     pub fn latest(&self) -> VxResult<Release> {
@@ -425,11 +449,18 @@ impl Horizon {
                 sha256: Some(release.sha256.clone()),
                 ..Item::new(&release.url, &archive)
             };
-            self.dl.run(
-                &[item],
-                Some(task.task),
-                task.run_opts("Horizon", 0.0, 0.9, true),
-            )?;
+            let configured = self.backup_url.lock().unwrap().clone();
+            let token = crate::backup_auth::env_token();
+            match crate::backup_auth::token_for(&release.url, &configured, token.as_deref()) {
+                Some(bearer) => crate::backup_auth::download(&item, bearer)?,
+                None => {
+                    self.dl.run(
+                        &[item],
+                        Some(task.task),
+                        task.run_opts("Horizon", 0.0, 0.9, true),
+                    )?;
+                }
+            }
             task.check_cancelled()?;
             task.update(Some(0.9), Some("Unpacking"));
             self.unpack(&archive, &work.join("unpacked"), &dest, &release)
@@ -497,26 +528,38 @@ impl Horizon {
             Value::Null => String::new(),
             v => crate::pystr(v),
         };
-        write_json(
-            &top.join(BUILD_FILE),
-            &json!({
-                "id": release.id, "title": release.title, "installed": now(), "sha256": release.sha256,
-                "horizon": horizon, "launch_api": crate::pystr(&client["launch_api"]),
-                "minecraft": prep["minecraft"], "java_major": prep["java_major"],
-                "client": client, "prepare": prep,
-            }),
-            false,
-        )?;
+        let record = json!({
+            "id": release.id, "title": release.title, "installed": now(), "sha256": release.sha256,
+            "horizon": horizon, "launch_api": crate::pystr(&client["launch_api"]),
+            "minecraft": prep["minecraft"], "java_major": prep["java_major"],
+            "client": client, "prepare": prep,
+        });
         if let Some(p) = dest.parent() {
             std::fs::create_dir_all(p).map_err(|e| crate::fs_err(&e, p))?;
         }
         crate::rmtree(dest);
-        move_dir(&top, dest)
+        place_build(&top, dest, &record)
     }
 
+    /// Removes a build and its prepared resources. Refuses an unknown id and a build in use (the caller checks
+    /// `removal_blockers` first). The build's record goes first, so a failure part-way leaves it unlisted: a retry
+    /// or a reinstall cleans up what is left.
     pub fn remove(&self, build_id: &str) -> VxResult<()> {
-        // the build last: a failure leaves it listed, so it can be removed again
-        for path in [self.prepared_dir(build_id)?, self.build_dir(build_id)?] {
+        let _g = self.exclusive()?;
+        if build_id.is_empty() || !self.builds().iter().any(|b| b["id"] == build_id) {
+            return Err(VxError::validation("That Horizon build is not installed"));
+        }
+        let dir = self.build_dir(build_id)?;
+        let record = dir.join(BUILD_FILE);
+        if record.exists() {
+            std::fs::remove_file(&record).map_err(|e| {
+                VxError::fs(format!(
+                    "Could not remove the build. Is it running? ({})",
+                    crate::os_text(&e, &record.to_string_lossy())
+                ))
+            })?;
+        }
+        for path in [self.prepared_dir(build_id)?, dir] {
             if path.exists() {
                 std::fs::remove_dir_all(&path).map_err(|e| {
                     VxError::fs(format!(
@@ -527,6 +570,14 @@ impl Horizon {
             }
         }
         Ok(())
+    }
+
+    /// Takes the world backup that must exist before an instance's build changes. Refuses the change when it fails.
+    pub fn before_build_change(&self, instance_id: &str) -> VxResult<()> {
+        match self.world_backup.get() {
+            Some(backup) => backup(instance_id),
+            None => Ok(()),
+        }
     }
 
     // --- game files and resources ---
@@ -870,6 +921,37 @@ impl Horizon {
     }
 }
 
+/// Something that depends on a build: an instance (`id` set) or the dedicated server (`id` empty).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BuildUse {
+    pub id: String,
+    pub label: String,
+    /// the build it plays or runs, as an id
+    pub build: String,
+    /// a Native instance pinned to its base build: it is never moved silently
+    pub pinned: bool,
+    pub running: bool,
+}
+
+/// Why a build cannot be removed now. Empty means it can. A running user of the build blocks; so does a pin.
+pub fn removal_blockers(build_id: &str, uses: &[BuildUse]) -> Vec<String> {
+    uses.iter()
+        .filter(|u| !build_id.is_empty() && u.build == build_id)
+        .filter_map(|u| {
+            if u.running {
+                Some(format!("{} is running on it. Stop it first.", u.label))
+            } else if u.pinned {
+                Some(format!(
+                    "{} is pinned to it. Move it to another build first.",
+                    u.label
+                ))
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
 /// The official build of an instance: a Native instance's own build name is not one.
 pub fn chosen(instance: &Value) -> String {
     let c = match &instance["horizon_build"] {
@@ -895,11 +977,22 @@ fn host_label(url: &str) -> String {
         .unwrap_or_default()
 }
 
+/// Moves a build into place and writes its record last: a build is listed only once it is whole.
+pub fn place_build(top: &Path, dest: &Path, record: &Value) -> VxResult<()> {
+    let r = move_dir(top, dest).and_then(|_| write_json(&dest.join(BUILD_FILE), record, false));
+    if r.is_err() {
+        crate::rmtree(dest);
+    }
+    r
+}
+
 /// `shutil.move` for a folder: a rename, or a copy and delete across file systems.
 pub fn move_dir(src: &Path, dst: &Path) -> VxResult<()> {
     if std::fs::rename(src, dst).is_ok() {
         return Ok(());
     }
+    // a missing source must fail here: copy_tree would quietly copy nothing
+    std::fs::read_dir(src).map_err(|e| crate::fs_err(&e, src))?;
     copy_tree(src, dst, true)?;
     crate::rmtree(src);
     Ok(())
@@ -933,6 +1026,14 @@ pub fn copy_tree(src: &Path, dst: &Path, links: bool) -> VxResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn plain_build_id_rejects_paths() {
+        assert!(plain_build_id("nightly-2026.12").is_ok());
+        for bad in ["..", ".", "a/b", "a\\b", "../x", ""] {
+            assert!(plain_build_id(bad).is_err(), "{bad}");
+        }
+    }
     use base64::Engine;
     use ed25519_dalek::{Signer, SigningKey};
 
@@ -973,6 +1074,93 @@ mod tests {
         *h.keys.lock().unwrap() = vec![pub_b64];
         *h.asset.lock().unwrap() = Some("horizon-linux-x86_64.tar.gz".into());
         h
+    }
+
+    #[test]
+    fn a_build_is_listed_only_with_its_record_written_last() {
+        let dir = tempfile::tempdir().unwrap();
+        let (top, dest) = (dir.path().join("top"), dir.path().join("builds/b1"));
+        std::fs::create_dir_all(&top).unwrap();
+        std::fs::write(top.join("horizon-client"), b"x").unwrap();
+        assert!(!top.join(BUILD_FILE).exists());
+        place_build(&top, &dest, &json!({"id": "b1"})).unwrap();
+        assert_eq!(read_json(&dest.join(BUILD_FILE)).unwrap()["id"], "b1");
+        assert!(dest.join("horizon-client").is_file());
+        // a failed move leaves nothing behind to be listed
+        let dest2 = dir.path().join("builds/b2");
+        assert!(place_build(&dir.path().join("missing"), &dest2, &json!({"id": "b2"})).is_err());
+        assert!(!dest2.join(BUILD_FILE).exists());
+    }
+
+    fn use_of(id: &str, build: &str, pinned: bool, running: bool) -> BuildUse {
+        BuildUse {
+            id: id.into(),
+            label: format!("Instance {id}"),
+            build: build.into(),
+            pinned,
+            running,
+        }
+    }
+
+    #[test]
+    fn a_build_in_use_by_a_running_game_or_a_pin_is_refused() {
+        let uses = [
+            use_of("run", "nightly-1", false, true),
+            use_of("pin", "nightly-1", true, false),
+            use_of("idle", "nightly-1", false, false),
+            use_of("other", "nightly-2", false, true),
+        ];
+        let blockers = removal_blockers("nightly-1", &uses);
+        assert_eq!(blockers.len(), 2, "{blockers:?}");
+        assert!(blockers[0].contains("Instance run") && blockers[0].contains("Stop it first"));
+        assert!(blockers[1].contains("Instance pin") && blockers[1].contains("pinned"));
+        assert!(removal_blockers("nightly-3", &uses).is_empty());
+        assert!(removal_blockers("", &uses).is_empty());
+    }
+
+    #[test]
+    fn removing_a_build_drops_its_record_and_refuses_unknown_ids() {
+        let dir = tempfile::tempdir().unwrap();
+        let key = SigningKey::from_bytes(&[7; 32]);
+        let h = test_horizon(dir.path(), &key);
+        let build = h.root.join("builds/nightly-1");
+        let prepared = h.root.join("prepared/nightly-1");
+        std::fs::create_dir_all(&build).unwrap();
+        std::fs::create_dir_all(&prepared).unwrap();
+        write_json(&build.join(BUILD_FILE), &json!({"id": "nightly-1"}), false).unwrap();
+        std::fs::write(prepared.join(RESOURCES_MARK), b"{}").unwrap();
+        h.remove("nightly-1").unwrap();
+        assert!(!build.exists() && !prepared.exists());
+        assert!(h.remove("nightly-1").is_err(), "already gone");
+        for bad in ["..", ".", "", "../builds"] {
+            assert!(h.remove(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_build_change_waits_for_its_world_backup_and_stops_if_it_fails() {
+        let dir = tempfile::tempdir().unwrap();
+        let key = SigningKey::from_bytes(&[7; 32]);
+        let h = test_horizon(dir.path(), &key);
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let log = seen.clone();
+        assert!(h
+            .world_backup
+            .set(Arc::new(move |id: &str| {
+                log.lock().unwrap().push(id.to_string());
+                Ok(())
+            }))
+            .is_ok());
+        h.before_build_change("inst-1").unwrap();
+        assert_eq!(*seen.lock().unwrap(), vec!["inst-1".to_string()]);
+
+        let failing = test_horizon(dir.path(), &key);
+        assert!(failing
+            .world_backup
+            .set(Arc::new(|_: &str| Err(VxError::error("disk full"))))
+            .is_ok());
+        let err = failing.before_build_change("inst-1").unwrap_err();
+        assert!(err.message.contains("disk full"));
     }
 
     #[test]

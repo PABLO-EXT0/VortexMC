@@ -646,7 +646,13 @@ impl SavedSkins {
         )
     }
 
-    pub fn save(&self, name: &str, data: &str, variant: &str) -> VxResult<Value> {
+    pub fn save(
+        &self,
+        name: &str,
+        data: &str,
+        variant: &str,
+        origin_id: Option<String>,
+    ) -> VxResult<Value> {
         let png = check_png_skin(data)?;
         let v = check_variant(variant)?;
         let name: String = name
@@ -665,7 +671,8 @@ impl SavedSkins {
                 "You can keep {MAX_SAVED} saved skins; delete one first"
             )));
         }
-        let row = json!({"id": hex::encode(rand::random::<[u8; 6]>()), "name": name, "variant": v, "saved": vx_core::now() as i64});
+        let row = json!({"id": hex::encode(rand::random::<[u8; 6]>()), "name": name, "variant": v, "saved": vx_core::now() as i64,
+            "origin_id": origin_id.filter(|s| !s.is_empty())});
         write_bytes(
             &safe_join(
                 &self.folder,

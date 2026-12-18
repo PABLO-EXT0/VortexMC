@@ -1,0 +1,185 @@
+import { ItemIcon } from "../../controls/item_icon.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { MoreStyle } from "./style.slint";
+import { MoreRow } from "./saves.slint";
+
+// Empty list state: a tile, one line of copy and one detail line. Sized to its content, not the panel.
+component DiagEmpty inherits Rectangle {
+    in property<string> glyph;
+    in property<string> title;
+    in property<string> detail;
+    in property<color> glyph-color: Tokens.accent;
+    height: 176px;
+    Rectangle { x: (parent.width - 60px) / 2; y: 0px; width: 60px; height: 60px; border-radius: 18px; background: #30343DFF; }
+    Text { x: (parent.width - 60px) / 2; y: 0px; width: 60px; height: 60px; text: root.glyph; color: root.glyph-color;
+        font-size: 26px; horizontal-alignment: center; vertical-alignment: center; }
+    Text { x: 0px; y: 80px; width: parent.width; height: 28px; text: root.title; color: MoreStyle.text;
+        font-family: "Inter"; font-size: 21px; font-weight: 600; horizontal-alignment: center; }
+    Text { x: 0px; y: 116px; width: parent.width; height: 24px; text: root.detail; color: MoreStyle.muted;
+        font-family: "Inter"; font-size: 16px; horizontal-alignment: center; }
+}
+
+// One tab label with an optional count. Width follows the text, so the underline is as wide as the label.
+component DiagTab inherits Rectangle {
+    in property<string> label;
+    in property<string> count: "";
+    in property<bool> active: false;
+    callback clicked;
+    width: label-text.preferred-width + (root.count == "" ? 0px : 12px + count-text.preferred-width);
+    height: 48px;
+    background: transparent;
+
+    label-text := Text { x: 0px; height: root.height; text: root.label;
+        color: root.active ? Tokens.accent : (area.has-hover ? #D7D9DFFF : MoreStyle.muted);
+        animate color { duration: ControlStyle.fast; easing: ease-out; }
+        font-size: 20px; font-weight: root.active ? 600 : 400; vertical-alignment: center; }
+    count-text := Text { x: label-text.preferred-width + 12px; height: root.height; text: root.count;
+        color: root.active ? Tokens.accent : (area.has-hover ? #D7D9DFFF : MoreStyle.muted);
+        animate color { duration: ControlStyle.fast; easing: ease-out; }
+        font-size: 20px; font-weight: root.active ? 600 : 400; vertical-alignment: center; }
+    if root.active: Rectangle { x: 0px; y: 51px; width: root.width; height: 3px; background: Tokens.accent; }
+    area := TouchArea { width: root.width; height: root.height; clicked => { root.clicked(); } }
+}
+
+export component DiagnosticsPanel inherits Rectangle {
+    in property<[MoreRow]> findings;
+    in property<[MoreRow]> ignored;
+    in property<string> summary: "Not checked yet";
+    in property<string> last-check: "Not checked yet";
+    in property<bool> checking: false;
+    // "Verify game files": a repair run that re-checks and fixes libraries, assets, natives and the loader.
+    in property<bool> verifying: false;
+    in property<string> verify-status: "";
+    in property<bool> verify-failed: false;
+    in property<string> status: "ready";
+    in-out property<bool> show-ignored: false;
+    // Check history has no data source yet; the tab shows an empty list.
+    in-out property<bool> show-history: false;
+    property<[MoreRow]> shown-rows: root.show-ignored ? root.ignored : root.findings;
+    // The Ignored view drops the summary card and moves the list up (mockup 50).
+    property<length> list-top: root.show-ignored ? 0px : 186px;
+    property<length> row-top: root.show-ignored ? 132px : 112px;
+    callback run-check;
+    callback verify-files;
+    callback launch-safe-mode;
+    callback open-content(string);
+    callback ignore(string);
+    callback restore(string);
+    callback retry;
+
+    background: transparent;
+
+    Rectangle {
+        y: 0px; width: parent.width; height: 166px; visible: !root.show-ignored;
+        border-radius: MoreStyle.panel-radius; background: MoreStyle.panel;
+        border-width: 1px; border-color: MoreStyle.panel-border;
+        Text { x: 39px; y: 38px; text: root.summary; color: root.summary == "All good" ? #8FD5A7FF : root.summary == "Not checked yet" ? Tokens.muted : Tokens.accent;
+            font-size: 26px; font-weight: 600; }
+        Text { x: 39px; y: 93px; text: "Last check   /   " + root.last-check; color: MoreStyle.muted; font-size: 20px; }
+        Rectangle { x: parent.width - 473px; y: 59px; width: 216px; height: 48px;
+            border-radius: MoreStyle.control-radius; border-width: 1px; border-color: #FFFFFF1F;
+            background: safe-area.has-hover ? MoreStyle.control-hover : MoreStyle.control; animate background { duration: ControlStyle.fast; easing: ease-out; }
+            Text { width: parent.width; height: parent.height; text: "Launch safe mode"; color: MoreStyle.text;
+                font-size: 17px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
+            safe-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.launch-safe-mode(); } }
+        }
+        Rectangle { x: parent.width - 705px; y: 59px; width: 216px; height: 48px;
+            border-radius: MoreStyle.control-radius; border-width: 1px; border-color: #FFFFFF1F;
+            background: root.verifying ? MoreStyle.control : verify-area.has-hover ? MoreStyle.control-hover : MoreStyle.control;
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
+            Text { width: parent.width; height: parent.height; text: root.verifying ? "Verifying…" : "Verify game files";
+                color: root.verifying ? MoreStyle.muted : MoreStyle.text;
+                font-size: 17px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
+            verify-area := TouchArea { width: parent.width; height: parent.height; enabled: !root.verifying;
+                clicked => { root.verify-files(); } }
+        }
+        if root.verify-status != "": Text { x: parent.width - 705px; y: 114px; width: 648px; height: 24px;
+            text: root.verify-status; color: root.verify-failed ? MoreStyle.danger : MoreStyle.muted;
+            font-size: 16px; overflow: elide; }
+        Rectangle { x: parent.width - 237px; y: 59px; width: 197px; height: 48px;
+            border-radius: MoreStyle.control-radius; background: root.checking ? #667078FF : run-area.has-hover ? Tokens.accent.mix(#FFFFFFFF, 0.8) : Tokens.accent; animate background { duration: ControlStyle.fast; easing: ease-out; }
+            Text { width: parent.width; height: parent.height; text: root.checking ? "Checking…" : "Run check";
+                color: #17191EFF; font-size: 17px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+            run-area := TouchArea { width: parent.width; height: parent.height; enabled: !root.checking;
+                clicked => { root.run-check(); } }
+        }
+    }
+
+    Rectangle {
+        y: root.list-top; width: parent.width; height: root.show-ignored ? 336px : 387px;
+        border-radius: MoreStyle.panel-radius; background: MoreStyle.panel;
+        border-width: 1px; border-color: MoreStyle.panel-border;
+
+        HorizontalLayout {
+            x: 39px; y: root.show-ignored ? 28px : 25px; height: 48px; spacing: 38px; alignment: start;
+            DiagTab {
+                label: "Warnings"; count: "" + root.findings.length; active: !root.show-ignored && !root.show-history;
+                clicked => { root.show-ignored = false; root.show-history = false; }
+            }
+            DiagTab {
+                label: "Ignored"; count: "" + root.ignored.length; active: root.show-ignored;
+                clicked => { root.show-ignored = true; root.show-history = false; }
+            }
+            DiagTab {
+                label: "Check history"; active: root.show-history;
+                clicked => { root.show-ignored = false; root.show-history = true; }
+            }
+        }
+
+        if root.status == "loading": Text { x: 39px; y: root.row-top + 59px; width: parent.width - 78px; text: "Checking instance health…";
+            color: MoreStyle.muted; font-size: 18px; horizontal-alignment: center; }
+        if root.status == "error": Rectangle {
+            x: 39px; y: root.row-top; width: parent.width - 78px; height: 220px; background: transparent;
+            Text { x: 0px; y: 52px; width: parent.width; text: "Health check could not be loaded";
+                color: MoreStyle.danger; font-size: 18px; horizontal-alignment: center; }
+            Rectangle { x: parent.width / 2 - 72px; y: 94px; width: 144px; height: 44px; border-radius: MoreStyle.control-radius;
+                background: retry-area.has-hover ? MoreStyle.control-hover : MoreStyle.control;
+                animate background { duration: ControlStyle.fast; easing: ease-out; }
+                Text { width: parent.width; height: parent.height; text: "Try again"; color: MoreStyle.text; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+                retry-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.retry(); } }
+            }
+        }
+        if root.status == "ready" && root.show-history: DiagEmpty {
+            x: 39px; y: root.row-top; width: parent.width - 78px;
+            glyph: "◷"; title: "No checks recorded yet"; detail: "Each health check you run is listed here.";
+        }
+        if root.status == "ready" && !root.show-history && root.shown-rows.length == 0: DiagEmpty {
+            x: 39px; y: root.row-top; width: parent.width - 78px;
+            glyph: root.show-ignored ? "◇" : "✓";
+            glyph-color: root.show-ignored ? Tokens.accent : #8FD5A7FF;
+            title: root.show-ignored ? "No ignored warnings" : "No warnings to review";
+            detail: root.show-ignored ? "Warnings you ignore are kept here." : "Run a check after you change mods or settings.";
+        }
+        for row[i] in root.shown-rows: Rectangle {
+            visible: root.status == "ready" && !root.show-history;
+            x: 39px; y: root.row-top + i * 208px; width: parent.width - 78px; height: 208px; background: transparent;
+            ItemIcon { x: 0px; y: 19px; size: 55px; name: row.title; }
+            Text { x: 75px; y: 18px; width: parent.width - 400px; height: 30px;
+                text: row.title == "" ? "Health finding" : row.title; color: MoreStyle.text; font-size: 21px; font-weight: 600; vertical-alignment: center; }
+            Text { x: 75px; y: 51px; width: parent.width - 120px; height: 48px;
+                text: row.detail; color: MoreStyle.muted; font-size: 17px; vertical-alignment: top; wrap: word-wrap; }
+            if root.show-ignored: Rectangle {
+                x: parent.width - 311px; y: 22px; width: 307px; height: 48px; border-radius: MoreStyle.control-radius;
+                background: restore-area.has-hover ? MoreStyle.control-hover : MoreStyle.control;
+                animate background { duration: ControlStyle.fast; easing: ease-out; }
+                Text { width: parent.width; height: parent.height; text: "Restore warning"; color: MoreStyle.text; font-size: 17px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
+                restore-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.restore(row.id); } }
+            }
+            if !root.show-ignored: Rectangle {
+                x: 0px; y: 138px; width: 196px; height: 48px; border-radius: MoreStyle.control-radius;
+                background: open-area.has-hover ? Tokens.accent.mix(#FFFFFFFF, 0.8) : Tokens.accent;
+                animate background { duration: ControlStyle.fast; easing: ease-out; }
+                Text { width: parent.width; height: parent.height; text: "Open content"; color: #17191EFF; font-size: 17px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                open-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.open-content(row.id); } }
+            }
+            if !root.show-ignored: Rectangle {
+                x: 212px; y: 138px; width: 185px; height: 48px; border-radius: MoreStyle.control-radius;
+                background: ignore-area.has-hover ? MoreStyle.control-hover : MoreStyle.control;
+                animate background { duration: ControlStyle.fast; easing: ease-out; }
+                Text { width: parent.width; height: parent.height; text: "Ignore warning"; color: MoreStyle.text; font-size: 17px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
+                ignore-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.ignore(row.id); } }
+            }
+        }
+    }
+}

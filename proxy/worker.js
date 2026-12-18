@@ -14,6 +14,11 @@ const ALLOWED = [
   ["POST", /^\/v1\/mods\/files$/],
 ];
 const MAX_BODY_BYTES = 64 * 1024;
+// Query keys the launcher sends (the same file). Other keys are dropped before the upstream call and the cache lookup.
+const ALLOWED_QUERY = new Set([
+  "gameId", "classId", "index", "pageSize", "sortField", "sortOrder",
+  "searchFilter", "gameVersion", "modLoaderType", "categoryId",
+]);
 
 function json(status, body) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -39,11 +44,17 @@ export default {
 
     let body;
     if (method === "POST") {
+      // Refuse on the declared length before reading anything, then count bytes (not UTF-16 units) after reading.
+      if (Number(request.headers.get("content-length") || 0) > MAX_BODY_BYTES) {
+        return json(413, { error: "body too large" });
+      }
       body = await request.text();
-      if (body.length > MAX_BODY_BYTES) return json(413, { error: "body too large" });
+      if (new TextEncoder().encode(body).length > MAX_BODY_BYTES) return json(413, { error: "body too large" });
     }
 
-    const upstreamUrl = UPSTREAM + url.pathname + url.search;
+    // Keep the raw (still encoded) pairs whose key is allowed, so nothing else about the query changes.
+    const search = url.search.slice(1).split("&").filter((pair) => ALLOWED_QUERY.has(pair.split("=")[0]));
+    const upstreamUrl = UPSTREAM + url.pathname + (search.length ? `?${search.join("&")}` : "");
     const cache = caches.default;
     // GET responses are cached for 5 minutes. The cache key is the plain URL: the API key never enters it.
     const cacheKey = new Request(upstreamUrl, { method: "GET" });

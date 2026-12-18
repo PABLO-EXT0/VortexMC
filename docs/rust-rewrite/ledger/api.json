@@ -45,8 +45,17 @@
    "varargs": false
   },
   "shape": {
-   "return_keys": [],
-   "doc": ""
+   "return_keys": [
+    "ui",
+    "launcher",
+    "downloads",
+    "trash",
+    "world_trash",
+    "session",
+    "window",
+    "onboarding"
+   ],
+   "doc": "Includes persisted ui.home.selected_instance and ui.instances.filter_tab/last_install_to/java_major settings."
   }
  },
  {
@@ -150,30 +159,6 @@
    "class": "Api",
    "args": [],
    "defaults": {},
-   "varargs": false
-  },
-  "shape": {
-   "return_keys": [],
-   "doc": ""
-  }
- },
- {
-  "id": "api/start_demo_task",
-  "kind": "api",
-  "source": "vortexmc/api.py:110",
-  "phase": "1",
-  "status": "done",
-  "rust_path": "crates/vx-shell/src/handlers.rs",
-  "test": "crates/vx-shell/tests/shell.rs::argument_count_errors_match_python",
-  "notes": "validation via require_int; demo loop identical",
-  "signature": {
-   "class": "Api",
-   "args": [
-    "seconds"
-   ],
-   "defaults": {
-    "seconds": "3"
-   },
    "varargs": false
   },
   "shape": {
@@ -604,7 +589,17 @@
    "varargs": false
   },
   "shape": {
-   "return_keys": [],
+   "return_keys": [
+    "state",
+    "current",
+    "latest",
+    "released",
+    "notes",
+    "asset",
+    "can_install",
+    "checked_at",
+    "message"
+   ],
    "doc": "Ask the release page now (the automatic check runs at most every 6 hours). Network errors come back as state=error."
   }
  },
@@ -716,207 +711,6 @@
   }
  },
  {
-  "id": "api/export_theme",
-  "kind": "api",
-  "source": "vortexmc/api_appearance.py:14",
-  "phase": "10",
-  "status": "done",
-  "rust_path": "crates/vx-home/src/bridge.rs",
-  "test": "crates/vx-shell/tests/appearance_api.rs",
-  "notes": "",
-  "signature": {
-   "class": "AppearanceApi",
-   "args": [
-    "name"
-   ],
-   "defaults": {},
-   "varargs": false
-  },
-  "shape": {
-   "return_keys": [
-    "path",
-    "name"
-   ],
-   "doc": ""
-  }
- },
- {
-  "id": "api/import_theme",
-  "kind": "api",
-  "source": "vortexmc/api_appearance.py:22",
-  "phase": "10",
-  "status": "done",
-  "rust_path": "crates/vx-home/src/bridge.rs",
-  "test": "crates/vx-shell/tests/appearance_api.rs",
-  "notes": "",
-  "signature": {
-   "class": "AppearanceApi",
-   "args": [
-    "text"
-   ],
-   "defaults": {},
-   "varargs": false
-  },
-  "shape": {
-   "return_keys": [],
-   "doc": ""
-  }
- },
- {
-  "id": "api/export_preset",
-  "kind": "api",
-  "source": "vortexmc/api_appearance.py:31",
-  "phase": "10",
-  "status": "done",
-  "rust_path": "crates/vx-home/src/bridge.rs",
-  "test": "crates/vx-shell/tests/appearance_api.rs",
-  "notes": "",
-  "signature": {
-   "class": "AppearanceApi",
-   "args": [
-    "preset_id"
-   ],
-   "defaults": {},
-   "varargs": false
-  },
-  "shape": {
-   "return_keys": [
-    "path",
-    "name"
-   ],
-   "doc": "Saved presets only; built-in ones are UI data and are duplicated first."
-  }
- },
- {
-  "id": "api/import_preset",
-  "kind": "api",
-  "source": "vortexmc/api_appearance.py:42",
-  "phase": "10",
-  "status": "done",
-  "rust_path": "crates/vx-home/src/bridge.rs",
-  "test": "crates/vx-shell/tests/appearance_api.rs",
-  "notes": "",
-  "signature": {
-   "class": "AppearanceApi",
-   "args": [
-    "text"
-   ],
-   "defaults": {},
-   "varargs": false
-  },
-  "shape": {
-   "return_keys": [],
-   "doc": "Adds the preset to the list and leaves the current look alone."
-  }
- },
- {
-  "id": "api/set_background",
-  "kind": "api",
-  "source": "vortexmc/api_appearance.py:51",
-  "phase": "10",
-  "status": "done",
-  "rust_path": "crates/vx-home/src/bridge.rs",
-  "test": "crates/vx-shell/tests/appearance_api.rs",
-  "notes": "",
-  "signature": {
-   "class": "AppearanceApi",
-   "args": [
-    "data"
-   ],
-   "defaults": {},
-   "varargs": false
-  },
-  "shape": {
-   "return_keys": [],
-   "doc": "data is the image as base64 text (the UI reads the picked file)."
-  }
- },
- {
-  "id": "api/clear_background",
-  "kind": "api",
-  "source": "vortexmc/api_appearance.py:64",
-  "phase": "10",
-  "status": "done",
-  "rust_path": "crates/vx-home/src/bridge.rs",
-  "test": "crates/vx-shell/tests/appearance_api.rs",
-  "notes": "",
-  "signature": {
-   "class": "AppearanceApi",
-   "args": [],
-   "defaults": {},
-   "varargs": false
-  },
-  "shape": {
-   "return_keys": [],
-   "doc": ""
-  }
- },
- {
-  "id": "api/set_look_background",
-  "kind": "api",
-  "source": "vortexmc/api_appearance.py:82",
-  "phase": "10",
-  "status": "done",
-  "rust_path": "crates/vx-home/src/bridge.rs",
-  "test": "crates/vx-shell/tests/appearance_api.rs",
-  "notes": "",
-  "signature": {
-   "class": "AppearanceApi",
-   "args": [
-    "preset_id",
-    "data"
-   ],
-   "defaults": {},
-   "varargs": false
-  },
-  "shape": {
-   "return_keys": [],
-   "doc": "A wallpaper for one saved look (an instance's own look), next to the launcher's main background."
-  }
- },
- {
-  "id": "api/clear_look_background",
-  "kind": "api",
-  "source": "vortexmc/api_appearance.py:95",
-  "phase": "10",
-  "status": "done",
-  "rust_path": "crates/vx-home/src/bridge.rs",
-  "test": "crates/vx-shell/tests/appearance_api.rs",
-  "notes": "",
-  "signature": {
-   "class": "AppearanceApi",
-   "args": [
-    "preset_id"
-   ],
-   "defaults": {},
-   "varargs": false
-  },
-  "shape": {
-   "return_keys": [],
-   "doc": "The look goes back to the launcher's main background."
-  }
- },
- {
-  "id": "api/reset_appearance",
-  "kind": "api",
-  "source": "vortexmc/api_appearance.py:102",
-  "phase": "10",
-  "status": "done",
-  "rust_path": "crates/vx-home/src/bridge.rs",
-  "test": "crates/vx-shell/tests/appearance_api.rs",
-  "notes": "",
-  "signature": {
-   "class": "AppearanceApi",
-   "args": [],
-   "defaults": {},
-   "varargs": false
-  },
-  "shape": {
-   "return_keys": [],
-   "doc": "Back to defaults. Language is not an appearance setting, and saved themes, presets and bindings are the"
-  }
- },
- {
   "id": "api/search_content",
   "kind": "api",
   "source": "vortexmc/api_content.py:34",
@@ -934,8 +728,15 @@
    "varargs": false
   },
   "shape": {
-   "return_keys": [],
-   "doc": "One page of results. params: query, kind, sources, mc_version, loader, category, sort, page, show_incompatible."
+   "return_keys": [
+    "hits",
+    "page",
+    "total",
+    "errors",
+    "has_more",
+    "stale"
+   ],
+   "doc": "Pass params.instance_id to annotate each hit with installed and installing booleans."
   }
  },
  {
@@ -1049,8 +850,15 @@
    "varargs": false
   },
   "shape": {
-   "return_keys": [],
-   "doc": "Download and install a project with its required dependencies. Runs as a task."
+   "return_keys": [
+    "id",
+    "name",
+    "state",
+    "progress",
+    "message",
+    "public"
+   ],
+   "doc": "Active installs retain source/project/instance identifiers for Discover state overlays."
   }
  },
  {
@@ -1320,7 +1128,20 @@
    "varargs": false
   },
   "shape": {
-   "return_keys": [],
+   "return_keys": [
+    "total",
+    "exact",
+    "free",
+    "disk_total",
+    "categories",
+    "horizon_parts",
+    "instances",
+    "worlds",
+    "world_count",
+    "more_worlds",
+    "seconds",
+    "scanned_at"
+   ],
    "doc": "Read-only: where the space goes (folders, each instance, the biggest worlds). Measures the disk, so it can take"
   },
   "phase_locked": true
@@ -1425,7 +1246,7 @@
   "status": "done",
   "rust_path": "crates/vx-content/src/bridge.rs",
   "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "horizon_subtitle arrives with phase 9",
+  "notes": "horizon_subtitle arrives with phase 9; each instance also carries world_count, screenshot_count and cover (newest screenshot path, else newest world icon.png, else null)",
   "signature": {
    "class": "GameApi",
    "args": [],
@@ -1437,7 +1258,7 @@
     "instances",
     "broken"
    ],
-   "doc": ""
+   "doc": "Includes each instance record’s last_played and playtime_s alongside media facts and state."
   },
   "phase_locked": true
  },
@@ -1449,7 +1270,7 @@
   "status": "done",
   "rust_path": "crates/vx-content/src/bridge.rs",
   "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "horizon_subtitle arrives with phase 9",
+  "notes": "horizon_subtitle arrives with phase 9; also carries world_count, screenshot_count and cover as in list_instances",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1495,7 +1316,7 @@
   "status": "done",
   "rust_path": "crates/vx-content/src/bridge.rs",
   "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "horizon_build check (horizon_channels.check_build) arrives with phase 9; instance_view lacks horizon_subtitle until then",
+  "notes": "horizon_build check (horizon_channels.check_build) arrives with phase 9; instance_view lacks horizon_subtitle until then; appearance_preset (per-instance appearance preset id, \"\" = global) is accepted by the patch (vx-game instances clean()).",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1648,17 +1469,21 @@
    "args": [
     "instance_id",
     "confirmed",
-    "quick"
+    "quick",
+    "server_address"
    ],
    "defaults": {
     "confirmed": "False",
-    "quick": "None"
+    "quick": "None",
+    "server_address": "None"
    },
    "varargs": false
   },
   "shape": {
-   "return_keys": [],
-   "doc": "Starts the game. Red findings stop it (error code launch_blocked) until called again with confirmed=true."
+   "return_keys": [
+    "task_id"
+   ],
+   "doc": "Starts the game; optional server_address resolves through Quick Play and requires a version advertising quickPlayPath."
   }
  },
  {
@@ -1907,6 +1732,29 @@
   "shape": {
    "return_keys": [],
    "doc": ""
+  }
+ },
+ {
+  "id": "api/open_finding_content",
+  "kind": "api",
+  "source": "owner decision 4 (queue u5b 18/19)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/engine.rs",
+  "test": "crates/vx-health/src/engine.rs::tests::only_modrinth_projects_get_a_page_link",
+  "notes": "Opens the Modrinth page of the first mod the finding names. Other sources answer not_found; no page is opened.",
+  "signature": {
+   "class": "HealthApi",
+   "args": [
+    "instance_id",
+    "finding_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Open the content page for a health finding."
   }
  },
  {
@@ -2354,51 +2202,6 @@
   }
  },
  {
-  "id": "api/set_custom_skin",
-  "kind": "api",
-  "source": "vortexmc/api_home_media.py:23",
-  "phase": "10",
-  "status": "done",
-  "rust_path": "crates/vx-shell/src/home.rs",
-  "test": "crates/vx-shell/tests/home_api.rs",
-  "notes": "",
-  "signature": {
-   "class": "HomeMediaApi",
-   "args": [
-    "kind",
-    "data"
-   ],
-   "defaults": {},
-   "varargs": false
-  },
-  "shape": {
-   "return_keys": [],
-   "doc": "kind: skin, cape or flat. data: base64 PNG from the canvas. Stores it and points the matching setting at it."
-  }
- },
- {
-  "id": "api/clear_custom_skin",
-  "kind": "api",
-  "source": "vortexmc/api_home_media.py:30",
-  "phase": "10",
-  "status": "done",
-  "rust_path": "crates/vx-shell/src/home.rs",
-  "test": "crates/vx-shell/tests/home_api.rs",
-  "notes": "",
-  "signature": {
-   "class": "HomeMediaApi",
-   "args": [
-    "kind"
-   ],
-   "defaults": {},
-   "varargs": false
-  },
-  "shape": {
-   "return_keys": [],
-   "doc": ""
-  }
- },
- {
   "id": "api/get_home_stats",
   "kind": "api",
   "source": "vortexmc/api_home_media.py:38",
@@ -2481,6 +2284,32 @@
   }
  },
  {
+  "id": "api/horizon_setup_status",
+  "kind": "api",
+  "source": "crates/vx-horizon/src/bridge.rs",
+  "phase": "9",
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/bridge.rs",
+  "test": "crates/vx-horizon/src/bridge.rs",
+  "notes": "new in the Rust rewrite, no Python original",
+  "signature": {
+   "class": "HorizonApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "next",
+    "played",
+    "player",
+    "prepared",
+    "tools"
+   ],
+   "doc": "Which Horizon setup steps are done, for the roadmap."
+  }
+ },
+ {
   "id": "api/horizon_check_update",
   "kind": "api",
   "source": "vortexmc/api_horizon.py:18",
@@ -2557,8 +2386,12 @@
   "notes": "ported in phase 9",
   "signature": {
    "class": "HorizonApi",
-   "args": [],
-   "defaults": {},
+   "args": [
+    "build_id"
+   ],
+   "defaults": {
+    "build_id": "None"
+   },
    "varargs": false
   },
   "shape": {
@@ -3499,8 +3332,13 @@
    "varargs": false
   },
   "shape": {
-   "return_keys": [],
-   "doc": ""
+   "return_keys": [
+    "channel",
+    "value",
+    "newest",
+    "options"
+   ],
+   "doc": "Installed build options include byte size."
   }
  },
  {
@@ -5174,8 +5012,11 @@
    "varargs": false
   },
   "shape": {
-   "return_keys": [],
-   "doc": ""
+   "return_keys": [
+    "t",
+    "action"
+   ],
+   "doc": "Audit actions serve as filter kinds; list entries include their event timestamp and action."
   }
  },
  {
@@ -5427,8 +5268,15 @@
    "varargs": false
   },
   "shape": {
-   "return_keys": [],
-   "doc": ""
+   "return_keys": [
+    "id",
+    "name",
+    "variant",
+    "saved",
+    "origin_id",
+    "data"
+   ],
+   "doc": "Saved skin image data is included as base64; origin_id links to its catalog entry when saved from the catalog."
   }
  },
  {
@@ -5445,10 +5293,12 @@
    "args": [
     "name",
     "data",
-    "variant"
+    "variant",
+    "origin_id"
    ],
    "defaults": {
-    "variant": "'classic'"
+    "variant": "'classic'",
+    "origin_id": "None"
    },
    "varargs": false
   },
@@ -5831,8 +5681,18 @@
    "varargs": false
   },
   "shape": {
-   "return_keys": [],
-   "doc": ""
+   "return_keys": [
+    "id",
+    "kind",
+    "label",
+    "world",
+    "created",
+    "size",
+    "thumbnail",
+    "files",
+    "mc_version"
+   ],
+   "doc": "Each entry includes archive bytes and an optional base64 PNG world icon thumbnail."
   }
  },
  {
@@ -5906,6 +5766,971 @@
   "shape": {
    "return_keys": [],
    "doc": ""
+  }
+ },
+ {
+  "id": "api/list_wallpapers",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::appearance_happy_paths_match_fixture_shapes_and_support_preset_roundtrips",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "wallpapers",
+    "selected"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/add_wallpaper",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "System file picker handles image and JSON selection.",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "id",
+    "name",
+    "path",
+    "accent",
+    "builtin"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/remove_wallpaper",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [
+    "id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "removed"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/next_wallpaper",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::appearance_happy_paths_match_fixture_shapes_and_support_preset_roundtrips",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "wallpaper",
+    "config"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/current_wallpaper",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::appearance_happy_paths_match_fixture_shapes_and_support_preset_roundtrips",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "id",
+    "path",
+    "accent",
+    "blurred_path"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/reset_appearance",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::appearance_happy_paths_match_fixture_shapes_and_support_preset_roundtrips",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "version",
+    "ui",
+    "appearance",
+    "launcher",
+    "downloads",
+    "trash",
+    "world_trash",
+    "session",
+    "window",
+    "onboarding"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/list_appearance_presets",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::appearance_happy_paths_match_fixture_shapes_and_support_preset_roundtrips",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "presets"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/save_appearance_preset",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::appearance_happy_paths_match_fixture_shapes_and_support_preset_roundtrips",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [
+    "name"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "name",
+    "path"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/apply_appearance_preset",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::appearance_happy_paths_match_fixture_shapes_and_support_preset_roundtrips",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [
+    "name"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "theme",
+    "theme_name",
+    "accent",
+    "glass",
+    "blur",
+    "reduce_transparency",
+    "wallpaper",
+    "wallpaper_rotate",
+    "wallpaper_match_accent",
+    "wallpaper_dimming",
+    "layout",
+    "navigation",
+    "density",
+    "font",
+    "corner_radius",
+    "scenery",
+    "player_model",
+    "skin_source",
+    "sound_enabled",
+    "sound_volume"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/delete_appearance_preset",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::appearance_happy_paths_match_fixture_shapes_and_support_preset_roundtrips",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [
+    "name"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "deleted"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/import_appearance_preset",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "System file picker handles image and JSON selection.",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "name"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/export_appearance_preset",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "System file picker handles image and JSON selection.",
+  "signature": {
+   "class": "Api",
+   "args": [
+    "name"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "path"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/open_appearance_presets_folder",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/shell.rs::the_app_registers_exactly_registered_methods",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "path"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/list_live_downloads",
+  "kind": "api",
+  "source": "vortexmc/api_feel.py (native extension)",
+  "phase": "native-ui",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/bridge.rs",
+  "test": "tests/golden_bridge/list_live_downloads.json",
+  "notes": "Active download tasks with icon, name, percent and byte counters.",
+  "signature": {
+   "class": "FeelApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "id",
+    "name",
+    "icon",
+    "percent",
+    "bytes_done",
+    "bytes_total"
+   ],
+   "doc": "Active downloads for the header panel."
+  }
+ },
+ {
+  "id": "api/pause_all_downloads",
+  "kind": "api",
+  "source": "vortexmc/api_feel.py (native extension)",
+  "phase": "native-ui",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/bridge.rs",
+  "test": "tests/golden_bridge/pause_all_downloads.json",
+  "notes": "Pauses active download tasks while keeping partial files.",
+  "signature": {
+   "class": "FeelApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "paused"
+   ],
+   "doc": "Pauses all active downloads."
+  }
+ },
+ {
+  "id": "api/resume_all_downloads",
+  "kind": "api",
+  "source": "vortexmc/api_feel.py (native extension)",
+  "phase": "native-ui",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/bridge.rs",
+  "test": "tests/golden_bridge/resume_all_downloads.json",
+  "notes": "Alias to resume_downloads(None).",
+  "signature": {
+   "class": "FeelApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Resumes all paused or interrupted downloads."
+  }
+ },
+ {
+  "id": "api/choose_runtime",
+  "kind": "api",
+  "source": "queue u5a (ui callbacks instance.slint:57-64)",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": "",
+  "test": "",
+  "notes": "Not built. Method name is a proposal. UI callback choose-runtime (instance.slint:57). Non-Horizon instances.",
+  "signature": {
+   "class": "InstanceApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Pick the Java runtime for an instance."
+  }
+ },
+ {
+  "id": "api/choose_build",
+  "kind": "api",
+  "source": "queue u5a (ui callbacks instance.slint:57-64)",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": "",
+  "test": "",
+  "notes": "Not built. Method name is a proposal. UI callback choose-build (instance.slint:58). Non-Horizon instances.",
+  "signature": {
+   "class": "InstanceApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Pick the loader build for an instance."
+  }
+ },
+ {
+  "id": "api/add_content",
+  "kind": "api",
+  "source": "queue u5a (ui callbacks instance.slint:57-64)",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": "",
+  "test": "",
+  "notes": "Not built. Method name is a proposal. UI callback add-content (instance/content.slint:28). Non-Horizon mods; Horizon uses horizon_native_add_file.",
+  "signature": {
+   "class": "InstanceApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Add a mod or other content file to a non-Horizon instance."
+  }
+ },
+ {
+  "id": "api/list_cape_favourites",
+  "kind": "api",
+  "source": "new: Skin page cape hearts (no Python counterpart)",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/cape_favourites.rs::a_favourite_cape_is_kept_across_a_restart_and_can_be_removed",
+  "notes": "Stored in cape_favourites.json in the data folder; only catalog cape ids are returned.",
+  "signature": {
+   "class": "SkinsApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Returns the favourite cape ids as a list of strings, in the order they were added."
+  }
+ },
+ {
+  "id": "api/set_cape_favourite",
+  "kind": "api",
+  "source": "new: Skin page cape hearts (no Python counterpart)",
+  "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/cape_favourites.rs::adding_the_same_cape_twice_keeps_one_entry_and_keeps_order",
+  "notes": "Refuses ids outside the cape catalog. Adding an id that is already a favourite keeps one entry.",
+  "signature": {
+   "class": "SkinsApi",
+   "args": [
+    "cape_id",
+    "favourite"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Adds (favourite true) or removes (false) one catalog cape id. Returns the full favourite id list after the change."
+  }
+ },
+ {
+  "id": "api/server_kinds",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/src/kind.rs::tests::names_round_trip",
+  "notes": "Lists every server kind from ServerKind::ALL; the list itself is not tested beyond the kind names round-tripping.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Returns the hosted server kinds as objects with id and label."
+  }
+ },
+ {
+  "id": "api/server_versions",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/src/kind.rs::tests::unknown_kind_is_a_validation_error",
+  "notes": "Only the kind parsing is tested here; the version list comes from upstream sources and has no test of its own.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "kind"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Returns {\"versions\": [...]} with the game versions available for a server kind."
+  }
+ },
+ {
+  "id": "api/server_list",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/tests/store.rs::save_list_and_get_round_trip",
+  "notes": "Lists the saved servers from the store, and a damaged folder is skipped rather than listed.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Returns the saved server manifests as JSON objects."
+  }
+ },
+ {
+  "id": "api/server_create",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/src/create.rs::tests::a_new_server_starts_with_its_port_and_online_mode",
+  "notes": "Validates the request and starts a creation task; the test covers the new server defaults, not the download.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "name",
+    "kind",
+    "mc_version",
+    "port",
+    "ram_mb",
+    "offline",
+    "accept_eula"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Starts a background task that creates the server and returns the task."
+  }
+ },
+ {
+  "id": "api/server_accept_eula",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/src/store.rs::tests::accept_eula_writes_eula_true",
+  "notes": "Records that the owner accepted the Minecraft EULA for a saved server.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Marks the server's EULA as accepted and saves the manifest."
+  }
+ },
+ {
+  "id": "api/server_delete",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/tests/store.rs::delete_removes_the_folder_and_only_that",
+  "notes": "Removes the server folder from the store and nothing else.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Deletes a server and returns true."
+  }
+ },
+ {
+  "id": "api/server_update_settings",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/tests/store.rs::settings_keep_the_properties_file_the_person_edited",
+  "notes": "Settings are merged into the server properties file and unknown keys are refused.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "changes"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Updates the server settings and returns the updated server manifest."
+  }
+ },
+ {
+  "id": "api/server_start",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/tests/lifecycle.rs::start_reaches_running_then_stops_through_its_console",
+  "notes": "Start checks the server first and runs it as a task; the test covers the running state reached through the supervisor.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Starts the server in a background task and returns the task."
+  }
+ },
+ {
+  "id": "api/server_stop",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/tests/lifecycle.rs::start_reaches_running_then_stops_through_its_console",
+  "notes": "Stop goes through the console and the stop grace period, tested by the start-then-stop lifecycle run.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Stops the server in a background task and returns the task."
+  }
+ },
+ {
+  "id": "api/server_kill",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/tests/lifecycle.rs::kill_is_immediate",
+  "notes": "Kill ends the server process at once without a stop command.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Kills the server process and returns its status."
+  }
+ },
+ {
+  "id": "api/server_status",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/tests/lifecycle.rs::the_status_json_has_what_the_ui_reads",
+  "notes": "The status JSON carries the fields the UI reads; the test checks those keys.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Returns the running status of a server."
+  }
+ },
+ {
+  "id": "api/server_console",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/tests/lifecycle.rs::the_console_is_polled_by_sequence_number",
+  "notes": "Console lines are returned after a sequence number so the UI can poll for new lines.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "since_seq"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Returns console lines newer than since_seq and the latest sequence number."
+  }
+ },
+ {
+  "id": "api/server_command",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/tests/lifecycle.rs::commands_need_a_running_server",
+  "notes": "Commands are refused unless the server is running; the one-line rule is checked in the handler only.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "line"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Sends one line of text to the running server console and returns true."
+  }
+ },
+ {
+  "id": "api/server_join_address",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/src/lifecycle/net.rs::tests::join_address_names_localhost_and_the_port",
+  "notes": "Checks the localhost address and port the join address names.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Returns the address players use to join the server."
+  }
+ },
+ {
+  "id": "api/server_addon_search",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/addons/bridge.rs",
+  "test": "crates/vx-server/tests/addons.rs::search_and_versions_are_filtered_by_the_server",
+  "notes": "Search results are filtered to what the server can run.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "query",
+    "offset"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Searches add-ons for a server and returns one page of results."
+  }
+ },
+ {
+  "id": "api/server_addon_versions",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/addons/bridge.rs",
+  "test": "crates/vx-server/tests/addons.rs::search_and_versions_are_filtered_by_the_server",
+  "notes": "Versions are filtered to the server game version and loader.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "project_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Returns the add-on versions that fit a server."
+  }
+ },
+ {
+  "id": "api/server_addon_install",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/addons/bridge.rs",
+  "test": "crates/vx-server/tests/addons.rs::install_brings_the_required_dependency_and_records_both",
+  "notes": "Installs an add-on with its required dependency and records both; the install runs as a task.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "project_id",
+    "version_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Starts a background task that installs an add-on and returns the task."
+  }
+ },
+ {
+  "id": "api/server_addon_list",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/addons/bridge.rs",
+  "test": "crates/vx-server/tests/addons.rs::install_brings_the_required_dependency_and_records_both",
+  "notes": "The list is covered only through the recorded installs; no test checks the list output on its own.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Returns the add-ons installed on a server."
+  }
+ },
+ {
+  "id": "api/server_addon_remove",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/addons/bridge.rs",
+  "test": "crates/vx-server/tests/addons.rs::toggle_and_remove_work_on_tracked_and_manual_jars",
+  "notes": "Removes tracked and manual jars; a running server refuses the change.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "file_name"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Removes an installed add-on file and returns true."
+  }
+ },
+ {
+  "id": "api/server_addon_toggle",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/addons/bridge.rs",
+  "test": "crates/vx-server/tests/addons.rs::toggle_and_remove_work_on_tracked_and_manual_jars",
+  "notes": "Toggling enables or disables a jar and keeps the tracked record.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "file_name",
+    "enabled"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Enables or disables an installed add-on and returns the updated add-on."
   }
  }
 ]

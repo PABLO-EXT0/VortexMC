@@ -19,7 +19,6 @@ pub const METHODS: &[&str] = &[
     "open_folder",
     "get_log_tail",
     "list_tasks",
-    "start_demo_task",
     "cancel_task",
     "report_ui_error",
     "window_action",
@@ -55,10 +54,10 @@ pub fn register(reg: &mut Registry, app: &App) {
     });
     let ctx = app.ctx.clone();
     reg.add("get_config", move |_| Ok(ctx.config.get()));
-    let (ctx, hooks) = (app.ctx.clone(), app.config_hooks.clone());
+    let (hooks, appearance) = (app.config_hooks.clone(), app.home.appearance.clone());
     reg.add("set_config", move |a| {
         let patch = Value::Object(a.dict(0, "patch")?);
-        let out = ctx.config.update(&patch)?;
+        let out = appearance.apply_config_patch(patch)?;
         for h in hooks.lock().unwrap().iter() {
             h(); // tray and Discord presence follow their settings at once
         }
@@ -84,26 +83,6 @@ pub fn register(reg: &mut Registry, app: &App) {
     });
     let ctx = app.ctx.clone();
     reg.add("list_tasks", move |_| Ok(json!(ctx.tasks.list())));
-    let ctx = app.ctx.clone();
-    reg.add("start_demo_task", move |a| {
-        let n = a.int(0, "seconds", 1, 60)?;
-        let task = ctx
-            .tasks
-            .start(&format!("Demo task ({n}s)"), true, move |t| {
-                let steps = (n * 10).max(1);
-                for i in 0..steps {
-                    t.check_cancelled()?;
-                    std::thread::sleep(Duration::from_millis(100));
-                    t.update(
-                        Some((i + 1) as f64 / steps as f64),
-                        Some(&format!("Step {} of {steps}", i + 1)),
-                        None,
-                    );
-                }
-                Ok(Value::Null)
-            });
-        Ok(task.to_value())
-    });
     let ctx = app.ctx.clone();
     reg.add("cancel_task", move |a| {
         Ok(json!(ctx

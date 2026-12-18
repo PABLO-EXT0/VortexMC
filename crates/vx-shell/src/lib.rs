@@ -3,8 +3,9 @@
 
 pub mod app;
 pub mod boot;
+pub mod crash;
 pub mod dialogs;
-pub mod discord_ipc;
+pub use vx_discord as discord_ipc;
 pub mod dispatch;
 pub mod handlers;
 pub mod home;
@@ -27,7 +28,6 @@ pub fn registered_methods() -> &'static [&'static str] {
     ALL.get_or_init(|| {
         let mut v: Vec<&'static str> = handlers::METHODS.to_vec();
         v.extend(home::METHODS);
-        v.extend(vx_home::bridge::METHODS);
         v.extend(vx_net::bridge::METHODS);
         v.extend(vx_game::accounts::bridge::METHODS);
         v.extend(vx_game::launch::bridge::METHODS);
@@ -39,6 +39,7 @@ pub fn registered_methods() -> &'static [&'static str] {
         v.extend(vx_health::services::METHODS);
         v.extend(vx_import::bridge::METHODS);
         v.extend(vx_horizon::bridge::METHODS);
+        v.extend(vx_server::bridge::METHODS);
         v.sort();
         v
     })

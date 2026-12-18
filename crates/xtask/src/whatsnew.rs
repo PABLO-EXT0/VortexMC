@@ -1,14 +1,14 @@
-//! `cargo xtask whatsnew [--check]`: write `crates/vx-ui/assets/web/changelog.json` (the Home card's bundled notes) from
+//! `cargo xtask whatsnew [--check]`: write `crates/vx-ui-slint/assets/changelog.json` (the Home card's bundled notes) from
 //! CHANGELOG.md, so a release is written once. `cargo xtask package` runs it first; the Flatpak build uses the
 //! committed file, and the test below keeps that file in step with CHANGELOG.md.
-//! Versions up to `LEGACY_LAST` keep their hand-written entries in `vx-ui/src/whatsnew.rs`.
+//! Versions up to `LEGACY_LAST` keep their hand-written entries in `CHANGELOG.md`.
 
 use std::path::Path;
 
 const LEGACY_LAST: &str = "1.0.7";
 const MAX_ITEMS: usize = 4;
 const MAX_CHARS: usize = 220;
-pub const OUT: &str = "crates/vx-ui/assets/web/changelog.json";
+pub const OUT: &str = "crates/vx-ui-slint/assets/changelog.json";
 
 /// `1.2.3` (a leading `v` and a `-pre` or `+build` suffix are ignored) -> (1, 2, 3); None when it is not three numbers.
 fn parse_version(v: &str) -> Option<(u64, u64, u64)> {

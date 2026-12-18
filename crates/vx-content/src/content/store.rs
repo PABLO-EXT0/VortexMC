@@ -17,13 +17,32 @@ pub fn with_disabled(p: &Path) -> PathBuf {
     p.with_file_name(n)
 }
 
+/// Where the turned-off copy of `p` is. The scan takes `.disabled` in any case, so a file that is on disk as
+/// `x.JAR.DISABLED` is found too (on Linux the names differ by case).
+pub fn disabled_path(p: &Path) -> PathBuf {
+    let want = with_disabled(p);
+    if want.is_file() {
+        return want;
+    }
+    let low = want.file_name().unwrap().to_string_lossy().to_lowercase();
+    p.parent()
+        .and_then(|d| std::fs::read_dir(d).ok())
+        .and_then(|rd| {
+            rd.flatten().map(|e| e.path()).find(|c| {
+                c.file_name()
+                    .is_some_and(|n| n.to_string_lossy().to_lowercase() == low)
+            })
+        })
+        .unwrap_or(want)
+}
+
 /// 'enabled', 'disabled' or None for a tracked path.
 pub fn on_disk(game: &Path, path: &str) -> VxResult<Option<&'static str>> {
     let plain = inside(game, path)?;
     if plain.is_file() {
         return Ok(Some("enabled"));
     }
-    Ok(if with_disabled(&plain).is_file() {
+    Ok(if disabled_path(&plain).is_file() {
         Some("disabled")
     } else {
         None

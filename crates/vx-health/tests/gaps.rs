@@ -193,7 +193,9 @@ fn safe_mode_turns_mods_off_and_puts_them_back_even_after_a_restart() {
     std::fs::write(mods.join("b.jar"), "added by the player").unwrap(); // its name is taken again: stays
     let sm2 = vx_health::safe_mode::SafeMode::new(inst, None); // "after a crash": a new object finds the record
     sm2.recover_all();
-    assert!(!sm2.active(&id));
+    // the taken name is not overwritten, and the switched-off file is not orphaned: its pair stays in the record
+    assert!(sm2.active(&id));
+    assert!(mods.join("b.jar.disabled").is_file());
     assert_eq!(
         std::fs::read_to_string(mods.join("a.jar")).unwrap(),
         "a.jar"
@@ -201,6 +203,14 @@ fn safe_mode_turns_mods_off_and_puts_them_back_even_after_a_restart() {
     assert_eq!(
         std::fs::read_to_string(mods.join("b.jar")).unwrap(),
         "added by the player"
+    );
+    // once the name is free, the next run puts it back and clears the record
+    std::fs::remove_file(mods.join("b.jar")).unwrap();
+    sm2.recover_all();
+    assert!(!sm2.active(&id));
+    assert_eq!(
+        std::fs::read_to_string(mods.join("b.jar")).unwrap(),
+        "b.jar"
     );
     assert_eq!(
         std::fs::read_to_string(mods.join("d.jar")).unwrap(),

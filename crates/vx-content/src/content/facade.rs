@@ -10,7 +10,7 @@ use super::store::ContentStore;
 use super::types::*;
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use vx_core::paths::Paths;
 use vx_core::tasks::Task;
 use vx_core::{VxError, VxResult};
@@ -18,6 +18,9 @@ use vx_game::instances::Instances;
 use vx_net::downloader::Downloader;
 
 pub const PAGE_SIZE: i64 = 20;
+
+/// The message of the error an install with warnings returns until it is forced (`force` = true).
+pub const NEEDS_CONFIRMATION: &str = "This install needs your confirmation first.";
 
 pub struct SearchArgs<'a> {
     pub query: &'a str,
@@ -33,6 +36,8 @@ pub struct SearchArgs<'a> {
 
 type IsActive = Arc<dyn Fn(&str) -> bool + Send + Sync>;
 type KeyFn = Arc<dyn Fn() -> Option<String> + Send + Sync>;
+/// Runs with an instance id after a mod is installed or updated (set by the services, see mods::checks).
+pub type ModHook = Box<dyn Fn(&str) + Send + Sync>;
 
 pub struct Content {
     pub paths: Arc<Paths>,
@@ -45,6 +50,8 @@ pub struct Content {
     is_active: IsActive,
     cf_key: KeyFn,
     host_ok: Arc<dyn Fn(&str) -> bool + Send + Sync>,
+    /// set by the services once the mod manager exists: duplicate-mod check after a mod install or update
+    pub mod_hook: Mutex<Option<ModHook>>,
 }
 
 impl Content {
@@ -88,6 +95,16 @@ impl Content {
             is_active,
             cf_key,
             host_ok,
+            mod_hook: Mutex::new(None),
+        }
+    }
+
+    /// After an install or update that changed the instance: only mods matter here.
+    pub fn after_mods_changed(&self, instance_id: &str, kind: &str) {
+        if kind == "mod" {
+            if let Some(hook) = self.mod_hook.lock().unwrap().as_ref() {
+                hook(instance_id);
+            }
         }
     }
 
@@ -448,8 +465,7 @@ impl Content {
         }
         if problems.iter().any(|p| p["level"] == "warning") && !force {
             return Err(
-                VxError::validation("This install needs your confirmation first.")
-                    .with_details(json!({"problems": problems})),
+                VxError::validation(NEEDS_CONFIRMATION).with_details(json!({"problems": problems}))
             );
         }
         let count = self.applier.apply(
@@ -472,6 +488,7 @@ impl Content {
             }),
             None,
         );
+        self.after_mods_changed(instance_id, kind);
         Ok(plan)
     }
 }

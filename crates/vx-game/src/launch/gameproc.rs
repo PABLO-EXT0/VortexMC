@@ -17,19 +17,36 @@ pub const FLUSH_EVERY: Duration = Duration::from_millis(150);
 pub const STOP_WAIT: Duration = Duration::from_secs(6);
 
 type Hook = Box<dyn FnOnce() + Send>;
-type Finish = Box<dyn FnOnce(i32, bool, Vec<String>) + Send>;
+/// (exit code, crashed, console) -> the crash's plain-language reason, when there is one
+type Finish = Box<dyn FnOnce(i32, bool, Vec<String>) -> Option<Value> + Send>;
 type ExitFn = Box<dyn FnOnce(f64) + Send>;
 /// exit code -> a readable reason (Horizon sets one)
 pub type ExitHint = Box<dyn Fn(i32) -> Option<String> + Send>;
 
+/// One console line. Kept as plain fields; it becomes JSON only where it is sent to the UI or read back.
+#[derive(Clone)]
+struct ConsoleLine {
+    seq: u64,
+    level: String,
+    text: String,
+}
+
+impl ConsoleLine {
+    fn to_json(&self) -> Value {
+        json!({"seq": self.seq, "level": self.level, "text": self.text})
+    }
+}
+
 struct St {
     state: &'static str,
     exit_code: Option<i32>,
+    /// `{line, kind, fix?}` for a crash the rules recognise
+    reason: Option<Value>,
     task_id: Option<String>,
     started: f64,
     pid: Option<u32>,
-    lines: VecDeque<Value>,
-    pending: Vec<Value>,
+    lines: VecDeque<ConsoleLine>,
+    pending: Vec<ConsoleLine>,
     seq: u64,
     stop_requested: bool,
 }
@@ -55,6 +72,7 @@ impl GameSession {
             st: Mutex::new(St {
                 state: "preparing",
                 exit_code: None,
+                reason: None,
                 task_id: None,
                 started: vx_core::now(),
                 pid: None,
@@ -111,7 +129,11 @@ impl GameSession {
         }
         let mut st = self.st.lock().unwrap();
         st.seq += 1;
-        let entry = json!({"seq": st.seq, "level": line.level, "text": text.chars().take(MAX_LINE).collect::<String>()});
+        let entry = ConsoleLine {
+            seq: st.seq,
+            level: line.level,
+            text: text.chars().take(MAX_LINE).collect(),
+        };
         if st.lines.len() == KEEP_LINES {
             st.lines.pop_front();
         }
@@ -122,6 +144,7 @@ impl GameSession {
     fn flush(&self) {
         let batch = std::mem::take(&mut self.st.lock().unwrap().pending);
         if !batch.is_empty() {
+            let batch: Vec<Value> = batch.iter().map(ConsoleLine::to_json).collect();
             self.bus.emit(
                 "console",
                 json!({"instance_id": self.instance_id, "lines": batch}),
@@ -148,18 +171,30 @@ impl GameSession {
 
     pub fn to_value(&self) -> Value {
         let st = self.st.lock().unwrap();
-        json!({"instance_id": self.instance_id, "state": st.state, "exit_code": st.exit_code, "task_id": st.task_id, "pid": st.pid, "started": st.started})
+        json!({"instance_id": self.instance_id, "state": st.state, "exit_code": st.exit_code, "reason": st.reason.clone().unwrap_or(Value::Null), "task_id": st.task_id, "pid": st.pid, "started": st.started})
     }
 
+    /// Console lines after `after` (by sequence number), as the JSON the UI receives.
     pub fn lines(&self, after: u64) -> Vec<Value> {
-        self.st
-            .lock()
-            .unwrap()
-            .lines
-            .iter()
-            .filter(|e| e["seq"].as_u64().unwrap_or(0) > after)
-            .cloned()
-            .collect()
+        self.with_lines(|lines| {
+            lines
+                .filter(|e| e.seq > after)
+                .map(ConsoleLine::to_json)
+                .collect()
+        })
+    }
+
+    /// Only the text of every kept line, read under the lock without copying the buffer.
+    pub fn texts(&self) -> Vec<String> {
+        self.with_lines(|lines| lines.map(|e| e.text.clone()).collect())
+    }
+
+    fn with_lines<R>(
+        &self,
+        f: impl FnOnce(std::collections::vec_deque::Iter<'_, ConsoleLine>) -> R,
+    ) -> R {
+        let st = self.st.lock().unwrap();
+        f(st.lines.iter())
     }
 
     /// Start the process. `stdin`, when given, is written once and closed (how a secret avoids the command line).
@@ -195,7 +230,13 @@ impl GameSession {
         let mut child =
             spawned.map_err(|e| VxError::error(format!("Could not start the game: {e}")))?;
         if let (Some(data), Some(mut pipe)) = (stdin, child.stdin.take()) {
-            let _ = pipe.write_all(&data);
+            if let Err(e) = pipe.write_all(&data) {
+                tracing::error!("Could not write the session to the game's stdin: {e}");
+                self.note(
+                    "Could not send the session to the game; online play may be refused",
+                    "WARN",
+                );
+            }
         }
         {
             let mut st = self.st.lock().unwrap();
@@ -220,6 +261,9 @@ impl GameSession {
                         me.add(l);
                     }
                     buf.clear();
+                }
+                for l in parser.flush() {
+                    me.add(l);
                 }
                 *reading.0.lock().unwrap() -= 1;
                 reading.1.notify_all();
@@ -278,24 +322,22 @@ impl GameSession {
         }
         self.flush();
         let played = vx_core::now() - self.started();
+        let mut reason = None;
         let hooks = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             if let Some(f) = self.on_exit.lock().unwrap().take() {
                 f(played);
             }
             if let Some(f) = self.on_finish.lock().unwrap().take() {
-                f(
-                    code,
-                    crashed,
-                    self.lines(0)
-                        .iter()
-                        .map(|e| e["text"].as_str().unwrap_or("").to_string())
-                        .collect(),
-                );
+                reason = f(code, crashed, self.texts());
             }
         }));
         if hooks.is_err() {
             tracing::error!("Exit hooks failed");
         }
+        if let Some(line) = reason.as_ref().and_then(|r| r["line"].as_str()) {
+            self.note(line, "ERROR");
+        }
+        self.st.lock().unwrap().reason = reason;
         self.set_state(if crashed { "crashed" } else { "stopped" });
     }
 
@@ -334,14 +376,10 @@ impl GameSession {
             let pid = me.st.lock().unwrap().pid;
             #[cfg(windows)]
             if let Some(pid) = pid {
-                let _ = Command::new("taskkill")
-                    .args(["/T", "/PID", &pid.to_string()])
-                    .output();
+                taskkill(&["/T", "/PID", &pid.to_string()]);
                 std::thread::sleep(STOP_WAIT);
                 if me.state() == "running" {
-                    let _ = Command::new("taskkill")
-                        .args(["/T", "/F", "/PID", &pid.to_string()])
-                        .output();
+                    taskkill(&["/T", "/F", "/PID", &pid.to_string()]);
                 }
             }
         });
@@ -366,6 +404,17 @@ fn signal_game(child: &Mutex<Option<Child>>, sig: i32) -> bool {
     let mut held = child.lock().unwrap();
     let Some(c) = held.as_mut() else { return false };
     matches!(c.try_wait(), Ok(None)) && vx_core::proc::signal_group(c.id(), sig)
+}
+
+/// Run `taskkill` without a console window (the launcher is a GUI-subsystem program, so a console would flash).
+#[cfg(windows)]
+fn taskkill(args: &[&str]) {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let _ = Command::new("taskkill")
+        .args(args)
+        .creation_flags(CREATE_NO_WINDOW)
+        .output();
 }
 
 fn exit_code(s: std::process::ExitStatus) -> i32 {

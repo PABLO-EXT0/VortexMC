@@ -92,6 +92,31 @@ pub fn pack_folder(class_id: &Value) -> Option<&'static str> {
     }
 }
 
+/// The other CurseForge CDN host that serves the same file. Only for the exact shape
+/// `https://edge.forgecdn.net/files/<digits>/<digits>/<name>` (or `mediafilez`); any other link gets no mirror.
+pub fn cf_mirrors(url: &str) -> Vec<String> {
+    const EDGE: &str = "https://edge.forgecdn.net/files/";
+    const MEDIA: &str = "https://mediafilez.forgecdn.net/files/";
+    let (rest, other) = if let Some(r) = url.strip_prefix(EDGE) {
+        (r, MEDIA)
+    } else if let Some(r) = url.strip_prefix(MEDIA) {
+        (r, EDGE)
+    } else {
+        return vec![];
+    };
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let name_ok = |s: &str| {
+        !s.is_empty()
+            && !s.starts_with('.')
+            && s.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._-%+~".contains(&b))
+    };
+    match rest.split('/').collect::<Vec<_>>().as_slice() {
+        [a, b, name] if digits(a) && digits(b) && name_ok(name) => vec![format!("{other}{rest}")],
+        _ => vec![],
+    }
+}
+
 fn t(v: &Value) -> String {
     v.as_str().unwrap_or("").to_string()
 }
@@ -181,6 +206,20 @@ fn hashes(f: &Value) -> HashMap<i64, Value> {
         .collect()
 }
 
+/// The SHA-1 CurseForge lists for a file, when it is well formed (40 hex digits). Anything else is `null`.
+fn sha1_of(hs: &HashMap<i64, Value>) -> Value {
+    hs.get(&1)
+        .and_then(Value::as_str)
+        .filter(|h| h.len() == 40 && h.bytes().all(|b| b.is_ascii_hexdigit()))
+        .map_or(Value::Null, |h| json!(h.to_lowercase()))
+}
+
+/// A file can be downloaded safely only with something to check it against: its SHA-1, else its listed size
+/// (the downloader then refuses a file of another size). Without either, the file is not offered.
+fn checkable(sha1: &Value, size: &Value) -> bool {
+    sha1.is_string() || size.as_u64().is_some_and(|s| s > 0)
+}
+
 pub fn version(f: &Value, project_id: &str) -> Value {
     let game: Vec<String> = f["gameVersions"]
         .as_array()
@@ -188,9 +227,9 @@ pub fn version(f: &Value, project_id: &str) -> Value {
         .flatten()
         .map(crate::pystr)
         .collect();
-    let hs = hashes(f);
-    let file = (vx_core::bridge::truthy(&f["downloadUrl"]) && vx_core::bridge::truthy(&f["fileName"]))
-        .then(|| json!({"name": f["fileName"], "url": f["downloadUrl"], "size": f["fileLength"], "sha1": hs.get(&1).cloned().unwrap_or(Value::Null)}));
+    let sha1 = sha1_of(&hashes(f));
+    let file = (vx_core::bridge::truthy(&f["downloadUrl"]) && vx_core::bridge::truthy(&f["fileName"]) && checkable(&sha1, &f["fileLength"]))
+        .then(|| json!({"name": f["fileName"], "url": f["downloadUrl"], "mirrors": f["downloadUrl"].as_str().map(cf_mirrors).unwrap_or_default(), "size": f["fileLength"], "sha1": sha1}));
     let deps: Vec<Value> = f["dependencies"].as_array().into_iter().flatten().filter(|d| d.is_object() && vx_core::bridge::truthy(&d["modId"]))
         .map(|d| json!({"project_id": crate::pystr(&d["modId"]), "version_id": null, "type": relation(&d["relationType"])})).collect();
     let name = if vx_core::bridge::truthy(&f["displayName"]) {
@@ -203,7 +242,7 @@ pub fn version(f: &Value, project_id: &str) -> Value {
         "channel": release(&f["releaseType"]), "date": t(&f["fileDate"]),
         "mc_versions": game.iter().filter(|x| MC_VERSION.is_match(x)).collect::<Vec<_>>(),
         "loaders": game.iter().map(|x| x.to_lowercase()).filter(|x| loader_type(x).is_some()).collect::<Vec<_>>(),
-        "downloadable": file.is_some(), "file": file.unwrap_or(Value::Null), "sha1": hs.get(&1).cloned().unwrap_or(Value::Null), "deps": deps})
+        "downloadable": file.is_some(), "file": file.unwrap_or(Value::Null), "deps": deps})
 }
 
 fn data(body: &Value, what: &str) -> VxResult<Value> {
@@ -266,13 +305,15 @@ impl CurseForge {
                 {
                     continue;
                 }
+                let sha1 = sha1_of(&hashes(f));
+                // no hash and no size: nothing to verify the download against, so it is not offered
                 let url = f["downloadUrl"]
                     .as_str()
-                    .filter(|u| !u.is_empty())
+                    .filter(|u| !u.is_empty() && checkable(&sha1, &f["fileLength"]))
                     .map(|u| json!(u))
                     .unwrap_or(Value::Null);
                 out.insert(crate::pystr(&f["id"]), json!({"project_id": crate::pystr(&f["modId"]), "name": t(&f["fileName"]), "url": url,
-                    "size": f["fileLength"], "sha1": hashes(f).get(&1).cloned().unwrap_or(Value::Null), "available": f["isAvailable"] != false}));
+                    "size": f["fileLength"], "sha1": sha1, "available": f["isAvailable"] != false}));
             }
         }
         Ok(out)
@@ -418,5 +459,77 @@ impl Source for CurseForge {
         Ok(data(&body, "categories")?.as_array().into_iter().flatten()
             .filter(|c| c.is_object() && vx_core::bridge::truthy(&c["slug"]) && vx_core::bridge::truthy(&c["id"]) && !vx_core::bridge::truthy(&c["isClass"]))
             .map(|c| json!({"slug": crate::pystr(&c["slug"]), "name": if vx_core::bridge::truthy(&c["name"]) { crate::pystr(&c["name"]) } else { crate::pystr(&c["slug"]) }, "id": crate::pystr(&c["id"])})).collect())
+    }
+}
+
+#[cfg(test)]
+mod cf_mirror_tests {
+    use super::cf_mirrors;
+
+    #[test]
+    fn the_two_cdn_hosts_mirror_each_other_for_the_plain_file_shape() {
+        assert_eq!(
+            cf_mirrors("https://edge.forgecdn.net/files/4500/123/jei-1.0.jar"),
+            vec!["https://mediafilez.forgecdn.net/files/4500/123/jei-1.0.jar".to_string()]
+        );
+        assert_eq!(
+            cf_mirrors("https://mediafilez.forgecdn.net/files/4500/123/jei-1.0.jar"),
+            vec!["https://edge.forgecdn.net/files/4500/123/jei-1.0.jar".to_string()]
+        );
+    }
+
+    #[test]
+    fn any_other_shape_gets_no_mirror() {
+        for u in [
+            "http://edge.forgecdn.net/files/4500/123/a.jar",
+            "https://edge.forgecdn.net:8443/files/4500/123/a.jar",
+            "https://edge.forgecdn.net/files/4500/abc/a.jar",
+            "https://edge.forgecdn.net/files/4500/123/sub/a.jar",
+            "https://edge.forgecdn.net/files/4500/123/",
+            "https://edge.forgecdn.net/files/4500/123/..",
+            "https://edge.forgecdn.net/files/4500/123/a.jar?x=1",
+            "https://example.com/files/4500/123/a.jar",
+            "https://mediafilez.forgecdn.net.evil.example/files/4500/123/a.jar",
+            "",
+        ] {
+            assert!(cf_mirrors(u).is_empty(), "{u}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn file(hashes: Value, length: Value) -> Value {
+        json!({"id": 5, "modId": 9, "fileName": "a.jar", "downloadUrl": "https://edge.forgecdn.net/a.jar",
+            "fileLength": length, "hashes": hashes, "gameVersions": []})
+    }
+
+    #[test]
+    fn a_file_with_no_sha1_is_still_size_checked_and_one_with_neither_is_refused() {
+        let by_size = version(
+            &file(json!([{"algo": 2, "value": "abc"}]), json!(1234)),
+            "9",
+        );
+        assert_eq!(by_size["downloadable"], true);
+        assert!(by_size["file"]["sha1"].is_null());
+        assert_eq!(by_size["file"]["size"], 1234);
+
+        let nothing = version(&file(json!([]), json!(0)), "9");
+        assert_eq!(nothing["downloadable"], false);
+        assert!(nothing["file"].is_null());
+    }
+
+    #[test]
+    fn a_malformed_sha1_is_dropped_and_a_good_one_is_lower_cased() {
+        let bad = version(
+            &file(json!([{"algo": 1, "value": "not-a-hash"}]), json!(10)),
+            "9",
+        );
+        assert!(bad["file"]["sha1"].is_null());
+        let hex = "AB".repeat(20);
+        let good = version(&file(json!([{"algo": 1, "value": hex}]), json!(10)), "9");
+        assert_eq!(good["file"]["sha1"], "ab".repeat(20));
     }
 }

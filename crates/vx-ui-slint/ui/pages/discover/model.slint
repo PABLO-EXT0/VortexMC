@@ -1,0 +1,15 @@
+export struct DiscoverResult {
+    id: string,
+    title: string,
+    author: string,
+    horizon: bool,
+    category: string,
+    updated: string,
+    icon: image,
+    installed: bool,
+    compatible: bool,
+    can-install: bool,
+    // True for a modpack card: its build picker label (the default label when nothing is picked).
+    modpack: bool,
+    pack-version: string,
+}

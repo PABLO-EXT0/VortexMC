@@ -12,7 +12,7 @@ use crate::pipeline::{Builder, HORIZON_REPO, MIXINS_REPO};
 use crate::profiles::{clean_profile, Options, DEFAULT_PROFILE, PROFILES};
 use crate::registry::Registry;
 use crate::runtime::{setup_err, Horizon};
-use crate::store::{ModStore, NativeFile};
+use crate::store::ModStore;
 use crate::toolchain::{ToolchainManager, VERSION as RUST};
 use crate::trust::{fingerprint, TrustGate};
 use crate::{list_dir, name_of, now, Span, EXE};
@@ -80,6 +80,16 @@ fn pairs(found: &[crate::store::NativeFile]) -> Vec<(String, String)> {
 
 fn natives(found: &[crate::store::NativeFile]) -> Vec<Native> {
     found.iter().map(|(_, n, _)| n.clone()).collect()
+}
+
+/// The legacy source rebuild cannot compile an SDK package. Never send one through it.
+fn unsupported_sdk(found: &[crate::store::NativeFile]) -> Option<String> {
+    found.iter().find(|(_, native, _)| native.flat).map(|(_, native, _)| {
+        format!(
+            "{} uses the Horizon SDK native format. This VortexMC build cannot compile that format yet. Turn it off to prepare the game.",
+            native.id
+        )
+    })
 }
 
 impl HorizonNative {
@@ -235,6 +245,9 @@ impl HorizonNative {
         options: Option<&Options>,
     ) -> VxResult<(Option<Plan>, Value)> {
         let found = store.enabled_native()?;
+        if let Some(message) = unsupported_sdk(&found) {
+            return Err(VxError::validation(message));
+        }
         let base = self.base(instance, store)?;
         let options = options
             .cloned()
@@ -307,6 +320,9 @@ impl HorizonNative {
         if on.is_empty() {
             return json!({"state": "plain"});
         }
+        if let Some(message) = unsupported_sdk(on) {
+            return json!({"state": "failed", "error": message});
+        }
         let wanted = match clean_profile(state.get("profile").unwrap_or(&Value::Null)) {
             p if p.is_empty() => DEFAULT_PROFILE.to_string(),
             p => p,
@@ -372,20 +388,30 @@ impl HorizonNative {
         json!({"state": if built { "needs_rebuild" } else { "not_built" }})
     }
 
-    /// The build status and base of a view. The caller reads the enabled native mods once (`on`) and passes them in,
-    /// and sets `mods` itself from the same read.
-    pub fn view(
-        &self,
-        instance: &Value,
-        store: &ModStore,
-        on: VxResult<Vec<NativeFile>>,
-    ) -> VxResult<Value> {
-        let status = match on {
-            Ok(on) => self.status(store, &on),
+    pub fn view(&self, instance_id: &str) -> VxResult<Value> {
+        let (instance, store) = self.instance(instance_id)?;
+        let mut rows = store.rows();
+        for row in rows.iter_mut() {
+            let (id, sha) = (crate::pystr(&row["id"]), crate::pystr(&row["sha256"]));
+            let path = store.game_dir.join(crate::pystr(&row["file"]));
+            let has = !sha.is_empty();
+            row["signature"] = json!(if has {
+                self.registry.signature_status(&id, &sha, &path)
+            } else {
+                "unsigned"
+            });
+            row["revoked"] = if has {
+                json!(self.registry.revoked(&id, &sha, false))
+            } else {
+                Value::Null
+            };
+        }
+        let status = match store.enabled_native() {
+            Ok(on) => self.status(&store, &on),
             Err(e) if crate::is_validation(&e) => json!({"state": "failed", "error": e.message}),
             Err(e) => return Err(e),
         };
-        let base_title = match self.base(instance, store) {
+        let base_title = match self.base(&instance, &store) {
             Ok(b) => b.get("title").cloned().unwrap_or(json!("")),
             Err(_) => json!(""),
         };
@@ -395,13 +421,13 @@ impl HorizonNative {
             self.prereq_ok.store(p.is_none(), Ordering::SeqCst);
             prereq = p.unwrap_or(Value::Null);
         }
-        let profile = match clean_profile(read_state(store).get("profile").unwrap_or(&Value::Null))
+        let profile = match clean_profile(read_state(&store).get("profile").unwrap_or(&Value::Null))
         {
             p if p.is_empty() => DEFAULT_PROFILE.to_string(),
             p => p,
         };
         Ok(json!({
-            "status": status, "prerequisites": prereq, "rust_ready": self.toolchains.installed().is_some(),
+            "mods": rows, "status": status, "prerequisites": prereq, "rust_ready": self.toolchains.installed().is_some(),
             "channel": instance["horizon_channel"], "java_mods": store.java_mods(), "building": self.building.load(Ordering::SeqCst),
             "estimate": self.rough_estimate(), "profile": profile, "base_title": base_title,
         }))
@@ -541,9 +567,15 @@ impl HorizonNative {
             return Err(VxError::validation("Turn on a native mod first"));
         };
         let (me, iid) = (self.clone(), instance_id.to_string());
-        let task = tasks.start("Preparing the modded game", true, move |t| {
-            me.run(&iid, &store, &plan, base, t)
-        });
+        let guard = BuildingGuard(Some(self.clone()));
+        let task = tasks.try_start_instance(
+            instance_id.to_string(),
+            instance_id,
+            "Preparing the modded game",
+            true,
+            None,
+            move |t| me.run(&iid, &store, &plan, base, t, guard),
+        )?;
         Ok(task.to_value())
     }
 
@@ -563,11 +595,12 @@ impl HorizonNative {
         plan: &Plan,
         base: Value,
         task: &Task,
+        guard: BuildingGuard,
     ) -> VxResult<Value> {
         let sink = match LogSink::new(&self.builder.at.log()) {
             Ok(s) => s,
             Err(e) => {
-                self.building.store(false, Ordering::SeqCst);
+                guard.finish();
                 self.announce_change(instance_id);
                 return Err(e);
             }
@@ -678,7 +711,7 @@ impl HorizonNative {
         crate::rmtree(&self.builder.at.fresh());
         self.sinks.lock().unwrap().remove(instance_id);
         sink.close();
-        self.building.store(false, Ordering::SeqCst);
+        guard.finish();
         self.announce_change(instance_id);
         out
     }
@@ -861,6 +894,9 @@ impl HorizonNative {
             if let Some(Value::String(name)) = read_state(&ModStore::new(&game)).get("version") {
                 keep.insert(name.clone());
             }
+            if let Some(pinned) = pinned_build(&instance) {
+                keep.insert(pinned);
+            }
             let sets = match self.keep_sets.lock().unwrap().as_ref() {
                 Some(f) => f(&id),
                 None => vec![],
@@ -885,6 +921,32 @@ impl HorizonNative {
             }
         }
         keep
+    }
+}
+
+/// The build an instance is pinned to, if any: prune must never remove it.
+pub fn pinned_build(instance: &Value) -> Option<String> {
+    let chosen = &instance["horizon_build"];
+    vx_core::bridge::truthy(chosen).then(|| crate::pystr(chosen))
+}
+
+/// Clears `building` when dropped, so a panic cannot leave builds refused until restart.
+struct BuildingGuard(Option<Arc<HorizonNative>>);
+
+impl BuildingGuard {
+    /// Clears the flag now and disarms Drop, so a later build's flag is never cleared twice.
+    fn finish(mut self) {
+        if let Some(n) = self.0.take() {
+            n.building.store(false, Ordering::SeqCst);
+        }
+    }
+}
+
+impl Drop for BuildingGuard {
+    fn drop(&mut self) {
+        if let Some(n) = self.0.take() {
+            n.building.store(false, Ordering::SeqCst);
+        }
     }
 }
 

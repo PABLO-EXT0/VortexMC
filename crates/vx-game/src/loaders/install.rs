@@ -269,7 +269,7 @@ pub fn run_installer(a: InstallerArgs, task: &Task) -> VxResult<(Value, Vec<u8>)
         None,
     );
     let sha = sidecar_sha1(&url, name)?;
-    a.dl.run(
+    a.dl.run_urgent(
         &[Item {
             url: url.clone(),
             dest: jar.clone(),

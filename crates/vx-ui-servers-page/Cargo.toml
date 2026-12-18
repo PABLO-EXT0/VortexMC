@@ -1,0 +1,14 @@
+[package]
+name = "vx-ui-servers-page"
+description = "VortexMC Servers page glue: fills the Servers Slint globals from the bridge and answers their callbacks"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+slint = { workspace = true }
+vx-core.workspace = true
+vx-ui-bridge.workspace = true
+vx-ui-servers.workspace = true
+vx-ui-slint.workspace = true

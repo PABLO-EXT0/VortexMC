@@ -1,0 +1,176 @@
+import { ControlStyle } from "style.slint";
+
+// Modal dialog over a scrim. Escape calls close(); focus moves into the dialog on open.
+// Set shown to false to fade it out. Place body content as children.
+export component DialogFrame inherits Rectangle {
+    in property<string> title: "Dialog";
+    in property<string> description: "";
+    in property<bool> disabled: false;
+    in-out property<bool> shown: true;
+    callback close();
+    background: ControlStyle.scrim;
+    opacity: root.shown ? 1 : 0;
+    animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+    scrim := TouchArea { }
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: min(560px, parent.width - 40px);
+        height: min(380px, parent.height - 40px);
+        background: ControlStyle.surface;
+        border-width: 1px;
+        border-color: ControlStyle.edge-strong;
+        border-radius: 12px;
+        Text {
+            x: 22px; y: 20px; width: parent.width - 66px; height: 30px;
+            text: root.title; color: ControlStyle.text;
+ font-size: 19px; font-weight: 700;
+        }
+        Text {
+            x: 22px; y: 58px; width: parent.width - 44px; height: 50px;
+            text: root.description; color: ControlStyle.muted;
+ font-size: 13px; wrap: word-wrap;
+        }
+        Rectangle {
+            x: parent.width - 42px; y: 12px; width: 28px; height: 28px; border-radius: 6px;
+            background: close-area.has-hover ? ControlStyle.hover : #00000000;
+            Text { text: "×"; color: ControlStyle.muted; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+            close-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.close(); } }
+        }
+        @children
+    }
+    close-focus := FocusScope {
+        focus-on-click: false;
+        init => { close-focus.focus(); }
+        key-pressed(e) => {
+            if e.text == Key.Escape { root.close(); return accept; }
+            reject
+        }
+    }
+}
+
+// Notification strip. tone is "success", "warning", "error" or accent. Click the × to dismiss.
+export component Toast inherits Rectangle {
+    in property<string> message: "Saved";
+    in property<string> tone: "success";
+    in property<bool> disabled: false;
+    in property<bool> hovered: false;
+    callback dismissed();
+    height: 44px;
+    width: 320px;
+    background: (root.hovered || toast-area.has-hover) ? #1D2630F0 : ControlStyle.surface;
+    border-width: 1px;
+    border-color: ControlStyle.edge;
+    border-radius: 10px;
+    opacity: root.disabled ? 0.5 : 1;
+    animate background, opacity { duration: ControlStyle.normal; easing: ease-out; }
+    Rectangle {
+        x: 14px; y: 18px; width: 8px; height: 8px; border-radius: 4px;
+        background: root.tone == "error" ? ControlStyle.error
+            : root.tone == "warning" ? ControlStyle.warning
+            : root.tone == "success" ? ControlStyle.success : ControlStyle.accent;
+    }
+    Text {
+        x: 30px; width: parent.width - 66px; height: parent.height;
+        text: root.message; color: ControlStyle.text;
+ font-size: 12px; vertical-alignment: center;
+    }
+    Rectangle {
+        x: parent.width - 32px; y: 8px; width: 24px; height: 28px; border-radius: 6px;
+        background: toast-area.has-hover ? ControlStyle.hover : #00000000;
+        Text { text: "×"; color: ControlStyle.muted; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    toast-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.dismissed(); } }
+}
+
+// Glass card. clicked() fires on a click or on Return/Space when it has keyboard focus.
+// The click area sits under the children, so buttons placed inside still take their own clicks.
+export component CardFrame inherits Rectangle {
+    in property<bool> hovered: false;
+    in property<bool> focused: false;
+    in property<bool> disabled: false;
+    in property<bool> down: false;
+    callback clicked();
+    background: (root.down || card-area.pressed) ? ControlStyle.pressed
+        : ((root.hovered || card-area.has-hover) ? #161E27E3 : ControlStyle.glass);
+    border-width: (root.focused || card-focus.has-focus) ? 2px : 1px;
+    border-color: (root.focused || card-focus.has-focus) ? ControlStyle.accent : ControlStyle.edge;
+    border-radius: ControlStyle.radius;
+    opacity: root.disabled ? 0.48 : 1;
+    animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-out; }
+    card-area := TouchArea {
+        enabled: !root.disabled; mouse-cursor: pointer;
+        clicked => { card-focus.focus(); root.clicked(); }
+    }
+    @children
+    card-focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if !root.disabled && (e.text == Key.Return || e.text == Key.Space) { root.clicked(); return accept; }
+            reject
+        }
+    }
+}
+
+// Scrollable viewport with an overlay scrollbar that shows on hover or while dragging.
+// Wheel scrolls; drag the thin rail on the right. Place content as children.
+export component ScrollArea inherits Rectangle {
+    in property<length> content-height: 800px;
+    in-out property<length> scroll-y: 0px;
+    in property<bool> disabled: false;
+    in property<bool> hovered: false;
+    callback scrolled(length);
+    property<length> max-scroll: max(0px, root.content-height - root.height);
+    property<length> thumb-len: max(24px, (root.height - 8px) * min(1, root.height / max(1px, root.content-height)));
+    property<length> thumb-top: root.max-scroll <= 0px ? 0px : root.scroll-y / root.max-scroll * (root.height - 8px - root.thumb-len);
+    property<bool> drag-active: false;
+    property<length> last-y: 0px;
+    clip: true;
+    background: #00000000;
+    viewport := TouchArea {
+        enabled: !root.disabled;
+        scroll-event(e) => {
+            root.scroll-y = min(root.max-scroll, max(0px, root.scroll-y - e.delta-y));
+            root.scrolled(root.scroll-y);
+            accept
+        }
+    }
+    Rectangle {
+        y: -root.scroll-y;
+        width: parent.width - 12px;
+        height: max(parent.height, root.content-height);
+        @children
+    }
+    Rectangle {
+        x: parent.width - 6px; y: 4px; width: 4px; height: parent.height - 8px; border-radius: 2px;
+        background: ControlStyle.hover;
+        opacity: (root.max-scroll > 0px && (root.hovered || viewport.has-hover || rail.has-hover || rail.pressed)) ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+    }
+    Rectangle {
+        x: parent.width - 6px; y: 4px + root.thumb-top; width: 4px; height: root.thumb-len; border-radius: 2px;
+        background: rail.pressed ? #FFFFFFFF : #FFFFFF9E;
+        opacity: (root.max-scroll > 0px && (root.hovered || viewport.has-hover || rail.has-hover || rail.pressed)) ? 1 : 0;
+        animate background, opacity { duration: ControlStyle.fast; easing: ease-out; }
+    }
+    // Wide hit strip over the rail. Drag deltas are taken from pressed frames so the
+    // scroll position never runs away: each move adds only the change since the last one.
+    rail := TouchArea {
+        x: parent.width - 14px; y: 0px; width: 14px; height: parent.height;
+        enabled: !root.disabled && root.max-scroll > 0px;
+        mouse-cursor: pointer;
+        moved => {
+            if !self.pressed {
+                root.drag-active = false;
+            } else if !root.drag-active {
+                root.drag-active = true;
+                root.last-y = self.pressed-y;
+            } else {
+                root.scroll-y = min(root.max-scroll, max(0px, root.scroll-y + (self.mouse-y - root.last-y) * root.content-height / max(1px, root.height)));
+                root.last-y = self.mouse-y;
+                root.scrolled(root.scroll-y);
+            }
+        }
+    }
+    opacity: root.disabled ? 0.55 : 1;
+}

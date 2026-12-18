@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <rect width="1920" height="1080" fill="#16171c"/>
+  <g fill="#15171c" fill-opacity=".88" stroke="#2a2d34" stroke-width="1.4">
+    <rect x="86" y="161" width="1380" height="115" rx="22"/>
+    <rect x="86" y="295" width="1380" height="148" rx="22"/>
+    <rect x="86" y="462" width="1380" height="168" rx="22"/>
+    <rect x="86" y="651" width="653" height="350" rx="22"/>
+    <rect x="759" y="651" width="707" height="350" rx="22"/>
+  </g>
+  <g fill="#f7f5f2" font-family="Inter, sans-serif">
+    <text x="125" y="230" font-size="36" font-weight="700">Horizon</text>
+    <text x="125" y="511" font-size="24" font-weight="600">Horizon instances</text>
+    <text x="125" y="710" font-size="24" font-weight="600">Installed builds</text>
+    <text x="799" y="710" font-size="24" font-weight="600">Disk use</text>
+    <text x="200" y="376" font-size="21" font-weight="600">Create player</text>
+    <text x="535" y="376" font-size="21" font-weight="600">Install tools</text>
+    <text x="878" y="376" font-size="21" font-weight="600">Prepare game</text>
+    <text x="1220" y="376" font-size="21" font-weight="600">Play</text>
+  </g>
+  <rect x="1175" y="195" width="252" height="48" rx="10" fill="#ffb86b"/>
+  <text x="1301" y="225" text-anchor="middle" fill="#1a1208" font-family="Inter" font-weight="600" font-size="16">Check for new build</text>
+  <g fill="#ffb86b"><circle cx="152" cy="368" r="22"/><circle cx="496" cy="368" r="22"/><circle cx="839" cy="368" r="22"/></g>
+  <circle cx="1182" cy="368" r="22" fill="#55575c"/>
+  <g fill="#b5b8c0" font-family="Inter" font-size="19">
+    <text x="799" y="770">Builds</text><text x="799" y="818">Tools</text><text x="799" y="866">Server</text><text x="799" y="914">Horizon instances</text><text x="799" y="962">Free on disk</text>
+  </g>
+</svg>

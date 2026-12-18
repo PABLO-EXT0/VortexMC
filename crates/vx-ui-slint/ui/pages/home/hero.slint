@@ -1,0 +1,33 @@
+import { HomeStyle } from "style.slint";
+import { Icons } from "../../icons/icons.slint";
+
+export component HomeHero inherits Rectangle {
+    in property<string> account-name: "";
+    in property<string> account-type: "";
+    in property<image> player;
+    width: 100%; height: 100%;
+    background: transparent;
+    // An offline account (or no account) has no live session, so the dot stays neutral.
+    property<bool> offline: root.account-type == "" || root.account-type == "Offline";
+
+    // The source is the active account's texture rendered on the CPU by vx-ui-skin, with its soft ground shadow baked in.
+    Image { source: root.player; x: -12px; y: 18px; width: 240px; height: 320px; image-fit: contain; }
+    // No skin yet: a dim slot in the same place, so the greeting never floats over an empty hole.
+    if root.player.width == 0: Rectangle {
+        x: 26px; y: 29px; width: 165px; height: 295px; border-radius: 16px;
+        background: #FFFFFF08; border-width: 1px; border-color: #FFFFFF1A;
+        Image { x: parent.width / 2 - 30px; y: parent.height / 2 - 30px; width: 60px; height: 60px; source: Icons.user-round; colorize: #FFFFFF4D; }
+    }
+    Text {
+        x: 245px; y: 115px; width: min(660px, parent.width - 270px); height: 70px;
+        text: "Hello, " + (root.account-name == "" ? "Player" : root.account-name);
+        color: HomeStyle.text-primary; font-family: "Space Grotesk"; font-size: 56px; font-weight: 600;
+    }
+    // Status dot: green when online, neutral grey while offline.
+    Rectangle { x: 247px; y: 210px; width: 8px; height: 8px; border-radius: 4px; background: root.offline ? #8A9099FF : #99DFB1FF; }
+    Text {
+        x: 268px; y: 200px; width: 240px; height: 26px;
+        text: root.account-type == "" ? "Offline" : root.account-type;
+        color: root.offline ? #FFFFFFB0 : #FFFFFFE8; font-size: 16px; font-weight: 500; vertical-alignment: center;
+    }
+}

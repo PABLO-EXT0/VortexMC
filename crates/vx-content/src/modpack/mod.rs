@@ -7,6 +7,7 @@ pub mod bridge;
 pub mod export;
 pub mod files;
 pub mod formats;
+pub mod prune;
 pub mod resolve;
 pub mod state;
 
@@ -17,10 +18,10 @@ use crate::content::Content;
 use files::{PackFile, PackFiles};
 use resolve::{HostOk, Lookups};
 use serde_json::{json, Map, Value};
-use state::{plan_update, read_record, view, write_record, RECORD};
-use std::collections::HashSet;
+use state::{plan_update, read_record, summarize, view, write_record, RECORD};
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use vx_core::audit::AuditLog;
 use vx_core::fsutil::inside;
 use vx_core::paths::Paths;
@@ -91,12 +92,24 @@ pub struct Modpacks {
     archive_host_ok: Box<dyn Fn(&str) -> bool + Send + Sync>,
     pack_host_ok: Arc<HostOk>,
     applier: Applier,
+    /// The last update preview per instance id, for `get_modpack_preview`.
+    previews: Mutex<HashMap<String, Value>>,
 }
 
 pub struct Parsed {
     pub pack: Value,
     pub res: Value,
     pub entry: PackFile,
+}
+
+/// An update's downloaded pack and its plan, before anything in the game folder changes.
+struct Prepared {
+    pack: Value,
+    res: Value,
+    entry: PackFile,
+    version: String,
+    staged: Vec<Value>,
+    plan: Value,
 }
 
 impl Modpacks {
@@ -163,6 +176,7 @@ impl Modpacks {
             archive_host_ok,
             pack_host_ok,
             applier,
+            previews: Mutex::new(HashMap::new()),
         }
     }
 
@@ -323,7 +337,8 @@ impl Modpacks {
         }
     }
 
-    /// Files that would run outside the game: programs and scripts, and jar files that are not mods.
+    /// Files that would run outside the game: programs and scripts, and jar files that are not mods. Downloaded
+    /// items are checked the same way as the pack's own files, whatever folder they go to.
     pub fn programs(pack: &Value, res: &Value) -> Vec<String> {
         let ov = || {
             pack["overrides"]
@@ -332,29 +347,24 @@ impl Modpacks {
                 .flatten()
                 .filter_map(|o| o["path"].as_str())
         };
-        let mut exe: Vec<String> = ov()
-            .filter(|p| is_executable_name(p))
-            .map(String::from)
-            .collect();
-        exe.extend(
+        let items = || {
             res["items"]
                 .as_array()
                 .into_iter()
                 .flatten()
-                .filter(|i| i["kind"] == "other")
                 .filter_map(|i| i["path"].as_str())
-                .filter(|p| is_executable_name(p))
+        };
+        let mut exe: Vec<String> = ov()
+            .filter(|p| is_executable_name(p))
+            .map(String::from)
+            .collect();
+        exe.extend(items().filter(|p| is_executable_name(p)).map(String::from));
+        // a program file hidden among the game's own files, or a jar outside mods/ (in any case)
+        exe.extend(
+            ov().filter(|p| is_loose_jar(p) && !is_executable_name(p))
                 .map(String::from),
         );
-        // a program file hidden among the game's own files
-        exe.extend(
-            ov().filter(|p| {
-                p.to_lowercase().ends_with(".jar")
-                    && !p.starts_with("mods/")
-                    && !is_executable_name(p)
-            })
-            .map(String::from),
-        );
+        exe.extend(items().filter(|p| is_loose_jar(p)).map(String::from));
         exe
     }
 
@@ -454,15 +464,18 @@ impl Modpacks {
             let fs = |e: std::io::Error| VxError::fs(format!("Could not write {path}: {e}"));
             if let Some(c) = change.as_deref_mut() {
                 c.save(path)?;
+                // recorded before the move, so a failed move still lets undo remove the half-placed file
+                c.added.push(path.to_string());
             }
             if let Some(p) = final_path.parent() {
                 std::fs::create_dir_all(p).map_err(fs)?;
             }
-            crate::fsx::mv(Path::new(o["staged"].as_str().unwrap_or("")), &final_path)
-                .map_err(fs)?;
-            if let Some(c) = change.as_deref_mut() {
-                c.added.push(path.to_string()); // undoing removes what was written, then puts the saved copy back
-            }
+            // temp name then rename: `final_path` is never half-written (see content::apply::move_file)
+            crate::content::apply::move_file(
+                Path::new(o["staged"].as_str().unwrap_or("")),
+                &final_path,
+            )
+            .map_err(fs)?;
             count += 1;
         }
         Ok(count)
@@ -645,58 +658,11 @@ impl Modpacks {
         )
     }
 
-    /// Move the instance to `version_id` of its pack (newer or older), as one undoable change.
-    pub fn update(
-        self: &Arc<Self>,
-        instance_id: &str,
-        version_id: &str,
-        task: &Task,
-    ) -> VxResult<Value> {
-        if (self.is_active)(instance_id) {
-            return Err(VxError::validation("Stop the game first"));
-        }
-        let (instance, record) = self.installed(instance_id)?;
-        if record["version_id"] == version_id {
-            return Err(VxError::validation(
-                "The instance is already on that version.",
-            ));
-        }
-        let game = self.instances.game_dir(instance_id)?;
-        let source = record["source"].as_str().unwrap_or("").to_string();
-        let (handle, _) = {
-            let (pid, vid) = (
-                check_ref(&record["project_id"], "project id")?,
-                check_ref(&json!(version_id), "version id")?,
-            );
-            self.content.client(&source)?;
-            self.files.new_with_origin(
-                "modpack",
-                json!({"source": source, "project_id": pid, "version_id": vid}),
-            )
-        };
-        let stage = self.paths.tmp_dir().join(format!(
-            "modpack-{}",
-            &uuid::Uuid::new_v4().simple().to_string()[..10]
-        ));
-        let r = self.update_inner(
-            instance_id,
-            version_id,
-            task,
-            &instance,
-            &record,
-            &game,
-            &handle,
-            &stage,
-        );
-        let _ = std::fs::remove_dir_all(&stage);
-        self.files.drop_handle(&handle);
-        r
-    }
-
+    /// The checks and the download shared by the preview and the update: the new version's pack, its checked
+    /// loader, the staged override files and the plan against what is installed. Nothing in the game folder changes.
     #[allow(clippy::too_many_arguments)]
-    fn update_inner(
+    fn prepare_update(
         &self,
-        instance_id: &str,
         version_id: &str,
         task: &Task,
         instance: &Value,
@@ -704,7 +670,7 @@ impl Modpacks {
         game: &Path,
         handle: &str,
         stage: &Path,
-    ) -> VxResult<Value> {
+    ) -> VxResult<Prepared> {
         self.run_fetch(
             handle,
             record["source"].as_str().unwrap_or(""),
@@ -737,6 +703,134 @@ impl Modpacks {
         )?;
         let items = res["items"].as_array().cloned().unwrap_or_default();
         let plan = plan_update(record, &items, &staged, game)?;
+        Ok(Prepared {
+            pack,
+            res,
+            entry,
+            version,
+            staged,
+            plan,
+        })
+    }
+
+    fn update_handle(&self, record: &Value, version_id: &str) -> VxResult<String> {
+        let source = record["source"].as_str().unwrap_or("").to_string();
+        let (pid, vid) = (
+            check_ref(&record["project_id"], "project id")?,
+            check_ref(&json!(version_id), "version id")?,
+        );
+        self.content.client(&source)?;
+        let (handle, _) = self.files.new_with_origin(
+            "modpack",
+            json!({"source": source, "project_id": pid, "version_id": vid}),
+        );
+        Ok(handle)
+    }
+
+    fn scratch_dir(&self) -> std::path::PathBuf {
+        self.paths.tmp_dir().join(format!(
+            "modpack-{}",
+            &uuid::Uuid::new_v4().simple().to_string()[..10]
+        ))
+    }
+
+    /// What updating to `version_id` would change, for the person to confirm first. Downloads the pack like an
+    /// update does, but changes nothing in the instance. The result is kept for `get_modpack_preview`.
+    pub fn preview(&self, instance_id: &str, version_id: &str, task: &Task) -> VxResult<Value> {
+        let (instance, record) = self.installed(instance_id)?;
+        if record["version_id"] == version_id {
+            return Err(VxError::validation(
+                "The instance is already on that version.",
+            ));
+        }
+        let game = self.instances.game_dir(instance_id)?;
+        let handle = self.update_handle(&record, version_id)?;
+        let stage = self.scratch_dir();
+        let r = self.prepare_update(version_id, task, &instance, &record, &game, &handle, &stage);
+        let _ = std::fs::remove_dir_all(&stage);
+        self.files.drop_handle(&handle);
+        let p = r?;
+        let mut out = summarize(&p.plan);
+        out["instance_id"] = json!(instance_id);
+        out["version_id"] = json!(version_id);
+        out["from_version"] = record["pack_version"].clone();
+        out["to_version"] = p.pack["version"].clone();
+        task.update(Some(1.0), Some(out["line"].as_str().unwrap_or("")), None);
+        self.previews
+            .lock()
+            .unwrap()
+            .insert(instance_id.to_string(), out.clone());
+        Ok(out)
+    }
+
+    /// The last preview made for an instance, or null. Only the newest one is kept.
+    pub fn last_preview(&self, instance_id: &str) -> Value {
+        self.previews
+            .lock()
+            .unwrap()
+            .get(instance_id)
+            .cloned()
+            .unwrap_or(Value::Null)
+    }
+
+    /// Move the instance to `version_id` of its pack (newer or older), as one undoable change.
+    pub fn update(
+        self: &Arc<Self>,
+        instance_id: &str,
+        version_id: &str,
+        task: &Task,
+    ) -> VxResult<Value> {
+        if (self.is_active)(instance_id) {
+            return Err(VxError::validation("Stop the game first"));
+        }
+        let (instance, record) = self.installed(instance_id)?;
+        if record["version_id"] == version_id {
+            return Err(VxError::validation(
+                "The instance is already on that version.",
+            ));
+        }
+        let game = self.instances.game_dir(instance_id)?;
+        let handle = self.update_handle(&record, version_id)?;
+        let stage = self.scratch_dir();
+        let r = self.update_inner(
+            instance_id,
+            version_id,
+            task,
+            &instance,
+            &record,
+            &game,
+            &handle,
+            &stage,
+        );
+        let _ = std::fs::remove_dir_all(&stage);
+        self.files.drop_handle(&handle);
+        if r.is_ok() {
+            self.previews.lock().unwrap().remove(instance_id);
+        }
+        r
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn update_inner(
+        &self,
+        instance_id: &str,
+        version_id: &str,
+        task: &Task,
+        instance: &Value,
+        record: &Value,
+        game: &Path,
+        handle: &str,
+        stage: &Path,
+    ) -> VxResult<Value> {
+        let Prepared {
+            pack,
+            res,
+            entry,
+            version,
+            staged,
+            plan,
+        } = self.prepare_update(version_id, task, instance, record, game, handle, stage)?;
+        let loader = pack["loader"].as_str().unwrap_or("");
         let pack_version = pack["version"]
             .as_str()
             .filter(|v| !v.is_empty())
@@ -749,6 +843,14 @@ impl Modpacks {
         change.save(RECORD)?; // first, so even a failure right away restores the old record
         change.added.push(RECORD.to_string());
         let arr = |k: &str| plan[k].as_array().cloned().unwrap_or_default();
+        let old_loader = instance["loader"].as_str().unwrap_or("").to_string();
+        let old_loader_version = instance["loader_version"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
+        let switch_loader =
+            !loader.is_empty() && Some(version.as_str()) != instance["loader_version"].as_str();
+        let switched = std::cell::Cell::new(false);
         let applied = (|| -> VxResult<()> {
             self.merge_overrides(instance_id, &arr("write"), Some(&mut change))?;
             self.applier.apply(
@@ -770,12 +872,17 @@ impl Modpacks {
                 let _ = std::fs::remove_file(crate::content::store::with_disabled(&plain));
             }
             self.content.store.put(instance_id, &Map::new(), &remove)?;
+            let dropped: Vec<String> = arr("remove_overrides")
+                .iter()
+                .filter_map(|p| p.as_str().map(String::from))
+                .collect();
+            prune::remove_files(&mut change, game, &dropped)?;
             let written: HashSet<String> = arr("write")
                 .iter()
                 .filter_map(|o| o["path"].as_str().map(String::from))
                 .collect();
             let ov_old = record["overrides"].as_object().cloned().unwrap_or_default();
-            let ov: Vec<Value> = staged
+            let mut ov: Vec<Value> = staged
                 .iter()
                 .map(|o| {
                     let p = o["path"].as_str().unwrap_or("");
@@ -787,6 +894,7 @@ impl Modpacks {
                     json!({"path": p, "sha1": sha})
                 })
                 .collect();
+            ov.extend(arr("keep_overrides")); // edited by the player and not in the new pack: still theirs, still tracked
             let kept_items = arr("items");
             let chosen: HashSet<String> = kept_items
                 .iter()
@@ -802,16 +910,27 @@ impl Modpacks {
                 &chosen,
                 &version,
             )?;
+            // the loader goes before the history entry, so a failed switch is never recorded as a success
+            if switch_loader {
+                self.instances.set_loader(instance_id, loader, &version)?;
+                switched.set(true);
+            }
             change.commit(&[])
         })();
         if let Err(e) = applied {
+            if switched.get() {
+                // the loader was switched but the history entry was not written: put the old build back
+                let _ = self
+                    .instances
+                    .set_loader(instance_id, &old_loader, &old_loader_version);
+            }
             self.roll_back(instance_id, &change);
             return Err(e);
         }
-        if !loader.is_empty() && Some(version.as_str()) != instance["loader_version"].as_str() {
-            self.instances.set_loader(instance_id, loader, &version)?;
-        }
-        let (n_install, n_remove) = (arr("install").len(), arr("remove").len());
+        let (n_install, n_remove) = (
+            arr("install").len(),
+            arr("remove").len() + arr("remove_overrides").len(),
+        );
         let kept = plan["kept_changed"].as_u64().unwrap_or(0)
             + plan["kept_overrides"].as_u64().unwrap_or(0);
         let manual = res["skipped"].as_array().map_or(0, Vec::len);
@@ -852,4 +971,9 @@ fn title_case(s: &str) -> String {
     c.next()
         .map(|f| f.to_uppercase().collect::<String>() + c.as_str())
         .unwrap_or_default()
+}
+
+/// A `.jar` that is not under `mods/`: it would load as a program, not as a mod.
+fn is_loose_jar(path: &str) -> bool {
+    path.to_lowercase().ends_with(".jar") && !path.starts_with("mods/")
 }

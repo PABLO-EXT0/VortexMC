@@ -1,0 +1,79 @@
+import { HorizonPage, HorizonBuild, HorizonDiskRow, HorizonInstance } from "../pages/horizon.slint";
+import { Nav } from "nav.slint";
+
+export global HorizonState {
+    in-out property<string> update-label: "Check for new build";
+    in-out property<bool> update-available: false;
+    in-out property<string> instance-name: "";
+    in-out property<image> instance-cover;
+    in-out property<bool> has-instance-cover: false;
+    in-out property<string> instance-version: "";
+    in-out property<string> instance-build: "";
+    in-out property<string> instance-state: "Ready";
+    in-out property<int> extra-instances: 0;
+    in-out property<[HorizonInstance]> instances: [];
+    in-out property<[HorizonBuild]> builds: [];
+    in-out property<[HorizonDiskRow]> disk-rows: [];
+    in-out property<bool> player-done: false;
+    in-out property<bool> tools-done: false;
+    in-out property<bool> prepared-done: false;
+    in-out property<bool> played-done: false;
+    in-out property<int> current-step: 0;
+    in-out property<bool> busy: false;
+    in-out property<length> task-progress: 74px;
+    in-out property<string> error-text: "";
+    in-out property<bool> loading: true;
+    in-out property<string> pending-remove-build-id: "";
+    in-out property<string> server-label: "";
+    in-out property<bool> server-offline: false;
+    in-out property<bool> server-can-start: false;
+    in-out property<bool> server-can-stop: false;
+    in-out property<bool> server-busy: false;
+    in-out property<bool> server-polling: false;
+    callback server-start();
+    callback server-stop();
+    callback check-update();
+    callback install-update();
+    callback setup-step(int);
+    callback open-instance(string);
+    callback remove-build(string);
+    callback retry-step();
+}
+
+export component HorizonHost inherits HorizonPage {
+    update-label: HorizonState.update-label;
+    update-available: HorizonState.update-available;
+    instance-name: HorizonState.instance-name;
+    instance-cover: HorizonState.instance-cover;
+    has-instance-cover: HorizonState.has-instance-cover;
+    instance-version: HorizonState.instance-version;
+    instance-build: HorizonState.instance-build;
+    instance-state: HorizonState.instance-state;
+    extra-instances: HorizonState.extra-instances;
+    instances: HorizonState.instances;
+    builds: HorizonState.builds;
+    disk-rows: HorizonState.disk-rows;
+    player-done: HorizonState.player-done;
+    tools-done: HorizonState.tools-done;
+    prepared-done: HorizonState.prepared-done;
+    played-done: HorizonState.played-done;
+    current-step: HorizonState.current-step;
+    busy: HorizonState.busy;
+    task-progress: HorizonState.task-progress;
+    error-text: HorizonState.error-text;
+    loading: HorizonState.loading;
+    pending-remove-build-id <=> HorizonState.pending-remove-build-id;
+    server-label: HorizonState.server-label;
+    server-offline: HorizonState.server-offline;
+    server-can-start: HorizonState.server-can-start;
+    server-can-stop: HorizonState.server-can-stop;
+    server-start => { HorizonState.server-start(); }
+    server-stop => { HorizonState.server-stop(); }
+    check-update => { HorizonState.check-update(); }
+    install-update => { HorizonState.install-update(); }
+    setup-step(i) => { HorizonState.setup-step(i); }
+    open-instances => { Nav.go("instances"); }
+    open-instance(id) => { HorizonState.open-instance(id); }
+    remove-build(id) => { HorizonState.remove-build(id); }
+    retry-step => { HorizonState.retry-step(); }
+}

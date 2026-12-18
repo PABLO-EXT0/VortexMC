@@ -1,0 +1,143 @@
+//! Instance pictures: covers, mod icons and row thumbnails. Decoding (`Pictures::decode`,
+//! `decode_source`) is safe on a worker thread and returns owned pixels. `slint::Image` is built only
+//! on the UI thread (`Pictures::image`, `source_image`).
+use crate::model::{ContentItem, InstanceViewModel};
+use std::collections::HashMap;
+use std::path::Path;
+
+/// Row thumbnails are drawn at 56 px (2x = 112). Covers and mod icons on the page use the same side.
+const THUMB_SIDE: u32 = 112;
+
+/// Decoded RGBA pixels. `SharedPixelBuffer` is `Send`, so a worker can build it.
+pub type Pixels = slint::SharedPixelBuffer<slint::Rgba8Pixel>;
+
+/// Decodes a picture file to `side` px. Safe on any thread.
+/// Empty sources, bundled fixture keys and files over the cover size limits give `None`.
+/// A refused file is never handed to another loader, so the limits cannot be bypassed.
+pub fn decode_source(source: &str, side: u32) -> Option<Pixels> {
+    if source.is_empty() || source.starts_with(BUNDLED_PREFIX) {
+        return None;
+    }
+    let path = Path::new(source);
+    if !vx_ui_skin::cover::within_limits(path) {
+        return None;
+    }
+    vx_ui_core::imgcache::load_pixels(path, side)
+}
+
+/// Every picture an instance page shows (cover, mod and pack icons), decoded on a worker thread.
+/// The UI thread then calls `image` for each row; nothing is read from disk there.
+#[derive(Default)]
+pub struct Pictures {
+    pixels: HashMap<String, Pixels>,
+}
+
+impl Pictures {
+    /// Decodes the cover and every row icon of `vm`, for all three content tabs. Safe on a worker.
+    pub fn decode(vm: &InstanceViewModel) -> Self {
+        let rows = vm
+            .mods
+            .iter()
+            .chain(&vm.resource_packs)
+            .chain(&vm.shaders)
+            .map(|item: &ContentItem| item.icon_path.as_str());
+        let mut pixels = HashMap::new();
+        for source in std::iter::once(vm.cover.as_str()).chain(rows) {
+            if pixels.contains_key(source) {
+                continue;
+            }
+            if let Some(decoded) = decode_source(source, THUMB_SIDE) {
+                pixels.insert(source.to_string(), decoded);
+            }
+        }
+        Self { pixels }
+    }
+
+    /// The image for a source string. Call on the UI thread only; it wraps pixels already decoded.
+    /// A source that was not decoded (empty, unreadable, refused) gives an empty image, so the page's
+    /// fallback glyph shows through.
+    pub fn image(&self, source: &str) -> slint::Image {
+        if source.is_empty() {
+            return slint::Image::default();
+        }
+        if let Some(image) = bundled_image(source) {
+            return image;
+        }
+        self.pixels
+            .get(source)
+            .cloned()
+            .map(slint::Image::from_rgba8)
+            .unwrap_or_default()
+    }
+}
+
+/// Screenshot fixtures only: bundled wallpapers stand in for world, screenshot, server and cover art.
+/// A fixture image is named `bundled:<key>`; anything else is a file path.
+pub const BUNDLED_PREFIX: &str = "bundled:";
+
+const BUNDLED: &[(&str, &[u8])] = &[
+    (
+        "lakeside",
+        include_bytes!("../../vx-home/assets/wallpapers/lakeside.webp"),
+    ),
+    (
+        "cherry-dusk",
+        include_bytes!("../../vx-home/assets/wallpapers/cherry-dusk.webp"),
+    ),
+    (
+        "tropical-cove",
+        include_bytes!("../../vx-home/assets/wallpapers/tropical-cove.webp"),
+    ),
+];
+
+thread_local! {
+    static BUNDLED_CACHE: std::cell::RefCell<std::collections::HashMap<&'static str, slint::Image>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+/// The image for a `bundled:` key, decoded once per thread. None for other keys.
+pub fn bundled_image(key: &str) -> Option<slint::Image> {
+    let key = key.strip_prefix(BUNDLED_PREFIX)?;
+    BUNDLED_CACHE.with(|cache| {
+        if let Some(image) = cache.borrow().get(key) {
+            return Some(image.clone());
+        }
+        let (name, bytes) = BUNDLED.iter().find(|(name, _)| *name == key)?;
+        let image = slint::Image::load_from_data(bytes, Some("webp")).ok()?;
+        cache.borrow_mut().insert(*name, image.clone());
+        Some(image)
+    })
+}
+
+/// A cover or thumbnail from a source string, built on the calling thread: a bundled fixture key or a
+/// file path decoded to `side` px. Used where the picture is not decoded ahead (UI thread only).
+pub fn source_image(source: &str, side: u32) -> slint::Image {
+    if source.is_empty() {
+        return slint::Image::default();
+    }
+    if let Some(image) = bundled_image(source) {
+        return image;
+    }
+    decode_source(source, side)
+        .map(slint::Image::from_rgba8)
+        .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_and_unreadable_sources_decode_to_nothing() {
+        assert!(decode_source("", THUMB_SIDE).is_none());
+        assert!(decode_source("/nonexistent/vx-icon.png", THUMB_SIDE).is_none());
+        assert!(decode_source("bundled:lakeside", THUMB_SIDE).is_none());
+    }
+
+    #[test]
+    fn a_page_without_decoded_pictures_gets_empty_images() {
+        let pictures = Pictures::default();
+        assert_eq!(pictures.image("").size().width, 0);
+        assert_eq!(pictures.image("/nonexistent/vx-icon.png").size().width, 0);
+    }
+}

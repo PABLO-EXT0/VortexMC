@@ -6,6 +6,7 @@
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::io::Write;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use vx_core::audit::AuditLog;
 use vx_core::config::microsoft_login_enabled;
@@ -19,6 +20,8 @@ use vx_game::launch::java::JavaManager;
 use vx_net::hosts::ALLOWED_HOSTS;
 
 const MAX_LOG: u64 = 1_000_000;
+const MAX_CRASH: u64 = 200_000;
+const CRASH_FILES: usize = 3;
 const TTL: f64 = 600.0;
 
 struct Held {
@@ -200,6 +203,14 @@ impl Diagnostics {
                 raw.push((n.into(), t))
             }
         }
+        for path in newest_crashes(&logs, CRASH_FILES) {
+            let t = Self::tail(&path, MAX_CRASH);
+            if let Some(name) = path.file_name().map(|n| n.to_string_lossy().into_owned()) {
+                if !t.is_empty() {
+                    raw.push((name, t))
+                }
+            }
+        }
         let audit: Vec<String> = self
             .audit
             .tail(500)
@@ -270,6 +281,27 @@ impl Diagnostics {
         );
         Ok(json!({"name": name, "size": buf.len(), "folder": "exports"}))
     }
+}
+
+/// The newest `crash-<millis>.txt` files in the logs folder (written by `vx-shell::crash`), newest first.
+fn newest_crashes(logs: &Path, keep: usize) -> Vec<PathBuf> {
+    let Ok(entries) = std::fs::read_dir(logs) else {
+        return vec![];
+    };
+    let mut found: Vec<(u128, PathBuf)> = entries
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let stamp = name
+                .strip_prefix("crash-")?
+                .strip_suffix(".txt")?
+                .parse::<u128>()
+                .ok()?;
+            Some((stamp, e.path()))
+        })
+        .collect();
+    found.sort_by_key(|f| std::cmp::Reverse(f.0));
+    found.into_iter().take(keep).map(|(_, p)| p).collect()
 }
 
 fn sorted(v: &Value) -> Value {

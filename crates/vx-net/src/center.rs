@@ -1,7 +1,7 @@
 //! What the Downloads panel talks to (services/download_center.py): interrupted downloads, resume, pause, dismiss.
 
 use crate::downloader::{is_valid, Downloader, Item, RunOpts};
-use crate::queue::DownloadQueue;
+use crate::queue::{DownloadQueue, Row};
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -91,24 +91,63 @@ impl DownloadCenter {
             .get("resume")
             .cloned()
             .unwrap_or(json!("ask"));
-        json!({"groups": idle, "resumable": resumable, "policy": policy})
+        // files that failed, for the "Retry failed" button: the total, and up to 20 names with their reasons
+        let failed: Vec<Row> = self
+            .queue
+            .rows()
+            .into_iter()
+            .filter(|r| r.state == "error")
+            .collect();
+        let errors: Vec<Value> = failed
+            .iter()
+            .take(20)
+            .map(|r| json!({"group": r.group, "name": file_name(&r.path), "error": r.error}))
+            .collect();
+        json!({"groups": idle, "resumable": resumable, "policy": policy,
+            "failed_count": failed.len(), "errors": errors})
+    }
+
+    /// Downloads currently running through the task manager, with byte progress for the header panel.
+    pub fn live(&self) -> Value {
+        Value::Array(self.tasks.list().into_iter().filter(|t| t["state"] == "running" && t["public"]["download"] == true).map(|t| {
+            json!({"id":t["id"],"name":t["name"],"icon":t["public"]["icon"],"percent":t["public"]["percent"],
+                "bytes_done":t["public"]["bytes_done"],"bytes_total":t["public"]["bytes_total"]})
+        }).collect())
+    }
+
+    pub fn pause_all(&self) -> VxResult<usize> {
+        let rows = self.tasks.list();
+        let mut count = 0;
+        for row in rows {
+            if row["state"] == "running"
+                && row["public"]["download"] == true
+                && self.pause(row["id"].as_str().unwrap_or(""))?
+            {
+                count += 1;
+            }
+        }
+        Ok(count)
+    }
+
+    pub fn resume_all(self: &Arc<Self>) -> VxResult<Value> {
+        self.resume(None)
     }
 
     fn items(&self, group: Option<&str>, include: &[&str]) -> Vec<Item> {
         self.queue
             .resumable(group, include)
             .into_iter()
-            .map(|r| {
-                let mut i = Item::new(r.url, r.path);
-                i.size = r.size.map(|s| s as u64);
-                match r.algo.as_deref() {
-                    Some("sha1") => i.sha1 = r.digest,
-                    Some("sha256") => i.sha256 = r.digest,
-                    Some("sha512") => i.sha512 = r.digest,
-                    _ => {}
-                }
-                i
-            })
+            .map(to_item)
+            .collect()
+    }
+
+    /// Failed files, whether or not they could resume on their own (a failed file is simply downloaded again).
+    fn failed_items(&self, group: Option<&str>) -> Vec<Item> {
+        self.queue
+            .rows()
+            .into_iter()
+            .filter(|r| r.state == "error" && group.is_none_or(|g| r.group == g))
+            .map(to_item)
             .collect()
     }
 
@@ -168,6 +207,64 @@ impl DownloadCenter {
         Ok(task.to_value())
     }
 
+    /// Download the failed files again, as one task. Files that finished since then are skipped. With no group, every
+    /// group's failures are retried. Returns the task, or null when nothing has failed.
+    pub fn retry_failed(self: &Arc<Self>, group: Option<&str>) -> VxResult<Value> {
+        if let Some(g) = group {
+            if !self.queue.groups().iter().any(|x| x["group"] == g) {
+                return Err(VxError::not_found("Those downloads are no longer listed"));
+            }
+        }
+        let items = self.failed_items(group);
+        if items.is_empty() {
+            if group.is_some() {
+                return Err(VxError::validation("None of these downloads have failed."));
+            }
+            return Ok(Value::Null);
+        }
+        if let Some(a) = &self.audit {
+            a.record("retry_downloads", &[("files", json!(items.len()))]);
+        }
+        let me = self.clone();
+        let task = self.tasks.start("Retrying downloads", true, move |t| {
+            let mut todo = Vec::new();
+            for item in items {
+                if is_valid(&item, false) {
+                    me.queue.finish(&item.dest); // it finished after all
+                } else {
+                    todo.push(item);
+                }
+            }
+            t.update(
+                None,
+                Some(&format!(
+                    "Retrying {} file{}",
+                    todo.len(),
+                    if todo.len() != 1 { "s" } else { "" }
+                )),
+                None,
+            );
+            let (mut downloaded, mut failed) = (0, 0);
+            if !todo.is_empty() {
+                let report = me.dl.run_report(
+                    &todo,
+                    Some(t),
+                    RunOpts {
+                        label: "Retrying",
+                        owner: "Retried downloads",
+                        ..Default::default()
+                    },
+                )?;
+                downloaded = report.downloaded;
+                failed = report.failed.len();
+            }
+            me.bus.emit("downloads", me.view());
+            Ok(json!({"retried": todo.len(), "downloaded": downloaded, "failed_count": failed}))
+        });
+        self.bus.emit("downloads", self.view());
+        Ok(task.to_value())
+    }
+
     /// Stop a running download task but keep what it has (a plain Cancel throws the partial files away).
     pub fn pause(&self, task_id: &str) -> VxResult<bool> {
         let ok = self.tasks.cancel(task_id, "pause")?;
@@ -185,4 +282,23 @@ impl DownloadCenter {
         self.queue.forget(Some(group));
         self.bus.emit("downloads", self.view());
     }
+}
+
+fn to_item(r: Row) -> Item {
+    let mut i = Item::new(r.url, r.path).with_mirrors(r.mirrors);
+    i.size = r.size.map(|s| s as u64);
+    match r.algo.as_deref() {
+        Some("sha1") => i.sha1 = r.digest,
+        Some("sha256") => i.sha256 = r.digest,
+        Some("sha512") => i.sha512 = r.digest,
+        _ => {}
+    }
+    i
+}
+
+fn file_name(path: &std::path::Path) -> String {
+    path.file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned()
 }

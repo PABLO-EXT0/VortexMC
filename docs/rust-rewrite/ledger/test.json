@@ -113,7 +113,6 @@
     "test_set_config_roundtrip_and_errors",
     "test_open_folder_validates_key",
     "test_unexpected_exception_becomes_internal_error",
-    "test_demo_task_lifecycle",
     "test_log_tail_captures_ui_errors"
    ]
   }
@@ -141,10 +140,10 @@
   "kind": "test",
   "source": "tests/test_appearance.py",
   "phase": "10",
-  "status": "done",
-  "rust_path": "crates/vx-shell/tests/appearance_api.rs",
-  "test": "crates/vx-shell/tests/appearance_api.rs",
-  "notes": "every case mapped in docs/rust-rewrite/cases/test_appearance.json; the two node/JS cases are N/A there (UI only, kept as Python tests for the phase 11 harness)",
+  "status": "n/a",
+  "rust_path": null,
+  "test": null,
+  "notes": "Removed 2026-12-17: the owner dropped the appearance back end (the new UI starts from scratch). every case mapped in docs/rust-rewrite/cases/test_appearance.json; the two node/JS cases are N/A there (UI only, kept as Python tests for the phase 11 harness)",
   "shape": {
    "functions": [
     "test_old_config_gains_new_keys",

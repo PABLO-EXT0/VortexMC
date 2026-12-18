@@ -1,0 +1,256 @@
+use super::model;
+use super::play_flow::{self, Base};
+use super::route::RouteDispatch;
+use slint::{ComponentHandle, Model};
+use vx_ui_bridge::Bridge;
+use vx_ui_home::{HomeImages, HomeViewModel, InstanceViewModel};
+use vx_ui_slint::{AppWindow, Chrome, HomeInstance, HomeState, Tokens};
+
+/// A Home error from the Play flow goes to the rail's error panel, as it always has.
+fn play_notice(ui: &AppWindow, message: String) {
+    ui.global::<HomeState>().set_error_text(message.into());
+}
+
+/// The Play button's kind and label for a card, from the card's own data.
+fn play_base(vm: &InstanceViewModel) -> Base {
+    Base::new(
+        &vm.state,
+        vm.downloading,
+        vm.busy_task.as_deref(),
+        vm.state == "broken",
+    )
+}
+
+/// Refresh the Play buttons on the rail and the picker in place, so the cards keep their place.
+pub(crate) fn refresh_play(ui: &AppWindow) {
+    let state = ui.global::<HomeState>();
+    for rows in [state.get_recent(), state.get_instances()] {
+        for i in 0..rows.row_count() {
+            if let Some(mut row) = rows.row_data(i) {
+                let (kind, label) = play_flow::cached_fields(row.id.as_str());
+                row.play_kind = kind.into();
+                row.play_label = label.into();
+                rows.set_row_data(i, row);
+            }
+        }
+    }
+}
+
+/// `wallpaper` is the blurred Home backdrop. A card without its own cover shows it, so no card is a flat colour.
+/// The pictures were decoded on a worker (`vx_ui_home::decode_images`); this only wraps them for Slint.
+fn row(vm: &InstanceViewModel, wallpaper: &slint::Image, images: &HomeImages) -> HomeInstance {
+    let (play_kind, play_label) = play_flow::play_fields(&vm.id, &play_base(vm));
+    let cover = images
+        .covers
+        .get(&vm.id)
+        .cloned()
+        .and_then(vx_ui_skin::cover::Picture::into_image)
+        .unwrap_or_else(|| wallpaper.clone());
+    let icon = images
+        .icons
+        .get(&vm.id)
+        .cloned()
+        .and_then(vx_ui_skin::cover::Picture::into_image);
+    HomeInstance {
+        id: vm.id.clone().into(),
+        name: vm.name.clone().into(),
+        loader: vm.loader.clone().into(),
+        version: vm.version.clone().into(),
+        played: vm.played_label.clone().into(),
+        has_cover: true,
+        cover,
+        has_icon: icon.is_some(),
+        icon: icon.unwrap_or_default(),
+        state: vm.state.clone().into(),
+        downloading: vm.downloading,
+        play_kind: play_kind.into(),
+        play_label: play_label.into(),
+    }
+}
+
+fn apply(ui: &AppWindow, vm: HomeViewModel, images: &HomeImages) {
+    let state = ui.global::<HomeState>();
+    let wallpaper = ui.get_blurred_wallpaper();
+    state.set_account_name(vm.account_name.clone().into());
+    state.set_account_type(vm.account_type.clone().into());
+    state.set_selected_id(vm.selected_id.clone().into());
+    state.set_launch_state(vm.launch_state.clone().into());
+    state.set_recent(model(
+        vm.recent
+            .iter()
+            .map(|v| row(v, &wallpaper, images))
+            .collect(),
+    ));
+    state.set_instances(model(
+        vm.instances
+            .iter()
+            .map(|v| row(v, &wallpaper, images))
+            .collect(),
+    ));
+    state.set_loading(false);
+    state.set_error_text(vm.error.clone().unwrap_or_default().into());
+    let chrome = ui.global::<Chrome>();
+    chrome.set_signed_in(!vm.account_id.is_empty());
+    chrome.set_account_name(if vm.account_id.is_empty() {
+        "Sign in".into()
+    } else {
+        vm.account_name.clone().into()
+    });
+}
+
+fn now() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64())
+}
+
+/// The screenshot tour sets a named Home state; it then gets the fixture and the bridge is not asked.
+fn tour_fixture(ui: &AppWindow) -> Option<HomeViewModel> {
+    let state = ui.get_screenshot_state();
+    // The panel shots sit over the bookshelf Home, as in mockups 05 and 06. The picker shots
+    // (04 and the CI dropdown-open) open the real picker over the same fixture.
+    let name = match state.as_str() {
+        "04-home-choose-instance" | "dropdown-open" | "05-downloads" | "06-notifications" => {
+            "01-home-bookshelf"
+        }
+        other => other,
+    };
+    vx_ui_home::screenshot_states()
+        .contains(&name)
+        .then(|| vx_ui_home::fixture(name, now()))
+}
+
+pub(crate) fn reload(ui: &AppWindow, bridge: &Bridge) {
+    if let Some(vm) = tour_fixture(ui) {
+        let loading = vm.loading;
+        let images = vx_ui_home::decode_images(&vm);
+        apply(ui, vm, &images);
+        let state = ui.global::<HomeState>();
+        state.set_loading(loading);
+        // Mockup 04 opens the instance picker over the bookshelf Home.
+        let picker = matches!(
+            ui.get_screenshot_state().as_str(),
+            "04-home-choose-instance" | "dropdown-open"
+        );
+        state.set_picker_open(picker);
+        // The hero figure comes from the bundled tour skin; the bridge is not asked in the tour.
+        let c = ui.global::<Tokens>().get_accent().to_argb_u8();
+        let accent = format!("#{:02X}{:02X}{:02X}", c.red, c.green, c.blue);
+        if let Some(figure) = super::tour::hero_figure(&accent) {
+            state.set_player(figure);
+        }
+        return;
+    }
+    ui.global::<HomeState>().set_loading(true);
+    let player_bridge = bridge.clone();
+    vx_ui_home::load(
+        bridge.clone(),
+        ui.as_weak(),
+        now(),
+        move |ui, result, images| match result {
+            Ok(vm) => {
+                let account_id = vm.account_id.clone();
+                apply(&ui, vm, &images);
+                let c = ui.global::<Tokens>().get_accent().to_argb_u8();
+                let accent = format!("#{:02X}{:02X}{:02X}", c.red, c.green, c.blue);
+                let dpr = f64::from(ui.window().scale_factor());
+                if account_id.is_empty() {
+                    // Signed out: no account skin to fetch, so the hero shows the default figure.
+                    ui.global::<HomeState>()
+                        .set_player(vx_ui_home::default_player(&accent, dpr));
+                } else {
+                    vx_ui_home::load_player(
+                        player_bridge,
+                        account_id,
+                        accent,
+                        dpr,
+                        ui.as_weak(),
+                        |ui, img| {
+                            if let Ok(Some(img)) = img {
+                                ui.global::<HomeState>().set_player(img);
+                            }
+                        },
+                    );
+                }
+            }
+            Err(e) => {
+                let state = ui.global::<HomeState>();
+                state.set_loading(false);
+                state.set_error_text(e.message.into());
+            }
+        },
+    );
+}
+
+pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
+    let state = ui.global::<HomeState>();
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    state.on_retry(move || {
+        if let Some(ui) = w.upgrade() {
+            reload(&ui, &b);
+        }
+    });
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    state.on_select_instance(move |id| {
+        if let Some(ui) = w.upgrade() {
+            let state = ui.global::<HomeState>();
+            state.set_selected_id(id.clone());
+            // The selected card always takes the 540 px slot at the front of the rail, as on first load.
+            let mut rows: Vec<HomeInstance> = slint::Model::iter(&state.get_recent()).collect();
+            if let Some(pos) = rows.iter().position(|r| r.id.as_str() == id.as_str()) {
+                let picked = rows.remove(pos);
+                rows.insert(0, picked);
+                state.set_recent(model(rows));
+            }
+        }
+        vx_ui_home::persist_selection(&b, id.as_str(), |_| {});
+    });
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    state.on_launch_instance(move |id| {
+        if let Some(ui) = w.upgrade() {
+            play_flow::play(&ui, &b, id.as_str(), play_notice);
+        }
+    });
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    state.on_stop_instance(move |id| {
+        if let Some(ui) = w.upgrade() {
+            play_flow::stop(&ui, &b, id.as_str(), play_notice);
+        }
+    });
+    let w = ui.as_weak();
+    state.on_page_recent(move |delta| {
+        if let Some(ui) = w.upgrade() {
+            let state = ui.global::<HomeState>();
+            let selected = state.get_selected_id().to_string();
+            let mut rows: Vec<HomeInstance> = slint::Model::iter(&state.get_recent()).collect();
+            // The selected card stays pinned in its front slot; paging only moves the others.
+            let pinned = rows
+                .iter()
+                .position(|r| !selected.is_empty() && r.id.as_str() == selected)
+                .map(|pos| rows.remove(pos));
+            if rows.is_empty() {
+                return;
+            }
+            let by = (delta.unsigned_abs() as usize) % rows.len();
+            if delta > 0 {
+                rows.rotate_left(by);
+            } else {
+                rows.rotate_right(by);
+            }
+            if let Some(picked) = pinned {
+                rows.insert(0, picked);
+            }
+            state.set_recent(model(rows));
+        }
+    });
+    // Reload whenever the user comes back to Home so launches and new instances show up.
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    routes.add(move |route| {
+        if route == "home" {
+            if let Some(ui) = w.upgrade() {
+                reload(&ui, &b);
+            }
+        }
+    });
+    reload(ui, bridge);
+}

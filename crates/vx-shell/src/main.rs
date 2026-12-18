@@ -60,6 +60,8 @@ fn main() -> ExitCode {
             return ExitCode::from(1);
         }
     };
+    // Panics are logged and leave a crash file in the logs folder (see `crash`).
+    vx_shell::crash::install(&ctx.paths.logs_dir());
     // `--native` is still accepted (old shortcuts), the native window is the only window now.
     #[cfg(feature = "native")]
     let single = match vx_shell::native::claim(&ctx, &cli) {
