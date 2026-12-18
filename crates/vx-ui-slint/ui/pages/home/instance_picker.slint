@@ -3,6 +3,7 @@ import { Tokens } from "../../tokens.slint";
 import { HomeStyle } from "style.slint";
 import { HomeInstance } from "types.slint";
 import { CheckMark } from "../../controls/glyphs.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
 
 export component InstancePicker inherits Rectangle {
     in property<[HomeInstance]> instances;
@@ -12,24 +13,41 @@ export component InstancePicker inherits Rectangle {
     callback close();
     callback choose(string);
     callback create();
+    // False until the first frame: the scrim, panel and rows then animate in.
+    property<bool> shown: false;
+    init => { root.shown = true; }
     width: 100%; height: 100%; background: transparent;
 
+    // Dim scrim fades in behind the menu.
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        background: #00000033;
+        opacity: root.shown ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    }
     // Outside-click surface closes the menu. It stays inside this page so header clicks still reach the header.
     TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.close(); } }
-    Rectangle {
+    FrostPanel {
         // Opens under the selected title and stays inside the page: never above its top edge or past its bottom.
         property<length> box-height: min(390px, max(298px, 16px + min(7, root.instances.length + 1) * root.row-h));
-        x: 26px; y: max(8px, min(317px, root.height - self.box-height - 8px)); width: 481px; height: self.box-height;
-        border-radius: 14px; clip: true; background: Tokens.popover;
-        border-width: 1px; border-color: #FFFFFF24;
+        x: 26px; y: max(8px, min(317px, root.height - self.box-height - 8px)) + (root.shown ? 0px : ControlStyle.rise);
+        width: 481px; height: self.box-height;
+        border-radius: 14px; tint-alpha: Tokens.frost-alpha-strong;
+        opacity: root.shown ? 1 : 0;
+        animate y, opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
         Flickable {
             x: 0px; y: 8px; width: parent.width; height: parent.height - 16px;
             content-width: self.width; content-height: max(self.height, (root.instances.length + 1) * root.row-h);
             interactive: true;
             for instance[i] in root.instances: Rectangle {
-                x: 1px; y: i * root.row-h; width: parent.width - 2px; height: root.row-h;
+                // Rows rise 6px and fade in one after another (40ms apart, first eight rows).
+                property<bool> row-shown: false;
+                init => { self.row-shown = true; }
+                x: 1px; y: i * root.row-h + (self.row-shown ? 0px : 6px); width: parent.width - 2px; height: root.row-h;
+                opacity: self.row-shown ? 1 : 0;
+                animate y, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: min(i, 8) * 40ms; }
                 background: row-area.has-hover || row-keys.has-focus ? #FFFFFF14 : #00000000;
-                animate background { duration: ControlStyle.fast; easing: ease-out; }
+                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
                 Text {
                     x: 18px; y: 0px; width: parent.width - 72px; height: parent.height;
                     text: instance.name; color: instance.id == root.selected-id ? Tokens.accent : Tokens.ink;
@@ -49,9 +67,13 @@ export component InstancePicker inherits Rectangle {
                 }
             }
             Rectangle {
-                x: 1px; y: root.instances.length * root.row-h; width: parent.width - 2px; height: root.row-h;
+                property<bool> row-shown: false;
+                init => { self.row-shown = true; }
+                x: 1px; y: root.instances.length * root.row-h + (self.row-shown ? 0px : 6px); width: parent.width - 2px; height: root.row-h;
+                opacity: self.row-shown ? 1 : 0;
+                animate y, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: min(root.instances.length, 8) * 40ms; }
                 background: create-area.has-hover || create-keys.has-focus ? #FFFFFF14 : #00000000;
-                animate background { duration: ControlStyle.fast; easing: ease-out; }
+                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
                 Text { x: 18px; y: 0px; width: parent.width - 40px; height: parent.height; text: "Create Workshop";
                     color: Tokens.ink; font-size: 17.5px; font-weight: 500; vertical-alignment: center; }
                 create-area := TouchArea { mouse-cursor: pointer; clicked => { root.create(); root.close(); } }
