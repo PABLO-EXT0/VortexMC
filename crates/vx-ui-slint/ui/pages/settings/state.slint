@@ -49,6 +49,8 @@ export global SettingsState {
     in-out property<bool> track-outside: false;
     // Motion and sound
     in-out property<bool> reduced-motion: false;
+    // "lively" (default) | "subtle": Motion style, mirrored into ControlStyle.subtle by app.slint.
+    in-out property<string> motion-style: "lively";
     in-out property<bool> lite: false;
     in-out property<bool> sound-enabled: true;
     in-out property<int> sound-volume: 45;
