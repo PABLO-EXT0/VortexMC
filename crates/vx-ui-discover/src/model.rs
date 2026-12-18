@@ -236,21 +236,43 @@ pub fn parse_instances(value: &Value) -> Vec<Instance> {
 /// provider project id: an empty id never matches.
 pub fn is_installed(listing: &Value, source: &str, project_id: &str) -> bool {
     !project_id.is_empty()
-        && listing
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|item| item.get("present").and_then(Value::as_bool) == Some(true))
-            .any(|item| {
-                str_field(item, "source") == source && str_field(item, "project_id") == project_id
-            })
+        && present_rows(listing).any(|item| {
+            str_field(item, "source") == source && str_field(item, "project_id") == project_id
+        })
+}
+
+/// `is_installed`, or the same mod installed from the other provider: a present row from a different source whose
+/// title matches once case, spaces and punctuation are ignored (Sodium from CurseForge is Sodium on Modrinth).
+pub fn is_installed_hit(listing: &Value, source: &str, project_id: &str, title: &str) -> bool {
+    let key = title_key(title);
+    is_installed(listing, source, project_id)
+        || (key.len() >= 3
+            && present_rows(listing).any(|item| {
+                str_field(item, "source") != source && title_key(&str_field(item, "title")) == key
+            }))
+}
+
+fn present_rows(listing: &Value) -> impl Iterator<Item = &Value> {
+    listing
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|item| item.get("present").and_then(Value::as_bool) == Some(true))
+}
+
+fn title_key(title: &str) -> String {
+    title
+        .chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
 }
 
 /// Marks every result that the instance's listing already has. It only ever sets `installed`, so a flag the search
 /// reply already carried stays set.
 pub fn mark_installed(results: &mut SearchResults, listing: &Value) {
     for result in &mut results.items {
-        if is_installed(listing, &result.source, &result.id) {
+        if is_installed_hit(listing, &result.source, &result.id, &result.title) {
             result.installed = true;
         }
     }
@@ -328,6 +350,14 @@ mod tests {
         // 361988 is a CurseForge id; a Modrinth project with that string is a different project.
         assert!(!is_installed(&listing(), "modrinth", "361988"));
         assert!(!is_installed(&listing(), "curseforge", "AANobbMI"));
+    }
+
+    #[test]
+    fn the_same_mod_from_the_other_provider_matches_by_title() {
+        let l = listing();
+        assert!(is_installed_hit(&l, "curseforge", "394468", "sodium"));
+        assert!(is_installed_hit(&l, "modrinth", "x", "Rhino"));
+        assert!(!is_installed_hit(&l, "modrinth", "x", "Sodium Extra"));
     }
 
     #[test]

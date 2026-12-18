@@ -1,5 +1,5 @@
 use crate::{
-    choose_version, is_installed, pack_version_rows, parse_categories, parse_instances,
+    choose_version, is_installed_hit, pack_version_rows, parse_categories, parse_instances,
     parse_release_versions, parse_search_for_target, Filters, Instance, ResultItem, SearchResults,
 };
 use serde_json::{json, Value};
@@ -139,7 +139,7 @@ fn install_hit(
     // page last looked is not installed twice. A failed listing does not block the install; the backend plan still runs.
     if kind != "modpack" {
         if let Ok(listing) = b.call("list_installed_content", vec![json!(instance_id)]) {
-            if is_installed(&listing, &hit.source, &hit.id) {
+            if is_installed_hit(&listing, &hit.source, &hit.id, &hit.title) {
                 return Err(ApiError {
                     code: "already_installed".into(),
                     message: "Already installed in this instance.".into(),
