@@ -41,19 +41,7 @@ fn with<R>(f: impl FnOnce(&mut Ctl) -> R) -> R {
 /// Connects the page's callbacks and starts loading instances, versions and categories.
 pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
     with(|c| c.icons = icons);
-    let b = bridge.clone();
-    spawn_bootstrap(bridge, ui.as_weak(), move |ui, result| match result {
-        Ok((instances, versions)) => apply_bootstrap(&ui, &b, instances, versions),
-        Err(_) => {
-            with(|c| c.vm.result_state = ResultState::Error);
-            push(&ui);
-        }
-    });
-    spawn_categories(bridge, ui.as_weak(), "mod".into(), |ui, result| {
-        if let Ok(list) = result {
-            ui.global::<DiscoverState>().set_categories(strings(list));
-        }
-    });
+    load(ui, bridge);
 
     let (b, w) = (bridge.clone(), ui.as_weak());
     ui.global::<DiscoverState>()
@@ -166,6 +154,25 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
         });
 }
 
+/// Reloads the instance picker, Horizon list, versions and categories. Runs at attach and on every
+/// visit to Discover, so instances and categories created since the last visit show up.
+pub fn load(ui: &AppWindow, bridge: &Bridge) {
+    let b = bridge.clone();
+    spawn_bootstrap(bridge, ui.as_weak(), move |ui, result| match result {
+        Ok((instances, versions)) => apply_bootstrap(&ui, &b, instances, versions),
+        Err(_) => {
+            with(|c| c.vm.result_state = ResultState::Error);
+            push(&ui);
+        }
+    });
+    let kind = with(|c| c.vm.filters.kind.clone());
+    spawn_categories(bridge, ui.as_weak(), kind, |ui, result| {
+        if let Ok(list) = result {
+            ui.global::<DiscoverState>().set_categories(strings(list));
+        }
+    });
+}
+
 /// Screenshot tour only: shows a named Discover state from the fixtures, with no bridge call.
 /// Returns false for a name without a fixture, so the caller leaves the page alone.
 pub fn tour(ui: &AppWindow, name: &str) -> bool {
@@ -209,6 +216,23 @@ pub fn tour(ui: &AppWindow, name: &str) -> bool {
     s.set_loader_value(if horizon { "Horizon" } else { "Fabric" }.into());
     s.set_minecraft_value(if horizon { "1.21.4" } else { "1.21.1" }.into());
     s.set_source_value(if horizon { "Horizon" } else { "CurseForge" }.into());
+    // The mockup 13 list, so the Category menu has its entries without a catalog call.
+    s.set_categories(strings(
+        [
+            "All categories",
+            "Adventure",
+            "RPG",
+            "API and library",
+            "Bug fixes",
+            "Magic",
+            "Biomes",
+            "Automation",
+            "Performance",
+            "Shaders",
+        ]
+        .map(str::to_owned)
+        .to_vec(),
+    ));
     s.set_category_value("All categories".into());
     s.set_sort_value("Relevance".into());
     s.set_show_incompatible(false);

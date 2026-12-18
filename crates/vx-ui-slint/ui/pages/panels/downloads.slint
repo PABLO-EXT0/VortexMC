@@ -20,8 +20,10 @@ export component DownloadsPanel inherits PanelFrame {
     callback retry();
     property<bool> ready: !root.loading && root.error-message == "";
     property<bool> has-rows: root.live.length + root.stopped.length > 0;
+    // The empty state (no rows, nothing loading or failed) shrinks the flyout to its one line.
+    property<bool> compact: root.ready && !root.has-rows;
     width: 494px;
-    height: 372px;
+    height: root.compact ? 170px : 372px;
 
     Text {
         x: PanelStyle.pad;
@@ -40,7 +42,9 @@ export component DownloadsPanel inherits PanelFrame {
         y: 26px;
         label: root.live.length > 0 ? "Pause all" : "Resume all";
         accent: root.accent;
-        disabled: !root.ready || (root.live.length == 0 && !root.any-resumable);
+        // Shown only when there is something to pause or resume.
+        visible: root.live.length > 0 || root.any-resumable;
+        disabled: !root.ready;
         clicked => {
             if root.live.length > 0 { root.pause-all(); } else { root.resume-all(); }
         }

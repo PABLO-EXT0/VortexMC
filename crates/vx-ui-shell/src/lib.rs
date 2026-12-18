@@ -8,6 +8,8 @@ use std::time::Instant;
 use vx_ui_core::host::{NativeHost, WindowCmd};
 use vx_ui_slint::{AppWindow, Chrome, DiscoverState, HomeState, Nav, SettingsState, Tokens};
 
+mod tour_settings;
+
 /// The PNG name for a tour entry, shared with scripts/local-shots.sh: a mockup state
 /// (`Settings@37-settings-appearance`) is named by the state (`37-settings-appearance`); any other
 /// state keeps its route (`Home@dropdown-open` -> `home-dropdown-open`).
@@ -42,7 +44,9 @@ const DEFAULT_WALLPAPER: &[u8] =
 fn tour_wallpaper(state: &str) -> &'static [u8] {
     match state {
         "02-home-cherry-dusk" => include_bytes!("../../vx-home/assets/wallpapers/cherry-dusk.webp"),
-        "03-home-aurora" => include_bytes!("../../vx-home/assets/wallpapers/aurora.webp"),
+        "03-home-aurora" | "38-settings-wallpapers" => {
+            include_bytes!("../../vx-home/assets/wallpapers/aurora.webp")
+        }
         other => {
             // Mockup states are named `NN-...`; 25 to 54 are Horizon, Instance and Settings.
             let number: u32 = other
@@ -134,7 +138,13 @@ fn set_tour_theme(ui: &AppWindow, state: &str, default_accent: slint::Color) {
     let (Some(sharp), Some(blurred)) = (sharp, blurred) else {
         return;
     };
-    let (r, g, b) = vx_ui_skin::wallpaper::accent(&sharp);
+    // Mockups 02 and 03 show the accent the wallpaper gives in the design: pink and teal.
+    let mockup = match key {
+        "cherry-dusk" => Some((0xFF, 0xAC, 0xD6)),
+        "aurora" => Some((0x79, 0xE5, 0xDC)),
+        _ => None,
+    };
+    let (r, g, b) = mockup.unwrap_or_else(|| vx_ui_skin::wallpaper::accent(&sharp));
     let color = if theme.is_some() {
         slint::Color::from_rgb_u8(r, g, b)
     } else {
@@ -146,6 +156,8 @@ fn set_tour_theme(ui: &AppWindow, state: &str, default_accent: slint::Color) {
     let settings = ui.global::<SettingsState>();
     settings.set_wallpaper_accent(slint::Color::from_rgb_u8(r, g, b));
     settings.set_has_wallpaper_accent(true);
+    // Match accent is on for the two Home themes only; the default state turns it off again.
+    settings.set_match_accent(theme.is_some());
     ui.global::<Tokens>().set_accent(color);
 }
 
@@ -548,6 +560,8 @@ pub fn run(
                     return;
                 };
                 if let Some(shot) = pending.take() {
+                    let state = shot.split_once('@').map_or("", |(_, state)| state);
+                    tour_settings::apply_wallpapers_state(&window, state);
                     save_tour_shot(&window, &dir, &shot);
                 }
                 let index = step.get();
@@ -635,7 +649,8 @@ pub fn run(
                 chrome.set_account_name("Pablo".into());
                 // Panels and live entries (no state) load their data after the route change, so their snapshot
                 // waits for the next tick; it is still taken before the next route change.
-                if is_panel || state.is_empty() {
+                // Mockup 38 also waits: its Settings list loads after the route change.
+                if is_panel || state.is_empty() || state == "38-settings-wallpapers" {
                     pending = Some(name.clone());
                 } else {
                     save_tour_shot(&window, &dir, name);

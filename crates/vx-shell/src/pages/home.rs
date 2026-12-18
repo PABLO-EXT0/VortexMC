@@ -62,9 +62,12 @@ fn now() -> f64 {
 /// The screenshot tour sets a named Home state; it then gets the fixture and the bridge is not asked.
 fn tour_fixture(ui: &AppWindow) -> Option<HomeViewModel> {
     let state = ui.get_screenshot_state();
-    // The panel shots sit over the bookshelf Home, as in mockups 05 and 06.
+    // The panel shots sit over the bookshelf Home, as in mockups 05 and 06. The picker shots
+    // (04 and the CI dropdown-open) open the real picker over the same fixture.
     let name = match state.as_str() {
-        "04-home-choose-instance" | "05-downloads" | "06-notifications" => "01-home-bookshelf",
+        "04-home-choose-instance" | "dropdown-open" | "05-downloads" | "06-notifications" => {
+            "01-home-bookshelf"
+        }
         other => other,
     };
     vx_ui_home::screenshot_states()
@@ -79,7 +82,11 @@ fn reload(ui: &AppWindow, bridge: &Bridge) {
         let state = ui.global::<HomeState>();
         state.set_loading(loading);
         // Mockup 04 opens the instance picker over the bookshelf Home.
-        state.set_picker_open(ui.get_screenshot_state() == "04-home-choose-instance");
+        let picker = matches!(
+            ui.get_screenshot_state().as_str(),
+            "04-home-choose-instance" | "dropdown-open"
+        );
+        state.set_picker_open(picker);
         // The hero figure comes from the bundled tour skin; the bridge is not asked in the tour.
         let c = ui.global::<Tokens>().get_accent().to_argb_u8();
         let accent = format!("#{:02X}{:02X}{:02X}", c.red, c.green, c.blue);

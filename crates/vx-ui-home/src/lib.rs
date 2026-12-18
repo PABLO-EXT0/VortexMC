@@ -138,7 +138,8 @@ pub fn fixture(state: &str, now: f64) -> HomeViewModel {
     let instances = recent.clone();
     HomeViewModel {
         account_name: "Pablo".into(),
-        account_type: "Microsoft".into(),
+        // Mockups 01 to 07 read "Online" under the greeting.
+        account_type: "Online".into(),
         account_id: "fixture-account".into(),
         selected_id: "northstar".into(),
         recent,

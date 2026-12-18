@@ -3,6 +3,7 @@
 //! models and images are built inside `upgrade_in_event_loop`.
 
 mod accounts;
+mod discover;
 mod frame_glue;
 mod home;
 mod horizon;
@@ -60,6 +61,7 @@ pub fn attach(
     settings::attach(ui, &mut routes);
     settings_more::attach(ui, &bridge, &mut routes);
     discover_tour(ui, &mut routes);
+    discover::attach(ui, &bridge, &mut routes);
     let panel_timer = panels::attach(ui, &bridge, &mut routes);
     ui.global::<Nav>()
         .on_route_changed(move |route| routes.dispatch(&route));
