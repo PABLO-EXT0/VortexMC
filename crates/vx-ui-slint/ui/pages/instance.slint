@@ -48,6 +48,7 @@ export component InstancePage inherits Rectangle {
     in property<[bool]> item-enabled: [];
     in property<[image]> item-thumbnails: [];
     in property<string> operation-state: "";
+    in property<bool> downloading: false;
     callback navigate-tab(string);
     callback navigate-content(string);
     callback launch-instance();
@@ -103,21 +104,21 @@ export component InstancePage inherits Rectangle {
         }
         Text { font-family: "Inter"; x: 165px; y: 33px; text: root.instance-name; color: #FFFFFFFF; font-size: 20px; font-weight: 700; }
         Text { x: 165px; y: 64px; text: root.subtitle; color: #C9C9CFFF; font-size: 16px; }
-        Rectangle { x: 1176px; y: 34px; width: 176px; height: 49px; background: Tokens.accent; border-radius: 10px;
+        Rectangle { x: 1176px; y: 34px; width: 176px; height: 49px; background: Tokens.accent; border-radius: 10px; opacity: root.downloading ? 0.5 : 1;
             border-color: launch-focus.has-focus ? #FFFFFFFF : transparent; border-width: launch-focus.has-focus ? 2px : 0px;
             launch-focus := FocusScope {
                 width: parent.width; height: parent.height;
                 key-pressed(event) => {
-                    if (event.text == " " || event.text == "\n") {
+                    if ((event.text == " " || event.text == "\n") && !root.downloading) {
                         root.launch-instance();
                         return accept;
                     }
                     return reject;
                 }
             }
-            TouchArea { width: parent.width; height: parent.height; clicked => { root.launch-instance(); } }
+            TouchArea { width: parent.width; height: parent.height; enabled: !root.downloading; clicked => { root.launch-instance(); } }
             Text { font-family: "Inter"; x: 24px; y: 0px; width: 20px; height: 49px; text: "▶"; color: #25211BFF; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
-            Text { font-family: "Inter"; x: 69px; y: 0px; width: 80px; height: 49px; text: "Launch"; color: #25211BFF; font-size: 16px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; }
+            Text { font-family: "Inter"; x: 69px; y: 0px; width: 100px; height: 49px; text: root.downloading ? "Downloading…" : "Launch"; overflow: elide; color: #25211BFF; font-size: 16px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; }
         }
         // Tabs are sized to their text: labels sit 37 px apart (21 px gap plus the 8 px pad each side), as in mockup 26.
         HorizontalLayout {

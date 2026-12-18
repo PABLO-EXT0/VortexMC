@@ -18,6 +18,8 @@ pub struct Instance {
     pub screenshot_count: usize,
     pub running: bool,
     pub installing: bool,
+    /// An install, download or update runs on this instance: Play is off until it ends.
+    pub downloading: bool,
     pub broken: bool,
     /// Screenshot fixture only: a bundled wallpaper id used as the cover art.
     pub fixture_cover: Option<&'static str>,
@@ -117,6 +119,7 @@ impl Model {
                     // The backend's active states are "preparing" and "running" (launch/launcher.rs).
                     running: v["state"].as_str() == Some("running"),
                     installing: v["state"].as_str() == Some("preparing"),
+                    downloading: v["downloading"].as_bool().unwrap_or(false),
                     broken: false,
                     fixture_cover: None,
                 }
@@ -338,6 +341,7 @@ pub fn screenshot_fixture(state: &str) -> Model {
                 screenshot_count: [2, 14, 8, 19, 11, 5][i],
                 running: false,
                 installing: false,
+                downloading: false,
                 broken: false,
                 fixture_cover: FIXTURE_COVERS[i],
             })
@@ -465,6 +469,19 @@ mod tests {
         );
         assert!(model.instances[0].installing && !model.instances[0].running);
         assert!(model.instances[1].running && !model.instances[1].installing);
+    }
+
+    #[test]
+    fn maps_backend_downloading_flag() {
+        let model = Model::from_response(
+            &json!({"instances":[
+                {"id":"a","name":"A","state":"stopped","downloading":true},
+                {"id":"b","name":"B","state":"stopped"}
+            ]}),
+            100,
+        );
+        assert!(model.instances[0].downloading);
+        assert!(!model.instances[1].downloading);
     }
 
     #[test]

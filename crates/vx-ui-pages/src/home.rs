@@ -33,6 +33,7 @@ fn row(vm: &InstanceViewModel, wallpaper: &slint::Image) -> HomeInstance {
         has_icon: icon.is_some(),
         icon: icon.unwrap_or_default(),
         state: vm.state.clone().into(),
+        downloading: vm.downloading,
     }
 }
 

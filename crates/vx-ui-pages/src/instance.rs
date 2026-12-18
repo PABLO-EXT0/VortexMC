@@ -59,6 +59,7 @@ fn apply_model(
     s.set_base_build(m.base_build.as_str().into());
     s.set_build_profile(m.build_profile.as_str().into());
     s.set_last_played(m.last_played.as_str().into());
+    s.set_downloading(m.downloading);
     s.set_health_title(m.health_title.as_str().into());
     s.set_health_detail(m.health_detail.as_str().into());
     s.set_health_tone(m.health_tone.as_str().into());

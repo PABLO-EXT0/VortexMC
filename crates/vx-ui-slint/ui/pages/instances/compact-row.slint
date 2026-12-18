@@ -14,6 +14,9 @@ export component InstanceCompactRow inherits Rectangle {
     in property<image> cover;
     in property<bool> running: false;
     in property<bool> installing: false;
+    in property<bool> downloading: false;
+    // Play is off while an install, download or update runs and the game is not running (a launch would stop it).
+    property<bool> launch-blocked: root.broken || root.installing || (root.downloading && !root.running);
     in property<bool> broken: false;
     in property<int> row-index: 0;
     callback launch-requested(string);
@@ -33,7 +36,7 @@ export component InstanceCompactRow inherits Rectangle {
     Text { font-family: "Inter"; x: 111px; y: 23.5px; width: 420px; height: 27px; text: root.name; color: Tokens.ink; font-size: 20px; font-weight: 700; overflow: elide; }
     Text { font-family: "Inter"; x: 111px; y: 58px; width: 420px; height: 24px; text: root.loader + "  /   " + root.version; color: Tokens.muted; font-size: 17px; overflow: elide; }
     Text { font-family: "Inter"; x: 606px; y: 0; width: 270px; height: 104px;
-        text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.running ? "Playing" : root.playtime + " played";
+        text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.running ? "Playing" : root.downloading ? "Downloading…" : root.playtime + " played";
         color: root.broken ? Tokens.error : root.running ? Tokens.accent : Tokens.ink; font-size: 17px; font-weight: 500; vertical-alignment: center; }
     Text { x: 888px; y: 0; width: 250px; height: 104px; text: root.last-played; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
 
@@ -42,7 +45,7 @@ export component InstanceCompactRow inherits Rectangle {
         background: play-area.pressed ? #FFFFFF28 : #FFFFFF14; animate background { duration: ControlStyle.fast; easing: ease-out; } }
     Image { x: parent.width - 135px; y: 38px; width: 20px; height: 20px; opacity: play-area.enabled ? 1 : 0.4;
         colorize: root.broken ? Tokens.error : Tokens.accent;
-        source: root.broken ? Icons.refresh-cw : root.installing ? Icons.loader-circle : root.running ? Icons.square : Icons.play-filled; }
+        source: root.broken ? Icons.refresh-cw : root.installing ? Icons.loader-circle : root.running ? Icons.square : root.downloading ? Icons.loader-circle : Icons.play-filled; }
     // Settings: hit box x = width - 81px, centre x = width - 59px (mockup 1295).
     if settings-area.has-hover || settings-area.pressed || settings-focus.has-focus: Rectangle { x: parent.width - 82px; y: 28px; width: 44px; height: 44px; border-radius: 10px;
         background: settings-area.pressed ? #FFFFFF28 : #FFFFFF14; animate background { duration: ControlStyle.fast; easing: ease-out; } }
@@ -51,14 +54,14 @@ export component InstanceCompactRow inherits Rectangle {
 
     row-area := TouchArea { x: 16px; y: 8px; width: parent.width - 198px; height: 88px; clicked => { root.open-requested(root.instance-id); } }
     play-area := TouchArea {
-        x: parent.width - 147px; y: 28px; width: 44px; height: 44px; enabled: !root.installing && !root.broken;
+        x: parent.width - 147px; y: 28px; width: 44px; height: 44px; enabled: !root.launch-blocked;
         clicked => { if root.running { root.stop-requested(root.instance-id); } else { root.launch-requested(root.instance-id); } }
     }
     settings-area := TouchArea { x: parent.width - 82px; y: 28px; width: 44px; height: 44px; clicked => { root.settings-requested(root.instance-id); } }
     play-focus := FocusScope {
         x: parent.width - 147px; y: 28px; width: 44px; height: 44px; focus-on-click: false;
         key-pressed(e) => {
-            if (e.text == Key.Return || e.text == " ") && !root.installing && !root.broken {
+            if (e.text == Key.Return || e.text == " ") && !root.launch-blocked {
                 if root.running { root.stop-requested(root.instance-id); } else { root.launch-requested(root.instance-id); }
                 return accept;
             }
