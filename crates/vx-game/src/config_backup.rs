@@ -324,7 +324,11 @@ mod tests {
 
         let made = backup_config(&inst, &game, "x").unwrap().unwrap();
         let z = zip::ZipArchive::new(std::fs::File::open(made).unwrap()).unwrap();
-        let names: Vec<String> = z.file_names().map(String::from).collect();
+        let names: Vec<String> = z
+            .file_names()
+            .filter_map(Result::ok)
+            .map(String::from)
+            .collect();
         assert_eq!(names, vec!["config/now.cfg".to_string()]);
     }
 }

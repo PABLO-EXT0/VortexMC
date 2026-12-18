@@ -1,6 +1,6 @@
 use crate::{from_bridge_data, HorizonViewModel};
 use serde_json::{json, Value};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use vx_core::events::Subscription;
 use vx_ui_bridge::{ApiError, Bridge};
 

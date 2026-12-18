@@ -716,7 +716,7 @@ mod tests {
                 icon: icon.into(),
                 ..Default::default()
             };
-            assert_eq!(row(&item, &pictures).icon.size().width, 0, "{icon}");
+            assert_eq!(row(&item, &pictures, None).icon.size().width, 0, "{icon}");
         }
         assert!(is_url("https://cdn.modrinth.com/a.png"));
     }
