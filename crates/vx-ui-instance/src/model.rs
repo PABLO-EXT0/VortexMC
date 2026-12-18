@@ -16,6 +16,8 @@ pub struct InstanceViewModel {
     pub worlds: String,
     pub screenshots: String,
     pub last_played: String,
+    /// The backend's instance state ("stopped", "preparing", "running" or "stopping"). Drives the Play button.
+    pub state: String,
     /// An install, download or update runs on this instance: Play is off until it ends.
     pub downloading: bool,
     pub base_build: String,
@@ -92,6 +94,7 @@ impl InstanceViewModel {
             worlds: count_or_blank(instance, "world_count"),
             screenshots: count_or_blank(instance, "screenshot_count"),
             last_played: relative_time(instance["last_played"].as_f64()),
+            state: str_at(instance, "state"),
             downloading: instance["downloading"].as_bool().unwrap_or(false),
             base_build: str_at(horizon, "base_title"),
             build_profile: display_label(&str_at(horizon, "profile")),

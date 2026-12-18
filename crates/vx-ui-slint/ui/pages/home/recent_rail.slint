@@ -87,6 +87,7 @@ export component RecentRail inherits Rectangle {
             cover: instance.cover; icon: instance.icon; has-cover: instance.has-cover; has-icon: instance.has-icon;
             fallback: root.wallpaper; launch-state: root.launch-state; running: instance.state == "running"; downloading: instance.downloading;
             instance-state: instance.state;
+            play-kind: instance.play-kind; play-label: instance.play-label;
             selected-clicked(id) => { root.selected(id); }
             launch-clicked(id) => { root.launch(id); }
             stop-clicked(id) => { root.stop(id); }

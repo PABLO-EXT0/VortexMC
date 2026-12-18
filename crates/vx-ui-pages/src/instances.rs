@@ -1,7 +1,8 @@
 use super::model;
+use super::play_flow::{self, Base};
 use super::route::RouteDispatch;
 use super::tour;
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model};
 use std::cell::RefCell;
 use vx_ui_bridge::Bridge;
 use vx_ui_instances::{self as inst, Filter, Sort};
@@ -9,6 +10,43 @@ use vx_ui_slint::{AppWindow, BrokenRow, InstanceRow, InstancesState};
 
 thread_local! {
     static MODEL: RefCell<inst::Model> = RefCell::new(inst::Model::default());
+}
+
+/// The Play button's data for one row: its state, downloading and broken flags.
+fn play_base(i: &inst::Instance) -> Base {
+    let state = if i.running {
+        "running"
+    } else if i.installing {
+        "preparing"
+    } else {
+        ""
+    };
+    Base::new(state, i.downloading, i.broken)
+}
+
+/// Re-draw the Play buttons of the rows on screen, in place, so the list keeps its scroll and focus.
+pub(crate) fn refresh_play(ui: &AppWindow) {
+    let rows = ui.global::<InstancesState>().get_instances();
+    MODEL.with(|m| {
+        let m = m.borrow();
+        for idx in 0..rows.row_count() {
+            let Some(mut row) = rows.row_data(idx) else {
+                continue;
+            };
+            if let Some(i) = m.instances.iter().find(|i| i.id == row.id.as_str()) {
+                let (kind, label) = play_flow::play_fields(&i.id, &play_base(i));
+                row.play_kind = kind.into();
+                row.play_label = label.into();
+                rows.set_row_data(idx, row);
+            }
+        }
+    });
+}
+
+/// A Play error from this list shows in its error line.
+fn list_notice(ui: &AppWindow, message: String) {
+    ui.global::<InstancesState>()
+        .set_error_message(message.into());
 }
 
 /// Rebuilds the visible rows from the stored model and the toolbar state.
@@ -30,20 +68,25 @@ fn show(ui: &AppWindow) {
         let rows: Vec<InstanceRow> = m
             .visible(s.get_query().as_str(), filter, sort)
             .iter()
-            .map(|i| InstanceRow {
-                id: i.id.clone().into(),
-                name: i.name.clone().into(),
-                loader: i.loader.clone().into(),
-                version: i.version.clone().into(),
-                playtime: i.playtime.clone().into(),
-                last_played: i.last_played.clone().into(),
-                cover: i
-                    .cover_image(vx_ui_skin::cover::INSTANCE_CARD_COVER)
-                    .unwrap_or_default(),
-                running: i.running,
-                installing: i.installing,
-                downloading: i.downloading,
-                broken: i.broken,
+            .map(|i| {
+                let (play_kind, play_label) = play_flow::play_fields(&i.id, &play_base(i));
+                InstanceRow {
+                    id: i.id.clone().into(),
+                    name: i.name.clone().into(),
+                    loader: i.loader.clone().into(),
+                    version: i.version.clone().into(),
+                    playtime: i.playtime.clone().into(),
+                    last_played: i.last_played.clone().into(),
+                    cover: i
+                        .cover_image(vx_ui_skin::cover::INSTANCE_CARD_COVER)
+                        .unwrap_or_default(),
+                    running: i.running,
+                    installing: i.installing,
+                    downloading: i.downloading,
+                    broken: i.broken,
+                    play_kind: play_kind.into(),
+                    play_label: play_label.into(),
+                }
             })
             .collect();
         s.set_instances(model(rows));
@@ -107,20 +150,15 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_launch(move |id| {
-        inst::launch(&b, id.as_str(), w.clone(), |ui, result| {
-            if let Err(e) = result {
-                ui.global::<InstancesState>()
-                    .set_error_message(e.message.into());
-            }
-        });
+        if let Some(ui) = w.upgrade() {
+            play_flow::play(&ui, &b, id.as_str(), list_notice);
+        }
     });
-    let b = bridge.clone();
+    let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_stop(move |id| {
-        b.spawn(
-            "stop_instance",
-            vec![serde_json::json!(id.as_str())],
-            |_| {},
-        );
+        if let Some(ui) = w.upgrade() {
+            play_flow::stop(&ui, &b, id.as_str(), list_notice);
+        }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
     routes.add(move |route| {

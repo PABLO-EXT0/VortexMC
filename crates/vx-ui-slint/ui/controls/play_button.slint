@@ -3,7 +3,8 @@ import { Tokens } from "../tokens.slint";
 
 // Play / stop button for an instance. state is "idle", "launching", "running", "stopping",
 // "downloading", "broken" or "failed". idle and failed play; running stops. The other states are
-// busy or unavailable: they show a muted style and ignore clicks and keys.
+// busy or unavailable: they show a muted style and ignore clicks and keys. broken plays too: its launch
+// opens the "may not start" dialog.
 // label is the text Rust supplies (for example "Launch", "Stop" or "Launching…"). Compact shows only
 // the icon for small cards; the label is still the accessible name.
 // Click or Return/Space calls play() or stop(). hovered, focused and down preview a state.
@@ -17,7 +18,7 @@ export component PlayButton inherits Rectangle {
     callback play();
     callback stop();
 
-    property<bool> can-play: root.state == "idle" || root.state == "failed";
+    property<bool> can-play: root.state == "idle" || root.state == "failed" || root.state == "broken";
     property<bool> can-stop: root.state == "running";
     property<bool> busy: root.state == "launching" || root.state == "stopping" || root.state == "downloading";
     property<bool> actionable: root.can-play || root.can-stop;

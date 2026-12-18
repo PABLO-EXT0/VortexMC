@@ -9,6 +9,7 @@ import { DiscoverState } from "pages/discover/state.slint";
 import { DiscoverResult } from "pages/discover/model.slint";
 import { SettingsState } from "pages/settings/state.slint";
 import { ControlStyle } from "controls/style.slint";
+import { LaunchBlockedDialog, BlockedFinding } from "controls/launch_blocked_dialog.slint";
 import { ResizeEdges } from "frame/resize-edges.slint";
 import { Nav, Chrome } from "host/nav.slint";
 import { HomeHost, HomeState } from "host/home.slint";
@@ -22,6 +23,7 @@ export { HomeInstance } from "pages/home/types.slint";
 export { AccountRow } from "pages/accounts.slint";
 export { HorizonBuild, HorizonDiskRow, HorizonInstance } from "pages/horizon.slint";
 export { InstanceRow, BrokenRow } from "pages/instances.slint";
+export { BlockedFinding, BlockedFix } from "controls/launch_blocked_dialog.slint";
 export { PanelInstance, PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "pages/panels/types.slint";
 export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult, SettingsState, InstanceState, InstanceMoreState, SettingsMoreState }
 import "../assets/fonts/Inter.ttf";
@@ -45,6 +47,17 @@ export component AppWindow inherits Window {
     in-out property<bool> wallpaper-ready: false;
     // Forces every animation off (the CI screenshot tour sets it so shots never catch a transition).
     in property<bool> still: false;
+    // The one "may not start" dialog for every Play button. Rust fills these and wires the callbacks (play_flow.rs).
+    in-out property<bool> play-blocked-shown: false;
+    in-out property<string> play-blocked-title: "This instance may not start";
+    in-out property<string> play-blocked-message: "";
+    in-out property<[BlockedFinding]> play-blocked-findings: [];
+    in-out property<bool> play-blocked-busy: false;
+    in-out property<string> play-blocked-status: "";
+    in-out property<string> play-blocked-instance: "";
+    callback play-blocked-fix(string, int);
+    callback play-blocked-launch-anyway();
+    callback play-blocked-close();
     callback window-action(string);
     callback drag-window();
     callback resize-edge(string);
@@ -105,6 +118,17 @@ export component AppWindow inherits Window {
             else { root.window-action(action); }
         }
         drag-window => { root.drag-window(); }
+    }
+    if root.play-blocked-shown: LaunchBlockedDialog {
+        x: 0px; y: 0px; width: root.width; height: root.height;
+        title: root.play-blocked-title;
+        message: root.play-blocked-message;
+        findings: root.play-blocked-findings;
+        busy: root.play-blocked-busy;
+        status: root.play-blocked-status;
+        fix(id, index) => { root.play-blocked-fix(id, index); }
+        launch-anyway => { root.play-blocked-launch-anyway(); }
+        close => { root.play-blocked-close(); }
     }
     ResizeEdges { x: 0px; y: 0px; visible: !root.window-maximized; width: parent.width; height: parent.height; edge: root.resize-border; resize(edge) => { root.resize-edge(edge); } }
 }

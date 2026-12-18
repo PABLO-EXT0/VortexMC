@@ -1,13 +1,42 @@
 use super::model;
+use super::play_flow::{self, Base};
 use super::route::RouteDispatch;
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model};
 use vx_ui_bridge::Bridge;
 use vx_ui_home::{HomeViewModel, InstanceViewModel};
 use vx_ui_skin::cover::{HOME_COVER, HOME_ICON};
 use vx_ui_slint::{AppWindow, Chrome, HomeInstance, HomeState, Tokens};
 
+/// A Home error from the Play flow goes to the rail's error panel, as it always has.
+fn play_notice(ui: &AppWindow, message: String) {
+    ui.global::<HomeState>().set_error_text(message.into());
+}
+
+/// The Play button's kind and label for a card, from the card's own data.
+fn play_base(state: &str, downloading: bool) -> Base {
+    Base::new(state, downloading, state == "broken")
+}
+
+/// Refresh the Play buttons on the rail and the picker in place, so the cards keep their place.
+pub(crate) fn refresh_play(ui: &AppWindow) {
+    let state = ui.global::<HomeState>();
+    for rows in [state.get_recent(), state.get_instances()] {
+        for i in 0..rows.row_count() {
+            if let Some(mut row) = rows.row_data(i) {
+                let base = play_base(row.state.as_str(), row.downloading);
+                let (kind, label) = play_flow::play_fields(row.id.as_str(), &base);
+                row.play_kind = kind.into();
+                row.play_label = label.into();
+                rows.set_row_data(i, row);
+            }
+        }
+    }
+}
+
 /// `wallpaper` is the blurred Home backdrop. A card without its own cover shows it, so no card is a flat colour.
 fn row(vm: &InstanceViewModel, wallpaper: &slint::Image) -> HomeInstance {
+    let (play_kind, play_label) =
+        play_flow::play_fields(&vm.id, &play_base(&vm.state, vm.downloading));
     let cover = vm
         .cover
         .as_deref()
@@ -34,6 +63,8 @@ fn row(vm: &InstanceViewModel, wallpaper: &slint::Image) -> HomeInstance {
         icon: icon.unwrap_or_default(),
         state: vm.state.clone().into(),
         downloading: vm.downloading,
+        play_kind: play_kind.into(),
+        play_label: play_label.into(),
     }
 }
 
@@ -165,17 +196,16 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     });
     let (b, w) = (bridge.clone(), ui.as_weak());
     state.on_launch_instance(move |id| {
-        let w = w.clone();
-        vx_ui_home::launch(&b, id.as_str(), move |result| {
-            if let Err(e) = result {
-                vx_ui_core::upgrade_in_event_loop(w, move |ui| {
-                    ui.global::<HomeState>().set_error_text(e.message.into())
-                });
-            }
-        });
+        if let Some(ui) = w.upgrade() {
+            play_flow::play(&ui, &b, id.as_str(), play_notice);
+        }
     });
-    let b = bridge.clone();
-    state.on_stop_instance(move |id| vx_ui_home::stop(&b, id.as_str(), |_| {}));
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    state.on_stop_instance(move |id| {
+        if let Some(ui) = w.upgrade() {
+            play_flow::stop(&ui, &b, id.as_str(), play_notice);
+        }
+    });
     let w = ui.as_weak();
     state.on_page_recent(move |delta| {
         if let Some(ui) = w.upgrade() {

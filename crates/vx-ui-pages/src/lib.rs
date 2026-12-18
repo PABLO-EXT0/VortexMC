@@ -10,6 +10,7 @@ mod horizon;
 mod instance;
 mod instances;
 mod panels;
+mod play_flow;
 mod route;
 mod settings;
 mod settings_more;
@@ -52,6 +53,7 @@ pub fn attach(
     // Slint keeps one handler per callback, so every page adds its hook here and the shell
     // registers the single `Nav.route-changed` handler below.
     let mut routes = route::RouteDispatch::default();
+    play_flow::attach(ui, &bridge);
     home::attach(ui, &bridge, &mut routes);
     accounts::attach(ui, &bridge, &mut routes);
     horizon::attach(ui, &bridge, &mut routes);

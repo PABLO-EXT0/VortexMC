@@ -76,6 +76,12 @@ export global InstanceState {
     callback confirm-switch();
     callback cancel-switch();
     callback launch();
+    callback stop();
+    callback fix-crash();
+    in-out property<string> play-kind: "idle";
+    in-out property<string> play-label: "Launch";
+    in-out property<string> crash-line: "";
+    in-out property<bool> crash-has-fix: false;
     callback retry();
     callback toggle-item(string, bool);
     callback open-folder();
@@ -130,7 +136,13 @@ export component InstanceHost inherits InstancePage {
     operation-state: InstanceState.operation-state;
     cover: InstanceState.cover;
     change-version(path) => { InstanceState.open-versions(path); }
+    play-kind: InstanceState.play-kind;
+    play-label: InstanceState.play-label;
+    crash-line: InstanceState.crash-line;
+    crash-has-fix: InstanceState.crash-has-fix;
     launch-instance => { InstanceState.launch(); }
+    stop-instance => { InstanceState.stop(); }
+    fix-crash => { InstanceState.fix-crash(); }
     retry-load => { InstanceState.retry(); }
     toggle-item(path, enabled) => { InstanceState.toggle-item(path, enabled); }
     open-folder => { InstanceState.open-folder(); }

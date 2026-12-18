@@ -1,4 +1,5 @@
 import { ItemIcon } from "../../controls/item_icon.slint";
+import { PlayButton } from "../../controls/play_button.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { HomeStyle } from "style.slint";
@@ -21,6 +22,9 @@ export component HomeInstanceCard inherits Rectangle {
     in property<string> instance-state: "stopped";
     in property<bool> running: false;
     in property<bool> downloading: false;
+    // Play button state and label from play_flow.rs (play_kind / play_label of the Rust PlayState).
+    in property<string> play-kind: "idle";
+    in property<string> play-label: "Play";
     callback selected-clicked(string);
     callback launch-clicked(string);
     callback stop-clicked(string);
@@ -78,36 +82,12 @@ export component HomeInstanceCard inherits Rectangle {
         Text { text: root.instance-name; color: HomeStyle.text-primary; font-size: 22px; font-weight: 700; overflow: elide; }
         Text { text: root.played; color: HomeStyle.text-muted; font-size: 17px; overflow: elide; }
     }
-    if root.selected: Rectangle {
+    if root.selected: PlayButton {
         x: 29px; y: parent.height - 95px; width: parent.width - 57px; height: 68px;
-        border-radius: 10px; background: launch-area.pressed ? #FFE0A0FF : (launch-area.has-hover || launch-keys.has-focus ? #FFE2A6FF : Tokens.accent); animate background { duration: ControlStyle.fast; easing: ease-out; }
-        border-width: launch-keys.has-focus ? HomeStyle.focus-width : 0px;
-        border-color: Tokens.ink;
-        property<string> button-label: root.instance-state == "broken" ? "Unavailable" : (root.running ? "Stop" : (root.downloading ? "Downloading…" : (root.launch-state == "launching" ? "Launching…" : (root.launch-state == "error" ? "Try again" : "Launch"))));
-        Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "▶  " + parent.button-label;
-            color: #181818FF; font-size: 24px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-        launch-area := TouchArea {
-            x: 0px; y: 0px; width: parent.width; height: parent.height;
-            enabled: root.launch-state != "launching" && root.instance-state != "broken" && (root.running || !root.downloading);
-            mouse-cursor: self.enabled ? pointer : default;
-            clicked => { if root.running { root.stop-clicked(root.instance-id); } else { root.launch-clicked(root.instance-id); } }
-        }
-        launch-keys := FocusScope {
-            x: 0px; y: 0px; width: parent.width; height: parent.height; focus-on-click: false;
-            enabled: root.launch-state != "launching" && root.instance-state != "broken" && (root.running || !root.downloading);
-            key-pressed(e) => {
-                if e.text == Key.Return || e.text == " " {
-                    if root.running { root.stop-clicked(root.instance-id); } else { root.launch-clicked(root.instance-id); }
-                    return accept;
-                }
-                reject
-            }
-        }
-        if launch-keys.has-focus: Rectangle {
-            x: -2px; y: -2px; width: parent.width + 4px; height: parent.height + 4px;
-            border-radius: 12px; border-width: HomeStyle.focus-width; border-color: Tokens.accent;
-            background: transparent;
-        }
+        state: root.play-kind;
+        label: root.play-label;
+        play => { root.launch-clicked(root.instance-id); }
+        stop => { root.stop-clicked(root.instance-id); }
     }
     // Unselected cards: hover, press, focus and click share one scope, so every id stays local.
     if !root.selected: Rectangle {
