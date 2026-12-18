@@ -16,7 +16,7 @@ use vx_ui_skin::page::{
 use vx_ui_skin::upload::{self, PickedSkin};
 
 /// Tour only: the bundled skin of the tour account, used as the pending file.
-const TOUR_PENDING_SKIN: &[u8] = include_bytes!("../../vx-ui-skin/fixtures/skin-pablo.png");
+const TOUR_PENDING_SKIN: &[u8] = include_bytes!("../../vx-ui-skin/fixtures/skin-endman.png");
 use vx_ui_slint::{AppWindow, Nav, SkinState};
 
 /// Accent used to rim-light the figure; matches Tokens.accent.

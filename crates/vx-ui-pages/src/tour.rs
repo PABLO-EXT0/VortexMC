@@ -5,7 +5,7 @@ use slint::{ComponentHandle, Rgba8Pixel, SharedPixelBuffer};
 use vx_ui_slint::{AppWindow, Chrome, Nav};
 
 /// The bundled skin of the tour account "Pablo" (64x64 RGBA).
-const PABLO_SKIN: &[u8] = include_bytes!("../../vx-ui-skin/fixtures/skin-pablo.png");
+const PABLO_SKIN: &[u8] = include_bytes!("../../vx-ui-skin/fixtures/skin-endman.png");
 
 /// The state the tour opened `route` with, or None on a normal visit.
 pub(crate) fn state_for(ui: &AppWindow, route: &str) -> Option<String> {
