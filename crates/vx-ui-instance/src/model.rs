@@ -113,7 +113,7 @@ impl InstanceViewModel {
             model.last_played = "Never".into();
         }
         if model.subtitle.is_empty() {
-            model.subtitle = format!("{}  /  {}", model.loader, model.minecraft_version);
+            model.subtitle = format!("{}   /   {}", model.loader, model.minecraft_version);
         }
         if model.mods.is_empty() && model.resource_packs.is_empty() && model.shaders.is_empty() {
             model.status = PageStatus::Empty;

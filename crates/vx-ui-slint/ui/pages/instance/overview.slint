@@ -24,15 +24,15 @@ export component OverviewPanel inherits Rectangle {
         Text { font-family: "Inter"; x: 40px; y: 185px; width: 580px; text: root.health-detail; color: Tokens.ink; font-size: 19px; wrap: word-wrap; }
         Rectangle { x: 41px; y: 292px; width: 188px; height: 47px; background: health-area.pressed ? Tokens.accent.darker(0.15) : (health-area.has-hover ? Tokens.accent.brighter(0.12) : Tokens.accent); animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 9px;
             health-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.navigate-tab("diagnostics"); } }
-            Text { font-family: "Inter"; width: 188px; height: 47px; text: "Open health"; color: #25211BFF; font-size: 15px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            Text { font-family: "Inter"; width: 188px; height: 47px; text: "Open health"; color: #25211BFF; font-size: 16px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
         }
     }
     Rectangle { x: 681px; y: 190px; width: 711px; height: 384px; background: Tokens.panel; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
         Text { font-family: "Inter"; x: 40px; y: 41px; text: "Details"; color: #FFFFFFFF; font-size: 26px; font-weight: 600; }
         for row[i] in (root.is-horizon ? [{label: "Minecraft", value: root.minecraft-version}, {label: "Loader", value: root.loader}, {label: "Base build", value: root.base-build == "" ? "Not set" : root.base-build}, {label: "Build profile", value: root.build-profile}, {label: "Last played", value: root.last-played}] : [{label: "Minecraft", value: root.minecraft-version}, {label: "Loader", value: root.loader}, {label: "Instance type", value: root.instance-type}, {label: "Last played", value: root.last-played}]): Rectangle {
-            x: 40px; y: 100px + i * 52px; width: 630px; height: 44px; background: transparent;
-            Text { x: 0px; width: 260px; text: row.label; color: #C9C9CFFF; font-size: 17px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; }
-            Text { x: 300px; width: 330px; text: row.value; color: #FFFFFFFF; font-size: 16px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
+            x: 40px; y: 102px + i * 52px; width: 630px; height: 44px; background: transparent;
+            Text { x: 0px; width: 260px; text: row.label; color: #C9C9CFFF; font-size: 18px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; }
+            Text { x: 300px; width: 330px; text: row.value; color: #FFFFFFFF; font-size: 18px; font-weight: 700; horizontal-alignment: right; vertical-alignment: center; }
         }
     }
 }

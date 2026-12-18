@@ -102,7 +102,7 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
         Tab::Worlds => {
             out.rows = list_rows(value, "folder", "title", |v| {
                 format!(
-                    "{}  /  {}",
+                    "{}   /   {}",
                     v.get("last_played")
                         .and_then(Value::as_f64)
                         .map(format_relative_age)
@@ -114,7 +114,7 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
         Tab::Screenshots => {
             out.rows = list_rows(value, "id", "name", |v| {
                 format!(
-                    "{}  /  {} × {}",
+                    "{}   /   {} × {}",
                     v.get("taken")
                         .and_then(Value::as_f64)
                         .map(format_relative_age)
@@ -129,7 +129,7 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
             out.rows = list_rows(value, "id", "label", |v| {
                 let size = v.get("size").and_then(Value::as_u64).unwrap_or(0);
                 format!(
-                    "{}  /  {}",
+                    "{}   /   {}",
                     v.get("created")
                         .and_then(Value::as_f64)
                         .map(format_relative_age)
@@ -186,7 +186,7 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
             out.diagnostics.last_check = summary["checked"]
                 .as_f64()
                 .map(format_relative_age)
-                .unwrap_or_default();
+                .unwrap_or_else(|| "Never".into());
         }
         Tab::Settings => {
             out.settings = Settings {
@@ -299,10 +299,10 @@ pub fn apply_server_pings(rows: &mut [Row], ping: &Value) {
             result.get("online").and_then(Value::as_u64),
             result.get("max").and_then(Value::as_u64),
         ) {
-            (Some(online), Some(max)) => format!("  /  {online}/{max} players"),
+            (Some(online), Some(max)) => format!("   /   {online}/{max} players"),
             _ => String::new(),
         };
-        row.detail = format!("{address}  /  {latency}{players}");
+        row.detail = format!("{address}   /   {latency}{players}");
     }
 }
 

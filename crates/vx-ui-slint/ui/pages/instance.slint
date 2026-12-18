@@ -5,6 +5,7 @@ import { OverviewPanel } from "instance/overview.slint";
 import { ContentPanel } from "instance/content.slint";
 import { ModInformationPanel } from "instance/mod_information.slint";
 import { Tokens } from "../tokens.slint";
+import { ItemIcon } from "../controls/item_icon.slint";
 
 export component InstancePage inherits Rectangle {
     in property<string> instance-id: "";
@@ -95,11 +96,12 @@ export component InstancePage inherits Rectangle {
             }
             TouchArea { width: parent.width; height: parent.height; clicked => { root.back(); } }
         }
-        Rectangle { x: 88px; y: 31px; width: 56px; height: 56px; background: #30343DFF; border-radius: 8px;
-            Text { text: "✦"; width: 56px; height: 56px; horizontal-alignment: center; vertical-alignment: center; color: Tokens.accent; font-size: 25px; }
+        // Cover when the instance has one, else the letter tile of its name (mockup 26). Corners are 6 px.
+        Rectangle { x: 88px; y: 31px; width: 56px; height: 56px; background: #30343DFF; border-radius: 6px; clip: true;
+            if root.cover.width > 0: Image { width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
+            if root.cover.width == 0: ItemIcon { x: 0px; y: 0px; size: 56px; name: root.instance-name; }
         }
-        Image { x: 88px; y: 31px; width: 56px; height: 56px; source: root.cover; image-fit: ImageFit.cover; }
-        Text { font-family: "Inter"; x: 165px; y: 31px; text: root.instance-name; color: #FFFFFFFF; font-size: 20px; font-weight: 600; }
+        Text { font-family: "Inter"; x: 165px; y: 33px; text: root.instance-name; color: #FFFFFFFF; font-size: 20px; font-weight: 700; }
         Text { x: 165px; y: 64px; text: root.subtitle; color: #C9C9CFFF; font-size: 16px; }
         Rectangle { x: 1176px; y: 34px; width: 176px; height: 49px; background: Tokens.accent; border-radius: 10px;
             border-color: launch-focus.has-focus ? #FFFFFFFF : transparent; border-width: launch-focus.has-focus ? 2px : 0px;
@@ -115,7 +117,7 @@ export component InstancePage inherits Rectangle {
             }
             TouchArea { width: parent.width; height: parent.height; clicked => { root.launch-instance(); } }
             Text { font-family: "Inter"; x: 24px; y: 0px; width: 20px; height: 49px; text: "▶"; color: #25211BFF; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
-            Text { font-family: "Inter"; x: 69px; y: 0px; width: 80px; height: 49px; text: "Launch"; color: #25211BFF; font-size: 16px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; }
+            Text { font-family: "Inter"; x: 69px; y: 0px; width: 80px; height: 49px; text: "Launch"; color: #25211BFF; font-size: 16px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; }
         }
         // Tabs are sized to their text: labels sit 37 px apart (21 px gap plus the 8 px pad each side), as in mockup 26.
         HorizontalLayout {

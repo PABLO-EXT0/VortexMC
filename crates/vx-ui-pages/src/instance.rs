@@ -101,7 +101,7 @@ fn apply_model(
     }
 }
 
-/// "v1.4.2  /  1.21.4" for a row; a missing part is left out rather than shown blank.
+/// "v1.4.2   /   1.21.4" for a row; a missing part is left out rather than shown blank.
 fn item_detail(version: &str, game_version: &str) -> String {
     let version = if version.is_empty() {
         String::new()
@@ -112,7 +112,7 @@ fn item_detail(version: &str, game_version: &str) -> String {
         .into_iter()
         .filter(|part| !part.is_empty())
         .collect::<Vec<_>>()
-        .join("  /  ")
+        .join("   /   ")
 }
 
 /// Shows one instance state. Returns false for a name this page does not know.

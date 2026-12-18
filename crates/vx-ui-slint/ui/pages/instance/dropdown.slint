@@ -21,11 +21,11 @@ export component InstanceDropdown inherits Rectangle {
     accessible-action-default => { if (!root.disabled) { root.clicked(); } }
     Text {
         x: 20px; y: 0px; width: parent.width - 56px; height: parent.height;
-        text: root.value; color: Tokens.ink; font-size: 16px;
+        text: root.value; color: Tokens.ink; font-size: 17px; font-weight: 500;
         vertical-alignment: center; overflow: elide;
     }
     Text {
-        x: parent.width - 35px; y: 0px; width: 20px; height: parent.height;
+        x: parent.width - 35px; y: -5px; width: 20px; height: parent.height;
         text: "⌄"; color: #D8D8DCFF; font-size: 20px;
         horizontal-alignment: center; vertical-alignment: center;
     }

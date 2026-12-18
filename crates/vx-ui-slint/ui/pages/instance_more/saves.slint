@@ -1,6 +1,7 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { MoreStyle } from "./style.slint";
+import { ItemIcon } from "../../controls/item_icon.slint";
 
 export struct MoreRow { id: string, title: string, detail: string, thumb: image }
 
@@ -47,7 +48,7 @@ export component SavesPanel inherits Rectangle {
             border-radius: MoreStyle.control-radius; border-width: 1px; border-color: #FFFFFF1F;
             background: header-area.has-hover ? MoreStyle.control-hover : MoreStyle.control; animate background { duration: ControlStyle.fast; easing: ease-out; }
             Text { width: parent.width; height: parent.height; text: root.header-label;
-                color: MoreStyle.text; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+                color: MoreStyle.text; font-size: 17px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
             header-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.header-action(root.section); } }
         }
 
@@ -66,7 +67,7 @@ export component SavesPanel inherits Rectangle {
             Rectangle { x: parent.width / 2 - 72px; y: 183px; width: 144px; height: 44px;
                 border-radius: MoreStyle.control-radius; background: retry-area.has-hover ? MoreStyle.control-hover : MoreStyle.control; animate background { duration: ControlStyle.fast; easing: ease-out; }
                 Text { width: parent.width; height: parent.height; text: "Try again"; color: MoreStyle.text;
-                    font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+                    font-size: 16px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
                 retry-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.retry(); } }
             }
         }
@@ -88,13 +89,14 @@ export component SavesPanel inherits Rectangle {
             Rectangle { x: 0px; y: 15px; width: 193px; height: 108px; border-radius: 8px;
                 background: root.section == "Screenshots" ? #18212BFF : root.section == "Servers" ? #19232AFF : root.section == "Backups" ? #24202EFF : #202622FF;
                 border-width: 1px; border-color: #FFFFFF24; }
-            if row.thumb.width > 0: Image { x: 0px; y: 15px; width: 193px; height: 108px; source: row.thumb; image-fit: ImageFit.cover; }
-            if row.thumb.width == 0: Text { x: 0px; y: 15px; width: 193px; height: 108px;
-                text: root.section == "Worlds" ? "▧" : root.section == "Screenshots" ? "▣" : root.section == "Servers" ? "⌁" : "◷";
-                color: Tokens.accent; font-size: 30px; horizontal-alignment: center; vertical-alignment: center; }
+            // The cover or screenshot when the backend sends one; otherwise the letter tile of the row's title, centred.
+            if row.thumb.width > 0: Rectangle { x: 0px; y: 15px; width: 193px; height: 108px; border-radius: 8px; clip: true;
+                Image { width: parent.width; height: parent.height; source: row.thumb; image-fit: ImageFit.cover; }
+            }
+            if row.thumb.width == 0: ItemIcon { x: (193px - 56px) / 2; y: 41px; size: 56px; name: row.title; }
             Rectangle { x: 224px; y: 36px; width: 730px; height: 58px; background: transparent;
                 Text { x: 0px; y: 0px; width: parent.width; height: 30px; text: row.title == "" ? "Untitled" : row.title;
-                    color: MoreStyle.text; font-size: 22px; font-weight: 600; vertical-alignment: center; }
+                    color: MoreStyle.text; font-size: 22px; font-weight: 700; vertical-alignment: center; }
                 Text { x: 0px; y: 40px; width: parent.width; height: 24px; text: row.detail;
                     color: MoreStyle.muted; font-size: 17px; vertical-alignment: center; }
             }
@@ -103,7 +105,7 @@ export component SavesPanel inherits Rectangle {
                 x: parent.width - 225px; y: 45px; width: 166px; height: 49px;
                 border-radius: MoreStyle.control-radius; border-width: 1px; border-color: #FFFFFF1F; background: action-area.has-hover ? MoreStyle.control-hover : action-area.pressed ? MoreStyle.control-pressed : MoreStyle.control; animate background { duration: ControlStyle.fast; easing: ease-out; }
                 Text { width: parent.width; height: parent.height; text: root.action-label;
-                    color: MoreStyle.text; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+                    color: MoreStyle.text; font-size: 17px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
                 action-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.row-action(root.section, row.id); } }
             }
             // Three 4 px dots on a 6 px pitch, as in the mockup.

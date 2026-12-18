@@ -42,10 +42,10 @@ component SettingsDropdown inherits Rectangle {
 
     Text {
         x: 20px; width: root.width - 56px; height: root.height; text: root.value;
-        color: MoreStyle.text; font-size: 17px; vertical-alignment: center; overflow: elide;
+        color: MoreStyle.text; font-size: 17px; font-weight: 500; vertical-alignment: center; overflow: elide;
     }
     Text {
-        x: root.width - 32px; y: 8px; width: 14px; height: 20px; text: "⌄";
+        x: root.width - 32px; y: 5px; width: 14px; height: 20px; text: "⌄";
         color: MoreStyle.muted; font-size: 20px; horizontal-alignment: center; vertical-alignment: center;
     }
     area := TouchArea { width: parent.width; height: parent.height; clicked => { root.toggle(); } }
@@ -141,7 +141,7 @@ export component SettingsPanel inherits Rectangle {
         for label[i] in ["Instance name", "Appearance preset", "Memory limit", "Java path", "JVM arguments", "Window size"]: Rectangle {
             x: 39px; y: 16px + i * 84px; width: parent.width - 84px; height: 84px; background: transparent;
             Rectangle { x: 0px; y: 83px; width: parent.width; height: 1px; background: #2A2D35FF; }
-            Text { x: 0px; y: 0px; width: 500px; height: 84px; text: label; color: MoreStyle.text; font-size: 20px; vertical-alignment: center; }
+            Text { x: 0px; y: 0px; width: 500px; height: 84px; text: label; color: MoreStyle.text; font-size: 19px; vertical-alignment: center; }
         }
 
         SettingsInput { x: parent.width - 257px; y: 36px; text <=> root.instance-name; }
@@ -182,7 +182,7 @@ export component SettingsPanel inherits Rectangle {
             background: root.saving ? #766B5EFF : (save-area.has-hover ? Tokens.accent.mix(#FFFFFFFF, 0.8) : Tokens.accent);
             animate background { duration: ControlStyle.fast; easing: ease-out; }
             Text { width: parent.width; height: parent.height; text: root.saving ? "Saving…" : "Save changes";
-                color: root.saving ? #35312CFF : #17191EFF; font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                color: root.saving ? #35312CFF : #17191EFF; font-size: 17px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
             save-area := TouchArea { width: parent.width; height: parent.height; enabled: root.dirty && !root.saving;
                 clicked => { root.save(root.instance-name, root.memory-mb, root.java-path, root.jvm-args, root.window-width, root.window-height, root.appearance-preset); } }
         }

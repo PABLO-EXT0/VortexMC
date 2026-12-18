@@ -34,15 +34,19 @@ pub fn fixture(state: &str) -> Option<TabData> {
         "empty" => return Some(data),
         "31-northstar-worlds" => {
             data.rows = rows(&[
-                ("Lake house", "12 min ago  /  Survival", "bundled:lakeside"),
+                (
+                    "Lake house",
+                    "12 min ago   /   Survival",
+                    "bundled:lakeside",
+                ),
                 (
                     "East ridge",
-                    "Yesterday  /  Survival",
+                    "Yesterday   /   Survival",
                     "bundled:cherry-dusk",
                 ),
                 (
                     "The orchard",
-                    "3 days ago  /  Survival",
+                    "3 days ago   /   Survival",
                     "bundled:tropical-cove",
                 ),
             ])
@@ -50,18 +54,18 @@ pub fn fixture(state: &str) -> Option<TabData> {
         "32-northstar-screenshots" => {
             data.rows = rows(&[
                 (
-                    "Capture 128",
-                    "12 min ago  /  1920 × 1080",
+                    "Capture  128",
+                    "12 min ago   /   1920 × 1080",
                     "bundled:lakeside",
                 ),
                 (
-                    "Capture 127",
-                    "Yesterday  /  1920 × 1080",
+                    "Capture  127",
+                    "Yesterday   /   1920 × 1080",
                     "bundled:cherry-dusk",
                 ),
                 (
-                    "Capture 126",
-                    "3 days ago  /  1920 × 1080",
+                    "Capture  126",
+                    "3 days ago   /   1920 × 1080",
                     "bundled:tropical-cove",
                 ),
             ])
@@ -70,17 +74,17 @@ pub fn fixture(state: &str) -> Option<TabData> {
             data.rows = rows(&[
                 (
                     "Lake house SMP",
-                    "12 min ago  /  Multiplayer",
+                    "12 min ago   /   Multiplayer",
                     "bundled:lakeside",
                 ),
                 (
                     "East ridge SMP",
-                    "Yesterday  /  Multiplayer",
+                    "Yesterday   /   Multiplayer",
                     "bundled:cherry-dusk",
                 ),
                 (
                     "The orchard SMP",
-                    "3 days ago  /  Multiplayer",
+                    "3 days ago   /   Multiplayer",
                     "bundled:tropical-cove",
                 ),
             ])
@@ -89,17 +93,17 @@ pub fn fixture(state: &str) -> Option<TabData> {
             data.rows = rows(&[
                 (
                     "Lake house backup",
-                    "12 min ago  /  1.2 GB",
+                    "12 min ago   /   1.2 GB",
                     "bundled:lakeside",
                 ),
                 (
                     "East ridge backup",
-                    "Yesterday  /  1.2 GB",
+                    "Yesterday   /   1.2 GB",
                     "bundled:cherry-dusk",
                 ),
                 (
                     "The orchard backup",
-                    "3 days ago  /  1.2 GB",
+                    "3 days ago   /   1.2 GB",
                     "bundled:tropical-cove",
                 ),
             ])
