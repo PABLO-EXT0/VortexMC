@@ -335,8 +335,12 @@ impl Notifications {
             .filter_map(Value::as_str)
             .take(3)
             .collect();
+        let reason = text(&parsed["reason"]["line"], BODY_MAX);
         let mut body = text(&parsed["summary"], 160);
-        if !culprits.is_empty() {
+        if !reason.is_empty() {
+            // the plain-language reason already names the mod when it can
+            body = reason;
+        } else if !culprits.is_empty() {
             body = if body.is_empty() {
                 format!("Likely: {}.", culprits.join(", "))
             } else {

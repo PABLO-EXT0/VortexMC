@@ -76,6 +76,7 @@ fn stopping_a_running_game_ends_it_as_stopped_and_runs_the_exit_hooks() {
     let (f2, e2) = (finished.clone(), finished.clone());
     *s.on_finish.lock().unwrap() = Some(Box::new(move |_, _, _| {
         f2.fetch_add(1, Ordering::SeqCst);
+        None
     }));
     *s.on_end.lock().unwrap() = Some(Box::new(move || {
         e2.fetch_add(10, Ordering::SeqCst);
