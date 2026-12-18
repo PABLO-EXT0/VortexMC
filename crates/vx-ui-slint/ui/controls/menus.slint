@@ -1,5 +1,6 @@
 import { ControlStyle } from "style.slint";
 import { Icons } from "../icons/icons.slint";
+import { FrostPanel } from "../widgets/frost.slint";
 
 // Dropdown with an open menu. Keyboard: Down/Up move the highlight, Return or Space
 // chooses it, Escape closes. selected-index is set on choice; pages may set it too.
@@ -44,13 +45,12 @@ export component Dropdown inherits Rectangle {
         }
     }
     // Always built, so the menu can fade and rise in and out. visible stays on until the fade ends.
-    panel := Rectangle {
+    panel := FrostPanel {
         y: parent.height + (root.open ? 4px : 10px);
         width: parent.width;
         height: root.options.length * 32px + 8px;
-        background: ControlStyle.menu;
-        border-width: 1px;
-        border-color: ControlStyle.edge-strong;
+        tint: ControlStyle.menu;
+        tint-alpha: 0.9;
         border-radius: ControlStyle.radius-menu;
         z: 5;
         opacity: root.open ? 1 : 0;
@@ -141,14 +141,13 @@ export component ContextMenu inherits Rectangle {
     height: root.items.length * 32px + 8px;
     opacity: (root.shown && root.entered) ? 1 : 0;
     animate opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
-    panel := Rectangle {
+    panel := FrostPanel {
         width: parent.width;
         height: parent.height;
         y: (root.shown && root.entered) ? 0px : 6px;
         animate y { duration: ControlStyle.normal; easing: ease-out-quart; }
-        background: ControlStyle.surface;
-        border-width: 1px;
-        border-color: ControlStyle.edge;
+        tint: ControlStyle.surface;
+        tint-alpha: 0.9;
         border-radius: ControlStyle.radius-menu;
         for item[index] in root.items: Rectangle {
             x: 4px; y: 4px + index * 32px; width: parent.width - 8px; height: 32px; border-radius: 8px;

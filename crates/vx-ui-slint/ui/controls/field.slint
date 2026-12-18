@@ -2,6 +2,7 @@ import { ControlStyle } from "style.slint";
 import { Tokens } from "../tokens.slint";
 import { MoreStyle } from "../pages/instance_more/style.slint";
 import { Icons } from "../icons/icons.slint";
+import { FrostPanel } from "../widgets/frost.slint";
 
 // 212 px text box with a focus ring, placeholder text and an optional unit suffix.
 export component FieldBox inherits Rectangle {
@@ -92,7 +93,7 @@ export component DropdownBox inherits Rectangle {
 }
 
 // Option list. Drawn last by the panel so later rows cannot cover it.
-export component OptionList inherits Rectangle {
+export component OptionList inherits FrostPanel {
     in property<[string]> options;
     in property<string> current;
     callback picked(string);
@@ -101,9 +102,8 @@ export component OptionList inherits Rectangle {
     init => { self.entered = true; }
     height: root.options.length * 40px + 8px;
     border-radius: 12px;
-    background: #1A1D23F2;
-    border-width: 1px;
-    border-color: #38404BFF;
+    tint: #1A1D23FF;
+    tint-alpha: 0.9;
     opacity: root.entered ? 1 : 0;
     animate opacity { duration: ControlStyle.fast; easing: ease-out; }
 

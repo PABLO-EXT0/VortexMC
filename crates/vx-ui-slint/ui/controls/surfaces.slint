@@ -1,4 +1,6 @@
 import { ControlStyle } from "style.slint";
+import { Tokens } from "../tokens.slint";
+import { FrostPanel } from "../widgets/frost.slint";
 
 // Modal dialog over a scrim. Escape calls close(); focus moves into the dialog on open.
 // Set shown to false to fade it out. Place body content as children.
@@ -16,16 +18,16 @@ export component DialogFrame inherits Rectangle {
     opacity: root.lit ? 1 : 0;
     animate opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
     scrim := TouchArea { }
-    panel := Rectangle {
+    panel := FrostPanel {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2 + (root.lit ? 0px : 12px);
         animate y { duration: ControlStyle.page; easing: ease-out-quart; }
         width: min(560px, parent.width - 40px);
         height: min(380px, parent.height - 40px);
-        background: ControlStyle.surface;
-        border-width: 1px;
-        border-color: ControlStyle.edge-strong;
+        tint: ControlStyle.surface;
+        tint-alpha: Tokens.frost-alpha-strong;
         border-radius: 12px;
+        edge: false;
         Text {
             x: 22px; y: 20px; width: parent.width - 66px; height: 30px;
             text: root.title; color: ControlStyle.text;
@@ -41,6 +43,11 @@ export component DialogFrame inherits Rectangle {
             background: close-area.has-hover ? ControlStyle.hover : #00000000;
             Text { text: "×"; color: ControlStyle.muted; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
             close-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.close(); } }
+        }
+        // Border drawn over the frosted fill, so it stays visible.
+        Rectangle {
+            width: parent.width; height: parent.height; border-radius: 12px;
+            background: #00000000; border-width: 1px; border-color: ControlStyle.edge-strong;
         }
         @children
     }
@@ -141,6 +148,9 @@ export component ScrollArea inherits Rectangle {
     property<length> thumb-top: root.max-scroll <= 0px ? 0px : root.scroll-y / root.max-scroll * (root.height - 8px - root.thumb-len);
     property<bool> drag-active: false;
     property<length> last-y: 0px;
+    // What is drawn. Follows scroll-y, gliding for wheel steps and snapping while dragging the rail.
+    property<length> shown-y: root.scroll-y;
+    animate shown-y { duration: root.drag-active ? 0ms : ControlStyle.fast; easing: ease-out; }
     clip: true;
     background: #00000000;
     viewport := TouchArea {
@@ -152,7 +162,7 @@ export component ScrollArea inherits Rectangle {
         }
     }
     Rectangle {
-        y: -root.scroll-y;
+        y: -root.shown-y;
         width: parent.width - 12px;
         height: max(parent.height, root.content-height);
         @children
@@ -164,10 +174,11 @@ export component ScrollArea inherits Rectangle {
         animate opacity { duration: ControlStyle.normal; easing: ease-out; }
     }
     Rectangle {
-        x: parent.width - 6px; y: 4px + root.thumb-top; width: 4px; height: root.thumb-len; border-radius: 2px;
+        x: parent.width - 2px - self.width; y: 4px + root.thumb-top;
+        width: (rail.has-hover || rail.pressed) ? 6px : 4px; height: root.thumb-len; border-radius: 3px;
         background: rail.pressed ? #FFFFFFFF : #FFFFFF9E;
         opacity: (root.max-scroll > 0px && (root.hovered || viewport.has-hover || rail.has-hover || rail.pressed)) ? 1 : 0;
-        animate background, opacity { duration: ControlStyle.fast; easing: ease-out; }
+        animate background, opacity, width { duration: ControlStyle.fast; easing: ease-out; }
     }
     // Wide hit strip over the rail. Drag deltas are taken from pressed frames so the
     // scroll position never runs away: each move adds only the change since the last one.
@@ -175,6 +186,9 @@ export component ScrollArea inherits Rectangle {
         x: parent.width - 14px; y: 0px; width: 14px; height: parent.height;
         enabled: !root.disabled && root.max-scroll > 0px;
         mouse-cursor: pointer;
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.up { root.drag-active = false; }
+        }
         moved => {
             if !self.pressed {
                 root.drag-active = false;
