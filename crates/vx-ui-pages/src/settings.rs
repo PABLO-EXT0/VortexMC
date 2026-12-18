@@ -49,7 +49,7 @@ fn show(ui: &AppWindow, state: &str) {
         s.set_subsection(subsection.into());
     }
     if section_is_more(section) {
-        super::settings_more::fill_tour(ui);
+        vx_ui_settings_more::page::fill_tour(ui);
     }
 }
 

@@ -1,14 +1,14 @@
 //! Settings sections past the Settings page (Launcher to Usage). A normal run reads the bridge and
 //! fills SettingsMoreState; the screenshot tour skips the bridge and fills the mockup copy instead.
 //! Search and the audit filter run here on the UI thread, over the rows loaded last.
-use super::model;
-use super::route::RouteDispatch;
-use super::tour;
+use crate::{apply_setting, run_action, view, SettingsMoreData, StorageReport};
 use serde_json::{json, Value};
 use slint::{ComponentHandle, ModelRc, SharedString};
 use std::cell::RefCell;
 use vx_ui_bridge::{ApiError, Bridge};
-use vx_ui_settings_more::{apply_setting, run_action, view, SettingsMoreData, StorageReport};
+use vx_ui_core::model;
+use vx_ui_core::route::RouteDispatch;
+use vx_ui_skin::tour;
 use vx_ui_slint::{AppWindow, SettingsMoreState};
 
 thread_local! {

@@ -1,6 +1,7 @@
 //! Accounts route state and bridge calls. Fixtures are deterministic screenshot-only data.
 pub const ROUTE_ID: &str = "accounts";
 pub const ROUTE_TITLE: &str = "Accounts";
+pub mod page;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use serde_json::{json, Value};
 use std::{

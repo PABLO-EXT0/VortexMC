@@ -1,4 +1,5 @@
 //! Controller and view model for the additional Settings sections.
+pub mod page;
 pub mod view;
 
 use serde_json::{json, Value};

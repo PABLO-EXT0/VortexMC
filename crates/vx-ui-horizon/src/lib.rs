@@ -2,6 +2,7 @@
 pub const ROUTE_ID: &str = "horizon";
 pub const ROUTE_TITLE: &str = "Horizon";
 mod controller;
+pub mod page;
 mod view_model;
 
 pub use controller::Controller;

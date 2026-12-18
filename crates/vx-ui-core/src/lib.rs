@@ -4,6 +4,7 @@ pub mod host;
 pub mod image_file;
 pub mod imgcache;
 pub mod play;
+pub mod route;
 pub mod single;
 
 /// A route name is intentionally open-ended so page crates do not need to modify shared navigation code.
@@ -42,4 +43,9 @@ pub fn upgrade_in_event_loop<T: slint::ComponentHandle + 'static>(
             f(ui)
         }
     });
+}
+
+/// A `VecModel` of `rows`, ready to set on a Slint list property.
+pub fn model<T: Clone + 'static>(rows: Vec<T>) -> slint::ModelRc<T> {
+    slint::ModelRc::new(slint::VecModel::from(rows))
 }

@@ -3,6 +3,7 @@
 //! before they change Slint properties.
 
 pub mod fixtures;
+pub mod page;
 pub mod views;
 
 pub use fixtures::{screenshot_fixture, screenshot_panel, screenshot_states, Fixture};

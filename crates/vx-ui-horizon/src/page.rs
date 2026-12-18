@@ -1,10 +1,10 @@
-use super::model;
-use super::route::RouteDispatch;
-use super::tour;
+use crate::{Controller, HorizonViewModel};
 use slint::ComponentHandle;
 use std::cell::RefCell;
 use vx_ui_bridge::{ApiError, Bridge};
-use vx_ui_horizon::{Controller, HorizonViewModel};
+use vx_ui_core::model;
+use vx_ui_core::route::RouteDispatch;
+use vx_ui_skin::tour;
 use vx_ui_slint::{AppWindow, HorizonBuild, HorizonDiskRow, HorizonInstance, HorizonState, Nav};
 
 thread_local! {
@@ -268,7 +268,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
                         } else {
                             state.as_str()
                         };
-                        if let Some(vm) = vx_ui_horizon::screenshot_fixture(name) {
+                        if let Some(vm) = crate::screenshot_fixture(name) {
                             apply(&ui, vm);
                         }
                     }

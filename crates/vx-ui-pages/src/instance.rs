@@ -15,10 +15,10 @@ use vx_ui_instance::{
 };
 use vx_ui_slint::{AppWindow, InstanceState, Nav};
 
-mod confirm;
 mod modpack;
-mod more;
 mod versions;
+
+use vx_ui_instance_more::{confirm, page as more};
 
 thread_local! {
     /// Counts the overview loads started on the UI thread. Only the newest load may fill the page.

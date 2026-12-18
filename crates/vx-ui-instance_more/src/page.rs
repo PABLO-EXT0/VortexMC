@@ -1,13 +1,13 @@
 //! Instance Saves, Diagnostics and Settings tabs (InstanceMoreState). Live tabs read the bridge;
 //! the screenshot tour shows the fixtures from vx-ui-instance_more.
-use super::super::model;
-use super::confirm;
+use crate::confirm;
+use crate::{Row, Tab, TabData};
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model, ModelRc};
 use std::cell::{Cell, RefCell};
 use vx_core::events::Subscription;
 use vx_ui_bridge::{ApiError, Bridge};
-use vx_ui_instance_more::{self as more, Row, Tab, TabData};
+use vx_ui_core::model;
 use vx_ui_slint::{AppWindow, InstanceMoreState, MoreRow, MotdSpan, Nav};
 
 /// Thumbnails are drawn at 193x108; decode at 2x.
@@ -103,7 +103,7 @@ fn apply(ui: &AppWindow, section: &str, data: &TabData) {
 }
 
 /// Screenshot tour only: shows the saves, diagnostics or settings state. False for other names.
-pub(super) fn show_fixture(ui: &AppWindow, state: &str) -> bool {
+pub fn show_fixture(ui: &AppWindow, state: &str) -> bool {
     // (tab, section, show ignored warnings)
     let (tab, section, ignored) = match state {
         "31-northstar-worlds" => ("saves", "Worlds", false),
@@ -115,7 +115,7 @@ pub(super) fn show_fixture(ui: &AppWindow, state: &str) -> bool {
         "36-northstar-settings" => ("settings", "Settings", false),
         _ => return false,
     };
-    let Some(data) = more::fixture(state) else {
+    let Some(data) = crate::fixture(state) else {
         return false;
     };
     ui.global::<Nav>().set_instance_tab(tab.into());
@@ -123,7 +123,7 @@ pub(super) fn show_fixture(ui: &AppWindow, state: &str) -> bool {
     let s = ui.global::<InstanceMoreState>();
     s.set_show_ignored(ignored);
     if section == "Backups" {
-        s.set_backup_hint(more::backup_hint(more::BackupPolicy::default()).into());
+        s.set_backup_hint(crate::backup_hint(crate::BackupPolicy::default()).into());
     }
     true
 }
@@ -141,7 +141,7 @@ fn is_newest(load: u64) -> bool {
 }
 
 /// Loads one sub-tab of the open instance from the bridge and fills InstanceMoreState when it arrives.
-pub(super) fn load_section(ui: &AppWindow, bridge: &Bridge, section: &str) {
+pub(crate) fn load_section(ui: &AppWindow, bridge: &Bridge, section: &str) {
     let Some(tab) = tab_for(section) else { return };
     let s = ui.global::<InstanceMoreState>();
     s.set_section(section.into());
@@ -156,16 +156,16 @@ pub(super) fn load_section(ui: &AppWindow, bridge: &Bridge, section: &str) {
     if tab == Tab::Backups {
         // The hint reads the world backup settings, so it can change without a new list.
         let w = ui.as_weak();
-        more::load_backup_policy(bridge, move |policy| {
+        crate::load_backup_policy(bridge, move |policy| {
             vx_ui_core::upgrade_in_event_loop(w, move |ui| {
-                let hint = policy.map(more::backup_hint).unwrap_or_default();
+                let hint = policy.map(crate::backup_hint).unwrap_or_default();
                 ui.global::<InstanceMoreState>()
                     .set_backup_hint(hint.into());
             });
         });
     }
     let (ping_bridge, ping_id) = (bridge.clone(), id.clone());
-    more::load_into(bridge, &id, tab, ui.as_weak(), move |ui, result| {
+    crate::load_into(bridge, &id, tab, ui.as_weak(), move |ui, result| {
         if !is_newest(load) {
             return;
         }
@@ -185,7 +185,7 @@ pub(super) fn load_section(ui: &AppWindow, bridge: &Bridge, section: &str) {
 /// fill the page, and a failed ping leaves the rows as they are.
 fn ping_rows(ui: &AppWindow, bridge: &Bridge, id: &str, load: u64) {
     let w = ui.as_weak();
-    more::ping_servers(bridge, id, move |result| {
+    crate::ping_servers(bridge, id, move |result| {
         let Ok(ping) = result else { return };
         vx_ui_core::upgrade_in_event_loop(w, move |ui| {
             if is_newest(load) {
@@ -211,7 +211,7 @@ fn apply_pings(ui: &AppWindow, ping: &Value) {
             ..Default::default()
         })
         .collect();
-    more::apply_server_pings(&mut rows, ping);
+    crate::apply_server_pings(&mut rows, ping);
     let updated = current
         .into_iter()
         .zip(rows)
@@ -226,7 +226,7 @@ fn apply_pings(ui: &AppWindow, ping: &Value) {
 }
 
 /// A MOTD run as a Slint span. The colour is #RRGGBB; anything malformed falls back to white.
-fn motd_model(spans: &[more::MotdSpan]) -> ModelRc<MotdSpan> {
+fn motd_model(spans: &[crate::MotdSpan]) -> ModelRc<MotdSpan> {
     fn channel(hex: &str, at: usize) -> u8 {
         hex.get(at..at + 2)
             .and_then(|h| u8::from_str_radix(h, 16).ok())
@@ -250,7 +250,7 @@ fn motd_model(spans: &[more::MotdSpan]) -> ModelRc<MotdSpan> {
 }
 
 /// Live entry: opens the saves, diagnostics or settings tab the route named.
-pub(super) fn open_tab(ui: &AppWindow, bridge: &Bridge, tab: &str) {
+pub fn open_tab(ui: &AppWindow, bridge: &Bridge, tab: &str) {
     if let Some(section) = default_section(tab) {
         load_section(ui, bridge, section);
     }
@@ -291,7 +291,7 @@ fn server_address(ui: &AppWindow, row_id: &str) -> Option<String> {
     let rows = ui.global::<InstanceMoreState>().get_rows();
     rows.iter()
         .find(|r| r.id.as_str() == row_id)
-        .map(|r| more::server_address(r.detail.as_str()).to_owned())
+        .map(|r| crate::server_address(r.detail.as_str()).to_owned())
 }
 
 fn header_action(ui: &AppWindow, bridge: &Bridge, section: &str) {
@@ -301,10 +301,10 @@ fn header_action(ui: &AppWindow, bridge: &Bridge, section: &str) {
             b.spawn("open_instance_folder", vec![json!(id)], done)
         }),
         "Screenshots" => run(ui, bridge, After::Nothing, |b, done| {
-            more::open_screenshots_folder(b, &id, done)
+            crate::open_screenshots_folder(b, &id, done)
         }),
         "Backups" => run(ui, bridge, After::Reload("Backups"), |b, done| {
-            more::create_instance_backup(b, &id, done)
+            crate::create_instance_backup(b, &id, done)
         }),
         // Adding a server needs a name and address form, which the page does not have yet.
         _ => {}
@@ -316,12 +316,12 @@ fn row_action(ui: &AppWindow, bridge: &Bridge, section: &str, row: &str) {
     let row = row.to_owned();
     match section {
         "Worlds" => run(ui, bridge, After::Nothing, move |b, done| {
-            more::backup_world(b, &id, &row, done)
+            crate::backup_world(b, &id, &row, done)
         }),
         "Servers" => {
             if let Some(address) = server_address(ui, &row) {
                 run(ui, bridge, After::Nothing, move |b, done| {
-                    more::join_server(b, &id, &address, done)
+                    crate::join_server(b, &id, &address, done)
                 });
             }
         }
@@ -333,7 +333,7 @@ fn row_action(ui: &AppWindow, bridge: &Bridge, section: &str, row: &str) {
             "Restore",
             move |ui, b| {
                 run(ui, b, After::Nothing, move |b, done| {
-                    more::restore_backup(b, &id, &row, done)
+                    crate::restore_backup(b, &id, &row, done)
                 })
             },
         ),
@@ -346,7 +346,7 @@ fn row_menu_action(ui: &AppWindow, bridge: &Bridge, section: &str, row: &str, ac
     let row = row.to_owned();
     match (section, action) {
         ("Worlds", "Open folder") => run(ui, bridge, After::Nothing, move |b, done| {
-            more::open_world_folder(b, &id, &row, done)
+            crate::open_world_folder(b, &id, &row, done)
         }),
         ("Worlds", "Delete") => confirm::ask(
             ui,
@@ -355,7 +355,7 @@ fn row_menu_action(ui: &AppWindow, bridge: &Bridge, section: &str, row: &str, ac
             "Delete",
             move |ui, b| {
                 run(ui, b, After::Reload("Worlds"), move |b, done| {
-                    more::delete_world(b, &id, &row, done)
+                    crate::delete_world(b, &id, &row, done)
                 })
             },
         ),
@@ -366,12 +366,12 @@ fn row_menu_action(ui: &AppWindow, bridge: &Bridge, section: &str, row: &str, ac
             "Delete",
             move |ui, b| {
                 run(ui, b, After::Reload("Screenshots"), move |b, done| {
-                    more::delete_screenshot(b, &id, &row, done)
+                    crate::delete_screenshot(b, &id, &row, done)
                 })
             },
         ),
         ("Backups", "Open folder") => run(ui, bridge, After::Nothing, move |b, done| {
-            more::open_backups_folder(b, &id, done)
+            crate::open_backups_folder(b, &id, done)
         }),
         ("Backups", "Delete") => confirm::ask(
             ui,
@@ -380,14 +380,14 @@ fn row_menu_action(ui: &AppWindow, bridge: &Bridge, section: &str, row: &str, ac
             "Delete",
             move |ui, b| {
                 run(ui, b, After::Reload("Backups"), move |b, done| {
-                    more::delete_backup(b, &id, &row, done)
+                    crate::delete_backup(b, &id, &row, done)
                 })
             },
         ),
         ("Servers", "Remove") => {
             let index = row.parse::<i64>().unwrap_or(-1);
             run(ui, bridge, After::Reload("Servers"), move |b, done| {
-                more::remove_server(b, &id, index, done)
+                crate::remove_server(b, &id, index, done)
             });
         }
         _ => {}
@@ -409,9 +409,9 @@ fn verify_game_files(ui: &AppWindow, bridge: &Bridge) {
     let id = open_id(ui);
     s.set_verifying(true);
     s.set_verify_failed(false);
-    s.set_verify_status(more::VERIFY_START.into());
+    s.set_verify_status(crate::VERIFY_START.into());
     let (w, b) = (ui.as_weak(), bridge.clone());
-    more::repair_instance(bridge, &id, move |result| {
+    crate::repair_instance(bridge, &id, move |result| {
         vx_ui_core::upgrade_in_event_loop(w, move |ui| verify_started(&ui, &b, result));
     });
 }
@@ -425,7 +425,7 @@ fn verify_started(ui: &AppWindow, bridge: &Bridge, result: Result<Value, ApiErro
             s.set_verifying(false);
             s.set_verify_failed(true);
             let error = json!({"state": "error", "error": e.message});
-            s.set_verify_status(more::verify_result_line(&error).into());
+            s.set_verify_status(crate::verify_result_line(&error).into());
             return;
         }
     };
@@ -441,11 +441,11 @@ fn verify_started(ui: &AppWindow, bridge: &Bridge, result: Result<Value, ApiErro
     VERIFY.with(|v| *v.borrow_mut() = Some((sub, bridge.clone())));
     // The task may have finished before the subscription existed; its final state is then in the task list.
     let w = ui.as_weak();
-    more::list_tasks(bridge, move |result| {
+    crate::list_tasks(bridge, move |result| {
         let Some(ended) = result
             .ok()
-            .and_then(|list| more::task_from_list(&list, &task_id))
-            .filter(more::task_ended)
+            .and_then(|list| crate::task_from_list(&list, &task_id))
+            .filter(crate::task_ended)
         else {
             return;
         };
@@ -456,8 +456,8 @@ fn verify_started(ui: &AppWindow, bridge: &Bridge, result: Result<Value, ApiErro
 /// One update of the repair task: progress while it runs; the result (and a Diagnostics reload) once it ends.
 fn verify_update(ui: &AppWindow, event: &Value) {
     let s = ui.global::<InstanceMoreState>();
-    if !more::task_ended(event) {
-        s.set_verify_status(more::verify_progress_line(event).into());
+    if !crate::task_ended(event) {
+        s.set_verify_status(crate::verify_progress_line(event).into());
         return;
     }
     // The first answer that ends the check wins; later copies of the same end are ignored.
@@ -466,7 +466,7 @@ fn verify_update(ui: &AppWindow, event: &Value) {
     };
     s.set_verifying(false);
     s.set_verify_failed(event["state"].as_str() != Some("done"));
-    s.set_verify_status(more::verify_result_line(event).into());
+    s.set_verify_status(crate::verify_result_line(event).into());
     if event["state"].as_str() == Some("done") {
         load_section(ui, &bridge, "Diagnostics");
     }
@@ -476,7 +476,7 @@ fn save_settings(ui: &AppWindow, bridge: &Bridge, fields: [String; 6]) {
     let id = open_id(ui);
     let [name, memory, java, args, width, height] = fields;
     let s = ui.global::<InstanceMoreState>();
-    let patch = match more::settings_patch(&name, &memory, &java, &args, &width, &height) {
+    let patch = match crate::settings_patch(&name, &memory, &java, &args, &width, &height) {
         Ok(patch) => patch,
         Err(message) => {
             s.set_save_error(message.into());
@@ -493,7 +493,7 @@ fn save_settings(ui: &AppWindow, bridge: &Bridge, fields: [String; 6]) {
 fn send_settings(ui: &AppWindow, bridge: &Bridge, id: String, patch: Value, confirmed: bool) {
     let (w, b) = (ui.as_weak(), bridge.clone());
     let (again_id, again_patch) = (id.clone(), patch.clone());
-    more::save_settings(bridge, &id, patch, confirmed, move |result| {
+    crate::save_settings(bridge, &id, patch, confirmed, move |result| {
         vx_ui_core::upgrade_in_event_loop(w, move |ui| match result {
             Err(e) if e.code == "confirm_required" => {
                 ui.global::<InstanceMoreState>().set_saving(false);
@@ -512,7 +512,7 @@ fn send_settings(ui: &AppWindow, bridge: &Bridge, id: String, patch: Value, conf
 }
 
 /// Wires the saves, diagnostics and settings callbacks of InstanceMoreState to the bridge.
-pub(super) fn attach(ui: &AppWindow, bridge: &Bridge) {
+pub fn attach(ui: &AppWindow, bridge: &Bridge) {
     confirm::attach(ui, bridge);
     let s = ui.global::<InstanceMoreState>();
     let (w, b) = (ui.as_weak(), bridge.clone());
@@ -558,7 +558,7 @@ pub(super) fn attach(ui: &AppWindow, bridge: &Bridge) {
             ui.global::<InstanceMoreState>().set_checking(true);
             let id = open_id(&ui);
             run(&ui, &b, After::Reload("Diagnostics"), move |b, done| {
-                more::run_check(b, &id, done)
+                crate::run_check(b, &id, done)
             });
         }
     });
@@ -573,7 +573,7 @@ pub(super) fn attach(ui: &AppWindow, bridge: &Bridge) {
         if let Some(ui) = w.upgrade() {
             let id = open_id(&ui);
             run(&ui, &b, After::Nothing, move |b, done| {
-                more::launch_safe_mode(b, &id, done)
+                crate::launch_safe_mode(b, &id, done)
             });
         }
     });
@@ -583,7 +583,7 @@ pub(super) fn attach(ui: &AppWindow, bridge: &Bridge) {
             let id = open_id(&ui);
             let finding = finding.to_string();
             run(&ui, &b, After::Reload("Diagnostics"), move |b, done| {
-                more::ignore_warning(b, &id, &finding, "", done)
+                crate::ignore_warning(b, &id, &finding, "", done)
             });
         }
     });
@@ -593,7 +593,7 @@ pub(super) fn attach(ui: &AppWindow, bridge: &Bridge) {
             let id = open_id(&ui);
             let finding = finding.to_string();
             run(&ui, &b, After::Reload("Diagnostics"), move |b, done| {
-                more::restore_warning(b, &id, &finding, done)
+                crate::restore_warning(b, &id, &finding, done)
             });
         }
     });
@@ -632,7 +632,7 @@ pub(super) fn attach(ui: &AppWindow, bridge: &Bridge) {
                 "Delete",
                 move |ui, b| {
                     run(ui, b, After::Instances, move |b, done| {
-                        more::delete_instance_to_trash(b, &id, done)
+                        crate::delete_instance_to_trash(b, &id, done)
                     })
                 },
             );

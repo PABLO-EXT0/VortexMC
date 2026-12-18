@@ -5,6 +5,7 @@ edition.workspace = true
 license-file.workspace = true
 
 [dependencies]
+vx-ui-slint.workspace = true
 serde_json.workspace = true
 vx-ui-bridge.workspace = true
 vx-core.workspace = true
