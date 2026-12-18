@@ -231,6 +231,9 @@ fn apply_design_scale(window: &slint::Window, size: slint::PhysicalSize) {
 
 /// Writes the window's current frame as the tour shot named for tour entry `name` (see `shot_name`).
 fn save_tour_shot(window: &AppWindow, dir: &str, name: &str) {
+    // Every mockup shows the bell's unread dot. A panel load that lands after the route change (mockup 38's
+    // Settings list, the notifications refresh) can clear it, so the dot is set again right before the snapshot.
+    window.global::<Chrome>().set_has_unread(true);
     if let Ok(pixels) = window.window().take_snapshot() {
         if let Ok(file) = std::fs::File::create(
             std::path::Path::new(dir).join(format!("{}.png", shot_name(name))),
