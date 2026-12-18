@@ -519,6 +519,26 @@ fn start_figure(ui: &AppWindow) {
 
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let s = ui.global::<SkinState>();
+    // Switching account anywhere (header menu, Accounts page) publishes `accounts`: reload the active
+    // account's profile and figure so the page never shows the previous account's skin.
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    let last = std::sync::Mutex::new(None::<String>);
+    let _ = bridge.on("accounts", move |data| {
+        // Token refreshes publish too; only a change of the active account needs a reload.
+        let active = data["active"].as_str().map(str::to_owned);
+        let mut seen = last.lock().unwrap_or_else(|e| e.into_inner());
+        if *seen == active {
+            return;
+        }
+        *seen = active;
+        drop(seen);
+        let b = b.clone();
+        let _ = w.upgrade_in_event_loop(move |ui| {
+            if !FIXTURE.with(Cell::get) {
+                load_account(&ui, &b);
+            }
+        });
+    });
     let w = ui.as_weak();
     routes.add(move |route| {
         if route != "skin" {
