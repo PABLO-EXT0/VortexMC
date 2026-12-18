@@ -18,13 +18,6 @@ export component InstancePicker inherits Rectangle {
     init => { root.shown = true; }
     width: 100%; height: 100%; background: transparent;
 
-    // Dim scrim fades in behind the menu.
-    Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
-        background: #00000033;
-        opacity: root.shown ? 1 : 0;
-        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-    }
     // Outside-click surface closes the menu. It stays inside this page so header clicks still reach the header.
     TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.close(); } }
     FrostPanel {
