@@ -1,6 +1,9 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { FrostPanel } from "../../widgets/frost.slint";
+import { GlassControl } from "../../widgets/glass-control.slint";
+import { Pop, Ripple } from "../../widgets/motion.slint";
+import { Icons } from "../../icons/icons.slint";
 import { SkinStyle } from "style.slint";
 import { SkinCard } from "skin-card.slint";
 import { SkinTab } from "tab.slint";
@@ -39,26 +42,16 @@ export component SkinBrowser inherits FrostPanel {
         clicked => { root.change-view("My Skins"); }
     }
 
-    // The trigger keeps its mockup position. The menu exposes both real category choices.
-    Rectangle {
-        x: 769px; y: 20px; width: 157px; height: 48px; border-radius: 10px;
-        background: category-area.pressed ? SkinStyle.control-pressed : category-area.has-hover ? SkinStyle.control-hover : SkinStyle.control;
-        animate background { duration: ControlStyle.fast; easing: ease-out; }
-        border-color: SkinStyle.border; border-width: 1px;
-        category-area := TouchArea { width: parent.width; height: parent.height;
+    // The category trigger keeps its mockup position: a glass control with the chevron-down icon.
+    category-trigger := GlassControl {
+        x: 769px; y: 20px; width: 157px; height: 48px; radius: 10px;
+        hovered: category-area.has-hover; pressed: category-area.pressed;
+        Text { x: 20px; y: 0px; width: 110px; height: parent.height; text: root.category; color: Tokens.ink;
+            font-size: 16px; vertical-alignment: center; }
+        Image { x: 124px; y: (parent.height - self.height) / 2; width: 14px; height: 14px;
+            source: Icons.chevron-down; colorize: Tokens.muted; }
+        category-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer;
             clicked => { root.category-menu-open = !root.category-menu-open; }
-            Text { x: 20px; text: root.category; color: Tokens.ink; font-size: 16px; vertical-alignment: center; }
-            Text { x: 126px; text: "⌄"; color: Tokens.muted; font-size: 18px; vertical-alignment: center; }
-        }
-    }
-    if root.category-menu-open: Rectangle {
-        x: 769px; y: 72px; width: 157px; height: 96px; border-radius: 9px;
-        background: #202329FF; border-color: SkinStyle.border; border-width: 1px;
-        for choice[i] in ["Skins", "Capes"]: TouchArea {
-            x: 1px; y: 1px + i * 46px; width: 155px; height: 46px;
-            clicked => { root.category-menu-open = false; root.change-category(choice); }
-            Text { x: 19px; text: choice; color: root.category == choice ? Tokens.accent : Tokens.ink;
-                font-size: 16px; vertical-alignment: center; }
         }
     }
     for provider[i] in ["laby", "critical"]: SkinTab {
@@ -120,6 +113,37 @@ export component SkinBrowser inherits FrostPanel {
             Text { text: root.busy ? "Loading…" : root.view == "Catalog" ? "Load more →" : "More saved →";
                 color: root.busy ? Tokens.muted : Tokens.accent;
                 font-size: 14px; horizontal-alignment: right; }
+        }
+    }
+
+    // The category menu is last, so it draws over the cards (it used to sit under them). While it is open a
+    // full-size transparent TouchArea under the menu catches outside clicks and closes it.
+    if root.category-menu-open: TouchArea {
+        x: 0px; y: 0px; width: root.width; height: root.height;
+        clicked => { root.category-menu-open = false; }
+    }
+    if root.category-menu-open: Pop {
+        x: 769px; y: 72px; width: 157px; height: 100px;
+        origin-x: 0px; origin-y: 0px;
+        GlassControl {
+            x: 0px; y: 0px; width: parent.width; height: parent.height; radius: 12px;
+            tint: ControlStyle.menu; tint-alpha: 0.9;
+            for choice[i] in ["Skins", "Capes"]: TouchArea {
+                x: 6px; y: 6px + i * 44px; width: parent.width - 12px; height: 40px; mouse-cursor: pointer;
+                clicked => { root.category-menu-open = false; root.change-category(choice); }
+                Rectangle {
+                    width: parent.width; height: parent.height; border-radius: 8px;
+                    background: parent.has-hover ? ControlStyle.hover : #00000000;
+                    animate background { duration: ControlStyle.fast; easing: ease-out; }
+                }
+                Ripple { width: parent.width; height: parent.height; radius: 8px;
+                    pressed: parent.pressed; origin-x: parent.pressed-x; origin-y: parent.pressed-y; }
+                Text { x: 12px; y: 0px; width: parent.width - 40px; height: parent.height; text: choice;
+                    color: root.category == choice ? Tokens.accent : Tokens.ink;
+                    font-size: 16px; vertical-alignment: center; }
+                if root.category == choice: Image { x: parent.width - 24px; y: (parent.height - self.height) / 2;
+                    width: 14px; height: 14px; source: Icons.check; colorize: Tokens.accent; }
+            }
         }
     }
 }

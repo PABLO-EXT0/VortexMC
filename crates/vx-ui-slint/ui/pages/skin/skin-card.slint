@@ -2,6 +2,8 @@ import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { SkinStyle } from "style.slint";
 import { SkinButton } from "button.slint";
+import { Ripple } from "../../widgets/motion.slint";
+import { Icons } from "../../icons/icons.slint";
 
 // Colours and marks from the Linux mockup for the six cape designs. Other capes get the accent.
 export component SkinCard inherits Rectangle {
@@ -46,17 +48,26 @@ export component SkinCard inherits Rectangle {
         card-area := TouchArea { width: parent.width; height: parent.height; enabled: root.enabled; }
 
         lift := Rectangle {
-            width: parent.width; height: parent.height;
-            border-radius: 15px;
+            // Press: the tile insets by card-press-scale (1 px per side) while held, and springs back on release.
+            property<length> inset: card-area.pressed ? (1 - ControlStyle.card-press-scale) * 50px : 0px;
+            x: inset; width: parent.width - 2 * inset;
+            height: parent.height - 2 * inset;
             // Hover lifts the tile 3px.
-            y: card-area.has-hover ? -3px : 0px;
-            animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            y: (card-area.has-hover ? -3px : 0px) + inset;
+            animate x, y, width, height { duration: card-area.pressed ? ControlStyle.press : ControlStyle.release; easing: card-area.pressed ? ease-out : ControlStyle.spring; }
+            border-radius: 15px;
             background: card-area.pressed ? #17191EFF : card-area.has-hover ? #202329FF : SkinStyle.card;
             animate background { duration: ControlStyle.normal; easing: ControlStyle.ease; }
             // Saved tiles get a warm edge; hover brightens the neutral border.
             border-color: root.saved ? #FFBC7999 : card-area.has-hover ? #555963FF : SkinStyle.border;
             animate border-color { duration: ControlStyle.normal; easing: ControlStyle.ease; }
             border-width: 1px;
+            // Ripple from the pointer-down point, under the tile's content.
+            Ripple {
+                width: parent.width; height: parent.height; radius: 15px;
+                pressed: card-area.pressed; origin-x: card-area.pressed-x; origin-y: card-area.pressed-y;
+                fill: #FFFFFF1F;
+            }
 
             // Solid emblems in the upper third of the cape, drawn as shapes (the mockup's marks, not text glyphs).
             if root.cape: Rectangle {
@@ -87,7 +98,7 @@ export component SkinCard inherits Rectangle {
                 source: root.art;
                 image-rendering: pixelated;
             }
-            if !root.cape && !root.has-art: Text { x: 49px; y: 22px; width: 96px; height: 108px; text: "◆"; color: #8C9099FF; font-size: 40px; horizontal-alignment: center; vertical-alignment: center; }
+            if !root.cape && !root.has-art: Image { x: 65px; y: 40px; width: 64px; height: 64px; source: Icons.shirt; colorize: #8C9099FF; }
 
             Text { x: 18px; y: 151px; width: root.cape ? 145px : 136px; height: 28px;
                 text: root.title; color: Tokens.ink; font-size: 18px; font-weight: 700; overflow: elide; vertical-alignment: center; }
@@ -107,10 +118,15 @@ export component SkinCard inherits Rectangle {
                         width: parent.width; height: parent.height;
                         enabled: root.save-enabled;
                         clicked => { root.toggle-saved(root.index); }
-                        Text { text: root.saved ? "♥" : "♡";
-                            color: root.saved ? Tokens.accent : touch.has-hover || heart-focus.has-focus ? Tokens.ink : Tokens.muted;
-                            animate color { duration: ControlStyle.fast; easing: ease-out; }
-                            font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
+                        // The heart pops when toggled: the icon springs from 20 px to 24 px (and back) with overshoot.
+                        Image {
+                            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+                            width: root.saved ? 24px : 20px; height: root.saved ? 24px : 20px;
+                            source: root.saved ? @image-url("../../icons/heart-filled.svg") : Icons.heart;
+                            colorize: root.saved ? Tokens.accent : touch.has-hover || heart-focus.has-focus ? Tokens.ink : Tokens.muted;
+                            animate colorize { duration: ControlStyle.fast; easing: ease-out; }
+                            animate width, height { duration: ControlStyle.release; easing: ControlStyle.spring; }
+                        }
                     }
                 }
             }

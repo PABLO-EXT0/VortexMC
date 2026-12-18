@@ -1,7 +1,10 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
+import { Pressable } from "../../widgets/motion.slint";
 import { SkinStyle } from "style.slint";
 
+// Skin page button. Pressable gives the press: the body insets while held and springs back on release,
+// with a ripple from the pointer-down point. Return and Space click it too.
 export component SkinButton inherits Rectangle {
     in property<string> label: "";
     in property<string> kind: "secondary";
@@ -10,33 +13,28 @@ export component SkinButton inherits Rectangle {
     callback clicked();
 
     height: 48px;
-    border-radius: 9px;
-    background: !root.enabled ? SkinStyle.disabled
-        : root.kind == "primary" ? Tokens.accent
-        : area.pressed ? SkinStyle.control-pressed
-        : area.has-hover ? SkinStyle.control-hover
-        : SkinStyle.control;
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
-    border-width: root.focused || focus-scope.has-focus ? 2px : (root.kind == "primary" ? 0px : 1px);
-    border-color: root.focused || focus-scope.has-focus ? Tokens.accent : SkinStyle.border;
+    background: transparent;
 
-    focus-scope := FocusScope {
+    press := Pressable {
         width: parent.width; height: parent.height;
         enabled: root.enabled;
-        key-pressed(event) => {
-            if event.text == Key.Return || event.text == Key.Space {
-                root.focused = true;
-                root.clicked();
-                accept
-            } else {
-                reject
-            }
-        }
-        area := TouchArea {
+        ripple-color: root.kind == "primary" ? #00000026 : #FFFFFF26;
+        clicked => { root.focused = true; root.clicked(); }
+
+        Rectangle {
             width: parent.width; height: parent.height;
-            enabled: root.enabled;
-            clicked => { root.focused = true; root.clicked(); }
+            border-radius: 9px;
+            background: !root.enabled ? SkinStyle.disabled
+                : root.kind == "primary" ? Tokens.accent
+                : press.pressed ? SkinStyle.control-pressed
+                : press.has-hover ? SkinStyle.control-hover
+                : SkinStyle.control;
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
+            border-width: root.focused || press.has-focus ? 2px : (root.kind == "primary" ? 0px : 1px);
+            border-color: root.focused || press.has-focus ? Tokens.accent : SkinStyle.border;
+
             Text {
+                width: parent.width; height: parent.height;
                 text: root.label;
                 color: !root.enabled ? #777A82FF : root.kind == "primary" ? #1A1208FF : Tokens.ink;
                 font-size: 17px; font-weight: root.kind == "primary" ? 600 : 500;
