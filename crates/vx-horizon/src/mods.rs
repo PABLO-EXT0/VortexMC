@@ -13,6 +13,7 @@ use serde_json::{json, Value};
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
+use vx_content::mods::icons::ModIcons;
 use vx_core::audit::AuditLog;
 use vx_core::{VxError, VxResult};
 use vx_game::instances::Instances;
@@ -27,6 +28,8 @@ pub struct HorizonMods {
     pub registry: Arc<Registry>,
     pub browser: Browser,
     pub history: History,
+    /// The shared mod picture cache: a package's own `icon.png`, extracted once (see `view`).
+    pub icons: Arc<ModIcons>,
     /// registry resource packs go through the Packs page's installer
     pub resource_packs: OnceLock<Arc<crate::resource_packs::HorizonResourcePacks>>,
 }
@@ -45,6 +48,7 @@ impl HorizonMods {
         instances: Arc<Instances>,
         audit: Arc<AuditLog>,
         is_active: IsActive,
+        icons: Arc<ModIcons>,
     ) -> Arc<Self> {
         let registry = native.registry.clone();
         Arc::new(Self {
@@ -59,6 +63,7 @@ impl HorizonMods {
             audit,
             is_active,
             registry,
+            icons,
             resource_packs: OnceLock::new(),
         })
     }
@@ -187,7 +192,17 @@ impl HorizonMods {
     pub fn view(&self, instance_id: &str) -> VxResult<Value> {
         let mut view = self.native.view(instance_id)?;
         let (instance, store) = self.native.instance(instance_id)?;
-        view["mods"] = json!(self.rows(&instance, &store));
+        let mut mods = self.rows(&instance, &store);
+        for row in mods.iter_mut() {
+            // The package's own picture on disk (cached after the first read), for the UI to decode directly.
+            let picture = self
+                .icons
+                .served_file(&store.game_dir.join(crate::pystr(&row["file"])))
+                .map(|(path, _)| path.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            row["icon_path"] = json!(picture);
+        }
+        view["mods"] = json!(mods);
         view["history"] = json!(self
             .history
             .list(instance_id)

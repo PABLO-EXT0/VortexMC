@@ -349,6 +349,30 @@ mod tests {
     }
 
     #[test]
+    fn horizon_rows_map_their_cached_picture_into_icon_path() {
+        let horizon = json!({"mods": [
+            {"name":"Jade","file":"mods-content/jade.hmod","icon":"https://horizon-rust.github.io/x.png",
+             "icon_path":"/cache/modicons/abc.png","enabled":true},
+            {"name":"Bare","file":"mods-native/bare.hnmod","icon":"","icon_path":""}
+        ]});
+        let mut instance = json!({"id":"h1","name":"H","type":"horizon"});
+        instance["loader"] = json!("fabric");
+        let model = InstanceViewModel::from_backend(
+            &instance,
+            &Value::Null,
+            &json!({}),
+            &horizon,
+            &Value::Null,
+        )
+        .unwrap();
+        let jade = model.mods.iter().find(|m| m.name == "Jade").unwrap();
+        assert_eq!(jade.icon_path, "/cache/modicons/abc.png");
+        assert_eq!(jade.file, "mods-content/jade.hmod");
+        let bare = model.mods.iter().find(|m| m.name == "Bare").unwrap();
+        assert!(bare.icon_path.is_empty());
+    }
+
+    #[test]
     fn if_empty_else_prefers_the_first_non_empty_value() {
         assert_eq!("a".to_string().if_empty_else("b".into()), "a");
         assert_eq!(String::new().if_empty_else("b".into()), "b");
