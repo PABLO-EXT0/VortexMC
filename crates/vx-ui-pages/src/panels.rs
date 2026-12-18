@@ -86,6 +86,7 @@ fn show_downloads(ui: &AppWindow, v: p::DownloadsView) {
     s.set_any_resumable(v.resumable > 0);
     let rows: Vec<PanelLiveDownload> = v
         .live
+    s.set_failed_count(v.failed_count as i32);
         .into_iter()
         .map(|r| PanelLiveDownload {
             id: r.id.into(),
@@ -110,6 +111,8 @@ fn show_downloads(ui: &AppWindow, v: p::DownloadsView) {
             resumable: g.resumable,
         })
         .collect();
+            failed_count: g.failed_count as i32,
+            failed_text: g.failed_text.into(),
     if let Some(m) = sync_rows(s.get_stopped_groups(), stopped) {
         s.set_stopped_groups(m);
     }
@@ -360,6 +363,11 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) -> Rc
     s.on_select_instance(move |id| {
         // Same key the Home page persists its selection in.
         b.spawn(
+    // An empty group name means every group ("Retry failed" in the panel header).
+    action!(on_retry_failed_downloads, "downloads", |ctl, done, g| ctl
+        .retry_failed((!g.is_empty()).then_some(g.as_str()), move |r| {
+            done(r.map(|_| ()).map_err(|e| e.message))
+        }));
             "set_config",
             vec![serde_json::json!({"home_selected_instance_id": id.as_str()})],
             |_| {},

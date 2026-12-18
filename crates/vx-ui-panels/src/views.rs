@@ -41,6 +41,9 @@ pub struct LiveDownloadRow {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct StoppedGroup {
     pub group: String,
+/// How many failed file names a group row names before it says "…".
+const FAILED_NAMES_SHOWN: usize = 2;
+
     pub title: String,
     pub message: String,
     pub resumable: bool,
@@ -48,6 +51,20 @@ pub struct StoppedGroup {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DownloadsView {
+    /// Failed files in this group. The backend lists at most 20 errors per group, so this stops at 20.
+    pub failed_count: usize,
+    /// Names of the first failed files, at most `FAILED_NAMES_SHOWN`.
+    pub failed_names: Vec<String>,
+    /// "3 files failed: a.jar, b.jar…" (`failed_summary`), or empty when nothing failed.
+    pub failed_text: String,
+}
+
+/// One failed file from the downloads view's `errors` list (up to 20, across every group).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct FailedFile {
+    pub group: String,
+    pub name: String,
+    pub error: String,
     pub live: Vec<LiveDownloadRow>,
     pub stopped: Vec<StoppedGroup>,
     /// Number of groups `resume_downloads` can finish; drives the "Resume all" action.
@@ -56,6 +73,9 @@ pub struct DownloadsView {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct AccountRow {
+    /// Failed files across every group; drives the top-level "Retry failed" link.
+    pub failed_count: usize,
+    pub errors: Vec<FailedFile>,
     pub id: String,
     pub name: String,
     pub kind: String,
@@ -140,21 +160,62 @@ pub fn downloads_view(live: &Value, stopped: &Value) -> DownloadsView {
                 message: message.into(),
                 resumable: g["resumable"] == true,
             })
+            let errors = g["errors"].as_array().cloned().unwrap_or_default();
+            let failed_names: Vec<String> = errors
+                .iter()
+                .take(FAILED_NAMES_SHOWN)
+                .map(|e| string(&e["name"]))
+                .collect();
+            let failed_count = errors.len();
         })
         .collect();
     DownloadsView {
         live: live_download_rows(live),
         stopped: stopped_rows,
+                failed_text: failed_summary(failed_count, &failed_names),
+                failed_count,
+                failed_names,
         resumable: stopped["resumable"].as_u64().unwrap_or(0) as usize,
     }
 }
+    let errors = stopped["errors"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|e| FailedFile {
+            group: string(&e["group"]),
+            name: string(&e["name"]),
+            error: string(&e["error"]),
+        })
+        .collect();
 
 pub fn live_download_rows(data: &Value) -> Vec<LiveDownloadRow> {
     data.as_array()
         .into_iter()
+        failed_count: stopped["failed_count"].as_u64().unwrap_or(0) as usize,
+        errors,
         .flatten()
         .filter_map(|task| {
             let id = string(&task["id"]);
+/// "1 file failed: a.jar", "3 files failed: a.jar, b.jar…". The "…" appears when more files failed than
+/// the names shown. Empty when nothing failed.
+pub fn failed_summary(count: usize, names: &[String]) -> String {
+    if count == 0 {
+        return String::new();
+    }
+    let noun = if count == 1 { "file" } else { "files" };
+    let shown: Vec<&str> = names
+        .iter()
+        .take(FAILED_NAMES_SHOWN)
+        .map(String::as_str)
+        .collect();
+    if shown.is_empty() {
+        return format!("{count} {noun} failed");
+    }
+    let more = if count > shown.len() { "…" } else { "" };
+    format!("{count} {noun} failed: {}{more}", shown.join(", "))
+}
+
             if id.is_empty() {
                 return None;
             }
@@ -401,6 +462,72 @@ mod tests {
         assert_eq!(format_bytes(4_194_304), "4 MB");
         assert_eq!(account_label("Pablo", "microsoft"), "Pablo · Microsoft");
         assert!(accounts_view(&json!({"accounts":[],"active":null}))
+        assert_eq!(view.failed_count, 0);
+        assert_eq!(view.stopped[0].failed_count, 0);
+        assert_eq!(view.stopped[0].failed_text, "");
+    }
+
+    #[test]
+    fn stopped_groups_count_failed_files_and_name_the_first_few() {
+        let view = downloads_view(
+            &json!([]),
+            &json!({
+                "groups": [
+                    {"group":"packs","name":"Northstar","state":"error","resumable":false,
+                     "errors":[
+                        {"name":"a.jar","error":"404"},
+                        {"name":"b.jar","error":"timeout"},
+                        {"name":"c.jar","error":"404"}
+                     ]},
+                    {"group":"maps","name":"","state":"paused","resumable":true,"errors":[]}
+                ],
+                "resumable":1,
+                "failed_count":3,
+                "errors":[
+                    {"group":"packs","name":"a.jar","error":"404"},
+                    {"group":"packs","name":"b.jar","error":"timeout"},
+                    {"group":"packs","name":"c.jar","error":"404"}
+                ]
+            }),
+        );
+        assert_eq!(view.failed_count, 3);
+        assert_eq!(view.errors.len(), 3);
+        assert_eq!(
+            view.errors[1],
+            FailedFile {
+                group: "packs".into(),
+                name: "b.jar".into(),
+                error: "timeout".into()
+            }
+        );
+        let packs = &view.stopped[0];
+        assert_eq!(packs.message, "Could not finish");
+        assert_eq!(packs.failed_count, 3);
+        assert_eq!(packs.failed_names, vec!["a.jar", "b.jar"]);
+        assert_eq!(packs.failed_text, "3 files failed: a.jar, b.jar…");
+        assert!(!packs.resumable);
+        assert_eq!(view.stopped[1].title, "maps");
+        assert_eq!(view.stopped[1].failed_count, 0);
+        assert_eq!(view.stopped[1].failed_text, "");
+    }
+
+    #[test]
+    fn failed_summary_reads_as_a_plain_sentence() {
+        let names = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(failed_summary(0, &[]), "");
+        assert_eq!(
+            failed_summary(1, &names(&["a.jar"])),
+            "1 file failed: a.jar"
+        );
+        assert_eq!(
+            failed_summary(2, &names(&["a.jar", "b.jar"])),
+            "2 files failed: a.jar, b.jar"
+        );
+        assert_eq!(
+            failed_summary(3, &names(&["a.jar", "b.jar", "c.jar"])),
+            "3 files failed: a.jar, b.jar…"
+        );
+        assert_eq!(failed_summary(4, &[]), "4 files failed");
             .rows
             .is_empty());
     }

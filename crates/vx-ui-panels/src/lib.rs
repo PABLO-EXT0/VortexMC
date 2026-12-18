@@ -82,6 +82,15 @@ impl PanelController {
             .spawn("dismiss_downloads", vec![json!(group)], done);
     }
 
+    /// Re-runs the failed files of one group, or of every group when `group` is `None`.
+    pub fn retry_failed(
+        &self,
+        group: Option<&str>,
+        done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+    ) {
+        retry_failed(&self.bridge, group, done);
+    }
+
     pub fn load_accounts(
         &self,
         done: impl FnOnce(Result<AccountsView, ApiError>) + Send + 'static,
@@ -139,4 +148,29 @@ pub fn on_ui<T: slint::ComponentHandle + 'static>(
     f: impl FnOnce(T) + Send + 'static,
 ) {
     vx_ui_core::upgrade_in_event_loop(weak, f);
+}
+/// `retry_failed_downloads` runs the failed files again as one task. It resolves to that task, or to null
+/// when nothing had failed. A group argument of `None` sends null, which means every group.
+pub fn retry_failed(
+    bridge: &Bridge,
+    group: Option<&str>,
+    done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+) {
+    bridge.spawn("retry_failed_downloads", retry_failed_args(group), done);
+}
+
+fn retry_failed_args(group: Option<&str>) -> Vec<Value> {
+    vec![group.map_or(Value::Null, |g| json!(g))]
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn retry_sends_the_group_or_null_for_every_group() {
+        assert_eq!(retry_failed_args(None), vec![Value::Null]);
+        assert_eq!(retry_failed_args(Some("packs")), vec![json!("packs")]);
+    }
 }

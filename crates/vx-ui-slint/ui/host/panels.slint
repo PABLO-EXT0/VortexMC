@@ -10,6 +10,7 @@ export global PanelsState {
     in-out property<[PanelLiveDownload]> live-downloads: [];
     in-out property<[PanelStoppedGroup]> stopped-groups: [];
     in-out property<bool> any-resumable: false;
+    in-out property<int> failed-count: 0;
     in-out property<[PanelNotification]> notifications: [];
     in-out property<int> unread-count: 0;
     in-out property<[PanelAccount]> accounts: [];
@@ -21,6 +22,7 @@ export global PanelsState {
     callback resume-download-group(string);
     callback dismiss-download-group(string);
     callback mark-all-notifications-read();
+    callback retry-failed-downloads(string);
     callback notification-activate(string);
     callback notification-dismiss(string);
     callback activate-account(string);
@@ -40,6 +42,7 @@ export component PanelsHost inherits PanelsPage {
     any-resumable: PanelsState.any-resumable;
     notifications: PanelsState.notifications;
     unread-count: PanelsState.unread-count;
+    failed-count: PanelsState.failed-count;
     accounts: PanelsState.accounts;
     update-status: PanelsState.update-status;
     checking-updates: PanelsState.checking-updates;
@@ -52,6 +55,7 @@ export component PanelsHost inherits PanelsPage {
     mark-all-notifications-read => { PanelsState.mark-all-notifications-read(); }
     notification-activate(id) => { PanelsState.notification-activate(id); }
     notification-dismiss(id) => { PanelsState.notification-dismiss(id); }
+    retry-failed-downloads(g) => { PanelsState.retry-failed-downloads(g); }
     activate-account(id) => { Nav.active-panel = ""; PanelsState.activate-account(id); }
     open-settings(section) => { PanelsState.open-settings(section); Nav.go("settings"); }
     refresh-now => { Nav.active-panel = ""; PanelsState.refresh-now(); }

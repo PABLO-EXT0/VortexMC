@@ -11,6 +11,7 @@ export component DownloadsPanel inherits PanelFrame {
     in property<[PanelLiveDownload]> live: [];
     in property<[PanelStoppedGroup]> stopped: [];
     in property<bool> any-resumable: false;
+    in property<int> failed-count: 0;
     in property<bool> loading: false;
     in property<string> error-message: "";
     in property<color> accent: ControlStyle.accent;
@@ -18,6 +19,8 @@ export component DownloadsPanel inherits PanelFrame {
     callback resume-all();
     callback resume-group(string);
     callback dismiss-group(string);
+    // Empty string retries every group's failed files; a group name retries just that group.
+    callback retry-failed(string);
     callback retry();
     property<bool> ready: !root.loading && root.error-message == "";
     property<bool> has-rows: root.live.length + root.stopped.length > 0;
@@ -37,7 +40,7 @@ export component DownloadsPanel inherits PanelFrame {
         font-weight: 700;
         vertical-alignment: center;
     }
-    PanelLink {
+    primary := PanelLink {
         // The label's 4 px inset is cancelled so its text ends on the 32 px panel inset.
         x: parent.width - 28px - self.width;
         y: 26px;
@@ -49,6 +52,16 @@ export component DownloadsPanel inherits PanelFrame {
         clicked => {
             if root.live.length > 0 { root.pause-all(); } else { root.resume-all(); }
         }
+    }
+    // Sits to the left of the Pause/Resume link; shown only when some files failed.
+    PanelLink {
+        x: primary.x - 16px - self.width;
+        y: 26px;
+        label: "Retry failed";
+        accent: root.accent;
+        visible: root.failed-count > 0;
+        disabled: !root.ready;
+        clicked => { root.retry-failed(""); }
     }
     Rectangle {
         x: 30px;
@@ -155,7 +168,8 @@ export component DownloadsPanel inherits PanelFrame {
             Text {
                 x: 90px;
                 y: 19px;
-                width: 230px;
+                // Narrower when Resume and Retry failed both sit on the row.
+                width: (item.resumable && item.failed-count > 0) ? 140px : 230px;
                 height: 24px;
                 text: item.title;
                 color: PanelStyle.text;
@@ -167,21 +181,30 @@ export component DownloadsPanel inherits PanelFrame {
             Text {
                 x: 90px;
                 y: 45px;
-                width: 230px;
+                width: (item.resumable && item.failed-count > 0) ? 140px : 230px;
                 height: 24px;
-                text: item.message;
+                // A group with failed files names them in place of the state word.
+                text: item.failed-count > 0 ? item.failed-text : item.message;
                 color: PanelStyle.muted;
                 font-size: 17px;
                 vertical-alignment: center;
                 overflow: elide;
             }
             if item.resumable: PanelButton {
-                x: 336px;
+                x: item.failed-count > 0 ? 238px : 336px;
                 y: 30px;
                 width: 80px;
                 label: "Resume";
                 accent: root.accent;
                 clicked => { root.resume-group(item.group); }
+            }
+            if item.failed-count > 0: PanelButton {
+                x: 326px;
+                y: 30px;
+                width: 100px;
+                label: "Retry failed";
+                accent: root.accent;
+                clicked => { root.retry-failed(item.group); }
             }
             PanelIconButton {
                 x: root.width - 32px - 30px;
