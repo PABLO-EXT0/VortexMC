@@ -10,6 +10,8 @@ use vx_ui_slint::{AppWindow, HorizonBuild, HorizonDiskRow, HorizonInstance, Hori
 thread_local! {
     // Task subscriptions live on the UI thread until the task reports its end.
     static TASKS: RefCell<Vec<vx_core::events::Subscription>> = const { RefCell::new(Vec::new()) };
+    // Re-reads the page while the dedicated server starts or stops; kept alive here.
+    static SERVER_TICK: RefCell<Option<slint::Timer>> = const { RefCell::new(None) };
 }
 
 fn apply(ui: &AppWindow, vm: HorizonViewModel) {
@@ -73,6 +75,12 @@ fn apply(ui: &AppWindow, vm: HorizonViewModel) {
             .position(|x| x.current)
             .map_or(0, |i| i as i32),
     );
+    s.set_server_label(vm.server.label.into());
+    s.set_server_offline(vm.server.offline);
+    s.set_server_can_start(vm.server.can_start);
+    s.set_server_can_stop(vm.server.can_stop);
+    // keep reading while the server is between states, or while a start or stop request is still running
+    s.set_server_polling(vm.server.transitional || s.get_server_busy());
     s.set_error_text(vm.error.into());
     s.set_loading(false);
 }
@@ -118,9 +126,77 @@ fn follow(ui: &AppWindow, c: &Controller, result: Result<serde_json::Value, ApiE
     TASKS.with(|t| t.borrow_mut().push(sub));
 }
 
+/// After a dedicated server start or stop returns a task, show it as busy until the task ends, then reload.
+fn follow_server(ui: &AppWindow, c: &Controller, result: Result<serde_json::Value, ApiError>) {
+    let s = ui.global::<HorizonState>();
+    let task = match result {
+        Ok(v) => v["id"].as_str().map(str::to_owned),
+        Err(e) => {
+            s.set_server_busy(false);
+            s.set_error_text(e.message.into());
+            return;
+        }
+    };
+    let Some(id) = task else {
+        s.set_server_busy(false);
+        reload(ui, c);
+        return;
+    };
+    let c2 = c.clone();
+    let sub = c.on_task_in_event_loop(ui.as_weak(), id, move |ui, event| {
+        if matches!(
+            event["state"].as_str(),
+            Some("done" | "error" | "cancelled")
+        ) {
+            ui.global::<HorizonState>().set_server_busy(false);
+            reload(&ui, &c2);
+        }
+    });
+    TASKS.with(|t| t.borrow_mut().push(sub));
+}
+
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let c = Controller::new(bridge.clone());
     let s = ui.global::<HorizonState>();
+    let (w, cc) = (ui.as_weak(), c.clone());
+    s.on_server_start(move || {
+        if let Some(ui) = w.upgrade() {
+            ui.global::<HorizonState>().set_server_busy(true);
+        }
+        let (w, ctl) = (w.clone(), cc.clone());
+        cc.server_start(move |result| {
+            vx_ui_core::upgrade_in_event_loop(w, move |ui| follow_server(&ui, &ctl, result));
+        });
+    });
+    let (w, cc) = (ui.as_weak(), c.clone());
+    s.on_server_stop(move || {
+        if let Some(ui) = w.upgrade() {
+            ui.global::<HorizonState>().set_server_busy(true);
+        }
+        let (w, ctl) = (w.clone(), cc.clone());
+        cc.server_stop(move |result| {
+            vx_ui_core::upgrade_in_event_loop(w, move |ui| follow_server(&ui, &ctl, result));
+        });
+    });
+    // Silent re-read (no loading state) while the server is between states.
+    let tick = slint::Timer::default();
+    let (w, cc) = (ui.as_weak(), c.clone());
+    tick.start(
+        slint::TimerMode::Repeated,
+        std::time::Duration::from_secs(2),
+        move || {
+            if let Some(ui) = w.upgrade() {
+                if ui.global::<HorizonState>().get_server_polling() {
+                    cc.refresh_in_event_loop(ui.as_weak(), |ui, result| {
+                        if let Ok(vm) = result {
+                            apply(&ui, vm);
+                        }
+                    });
+                }
+            }
+        },
+    );
+    SERVER_TICK.with(|t| *t.borrow_mut() = Some(tick));
     let (w, cc) = (ui.as_weak(), c.clone());
     s.on_retry_step(move || {
         if let Some(ui) = w.upgrade() {

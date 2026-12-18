@@ -32,8 +32,20 @@ pub struct DiskRow {
     pub value: String,
 }
 
+/// The dedicated server's line on the page: its real state, the offline warning and which buttons apply.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ServerPanel {
+    pub label: String,
+    pub offline: bool,
+    pub can_start: bool,
+    pub can_stop: bool,
+    /// starting or stopping: the page re-reads until the state settles
+    pub transitional: bool,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct HorizonViewModel {
+    pub server: ServerPanel,
     pub setup: [SetupStep; 4],
     pub next_step: String,
     pub update_label: String,
@@ -43,6 +55,34 @@ pub struct HorizonViewModel {
     pub disk: Vec<DiskRow>,
     pub error: String,
     pub loading: bool,
+}
+
+/// Maps `horizon_server_status` to the server line. Only what upstream and the launcher report is shown.
+pub fn server_panel(server: &Value) -> ServerPanel {
+    let available = server["available"] == true;
+    let configured = server["configured"] == true;
+    let state = server["state"].as_str().unwrap_or("stopped");
+    let label = if !available {
+        "Install Horizon first"
+    } else if !configured {
+        "Not set up yet"
+    } else {
+        match state {
+            "running" => "Running",
+            "starting" => "Starting…",
+            "stopping" => "Stopping…",
+            "crashed" => "Crashed",
+            _ => "Stopped",
+        }
+    };
+    let ready = available && configured;
+    ServerPanel {
+        label: label.into(),
+        offline: ready && server["offline"] == true,
+        can_start: ready && matches!(state, "stopped" | "crashed"),
+        can_stop: ready && state == "running",
+        transitional: ready && matches!(state, "starting" | "stopping"),
+    }
 }
 
 /// Maps the exact bridge results to display data. Arrays are newest-first as supplied by the backend.
@@ -172,6 +212,7 @@ pub fn from_bridge_data(
     // With no build installed the main action installs one instead of checking for updates.
     let no_builds = builds.is_empty();
     HorizonViewModel {
+        server: ServerPanel::default(),
         setup: setup_steps,
         next_step: next,
         update_label: if no_builds {
@@ -221,6 +262,11 @@ const MOCKUP_COVER: &str = concat!(
 
 pub(crate) fn fixture(state: &str) -> Option<HorizonViewModel> {
     let default = HorizonViewModel {
+        server: ServerPanel {
+            label: "Stopped".into(),
+            can_start: true,
+            ..ServerPanel::default()
+        },
         setup: [
             SetupStep {
                 complete: true,
@@ -327,6 +373,40 @@ pub(crate) fn fixture(state: &str) -> Option<HorizonViewModel> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn the_server_line_follows_the_real_state_and_warns_about_offline_mode() {
+        let up = json!({"available":true,"configured":true,"state":"running","offline":true});
+        let panel = server_panel(&up);
+        assert_eq!(panel.label, "Running");
+        assert!(panel.offline && panel.can_stop && !panel.can_start && !panel.transitional);
+
+        let starting =
+            server_panel(&json!({"available":true,"configured":true,"state":"starting"}));
+        assert_eq!(starting.label, "Starting…");
+        assert!(starting.transitional && !starting.can_start && !starting.can_stop);
+
+        let crashed = server_panel(&json!({"available":true,"configured":true,"state":"crashed"}));
+        assert_eq!(crashed.label, "Crashed");
+        assert!(crashed.can_start && !crashed.offline);
+
+        let stopped = server_panel(
+            &json!({"available":true,"configured":true,"state":"stopped","offline":false}),
+        );
+        assert_eq!(stopped.label, "Stopped");
+        assert!(stopped.can_start && !stopped.can_stop && !stopped.offline);
+
+        let unset = server_panel(
+            &json!({"available":true,"configured":false,"state":"stopped","offline":true}),
+        );
+        assert_eq!(unset.label, "Not set up yet");
+        assert!(!unset.can_start && !unset.offline);
+
+        assert_eq!(
+            server_panel(&json!({"available":false})).label,
+            "Install Horizon first"
+        );
+    }
 
     #[test]
     fn setup_order_is_read_from_backend_and_current_step_is_marked() {

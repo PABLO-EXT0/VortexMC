@@ -6,7 +6,7 @@ mod view_model;
 
 pub use controller::Controller;
 pub use view_model::{
-    from_bridge_data, BuildRow, DiskRow, HorizonViewModel, InstanceRow, SetupStep,
+    from_bridge_data, BuildRow, DiskRow, HorizonViewModel, InstanceRow, ServerPanel, SetupStep,
 };
 
 /// Stable screenshot scenario names consumed by the launcher screenshot harness.

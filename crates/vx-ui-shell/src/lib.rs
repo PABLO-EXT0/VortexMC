@@ -6,7 +6,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
 use vx_ui_core::host::{NativeHost, WindowCmd};
-use vx_ui_slint::{AppWindow, Chrome, DiscoverState, HomeState, Nav, SettingsState, Tokens};
+use vx_ui_slint::{
+    AppWindow, Chrome, CloseState, DiscoverState, HomeState, Nav, SettingsState, Tokens,
+};
 
 mod tour_settings;
 
@@ -267,6 +269,7 @@ pub fn run(
         started,
         commands,
         on_close_request,
+        on_close_answer,
         on_event,
         on_ready,
         on_exit,
@@ -336,10 +339,15 @@ pub fn run(
         }
         "close" => {
             if let Some(window) = action_weak.upgrade() {
-                let _ = button_closer();
-                let _ = window.window().hide();
+                // false: hidden to the tray, or the close prompt is up and the window must stay
+                if button_closer() {
+                    let _ = window.window().hide();
+                }
             }
         }
+        // The prompt's answers; Cancel closes the prompt in Slint and needs nothing here.
+        "close-stop" => on_close_answer("stop"),
+        "close-keep" => on_close_answer("keep"),
         _ => {}
     });
     let _bridge = bridge;
@@ -504,8 +512,16 @@ pub fn run(
                         let _ = window.window().show();
                     }
                     WindowCmd::Close => {
-                        let _ = closer();
-                        let _ = window.window().hide();
+                        if closer() {
+                            let _ = window.window().hide();
+                        }
+                    }
+                    WindowCmd::AskClose(ask) => {
+                        let state = window.global::<CloseState>();
+                        state.set_local(ask.local);
+                        state.set_horizon(ask.horizon);
+                        state.set_open(true);
+                        let _ = window.window().show();
                     }
                     WindowCmd::Hide | WindowCmd::Destroy => {
                         let _ = window.window().hide();

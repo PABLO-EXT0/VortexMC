@@ -415,6 +415,18 @@ impl App {
             .ok()
     }
 
+    /// What closing now would leave running: a server this launcher hosts, and the Horizon server.
+    /// Returns (a hosted server runs, the Horizon server runs).
+    pub fn running_servers(&self) -> (bool, bool) {
+        let horizon = self
+            .horizon
+            .server
+            .status()
+            .map(|s| s["running"] == true)
+            .unwrap_or(false);
+        (self.servers.supervisor.any_running(), horizon)
+    }
+
     /// The launcher is closing (Python's `AppServices.stop`, the parts that exist so far).
     pub fn stop(&self) {
         self.net.downloads.stop();

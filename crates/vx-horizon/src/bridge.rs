@@ -11,7 +11,7 @@ use crate::native::{HorizonNative, IsActive};
 use crate::packs::HorizonPacks;
 use crate::registry::KIND_EXT;
 use crate::resource_packs::HorizonResourcePacks;
-use crate::runtime::Horizon;
+use crate::runtime::{chosen, removal_blockers, BuildUse, Horizon};
 use crate::server::HorizonServer;
 use crate::sets::Sets;
 use crate::store::ModStore;
@@ -113,6 +113,60 @@ pub struct HorizonServices {
 }
 
 impl HorizonServices {
+    /// Everything that depends on a build right now: each Horizon instance and the dedicated server (which runs the
+    /// newest build).
+    fn build_uses(&self) -> VxResult<Vec<BuildUse>> {
+        let newest = self
+            .horizon
+            .build("")
+            .map(|b| crate::pystr(&b["id"]))
+            .unwrap_or_default();
+        let mut uses = Vec::new();
+        for inst in self.instances.list().0 {
+            if inst["type"] != "horizon" {
+                continue;
+            }
+            let id = crate::pystr(&inst["id"]);
+            let running = (self.is_active)(&id);
+            let label = crate::pystr(&inst["name"]);
+            if inst["horizon_channel"] == "nightly" {
+                let pinned = chosen(&inst);
+                let build = if pinned.is_empty() {
+                    newest.clone()
+                } else {
+                    pinned
+                };
+                uses.push(BuildUse {
+                    id,
+                    label,
+                    build,
+                    pinned: false,
+                    running,
+                });
+            } else if let Ok(base) = self.native.base_of(&id) {
+                let build = crate::pystr(&base["id"]);
+                uses.push(BuildUse {
+                    id,
+                    label,
+                    build,
+                    pinned: true,
+                    running,
+                });
+            }
+        }
+        if self.server.configured() {
+            let running = self.server.status()?["running"] == true;
+            uses.push(BuildUse {
+                id: String::new(),
+                label: "The Horizon server".into(),
+                build: newest,
+                pinned: false,
+                running,
+            });
+        }
+        Ok(uses)
+    }
+
     /// game.py: Horizon, its server, native mods, channels, mods, packs, sets and config, wired to each other.
     pub fn new(
         ctx: &Arc<AppContext>,
@@ -129,10 +183,15 @@ impl HorizonServices {
             launch.mojang.clone(),
             launch.java.clone(),
         );
-        let server = HorizonServer {
-            folder: horizon.root.join("server"),
-            horizon: horizon.clone(),
-        };
+        let server = HorizonServer::new(horizon.root.join("server"), horizon.clone());
+        // a build change backs up every world of the instance first (the backups list shows them with the others)
+        let (backups, worlds) = (content.backups.clone(), content.worlds.clone());
+        let _ = horizon.world_backup.set(Arc::new(move |instance_id: &str| {
+            for world in worlds.list(instance_id)? {
+                backups.create_world(instance_id, &world, &vx_content::progress::Quiet)?;
+            }
+            Ok(())
+        }));
         let native = HorizonNative::new(
             &ctx.paths,
             horizon.clone(),
@@ -351,7 +410,18 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
             .to_value())
     });
     add!("horizon_remove_build", |s, a| {
-        s.horizon.remove(&a.str_max(0, "build_id", 64)?)?;
+        s.sessions.require_owner()?;
+        let id = a.str_max(0, "build_id", 64)?;
+        let uses = s.build_uses()?;
+        let blockers = removal_blockers(&id, &uses);
+        if !blockers.is_empty() {
+            return Err(VxError::validation(blockers.join(" ")));
+        }
+        // the instances that would fall onto another build get their worlds backed up first
+        for u in uses.iter().filter(|u| u.build == id && !u.id.is_empty()) {
+            s.horizon.before_build_change(&u.id)?;
+        }
+        s.horizon.remove(&id)?;
         Ok(json!(true))
     });
     add!("horizon_prepare", |s, a| {

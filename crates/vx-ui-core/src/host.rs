@@ -16,6 +16,8 @@ pub type IconResolver = Arc<dyn Fn(&str) -> Option<PathBuf> + Send + Sync>;
 /// Window operations the backend's `WindowController` asks for (`WindowOps` in vx-shell), from any thread.
 #[derive(Debug, Clone, PartialEq)]
 pub enum WindowCmd {
+    /// The launcher was asked to close while servers run: show the "Stop the server too?" choice.
+    AskClose(CloseAsk),
     Minimize,
     Maximize,
     Restore,
@@ -28,6 +30,14 @@ pub enum WindowCmd {
     Resize(i64, i64),
     Title(String),
     Progress(String, f64),
+}
+
+/// What closing the launcher would leave running. `local`: a server this launcher hosts (it stops with the launcher).
+/// `horizon`: the Horizon dedicated server (it can keep running on its own).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct CloseAsk {
+    pub local: bool,
+    pub horizon: bool,
 }
 
 /// What the window reports (logical pixels), for `WindowState` and the controller.
@@ -75,6 +85,9 @@ pub struct NativeHost {
     pub on_event: Arc<dyn Fn(WindowEvent) + Send + Sync>,
     /// The window asked to close. true: quit now; false: the controller hid it (close to tray).
     pub on_close_request: Arc<dyn Fn() -> bool + Send + Sync>,
+    /// The user answered the close prompt: "stop" (stop the servers, then close) or "keep" (close, the Horizon
+    /// server keeps running). Cancel never reaches here.
+    pub on_close_answer: Arc<dyn Fn(&str) + Send + Sync>,
     /// The window is up: attach the controller, start housekeeping, the taskbar, the config hooks.
     pub on_ready: Box<dyn FnOnce() + Send>,
     /// Project pictures: an https URL to the launcher's own cached file (`vx_net::icon_cache`), fetched at most once.
