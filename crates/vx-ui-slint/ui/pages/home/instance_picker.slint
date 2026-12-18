@@ -30,7 +30,7 @@ export component InstancePicker inherits Rectangle {
                 Text {
                     x: 18px; y: 0px; width: parent.width - 72px; height: parent.height;
                     text: instance.name; color: instance.id == root.selected-id ? Tokens.accent : #FFFFFFE8;
-                    font-size: 19px; vertical-alignment: center; overflow: elide;
+                    font-size: 17.5px; vertical-alignment: center; overflow: elide;
                 }
                 if instance.id == root.selected-id: Text {
                     x: parent.width - 36px; y: 0px; width: 20px; height: parent.height;
@@ -51,7 +51,7 @@ export component InstancePicker inherits Rectangle {
                 background: create-area.has-hover || create-keys.has-focus ? #FFFFFF14 : #00000000;
                 animate background { duration: ControlStyle.fast; easing: ease-out; }
                 Text { x: 18px; y: 0px; width: parent.width - 40px; height: parent.height; text: "Create Workshop";
-                    color: #FFFFFFD8; font-size: 19px; vertical-alignment: center; }
+                    color: #FFFFFFD8; font-size: 17.5px; vertical-alignment: center; }
                 create-area := TouchArea { mouse-cursor: pointer; clicked => { root.create(); root.close(); } }
                 create-keys := FocusScope {
                     focus-on-click: false;

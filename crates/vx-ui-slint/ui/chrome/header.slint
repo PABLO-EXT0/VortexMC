@@ -87,12 +87,14 @@ export component Header inherits Rectangle {
     }
 
     // Tabs: each label's left edge is at its measured reference x. One underline slides between them.
-    property<length> tab-x: root.route == "home" ? 277px
-        : root.route == "discover" ? 383px
-        : root.route == "instances" ? 517px
-        : root.route == "skin" ? 665px
-        : root.route == "accounts" ? 754px
-        : root.route == "horizon" ? 893px : -1px;
+    // Instance detail pages (route "instance") belong to the Instances tab.
+    property<string> tab-route: root.route == "instance" ? "instances" : root.route;
+    property<length> tab-x: root.tab-route == "home" ? 277px
+        : root.tab-route == "discover" ? 383px
+        : root.tab-route == "instances" ? 517px
+        : root.tab-route == "skin" ? 665px
+        : root.tab-route == "accounts" ? 754px
+        : root.tab-route == "horizon" ? 893px : -1px;
     property<length> underline-x: 0px;
     property<length> underline-w: 0px;
     for tab in [
@@ -110,7 +112,7 @@ export component Header inherits Rectangle {
         mouse-cursor: pointer;
         clicked => { root.navigate(tab.id); }
         // The underline takes the active label's width, so it still hugs the label.
-        property<bool> active: root.route == tab.id;
+        property<bool> active: root.tab-route == tab.id;
         changed active => { if self.active { root.underline-w = label.preferred-width; } }
         init => { if self.active { root.underline-w = label.preferred-width; } }
         // Keyboard focus: Tab reaches each tab; Return or Space activates it. The ring shows only while focused.
@@ -130,7 +132,7 @@ export component Header inherits Rectangle {
         label := Text {
             x: 6px * root.ui-scale; y: 0px; height: parent.height;
             text: tab.label;
-            color: root.route == tab.id ? Tokens.accent : (tab-area.has-hover ? Tokens.ink.mix(Tokens.accent, 0.7) : Tokens.ink);
+            color: root.tab-route == tab.id ? Tokens.accent : (tab-area.has-hover ? Tokens.ink.mix(Tokens.accent, 0.7) : Tokens.ink);
             animate color { duration: ControlStyle.fast; easing: ease-out; }
             font-family: "Inter"; font-size: 19.5px * root.ui-scale; font-weight: 500;
             vertical-alignment: center;

@@ -28,7 +28,7 @@ export component DiscoverResultCard inherits Rectangle {
     Text { x: 75px; y: 63px; width: 233px; height: 21px; text: root.item.horizon ? root.item.updated : root.item.category + " · " + root.item.updated; color: #978F84FF; font-size: 16px; vertical-alignment: center; overflow: elide; }
 
     if root.item.installed: DiscoverButton { x: 316px; y: 25px; width: 105px; height: 44px; label: "Installed"; icon: Icons.check; disabled: true; }
-    if root.installing: DiscoverButton { x: 316px; y: 25px; width: 105px; height: 44px; label: "Installing…"; icon: Icons.loader-circle; disabled: true; }
+    if root.installing: DiscoverButton { x: 297px; y: 25px; width: 124px; height: 44px; label: "Installing…"; icon: Icons.loader-circle; disabled: true; }
     if !root.item.installed && !root.installing && !root.install-enabled: Text { x: 316px; y: 25px; width: 105px; height: 44px; text: "Choose instance"; color: #AAA197FF; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
     if !root.item.installed && !root.installing && root.install-enabled && !root.item.can-install && root.show-incompatible: Text { x: 316px; y: 25px; width: 105px; height: 44px; text: "Incompatible"; color: #AAA197FF; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
     if !root.item.installed && !root.installing && root.install-enabled && (root.item.can-install || !root.show-incompatible): DiscoverButton { x: 316px; y: 25px; width: 105px; height: 44px; label: "Install"; icon: Icons.plus; clicked => { root.install-request(root.item.id); } }

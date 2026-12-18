@@ -17,12 +17,12 @@ component UsageBar inherits Rectangle {
     property<float> start-screenshots: root.instances-fill + root.worlds-fill + root.java-fill + root.backups-fill;
     property<float> start-trash: root.instances-fill + root.worlds-fill + root.java-fill + root.backups-fill + root.screenshots-fill;
     clip: true; border-radius: 7px; background: #3a3d44FF;
-    Rectangle { x: 0px; width: max(0px, parent.width * root.instances-fill - 2px); height: parent.height; background: root.accent; }
-    Rectangle { x: parent.width * root.start-worlds + 2px; width: max(0px, parent.width * root.worlds-fill - 2px); height: parent.height; background: #c8a0f0FF; }
-    Rectangle { x: parent.width * root.start-java + 2px; width: max(0px, parent.width * root.java-fill - 2px); height: parent.height; background: #8fd8f0FF; }
-    Rectangle { x: parent.width * root.start-backups + 2px; width: max(0px, parent.width * root.backups-fill - 2px); height: parent.height; background: #7fd6b0FF; }
-    Rectangle { x: parent.width * root.start-screenshots + 2px; width: max(0px, parent.width * root.screenshots-fill - 2px); height: parent.height; background: #e8d890FF; }
-    Rectangle { x: parent.width * root.start-trash + 2px; width: max(0px, parent.width * root.trash-fill - 2px); height: parent.height; background: #b0b4bcFF; }
+    Rectangle { x: 0px; width: root.instances-fill > 0 ? max(4px, parent.width * root.instances-fill - 2px) : 0px; height: parent.height; background: root.accent; }
+    Rectangle { x: parent.width * root.start-worlds + 2px; width: root.worlds-fill > 0 ? max(4px, parent.width * root.worlds-fill - 2px) : 0px; height: parent.height; background: #c8a0f0FF; }
+    Rectangle { x: parent.width * root.start-java + 2px; width: root.java-fill > 0 ? max(4px, parent.width * root.java-fill - 2px) : 0px; height: parent.height; background: #8fd8f0FF; }
+    Rectangle { x: parent.width * root.start-backups + 2px; width: root.backups-fill > 0 ? max(4px, parent.width * root.backups-fill - 2px) : 0px; height: parent.height; background: #7fd6b0FF; }
+    Rectangle { x: parent.width * root.start-screenshots + 2px; width: root.screenshots-fill > 0 ? max(4px, parent.width * root.screenshots-fill - 2px) : 0px; height: parent.height; background: #e8d890FF; }
+    Rectangle { x: parent.width * root.start-trash + 2px; width: root.trash-fill > 0 ? max(4px, parent.width * root.trash-fill - 2px) : 0px; height: parent.height; background: #b0b4bcFF; }
 }
 
 export component UsageSection inherits Rectangle {

@@ -405,7 +405,14 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
                         push_figure(&ui);
                     }
                     None => {
-                        PROFILE.with(|p| p.set("empty"));
+                        // The tour's offline account is active (header shows it) but has no skin file.
+                        MODEL.with(|m| {
+                            let mut m = m.borrow_mut();
+                            if m.account_id.is_none() {
+                                m.account_id = Some("offline-pablo".into());
+                            }
+                        });
+                        PROFILE.with(|p| p.set("none"));
                         FIGURE.with(|f| *f.borrow_mut() = None);
                     }
                 }
