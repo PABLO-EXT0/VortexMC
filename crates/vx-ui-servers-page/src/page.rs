@@ -20,6 +20,9 @@ use vx_ui_servers::{
 };
 use vx_ui_slint::{AppWindow, ConsoleLine, ServerCard, ServersState};
 
+/// A route hook: runs with the route the user moved to.
+pub type RouteHook = Box<dyn Fn(&str)>;
+
 /// The console lines the page keeps.
 const CONSOLE_CAP: usize = 500;
 
@@ -319,7 +322,7 @@ fn load_kinds(ui: &AppWindow, bridge: &Bridge) {
 pub fn attach(
     ui: &AppWindow,
     bridge: &Bridge,
-    on_route: &mut dyn FnMut(Box<dyn Fn(&str)>),
+    on_route: &mut dyn FnMut(RouteHook),
 ) -> (Timer, Timer) {
     let s = ui.global::<ServersState>();
     let (w, b) = (ui.as_weak(), bridge.clone());
