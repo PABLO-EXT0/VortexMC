@@ -1,4 +1,6 @@
 import { Tokens } from "../tokens.slint";
+import { ControlStyle } from "../controls/style.slint";
+import { LogoTint } from "../chrome/logo-tint.slint";
 // Frosted panel: the blurred wallpaper cropped to exactly what sits behind the panel, under a translucent tint.
 // Backdrop.blurred is the wallpaper (app.slint two-way binds it); Backdrop.window-width/height is the window size it maps onto.
 export global Backdrop {
@@ -11,6 +13,11 @@ export component FrostPanel inherits Rectangle {
     in property<color> tint: Tokens.frost-tint;
     in property<float> tint-alpha: Tokens.frost-alpha;
     in property<bool> edge: true;
+    in property<bool> hovered: false;
+    in property<bool> grain: true;
+    // 0 at rest, Tokens.frost-hover-lift while hovered; animated so the glass brightens smoothly.
+    property<float> lift: root.hovered ? Tokens.frost-hover-lift : 0;
+    animate lift { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     border-radius: Tokens.radius-panel;
     clip: true;
     background: transparent;
@@ -24,25 +31,53 @@ export component FrostPanel inherits Rectangle {
         source-clip-width: clamp(round(root.width / Backdrop.window-width * Backdrop.blurred.width), 1, max(1, Backdrop.blurred.width));
         source-clip-height: clamp(round(root.height / Backdrop.window-height * Backdrop.blurred.height), 1, max(1, Backdrop.blurred.height));
     }
-    // (b) Translucent tint; its alpha follows Settings > Appearance glass intensity.
+    // (b) Translucent tint: the base tint with a share of the current wallpaper colour (LogoTint) mixed in.
+    // Its alpha follows Settings > Appearance glass intensity and the hover lift.
     Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         border-radius: root.border-radius;
-        background: root.tint.with-alpha(clamp(root.tint-alpha * Tokens.glass-strength, 0.12, 0.98));
+        // Slint's color.mix(other, f) keeps `f` of self, so the weights are 1 - mix for the palette colour.
+        background: root.tint.mix(LogoTint.tint, 1 - Tokens.frost-wallpaper-mix).mix(#FFFFFFFF, 1 - root.lift * 0.5)
+            .with-alpha(clamp(root.tint-alpha * Tokens.glass-strength + root.lift, 0.12, 0.98));
     }
-    // (c) Top sheen that fades out, so the upper edge reads as lit glass.
+    // (c) Film grain: a tiled 128 px noise image at very low opacity. Only when grain is true.
+    if root.grain: Image {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        source: @image-url("../../assets/frost-grain.png");
+        horizontal-tiling: repeat;
+        vertical-tiling: repeat;
+        opacity: Tokens.frost-grain-alpha;
+    }
+    // (d) Top sheen that fades out, so the upper edge reads as lit glass.
     Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         border-radius: root.border-radius;
         background: @linear-gradient(180deg, Tokens.frost-highlight 0%, #FFFFFF00 38%);
     }
     @children
-    // (e) Hairline edge drawn over the content.
-    Rectangle {
+    // (e) Edge, drawn over the content. Slint has no gradient border, so: a faint full hairline at the
+    // bottom-edge colour, then a top line and a left line that fade from frost-edge-top (top-left, lit)
+    // to frost-edge-bottom, and a 1 px inner highlight under the top line.
+    if root.edge: Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         background: transparent;
         border-radius: root.border-radius;
-        border-width: root.edge ? 1px : 0px;
-        border-color: Tokens.frost-edge;
+        border-width: 1px;
+        border-color: Tokens.frost-edge-bottom;
+    }
+    if root.edge: Rectangle {
+        x: root.border-radius; y: 0px;
+        width: max(0px, root.width - 2 * root.border-radius); height: 1px;
+        background: @linear-gradient(90deg, Tokens.frost-edge-top.with-alpha(clamp(Tokens.frost-edge-top.alpha / 255.0 + root.lift, 0, 1)) 0%, Tokens.frost-edge-bottom 100%);
+    }
+    if root.edge: Rectangle {
+        x: 0px; y: root.border-radius;
+        width: 1px; height: max(0px, root.height - 2 * root.border-radius);
+        background: @linear-gradient(180deg, Tokens.frost-edge-top.with-alpha(clamp(Tokens.frost-edge-top.alpha / 255.0 + root.lift, 0, 1)) 0%, Tokens.frost-edge-bottom 100%);
+    }
+    if root.edge: Rectangle {
+        x: root.border-radius; y: 1px;
+        width: max(0px, root.width - 2 * root.border-radius); height: 1px;
+        background: Tokens.frost-inner-highlight;
     }
 }
