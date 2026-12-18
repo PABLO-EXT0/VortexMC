@@ -486,6 +486,7 @@ mod tests {
                 size: Some(3),
                 algo: Some("sha256"),
                 digest: Some(upper),
+                mirrors: Vec::new(),
             }],
             "test",
             None,

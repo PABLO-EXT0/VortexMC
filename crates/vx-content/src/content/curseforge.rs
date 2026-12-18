@@ -494,6 +494,9 @@ mod cf_mirror_tests {
         ] {
             assert!(cf_mirrors(u).is_empty(), "{u}");
         }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
