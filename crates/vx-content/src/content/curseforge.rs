@@ -203,7 +203,7 @@ pub fn version(f: &Value, project_id: &str) -> Value {
         "channel": release(&f["releaseType"]), "date": t(&f["fileDate"]),
         "mc_versions": game.iter().filter(|x| MC_VERSION.is_match(x)).collect::<Vec<_>>(),
         "loaders": game.iter().map(|x| x.to_lowercase()).filter(|x| loader_type(x).is_some()).collect::<Vec<_>>(),
-        "downloadable": file.is_some(), "file": file.unwrap_or(Value::Null), "deps": deps})
+        "downloadable": file.is_some(), "file": file.unwrap_or(Value::Null), "sha1": hs.get(&1).cloned().unwrap_or(Value::Null), "deps": deps})
 }
 
 fn data(body: &Value, what: &str) -> VxResult<Value> {

@@ -6,6 +6,7 @@
 
 use crate::build::VERSION;
 use crate::native::{channel_mismatch, HorizonNative, IsActive};
+use crate::registry::FAILURE_TTL;
 use crate::release::Release;
 use crate::runtime::Horizon;
 use crate::{list_dir, name_of, Span};
@@ -93,7 +94,14 @@ pub struct HorizonChannels {
     pub instances: Arc<Instances>,
     pub audit: Arc<AuditLog>,
     pub is_active: Mutex<IsActive>,
-    latest: Mutex<Option<(Instant, Release)>>,
+    latest: Mutex<Latest>,
+}
+
+/// The last build check: a good answer, and the last failure with when it happened.
+#[derive(Default)]
+struct Latest {
+    ok: Option<(Instant, Release)>,
+    failed: Option<(Instant, VxError)>,
 }
 
 impl HorizonChannels {
@@ -110,7 +118,7 @@ impl HorizonChannels {
             instances,
             audit,
             is_active: Mutex::new(is_active),
-            latest: Mutex::new(None),
+            latest: Mutex::new(Latest::default()),
         });
         let _ = horizon.channels.set(Arc::downgrade(&me));
         me
@@ -226,13 +234,44 @@ impl HorizonChannels {
         }
     }
 
+    /// Within `LATEST_TTL` the good answer is reused; after a failure, nothing is asked again for `FAILURE_TTL`
+    /// (a refresh asked by the user always asks). The network is asked with no lock held. When a check fails,
+    /// the last good build is returned if there is one, otherwise the error.
     fn latest_release(&self, force: bool) -> VxResult<Release> {
-        let mut l = self.latest.lock().unwrap();
-        let stale = l.as_ref().is_none_or(|(t, _)| t.elapsed() > LATEST_TTL);
-        if force || stale {
-            *l = Some((Instant::now(), self.horizon.latest()?));
+        {
+            let l = self.latest.lock().unwrap();
+            if !force {
+                if let Some((t, r)) = &l.ok {
+                    if t.elapsed() <= LATEST_TTL {
+                        return Ok(r.clone());
+                    }
+                }
+                if let Some((t, e)) = &l.failed {
+                    if t.elapsed() < FAILURE_TTL {
+                        return match &l.ok {
+                            Some((_, r)) => Ok(r.clone()),
+                            None => Err(e.clone()),
+                        };
+                    }
+                }
+            }
         }
-        Ok(l.as_ref().unwrap().1.clone())
+        let got = self.horizon.latest();
+        let mut l = self.latest.lock().unwrap();
+        match got {
+            Ok(r) => {
+                l.ok = Some((Instant::now(), r.clone()));
+                l.failed = None;
+                Ok(r)
+            }
+            Err(e) => {
+                l.failed = Some((Instant::now(), e.clone()));
+                match &l.ok {
+                    Some((_, r)) => Ok(r.clone()),
+                    None => Err(e),
+                }
+            }
+        }
     }
 
     /// Nightly: is a newer build out. A failed check is a line of text, never a failed page.
@@ -287,7 +326,7 @@ impl HorizonChannels {
         let mut patch = Map::new();
         patch.insert("horizon_build".into(), json!(""));
         self.instances.update(instance_id, &patch)?;
-        *self.latest.lock().unwrap() = None;
+        *self.latest.lock().unwrap() = Latest::default();
         self.audit.record(
             "horizon_update",
             &[
@@ -340,7 +379,7 @@ impl HorizonChannels {
         let build = self.horizon.setup(task)?;
         self.native
             .set_base(instance_id, &crate::pystr(&build["id"]))?;
-        *self.latest.lock().unwrap() = None;
+        *self.latest.lock().unwrap() = Latest::default();
         self.audit.record(
             "horizon_native_base",
             &[

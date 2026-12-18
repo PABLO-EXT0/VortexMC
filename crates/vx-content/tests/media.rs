@@ -806,3 +806,21 @@ fn quick_play_resolves_only_saved_worlds_and_servers() {
             && !supported(&json!({}))
     );
 }
+
+#[test]
+fn storage_report_is_cached_until_invalidated() {
+    let env = Env::new();
+    let svc = StorageUsage::new(env.paths.clone(), env.instances.clone());
+    let before = svc.cached(false)["total"].as_u64().unwrap();
+    std::fs::create_dir_all(env.paths.trash_dir().join("x")).unwrap();
+    std::fs::write(env.paths.trash_dir().join("x/f"), vec![b'x'; 500]).unwrap();
+    // inside the TTL the old answer is served
+    assert_eq!(svc.cached(false)["total"].as_u64().unwrap(), before);
+    // a manual refresh measures again
+    assert_eq!(svc.cached(true)["total"].as_u64().unwrap(), before + 500);
+    std::fs::write(env.paths.trash_dir().join("x/g"), vec![b'y'; 300]).unwrap();
+    assert_eq!(svc.cached(false)["total"].as_u64().unwrap(), before + 500);
+    // a change reported through invalidate is picked up at once
+    svc.invalidate();
+    assert_eq!(svc.cached(false)["total"].as_u64().unwrap(), before + 800);
+}

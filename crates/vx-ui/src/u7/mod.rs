@@ -286,6 +286,8 @@ pub enum Act {
     Toast(&'static str, String),
     /// The section's own loaded data is stale: fetch it again.
     Reload,
+    /// The storage page's refresh button: measure the disk again instead of reading the cached report.
+    RefreshUsage,
     /// Redraw the sheet from what it already has.
     Redraw,
     /// Read the file at this path, then `settings::file_loaded`.

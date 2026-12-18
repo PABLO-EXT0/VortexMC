@@ -165,6 +165,10 @@ impl Source for Modrinth {
         Some(&self.http)
     }
 
+    fn files_by_hashes(&self, sha1s: &[String]) -> VxResult<HashMap<String, Value>> {
+        Modrinth::files_by_hashes(self, sha1s) // the inherent method
+    }
+
     fn search(
         &self,
         query: &str,

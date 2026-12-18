@@ -130,6 +130,17 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             reg.add($name, move |$a: &Args| -> VxResult<Value> { $body });
         }};
     }
+    // a method that adds or removes files under the data folder: the cached storage report is forgotten after it
+    macro_rules! changes {
+        ($name:literal, |$s:ident, $a:ident| $body:expr) => {{
+            let $s = s.clone();
+            reg.add($name, move |$a: &Args| -> VxResult<Value> {
+                let out = (|| -> VxResult<Value> { $body })();
+                $s.storage_usage.invalidate();
+                out
+            });
+        }};
+    }
     // --- api_game.py: instances ---
     add!("list_instances", |s, _a| {
         let (found, broken) = s.launch.instances.list();
@@ -141,7 +152,7 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         &s,
         &s.launch.instances.get(&a.str_max(0, "instance_id", 64)?)?
     )));
-    add!("create_instance", |s, a| {
+    changes!("create_instance", |s, a| {
         let spec = a.dict(0, "spec")?;
         let kind = spec.get("type").cloned().unwrap_or(json!("vanilla"));
         let truthy_or = |k: &str, d: Value| {
@@ -242,7 +253,7 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
     add!("instance_delete_info", |s, a| s
         .removal
         .instance_info(&a.str_max(0, "instance_id", 64)?));
-    add!("delete_instance", |s, a| {
+    changes!("delete_instance", |s, a| {
         let iid = a.str_max(0, "instance_id", 64)?;
         if s.is_active(&iid) {
             return Err(VxError::validation("Stop the game first"));
@@ -272,7 +283,7 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
     add!("world_delete_info", |s, a| s
         .removal
         .world_info(&wid(&s, a, 0)?, a.get(1)));
-    add!("delete_world", |s, a| {
+    changes!("delete_world", |s, a| {
         let iid = wid(&s, a, 0)?;
         let mode = if a.get(2).is_null() {
             "trash".to_string()
@@ -297,7 +308,9 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             .ctx
             .tasks
             .start(&format!("Backing up {folder}"), true, move |t| {
-                s2.backups.create_world(&iid, &json!(folder), t)
+                let r = s2.backups.create_world(&iid, &json!(folder), t);
+                s2.storage_usage.invalidate();
+                r
             })
             .to_value())
     });
@@ -313,7 +326,9 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             .ctx
             .tasks
             .start(&format!("Backing up {name}"), true, move |t| {
-                s2.backups.create_instance(&iid, t)
+                let r = s2.backups.create_instance(&iid, t);
+                s2.storage_usage.invalidate();
+                r
             })
             .to_value())
     });
@@ -326,10 +341,10 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let plan = st.backups.prepare_restore(&iid, &json!(a.str_max(1, "backup_id", 40)?))?;
         let (kind, name, new_id) = (plan.kind.clone(), plan.name.clone(), plan.new_id.clone());
         let s2 = st.clone();
-        let task = st.ctx.tasks.start(&format!("Restoring {name}"), true, move |t| { s2.backups.run_restore(&plan, t)?; Ok(Value::Null) });
+        let task = st.ctx.tasks.start(&format!("Restoring {name}"), true, move |t| { let r = s2.backups.run_restore(&plan, t); s2.storage_usage.invalidate(); r?; Ok(Value::Null) });
         Ok(json!({"kind": kind, "name": name, "new_instance_id": if new_id.is_empty() { Value::Null } else { json!(new_id) }, "task": task.to_value()}))
     });
-    add!("delete_backup", |s, a| {
+    changes!("delete_backup", |s, a| {
         s.backups
             .delete(&wid(&s, a, 0)?, &json!(a.str_max(1, "backup_id", 40)?))?;
         Ok(json!(true))
@@ -379,7 +394,9 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             .start(&label, true, move |t| {
                 let r = s2
                     .world_transfer
-                    .run(&sid, &names, &targets, &mode, &opts, t)?;
+                    .run(&sid, &names, &targets, &mode, &opts, t);
+                s2.storage_usage.invalidate();
+                let r = r?;
                 t.set_public(r.clone());
                 Ok(r)
             })
@@ -393,14 +410,16 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             .ctx
             .tasks
             .start("Undoing the world transfer", false, move |t| {
-                s2.world_transfer.undo(&id, t)
+                let r = s2.world_transfer.undo(&id, t);
+                s2.storage_usage.invalidate();
+                r
             })
             .to_value())
     });
     add!("list_world_trash", |s, _a| Ok(
         json!({"items": s.world_trash.list(), "stats": s.world_trash.stats()})
     ));
-    add!("restore_world_trash", |s, a| {
+    changes!("restore_world_trash", |s, a| {
         let target = if a.get(1).is_null() {
             String::new()
         } else {
@@ -419,10 +438,10 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         s.world_trash
             .restore(&json!(a.str_max(0, "item_id", 24)?), &target, &mode)
     });
-    add!("purge_world_trash", |s, a| Ok(json!(s
+    changes!("purge_world_trash", |s, a| Ok(json!(s
         .world_trash
         .purge(&list_of(a.get(0), "item_ids", 500, 24)?, "user")?)));
-    add!("empty_world_trash", |s, _a| Ok(json!(s
+    changes!("empty_world_trash", |s, _a| Ok(json!(s
         .world_trash
         .empty()?)));
 
@@ -463,10 +482,10 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
     add!("put_screenshot_thumb", |s, a| Ok(json!(s
         .screenshots
         .put_thumb(&wid(&s, a, 0)?, a.get(1), a.get(2))?)));
-    add!("delete_screenshot", |s, a| Ok(json!(s
+    changes!("delete_screenshot", |s, a| Ok(json!(s
         .screenshots
         .delete(&wid(&s, a, 0)?, a.get(1))?)));
-    add!("delete_screenshots", |s, a| Ok(json!(s
+    changes!("delete_screenshots", |s, a| Ok(json!(s
         .screenshots
         .delete_many(&wid(&s, a, 0)?, a.get(1))?)));
     fn save_dialog(
@@ -557,7 +576,7 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
     add!("list_trash", |s, _a| Ok(
         json!({"items": s.trash.list(), "stats": s.trash.stats()})
     ));
-    add!("restore_trash", |s, a| {
+    changes!("restore_trash", |s, a| {
         let mode = if a.get(1).is_null() {
             "ask".to_string()
         } else {
@@ -565,12 +584,14 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         };
         s.trash.restore(&json!(a.str_max(0, "item_id", 24)?), &mode)
     });
-    add!("purge_trash", |s, a| {
+    changes!("purge_trash", |s, a| {
         s.trash.purge(&json!(a.str_max(0, "item_id", 24)?))?;
         Ok(json!(true))
     });
-    add!("empty_trash", |s, _a| Ok(json!(s.trash.empty()?)));
-    add!("get_storage_usage", |s, _a| Ok(s.storage_usage.report()));
+    changes!("empty_trash", |s, _a| Ok(json!(s.trash.empty()?)));
+    add!("get_storage_usage", |s, a| Ok(s
+        .storage_usage
+        .cached(vx_core::bridge::truthy(a.get(0)))));
 
     // --- api_home.py: notifications and home servers ---
     add!("list_notifications", |s, _a| Ok(s.notifications.view()));

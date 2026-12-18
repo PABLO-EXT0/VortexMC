@@ -300,6 +300,83 @@ fn curseforge_manual_download_and_missing_are_skipped() {
     assert_eq!(codes, ["manual_download", "missing"]);
 }
 
+/// CurseForge as in `CfFake`, plus Modrinth holding the same jar as the blocked file 11 (sha1 b…b).
+#[derive(Default)]
+struct CfMirror {
+    calls: std::sync::atomic::AtomicUsize,
+}
+impl Lookups for CfMirror {
+    fn titles(&self, ids: &[String]) -> VxResult<std::collections::HashMap<String, String>> {
+        CfFake.titles(ids)
+    }
+    fn files_by_ids(&self, ids: &[String]) -> VxResult<std::collections::HashMap<String, Value>> {
+        CfFake.files_by_ids(ids)
+    }
+    fn projects_by_ids(
+        &self,
+        ids: &[String],
+    ) -> VxResult<std::collections::HashMap<String, Value>> {
+        CfFake.projects_by_ids(ids)
+    }
+    fn files_by_hashes(
+        &self,
+        sha1s: &[String],
+    ) -> VxResult<std::collections::HashMap<String, Value>> {
+        self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        assert_eq!(sha1s, ["b".repeat(40)]); // one batched call, asking only for the blocked file
+        Ok(std::collections::HashMap::from([(
+            "b".repeat(40),
+            json!({"project_id": "MRP", "version_id": "MRV", "name": "b-mirror.jar", "url": "https://cdn.modrinth.com/data/MRP/versions/MRV/b-mirror.jar", "size": 7, "sha512": null}),
+        )]))
+    }
+}
+
+#[test]
+fn curseforge_blocked_file_is_taken_from_modrinth_by_hash() {
+    let pack = json!({"format": "curseforge", "cf_files": [{"project_id": "1", "file_id": "10", "required": true}, {"project_id": "2", "file_id": "11", "required": true},
+        {"project_id": "3", "file_id": "12", "required": true}]});
+    let look = CfMirror::default();
+    let res = resolve(&pack, &look, &vx_content::modpack::resolve::default_host_ok).unwrap();
+    let items = res["items"].as_array().unwrap();
+    assert_eq!(
+        items
+            .iter()
+            .map(|i| i["title"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        ["One", "Two"]
+    );
+    let two = &items[1];
+    assert_eq!(
+        (
+            two["source"].as_str(),
+            two["project_id"].as_str(),
+            two["version_id"].as_str(),
+            two["path"].as_str()
+        ),
+        (
+            Some("modrinth"),
+            Some("MRP"),
+            Some("MRV"),
+            Some("mods/b-mirror.jar")
+        )
+    );
+    assert_eq!(
+        two["file"]["url"],
+        "https://cdn.modrinth.com/data/MRP/versions/MRV/b-mirror.jar"
+    );
+    assert_eq!(two["file"]["sha1"], "b".repeat(40));
+    assert_eq!(
+        res["skipped"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s["code"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        ["missing"]
+    );
+    assert_eq!(look.calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+}
+
 // --- install ---
 
 // --- update planner ---

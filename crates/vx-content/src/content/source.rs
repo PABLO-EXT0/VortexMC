@@ -28,4 +28,9 @@ pub trait Source: Send + Sync {
     fn version(&self, project_id: &str, version_id: &str) -> VxResult<Value>;
     fn titles(&self, ids: &[String]) -> VxResult<HashMap<String, String>>;
     fn categories(&self, kind: &str) -> VxResult<Vec<Value>>;
+    /// `{sha1: {project_id, version_id, name, url, size, sha512}}` for the files this site has with exactly those
+    /// sha1s. Only Modrinth answers; the others know none.
+    fn files_by_hashes(&self, _sha1s: &[String]) -> VxResult<HashMap<String, Value>> {
+        Ok(HashMap::new())
+    }
 }

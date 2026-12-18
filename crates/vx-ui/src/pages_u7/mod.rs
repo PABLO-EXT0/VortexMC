@@ -522,7 +522,7 @@ impl Ctl {
     pub fn load_section(&mut self, id: &str) {
         for call in settings::load_calls(id) {
             if call.name == "get_storage_usage" {
-                self.load_usage();
+                self.load_usage(false);
             } else {
                 self.load_one(call);
             }
@@ -581,13 +581,28 @@ impl Ctl {
         }
     }
 
-    fn load_usage(&mut self) {
+    /// The Disk usage refresh button: the report is measured again, and the page's other load calls run as on a reload.
+    fn refresh_usage(&mut self) {
+        self.load_usage(true);
+        let Some(section) = self.pg().map(|p| p.section) else {
+            return;
+        };
+        for call in settings::load_calls(section) {
+            if call.name != "get_storage_usage" {
+                self.load_one(call);
+            }
+        }
+    }
+
+    /// `fresh` skips the cached report (`get_storage_usage` serves one for up to a minute).
+    fn load_usage(&mut self, fresh: bool) {
         if let Some(p) = self.pg() {
             p.env.usage = None;
             p.env.usage_busy = true;
         }
         self.render_u7();
-        self.run(u7_call("get_storage_usage", vec![]), |c, r| {
+        let args = if fresh { vec![json!(true)] } else { vec![] };
+        self.run(u7_call("get_storage_usage", args), |c, r| {
             if let Some(p) = c.pg() {
                 p.env.usage = Some(r.map_err(|e| e.message));
                 p.env.usage_busy = false;
@@ -621,7 +636,7 @@ impl Ctl {
             Kind::Security => self.load_security(),
             Kind::Settings => {
                 if section == "storage" {
-                    self.load_usage();
+                    self.load_usage(false);
                 }
                 self.load_section(section);
                 self.load_integrations();
@@ -1090,6 +1105,7 @@ impl Ctl {
             Act::Dialog(spec) => self.open_spec(spec),
             Act::Toast(kind, text) => self.toast(kind, &text, None),
             Act::Reload => self.reload_page(),
+            Act::RefreshUsage => self.refresh_usage(),
             Act::Redraw => self.render_u7(),
             Act::File(kind, path) => self.read_file(kind, path),
             Act::Pick(kind) => {

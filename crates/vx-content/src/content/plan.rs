@@ -63,6 +63,33 @@ fn s<'a>(v: &'a Value, k: &str) -> &'a str {
     v[k].as_str().unwrap_or("")
 }
 
+/// A CurseForge file its author keeps off third-party apps has no link. The same jar on Modrinth, matched by its
+/// sha1, has one: that file replaces it (Modrinth's link, name and size; its sha1 is the same). Else `ver` as it was.
+fn modrinth_copy(modrinth: Option<&dyn Source>, ver: Value) -> Value {
+    let sha1 = s(&ver, "sha1");
+    if ver["downloadable"] == true || s(&ver, "source") != "curseforge" || sha1.is_empty() {
+        return ver;
+    }
+    let Some(mr) = modrinth else {
+        return ver;
+    };
+    // a failed lookup leaves the file blocked, as it was before: never a reason to fail the whole plan
+    let found = mr.files_by_hashes(&[sha1.to_string()]).unwrap_or_default();
+    let Some(hit) = found
+        .get(sha1)
+        .filter(|h| vx_core::bridge::truthy(&h["url"]))
+    else {
+        return ver;
+    };
+    let mut out = ver.clone();
+    out["source"] = json!("modrinth");
+    out["project_id"] = hit["project_id"].clone();
+    out["id"] = hit["version_id"].clone();
+    out["downloadable"] = json!(true);
+    out["file"] = json!({"name": hit["name"], "url": hit["url"], "size": hit["size"], "sha1": sha1, "sha512": hit["sha512"]});
+    out
+}
+
 impl Planner {
     pub fn new(sources: HashMap<String, Arc<dyn Source>>, store: Arc<ContentStore>) -> Self {
         Self { sources, store }
@@ -122,9 +149,15 @@ impl Planner {
             } else {
                 s(&ver, "project_id").to_string()
             };
+            // a file swapped for its Modrinth copy is recorded under Modrinth, not under the site that was asked
+            let src = if s(&ver, "source").is_empty() {
+                r.source
+            } else {
+                s(&ver, "source")
+            };
             let Some(item) = self.item(
                 r.instance,
-                r.source,
+                src,
                 &ver,
                 role,
                 r.folder,
@@ -177,7 +210,7 @@ impl Planner {
                 }
             }
         }
-        self.titles(client, &mut items);
+        self.titles(&mut items);
         self.check_files(r.instance, &items, &mut problems)?;
         let ok = !problems.iter().any(|p| p["level"] == "blocking");
         let bytes: i64 = items
@@ -290,6 +323,7 @@ impl Planner {
             ));
             return Ok(None);
         };
+        let ver = modrinth_copy(self.sources.get("modrinth").map(|m| m.as_ref()), ver);
         if ver["downloadable"] != true {
             let what = if s(&ver, "source") == "curseforge" {
                 "can only be downloaded from its CurseForge page"
@@ -365,15 +399,29 @@ impl Planner {
         ))
     }
 
-    fn titles(&self, client: &dyn Source, items: &mut [Value]) {
-        let ids: Vec<String> = items
-            .iter()
-            .map(|i| s(i, "project_id").to_string())
-            .collect();
-        let found = client.titles(&ids).unwrap_or_default(); // a missing title must never block an install
+    /// Titles come from each item's own site (a Modrinth copy's project id means nothing on CurseForge).
+    fn titles(&self, items: &mut [Value]) {
+        let mut by_site: HashMap<String, Vec<String>> = HashMap::new();
+        for i in items.iter() {
+            by_site
+                .entry(s(i, "source").to_string())
+                .or_default()
+                .push(s(i, "project_id").to_string());
+        }
+        let mut found: HashMap<(String, String), String> = HashMap::new();
+        for (site, ids) in &by_site {
+            let Some(client) = self.sources.get(site) else {
+                continue;
+            };
+            // a missing title must never block an install
+            for (id, t) in client.titles(ids).unwrap_or_default() {
+                found.insert((site.clone(), id), t);
+            }
+        }
         for i in items {
+            let key = (s(i, "source").to_string(), s(i, "project_id").to_string());
             let t = found
-                .get(s(i, "project_id"))
+                .get(&key)
                 .filter(|t| !t.is_empty())
                 .cloned()
                 .unwrap_or_else(|| {
@@ -411,5 +459,81 @@ impl Planner {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    /// Modrinth holding one file, by sha1 (every other method is unused here).
+    struct Mr;
+    impl Source for Mr {
+        fn files_by_hashes(&self, sha1s: &[String]) -> VxResult<HashMap<String, Value>> {
+            Ok(sha1s
+                .iter()
+                .filter(|h| h.as_str() == "a".repeat(40))
+                .map(|h| (h.clone(), json!({"project_id": "MRP", "version_id": "MRV", "name": "x.jar", "url": "https://cdn.modrinth.com/data/MRP/versions/MRV/x.jar", "size": 3, "sha512": null})))
+                .collect())
+        }
+        fn search(
+            &self,
+            _: &str,
+            _: &str,
+            _: &str,
+            _: &[String],
+            _: &str,
+            _: &str,
+            _: i64,
+            _: i64,
+        ) -> VxResult<(Vec<Value>, i64, bool)> {
+            Ok((vec![], 0, false))
+        }
+        fn versions(&self, _: &str, _: &str, _: &[String]) -> VxResult<Vec<Value>> {
+            Ok(vec![])
+        }
+        fn version(&self, _: &str, _: &str) -> VxResult<Value> {
+            Ok(Value::Null)
+        }
+        fn titles(&self, _: &[String]) -> VxResult<HashMap<String, String>> {
+            Ok(HashMap::new())
+        }
+        fn categories(&self, _: &str) -> VxResult<Vec<Value>> {
+            Ok(vec![])
+        }
+    }
+
+    fn blocked(sha1: &str) -> Value {
+        json!({"source": "curseforge", "project_id": "1", "id": "10", "name": "CF", "downloadable": false, "file": null, "sha1": sha1, "deps": []})
+    }
+
+    #[test]
+    fn blocked_curseforge_file_uses_the_modrinth_copy_when_the_hash_matches() {
+        let ver = modrinth_copy(Some(&Mr), blocked(&"a".repeat(40)));
+        assert_eq!(
+            (
+                ver["source"].as_str(),
+                ver["project_id"].as_str(),
+                ver["id"].as_str(),
+                ver["downloadable"].clone()
+            ),
+            (Some("modrinth"), Some("MRP"), Some("MRV"), json!(true))
+        );
+        assert_eq!(
+            ver["file"]["url"],
+            "https://cdn.modrinth.com/data/MRP/versions/MRV/x.jar"
+        );
+        assert_eq!(ver["file"]["sha1"], "a".repeat(40));
+    }
+
+    #[test]
+    fn blocked_curseforge_file_stays_blocked_when_modrinth_lacks_the_hash() {
+        let ver = modrinth_copy(Some(&Mr), blocked(&"b".repeat(40)));
+        assert_eq!(
+            (ver["source"].as_str(), ver["downloadable"].clone()),
+            (Some("curseforge"), json!(false))
+        );
+        assert!(modrinth_copy(None, blocked(&"a".repeat(40)))["downloadable"] == false);
     }
 }

@@ -176,6 +176,24 @@ fn curseforge(pack: &Value, look: &dyn Lookups, host_ok: &HostOk) -> VxResult<Re
         .into_iter()
         .collect();
     let projects = look.projects_by_ids(&pids)?;
+    // Files whose author keeps them off third-party apps may still be on Modrinth, as the same jar: one batched lookup
+    // by sha1. A failed lookup just leaves them skipped as before.
+    let blocked: BTreeSet<String> = files
+        .values()
+        .filter(|g| g["available"] == true && !g["url"].as_str().is_some_and(|u| !u.is_empty()))
+        .filter_map(|g| {
+            g["sha1"]
+                .as_str()
+                .filter(|h| !h.is_empty())
+                .map(String::from)
+        })
+        .collect();
+    let mirrors = if blocked.is_empty() {
+        HashMap::new()
+    } else {
+        let sha1s: Vec<String> = blocked.into_iter().collect();
+        look.files_by_hashes(&sha1s).unwrap_or_default()
+    };
     let (mut items, mut skipped) = (vec![], vec![]);
     for want in pack["cf_files"].as_array().into_iter().flatten() {
         let fid = want["file_id"].as_str().unwrap_or("");
@@ -216,25 +234,48 @@ fn curseforge(pack: &Value, look: &dyn Lookups, host_ok: &HostOk) -> VxResult<Re
             ));
             continue;
         };
-        let Some(url) = got["url"].as_str().filter(|u| !u.is_empty()) else {
-            skipped.push(skip(
-                &title,
-                "manual_download",
-                "Its author only allows downloads from the CurseForge website.",
-                &page,
-                icon,
-            ));
-            continue;
-        };
-        let path =
-            match safe_filename(&got["name"]).and_then(|n| game_path(&format!("{folder}/{n}"))) {
-                Ok(p) => p,
-                Err(e) => {
-                    skipped.push(skip(&title, "bad_file", &e.message, "", icon));
-                    continue;
-                }
+        // CurseForge's own link, else the same file on Modrinth (its link, name and size; the sha1 is the same)
+        let (source, project, version, name, url, size, sha512, fmt) =
+            if let Some(u) = got["url"].as_str().filter(|u| !u.is_empty()) {
+                (
+                    "curseforge",
+                    got["project_id"].as_str().unwrap_or("").to_string(),
+                    fid.to_string(),
+                    got["name"].clone(),
+                    u.to_string(),
+                    got["size"].clone(),
+                    Value::Null,
+                    "curseforge",
+                )
+            } else if let Some(m) = got["sha1"].as_str().and_then(|h| mirrors.get(h)) {
+                (
+                    "modrinth",
+                    crate::pystr(&m["project_id"]),
+                    crate::pystr(&m["version_id"]),
+                    m["name"].clone(),
+                    crate::pystr(&m["url"]),
+                    m["size"].clone(),
+                    m["sha512"].clone(),
+                    "mrpack",
+                )
+            } else {
+                skipped.push(skip(
+                    &title,
+                    "manual_download",
+                    "Its author only allows downloads from the CurseForge website.",
+                    &page,
+                    icon,
+                ));
+                continue;
             };
-        if !host_ok("curseforge", url) {
+        let path = match safe_filename(&name).and_then(|n| game_path(&format!("{folder}/{n}"))) {
+            Ok(p) => p,
+            Err(e) => {
+                skipped.push(skip(&title, "bad_file", &e.message, "", icon));
+                continue;
+            }
+        };
+        if !host_ok(fmt, &url) {
             skipped.push(skip(
                 &title,
                 "bad_host",
@@ -245,15 +286,15 @@ fn curseforge(pack: &Value, look: &dyn Lookups, host_ok: &HostOk) -> VxResult<Re
             continue;
         }
         items.push(item(
-            "curseforge",
-            got["project_id"].as_str().unwrap_or(""),
-            fid,
+            source,
+            &project,
+            &version,
             &title,
             &path,
-            url,
-            &got["size"],
+            &url,
+            &size,
             &got["sha1"],
-            &Value::Null,
+            &sha512,
             want["required"] == false,
         ));
     }
