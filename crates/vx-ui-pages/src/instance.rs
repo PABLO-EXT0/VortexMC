@@ -16,6 +16,7 @@ use vx_ui_slint::{AppWindow, InstanceState, Nav};
 
 mod confirm;
 mod more;
+mod versions;
 
 thread_local! {
     /// Counts the overview loads started on the UI thread. Only the newest load may fill the page.
@@ -67,6 +68,7 @@ fn apply_model(
     s.set_base_build(m.base_build.as_str().into());
     s.set_build_profile(m.build_profile.as_str().into());
     s.set_last_played(m.last_played.as_str().into());
+    s.set_downloading(m.downloading);
     s.set_health_title(m.health_title.as_str().into());
     s.set_health_detail(m.health_detail.as_str().into());
     s.set_health_tone(m.health_tone.as_str().into());
@@ -97,6 +99,12 @@ fn apply_model(
     s.set_item_files(model(list.iter().map(|i| i.file.as_str().into()).collect()));
     s.set_item_ids(model(list.iter().map(|i| i.id.as_str().into()).collect()));
     s.set_item_enabled(model(list.iter().map(|i| i.enabled).collect()));
+    s.set_item_switchable(model(
+        list.iter()
+            .map(vx_ui_instance::can_change_version)
+            .collect(),
+    ));
+    versions::remember(m);
     s.set_item_thumbnails(model(vx_ui_instance::load_thumbnails(list)));
     if let Some(item) = mod_detail {
         s.set_mod_name(item.name.as_str().into());
@@ -436,6 +444,7 @@ fn send_java_options(ui: &AppWindow, bridge: &Bridge, id: String, patch: Value, 
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     wire_actions(ui, bridge);
     more::attach(ui, bridge);
+    versions::attach(ui, bridge);
     let (w, b) = (ui.as_weak(), bridge.clone());
     routes.add(move |route| {
         if route != "instance" {

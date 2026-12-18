@@ -1,0 +1,106 @@
+import { ServerCard, ConsoleLine, AddonItem, AddonHit, AddonVersion } from "types.slint";
+
+// Shared state of the Servers page. Rust (vx-ui-pages/src/servers.rs) fills it and answers the callbacks.
+// Strings that are shown as they are are already text; empty strings mean "nothing to show".
+export global ServersState {
+    // The list
+    in-out property<string> page-status: "loading";        // loading | ready | error
+    in-out property<string> error-message: "";
+    in-out property<string> notice: "";                    // one line under the header: progress, saved, failures
+    in-out property<[ServerCard]> servers: [];
+    in-out property<string> selected-id: "";               // "" shows the list, an id shows that server's detail
+    in-out property<bool> create-open: false;
+    in-out property<bool> delete-open: false;
+
+    // The detail header
+    in-out property<string> detail-tab: "console";         // console | addons | settings | join
+    in-out property<string> detail-name: "";
+    in-out property<string> detail-kind: "";
+    in-out property<string> detail-version: "";
+    in-out property<string> detail-port: "";
+    in-out property<string> detail-state-label: "Stopped";
+    in-out property<string> detail-players: "";
+    in-out property<string> detail-uptime: "";
+    in-out property<bool> detail-live: false;              // starting, running or stopping
+    in-out property<bool> detail-can-start: true;
+    in-out property<bool> detail-can-stop: false;
+    in-out property<string> addon-label: "";               // "Mods" or "Plugins"; "" for Vanilla (no tab)
+    in-out property<string> join-address: "";
+    in-out property<[string]> join-lan: [];
+
+    // Console
+    in-out property<[ConsoleLine]> console-lines: [];
+    in-out property<string> console-input: "";
+    in-out property<string> console-error: "";
+
+    // Mods and plugins
+    in-out property<string> addon-query: "";
+    in-out property<string> addon-status: "idle";          // idle | searching | ready | empty | error
+    in-out property<string> addon-message: "";
+    in-out property<[AddonHit]> addon-hits: [];
+    in-out property<[AddonItem]> addon-installed: [];
+    in-out property<string> addon-versions-for: "";        // the project whose versions are open (its id); "" when closed
+    in-out property<string> addon-versions-title: "";
+    in-out property<[AddonVersion]> addon-versions: [];
+    in-out property<bool> addon-busy: false;
+
+    // Settings. A blank message of the day or player limit keeps the current value.
+    in-out property<string> set-port: "";
+    in-out property<string> set-ram: "";
+    in-out property<bool> set-offline: true;
+    in-out property<string> set-motd: "";
+    in-out property<string> set-max-players: "";
+    in-out property<string> set-port-error: "";
+    in-out property<string> set-ram-error: "";
+    in-out property<string> set-motd-error: "";
+    in-out property<string> set-max-error: "";
+    in-out property<string> settings-message: "";
+
+    // New server dialog
+    in-out property<string> create-name: "";
+    in-out property<[string]> create-kinds: ["Vanilla", "Paper", "Purpur", "Fabric"];
+    in-out property<string> create-kind-label: "Vanilla";
+    in-out property<int> create-kind-index: 0;
+    in-out property<[string]> create-versions: [];
+    in-out property<string> create-version-label: "";
+    in-out property<int> create-version-index: -1;
+    in-out property<bool> create-versions-loading: false;
+    in-out property<string> create-port: "25565";
+    in-out property<string> create-ram: "2048";
+    in-out property<bool> create-offline: true;
+    in-out property<bool> create-eula: false;
+    in-out property<string> create-name-error: "";
+    in-out property<string> create-version-error: "";
+    in-out property<string> create-port-error: "";
+    in-out property<string> create-ram-error: "";
+    in-out property<string> create-eula-error: "";
+    in-out property<string> create-error: "";              // a failure from the backend (the task or the call)
+    in-out property<bool> create-busy: false;
+    in-out property<float> create-progress: 0;
+    in-out property<string> create-progress-text: "";
+
+    callback refresh();
+    callback open-server(string);
+    callback back-to-list();
+    callback start-server(string);
+    callback stop-server(string);
+    callback tab-changed(string);
+    callback console-send(string);
+    callback open-create();
+    callback create-cancel();
+    callback create-submit();
+    callback create-kind-changed(int);
+    callback settings-save();
+    callback delete-ask();
+    callback delete-confirm();
+    callback delete-cancel();
+    callback addon-search(string);
+    callback addon-install(string, string);                 // project id, version id ("" takes the newest)
+    callback addon-open-versions(string, string);          // project id, title
+    callback addon-close-versions();
+    callback addon-toggle(string, bool);
+    callback addon-remove(string);
+    callback copy-address();
+    callback accept-eula(string);
+    callback open-link(string);
+}

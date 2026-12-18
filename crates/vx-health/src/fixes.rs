@@ -305,7 +305,15 @@ impl Fixes {
             .as_str()
             .unwrap_or("")
             .to_string();
-        let task = self.tasks.start(&format!("{title} ({name})"), true, work);
+        // the busy lock; the game check for each kind stays in the caller (horizon_prepare may run beside a game)
+        let task = self.tasks.try_start_instance(
+            id.to_string(),
+            &name,
+            &format!("{title} ({name})"),
+            true,
+            None,
+            work,
+        )?;
         Ok(json!({"message": message, "task": task.to_value(), "undo": undo}))
     }
 

@@ -102,11 +102,16 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let handle = a.str_max(0, "handle", 32)?;
         let clean = clean_install_options(a.get(1))?;
         let (instance, job) = s.modpacks.prepare_install(&handle, &clean)?;
-        let task = s.ctx.tasks.start(
-            &format!("Installing {}", instance["name"].as_str().unwrap_or("")),
+        let iid = instance["id"].as_str().unwrap_or("").to_string();
+        let name = instance["name"].as_str().unwrap_or("").to_string();
+        let task = s.ctx.tasks.try_start_instance(
+            iid,
+            &name,
+            &format!("Installing {name}"),
             true,
+            None,
             job,
-        );
+        )?;
         let mut view = instance.clone();
         view["state"] = json!(s
             .launch
@@ -134,9 +139,14 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let m = s.modpacks.clone();
         Ok(s.ctx
             .tasks
-            .start(&format!("Updating {name}"), true, move |t| {
-                m.update(&iid, &vid, t)
-            })
+            .try_start_instance(
+                iid.clone(),
+                &name,
+                &format!("Updating {name}"),
+                true,
+                None,
+                move |t| m.update(&iid, &vid, t),
+            )?
             .to_value())
     });
     add!("preview_modpack_export", |s, a| {
@@ -152,9 +162,14 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let s2 = s.clone();
         Ok(s.ctx
             .tasks
-            .start(&format!("Exporting {name}"), true, move |t| {
-                s2.exporter.write(&iid, &opts, t)
-            })
+            .try_start_instance(
+                iid.clone(),
+                &name,
+                &format!("Exporting {name}"),
+                true,
+                None,
+                move |t| s2.exporter.write(&iid, &opts, t),
+            )?
             .to_value())
     });
 }

@@ -17,14 +17,19 @@ import { AccountsHost, AccountsState } from "host/accounts.slint";
 import { HorizonHost, HorizonState } from "host/horizon.slint";
 import { PanelsHost, PanelsState } from "host/panels.slint";
 import { InstancesHost, InstancesState } from "host/instances.slint";
+import { ServersPage } from "pages/servers.slint";
+import { ServersState } from "pages/servers/state.slint";
+import { CloseState } from "host/close.slint";
+import { ActionButton } from "pages/horizon/action_button.slint";
 export { Tokens } from "tokens.slint";
 export { SkinState } from "pages/skin/state.slint";
 export { HomeInstance } from "pages/home/types.slint";
 export { AccountRow } from "pages/accounts.slint";
 export { HorizonBuild, HorizonDiskRow, HorizonInstance } from "pages/horizon.slint";
 export { InstanceRow, BrokenRow } from "pages/instances.slint";
+export { ServerCard, ConsoleLine, AddonItem, AddonHit, AddonVersion } from "pages/servers/types.slint";
 export { PanelInstance, PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "pages/panels/types.slint";
-export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult, SettingsState, InstanceState, InstanceMoreState, SettingsMoreState }
+export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult, SettingsState, InstanceState, InstanceMoreState, SettingsMoreState, ServersState, CloseState }
 import "../assets/fonts/Inter.ttf";
 import "../assets/fonts/SpaceGrotesk.ttf";
 import { Tokens } from "tokens.slint";
@@ -73,6 +78,7 @@ export component AppWindow inherits Window {
         HomeHost { visible: Nav.route == "home"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "home"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } width: max(0px, parent.width - 174px); height: max(0px, parent.height - 60px); ui-scale: root.ui-scale; }
         DiscoverPage { visible: Nav.route == "discover"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "discover"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
         InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale; y: 58px * root.ui-scale + root.lift(Nav.route == "instances"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
+        ServersPage { visible: Nav.route == "servers"; x: 86px * root.ui-scale; y: 58px * root.ui-scale + root.lift(Nav.route == "servers"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
         SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "skin"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
         AccountsHost { visible: Nav.route == "accounts"; x: 86px * root.ui-scale; y: 75px * root.ui-scale + root.lift(Nav.route == "accounts"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
         HorizonHost { visible: Nav.route == "horizon"; x: 86px * root.ui-scale; y: 75px * root.ui-scale + root.lift(Nav.route == "horizon"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
@@ -113,5 +119,29 @@ export component AppWindow inherits Window {
         title: InstanceMoreState.confirm-title; message: InstanceMoreState.confirm-message; confirm-label: InstanceMoreState.confirm-label;
         confirmed => { InstanceMoreState.confirm-accepted(); }
         cancelled => { InstanceMoreState.confirm-cancelled(); }
+    }
+    if CloseState.open: Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height; background: #00000099;
+        // swallows clicks on the page behind the prompt
+        TouchArea { }
+        Rectangle {
+            x: (parent.width - 560px) / 2; y: (parent.height - 230px) / 2; width: 560px; height: 230px;
+            border-radius: 18px; background: #1B1D22FF; border-color: #3A3E46FF; border-width: 1px;
+            Text { x: 32px; y: 28px; text: "Stop the server too?"; color: Tokens.ink; font-family: "Inter"; font-size: 23px; font-weight: 700; }
+            Text { x: 32px; y: 72px; width: 496px; height: 60px; wrap: word-wrap; font-size: 15px; color: Tokens.muted;
+                text: CloseState.local ? "A server this launcher hosts is running. Closing the launcher stops it."
+                    : "The Horizon server is running. It keeps running after the launcher closes, unless you stop it.";
+            }
+            ActionButton { x: 32px; y: 152px; width: 120px; height: 46px; label: "Cancel";
+                clicked => { CloseState.open = false; }
+            }
+            if !CloseState.local: ActionButton { x: 226px; y: 152px; width: 150px; height: 46px; label: "Keep running";
+                clicked => { CloseState.open = false; root.window-action("close-keep"); }
+            }
+            ActionButton { x: CloseState.local ? 298px : 388px; y: 152px; width: CloseState.local ? 230px : 140px; height: 46px; primary: true;
+                label: CloseState.local ? "Stop the server and close" : "Stop server";
+                clicked => { CloseState.open = false; root.window-action("close-stop"); }
+            }
+        }
     }
 }

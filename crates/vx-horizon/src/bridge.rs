@@ -11,7 +11,7 @@ use crate::native::{HorizonNative, IsActive};
 use crate::packs::HorizonPacks;
 use crate::registry::KIND_EXT;
 use crate::resource_packs::HorizonResourcePacks;
-use crate::runtime::Horizon;
+use crate::runtime::{chosen, removal_blockers, BuildUse, Horizon};
 use crate::server::HorizonServer;
 use crate::sets::Sets;
 use crate::store::ModStore;
@@ -113,6 +113,60 @@ pub struct HorizonServices {
 }
 
 impl HorizonServices {
+    /// Everything that depends on a build right now: each Horizon instance and the dedicated server (which runs the
+    /// newest build).
+    fn build_uses(&self) -> VxResult<Vec<BuildUse>> {
+        let newest = self
+            .horizon
+            .build("")
+            .map(|b| crate::pystr(&b["id"]))
+            .unwrap_or_default();
+        let mut uses = Vec::new();
+        for inst in self.instances.list().0 {
+            if inst["type"] != "horizon" {
+                continue;
+            }
+            let id = crate::pystr(&inst["id"]);
+            let running = (self.is_active)(&id);
+            let label = crate::pystr(&inst["name"]);
+            if inst["horizon_channel"] == "nightly" {
+                let pinned = chosen(&inst);
+                let build = if pinned.is_empty() {
+                    newest.clone()
+                } else {
+                    pinned
+                };
+                uses.push(BuildUse {
+                    id,
+                    label,
+                    build,
+                    pinned: false,
+                    running,
+                });
+            } else if let Ok(base) = self.native.base_of(&id) {
+                let build = crate::pystr(&base["id"]);
+                uses.push(BuildUse {
+                    id,
+                    label,
+                    build,
+                    pinned: true,
+                    running,
+                });
+            }
+        }
+        if self.server.configured() {
+            let running = self.server.status()?["running"] == true;
+            uses.push(BuildUse {
+                id: String::new(),
+                label: "The Horizon server".into(),
+                build: newest,
+                pinned: false,
+                running,
+            });
+        }
+        Ok(uses)
+    }
+
     /// game.py: Horizon, its server, native mods, channels, mods, packs, sets and config, wired to each other.
     pub fn new(
         ctx: &Arc<AppContext>,
@@ -129,10 +183,15 @@ impl HorizonServices {
             launch.mojang.clone(),
             launch.java.clone(),
         );
-        let server = HorizonServer {
-            folder: horizon.root.join("server"),
-            horizon: horizon.clone(),
-        };
+        let server = HorizonServer::new(horizon.root.join("server"), horizon.clone());
+        // a build change backs up every world of the instance first (the backups list shows them with the others)
+        let (backups, worlds) = (content.backups.clone(), content.worlds.clone());
+        let _ = horizon.world_backup.set(Arc::new(move |instance_id: &str| {
+            for world in worlds.list(instance_id)? {
+                backups.create_world(instance_id, &world, &vx_content::progress::Quiet)?;
+            }
+            Ok(())
+        }));
         let native = HorizonNative::new(
             &ctx.paths,
             horizon.clone(),
@@ -267,6 +326,51 @@ impl HorizonServices {
             })
             .to_value()
     }
+
+    /// `shared` for work that changes one instance: under the busy lock, and with `game`, refused while its game runs.
+    fn shared_on(
+        self: &Arc<Self>,
+        iid: String,
+        game: bool,
+        name: &str,
+        work: impl FnOnce(&Arc<Self>, &Span) -> VxResult<Value> + Send + 'static,
+    ) -> VxResult<Value> {
+        let me = self.clone();
+        let running = |i: &str| (self.is_active)(i);
+        let game_check: Option<&dyn Fn(&str) -> bool> = if game { Some(&running) } else { None };
+        let label = self.instance_name(&iid);
+        let task = self.ctx.tasks.try_start_instance(
+            iid.clone(),
+            &label,
+            name,
+            true,
+            game_check,
+            move |t: &Task| {
+                let out = work(&me, &Span::whole(t))?;
+                t.set_public(out.clone());
+                Ok(out)
+            },
+        )?;
+        Ok(task.to_value())
+    }
+
+    /// Runs a quick change to one instance under the busy lock (see `TaskManager::guard_instance`).
+    fn guard_op<R>(&self, iid: &str, game: bool, op: impl FnOnce() -> VxResult<R>) -> VxResult<R> {
+        let running = |i: &str| (self.is_active)(i);
+        let game_check: Option<&dyn Fn(&str) -> bool> = if game { Some(&running) } else { None };
+        self.ctx
+            .tasks
+            .guard_instance(iid, &self.instance_name(iid), game_check, op)
+    }
+
+    /// The instance's display name, for refusals (its id when the record cannot be read).
+    fn instance_name(&self, iid: &str) -> String {
+        self.instances
+            .get(iid)
+            .ok()
+            .and_then(|i| i["name"].as_str().map(str::to_string))
+            .unwrap_or_else(|| iid.to_string())
+    }
 }
 
 fn hid(a: &Args, i: usize) -> VxResult<String> {
@@ -351,7 +455,18 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
             .to_value())
     });
     add!("horizon_remove_build", |s, a| {
-        s.horizon.remove(&a.str_max(0, "build_id", 64)?)?;
+        s.sessions.require_owner()?;
+        let id = a.str_max(0, "build_id", 64)?;
+        let uses = s.build_uses()?;
+        let blockers = removal_blockers(&id, &uses);
+        if !blockers.is_empty() {
+            return Err(VxError::validation(blockers.join(" ")));
+        }
+        // the instances that would fall onto another build get their worlds backed up first
+        for u in uses.iter().filter(|u| u.build == id && !u.id.is_empty()) {
+            s.horizon.before_build_change(&u.id)?;
+        }
+        s.horizon.remove(&id)?;
         Ok(json!(true))
     });
     add!("horizon_prepare", |s, a| {
@@ -439,9 +554,12 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
         let iid = hid(a, 0)?;
         s.native.mod_store(&iid)?;
         let ids = names(a.get(1), "mods", MAX_BATCH, ID_LEN)?;
-        Ok(s.shared("Installing Horizon mods", move |s, t| {
-            s.mods.install(&iid, &ids, t)
-        }))
+        s.shared_on(
+            iid.clone(),
+            false,
+            "Installing Horizon mods",
+            move |s, t| s.mods.install(&iid, &ids, t),
+        )
     });
     add!("horizon_check_updates", |s, a| s
         .mods
@@ -454,13 +572,14 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
             Some(names(a.get(1), "mods", MAX_BATCH, FILE_LEN)?)
         };
         s.native.mod_store(&iid)?;
-        Ok(s.shared("Updating Horizon mods", move |s, t| {
+        s.shared_on(iid.clone(), false, "Updating Horizon mods", move |s, t| {
             s.mods.update(&iid, chosen.as_deref(), t)
-        }))
+        })
     });
     add!("horizon_rollback_mods", |s, a| {
         let iid = hid(a, 0)?;
-        s.mods.rollback(&iid, &a.str_max(1, "change_id", 40)?)
+        let change = a.str_max(1, "change_id", 40)?;
+        s.guard_op(&iid, true, || s.mods.rollback(&iid, &change))
     });
     add!("horizon_reveal_mod", |s, a| {
         let iid = hid(a, 0)?;
@@ -471,18 +590,24 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
     add!("horizon_sets", |s, a| s.sets.list(&hid(a, 0)?));
     add!("horizon_set_save", |s, a| {
         let iid = hid(a, 0)?;
-        s.sets.save(&iid, &json!(a.str_max(1, "name", SHORT)?))
+        let name = json!(a.str_max(1, "name", SHORT)?);
+        s.guard_op(&iid, false, || s.sets.save(&iid, &name))
     });
     add!("horizon_set_remove", |s, a| {
         let iid = hid(a, 0)?;
-        s.sets.remove(&iid, &a.str_max(1, "set_id", 16)?)?;
+        let set = a.str_max(1, "set_id", 16)?;
+        s.guard_op(&iid, true, || s.sets.remove(&iid, &set))?;
         Ok(json!(true))
     });
     add!("horizon_set_switch", |s, a| {
         let iid = hid(a, 0)?;
-        s.sets.switch(&iid, &a.str_max(1, "set_id", 16)?)
+        let set = a.str_max(1, "set_id", 16)?;
+        s.guard_op(&iid, true, || s.sets.switch(&iid, &set))
     });
-    add!("horizon_set_undo", |s, a| s.sets.undo(&hid(a, 0)?));
+    add!("horizon_set_undo", |s, a| {
+        let iid = hid(a, 0)?;
+        s.guard_op(&iid, true, || s.sets.undo(&iid))
+    });
     add!("horizon_pack_review", |s, a| {
         let (iid, pid) = (hid(a, 0)?, a.str_max(1, "project_id", ID_LEN)?);
         s.native.mod_store(&iid)?;
@@ -497,9 +622,9 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
         }
         s.not_while_running(&iid)?;
         s.packs.entry(&json!(handle), &iid)?;
-        Ok(s.shared("Installing a modpack", move |s, t| {
+        s.shared_on(iid.clone(), false, "Installing a modpack", move |s, t| {
             s.packs.install(&iid, &json!(handle), t)
-        }))
+        })
     });
     add!("horizon_pack_discard", |s, a| {
         s.packs.discard(&json!(a.str_max(0, "handle", SHORT)?));
@@ -612,13 +737,10 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
     });
     add!("horizon_native_remove", |s, a| {
         let iid = hid(a, 0)?;
-        s.mods.remove(
-            &iid,
-            &a.str_max(1, "file", FILE_LEN)?,
-            &s.trash,
-            "mod",
-            None,
-        )
+        let file = a.str_max(1, "file", FILE_LEN)?;
+        s.guard_op(&iid, true, || {
+            s.mods.remove(&iid, &file, &s.trash, "mod", None)
+        })
     });
     add!("horizon_native_review", |s, a| s
         .native
@@ -650,9 +772,14 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
         let c = s.channels.clone();
         Ok(s.ctx
             .tasks
-            .start("Updating Horizon", true, move |t| {
-                c.update(&iid, &Span::whole(t))
-            })
+            .try_start_instance(
+                iid.clone(),
+                &s.instance_name(&iid),
+                "Updating Horizon",
+                true,
+                Some(&|i: &str| (s.is_active)(i)),
+                move |t| c.update(&iid, &Span::whole(t)),
+            )?
             .to_value())
     });
     add!("horizon_native_base_status", |s, a| s
@@ -670,9 +797,14 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
         let c = s.channels.clone();
         Ok(s.ctx
             .tasks
-            .start("Updating Horizon", true, move |t| {
-                c.move_base(&iid, &Span::whole(t))
-            })
+            .try_start_instance(
+                iid.clone(),
+                &s.instance_name(&iid),
+                "Updating Horizon",
+                true,
+                Some(&|i: &str| (s.is_active)(i)),
+                move |t| c.move_base(&iid, &Span::whole(t)),
+            )?
             .to_value())
     });
     add!("horizon_convert_instance", |s, a| {
@@ -683,9 +815,14 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
         let c = s.channels.clone();
         Ok(s.ctx
             .tasks
-            .start("Converting the instance", true, move |t| {
-                c.convert(&iid, &Span::whole(t))
-            })
+            .try_start_instance(
+                iid.clone(),
+                &s.instance_name(&iid),
+                "Converting the instance",
+                true,
+                Some(&|i: &str| (s.is_active)(i)),
+                move |t| c.convert(&iid, &Span::whole(t)),
+            )?
             .to_value())
     });
 }

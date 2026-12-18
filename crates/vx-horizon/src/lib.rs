@@ -178,7 +178,6 @@ pub fn run_capture(
     timeout: std::time::Duration,
     env: Option<&std::collections::HashMap<String, String>>,
 ) -> Result<Ran, String> {
-    use std::io::Read;
     use std::process::{Command, Stdio};
     let mut cmd = Command::new(&argv[0]);
     cmd.args(&argv[1..])
@@ -196,17 +195,9 @@ pub fn run_capture(
     }
     vx_core::proc::spawn_flags(&mut cmd);
     let mut child = cmd.spawn().map_err(|e| os_text(&e, &argv[0]))?;
-    let (mut so, mut se) = (child.stdout.take().unwrap(), child.stderr.take().unwrap());
-    let a = std::thread::spawn(move || {
-        let mut b = Vec::new();
-        let _ = so.read_to_end(&mut b);
-        b
-    });
-    let b = std::thread::spawn(move || {
-        let mut v = Vec::new();
-        let _ = se.read_to_end(&mut v);
-        v
-    });
+    let (so, se) = (child.stdout.take().unwrap(), child.stderr.take().unwrap());
+    let (out_buf, out_done) = capture_pipe(so);
+    let (err_buf, err_done) = capture_pipe(se);
     let end = std::time::Instant::now() + timeout;
     let code = loop {
         match child.try_wait() {
@@ -223,11 +214,54 @@ pub fn run_capture(
             Err(e) => return Err(os_text(&e, &argv[0])),
         }
     };
+    // A helper that daemonized may still hold the pipes. Wait briefly for them, then return what was read.
+    let grace = std::time::Instant::now() + READER_GRACE;
+    while !(out_done.load(std::sync::atomic::Ordering::SeqCst)
+        && err_done.load(std::sync::atomic::Ordering::SeqCst))
+        && std::time::Instant::now() < grace
+    {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    let snapshot =
+        |buf: &std::sync::Mutex<Vec<u8>>| buf.lock().map(|v| v.clone()).unwrap_or_default();
     Ok(Ran {
         code,
-        stdout: a.join().unwrap_or_default(),
-        stderr: b.join().unwrap_or_default(),
+        stdout: snapshot(&out_buf),
+        stderr: snapshot(&err_buf),
     })
+}
+
+/// Most output kept from one helper process; the rest is read and dropped so the child never blocks on a full pipe.
+const CAPTURE_CAP: usize = 4 << 20;
+/// How long a finished child's output is awaited when a grandchild keeps the pipe open.
+const READER_GRACE: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// Reads a pipe on its own thread into a shared buffer; `done` turns true at end of stream.
+fn capture_pipe<R: std::io::Read + Send + 'static>(
+    mut pipe: R,
+) -> (
+    std::sync::Arc<std::sync::Mutex<Vec<u8>>>,
+    std::sync::Arc<std::sync::atomic::AtomicBool>,
+) {
+    let buf = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let done = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let (b, d) = (buf.clone(), done.clone());
+    std::thread::spawn(move || {
+        let mut chunk = [0u8; 8192];
+        loop {
+            match pipe.read(&mut chunk) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => {
+                    if let Ok(mut v) = b.lock() {
+                        let room = CAPTURE_CAP.saturating_sub(v.len());
+                        v.extend_from_slice(&chunk[..n.min(room)]);
+                    }
+                }
+            }
+        }
+        d.store(true, std::sync::atomic::Ordering::SeqCst);
+    });
+    (buf, done)
 }
 
 /// An OSError as Python prints it: `[Errno 2] No such file or directory: 'x'`.

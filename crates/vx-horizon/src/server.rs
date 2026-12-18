@@ -1,22 +1,84 @@
 //! A Horizon dedicated server, driven through `horizon-server` (horizon_server.py, a stable upstream API). Its
 //! supervisor keeps the server up on its own, so it outlives the launcher.
+//!
+//! The launcher keeps its own view of the server. `ServerState` follows upstream's phase, and the operation the
+//! launcher is running (`Pending`) decides what an upstream "stopped" means while a start or a stop is in flight.
 
 use crate::runtime::{setup_err, Horizon};
 use regex::Regex;
 use serde_json::{json, Value};
 use std::path::PathBuf;
-use std::sync::{Arc, LazyLock};
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 use std::time::Duration;
+use vx_core::fsutil::{read_json, write_json};
 use vx_core::{VxError, VxResult};
 
 static WORLD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z0-9 _-]{1,48}$").unwrap());
 pub const QUICK: Duration = Duration::from_secs(30);
 /// `start` waits for the game; upstream's own update timeout is 300 s
 pub const START: Duration = Duration::from_secs(330);
+/// The launcher's record of the server's settings, written by `setup`. The offline warning reads it.
+pub const RECORD: &str = "vortexmc-server.json";
+pub const BUSY: &str = "The Horizon server is busy. Wait for the current step to finish.";
+
+/// What the Horizon page shows for the dedicated server.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ServerState {
+    Stopped,
+    Starting,
+    Running,
+    Stopping,
+    /// It was up or starting, and stopped without the launcher asking.
+    Crashed,
+}
+
+impl ServerState {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Stopped => "stopped",
+            Self::Starting => "starting",
+            Self::Running => "running",
+            Self::Stopping => "stopping",
+            Self::Crashed => "crashed",
+        }
+    }
+}
+
+/// An operation the launcher is running on the server right now.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pending {
+    Starting,
+    Stopping,
+}
+
+/// Maps upstream's phase to the launcher's state. `prev` is the state last shown and `pending` the operation the
+/// launcher is running. An upstream "stopped" that nobody asked for, after the server was up or starting, is a crash.
+pub fn map_state(prev: ServerState, upstream: &str, pending: Option<Pending>) -> ServerState {
+    match upstream.trim().to_ascii_lowercase().as_str() {
+        "running" | "online" => ServerState::Running,
+        "starting" => ServerState::Starting,
+        "stopping" => ServerState::Stopping,
+        _ => match pending {
+            Some(Pending::Starting) => ServerState::Starting,
+            Some(Pending::Stopping) => ServerState::Stopping,
+            None => match prev {
+                ServerState::Running | ServerState::Starting | ServerState::Crashed => {
+                    ServerState::Crashed
+                }
+                ServerState::Stopping | ServerState::Stopped => ServerState::Stopped,
+            },
+        },
+    }
+}
 
 pub struct HorizonServer {
     pub folder: PathBuf,
     pub horizon: Arc<Horizon>,
+    /// the state last shown; `status` and each operation move it
+    state: Mutex<ServerState>,
+    pending: Mutex<Option<Pending>>,
+    /// one operation at a time: setup, start, stop and console commands
+    ops: Mutex<()>,
 }
 
 struct Out {
@@ -26,6 +88,20 @@ struct Out {
 }
 
 impl HorizonServer {
+    pub fn new(folder: PathBuf, horizon: Arc<Horizon>) -> Self {
+        Self {
+            folder,
+            horizon,
+            state: Mutex::new(ServerState::Stopped),
+            pending: Mutex::new(None),
+            ops: Mutex::new(()),
+        }
+    }
+
+    fn operation(&self) -> VxResult<MutexGuard<'_, ()>> {
+        self.ops.try_lock().map_err(|_| VxError::validation(BUSY))
+    }
+
     fn program(&self) -> VxResult<(PathBuf, Value)> {
         let build = self.horizon.build("")?;
         let program = self
@@ -77,12 +153,41 @@ impl HorizonServer {
         Ok(res.stdout)
     }
 
+    /// Runs one start or stop. The pending operation is visible to `status` while it runs, and the state settles when
+    /// it ends: a start that failed is stopped, a stop that finished is stopped.
+    fn operate(&self, pending: Pending, args: &[&str], timeout: Duration) -> VxResult<()> {
+        let _op = self.operation()?;
+        *self.pending.lock().unwrap() = Some(pending);
+        let result = self.must(args, timeout);
+        *self.pending.lock().unwrap() = None;
+        let settled = match (pending, &result) {
+            (Pending::Starting, Ok(_)) => ServerState::Starting,
+            (Pending::Starting, Err(_)) => ServerState::Stopped,
+            (Pending::Stopping, Ok(_)) => ServerState::Stopped,
+            // a failed stop leaves the state as it was: the server may still be up
+            (Pending::Stopping, Err(_)) => *self.state.lock().unwrap(),
+        };
+        *self.state.lock().unwrap() = settled;
+        result.map(|_| ())
+    }
+
     pub fn configured(&self) -> bool {
         self.folder.join("server.toml").is_file()
     }
 
+    /// The launcher's record of the server, if `setup` wrote one.
+    fn record(&self) -> Value {
+        read_json(&self.folder.join(RECORD)).unwrap_or(Value::Null)
+    }
+
+    /// The server's state for the page. Upstream is asked; when it cannot answer, the last state stays.
     pub fn status(&self) -> VxResult<Value> {
-        let mut out = json!({"available": false, "configured": self.configured(), "phase": "stopped", "tps": null});
+        let record = self.record();
+        let mut out = json!({
+            "available": false, "configured": self.configured(), "phase": "stopped", "tps": null,
+            "state": ServerState::Stopped.as_str(), "running": false,
+            "offline": record["offline"] == true, "port": record["port"], "world": record["world"],
+        });
         match self.program() {
             Err(e) if e.code == "horizon_setup" => return Ok(out),
             Err(e) => return Err(e),
@@ -92,24 +197,40 @@ impl HorizonServer {
         if out["configured"] != true {
             return Ok(out);
         }
-        let res = self.run(&["status", "--json"], QUICK)?;
-        let data: Value = if res.code == 0 {
-            serde_json::from_str(&res.stdout).unwrap_or(json!({}))
-        } else {
-            json!({})
-        };
-        if data.is_object() {
-            out["phase"] = json!(if vx_core::bridge::truthy(&data["phase"]) {
-                crate::pystr(&data["phase"])
+        let pending = *self.pending.lock().unwrap();
+        let mut phase = "stopped".to_string();
+        let mut tps = Value::Null;
+        let res = self.run(&["status", "--json"], QUICK);
+        let answered = matches!(&res, Ok(r) if r.code == 0);
+        if let Ok(res) = &res {
+            let data: Value = if res.code == 0 {
+                serde_json::from_str(&res.stdout).unwrap_or(json!({}))
             } else {
-                "stopped".into()
-            });
-            out["tps"] = if data["game"].is_object() {
-                data["game"].get("tps").cloned().unwrap_or(Value::Null)
-            } else {
-                Value::Null
+                json!({})
             };
+            if data.is_object() {
+                if vx_core::bridge::truthy(&data["phase"]) {
+                    phase = crate::pystr(&data["phase"]);
+                }
+                if data["game"].is_object() {
+                    tps = data["game"].get("tps").cloned().unwrap_or(Value::Null);
+                }
+            }
         }
+        let state = {
+            let mut shown = self.state.lock().unwrap();
+            if answered {
+                *shown = map_state(*shown, &phase, pending);
+            }
+            *shown
+        };
+        out["phase"] = json!(phase);
+        out["tps"] = tps;
+        out["state"] = json!(state.as_str());
+        out["running"] = json!(matches!(
+            state,
+            ServerState::Running | ServerState::Starting | ServerState::Stopping
+        ));
         Ok(out)
     }
 
@@ -122,12 +243,20 @@ impl HorizonServer {
                 "World names are letters, digits, spaces, _ or -",
             ));
         }
+        let _op = self.operation()?;
+        if self.status()?["running"] == true {
+            return Err(VxError::validation(
+                "Stop the Horizon server before changing it",
+            ));
+        }
         let (_, build) = self.program()?;
         if build["prepared"] != true {
             return Err(setup_err("Prepare Horizon's resources first"));
         }
-        let port = port.to_string();
-        let mut args = vec!["init", "--eula", "--yes", "--world", world, "--port", &port];
+        let port_text = port.to_string();
+        let mut args = vec![
+            "init", "--eula", "--yes", "--world", world, "--port", &port_text,
+        ];
         if offline {
             args.push("--offline");
         }
@@ -139,15 +268,18 @@ impl HorizonServer {
                 .to_string_lossy()
         );
         self.must(&["config", "set", &res], QUICK)?;
+        let record = json!({"offline": offline, "port": port, "world": world});
+        write_json(&self.folder.join(RECORD), &record, false)?;
+        drop(_op);
         self.status()
     }
 
     pub fn start(&self) -> VxResult<()> {
-        self.must(&["start"], START).map(|_| ())
+        self.operate(Pending::Starting, &["start"], START)
     }
 
     pub fn stop(&self) -> VxResult<()> {
-        self.must(&["stop"], START).map(|_| ())
+        self.operate(Pending::Stopping, &["stop"], START)
     }
 
     pub fn logs(&self) -> VxResult<Vec<String>> {
@@ -166,8 +298,62 @@ impl HorizonServer {
         if words.is_empty() {
             return Err(VxError::validation("Type a command"));
         }
+        let _op = self.operation()?;
         let mut args = vec!["cmd"];
         args.extend(words);
         self.must(&args, QUICK)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn upstream_phases_map_to_the_page_states() {
+        use ServerState::*;
+        assert_eq!(map_state(Stopped, "running", None), Running);
+        assert_eq!(map_state(Stopped, " Starting ", None), Starting);
+        assert_eq!(map_state(Running, "stopping", None), Stopping);
+        assert_eq!(map_state(Running, "online", None), Running);
+    }
+
+    #[test]
+    fn a_start_or_stop_in_flight_shows_as_such_while_upstream_is_still_stopped() {
+        use ServerState::*;
+        assert_eq!(
+            map_state(Stopped, "stopped", Some(Pending::Starting)),
+            Starting
+        );
+        assert_eq!(map_state(Stopped, "", Some(Pending::Stopping)), Stopping);
+        assert_eq!(
+            map_state(Running, "stopped", Some(Pending::Stopping)),
+            Stopping
+        );
+    }
+
+    #[test]
+    fn a_stop_nobody_asked_for_is_a_crash_and_a_clean_stop_is_not() {
+        use ServerState::*;
+        assert_eq!(map_state(Running, "stopped", None), Crashed);
+        assert_eq!(map_state(Starting, "stopped", None), Crashed);
+        assert_eq!(map_state(Crashed, "stopped", None), Crashed);
+        assert_eq!(map_state(Stopping, "stopped", None), Stopped);
+        assert_eq!(map_state(Stopped, "stopped", None), Stopped);
+    }
+
+    #[test]
+    fn a_crash_clears_when_the_server_runs_again() {
+        assert_eq!(
+            map_state(ServerState::Crashed, "running", None),
+            ServerState::Running
+        );
+    }
+
+    #[test]
+    fn world_names_are_plain_text() {
+        assert!(WORLD.is_match("My World_2"));
+        assert!(!WORLD.is_match("../world"));
+        assert!(!WORLD.is_match(""));
     }
 }

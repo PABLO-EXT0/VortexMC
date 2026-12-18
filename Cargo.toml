@@ -28,6 +28,7 @@ vx-import = { path = "crates/vx-import" }
 vx-horizon = { path = "crates/vx-horizon" }
 vx-home = { path = "crates/vx-home" }
 vx-ledger = { path = "crates/vx-ledger" }
+vx-server = { path = "crates/vx-server" }
 vx-shell = { path = "crates/vx-shell", default-features = false }
 vx-ui-bridge = { path = "crates/vx-ui-bridge" }
 vx-ui-core = { path = "crates/vx-ui-core" }
@@ -37,6 +38,8 @@ vx-ui-shell = { path = "crates/vx-ui-shell" }
 vx-ui-home = { path = "crates/vx-ui-home" }
 vx-ui-discover = { path = "crates/vx-ui-discover" }
 vx-ui-instances = { path = "crates/vx-ui-instances" }
+vx-ui-servers = { path = "crates/vx-ui-servers" }
+vx-ui-servers-page = { path = "crates/vx-ui-servers-page" }
 vx-ui-accounts = { path = "crates/vx-ui-accounts" }
 vx-ui-horizon = { path = "crates/vx-ui-horizon" }
 vx-ui-settings = { path = "crates/vx-ui-settings" }

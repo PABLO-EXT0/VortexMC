@@ -54,6 +54,12 @@ export component HorizonPage inherits Rectangle {
     in property<string> error-text: "";
     in property<bool> loading: false;
     in-out property<string> pending-remove-build-id: "";
+    in property<string> server-label: "";
+    in property<bool> server-offline: false;
+    in property<bool> server-can-start: false;
+    in property<bool> server-can-stop: false;
+    callback server-start();
+    callback server-stop();
     callback check-update();
     callback install-update();
     callback setup-step(int);
@@ -194,6 +200,24 @@ export component HorizonPage inherits Rectangle {
             x: 40px; y: 94px + index * 48px; width: 629px; height: 36px;
             Text { x: 0px; y: 0px; width: 420px; height: 36px; text: row.label; color: #B5B8C0FF; font-family: "Inter"; font-size: 19px; vertical-alignment: center; }
             Text { x: 422px; y: 0px; width: 207px; height: 36px; text: row.value; color: #F7F5F2FF; font-family: "Inter"; font-size: 19px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
+        }
+    }
+
+    // Dedicated server: the state the launcher reads from upstream, a warning while offline mode is on, and Start/Stop.
+    GlassCard { x: 0px; y: 857px; width: 1380px; height: 178px;
+        Text { x: 39px; y: 27px; text: "Dedicated server"; color: Tokens.ink; font-family: "Inter"; font-size: 23px; font-weight: 600; }
+        Text { x: 39px; y: 72px; width: 600px; height: 28px; text: root.server-label; font-family: "Inter"; font-size: 19px; font-weight: 600; vertical-alignment: center; overflow: elide;
+            color: root.server-label == "Crashed" ? Tokens.error : (root.server-label == "Running" ? Tokens.accent : #B5B8C0FF);
+        }
+        if root.server-offline: Rectangle {
+            x: 39px; y: 112px; width: 1302px; height: 40px; border-radius: 8px; background: #2E2619FF; border-color: ControlStyle.warning; border-width: 1px;
+            Text { x: 18px; y: 0px; width: 1266px; height: 40px; text: "Offline mode is on: anyone can join with any name. Use a whitelist."; color: ControlStyle.warning; font-family: "Inter"; font-size: 16px; vertical-alignment: center; overflow: elide; }
+        }
+        ActionButton { x: 1061px; y: 22px; width: 134px; height: 48px; label: "Start"; primary: true; disabled: !root.server-can-start; label-size: 17px;
+            clicked => { root.server-start(); }
+        }
+        ActionButton { x: 1207px; y: 22px; width: 134px; height: 48px; label: "Stop"; disabled: !root.server-can-stop; label-size: 17px;
+            clicked => { root.server-stop(); }
         }
     }
 

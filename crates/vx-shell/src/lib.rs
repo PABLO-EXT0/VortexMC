@@ -39,6 +39,7 @@ pub fn registered_methods() -> &'static [&'static str] {
         v.extend(vx_health::services::METHODS);
         v.extend(vx_import::bridge::METHODS);
         v.extend(vx_horizon::bridge::METHODS);
+        v.extend(vx_server::bridge::METHODS);
         v.sort();
         v
     })

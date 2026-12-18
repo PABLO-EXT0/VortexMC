@@ -26,11 +26,16 @@ export global DiscoverState {
     in-out property <[string]> horizon-instances: [];
     in-out property <[string]> horizon-instance-ids: [];
     in-out property <[string]> versions: ["1.21.1", "1.21", "1.20.6", "1.20.1"];
+    // The modpack build picker: its rows (the first is the default) and the row for the hit it is open on.
+    in-out property <[string]> pack-versions: [];
+    in-out property <string> pack-version-value: "";
     in-out property <[string]> categories: ["All categories", "Adventure", "RPG", "API and library", "Bug fixes", "Magic", "Biomes", "Automation"];
     callback search-request(string);
     callback filter-changed(string, string);
     callback instance-selected(string, string);
     callback install-request(string);
+    callback version-request(string);
+    callback pack-version-chosen(string);
     callback load-more-request;
     callback create-horizon-request;
     callback create-instance-request;

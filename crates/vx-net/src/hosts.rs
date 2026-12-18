@@ -16,6 +16,8 @@ pub const ALLOWED_HOSTS: &[&str] = &[
     "github.com",
     "githubusercontent.com",
     "fabricmc.net",
+    "papermc.io",
+    "purpurmc.org",
     "quiltmc.org",
     "minecraftforge.net",
     "neoforged.net",

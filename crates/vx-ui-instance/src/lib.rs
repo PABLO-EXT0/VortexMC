@@ -2,10 +2,15 @@
 mod model;
 mod screenshot;
 mod thumbnails;
+mod versions;
 
 pub use model::{display_label, ContentItem, InstanceViewModel, PageStatus, ViewError};
 pub use screenshot::{load_fixture, screenshot_states, Fixture};
 pub use thumbnails::{bundled_image, load_thumbnails, source_image, BUNDLED_PREFIX};
+pub use versions::{
+    can_change_version, confirm_problems, fit_note, list_versions_call, switch_version_call,
+    version_rows, VersionRow, NEEDS_CONFIRMATION, VERSION_CAP,
+};
 
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Weak};

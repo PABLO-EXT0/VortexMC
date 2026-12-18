@@ -1,0 +1,86 @@
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { InstanceStyle } from "style.slint";
+import { InstanceActionButton } from "action_button.slint";
+
+// Change version picker of one installed mod (mockup: Change version dialog). A modal over the instance page: the
+// project's builds, newest first, the installed one marked. Rows show five at a time, as the mods list does.
+export component VersionPickerPanel inherits Rectangle {
+    in property<string> title: "";
+    in property<string> subtitle: "";
+    in property<string> note: "";
+    in property<string> error: "";
+    in property<bool> loading: false;
+    in property<bool> show-incompatible: false;
+    in property<[string]> ids: [];
+    in property<[string]> names: [];
+    in property<[string]> dates: [];
+    in property<[string]> channels: [];
+    in property<[string]> reasons: [];
+    in property<[bool]> installed: [];
+    callback close();
+    callback toggle-incompatible();
+    callback pick(string);
+
+    property<int> offset: 0;
+    property<int> first: max(0, min(root.offset, root.names.length - 5));
+    background: ControlStyle.scrim;
+    scrim := TouchArea { }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2; y: 114px; width: 760px; height: 640px;
+        background: Tokens.popover; border-color: InstanceStyle.panel-border; border-width: 1px; border-radius: 14px;
+        Text { x: 24px; y: 22px; width: 620px; height: 30px; text: root.title; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 21px; font-weight: 700; overflow: elide; }
+        Text { x: 24px; y: 54px; width: 620px; height: 22px; text: root.subtitle; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; overflow: elide; }
+        Rectangle {
+            x: parent.width - 52px; y: 18px; width: 36px; height: 36px; border-radius: 8px;
+            background: close-area.has-hover ? ControlStyle.hover : #00000000;
+            Text { width: parent.width; height: parent.height; text: "×"; color: ControlStyle.muted; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; }
+            close-area := TouchArea { mouse-cursor: pointer; accessible-role: button; accessible-label: "Close"; clicked => { root.close(); } }
+        }
+        Rectangle { x: 24px; y: 88px; width: 712px; height: 1px; background: InstanceStyle.divider; }
+
+        Text { x: 24px; y: 102px; width: 480px; height: 24px; text: root.note; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 15px; overflow: elide; }
+        Text {
+            x: 496px; y: 102px; width: 240px; height: 24px;
+            text: root.show-incompatible ? "Hide incompatible builds" : "Show incompatible builds";
+            color: toggle-area.has-hover ? Tokens.accent : Tokens.accent.darker(0.1); font-family: "Inter"; font-size: 15px; font-weight: 600;
+            horizontal-alignment: right; vertical-alignment: center;
+        }
+        toggle-area := TouchArea { x: 496px; y: 102px; width: 240px; height: 24px; mouse-cursor: pointer; accessible-role: button; clicked => { root.toggle-incompatible(); } }
+
+        if root.error != "": Text { x: 24px; y: 140px; width: 712px; height: 40px; text: root.error; color: Tokens.error; font-family: "Inter"; font-size: 15px; wrap: word-wrap; }
+        if root.error == "" && root.loading: Text { x: 24px; y: 140px; width: 712px; height: 40px; text: "Loading builds…"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; }
+        if root.error == "" && !root.loading && root.names.length == 0: Text { x: 24px; y: 140px; width: 712px; height: 40px; text: "No builds to show."; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; }
+
+        // Rows start at y 136; each is 76 px. Only the five in the window are instantiated.
+        for row[i] in root.names: Rectangle {
+            x: 0px; y: 0px; width: 0px; height: 0px;
+            if i >= root.first && i < root.first + 5: Rectangle {
+                x: 24px; y: 136px + (i - root.first) * 76px; width: 712px; height: 76px; background: row-area.has-hover ? #FFFFFF09 : transparent; border-radius: 8px;
+                animate background { duration: ControlStyle.fast; easing: ease-out; }
+                Text { x: 14px; y: 10px; width: 420px; height: 24px; text: row; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 17px; font-weight: 700; overflow: elide; }
+                Text { x: 14px; y: 36px; width: 420px; height: 18px; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 14px; overflow: elide;
+                    text: i < root.dates.length && root.dates[i] != "" ? (i < root.channels.length && root.channels[i] != "" ? root.dates[i] + "   /   " + root.channels[i] : root.dates[i]) : (i < root.channels.length ? root.channels[i] : ""); }
+                Text { x: 14px; y: 53px; width: 420px; height: 16px; font-family: "Inter"; font-size: 13px; overflow: elide;
+                    color: (i < root.reasons.length && root.reasons[i] != "") ? Tokens.error : ControlStyle.success;
+                    text: (i < root.reasons.length && root.reasons[i] != "") ? root.reasons[i] : "Compatible"; }
+                InstanceActionButton {
+                    x: 552px; y: 18px; width: 144px; height: 40px;
+                    label: (i < root.installed.length && root.installed[i]) ? "Installed" : "Switch";
+                    disabled: (i < root.installed.length && root.installed[i]);
+                    clicked => { if i < root.ids.length { root.pick(root.ids[i]); } }
+                }
+                row-area := TouchArea { x: 0px; y: 0px; width: 540px; height: 76px; }
+                Rectangle { x: 0px; y: 75px; width: 712px; height: 1px; background: InstanceStyle.divider; visible: i < root.names.length - 1; }
+            }
+        }
+
+        if root.names.length > 5: Rectangle {
+            x: 24px; y: 528px; width: 103px; height: 28px; background: InstanceStyle.control; border-radius: 8px;
+            Text { width: 103px; height: 28px; text: "↑   ↓"; color: #D8D8DCFF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { x: 0px; y: 0px; width: 50px; height: 28px; enabled: root.first > 0; clicked => { root.offset = root.first - 1; } }
+            TouchArea { x: 53px; y: 0px; width: 50px; height: 28px; enabled: root.first + 5 < root.names.length; clicked => { root.offset = root.first + 1; } }
+        }
+    }
+}

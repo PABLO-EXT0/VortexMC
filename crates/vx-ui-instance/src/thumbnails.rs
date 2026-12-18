@@ -83,6 +83,7 @@ mod tests {
             enabled: true,
             icon: "/modicon/token/iid/a.jar".into(),
             icon_path: icon_path.into(),
+            ..Default::default()
         }
     }
 

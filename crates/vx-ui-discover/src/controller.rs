@@ -3,8 +3,9 @@
 //! worker callbacks carry only owned data and the page's weak handle.
 use crate::{
     advance_page, category_from_label, kind_from_label, loader_from_label, sort_from_label,
-    source_from_label, spawn_bootstrap, spawn_categories, spawn_install, spawn_search,
-    DiscoverViewModel, Instance, ResultItem, ResultState, SearchGate, SearchResults,
+    source_from_label, spawn_bootstrap, spawn_categories, spawn_install, spawn_instances,
+    spawn_pack_versions, spawn_search, DiscoverViewModel, Instance, PackPicks, ResultItem,
+    ResultState, SearchGate, SearchResults, DEFAULT_VERSION_LABEL,
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
@@ -30,6 +31,8 @@ struct Ctl {
     loading_more: bool,
     failed_id: String,
     icons: Option<IconFn>,
+    /// The modpack build picks for the results on screen, and the open pack picker.
+    picks: PackPicks,
     /// Keyed by picture URL. A present key with None means requested and blank (or still loading).
     /// The picture is decoded on the icon worker, so the UI thread only wraps it.
     icon_pictures: HashMap<String, Option<Picture>>,
@@ -148,6 +151,23 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
         });
 
     let (b, w) = (bridge.clone(), ui.as_weak());
+    ui.global::<DiscoverState>().on_version_request(move |id| {
+        let Some(ui) = w.upgrade() else { return };
+        pack_versions_request(&ui, &b, id.as_str());
+    });
+
+    let w = ui.as_weak();
+    ui.global::<DiscoverState>()
+        .on_pack_version_chosen(move |label| {
+            let Some(ui) = w.upgrade() else { return };
+            with(|c| {
+                c.picks.choose(label.as_str());
+            });
+            ui.global::<DiscoverState>().set_open_menu("".into());
+            push(&ui);
+        });
+
+    let (b, w) = (bridge.clone(), ui.as_weak());
     ui.global::<DiscoverState>().on_install_request(move |id| {
         let Some(ui) = w.upgrade() else { return };
         install(&ui, &b, id.as_str());
@@ -204,7 +224,7 @@ pub fn tour(ui: &AppWindow, name: &str) -> bool {
         f.results
             .items
             .iter()
-            .map(|item| row(item, &c.icon_pictures))
+            .map(|item| row(item, &c.icon_pictures, None))
             .collect()
     });
     let s = ui.global::<DiscoverState>();
@@ -282,10 +302,17 @@ pub fn tour(ui: &AppWindow, name: &str) -> bool {
 /// Mirrors the view-model state onto the page. Called on the UI thread only.
 fn push(ui: &AppWindow) {
     let (rows, state, source, installing, err_id, err_msg, loading_more, mc) = with(|c| {
+        let modpack = c.vm.filters.kind == "modpack";
         let rows: Vec<DiscoverResult> =
             c.vm.visible_results()
                 .iter()
-                .map(|item| row(item, &c.icon_pictures))
+                .map(|item| {
+                    row(
+                        item,
+                        &c.icon_pictures,
+                        modpack.then(|| c.picks.label(&item.id)),
+                    )
+                })
                 .collect();
         let err = c.vm.install_error.clone();
         (
@@ -376,6 +403,30 @@ fn apply_bootstrap(
     instances: Vec<Instance>,
     versions: Vec<String>,
 ) {
+    let default_instance = apply_instances(ui, instances);
+    ui.global::<DiscoverState>().set_versions(strings(versions));
+    // Mockup 09 opens with an instance selected, so Install is live from the first search.
+    if let Some(first) = default_instance {
+        let state = ui.global::<DiscoverState>();
+        if state.get_instance_name().is_empty() {
+            let label = with(|c| {
+                c.labels
+                    .iter()
+                    .find(|(_, id)| *id == first.id)
+                    .map(|(l, _)| l.clone())
+            })
+            .unwrap_or_default();
+            state.set_instance_name(label.as_str().into());
+            state.set_instance_id(first.id.as_str().into());
+            with(|c| c.vm.select_instance(&first));
+        }
+    }
+    search(ui, bridge);
+}
+
+/// Sets the instance pickers from `instances` (normal first, then Horizon), by unique menu label, and keeps
+/// the label-to-id map used by the pickers. Returns the first normal instance.
+fn apply_instances(ui: &AppWindow, instances: Vec<Instance>) -> Option<Instance> {
     let (normal, horizon): (Vec<Instance>, Vec<Instance>) =
         instances.into_iter().partition(|i| !i.horizon);
     let default_instance = normal.first().cloned();
@@ -396,21 +447,11 @@ fn apply_bootstrap(
     state.set_instance_ids(strings(all[..normal_count].iter().map(|i| i.id.clone())));
     state.set_horizon_instances(strings(horizon_labels.iter().cloned()));
     state.set_horizon_instance_ids(strings(all[normal_count..].iter().map(|i| i.id.clone())));
-    state.set_versions(strings(versions));
     with(|c| {
         c.labels = pairs;
         c.instances = all;
     });
-    // Mockup 09 opens with an instance selected, so Install is live from the first search.
-    if let Some(first) = default_instance {
-        let state = ui.global::<DiscoverState>();
-        if state.get_instance_name().is_empty() {
-            state.set_instance_name(normal_labels[0].as_str().into());
-            state.set_instance_id(first.id.as_str().into());
-            with(|c| c.vm.select_instance(&first));
-        }
-    }
-    search(ui, bridge);
+    default_instance
 }
 
 /// Starts a fresh search for the current filters. Older replies are dropped by the gate.
@@ -419,6 +460,7 @@ fn search(ui: &AppWindow, bridge: &Bridge) {
         c.loading_more = false;
         c.vm.results = SearchResults::default();
         c.vm.filters.page = 0;
+        c.picks.clear();
         if c.vm.filters.horizon() && c.vm.filters.instance_id.is_empty() {
             c.vm.result_state = ResultState::NoHorizonInstance;
             return None;
@@ -463,6 +505,49 @@ fn load_more(ui: &AppWindow, bridge: &Bridge) {
     });
 }
 
+/// Opens the pack picker for a modpack hit: its builds for the active filters are listed first.
+fn pack_versions_request(ui: &AppWindow, bridge: &Bridge, id: &str) {
+    let started = with(|c| {
+        let hit = c.vm.results.items.iter().find(|i| i.id == id)?.clone();
+        if c.vm.filters.kind != "modpack" || hit.source == "horizon" || hit.installed {
+            return None;
+        }
+        Some((hit, c.vm.filters.clone()))
+    });
+    let Some((hit, f)) = started else { return };
+    let owned = id.to_string();
+    spawn_pack_versions(
+        bridge,
+        ui.as_weak(),
+        hit.source.clone(),
+        hit.id.clone(),
+        f.mc_version.clone(),
+        f.loader.clone(),
+        move |ui, result| match result {
+            Ok(rows) => {
+                let labels = std::iter::once(DEFAULT_VERSION_LABEL.to_string())
+                    .chain(rows.iter().map(|(label, _)| label.clone()))
+                    .collect::<Vec<_>>();
+                let value = with(|c| {
+                    c.picks.open(&owned, rows);
+                    c.picks.label(&owned)
+                });
+                let state = ui.global::<DiscoverState>();
+                state.set_pack_versions(strings(labels));
+                state.set_pack_version_value(value.into());
+                state.set_open_menu("pack-version".into());
+            }
+            Err(e) => {
+                with(|c| {
+                    c.failed_id = owned.clone();
+                    c.vm.finish_install(&owned, false, Some(e.message));
+                });
+                push(&ui);
+            }
+        },
+    );
+}
+
 fn install(ui: &AppWindow, bridge: &Bridge, id: &str) {
     let started = with(|c| {
         if c.vm.installing_id.is_some() {
@@ -472,13 +557,22 @@ fn install(ui: &AppWindow, bridge: &Bridge, id: &str) {
         if c.vm.filters.instance_id.is_empty() || hit.installed {
             return None;
         }
+        // A build picked in the pack picker wins; otherwise the filter's build, else the newest that fits.
+        let selected = c
+            .picks
+            .version_id(id)
+            .unwrap_or_else(|| c.vm.filters.version_id.clone());
         c.vm.begin_install(id);
         c.failed_id.clear();
-        Some((hit, c.vm.filters.clone()))
+        Some((hit, c.vm.filters.clone(), selected))
     });
-    let Some((hit, f)) = started else { return };
+    let Some((hit, f, selected)) = started else {
+        return;
+    };
     push(ui);
     let owned = id.to_string();
+    let refresh = bridge.clone();
+    let modpack = f.kind == "modpack";
     spawn_install(
         bridge,
         ui.as_weak(),
@@ -487,7 +581,9 @@ fn install(ui: &AppWindow, bridge: &Bridge, id: &str) {
         f.kind.clone(),
         f.mc_version.clone(),
         f.loader.clone(),
+        selected,
         move |ui, result| {
+            let created = result.is_ok() && modpack;
             with(|c| {
                 let ok = result.is_ok();
                 if !ok {
@@ -496,11 +592,24 @@ fn install(ui: &AppWindow, bridge: &Bridge, id: &str) {
                 c.vm.finish_install(&owned, ok, result.err().map(|e| e.to_string()));
             });
             push(&ui);
+            if created {
+                // A modpack made a new instance: the pickers must list it.
+                spawn_instances(&refresh, ui.as_weak(), |ui, result| {
+                    if let Ok(list) = result {
+                        apply_instances(&ui, list);
+                    }
+                });
+            }
         },
     );
 }
 
-fn row(item: &ResultItem, pictures: &HashMap<String, Option<Picture>>) -> DiscoverResult {
+/// One result card. `pack_version` is the picker label for a modpack card (None for other kinds).
+fn row(
+    item: &ResultItem,
+    pictures: &HashMap<String, Option<Picture>>,
+    pack_version: Option<String>,
+) -> DiscoverResult {
     // Only http(s) picture URLs are fetched and cached. Any other icon string is never opened as a
     // file, so a remote value cannot make the UI thread read a network or arbitrary local path.
     // A URL is blank until its background fetch lands.
@@ -524,6 +633,8 @@ fn row(item: &ResultItem, pictures: &HashMap<String, Option<Picture>>) -> Discov
         installed: item.installed,
         compatible: item.compatible != Some(false),
         can_install: item.can_install,
+        modpack: pack_version.is_some(),
+        pack_version: pack_version.unwrap_or_default().into(),
     }
 }
 

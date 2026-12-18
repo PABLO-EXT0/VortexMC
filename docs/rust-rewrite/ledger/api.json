@@ -1258,7 +1258,7 @@
     "instances",
     "broken"
    ],
-   "doc": "Includes each instance record\u2019s last_played and playtime_s alongside media facts and state."
+   "doc": "Includes each instance record’s last_played and playtime_s alongside media facts and state."
   },
   "phase_locked": true
  },
@@ -6278,6 +6278,459 @@
   "shape": {
    "return_keys": [],
    "doc": "Adds (favourite true) or removes (false) one catalog cape id. Returns the full favourite id list after the change."
+  }
+ },
+ {
+  "id": "api/server_kinds",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/src/kind.rs::tests::names_round_trip",
+  "notes": "Lists every server kind from ServerKind::ALL; the list itself is not tested beyond the kind names round-tripping.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Returns the hosted server kinds as objects with id and label."
+  }
+ },
+ {
+  "id": "api/server_versions",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/src/kind.rs::tests::unknown_kind_is_a_validation_error",
+  "notes": "Only the kind parsing is tested here; the version list comes from upstream sources and has no test of its own.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "kind"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Returns {\"versions\": [...]} with the game versions available for a server kind."
+  }
+ },
+ {
+  "id": "api/server_list",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/tests/store.rs::save_list_and_get_round_trip",
+  "notes": "Lists the saved servers from the store, and a damaged folder is skipped rather than listed.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Returns the saved server manifests as JSON objects."
+  }
+ },
+ {
+  "id": "api/server_create",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/src/create.rs::tests::a_new_server_starts_with_its_port_and_online_mode",
+  "notes": "Validates the request and starts a creation task; the test covers the new server defaults, not the download.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "name",
+    "kind",
+    "mc_version",
+    "port",
+    "ram_mb",
+    "offline",
+    "accept_eula"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Starts a background task that creates the server and returns the task."
+  }
+ },
+ {
+  "id": "api/server_accept_eula",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/src/store.rs::tests::accept_eula_writes_eula_true",
+  "notes": "Records that the owner accepted the Minecraft EULA for a saved server.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Marks the server's EULA as accepted and saves the manifest."
+  }
+ },
+ {
+  "id": "api/server_delete",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/tests/store.rs::delete_removes_the_folder_and_only_that",
+  "notes": "Removes the server folder from the store and nothing else.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Deletes a server and returns true."
+  }
+ },
+ {
+  "id": "api/server_update_settings",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/tests/store.rs::settings_keep_the_properties_file_the_person_edited",
+  "notes": "Settings are merged into the server properties file and unknown keys are refused.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "changes"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Updates the server settings and returns the updated server manifest."
+  }
+ },
+ {
+  "id": "api/server_start",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/tests/lifecycle.rs::start_reaches_running_then_stops_through_its_console",
+  "notes": "Start checks the server first and runs it as a task; the test covers the running state reached through the supervisor.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Starts the server in a background task and returns the task."
+  }
+ },
+ {
+  "id": "api/server_stop",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/tests/lifecycle.rs::start_reaches_running_then_stops_through_its_console",
+  "notes": "Stop goes through the console and the stop grace period, tested by the start-then-stop lifecycle run.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Stops the server in a background task and returns the task."
+  }
+ },
+ {
+  "id": "api/server_kill",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/tests/lifecycle.rs::kill_is_immediate",
+  "notes": "Kill ends the server process at once without a stop command.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Kills the server process and returns its status."
+  }
+ },
+ {
+  "id": "api/server_status",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/tests/lifecycle.rs::the_status_json_has_what_the_ui_reads",
+  "notes": "The status JSON carries the fields the UI reads; the test checks those keys.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Returns the running status of a server."
+  }
+ },
+ {
+  "id": "api/server_console",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/tests/lifecycle.rs::the_console_is_polled_by_sequence_number",
+  "notes": "Console lines are returned after a sequence number so the UI can poll for new lines.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "since_seq"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Returns console lines newer than since_seq and the latest sequence number."
+  }
+ },
+ {
+  "id": "api/server_command",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/tests/lifecycle.rs::commands_need_a_running_server",
+  "notes": "Commands are refused unless the server is running; the one-line rule is checked in the handler only.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "line"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Sends one line of text to the running server console and returns true."
+  }
+ },
+ {
+  "id": "api/server_join_address",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/src/lifecycle/net.rs::tests::join_address_names_localhost_and_the_port",
+  "notes": "Checks the localhost address and port the join address names.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Returns the address players use to join the server."
+  }
+ },
+ {
+  "id": "api/server_addon_search",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/addons/bridge.rs",
+  "test": "crates/vx-server/tests/addons.rs::search_and_versions_are_filtered_by_the_server",
+  "notes": "Search results are filtered to what the server can run.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "query",
+    "offset"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Searches add-ons for a server and returns one page of results."
+  }
+ },
+ {
+  "id": "api/server_addon_versions",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/addons/bridge.rs",
+  "test": "crates/vx-server/tests/addons.rs::search_and_versions_are_filtered_by_the_server",
+  "notes": "Versions are filtered to the server game version and loader.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "project_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Returns the add-on versions that fit a server."
+  }
+ },
+ {
+  "id": "api/server_addon_install",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/addons/bridge.rs",
+  "test": "crates/vx-server/tests/addons.rs::install_brings_the_required_dependency_and_records_both",
+  "notes": "Installs an add-on with its required dependency and records both; the install runs as a task.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "project_id",
+    "version_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Starts a background task that installs an add-on and returns the task."
+  }
+ },
+ {
+  "id": "api/server_addon_list",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/addons/bridge.rs",
+  "test": "crates/vx-server/tests/addons.rs::install_brings_the_required_dependency_and_records_both",
+  "notes": "The list is covered only through the recorded installs; no test checks the list output on its own.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Returns the add-ons installed on a server."
+  }
+ },
+ {
+  "id": "api/server_addon_remove",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/addons/bridge.rs",
+  "test": "crates/vx-server/tests/addons.rs::toggle_and_remove_work_on_tracked_and_manual_jars",
+  "notes": "Removes tracked and manual jars; a running server refuses the change.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "file_name"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Removes an installed add-on file and returns true."
+  }
+ },
+ {
+  "id": "api/server_addon_toggle",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/addons/bridge.rs",
+  "test": "crates/vx-server/tests/addons.rs::toggle_and_remove_work_on_tracked_and_manual_jars",
+  "notes": "Toggling enables or disables a jar and keeps the tracked record.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "file_name",
+    "enabled"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Enables or disables an installed add-on and returns the updated add-on."
   }
  }
 ]
