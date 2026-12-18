@@ -19,6 +19,12 @@ pub const METHODS: &[&str] = &[
     "server_create",
     "server_delete",
     "server_update_settings",
+    "server_addon_search",
+    "server_addon_versions",
+    "server_addon_install",
+    "server_addon_list",
+    "server_addon_remove",
+    "server_addon_toggle",
 ];
 
 pub fn register(reg: &mut Registry, s: &Arc<ServerServices>) {
@@ -81,4 +87,5 @@ pub fn register(reg: &mut Registry, s: &Arc<ServerServices>) {
         let settings = Settings::from_map(&a.dict(1, "changes")?)?;
         Ok(svc.store.update(&id, &settings)?.to_json())
     });
+    crate::addons::bridge::register(reg, s);
 }
