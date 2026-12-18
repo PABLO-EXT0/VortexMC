@@ -35,7 +35,7 @@ export component ListRow inherits Rectangle {
         x: parent.width - 54px; y: 10px; width: 38px; height: 36px; border-radius: 8px;
         background: action-area.has-hover ? ControlStyle.hover : #00000000;
         animate background { duration: ControlStyle.fast; easing: ease-out; }
-        Text { width: parent.width; height: parent.height; text: "⋯"; color: ControlStyle.text; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; }
+        Text { width: parent.width; height: parent.height; text: "…"; color: ControlStyle.text; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; }
         action-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.trailing-action(); } }
     }
     kbd := FocusScope {

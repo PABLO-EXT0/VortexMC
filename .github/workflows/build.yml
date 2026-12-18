@@ -344,6 +344,7 @@ jobs:
     if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.screenshots && !inputs.quick && needs.linux.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v7   # scripts/seed-fixture-home.sh and the bundled wallpapers for the live routes
       - uses: actions/download-artifact@v7
         with:
           name: VortexMC-linux
@@ -359,8 +360,16 @@ jobs:
           VORTEXMC_UI_TOUR_DIR="$GITHUB_WORKSPACE/ui-shots" \
           VORTEXMC_UI_TOUR_MS=2000 \
             xvfb-run -a ./VortexMC
+          # The live (non-tour) routes against a seeded fake data home, as scripts/local-shots.sh live does.
+          "$GITHUB_WORKSPACE/scripts/seed-fixture-home.sh" "$RUNNER_TEMP/vx-home" >/dev/null
+          VORTEXMC_HOME="$RUNNER_TEMP/vx-home" \
+          VORTEXMC_UI_TOUR='Home,Instances,instance=horizon-7f3a21/overview,instance=horizon-7f3a21/content,instance=horizon-7f3a21/saves,instance=horizon-7f3a21/diagnostics,instance=horizon-7f3a21/settings,Discover,Skin,Accounts,Horizon,Settings' \
+          VORTEXMC_UI_TOUR_DIR="$GITHUB_WORKSPACE/ui-shots" \
+          VORTEXMC_UI_TOUR_MS=2000 \
+            xvfb-run -a ./VortexMC
           cd "$GITHUB_WORKSPACE/ui-shots"
           compgen -G '*.png' >/dev/null || { echo 'No UI tour screenshots were rendered' >&2; exit 1; }
+          ls *.png | wc -l
       - uses: actions/upload-artifact@v7
         with:
           name: ui-shots-linux
@@ -372,10 +381,22 @@ jobs:
     if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.screenshots && !inputs.quick && needs.plan.outputs.build == 'true' && needs.windows.result == 'success' }}
     runs-on: windows-latest
     steps:
+      - uses: actions/checkout@v7   # scripts/seed-fixture-home.sh and the bundled wallpapers for the live routes
       - uses: actions/download-artifact@v7
         with:
           name: VortexMC-windows
           path: dist
+      - name: Seed a fake data home for the live routes
+        shell: bash
+        # Windows has python, not python3, and its convert.exe is a disk tool: Pillow resizes the fixture screenshots.
+        run: |
+          python -m pip install --quiet pillow
+          tmp=$(cygpath -u "$RUNNER_TEMP")
+          mkdir -p "$tmp/shim"
+          printf '#!/bin/bash\nexec python "$@"\n' > "$tmp/shim/python3"
+          chmod +x "$tmp/shim/python3"
+          PATH="$tmp/shim:/usr/bin:/mingw64/bin:$(dirname "$(command -v python)")" scripts/seed-fixture-home.sh "$tmp/vx-home"
+          ls "$tmp/vx-home" "$tmp/vx-home/instances"
       - name: Extract portable build and render routes
         shell: pwsh
         run: |
@@ -386,7 +407,12 @@ jobs:
           $env:VORTEXMC_UI_TOUR_DIR = "$env:GITHUB_WORKSPACE/ui-shots"
           $exe = Resolve-Path dist/VortexMC/VortexMC.exe
           Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -Wait -NoNewWindow
+          # The live (non-tour) routes against the seeded fake data home.
+          $env:VORTEXMC_HOME = "$env:RUNNER_TEMP\vx-home"
+          $env:VORTEXMC_UI_TOUR = 'Home,Instances,instance=horizon-7f3a21/overview,instance=horizon-7f3a21/content,instance=horizon-7f3a21/saves,instance=horizon-7f3a21/diagnostics,instance=horizon-7f3a21/settings,Discover,Skin,Accounts,Horizon,Settings'
+          Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -Wait -NoNewWindow
           if (-not (Get-ChildItem ui-shots/*.png)) { throw 'No UI tour screenshots were rendered' }
+          (Get-ChildItem ui-shots/*.png).Count
       - uses: actions/upload-artifact@v7
         with:
           name: ui-shots-windows
