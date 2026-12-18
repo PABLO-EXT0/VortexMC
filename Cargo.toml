@@ -37,6 +37,8 @@ vx-ui-shell = { path = "crates/vx-ui-shell" }
 vx-ui-home = { path = "crates/vx-ui-home" }
 vx-ui-discover = { path = "crates/vx-ui-discover" }
 vx-ui-instances = { path = "crates/vx-ui-instances" }
+vx-ui-servers = { path = "crates/vx-ui-servers" }
+vx-ui-servers-page = { path = "crates/vx-ui-servers-page" }
 vx-ui-accounts = { path = "crates/vx-ui-accounts" }
 vx-ui-horizon = { path = "crates/vx-ui-horizon" }
 vx-ui-settings = { path = "crates/vx-ui-settings" }

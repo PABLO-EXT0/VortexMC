@@ -79,6 +79,12 @@ impl WindowOps for ChannelOps {
     fn set_progress(&self, state: &str, fraction: f64) {
         self.send(WindowCmd::Progress(state.to_string(), fraction))
     }
+    fn ask_close(&self, local: bool, horizon: bool) {
+        self.send(WindowCmd::AskClose(vx_ui_core::host::CloseAsk {
+            local,
+            horizon,
+        }))
+    }
 }
 
 pub enum Claim {
@@ -203,10 +209,38 @@ pub fn run(
     let (close_app, close_state) = (app.clone(), state.clone());
     let on_close_request: Arc<dyn Fn() -> bool + Send + Sync> = Arc::new(move || {
         let quit = close_app.window.on_closing();
-        if quit {
-            close_state.flush();
+        if !quit {
+            return false;
         }
-        quit
+        // A close the user picks (not a quit) with servers running asks first; the answer comes back as `on_close_answer`.
+        if !close_app.window.quitting() {
+            let (local, horizon) = close_app.running_servers();
+            if local || horizon {
+                close_app.window.ask_close(local, horizon);
+                return false;
+            }
+        }
+        close_state.flush();
+        true
+    });
+    let answer_app = app.clone();
+    let on_close_answer: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |choice: &str| {
+        let (app, stop) = (answer_app.clone(), choice == "stop");
+        // Stopping can take the server's grace period: it runs off the UI thread, and quit is safe to ask from any thread.
+        std::thread::spawn(move || {
+            if stop {
+                app.servers
+                    .supervisor
+                    .stop_all(vx_server::lifecycle::STOP_GRACE);
+                if let Err(e) = app.horizon.server.stop() {
+                    tracing::warn!(
+                        "Could not stop the Horizon server before closing: {}",
+                        e.message
+                    );
+                }
+            }
+            app.window.quit();
+        });
     });
     let ready_app = app.clone();
     let ready_rt = rt.handle().clone();
@@ -245,6 +279,7 @@ pub fn run(
         commands: rx,
         on_event,
         on_close_request,
+        on_close_answer,
         on_ready,
         icons: Some({
             let cache = Arc::new(vx_net::icon_cache::IconCache::new(

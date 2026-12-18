@@ -160,16 +160,10 @@ impl Launcher {
         ACTIVE.contains(&self.state(id))
     }
 
-    /// Refuses while an install, download or update task is unfinished on this instance (its files are not whole
-    /// yet, and a launch would stop that work).
+    /// Refuses while an install, download or update task holds this instance (its files are not whole yet, and a
+    /// launch would stop that work). The same busy lock every instance operation takes.
     pub fn check_not_downloading(tasks: &TaskManager, id: &str, name: &str) -> VxResult<()> {
-        match tasks.busy_instance(id) {
-            Some(_) => Err(VxError::new(
-                "instance_busy",
-                format!("{name} is still downloading. Wait for it to finish."),
-            )),
-            None => Ok(()),
-        }
+        tasks.guard_instance(id, name, None, || Ok(()))
     }
 
     pub fn any_active(&self) -> bool {
@@ -264,16 +258,20 @@ impl Launcher {
                 rec(&iid2, started, code, crashed, lines)
             }));
         }
-        {
+        // Under the busy lock: a task that starts on this instance after the check below sees the game as running, and
+        // a task that started first makes the launch refuse here.
+        let instance_name = instance["name"].as_str().unwrap_or("").to_string();
+        self.tasks.guard_instance(id, &instance_name, None, || {
             let mut games = self.games.lock().unwrap();
             if games.get(id).is_some_and(|s| ACTIVE.contains(&s.state())) {
                 return Err(VxError::validation(format!(
                     "{} is already running",
-                    instance["name"].as_str().unwrap_or("")
+                    instance_name
                 )));
             }
             games.insert(id.into(), session.clone());
-        }
+            Ok(())
+        })?;
         let safe_run = if safe { self.safe.get().cloned() } else { None };
         if let Some(sr) = &safe_run {
             let (sr2, iid) = (sr.clone(), id.to_string());
@@ -709,15 +707,24 @@ mod tests {
     fn launch_is_refused_while_the_instance_is_downloading() {
         let tasks = TaskManager::new(EventBus::new());
         let (tx, rx) = mpsc::channel::<()>();
-        let task = tasks.start_instance("abc".into(), "Updating mods in Demo", true, move |_| {
-            let _ = rx.recv();
-            Ok(Value::Null)
-        });
+        let task = tasks
+            .try_start_instance(
+                "abc".into(),
+                "Demo",
+                "Updating mods in Demo",
+                true,
+                None,
+                move |_| {
+                    let _ = rx.recv();
+                    Ok(Value::Null)
+                },
+            )
+            .unwrap();
         let err = Launcher::check_not_downloading(&tasks, "abc", "Demo").unwrap_err();
         assert_eq!(err.code, "instance_busy");
         assert_eq!(
             err.message,
-            "Demo is still downloading. Wait for it to finish."
+            "Demo is already running for this instance: Updating mods in Demo. Wait for it to finish."
         );
         // another instance is not held up
         assert!(Launcher::check_not_downloading(&tasks, "other", "Other").is_ok());

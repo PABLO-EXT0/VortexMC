@@ -1,0 +1,64 @@
+import { ServerCard } from "types.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { Badge } from "../../controls/indicators.slint";
+import { Button } from "../../controls/buttons.slint";
+
+// One hosted server in the list: the same tile as an instance card. The whole tile opens the server; Start and Stop
+// are their own buttons, drawn above the tile.
+export component ServerCardView inherits Rectangle {
+    in property<ServerCard> card;
+    callback open-requested();
+    callback start-requested();
+    callback stop-requested();
+
+    property<bool> hovered: tile.has-hover;
+    width: 420px;
+    height: 206px;
+    background: hovered ? #292A2EEF : #1D1E21E5;
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
+    border-color: hovered ? #FFFFFF60 : #FFFFFF28;
+    animate border-color { duration: ControlStyle.fast; easing: ease-out; }
+    border-width: 1px;
+    border-radius: 17px;
+    clip: true;
+
+    tile := TouchArea { x: 0; y: 0; width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.open-requested(); } }
+
+    Badge { x: 20px; y: 20px; width: 84px; height: 24px; label: root.card.kind; tone: "accent"; }
+    Text {
+        x: 116px; y: 20px; width: parent.width - 136px; height: 24px;
+        text: root.card.port == "" ? "" : "Port " + root.card.port;
+        color: Tokens.muted; font-size: 15px; vertical-alignment: center; overflow: elide;
+        horizontal-alignment: right;
+    }
+    Text {
+        x: 20px; y: 58px; width: parent.width - 40px; height: 29px;
+        text: root.card.name; color: Tokens.ink; font-size: 21px; font-weight: 700; overflow: elide;
+    }
+    Text {
+        x: 20px; y: 94px; width: parent.width - 40px; height: 22px;
+        text: root.card.version; color: Tokens.muted; font-size: 17px; overflow: elide;
+    }
+    Text {
+        x: 20px; y: 130px; width: parent.width - 40px; height: 22px;
+        text: root.card.uptime == "" ? root.card.state-label : root.card.state-label + "  ·  " + root.card.uptime;
+        color: root.card.state == "running" ? Tokens.accent
+            : root.card.state == "crashed" ? Tokens.error : Tokens.muted;
+        font-size: 17px; overflow: elide;
+    }
+    Text {
+        x: 20px; y: 160px; width: parent.width - 170px; height: 22px;
+        text: root.card.players; color: Tokens.muted; font-size: 15px; overflow: elide;
+    }
+
+    start-button := Button {
+        x: parent.width - 140px; y: parent.height - 58px; width: 120px; height: 40px;
+        label: root.card.can-stop ? "Stop" : "Start";
+        kind: root.card.can-stop ? "secondary" : "primary";
+        disabled: !root.card.can-start && !root.card.can-stop;
+        clicked => {
+            if root.card.can-stop { root.stop-requested(); } else { root.start-requested(); }
+        }
+    }
+}

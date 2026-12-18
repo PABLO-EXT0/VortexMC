@@ -218,11 +218,11 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         Ok(st
             .ctx
             .tasks
-            .start_instance(i.clone(), &format!("Adding to {name}"), true, move |t| {
+            .try_start_instance(i.clone(), &name, &format!("Adding to {name}"), true, None, move |t| {
                 t.set_public(json!({"discover_install":true,"source":source_tag,"project_id":project_tag,"instance_id":instance_tag}));
                 s2.content
                     .install_with(&i, &src, &pid, &kind, &vid, &world, force, t, "", anyway)
-            })
+            })?
             .to_value())
     });
     add!("list_installed_content", |s, a| {
@@ -275,8 +275,10 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
                 "Stop the game before removing data packs.",
             ));
         }
-        let path = s.content.store.datapack(&iid, &world, &file)?;
-        s.trash.put("file", &path, &file, &iid, None)
+        s.guard_op(&iid, true, || {
+            let path = s.content.store.datapack(&iid, &world, &file)?;
+            s.trash.put("file", &path, &file, &iid, None)
+        })
     });
     add!("pack_thumbnail", |s, a| s.pack_scan.thumbnail(
         &a.str_max(0, "instance_id", 64)?,
@@ -289,7 +291,11 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         };
         let iid = a.str_max(0, "instance_id", 64)?;
         let pack = a.str_max(1, "pack", 275)?;
-        Ok(json!(s.packs.set_enabled(&iid, &json!(pack), on)?))
+        Ok(json!(s.guard_op(&iid, false, || s.packs.set_enabled(
+            &iid,
+            &json!(pack),
+            on
+        ))?))
     });
     add!("reorder_packs", |s, a| {
         let iid = a.str_max(0, "instance_id", 64)?;
@@ -299,17 +305,23 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             }
             _ => return Err(VxError::validation("packs must be a list of pack ids")),
         };
-        s.packs.reorder(&iid, &ids)?;
+        s.guard_op(&iid, false, || s.packs.reorder(&iid, &ids))?;
         Ok(json!(true))
     });
-    add!("remove_pack", |s, a| Ok(json!(s.packs.remove(
-        &a.str_max(0, "instance_id", 64)?,
-        &json!(a.str_max(1, "pack", 275)?)
-    )?)));
-    add!("undo_pack_change", |s, a| Ok(json!(s.packs.undo(
-        &a.str_max(0, "instance_id", 64)?,
-        &a.str_max(1, "change_id", 48)?
-    )?)));
+    add!("remove_pack", |s, a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let pack = json!(a.str_max(1, "pack", 275)?);
+        Ok(json!(
+            s.guard_op(&iid, true, || s.packs.remove(&iid, &pack))?
+        ))
+    });
+    add!("undo_pack_change", |s, a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let change = a.str_max(1, "change_id", 48)?;
+        Ok(json!(
+            s.guard_op(&iid, true, || s.packs.undo(&iid, &change))?
+        ))
+    });
     add!("set_active_shader", |s, a| {
         let iid = a.str_max(0, "instance_id", 64)?;
         let pack = require_str(a.get(1), "pack", 275, true)?;
@@ -336,12 +348,14 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let s2 = s.clone();
         Ok(s.ctx
             .tasks
-            .start_instance(
+            .try_start_instance(
                 iid.clone(),
+                &name,
                 &format!("Updating packs in {name}"),
                 true,
+                None,
                 move |t| s2.pack_updates.update(&iid, &ids, t),
-            )
+            )?
             .to_value())
     });
     add!("switch_pack_version", |s, a| {
@@ -355,12 +369,14 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let s2 = s.clone();
         Ok(s.ctx
             .tasks
-            .start_instance(
+            .try_start_instance(
                 iid.clone(),
+                &name,
                 &format!("Changing version in {name}"),
                 true,
+                Some(&|i: &str| s.is_active(i)),
                 move |t| s2.pack_updates.switch(&iid, &pack, &vid, force, t),
-            )
+            )?
             .to_value())
     });
     add!("add_pack_file", |s, a| {
@@ -457,12 +473,14 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let s2 = s.clone();
         Ok(s.ctx
             .tasks
-            .start_instance(
+            .try_start_instance(
                 iid.clone(),
+                &name,
                 &format!("Adding Iris to {name}"),
                 true,
+                None,
                 move |t| s2.pack_updates.install_engine(&iid, t),
-            )
+            )?
             .to_value())
     });
 
@@ -496,16 +514,22 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             Value::Bool(b) => *b,
             _ => return Err(VxError::validation("enabled must be true or false")),
         };
-        Ok(json!(s.mods.toggle(
-            &a.str_max(0, "instance_id", 64)?,
-            &json!(a.str_max(1, "path", 200)?),
-            enabled
-        )?))
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let path = json!(a.str_max(1, "path", 200)?);
+        Ok(json!(s.guard_op(&iid, false, || s
+            .mods
+            .toggle(&iid, &path, enabled))?))
     });
-    add!("remove_mod", |s, a| Ok(json!(s.mods.delete(
-        &a.str_max(0, "instance_id", 64)?,
-        &json!(a.str_max(1, "path", 200)?)
-    )?)));
+    add!("remove_mod", |s, a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let path = json!(a.str_max(1, "path", 200)?);
+        Ok(json!(s.guard_op(&iid, true, || s.mods.delete(&iid, &path))?))
+    });
+    add!("undo_mod_change", |s, a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let change = a.str_max(1, "change_id", 40)?;
+        Ok(json!(s.guard_op(&iid, true, || s.mods.undo(&iid, &change))?))
+    });
     add!("find_duplicate_mods", |s, a| {
         let groups = checks::find(&s.mods, &a.str_max(0, "instance_id", 64)?)?;
         Ok(json!({"groups": groups.iter().map(checks::DupGroup::to_value).collect::<Vec<_>>()}))
@@ -514,10 +538,6 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         &s.mods,
         &a.str_max(0, "instance_id", 64)?
     ));
-    add!("undo_mod_change", |s, a| Ok(json!(s.mods.undo(
-        &a.str_max(0, "instance_id", 64)?,
-        &a.str_max(1, "change_id", 40)?
-    )?)));
     add!("check_mod_updates", |s, a| s
         .mod_updates
         .check(&a.str_max(0, "instance_id", 64)?, &["mod"]));
@@ -539,12 +559,14 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         Ok(st
             .ctx
             .tasks
-            .start_instance(
+            .try_start_instance(
                 iid.clone(),
+                &name,
                 &format!("Updating mods in {name}"),
                 true,
+                None,
                 move |t| s2.mod_updates.update(&iid, &paths, t),
-            )
+            )?
             .to_value())
     });
     let st = s.clone();
@@ -594,15 +616,17 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         Ok(st
             .ctx
             .tasks
-            .start_instance(
+            .try_start_instance(
                 iid.clone(),
+                &name,
                 &format!("Changing version in {name}"),
                 true,
+                Some(&|i: &str| st.is_active(i)),
                 move |t| {
                     s2.content
                         .install(&iid, &source, &project, "mod", &vid, "", force, t, &label)
                 },
-            )
+            )?
             .to_value())
     });
     let _ = require_dict;

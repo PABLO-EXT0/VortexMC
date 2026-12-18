@@ -24,6 +24,14 @@ export global HorizonState {
     in-out property<string> error-text: "";
     in-out property<bool> loading: true;
     in-out property<string> pending-remove-build-id: "";
+    in-out property<string> server-label: "";
+    in-out property<bool> server-offline: false;
+    in-out property<bool> server-can-start: false;
+    in-out property<bool> server-can-stop: false;
+    in-out property<bool> server-busy: false;
+    in-out property<bool> server-polling: false;
+    callback server-start();
+    callback server-stop();
     callback check-update();
     callback install-update();
     callback setup-step(int);
@@ -55,6 +63,12 @@ export component HorizonHost inherits HorizonPage {
     error-text: HorizonState.error-text;
     loading: HorizonState.loading;
     pending-remove-build-id <=> HorizonState.pending-remove-build-id;
+    server-label: HorizonState.server-label;
+    server-offline: HorizonState.server-offline;
+    server-can-start: HorizonState.server-can-start;
+    server-can-stop: HorizonState.server-can-stop;
+    server-start => { HorizonState.server-start(); }
+    server-stop => { HorizonState.server-stop(); }
     check-update => { HorizonState.check-update(); }
     install-update => { HorizonState.install-update(); }
     setup-step(i) => { HorizonState.setup-step(i); }

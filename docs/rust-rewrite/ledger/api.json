@@ -6371,6 +6371,28 @@
   }
  },
  {
+  "id": "api/server_accept_eula",
+  "kind": "api",
+  "source": "new: local server hosting 1.4 (no Python counterpart)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/bridge.rs",
+  "test": "crates/vx-server/src/store.rs::tests::accept_eula_writes_eula_true",
+  "notes": "Records that the owner accepted the Minecraft EULA for a saved server.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Marks the server's EULA as accepted and saves the manifest."
+  }
+ },
+ {
   "id": "api/server_delete",
   "kind": "api",
   "source": "new: local server hosting 1.4 (no Python counterpart)",

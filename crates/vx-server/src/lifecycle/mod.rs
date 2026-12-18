@@ -146,6 +146,15 @@ impl Supervisor {
         self.session(id).is_some_and(|s| s.is_live())
     }
 
+    /// Is any server of this launcher running, starting or stopping?
+    pub fn any_running(&self) -> bool {
+        self.sessions
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .values()
+            .any(|s| s.is_live())
+    }
+
     /// Checks that the server can start: it exists, is not running, has its jar, accepts the EULA, and its port is
     /// free. Returns the manifest. Nothing is started.
     pub fn check_start(&self, store: &ServerStore, id: &str) -> VxResult<ServerManifest> {

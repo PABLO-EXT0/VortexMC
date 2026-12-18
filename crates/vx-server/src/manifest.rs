@@ -41,6 +41,13 @@ impl ServerManifest {
         })
     }
 
+    /// The manifest with its folder id added, for the server list (the UI needs the id to address the server).
+    pub fn to_listing(&self) -> Value {
+        let mut v = self.to_json();
+        v["id"] = json!(self.id);
+        v
+    }
+
     /// Reads a manifest, checking every field. A damaged file is an error, never a guess.
     pub fn from_json(id: &str, v: &Value) -> VxResult<Self> {
         let damaged = || VxError::error(format!("The server file for {id} is damaged"));
@@ -86,6 +93,14 @@ mod tests {
             created: 1_766_000_000.25,
             java_major: 21,
         }
+    }
+
+    #[test]
+    fn the_listing_carries_the_folder_id() {
+        let v = sample().to_listing();
+        assert_eq!(v["id"], json!("my-world"));
+        assert_eq!(v["name"], json!("My World"));
+        assert!(v.get("format").is_some());
     }
 
     #[test]

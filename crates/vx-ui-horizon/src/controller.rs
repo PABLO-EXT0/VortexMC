@@ -10,7 +10,13 @@ fn fetch(bridge: &Bridge) -> Result<HorizonViewModel, ApiError> {
     let setup = bridge.call("horizon_setup_status", vec![])?;
     let instances = bridge.call("list_instances", vec![])?;
     let storage = bridge.call("get_storage_usage", vec![])?;
-    Ok(from_bridge_data(&status, &setup, &instances, &storage))
+    // The server line is secondary: a failed status read shows "Stopped" rather than hiding the whole page.
+    let server = bridge
+        .call("horizon_server_status", vec![])
+        .unwrap_or(serde_json::Value::Null);
+    let mut vm = from_bridge_data(&status, &setup, &instances, &storage);
+    vm.server = crate::view_model::server_panel(&server);
+    Ok(vm)
 }
 
 /// Performs all blocking bridge work away from the UI thread.
@@ -25,11 +31,28 @@ impl Controller {
     }
 
     pub fn refresh(&self, done: impl FnOnce(Result<HorizonViewModel, ApiError>) + Send + 'static) {
+        // The callback waits in a slot so a failed spawn can still answer it; otherwise the page would load forever.
+        let slot = Arc::new(std::sync::Mutex::new(Some(done)));
+        let worker = slot.clone();
         let bridge = self.bridge.clone();
-        std::thread::Builder::new()
+        let spawned = std::thread::Builder::new()
             .name("vx-horizon-view".into())
-            .spawn(move || done(fetch(&bridge)))
-            .ok();
+            .spawn(move || {
+                let done = worker.lock().ok().and_then(|mut s| s.take());
+                if let Some(done) = done {
+                    done(fetch(&bridge));
+                }
+            });
+        if spawned.is_err() {
+            let done = slot.lock().ok().and_then(|mut s| s.take());
+            if let Some(done) = done {
+                done(Err(ApiError {
+                    code: "spawn_failed".into(),
+                    message: "Could not start the Horizon page refresh. Try again.".into(),
+                    details: serde_json::Value::Null,
+                }));
+            }
+        }
     }
 
     /// Load a cover image from the live instance path on the UI thread before assigning it to Slint.
@@ -51,6 +74,14 @@ impl Controller {
         self.refresh(move |result| {
             vx_ui_core::upgrade_in_event_loop(weak, move |ui| done(ui, result));
         });
+    }
+
+    pub fn server_start(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
+        self.bridge.spawn("horizon_server_start", vec![], done);
+    }
+
+    pub fn server_stop(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
+        self.bridge.spawn("horizon_server_stop", vec![], done);
     }
 
     pub fn check_update(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {

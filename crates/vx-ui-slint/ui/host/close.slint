@@ -1,0 +1,9 @@
+// The "Stop the server too?" prompt shown when the launcher closes while a server runs. Rust sets `open` and
+// what is running; the buttons send their choice back through AppWindow's window-action.
+export global CloseState {
+    in-out property<bool> open: false;
+    /// a server this launcher hosts runs: it stops with the launcher, so only Stop and Cancel apply
+    in-out property<bool> local: false;
+    /// the Horizon server runs: it may keep running after the launcher closes
+    in-out property<bool> horizon: false;
+}

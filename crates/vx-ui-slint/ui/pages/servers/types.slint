@@ -1,0 +1,26 @@
+// Rows of the Servers page. Rust builds them from vx-ui-servers (model.rs, addons.rs).
+export struct ServerCard {
+    id: string,
+    name: string,
+    kind: string,
+    version: string,
+    port: string,
+    state: string,
+    state-label: string,
+    players: string,
+    uptime: string,
+    live: bool,
+    can-start: bool,
+    can-stop: bool,
+}
+export struct ConsoleLine { level: string, text: string }
+export struct AddonItem {
+    file-name: string,
+    title: string,
+    detail: string,
+    enabled: bool,
+    missing: bool,
+    project-id: string,
+}
+export struct AddonHit { project-id: string, title: string, summary: string, meta: string }
+export struct AddonVersion { version-id: string, label: string, downloadable: bool }

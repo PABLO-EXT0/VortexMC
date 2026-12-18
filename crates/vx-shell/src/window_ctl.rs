@@ -24,6 +24,9 @@ pub trait WindowOps: Send + Sync {
     fn resize(&self, width: i64, height: i64);
     fn set_title(&self, title: &str);
     fn set_progress(&self, _state: &str, _fraction: f64) {}
+    /// Shows the "Stop the server too?" choice for a close that would leave servers running: `local` for a server
+    /// this launcher hosts, `horizon` for the Horizon server.
+    fn ask_close(&self, _local: bool, _horizon: bool) {}
 }
 
 /// The tray as the controller sees it (Windows only in Python; `active` is false elsewhere).
@@ -118,6 +121,18 @@ impl WindowController {
     /// The window reported maximized / restored.
     pub fn mark_maximized(&self, value: bool) {
         self.st.lock().unwrap().maximized = value;
+    }
+
+    /// Quit was asked for (tray Quit, restart): the close is final and no prompt is needed.
+    pub fn quitting(&self) -> bool {
+        self.st.lock().unwrap().quitting
+    }
+
+    /// Shows the close prompt (see `WindowOps::ask_close`).
+    pub fn ask_close(&self, local: bool, horizon: bool) {
+        if let Some(w) = self.window() {
+            w.ask_close(local, horizon);
+        }
     }
 
     fn window(&self) -> Option<Arc<dyn WindowOps>> {
