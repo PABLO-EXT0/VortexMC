@@ -5,6 +5,8 @@ import { DiscoverStyle as Style } from "style.slint";
 import { DiscoverResult } from "model.slint";
 import { DiscoverResultCard } from "result_card.slint";
 import { DiscoverButton } from "filter_panel.slint";
+import { Button } from "../../controls/buttons.slint";
+import { Icons } from "../../icons/icons.slint";
 
 export component DiscoverResultsPanel inherits FrostPanel {
     in property <[DiscoverResult]> results: [];
@@ -12,6 +14,10 @@ export component DiscoverResultsPanel inherits FrostPanel {
     in property <string> error-source: "";
     in property <bool> filters-active: false;
     in property <bool> loading-more: false;
+    // Paging footer: a next page exists, the "Showing N of M" line, and the first card of the newest page.
+    in property <bool> has-more: false;
+    in property <string> results-summary: "";
+    in property <int> wave-start: 0;
     in property <bool> install-enabled: false;
     in property <bool> show-incompatible: false;
     in property <string> installing-id: "";
@@ -26,9 +32,11 @@ export component DiscoverResultsPanel inherits FrostPanel {
     tint: Style.frost-tint; tint-alpha: Tokens.frost-alpha-strong; border-radius: Style.radius-panel;
     // Skeleton pulse: flips while the loading placeholder is up (held still when reduced motion is on).
     property <bool> pulse-on: false;
+    // Length of results the auto-fill last asked for. Stops a page that adds nothing from asking again.
+    property <int> auto-asked: -1;
     Timer {
         interval: ControlStyle.slow * 2;
-        running: root.result-state == "loading" && !ControlStyle.reduced-motion;
+        running: (root.result-state == "loading" || root.loading-more) && !ControlStyle.reduced-motion;
         triggered => { root.pulse-on = !root.pulse-on; }
     }
 
@@ -80,15 +88,40 @@ export component DiscoverResultsPanel inherits FrostPanel {
         width: parent.width; height: parent.height; background: transparent;
         // 0 at the top, 1 at the bottom of the scroll range. Drives the thumb below.
         property <float> scroll-ratio: grid.content-height > grid.height ? (-grid.content-y / 1px) / ((grid.content-height - grid.height) / 1px) : 0;
+        // The footer (Showing N of M, Load more) follows the last row inside the scroll content, so it scrolls with the cards.
+        // A short page that leaves room under the cards asks for the next page once (no scroll to reach it).
+        property <bool> room-for-more: root.has-more && !root.loading-more && grid.content-height <= grid.height;
+        changed room-for-more => { if self.room-for-more && root.auto-asked != root.results.length { root.auto-asked = root.results.length; root.load-more-request(); } }
+        init => { if self.room-for-more && root.auto-asked != root.results.length { root.auto-asked = root.results.length; root.load-more-request(); } }
         grid := Flickable {
         x: 26px; y: 16px; width: parent.width - 44px; height: parent.height - 34px;
-        content-width: self.width; content-height: max(540px, ((root.results.length + 2) / 3) * 108px);
-       
+        content-width: self.width; content-height: floor((root.results.length + 2) / 3) * 108px + 102px;
+
         for item[i] in root.results: DiscoverResultCard {
             x: Math.mod(i, 3) * 458px; y: floor(i / 3) * 108px; item: item; index: i; result-count: root.results.length;
+            wave-start: root.wave-start;
             install-enabled: root.install-enabled; installing: root.installing-id == item.id; show-incompatible: root.show-incompatible;
             install-request(id) => { root.install-request(id); }
             version-request(id, x, y) => { root.version-request(id, x, y); }
+        }
+        footer := Rectangle {
+            x: 0px; y: floor((root.results.length + 2) / 3) * 108px + 6px; width: grid.width; height: 96px; background: transparent;
+            Text {
+                x: 0px; y: 4px; width: parent.width; height: 22px; text: root.results-summary; color: Style.muted; font-size: 15px;
+                horizontal-alignment: center; vertical-alignment: center; visible: root.results-summary != "";
+            }
+            // The spinner pulses beside the disabled button while a page loads. Still when reduced motion is on.
+            if root.loading-more: Image {
+                x: parent.width / 2 - 122px; y: 49px; width: 18px; height: 18px; source: Icons.loader-circle; colorize: Style.muted;
+                opacity: (root.pulse-on || ControlStyle.reduced-motion) ? 1 : 0.35;
+                animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+            }
+            if root.has-more || root.loading-more: Button {
+                x: parent.width / 2 - 95px; y: 36px; width: 190px; height: 44px;
+                label: root.loading-more ? "Loading…" : "Load more";
+                kind: "secondary"; disabled: root.loading-more;
+                clicked => { root.load-more-request(); }
+            }
         }
         changed content-y => { if self.content-y + self.height >= self.content-height - 120px { root.load-more-request(); } }
     }
@@ -98,8 +131,5 @@ export component DiscoverResultsPanel inherits FrostPanel {
             x: parent.width - 13px; y: 30px + (parent.height - 60px - self.height) * parent.scroll-ratio;
             width: 5px; height: min(90px, parent.height - 60px); border-radius: 3px; background: #77736DFF;
         }
-    }
-    if root.loading-more: Text {
-        x: 26px; y: parent.height - 30px; width: parent.width - 52px; height: 22px; text: "Loading more…"; color: Style.muted; font-size: 15px; horizontal-alignment: center; vertical-alignment: center;
     }
 }

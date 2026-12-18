@@ -1,0 +1,61 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { DiscoverStyle as Style } from "style.slint";
+import { Icons } from "../../icons/icons.slint";
+
+// The Install button on a result card. It morphs into the progress state while the install runs: the box narrows
+// or widens (its right edge stays on the card's column edge at 421px) and the label and icon crossfade between
+// "Install" with the plus and "Installing…" with the loader. The card keeps this element while the install runs,
+// so the busy flip animates in place rather than rebuilding the button.
+export component DiscoverInstallButton inherits Rectangle {
+    in property <bool> busy: false;
+    callback clicked;
+    property <bool> shown: false;
+    init => { root.shown = true; }
+    width: root.busy ? 124px : 105px;
+    height: 44px;
+    x: 421px - self.width;
+    y: 25px;
+    opacity: root.shown ? 1 : 0;
+    animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    animate x, width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    border-radius: 9px;
+    background: root.busy ? #FFFFFF0A : (area.pressed ? #FFFFFF20 : (area.has-hover ? Tokens.hover : #FFFFFF12));
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
+    border-width: 1px;
+    border-color: #FFFFFF24;
+
+    idle := Rectangle {
+        width: parent.width; height: parent.height; background: transparent;
+        opacity: root.busy ? 0 : 1;
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        HorizontalLayout {
+            width: parent.width; height: parent.height; alignment: center; spacing: 6px;
+            Rectangle {
+                width: 18px;
+                Image { width: 18px; height: 18px; x: 2px; y: (parent.height - self.height) / 2 - 3px; source: Icons.plus; colorize: Style.text; }
+            }
+            Text { text: "Install"; color: Style.text; font-size: 17px; font-weight: 500; vertical-alignment: center; }
+        }
+    }
+
+    progress := Rectangle {
+        width: parent.width; height: parent.height; background: transparent;
+        opacity: root.busy ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        HorizontalLayout {
+            width: parent.width; height: parent.height; alignment: center; spacing: 6px;
+            Rectangle {
+                width: 18px;
+                Image { width: 18px; height: 18px; y: (parent.height - self.height) / 2; source: Icons.loader-circle; colorize: #AAA197FF; }
+            }
+            Text { text: "Installing…"; color: #AAA197FF; font-size: 17px; font-weight: 500; vertical-alignment: center; }
+        }
+    }
+
+    area := TouchArea {
+        enabled: !root.busy;
+        mouse-cursor: root.busy ? default : pointer;
+        clicked => { root.clicked(); }
+    }
+}
