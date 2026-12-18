@@ -32,7 +32,7 @@ pub struct Task {
     pub name: String,
     pub cancellable: bool,
     pub started: f64,
-    /// The instance whose files this task installs, downloads or updates (set by `start_instance`).
+    /// The instance whose files this task installs, downloads or updates (set by `try_start_instance`).
     pub instance_id: Option<String>,
     bus: EventBus,
     cancel: AtomicBool,
@@ -192,10 +192,24 @@ impl SubTask<'_> {
     }
 }
 
+/// Whether the instance's game is running, for operations that must not change files under a live game.
+pub type GameRunning<'a> = Option<&'a dyn Fn(&str) -> bool>;
+
+/// The refusal for an instance another unfinished task holds (code "instance_busy").
+fn busy_error(what: &str, task: &str) -> VxError {
+    VxError::new(
+        "instance_busy",
+        format!("{what} is already running for this instance: {task}. Wait for it to finish."),
+    )
+}
+
 #[derive(Clone)]
 pub struct TaskManager {
     bus: EventBus,
     tasks: Arc<Mutex<HashMap<String, Arc<Task>>>>,
+    /// Serialises every busy-lock decision (the check and the insert that follows it), so two clicks cannot both
+    /// pass the check. Always taken before `tasks` or the launcher's game table, never after.
+    admission: Arc<Mutex<()>>,
 }
 
 impl TaskManager {
@@ -203,6 +217,7 @@ impl TaskManager {
         Self {
             bus,
             tasks: Arc::default(),
+            admission: Arc::default(),
         }
     }
 
@@ -213,23 +228,54 @@ impl TaskManager {
         self.spawn(None, name, cancellable, f)
     }
 
-    /// `start` for work that installs, downloads or updates one instance's files. While it is unfinished,
-    /// `busy_instance` reports it and the launcher refuses to start that instance.
-    pub fn start_instance<F>(
+    /// The busy lock. Starts `f` as a task that holds `instance_id` until it finishes, unless another unfinished
+    /// task holds the instance or, when `game` is given, the instance's game is running. The check and the insert
+    /// happen in one step, so of two concurrent calls on one instance exactly one succeeds. `what` names the
+    /// instance in the refusal.
+    pub fn try_start_instance<F>(
         &self,
         instance_id: String,
+        what: &str,
         name: &str,
         cancellable: bool,
+        game: GameRunning,
         f: F,
-    ) -> Arc<Task>
+    ) -> VxResult<Arc<Task>>
     where
         F: FnOnce(&Task) -> VxResult<Value> + Send + 'static,
     {
-        self.spawn(Some(instance_id), name, cancellable, f)
+        let task = self.admission(|| -> VxResult<Arc<Task>> {
+            refuse_if_held(self, &instance_id, what, game)?;
+            Ok(self.register(Some(instance_id), name, cancellable))
+        })?;
+        Ok(self.run(task, f))
     }
 
-    /// The name of an unfinished install, download or update task on this instance, if one is running. A paused
-    /// task has finished (it ends as "cancelled" and keeps its progress), so it does not count.
+    /// Runs a quick synchronous change (delete, rename, remove) under the busy lock: it is refused like
+    /// `try_start_instance` and no task can start on the instance while `op` runs. `op` must not start tasks
+    /// or call `try_start_instance`, which would wait for the lock it holds.
+    pub fn guard_instance<R>(
+        &self,
+        instance_id: &str,
+        what: &str,
+        game: GameRunning,
+        op: impl FnOnce() -> VxResult<R>,
+    ) -> VxResult<R> {
+        self.admission(|| {
+            refuse_if_held(self, instance_id, what, game)?;
+            op()
+        })
+    }
+
+    /// Runs `f` while holding the admission lock (the busy lock's own check-and-insert step).
+    fn admission<R>(&self, f: impl FnOnce() -> R) -> R {
+        let _gate = self.admission.lock().unwrap_or_else(|e| e.into_inner());
+        f()
+    }
+
+    /// The name of the unfinished task holding this instance, if one runs. Only tasks started by `try_start_instance`
+    /// hold an instance. A paused task has finished (it ends as "cancelled" and keeps its progress), so it does not
+    /// count.
     pub fn busy_instance(&self, instance_id: &str) -> Option<String> {
         let tasks = self.tasks.lock().unwrap();
         tasks
@@ -249,6 +295,12 @@ impl TaskManager {
     where
         F: FnOnce(&Task) -> VxResult<Value> + Send + 'static,
     {
+        let task = self.register(instance_id, name, cancellable);
+        self.run(task, f)
+    }
+
+    /// Records a new unfinished task (it holds its instance from here on) without starting it.
+    fn register(&self, instance_id: Option<String>, name: &str, cancellable: bool) -> Arc<Task> {
         let mut new_task = Task::new(name, self.bus.clone(), cancellable);
         new_task.instance_id = instance_id;
         let task = Arc::new(new_task);
@@ -257,6 +309,15 @@ impl TaskManager {
             tasks.insert(task.id.clone(), task.clone());
             prune(&mut tasks);
         }
+        task
+    }
+
+    /// Announces a registered task and runs `f` on its own thread. Event handlers run on this thread, so this is
+    /// never called while the admission lock is held.
+    fn run<F>(&self, task: Arc<Task>, f: F) -> Arc<Task>
+    where
+        F: FnOnce(&Task) -> VxResult<Value> + Send + 'static,
+    {
         task.emit();
         let t = task.clone();
         std::thread::Builder::new()
@@ -340,6 +401,24 @@ impl TaskManager {
     }
 }
 
+fn refuse_if_held(
+    tm: &TaskManager,
+    instance_id: &str,
+    what: &str,
+    game: GameRunning,
+) -> VxResult<()> {
+    if let Some(task) = tm.busy_instance(instance_id) {
+        return Err(busy_error(what, &task));
+    }
+    if game.is_some_and(|running| running(instance_id)) {
+        return Err(VxError::new(
+            "instance_running",
+            format!("{what}: stop the game for this instance first."),
+        ));
+    }
+    Ok(())
+}
+
 fn prune(tasks: &mut HashMap<String, Arc<Task>>) {
     let mut done: Vec<(f64, String)> = tasks
         .values()
@@ -379,7 +458,9 @@ mod tests {
             Ok(Value::Null)
         };
         let task = match iid {
-            Some(i) => tm.start_instance(i.to_string(), name, true, work),
+            Some(i) => tm
+                .try_start_instance(i.to_string(), i, name, true, None, work)
+                .unwrap(),
             None => tm.start(name, true, work),
         };
         (task, tx)
@@ -419,13 +500,121 @@ mod tests {
     #[test]
     fn finished_or_failed_tasks_release_the_instance() {
         let tm = TaskManager::new(EventBus::new());
-        let failing = tm.start_instance("a".into(), "Installing A", true, |_| {
-            Err(VxError::error("download failed"))
-        });
+        let failing = tm
+            .try_start_instance("a".into(), "A", "Installing A", true, None, |_| {
+                Err(VxError::error("download failed"))
+            })
+            .unwrap();
         wait_finished(&failing);
         assert_eq!(tm.busy_instance("a"), None);
-        let done = tm.start_instance("a".into(), "Installing A", true, |_| Ok(Value::Null));
+        let done = tm
+            .try_start_instance("a".into(), "A", "Installing A", true, None, |_| {
+                Ok(Value::Null)
+            })
+            .unwrap();
         wait_finished(&done);
         assert_eq!(tm.busy_instance("a"), None);
+    }
+
+    #[test]
+    fn concurrent_starts_on_one_instance_admit_exactly_one() {
+        let tm = TaskManager::new(EventBus::new());
+        let barrier = Arc::new(std::sync::Barrier::new(2));
+        let mut gates = vec![];
+        let mut handles = vec![];
+        for n in 0..2 {
+            let (tx, rx) = mpsc::channel::<()>();
+            gates.push(tx);
+            let (tm, barrier) = (tm.clone(), barrier.clone());
+            handles.push(std::thread::spawn(move || {
+                barrier.wait();
+                tm.try_start_instance(
+                    "a".into(),
+                    "A",
+                    &format!("Task {n}"),
+                    true,
+                    None,
+                    move |_| {
+                        let _ = rx.recv();
+                        Ok(Value::Null)
+                    },
+                )
+            }));
+        }
+        let results: Vec<VxResult<Arc<Task>>> =
+            handles.into_iter().map(|h| h.join().unwrap()).collect();
+        let admitted: Vec<&Arc<Task>> = results.iter().filter_map(|r| r.as_ref().ok()).collect();
+        let refused: Vec<&VxError> = results.iter().filter_map(|r| r.as_ref().err()).collect();
+        assert_eq!(admitted.len(), 1, "exactly one start wins");
+        assert_eq!(refused.len(), 1);
+        assert_eq!(refused[0].code, "instance_busy");
+        assert_eq!(
+            refused[0].message,
+            format!(
+                "A is already running for this instance: {}. Wait for it to finish.",
+                admitted[0].name
+            )
+        );
+        for g in &gates {
+            let _ = g.send(());
+        }
+        wait_finished(admitted[0]);
+    }
+
+    #[test]
+    fn a_cancelled_task_releases_the_instance() {
+        let tm = TaskManager::new(EventBus::new());
+        let t = tm
+            .try_start_instance("a".into(), "A", "Modpack update", true, None, |_| {
+                Err(VxError::cancelled("Cancelled"))
+            })
+            .unwrap();
+        wait_finished(&t);
+        assert_eq!(t.state(), "cancelled");
+        assert_eq!(tm.busy_instance("a"), None);
+        assert!(tm.guard_instance("a", "A", None, || Ok(())).is_ok());
+    }
+
+    #[test]
+    fn the_game_rule_refuses_a_start_while_the_game_runs() {
+        let tm = TaskManager::new(EventBus::new());
+        let running = |_: &str| true;
+        let Err(err) = tm.try_start_instance(
+            "a".into(),
+            "A",
+            "Removing a mod",
+            true,
+            Some(&running),
+            |_| Ok(Value::Null),
+        ) else {
+            panic!("the game rule should refuse the start");
+        };
+        assert_eq!(err.code, "instance_running");
+        assert!(tm.list().is_empty(), "a refused start starts nothing");
+        let idle = |_: &str| false;
+        let t = tm
+            .try_start_instance("a".into(), "A", "Removing a mod", true, Some(&idle), |_| {
+                Ok(Value::Null)
+            })
+            .unwrap();
+        wait_finished(&t);
+    }
+
+    #[test]
+    fn a_guarded_quick_change_is_refused_while_busy_and_runs_when_idle() {
+        let tm = TaskManager::new(EventBus::new());
+        let (task, go) = blocked_task(&tm, Some("a"), "Installing mods");
+        let mut ran = false;
+        let err = tm
+            .guard_instance("a", "A", None, || {
+                ran = true;
+                Ok(())
+            })
+            .unwrap_err();
+        assert_eq!(err.code, "instance_busy");
+        assert!(!ran, "the change does not run while the instance is busy");
+        go.send(()).unwrap();
+        wait_finished(&task);
+        assert_eq!(tm.guard_instance("a", "A", None, || Ok(5)).unwrap(), 5);
     }
 }
