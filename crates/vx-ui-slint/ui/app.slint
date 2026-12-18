@@ -11,6 +11,7 @@ import { SettingsState } from "pages/settings/state.slint";
 import { ControlStyle } from "controls/style.slint";
 import { MotionLab } from "widgets/motion-lab.slint";
 import { ControlsGallery } from "controls/gallery.slint";
+import { SplashOverlay } from "widgets/splash.slint";
 import { LaunchBlockedDialog, BlockedFinding } from "controls/launch_blocked_dialog.slint";
 import { ConfirmDialog } from "controls/confirm-dialog.slint";
 import { ResizeEdges } from "frame/resize-edges.slint";
@@ -50,6 +51,8 @@ export component AppWindow inherits Window {
     in-out property<bool> window-maximized: false;
     in-out property<string> screenshot-state: "";
     in property<bool> linux: false;
+    // ui.splash (set by the shell at start-up); the start-up splash (widgets/splash.slint) shows only when on.
+    in property<bool> splash-wanted: false;
     property<float> ui-scale: min(root.width / 1920px, root.height / 1080px);
     property<length> chrome-height: Tokens.header-height * root.ui-scale;
     in-out property<image> wallpaper: @image-url("../assets/wallpaper-placeholder.png");
@@ -226,4 +229,6 @@ export component AppWindow inherits Window {
     if root.screenshot-state == "lab": MotionLab { x: 0px; y: 0px; width: parent.width; height: parent.height; }
     // Screenshot tour only: `Controls@gallery` shows every shared control in its states (controls/gallery.slint).
     if root.screenshot-state == "gallery": ControlsGallery { x: 0px; y: 0px; }
+    // Start-up splash, drawn last; no input capture. Shown when splash-wanted and not reduced motion; the tour shows it at Home@splash-mid.
+    SplashOverlay { x: 0px; y: 0px; width: parent.width; height: parent.height; ui-scale: root.ui-scale; wanted: root.splash-wanted; ready: root.wallpaper-ready; frozen: root.screenshot-state == "splash-mid"; }
 }
