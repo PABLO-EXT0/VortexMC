@@ -41,20 +41,16 @@ pub struct LiveDownloadRow {
     pub detail: String,
 }
 
+/// How many failed file names a group row names before it says "…".
+const FAILED_NAMES_SHOWN: usize = 2;
+
 /// A queue group that stopped (interrupted, paused or failed) and can be resumed or dismissed.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct StoppedGroup {
     pub group: String,
-/// How many failed file names a group row names before it says "…".
-const FAILED_NAMES_SHOWN: usize = 2;
-
     pub title: String,
     pub message: String,
     pub resumable: bool,
-}
-
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct DownloadsView {
     /// Failed files in this group. The backend lists at most 20 errors per group, so this stops at 20.
     pub failed_count: usize,
     /// Names of the first failed files, at most `FAILED_NAMES_SHOWN`.
@@ -69,17 +65,21 @@ pub struct FailedFile {
     pub group: String,
     pub name: String,
     pub error: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DownloadsView {
     pub live: Vec<LiveDownloadRow>,
     pub stopped: Vec<StoppedGroup>,
     /// Number of groups `resume_downloads` can finish; drives the "Resume all" action.
     pub resumable: usize,
+    /// Failed files across every group; drives the top-level "Retry failed" link.
+    pub failed_count: usize,
+    pub errors: Vec<FailedFile>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct AccountRow {
-    /// Failed files across every group; drives the top-level "Retry failed" link.
-    pub failed_count: usize,
-    pub errors: Vec<FailedFile>,
     pub id: String,
     pub name: String,
     pub kind: String,
@@ -160,12 +160,6 @@ pub fn downloads_view(live: &Value, stopped: &Value) -> DownloadsView {
                 "error" => "Could not finish",
                 _ => "Stopped",
             };
-            Some(StoppedGroup {
-                title: string(&g["name"]).if_empty_then(group.as_str()),
-                group,
-                message: message.into(),
-                resumable: g["resumable"] == true,
-            })
             let errors = g["errors"].as_array().cloned().unwrap_or_default();
             let failed_names: Vec<String> = errors
                 .iter()
@@ -173,17 +167,17 @@ pub fn downloads_view(live: &Value, stopped: &Value) -> DownloadsView {
                 .map(|e| string(&e["name"]))
                 .collect();
             let failed_count = errors.len();
-        })
-        .collect();
-    DownloadsView {
-        live: live_download_rows(live),
-        stopped: stopped_rows,
+            Some(StoppedGroup {
+                title: string(&g["name"]).if_empty_then(group.as_str()),
+                group,
+                message: message.into(),
+                resumable: g["resumable"] == true,
                 failed_text: failed_summary(failed_count, &failed_names),
                 failed_count,
                 failed_names,
-        resumable: stopped["resumable"].as_u64().unwrap_or(0) as usize,
-    }
-}
+            })
+        })
+        .collect();
     let errors = stopped["errors"]
         .as_array()
         .into_iter()
@@ -194,15 +188,15 @@ pub fn downloads_view(live: &Value, stopped: &Value) -> DownloadsView {
             error: string(&e["error"]),
         })
         .collect();
-
-pub fn live_download_rows(data: &Value) -> Vec<LiveDownloadRow> {
-    data.as_array()
-        .into_iter()
+    DownloadsView {
+        live: live_download_rows(live),
+        stopped: stopped_rows,
+        resumable: stopped["resumable"].as_u64().unwrap_or(0) as usize,
         failed_count: stopped["failed_count"].as_u64().unwrap_or(0) as usize,
         errors,
-        .flatten()
-        .filter_map(|task| {
-            let id = string(&task["id"]);
+    }
+}
+
 /// "1 file failed: a.jar", "3 files failed: a.jar, b.jar…". The "…" appears when more files failed than
 /// the names shown. Empty when nothing failed.
 pub fn failed_summary(count: usize, names: &[String]) -> String {
@@ -222,6 +216,12 @@ pub fn failed_summary(count: usize, names: &[String]) -> String {
     format!("{count} {noun} failed: {}{more}", shown.join(", "))
 }
 
+pub fn live_download_rows(data: &Value) -> Vec<LiveDownloadRow> {
+    data.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|task| {
+            let id = string(&task["id"]);
             if id.is_empty() {
                 return None;
             }
@@ -462,31 +462,6 @@ mod tests {
         assert_eq!(view.stopped[0].title, "Northstar");
         assert!(view.stopped[0].resumable);
         assert_eq!(view.resumable, 1);
-    }
-
-    #[test]
-    fn live_downloads_use_byte_counts_and_percent_from_the_backend() {
-        let rows = live_download_rows(&json!([
-            {"id":"a","name":"Better Adventures","icon":"mod","percent":70.0,
-             "bytes_done":190840832,"bytes_total":272629760,"message":"ignored"},
-            {"id":"b","name":"","percent":null,"bytes_done":4096,"bytes_total":0},
-            {"id":"","name":"Dropped"}
-        ]));
-        assert_eq!(rows.len(), 2);
-        assert_eq!(rows[0].detail, "182 MB of 260 MB");
-        assert_eq!(rows[0].percent, Some(70));
-        assert!((rows[0].fraction - 0.7).abs() < 0.001);
-        assert_eq!(rows[1].title, "Download");
-        assert_eq!(rows[1].percent, None);
-        assert_eq!(rows[1].detail, "4 KB");
-    }
-
-    #[test]
-    fn bytes_use_binary_units_and_trim_empty_account_lists() {
-        assert_eq!(format_bytes(1_258_291), "1.2 MB");
-        assert_eq!(format_bytes(4_194_304), "4 MB");
-        assert_eq!(account_label("Pablo", "microsoft"), "Pablo · Microsoft");
-        assert!(accounts_view(&json!({"accounts":[],"active":null}))
         assert_eq!(view.failed_count, 0);
         assert_eq!(view.stopped[0].failed_count, 0);
         assert_eq!(view.stopped[0].failed_text, "");
@@ -553,6 +528,31 @@ mod tests {
             "3 files failed: a.jar, b.jar…"
         );
         assert_eq!(failed_summary(4, &[]), "4 files failed");
+    }
+
+    #[test]
+    fn live_downloads_use_byte_counts_and_percent_from_the_backend() {
+        let rows = live_download_rows(&json!([
+            {"id":"a","name":"Better Adventures","icon":"mod","percent":70.0,
+             "bytes_done":190840832,"bytes_total":272629760,"message":"ignored"},
+            {"id":"b","name":"","percent":null,"bytes_done":4096,"bytes_total":0},
+            {"id":"","name":"Dropped"}
+        ]));
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].detail, "182 MB of 260 MB");
+        assert_eq!(rows[0].percent, Some(70));
+        assert!((rows[0].fraction - 0.7).abs() < 0.001);
+        assert_eq!(rows[1].title, "Download");
+        assert_eq!(rows[1].percent, None);
+        assert_eq!(rows[1].detail, "4 KB");
+    }
+
+    #[test]
+    fn bytes_use_binary_units_and_trim_empty_account_lists() {
+        assert_eq!(format_bytes(1_258_291), "1.2 MB");
+        assert_eq!(format_bytes(4_194_304), "4 MB");
+        assert_eq!(account_label("Pablo", "microsoft"), "Pablo · Microsoft");
+        assert!(accounts_view(&json!({"accounts":[],"active":null}))
             .rows
             .is_empty());
     }

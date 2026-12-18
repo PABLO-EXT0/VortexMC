@@ -153,13 +153,6 @@ impl PanelController {
     }
 }
 
-/// Move worker results back to Slint before mutating component properties.
-pub fn on_ui<T: slint::ComponentHandle + 'static>(
-    weak: slint::Weak<T>,
-    f: impl FnOnce(T) + Send + 'static,
-) {
-    vx_ui_core::upgrade_in_event_loop(weak, f);
-}
 /// `retry_failed_downloads` runs the failed files again as one task. It resolves to that task, or to null
 /// when nothing had failed. A group argument of `None` sends null, which means every group.
 pub fn retry_failed(
@@ -174,6 +167,13 @@ fn retry_failed_args(group: Option<&str>) -> Vec<Value> {
     vec![group.map_or(Value::Null, |g| json!(g))]
 }
 
+/// Move worker results back to Slint before mutating component properties.
+pub fn on_ui<T: slint::ComponentHandle + 'static>(
+    weak: slint::Weak<T>,
+    f: impl FnOnce(T) + Send + 'static,
+) {
+    vx_ui_core::upgrade_in_event_loop(weak, f);
+}
 
 #[cfg(test)]
 mod tests {

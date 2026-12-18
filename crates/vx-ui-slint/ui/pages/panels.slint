@@ -35,8 +35,8 @@ export component PanelsPage inherits Rectangle {
     callback resume-all-downloads();
     callback resume-download-group(string);
     callback dismiss-download-group(string);
-    callback mark-all-notifications-read();
     callback retry-failed-downloads(string);
+    callback mark-all-notifications-read();
     callback notification-activate(string);
     callback notification-dismiss(string);
     callback notification-keep-newest(string, string);
@@ -100,17 +100,17 @@ export component PanelsPage inherits Rectangle {
         live: root.live-downloads;
         stopped: root.stopped-groups;
         any-resumable: root.any-resumable;
+        failed-count: root.failed-count;
         loading: root.loading;
         error-message: root.error-message;
-        failed-count: root.failed-count;
         accent: root.accent;
         pause-all => { root.pause-all-downloads(); }
         resume-all => { root.resume-all-downloads(); }
         resume-group(group) => { root.resume-download-group(group); }
         dismiss-group(group) => { root.dismiss-download-group(group); }
+        retry-failed(group) => { root.retry-failed-downloads(group); }
         retry => { root.retry-panel("downloads"); }
     }
-        retry-failed(group) => { root.retry-failed-downloads(group); }
     if root.active-panel == "notifications": NotificationsPanel {
         x: 1050px;
         property<bool> shown: false;
