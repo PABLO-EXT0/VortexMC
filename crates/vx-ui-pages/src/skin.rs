@@ -289,7 +289,10 @@ fn fail_with(message: impl Into<String>) {
 /// After a skin, variant or reset change: reload the profile and figure.
 fn after_profile_change(ui: &AppWindow, bridge: &Bridge, result: Result<Value, ApiError>) {
     match result {
-        Ok(_) => load_profile(ui, bridge),
+        Ok(_) => {
+            load_profile(ui, bridge);
+            vx_ui_accounts::header::skin_changed(ui, bridge, None);
+        }
         Err(e) => fail(e),
     }
 }
@@ -391,10 +394,12 @@ fn apply_custom(ui: &AppWindow, bridge: &Bridge) {
         return;
     };
     FILE_ERROR.with(|e| e.borrow_mut().clear());
-    act(ui, bridge, intent, |ui, bridge, result| match result {
+    let data = skin.data.clone();
+    act(ui, bridge, intent, move |ui, bridge, result| match result {
         Ok(_) => {
             clear_custom_skin();
             load_profile(ui, bridge);
+            vx_ui_accounts::header::skin_changed(ui, bridge, Some(&data));
         }
         Err(e) => set_file_error(e.message),
     });
