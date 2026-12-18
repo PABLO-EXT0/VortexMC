@@ -1,3 +1,4 @@
+import { FrostPanel } from "../../widgets/frost.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { OptionList } from "../../controls/field.slint";
 import { Tokens } from "../../tokens.slint";
@@ -136,7 +137,9 @@ export component SettingsPanel inherits Rectangle {
     background: transparent;
     Rectangle {
         width: parent.width; height: 672px; border-radius: MoreStyle.panel-radius;
-        background: MoreStyle.panel; border-width: 1px; border-color: MoreStyle.panel-border;
+        background: transparent;
+        // Backdrop only: the form's dropdown menus stay above it, unclipped.
+        FrostPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; tint-alpha: Tokens.frost-alpha-strong; border-radius: MoreStyle.panel-radius; }
 
         for label[i] in ["Instance name", "Appearance preset", "Memory limit", "Java path", "JVM arguments", "Window size"]: Rectangle {
             x: 39px; y: 16px + i * 84px; width: parent.width - 84px; height: 84px; background: transparent;

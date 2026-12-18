@@ -1,3 +1,4 @@
+import { FrostPanel } from "../../widgets/frost.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { ScrollArea } from "../../controls/surfaces.slint";
 import { Tokens } from "../../tokens.slint";
@@ -61,10 +62,9 @@ export component SavesPanel inherits Rectangle {
     background: transparent;
     changed section => { list.scroll-y = 0px; }
 
-    Rectangle {
+    FrostPanel {
         width: parent.width; height: parent.height;
-        border-radius: MoreStyle.panel-radius; background: MoreStyle.panel;
-        border-width: 1px; border-color: MoreStyle.panel-border;
+        border-radius: MoreStyle.panel-radius; tint-alpha: Tokens.frost-alpha-strong;
         // Faint top highlight: the frosted edge.
         Rectangle { x: 28px; y: 0px; width: parent.width - 56px; height: 1px; background: MoreStyle.panel-highlight; }
 

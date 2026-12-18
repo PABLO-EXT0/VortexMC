@@ -1,3 +1,4 @@
+import { FrostPanel } from "../../widgets/frost.slint";
 import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { InstanceStyle } from "style.slint";
@@ -27,9 +28,9 @@ export component VersionPickerPanel inherits Rectangle {
     background: ControlStyle.scrim;
     scrim := TouchArea { }
 
-    Rectangle {
+    FrostPanel {
         x: (parent.width - self.width) / 2; y: 114px; width: 760px; height: 640px;
-        background: Tokens.popover; border-color: InstanceStyle.panel-border; border-width: 1px; border-radius: 14px;
+        tint: #10141CFF; tint-alpha: Tokens.frost-alpha-strong; border-radius: 14px;
         Text { x: 24px; y: 22px; width: 620px; height: 30px; text: root.title; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 21px; font-weight: 700; overflow: elide; }
         Text { x: 24px; y: 54px; width: 620px; height: 22px; text: root.subtitle; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; overflow: elide; }
         Rectangle {
