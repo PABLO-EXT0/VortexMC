@@ -323,6 +323,25 @@ pub fn run_check(
 ) {
     bridge.spawn("check_health", vec![json!(id)], done);
 }
+/// Reason sent with "Ignore warning". The Warnings row has no reason field, and the health engine
+/// rejects an empty reason, so every ignore from the page would fail without this default.
+pub const DEFAULT_IGNORE_REASON: &str = "Ignored from the Warnings list";
+
+/// Arguments for `ignore_health_issue`. An empty or blank `reason` becomes `DEFAULT_IGNORE_REASON`.
+fn ignore_args(id: &str, finding: &str, reason: &str) -> Vec<Value> {
+    let reason = reason.trim();
+    let reason = if reason.is_empty() {
+        DEFAULT_IGNORE_REASON
+    } else {
+        reason
+    };
+    vec![
+        json!(id),
+        json!(finding),
+        json!(reason.chars().take(200).collect::<String>()),
+    ]
+}
+
 pub fn ignore_warning(
     bridge: &Bridge,
     id: &str,
@@ -332,11 +351,7 @@ pub fn ignore_warning(
 ) {
     bridge.spawn(
         "ignore_health_issue",
-        vec![
-            json!(id),
-            json!(finding),
-            json!(reason.chars().take(200).collect::<String>()),
-        ],
+        ignore_args(id, finding, reason),
         done,
     );
 }
@@ -615,6 +630,19 @@ mod tests {
             r.iter().map(|x| x.title.as_str()).collect::<Vec<_>>(),
             ["a", "b", "z"]
         );
+    }
+    #[test]
+    fn ignore_from_the_page_always_sends_a_reason() {
+        // The page has no reason field; an empty reason is rejected by the engine.
+        let args = ignore_args("inst", "jvm_xmx", "");
+        assert_eq!(args[2], DEFAULT_IGNORE_REASON);
+        assert_eq!(
+            ignore_args("inst", "jvm_xmx", "   ")[2],
+            DEFAULT_IGNORE_REASON
+        );
+        assert_eq!(ignore_args("inst", "jvm_xmx", " old mod ")[2], "old mod");
+        assert_eq!(args[0], "inst");
+        assert_eq!(args[1], "jvm_xmx");
     }
     #[test]
     fn title_filter_ignores_case_and_outer_space() {
