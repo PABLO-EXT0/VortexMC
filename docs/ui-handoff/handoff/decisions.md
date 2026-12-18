@@ -85,3 +85,14 @@ Each entry: what I decided, why, and how to undo it. Your answers from before yo
 - **Packaging runs even when a check fails.** Runner minutes are free on this public repo, and a release still needs every check to pass.
 - **Caches are saved by every run.** GitHub shares caches only with the same branch and main, and evicts the least recently used past 10 GB; main's caches are used most, so they should stay.
 - Measured on main's workflow: a full Build went from 101 min to 22 min (warm rerun).
+
+## 2026-12-18 (thread "Fix slow Horizon load and mod downloads", PR 20 against main, copied here by the merge thread)
+- Blocked CurseForge files are never fetched by building forgecdn URLs, because that would bypass the author's distribution setting. The only fallback is the identical file (same SHA-1) on Modrinth.
+- A failed Modrinth lookup never fails a plan. The file stays `manual_download`, as before.
+- A file swapped for its Modrinth copy is recorded under source `modrinth`, so updates and titles come from Modrinth.
+- Storage usage cache TTL is 60s. Failure cache TTL for the registry and latest release is 60s.
+- When a latest-release check fails and a good build is already known, that build is returned instead of the error.
+- The registry index has no user-initiated refresh flag, so its failure cache cannot be bypassed. `latest_release(force)` does bypass its cache.
+
+## 2026-12-18 (merge thread, continued)
+6. **PR 19 merged**: PR 21's CI caching (cache saved on every run, sccache kept alive through the UI compile, no slow disk cleanup) is on this branch. The first full Build after it (run 50186174789: checks plus Windows and Linux packages) passed in 14 min end to end.
