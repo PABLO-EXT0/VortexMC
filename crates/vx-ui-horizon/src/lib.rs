@@ -19,6 +19,7 @@ pub fn screenshot_states() -> &'static [&'static str] {
         "error",
         "mockup-windows",
         "mockup-linux",
+        "scrolled-bottom",
         "20-builds",
         "update-available",
     ]

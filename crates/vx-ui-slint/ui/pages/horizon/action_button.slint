@@ -1,5 +1,6 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
+import { Ripple } from "../../widgets/motion.slint";
 
 export component ActionButton inherits Rectangle {
     in property<string> label;
@@ -12,6 +13,8 @@ export component ActionButton inherits Rectangle {
     border-color: root.primary ? Tokens.accent : #3A3E46FF;
     border-width: 1px;
     border-radius: 10px;
+    // Press ripple from the pointer-down point (Start, Stop and the update button).
+    Ripple { width: parent.width; height: parent.height; radius: 10px; pressed: area.pressed; origin-x: area.pressed-x; origin-y: area.pressed-y; fill: root.primary ? #00000026 : #FFFFFF24; }
     Text { text: root.label; color: root.disabled ? #777B84FF : (root.primary ? #1A1208FF : #F7F5F2FF); font-family: "Inter"; font-size: root.label-size; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
     area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { focus.focus(); root.clicked(); } }
     focus := FocusScope {

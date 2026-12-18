@@ -1,4 +1,5 @@
 import { ScrollArea } from "../controls/surfaces.slint";
+import { Reveal } from "../widgets/motion.slint";
 import { HorizonBuild, HorizonDiskRow, HorizonInstance } from "horizon/types.slint";
 import { HorizonHeader } from "horizon/header.slint";
 import { HorizonSetupCard } from "horizon/setup.slint";
@@ -42,6 +43,8 @@ export component HorizonPage inherits Rectangle {
     // Header subtitle (the build in use) and the share of disk space Horizon uses, 0 to 1.
     in property<string> subtitle: "";
     in property<float> disk-used-fraction: 0;
+    // Screenshot tour: true scrolls the page to its end (Horizon@scrolled-bottom). Set from Rust.
+    in-out property<bool> scroll-to-end: false;
     callback server-start();
     callback server-stop();
     callback check-update();
@@ -52,13 +55,93 @@ export component HorizonPage inherits Rectangle {
     callback remove-build(string);
     callback retry-step();
     width: 1380px;
+    // The host sets the height from its parent (it follows the window). This is the default for previews.
     height: 1035px;
     background: transparent;
 
+    // Scroll area geometry: it starts under the header and runs to the bottom of the page (the window bottom).
+    property<length> scroll-h: root.height - 120px;
     // Body layout (page px): setup 0-204, instances 220-460, builds and disk from 476, server below them.
+    // The 32 px at the end keep the server card clear of the bottom edge when scrolled all the way down.
     property<length> builds-h: max(360px, 108px + max(3, root.builds.length) * 66px);
-    property<length> body-h: 684px + root.builds-h;
+    property<length> body-h: 692px + root.builds-h;
+    property<length> max-scroll-y: max(0px, root.body-h - root.scroll-h);
 
+    changed scroll-to-end => {
+        if (root.scroll-to-end) { scroll.scroll-y = root.max-scroll-y; }
+    }
+
+    scroll := ScrollArea {
+        x: 0px; y: 120px; width: root.width; height: root.scroll-h;
+        content-height: root.body-h;
+
+        Reveal {
+            index: 0; x: 0px; y: 0px; width: parent.width; height: 204px;
+            HorizonSetupCard {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                player-done: root.player-done; tools-done: root.tools-done;
+                prepared-done: root.prepared-done; played-done: root.played-done;
+                current-step: root.current-step;
+                error-text: root.error-text;
+                setup-step(index) => { root.setup-step(index); }
+                retry-step => { root.retry-step(); }
+            }
+        }
+        Reveal {
+            index: 1; x: 0px; y: 220px; width: parent.width; height: 240px;
+            HorizonInstancesCard {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                instances: root.instances;
+                loading: root.loading;
+                open-instance(id) => { root.open-instance(id); }
+                see-all => { root.open-instances(); }
+            }
+        }
+        Reveal {
+            index: 2; x: 0px; y: 476px; width: 668px; height: root.builds-h;
+            HorizonBuildsCard {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                builds: root.builds;
+                loading: root.loading;
+                pending-id <=> root.pending-remove-build-id;
+                remove(id) => { root.remove-build(id); }
+                install => { root.install-update(); }
+            }
+        }
+        Reveal {
+            index: 3; x: 684px; y: 476px; width: 684px; height: root.builds-h;
+            HorizonDiskCard {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                rows: root.disk-rows;
+                loading: root.loading;
+                used-fraction: root.disk-used-fraction;
+            }
+        }
+        Reveal {
+            index: 4; x: 0px; y: 476px + root.builds-h + 16px; width: parent.width; height: 168px;
+            HorizonServerCard {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                server-label: root.server-label;
+                server-offline: root.server-offline;
+                can-start: root.server-can-start;
+                can-stop: root.server-can-stop;
+                start => { root.server-start(); }
+                stop => { root.server-stop(); }
+            }
+        }
+    }
+
+    // Soft fades at the scroll edges: the content dissolves under the header gap and at the window bottom.
+    Rectangle {
+        x: 0px; y: 120px; width: root.width; height: 28px;
+        background: @linear-gradient(180deg, #0F1319E6 0%, #0F131900 100%);
+    }
+    Rectangle {
+        x: 0px; y: root.scroll-h + 120px - 40px; width: root.width; height: 40px;
+        background: @linear-gradient(180deg, #0F131900 0%, #0F1319E6 100%);
+    }
+
+    // Drawn last, so the header stays on top of anything that scrolls under it.
     HorizonHeader {
         x: 0px; y: 0px; width: root.width; height: 104px;
         subtitle: root.subtitle;
@@ -67,51 +150,6 @@ export component HorizonPage inherits Rectangle {
         loading: root.loading;
         update-clicked => {
             if (root.update-available) { root.install-update(); } else { root.check-update(); }
-        }
-    }
-
-    ScrollArea {
-        x: 0px; y: 120px; width: root.width; height: root.height - 120px;
-        content-height: root.body-h;
-
-        HorizonSetupCard {
-            x: 0px; y: 0px; width: parent.width; height: 204px;
-            player-done: root.player-done; tools-done: root.tools-done;
-            prepared-done: root.prepared-done; played-done: root.played-done;
-            current-step: root.current-step;
-            error-text: root.error-text;
-            setup-step(index) => { root.setup-step(index); }
-            retry-step => { root.retry-step(); }
-        }
-        HorizonInstancesCard {
-            x: 0px; y: 220px; width: parent.width; height: 240px;
-            instances: root.instances;
-            loading: root.loading;
-            open-instance(id) => { root.open-instance(id); }
-            see-all => { root.open-instances(); }
-        }
-        HorizonBuildsCard {
-            x: 0px; y: 476px; width: 668px; height: root.builds-h;
-            builds: root.builds;
-            loading: root.loading;
-            pending-id <=> root.pending-remove-build-id;
-            remove(id) => { root.remove-build(id); }
-            install => { root.install-update(); }
-        }
-        HorizonDiskCard {
-            x: 684px; y: 476px; width: 684px; height: root.builds-h;
-            rows: root.disk-rows;
-            loading: root.loading;
-            used-fraction: root.disk-used-fraction;
-        }
-        HorizonServerCard {
-            x: 0px; y: 476px + root.builds-h + 16px; width: parent.width; height: 168px;
-            server-label: root.server-label;
-            server-offline: root.server-offline;
-            can-start: root.server-can-start;
-            can-stop: root.server-can-stop;
-            start => { root.server-start(); }
-            stop => { root.server-stop(); }
         }
     }
 }

@@ -14,6 +14,8 @@ component StepCell inherits Rectangle {
     callback clicked();
     property<bool> shown: false;
     init => { self.shown = true; }
+    property<float> check-k: root.done ? 1 : 0;
+    animate check-k { duration: ControlStyle.release; easing: ControlStyle.spring; }
     width: 324px;
     height: 100px;
     opacity: shown ? 1 : 0;
@@ -40,8 +42,10 @@ component StepCell inherits Rectangle {
         drop-shadow-color: root.current ? Tokens.accent.with-alpha(0.5) : #00000000;
         drop-shadow-blur: root.current ? 22px : 0px;
         animate background, border-color, drop-shadow-blur { duration: ControlStyle.normal; easing: ease-out; }
-        if root.done: Path {
-            x: 14px; y: 15px; width: 16px; height: 14px; commands: "M 0 7 L 5.5 13 L 16 1";
+        // The check pops in when the step completes: it grows from nothing to full size with a spring overshoot.
+        if root.done || check-k > 0.02: Path {
+            x: 22px - 8px * check-k; y: 22px - 7px * check-k; width: 16px * check-k; height: 14px * check-k;
+            commands: "M 0 7 L 5.5 13 L 16 1";
             stroke: #17191EFF; stroke-width: 2.5px; fill: transparent;
         }
         if !root.done && root.play-icon: Path {
