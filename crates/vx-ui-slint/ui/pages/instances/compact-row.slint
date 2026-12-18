@@ -24,45 +24,59 @@ export component InstanceCompactRow inherits Rectangle {
     callback settings-requested(string);
     callback open-requested(string);
     property<bool> hovered: row-area.has-hover;
-    property<bool> entered: false;
-    init => { entered = true; }
-    opacity: entered ? 1 : 0;
-    animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    property<bool> busy: root.installing || root.downloading;
+    property<bool> shown: false;
+    init => { shown = true; }
     background: hovered ? #FFFFFF12 : transparent;
     animate background { duration: ControlStyle.fast; easing: ease-out; }
 
-    if hovered: Rectangle { x: 16px; y: 8px; width: parent.width - 32px; height: 88px; background: #FFFFFF0F; border-radius: 11px; }
-    Rectangle {
-        x: 35px; y: 24px; width: 56px; height: 56px; border-radius: 8px; clip: true;
-        Image { width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
-        if root.cover.width == 0 : ItemIcon { size: 56px; name: root.name; }
-    }
-    Text { font-family: "Inter"; x: 111px; y: 26px; width: 420px; height: 27px; text: root.name; color: Tokens.ink; font-size: 20px; font-weight: 700; overflow: elide; }
-    Text { font-family: "Inter"; x: 111px; y: 59px; width: 420px; height: 24px; text: root.loader + "  /   " + root.version; color: Tokens.muted; font-size: 17px; overflow: elide; }
-    Text { font-family: "Inter"; x: 606px; y: 0; width: 270px; height: 104px;
-        text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.running ? "Playing" : root.downloading ? "Downloading…" : root.playtime + " played";
-        color: root.broken ? Tokens.error : root.running ? Tokens.accent : Tokens.ink; font-size: 17px; font-weight: 500; vertical-alignment: center; }
-    Text { x: 888px; y: 0; width: 250px; height: 104px; text: root.last-played; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
+    // The row body rises 8 px and fades in, staggered by row-index (capped at 8 steps).
+    body := Rectangle {
+        x: 0px; y: root.shown ? 0px : 8px; width: parent.width; height: parent.height;
+        background: transparent;
+        opacity: root.shown ? 1 : 0;
+        animate opacity, y { duration: ControlStyle.slow; delay: min(root.row-index, 8) * 40ms; easing: ControlStyle.ease; }
 
-    // Play / stop: the shared PlayButton (compact), in the mockup 1232 slot. play_flow.rs sets play-kind and play-label.
-    PlayButton {
-        x: parent.width - 147px; y: 28px; width: 44px; height: 44px; compact: true;
-        state: root.play-kind; label: root.play-label;
-        play => { root.launch-requested(root.instance-id); }
-        stop => { root.stop-requested(root.instance-id); }
-    }
-    // Settings: hit box x = width - 81px, centre x = width - 59px (mockup 1295).
-    if settings-area.has-hover || settings-area.pressed || settings-focus.has-focus: Rectangle { x: parent.width - 82px; y: 28px; width: 44px; height: 44px; border-radius: 10px;
-        background: settings-area.pressed ? #FFFFFF28 : #FFFFFF14; animate background { duration: ControlStyle.fast; easing: ease-out; } }
-    // Gear: 25 px box, about 21 px of glyph; centred on the 44 px button.
-    Image { x: parent.width - 73.5px; y: 35.5px; width: 25px; height: 25px; colorize: Tokens.ink; source: @image-url("cog.svg"); }
+        if root.hovered: Rectangle { x: 16px; y: 8px; width: parent.width - 32px; height: 88px; background: #FFFFFF0F; border-radius: 11px; }
+        Rectangle {
+            x: 35px; y: 24px; width: 56px; height: 56px; border-radius: 8px; clip: true;
+            Image { width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
+            if root.cover.width == 0 : ItemIcon { size: 56px; name: root.name; }
+        }
+        Text { font-family: "Inter"; x: 111px; y: 26px; width: 420px; height: 27px; text: root.name; color: Tokens.ink; font-size: 20px; font-weight: 700; overflow: elide; }
+        Text { font-family: "Inter"; x: 111px; y: 59px; width: 420px; height: 24px; text: root.loader + "  /   " + root.version; color: Tokens.muted; font-size: 17px; overflow: elide; }
+        // Status dot, pulsing only while the instance is busy; the text steps right to make room for it.
+        Rectangle {
+            x: 606px; y: 48px; width: 8px; height: 8px; border-radius: 4px; background: Tokens.accent;
+            opacity: root.busy ? 0.4 + 0.6 * (1 + sin(mod(animation-tick() / 1ms, 1600) / 1600 * 360deg)) / 2 : 0;
+            animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+        }
+        Text { font-family: "Inter"; x: root.busy ? 620px : 606px; y: 0; width: 256px; height: 104px;
+            text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.running ? "Playing" : root.downloading ? "Downloading…" : root.playtime + " played";
+            color: root.broken ? Tokens.error : root.running ? Tokens.accent : Tokens.ink; font-size: 17px; font-weight: 500; vertical-alignment: center;
+            animate x { duration: ControlStyle.normal; easing: ControlStyle.ease; } }
+        Text { x: 888px; y: 0; width: 250px; height: 104px; text: root.last-played; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
 
-    row-area := TouchArea { x: 16px; y: 8px; width: parent.width - 198px; height: 88px; clicked => { root.open-requested(root.instance-id); } }
-    settings-area := TouchArea { x: parent.width - 82px; y: 28px; width: 44px; height: 44px; clicked => { root.settings-requested(root.instance-id); } }
-    settings-focus := FocusScope {
-        x: parent.width - 82px; y: 28px; width: 44px; height: 44px; focus-on-click: false;
-        key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.settings-requested(root.instance-id); return accept; } reject }
+        // Play / stop: the shared PlayButton (compact), in the mockup 1232 slot. play_flow.rs sets play-kind and play-label.
+        PlayButton {
+            x: parent.width - 147px; y: 28px; width: 44px; height: 44px; compact: true;
+            state: root.play-kind; label: root.play-label;
+            play => { root.launch-requested(root.instance-id); }
+            stop => { root.stop-requested(root.instance-id); }
+        }
+        // Settings: hit box x = width - 81px, centre x = width - 59px (mockup 1295).
+        if settings-area.has-hover || settings-area.pressed || settings-focus.has-focus: Rectangle { x: parent.width - 82px; y: 28px; width: 44px; height: 44px; border-radius: 10px;
+            background: settings-area.pressed ? #FFFFFF28 : #FFFFFF14; animate background { duration: ControlStyle.fast; easing: ease-out; } }
+        // Gear: 25 px box, about 21 px of glyph; centred on the 44 px button.
+        Image { x: parent.width - 73.5px; y: 35.5px; width: 25px; height: 25px; colorize: Tokens.ink; source: @image-url("cog.svg"); }
+
+        row-area := TouchArea { x: 16px; y: 8px; width: parent.width - 198px; height: 88px; clicked => { root.open-requested(root.instance-id); } }
+        settings-area := TouchArea { x: parent.width - 82px; y: 28px; width: 44px; height: 44px; clicked => { root.settings-requested(root.instance-id); } }
+        settings-focus := FocusScope {
+            x: parent.width - 82px; y: 28px; width: 44px; height: 44px; focus-on-click: false;
+            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.settings-requested(root.instance-id); return accept; } reject }
+        }
+        if settings-focus.has-focus: Rectangle { x: parent.width - 82px; y: 28px; width: 44px; height: 44px; border-width: 2px; border-color: Tokens.accent; border-radius: 10px; background: transparent; }
+        if root.row-index > 0: Rectangle { x: 35px; y: 0px; width: parent.width - 72px; height: 1px; background: #FFFFFF20; }
     }
-    if settings-focus.has-focus: Rectangle { x: parent.width - 82px; y: 28px; width: 44px; height: 44px; border-width: 2px; border-color: Tokens.accent; border-radius: 10px; background: transparent; }
-    if root.row-index > 0: Rectangle { x: 35px; y: 0px; width: parent.width - 72px; height: 1px; background: #FFFFFF20; }
 }

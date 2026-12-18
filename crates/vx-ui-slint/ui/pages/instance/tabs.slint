@@ -1,0 +1,57 @@
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+
+// A tab label sized to its text (8 px a side, or centred in the same width). Tabs are placed by hand, so the
+// parent can read each tab's x and width and slide one shared underline or pill between them.
+export component SlidingTab inherits Rectangle {
+    in property<string> label;
+    in property<bool> selected: false;
+    in property<bool> live: true;
+    in property<bool> centered: false;
+    in property<length> text-size: 19px;
+    callback clicked();
+    width: lbl.preferred-width + 16px;
+    border-radius: 8px;
+    background: area.pressed ? #FFFFFF1C : area.has-hover ? #FFFFFF0D : transparent;
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
+    border-color: focus.has-focus ? Tokens.accent : transparent;
+    border-width: focus.has-focus ? 2px : 0px;
+    area := TouchArea { mouse-cursor: pointer; enabled: root.live; clicked => { root.clicked(); } }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == "\n") && root.live { root.clicked(); return accept; }
+            reject
+        }
+    }
+    lbl := Text {
+        x: root.centered ? 0px : 8px;
+        y: 0px;
+        width: root.centered ? parent.width : self.preferred-width;
+        height: parent.height;
+        text: root.label;
+        font-family: "Inter";
+        font-size: root.text-size;
+        font-weight: 600;
+        color: root.selected ? Tokens.accent : #D8D8DCFF;
+        animate color { duration: ControlStyle.fast; easing: ease-out; }
+        horizontal-alignment: root.centered ? center : left;
+        vertical-alignment: center;
+    }
+}
+
+// Holds one tab body. The `if` that creates it runs again on every tab change, so the body fades in and
+// rises 6 px each time it is shown.
+export component TabBody inherits Rectangle {
+    property<bool> shown: false;
+    init => { shown = true; }
+    background: transparent;
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        y: root.shown ? 0px : 6px;
+        opacity: root.shown ? 1 : 0;
+        animate y, opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
+        @children
+    }
+}

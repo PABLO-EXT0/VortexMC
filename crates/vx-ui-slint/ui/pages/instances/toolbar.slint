@@ -3,6 +3,7 @@ import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
 import { InstancesPageStyle } from "style.slint";
+import { SlidingTab } from "../instance/tabs.slint";
 
 // Header strip of the Instances page: title, search, sort, new instance, filters, view toggle.
 export component InstancesToolbar inherits Rectangle {
@@ -72,44 +73,40 @@ export component InstancesToolbar inherits Rectangle {
         }
     }
 
-    // Filter tabs: laid out by a HorizontalLayout at x 28px / y 105px. Each tab is its label's
-    // preferred width plus 16px padding per side, so the label is centred in its pill.
-    // "All" maps to filter-key "all"; every other tab maps to its own name.
-    HorizontalLayout {
-        x: 28px; y: 105px; height: 48px; spacing: 8px; alignment: start;
-        for tab[index] in ["All", "Modded", "Vanilla", "Horizon"] : Rectangle {
-            preferred-width: tab-label.preferred-width + 32px;
-            min-width: tab-label.preferred-width + 32px;
-            max-width: tab-label.preferred-width + 32px;
-            horizontal-stretch: 0;
-            height: 48px;
-            background: tab-area.pressed ? #FFFFFF1C : ((root.filter-key == "all" && index == 0) || root.filter-key == tab) ? #FFFFFF14 : tab-area.has-hover ? #FFFFFF10 : transparent;
-            animate background { duration: ControlStyle.fast; easing: ease-out; }
-            border-color: tab-focus.has-focus ? Tokens.accent : transparent; border-width: tab-focus.has-focus ? 2px : 0px; border-radius: 10px;
-            tab-label := Text {
-                x: 0; y: 0; width: parent.width; height: parent.height;
-                font-family: "Inter"; text: tab; font-size: 20px; font-weight: 500;
-                horizontal-alignment: center; vertical-alignment: center;
-                color: (root.filter-key == "all" && index == 0) || root.filter-key == tab ? Tokens.accent : Tokens.muted;
-                animate color { duration: ControlStyle.fast; easing: ease-out; }
-            }
-            // Accent underline centred under the label; grows in when the tab is selected.
-            Rectangle {
-                width: ((root.filter-key == "all" && index == 0) || root.filter-key == tab) ? tab-label.preferred-width : 0px;
-                x: (parent.width - self.width) / 2; y: 43px; height: 3px;
-                opacity: ((root.filter-key == "all" && index == 0) || root.filter-key == tab) ? 1 : 0;
-                background: Tokens.accent; border-radius: 2px;
-                animate width, opacity { duration: ControlStyle.fast; easing: ease-out; }
-            }
-        tab-area := TouchArea { width: parent.width; height: parent.height; enabled: !root.loading; clicked => { root.filter-key = index == 0 ? "all" : tab; root.filter-changed(root.filter-key); } }
-        tab-focus := FocusScope {
-            width: parent.width; height: parent.height; focus-on-click: false;
-            key-pressed(e) => {
-                if (e.text == Key.Return || e.text == " ") && !root.loading { root.filter-key = index == 0 ? "all" : tab; root.filter-changed(root.filter-key); return accept; }
-                reject
-            }
-        }
+    // Filter tabs: four SlidingTab labels, 8 px apart from x 28px. One pill and one underline slide between
+    // them. "All" maps to filter-key "all"; every other tab maps to its own name.
+    property<int> filter-index: root.filter-key == "all" ? 0 : root.filter-key == "Modded" ? 1 : root.filter-key == "Vanilla" ? 2 : root.filter-key == "Horizon" ? 3 : -1;
+    property<length> pill-x: root.filter-index == 1 ? ftab-modded.x : root.filter-index == 2 ? ftab-vanilla.x : root.filter-index == 3 ? ftab-horizon.x : ftab-all.x;
+    property<length> pill-w: root.filter-index == 1 ? ftab-modded.width : root.filter-index == 2 ? ftab-vanilla.width : root.filter-index == 3 ? ftab-horizon.width : ftab-all.width;
+    Rectangle {
+        x: root.pill-x; y: 105px; width: root.pill-w; height: 48px; border-radius: 10px; background: #FFFFFF14;
+        opacity: root.filter-index >= 0 ? 1 : 0;
+        animate x, width, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     }
+    ftab-all := SlidingTab {
+        x: 28px; y: 105px; height: 48px; label: "All"; centered: true; text-size: 20px; live: !root.loading;
+        selected: root.filter-index == 0;
+        clicked => { root.filter-key = "all"; root.filter-changed(root.filter-key); }
+    }
+    ftab-modded := SlidingTab {
+        x: ftab-all.x + ftab-all.width + 8px; y: 105px; height: 48px; label: "Modded"; centered: true; text-size: 20px; live: !root.loading;
+        selected: root.filter-index == 1;
+        clicked => { root.filter-key = "Modded"; root.filter-changed(root.filter-key); }
+    }
+    ftab-vanilla := SlidingTab {
+        x: ftab-modded.x + ftab-modded.width + 8px; y: 105px; height: 48px; label: "Vanilla"; centered: true; text-size: 20px; live: !root.loading;
+        selected: root.filter-index == 2;
+        clicked => { root.filter-key = "Vanilla"; root.filter-changed(root.filter-key); }
+    }
+    ftab-horizon := SlidingTab {
+        x: ftab-vanilla.x + ftab-vanilla.width + 8px; y: 105px; height: 48px; label: "Horizon"; centered: true; text-size: 20px; live: !root.loading;
+        selected: root.filter-index == 3;
+        clicked => { root.filter-key = "Horizon"; root.filter-changed(root.filter-key); }
+    }
+    Rectangle {
+        x: root.pill-x + 16px; y: 148px; width: root.pill-w - 32px; height: 3px; border-radius: 2px; background: Tokens.accent;
+        opacity: root.filter-index >= 0 ? 1 : 0;
+        animate x, width, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     }
 
     // View toggles: grid (cards) and list (compact).

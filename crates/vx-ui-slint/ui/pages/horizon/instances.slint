@@ -26,7 +26,8 @@ component InstanceCard inherits Rectangle {
     }
     body := Rectangle {
         width: parent.width; height: parent.height; border-radius: 16px;
-        y: root.shown ? 0px : 6px;
+        // Hover lifts the card 3 px; the entrance rises 6 px.
+        y: (root.shown ? 0px : 6px) - (area.has-hover ? 3px : 0px);
         animate y { duration: ControlStyle.normal; delay: min(root.slot, 8) * 25ms; easing: ease-out; }
         background: area.has-hover ? #FFFFFF16 : #FFFFFF0C;
         border-width: 1px;

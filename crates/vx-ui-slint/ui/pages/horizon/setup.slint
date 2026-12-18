@@ -26,6 +26,12 @@ component StepCell inherits Rectangle {
             reject
         }
     }
+    // Soft pulsing ring on the current step: the only looping motion on this card, and only while the step is open.
+    if root.current && !root.done: Rectangle {
+        x: (parent.width - 56px) / 2; y: -6px; width: 56px; height: 56px; border-radius: 28px;
+        border-width: 2px; border-color: Tokens.accent; background: transparent;
+        opacity: 0.1 + 0.3 * (1 + sin(mod(animation-tick() / 1ms, 2400) / 2400 * 360deg)) / 2;
+    }
     circle := Rectangle {
         x: (parent.width - 44px) / 2; y: 0px; width: 44px; height: 44px; border-radius: 22px;
         background: root.done ? Tokens.accent : (area.has-hover ? #3A3E47FF : #2B2F36FF);

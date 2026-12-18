@@ -6,6 +6,7 @@ import { InstanceStyle } from "style.slint";
 import { InstanceActionButton } from "action_button.slint";
 import { InstanceItemToggle } from "item_toggle.slint";
 import { HorizonBar } from "horizon_bar.slint";
+import { SlidingTab } from "tabs.slint";
 
 // Content tab panel. Mockups 27-29 show the Horizon controls row on every content tab.
 export component ContentPanel inherits Rectangle {
@@ -55,34 +56,19 @@ export component ContentPanel inherits Rectangle {
     init => { entered = true; }
     opacity: entered ? 1 : 0;
     animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
+    // The one underline slides under the selected sub-tab.
+    property<length> sub-x: root.selected-content == "resource-packs" ? sub-packs.x + 8px : root.selected-content == "shaders" ? sub-shaders.x + 8px : sub-mods.x + 8px;
+    property<length> sub-w: root.selected-content == "resource-packs" ? sub-packs.width - 16px : root.selected-content == "shaders" ? sub-shaders.width - 16px : sub-mods.width - 16px;
     // One frosted panel behind the whole tab; rows and menus draw on top of it.
     FrostPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; tint-alpha: Tokens.frost-alpha-strong; border-radius: InstanceStyle.panel-radius; }
 
-    // Tabs are sized to their text: 38 px apart (22 px gap plus the 8 px pad each side).
-    HorizontalLayout {
-        x: 30px; y: 26px; height: 46px; spacing: 22px; alignment: start;
-        for tab[i] in [{id: "mods", label: "Mods"}, {id: "resource-packs", label: "Resource packs"}, {id: "shaders", label: "Shaders"}]: Rectangle {
-            width: tab-label.preferred-width + 16px; height: parent.height; border-radius: 8px;
-            background: tab-area.has-hover ? #FFFFFF0D : transparent;
-            animate background { duration: ControlStyle.fast; easing: ease-out; }
-            border-color: tab-focus.has-focus ? Tokens.accent : transparent;
-            border-width: tab-focus.has-focus ? 2px : 0px;
-            tab-label := Text { x: 8px; y: 0px; height: parent.height; text: tab.label; color: root.selected-content == tab.id ? Tokens.accent : #D8D8DCFF; font-family: "Inter"; font-size: 19px; font-weight: root.selected-content == tab.id ? 600 : 500; vertical-alignment: center; horizontal-alignment: left; }
-            Rectangle { x: 8px; y: root.selected-content == tab.id ? 49px : 53px; width: parent.width - 16px; height: 3px; border-radius: 1.5px; background: Tokens.accent;
-                opacity: root.selected-content == tab.id ? 1 : 0;
-                animate opacity, y { duration: ControlStyle.normal; easing: ControlStyle.ease; } }
-            tab-focus := FocusScope {
-                width: parent.width; height: parent.height;
-                key-pressed(event) => {
-                    if (event.text == " " || event.text == "\n") {
-                        root.navigate-content(tab.id);
-                        return accept;
-                    }
-                    return reject;
-                }
-            }
-            tab-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.navigate-content(tab.id); } }
-        }
+    // Sub-tabs 22 px apart, each sized to its text. One underline slides under the selected one.
+    sub-mods := SlidingTab { x: 30px; y: 26px; height: 46px; label: "Mods"; text-size: 19px; selected: root.selected-content == "mods"; clicked => { root.navigate-content("mods"); } }
+    sub-packs := SlidingTab { x: sub-mods.x + sub-mods.width + 22px; y: 26px; height: 46px; label: "Resource packs"; text-size: 19px; selected: root.selected-content == "resource-packs"; clicked => { root.navigate-content("resource-packs"); } }
+    sub-shaders := SlidingTab { x: sub-packs.x + sub-packs.width + 22px; y: 26px; height: 46px; label: "Shaders"; text-size: 19px; selected: root.selected-content == "shaders"; clicked => { root.navigate-content("shaders"); } }
+    Rectangle {
+        x: root.sub-x; y: 75px; width: root.sub-w; height: 3px; border-radius: 1.5px; background: Tokens.accent;
+        animate x, width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     }
     InstanceActionButton { x: 964px; y: 27px; width: 172px; height: 47px; label: "Export pack"; disabled: root.list-state != "ready" || root.operation-state != ""; clicked => { root.export-content(); } }
     InstanceActionButton { x: 1151px; y: 27px; width: 201px; height: 47px; label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add resource packs"; primary: true; disabled: root.operation-state != ""; clicked => { root.add-content(); } }

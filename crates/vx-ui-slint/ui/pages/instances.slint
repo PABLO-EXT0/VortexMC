@@ -73,7 +73,7 @@ export component InstancesPage inherits Rectangle {
                 instance-id: item.id; name: item.name; loader: item.loader; version: item.version;
                 playtime: item.playtime; last-played: item.last_played; cover: item.cover;
                 running: item.running; installing: item.installing || root.installing; downloading: item.downloading; broken: item.broken;
-                play-kind: item.play_kind; play-label: item.play_label;
+                play-kind: item.play_kind; play-label: item.play_label; slot: index;
                 launch-requested(id) => { root.sort-open = false; root.launch-requested(id); }
                 stop-requested(id) => { root.sort-open = false; root.stop-requested(id); }
                 settings-requested(id) => { root.sort-open = false; root.settings-requested(id); }
