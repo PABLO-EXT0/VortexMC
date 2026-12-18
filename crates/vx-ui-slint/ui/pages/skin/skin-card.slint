@@ -66,7 +66,7 @@ export component SkinCard inherits Rectangle {
         source: root.art; source-clip-x: 8; source-clip-y: 8; source-clip-width: 8; source-clip-height: 9;
         image-rendering: pixelated;
     }
-    if !root.cape && !root.has-art: Text { x: 49px; y: 22px; width: 96px; height: 108px; text: "◈"; color: #8C9099FF; font-size: 40px; horizontal-alignment: center; vertical-alignment: center; }
+    if !root.cape && !root.has-art: Text { x: 49px; y: 22px; width: 96px; height: 108px; text: "◆"; color: #8C9099FF; font-size: 40px; horizontal-alignment: center; vertical-alignment: center; }
 
     Text { x: 18px; y: 151px; width: root.cape ? 145px : 136px; height: 28px;
         text: root.title; color: Tokens.ink; font-size: 18px; font-weight: 700; overflow: elide; vertical-alignment: center; }

@@ -388,8 +388,9 @@ jobs:
           path: dist
       - name: Seed a fake data home for the live routes
         shell: bash
-        # Windows has python, not python3, and its convert.exe is a disk tool: hide it so the wallpapers are copied.
+        # Windows has python, not python3, and its convert.exe is a disk tool: Pillow resizes the fixture screenshots.
         run: |
+          python -m pip install --quiet pillow
           tmp=$(cygpath -u "$RUNNER_TEMP")
           mkdir -p "$tmp/shim"
           printf '#!/bin/bash\nexec python "$@"\n' > "$tmp/shim/python3"

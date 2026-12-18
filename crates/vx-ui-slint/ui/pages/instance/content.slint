@@ -1,5 +1,6 @@
 import { ItemIcon } from "../../controls/item_icon.slint";
 import { ControlStyle } from "../../controls/style.slint";
+import { Icons } from "../../icons/icons.slint";
 import { Tokens } from "../../tokens.slint";
 import { InstanceStyle } from "style.slint";
 import { InstanceActionButton } from "action_button.slint";
@@ -109,7 +110,7 @@ export component ContentPanel inherits Rectangle {
         Rectangle { x: 1136px; y: 42px; width: 8px; height: 4px; border-radius: 1px; background: reveal-area.has-hover ? Tokens.accent : #D8D8DCFF; animate background { duration: ControlStyle.fast; easing: ease-out; } }
         Rectangle { x: 1136px; y: 45px; width: 18px; height: 13px; border-radius: 2px; background: reveal-area.has-hover ? Tokens.accent : #D8D8DCFF; animate background { duration: ControlStyle.fast; easing: ease-out; } }
         reveal-area := TouchArea { x: 1117px; y: 33px; width: 56px; height: 44px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Open folder for " + row; clicked => { if i < root.item-files.length { root.reveal-item(root.item-files[i]); } } }
-        Text { x: 1202px; y: 36px; width: 28px; height: 30px; text: "ⓘ"; color: info-area.has-hover ? Tokens.accent : #D8D8DCFF; animate color { duration: ControlStyle.fast; easing: ease-out; } font-family: "Inter"; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; }
+        Image { x: 1206px; y: 41px; width: 20px; height: 20px; source: Icons.info; colorize: info-area.has-hover ? Tokens.accent : #D8D8DCFF; animate colorize { duration: ControlStyle.fast; easing: ease-out; } }
         info-area := TouchArea { x: 1188px; y: 33px; width: 56px; height: 44px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Information for " + row; clicked => { if i < root.item-files.length { root.show-information(root.item-files[i]); } } }
         // Trash glyph drawn from rectangles: lid with handle, then the bin. Centred on x 1287, y 51.
         Rectangle { x: 1285px; y: 40px; width: 4px; height: 2px; background: remove-area.has-hover ? InstanceStyle.danger : #D8D8DCFF; animate background { duration: ControlStyle.fast; easing: ease-out; } }
@@ -131,7 +132,7 @@ export component ContentPanel inherits Rectangle {
         x: 39px; y: 340px; width: 1312px; height: 226px; background: transparent;
         Rectangle { x: (parent.width - 60px) / 2; y: 0px; width: 60px; height: 60px; border-radius: 18px; background: #30343DFF; }
         Text { x: (parent.width - 60px) / 2; y: 0px; width: 60px; height: 60px;
-            text: root.selected-content == "mods" ? "◆" : root.selected-content == "shaders" ? "✧" : "▧";
+            text: root.selected-content == "mods" ? "◆" : root.selected-content == "shaders" ? "☆" : "▢";
             color: Tokens.accent; font-size: 26px; horizontal-alignment: center; vertical-alignment: center; }
         Text { x: 0px; y: 80px; width: parent.width; height: 28px;
             text: root.selected-content == "mods" ? "No mods installed yet" : root.selected-content == "shaders" ? "No shaders installed yet" : "No resource packs installed yet";
