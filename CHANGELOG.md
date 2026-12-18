@@ -12,9 +12,14 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 ### Changed
 - **Launcher redesign:** The launcher UI is reworked, and the features from review are in place.
 - **Skin renderer:** The new skin renderer draws the 3D skin preview with smooth edges and Minecraft lighting.
+- **Glass and motion:** The launcher has a frosted glass look and smoother animations across its pages.
+- **Discover:** Discover defaults to Modrinth, and it knows which mods are already installed in the chosen instance.
+- **Account switch:** Switching accounts from the top right also updates the skin.
+- **Settings controls:** The theme dropdown, colour picker, glass strength and backdrop blur controls now change the interface.
 
 ### Fixed
 - **Mod icons and bug fixes:** Mods show their real icons, and many bugs from the code review are fixed.
+- **Horizon:** Horizon mods show their icons, Horizon dropdowns work, and Horizon pages scroll.
 
 ## [1.3.3] - 2026-12-16
 
