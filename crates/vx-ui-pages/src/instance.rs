@@ -15,6 +15,7 @@ use vx_ui_instance::{
 };
 use vx_ui_slint::{AppWindow, InstanceState, Nav};
 
+mod horizon_controls;
 mod modpack;
 mod versions;
 
@@ -505,6 +506,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     more::attach(ui, bridge);
     versions::attach(ui, bridge);
     modpack::attach(ui, bridge);
+    horizon_controls::attach(ui, bridge);
     let (w, b) = (ui.as_weak(), bridge.clone());
     routes.add(move |route| {
         if route != "instance" {
