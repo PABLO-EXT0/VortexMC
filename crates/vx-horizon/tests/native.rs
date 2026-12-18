@@ -458,7 +458,15 @@ fn sync_keeps_unchanged_file_times() {
     std::fs::write(a.join("x/one.rs"), "1").unwrap();
     std::fs::write(a.join("two.rs"), "2").unwrap();
     sync(&a, &b).unwrap();
-    filetime::set_file_mtime(b.join("x/one.rs"), filetime::FileTime::from_unix_time(1, 0)).unwrap();
+    std::fs::File::options()
+        .write(true)
+        .open(b.join("x/one.rs"))
+        .unwrap()
+        .set_times(
+            std::fs::FileTimes::new()
+                .set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1)),
+        )
+        .unwrap();
     std::fs::write(a.join("two.rs"), "3").unwrap();
     std::fs::write(b.join("stale.rs"), "old").unwrap();
     sync(&a, &b).unwrap();
