@@ -1,0 +1,79 @@
+import { ControlStyle } from "style.slint";
+import { Tokens } from "../tokens.slint";
+
+// Play / stop button for an instance. state is "idle", "launching", "running", "stopping",
+// "downloading", "broken" or "failed". idle and failed play; running stops. The other states are
+// busy or unavailable: they show a muted style and ignore clicks and keys.
+// label is the text Rust supplies (for example "Launch", "Stop" or "Launching…"). Compact shows only
+// the icon for small cards; the label is still the accessible name.
+// Click or Return/Space calls play() or stop(). hovered, focused and down preview a state.
+export component PlayButton inherits Rectangle {
+    in property<string> state: "idle";
+    in property<string> label: "Launch";
+    in property<bool> compact: false;
+    in property<bool> hovered: false;
+    in property<bool> focused: false;
+    in property<bool> down: false;
+    callback play();
+    callback stop();
+
+    property<bool> can-play: root.state == "idle" || root.state == "failed";
+    property<bool> can-stop: root.state == "running";
+    property<bool> busy: root.state == "launching" || root.state == "stopping" || root.state == "downloading";
+    property<bool> actionable: root.can-play || root.can-stop;
+    property<bool> pressed-look: root.down || action.pressed;
+    property<bool> hover-look: root.hovered || action.has-hover;
+    property<string> glyph: root.compact
+        ? (root.can-stop ? "■" : (root.busy ? "…" : "▶"))
+        : (root.can-stop ? "■  " : (root.can-play ? "▶  " : ""));
+
+    function activate() {
+        if root.can-stop {
+            root.stop();
+        } else if root.can-play {
+            root.play();
+        }
+    }
+
+    accessible-role: button;
+    accessible-label: root.label;
+    height: root.compact ? 36px : 68px;
+    min-width: root.compact ? 36px : 120px;
+    border-radius: root.compact ? ControlStyle.radius-control : 10px;
+    background: root.can-play
+        ? (root.pressed-look ? #FFE0A0FF : (root.hover-look ? #FFE2A6FF : Tokens.accent))
+        : (root.can-stop
+            ? (root.pressed-look ? ControlStyle.pressed : (root.hover-look ? #FFFFFF2C : #FFFFFF1E))
+            : (root.busy ? Tokens.accent.transparentize(0.45) : #FFFFFF10));
+    border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : (root.can-stop ? 1px : 0px);
+    border-color: (root.focused || kbd.has-focus)
+        ? (root.can-play ? Tokens.ink : ControlStyle.accent)
+        : (root.can-stop ? ControlStyle.accent : ControlStyle.edge);
+    animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
+
+    Text {
+        width: parent.width; height: parent.height;
+        text: root.compact ? root.glyph : root.glyph + root.label;
+        color: root.can-stop ? ControlStyle.text
+            : (root.can-play || root.busy ? ControlStyle.on-accent : ControlStyle.disabled-text);
+        font-size: root.compact ? 16px : 24px;
+        font-weight: 700;
+        horizontal-alignment: center; vertical-alignment: center;
+        overflow: elide;
+    }
+
+    action := TouchArea {
+        width: parent.width; height: parent.height;
+        enabled: root.actionable;
+        mouse-cursor: root.actionable ? pointer : default;
+        clicked => { kbd.focus(); root.activate(); }
+    }
+
+    kbd := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if root.actionable && (e.text == Key.Return || e.text == Key.Space) { root.activate(); return accept; }
+            reject
+        }
+    }
+}
