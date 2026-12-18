@@ -19,7 +19,10 @@ pub const MAX_DEPTH: usize = 24;
 pub const MAX_LISTED: usize = 200;
 pub const MAX_LEFT_OUT: usize = 30;
 
-const CREDENTIAL_NAMES: [&str; 10] = [
+/// Exact file names of launcher sign-in data (matched case-insensitively, files only).
+const CREDENTIAL_NAMES: [&str; 12] = [
+    "tokens.json",
+    "session.json",
     "accounts.json",
     "launcher_accounts.json",
     "launcher_accounts_microsoft_store.json",
@@ -31,17 +34,17 @@ const CREDENTIAL_NAMES: [&str; 10] = [
     "clientid.txt",
     "ias.json",
 ];
-const SECRET_HINTS: [&str; 10] = [
+/// Credential file extensions (files only).
+const CREDENTIAL_EXTS: [&str; 4] = [".pem", ".p12", ".pfx", ".key"];
+/// Words that only count as a credential in a plain file directly in the instance root or in config/.
+/// Anywhere else (worlds, mods, datapacks, folders) a name that merely contains one of these is not a secret.
+const SECRET_HINTS: [&str; 6] = [
     "token",
     "secret",
     "password",
     "apikey",
     "api_key",
     "credential",
-    "session.json",
-    ".pem",
-    ".p12",
-    ".pfx",
 ];
 
 /// (id, top-level entries, on by default)
@@ -73,12 +76,25 @@ const REBUILT: [&str; 11] = [
     "natives",
 ];
 
+/// True for a file name that is a known sign-in file: exact names, launcher_msa_* / launcher_accounts* and
+/// credential extensions. Says nothing about folders; use `is_credential_file` for a path inside a scan.
 pub fn is_credential_name(name: &str) -> bool {
     let low = name.to_lowercase();
     CREDENTIAL_NAMES.contains(&low.as_str())
         || low.starts_with("launcher_msa_")
         || low.starts_with("launcher_accounts")
-        || SECRET_HINTS.iter().any(|h| low.contains(h))
+        || CREDENTIAL_EXTS.iter().any(|e| low.ends_with(e))
+}
+
+/// A regular file at `rel` (a '/'-separated path under the source root) that must not be copied. Substring hints
+/// apply only to files directly in the root or under config/; everything else is matched by exact name.
+pub fn is_credential_file(rel: &str, name: &str) -> bool {
+    if is_credential_name(name) {
+        return true;
+    }
+    let low = name.to_lowercase();
+    let hint_place = !rel.contains('/') || rel.starts_with("config/");
+    hint_place && SECRET_HINTS.iter().any(|h| low.contains(h))
 }
 
 /// A symlink or (Windows) any reparse point.
@@ -220,10 +236,6 @@ pub fn walk_source(
                     if skip(&child) {
                         continue;
                     }
-                    if is_credential_name(&name) {
-                        walk.secrets += 1;
-                        continue;
-                    }
                     match safe_relative(&child) {
                         Ok(c) => stack.push((c, depth + 1)),
                         Err(_) => add_odd(&mut walk, &child),
@@ -231,7 +243,10 @@ pub fn walk_source(
                 }
             } else if !md.is_file() {
                 add_odd(&mut walk, &rel);
-            } else if is_credential_name(path.file_name().and_then(|n| n.to_str()).unwrap_or("")) {
+            } else if is_credential_file(
+                &rel,
+                path.file_name().and_then(|n| n.to_str()).unwrap_or(""),
+            ) {
                 walk.secrets += 1;
             } else {
                 if walk.files.len() >= max_files {
@@ -507,4 +522,99 @@ pub fn scan(root: &Path) -> VxResult<Tree> {
 pub fn join_rel(root: &Path, rel: &str) -> PathBuf {
     rel.split('/')
         .fold(root.to_path_buf(), |p, part| p.join(part))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_that_only_contain_a_secret_word_are_kept() {
+        // worlds, mods and their files, whatever the folder is called
+        for (rel, name) in [
+            ("saves/Secret Base/level.dat", "level.dat"),
+            ("saves/Password Puzzle/level.dat", "level.dat"),
+            (
+                "saves/W/generated/minecraft/structures/secret_room.nbt",
+                "secret_room.nbt",
+            ),
+            (
+                "mods/SecretRoomsMod-1.12.2.jar",
+                "SecretRoomsMod-1.12.2.jar",
+            ),
+            ("mods/TokenEnchant-1.0.jar", "TokenEnchant-1.0.jar"),
+            ("mods/tokens/data/tokens.dat", "tokens.dat"),
+            ("mods/some-token-mod.cfg", "some-token-mod.cfg"),
+            (
+                "saves/W/datapacks/x/data/x/functions/secret.mcfunction",
+                "secret.mcfunction",
+            ),
+        ] {
+            assert!(!is_credential_file(rel, name), "{rel} must not be skipped");
+        }
+    }
+
+    #[test]
+    fn real_sign_in_files_are_skipped() {
+        for (rel, name) in [
+            ("accounts.json", "accounts.json"),
+            ("launcher_accounts.json", "launcher_accounts.json"),
+            (
+                "Launcher_Accounts_Microsoft_Store.json",
+                "Launcher_Accounts_Microsoft_Store.json",
+            ),
+            (
+                "launcher_msa_credentials.bin",
+                "launcher_msa_credentials.bin",
+            ),
+            ("tokens.json", "tokens.json"),
+            ("config/server.key", "server.key"),
+            ("saves/W/keys/cert.pem", "cert.pem"),
+            ("config/discord-token.toml", "discord-token.toml"),
+            ("config/secret.cfg", "secret.cfg"),
+            ("discord-token.txt", "discord-token.txt"),
+        ] {
+            assert!(is_credential_file(rel, name), "{rel} must be skipped");
+        }
+    }
+
+    #[test]
+    fn folders_are_never_skipped_by_name_in_a_scan() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        for f in [
+            "saves/Secret Base/level.dat",
+            "saves/Password Puzzle/region/r.0.0.mca",
+            "mods/SecretRoomsMod-1.12.2.jar",
+            "mods/tokens/TokenEnchant.jar",
+            "saves/W/tokens.json",
+            "accounts.json",
+        ] {
+            let p = root.join(f);
+            fs::create_dir_all(p.parent().unwrap()).unwrap();
+            fs::write(&p, b"x").unwrap();
+        }
+        let w = walk_source(
+            root,
+            &["saves", "mods", "accounts.json"],
+            &|_| false,
+            1000,
+            1 << 30,
+            1 << 30,
+        )
+        .unwrap();
+        let mut paths: Vec<_> = w.files.iter().map(|f| f.path.clone()).collect();
+        paths.sort();
+        assert_eq!(
+            paths,
+            vec![
+                "mods/SecretRoomsMod-1.12.2.jar",
+                "mods/tokens/TokenEnchant.jar",
+                "saves/Password Puzzle/region/r.0.0.mca",
+                "saves/Secret Base/level.dat",
+            ]
+        );
+        // saves/W/tokens.json and the root accounts.json are the only skipped files
+        assert_eq!(w.secrets, 2);
+    }
 }

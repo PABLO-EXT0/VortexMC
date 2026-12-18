@@ -1,6 +1,6 @@
 use crate::{from_bridge_data, HorizonViewModel};
 use serde_json::{json, Value};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use vx_core::events::Subscription;
 use vx_ui_bridge::{ApiError, Bridge};
 
@@ -25,11 +25,27 @@ impl Controller {
     }
 
     pub fn refresh(&self, done: impl FnOnce(Result<HorizonViewModel, ApiError>) + Send + 'static) {
-        let bridge = self.bridge.clone();
-        std::thread::Builder::new()
+        // shared so the callback can still be called if the worker thread cannot be started
+        let slot = Arc::new(Mutex::new(Some(done)));
+        let (bridge, worker) = (self.bridge.clone(), slot.clone());
+        let spawned = std::thread::Builder::new()
             .name("vx-horizon-view".into())
-            .spawn(move || done(fetch(&bridge)))
-            .ok();
+            .spawn(move || {
+                let done = worker.lock().unwrap().take();
+                if let Some(done) = done {
+                    done(fetch(&bridge));
+                }
+            });
+        if let Err(e) = spawned {
+            let done = slot.lock().unwrap().take();
+            if let Some(done) = done {
+                done(Err(ApiError {
+                    code: "spawn_failed".into(),
+                    message: format!("Could not start a worker thread: {e}"),
+                    details: json!({}),
+                }));
+            }
+        }
     }
 
     /// Load a cover image from the live instance path on the UI thread before assigning it to Slint.

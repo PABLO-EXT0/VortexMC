@@ -52,7 +52,14 @@ pub fn apply(
                     use std::os::unix::fs::PermissionsExt;
                     std::fs::set_permissions(&fresh, std::fs::Permissions::from_mode(0o755))?;
                 }
-                vx_core::fsutil::replace_file(&fresh, target)
+                std::fs::File::open(&fresh)?.sync_all()?; // the new bytes and mode are on disk before the rename
+                vx_core::fsutil::replace_file(&fresh, target)?;
+                let dir = target
+                    .parent()
+                    .filter(|d| !d.as_os_str().is_empty())
+                    .unwrap_or(Path::new("."));
+                let _ = vx_core::fsutil::sync_dir(dir); // best effort, as in write_bytes
+                Ok(())
             };
             if let Err(e) = swap() {
                 let _ = std::fs::remove_file(&fresh);

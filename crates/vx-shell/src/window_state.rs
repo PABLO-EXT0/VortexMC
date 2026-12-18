@@ -2,6 +2,7 @@
 //! minimized states never overwrite the normal size.
 
 use serde_json::{json, Map, Value};
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -9,7 +10,6 @@ pub const SAVE_DELAY: Duration = Duration::from_millis(600);
 
 struct Inner {
     pending: Map<String, Value>,
-    generation: u64,
     maximized: bool,
     minimized: bool,
 }
@@ -21,37 +21,30 @@ pub type Save = Arc<dyn Fn(&Value) + Send + Sync>;
 pub struct WindowState {
     inner: Arc<Mutex<Inner>>,
     save: Save,
-    delay: Duration,
+    /// One message per change; wakes the debounce worker.
+    kick: Sender<()>,
 }
 
 impl WindowState {
     pub fn new(saved_maximized: bool, save: Save, delay: Duration) -> Self {
-        Self {
-            inner: Arc::new(Mutex::new(Inner {
-                pending: Map::new(),
-                generation: 0,
-                maximized: saved_maximized,
-                minimized: false,
-            })),
-            save,
-            delay,
-        }
+        let inner = Arc::new(Mutex::new(Inner {
+            pending: Map::new(),
+            maximized: saved_maximized,
+            minimized: false,
+        }));
+        let (kick, wake) = channel();
+        let (worker_inner, worker_save) = (inner.clone(), save.clone());
+        // One worker per window state, however many changes come in (a drag-resize sends hundreds).
+        std::thread::Builder::new()
+            .name("vx-window-state".into())
+            .spawn(move || debounce(wake, worker_inner, worker_save, delay))
+            .ok();
+        Self { inner, save, kick }
     }
 
     fn change(&self, patch: Map<String, Value>) {
-        let gen = {
-            let mut i = self.inner.lock().unwrap();
-            i.pending.extend(patch);
-            i.generation += 1;
-            i.generation
-        };
-        let me = self.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(me.delay);
-            if me.inner.lock().unwrap().generation == gen {
-                me.flush();
-            }
-        });
+        self.inner.lock().unwrap().pending.extend(patch);
+        let _ = self.kick.send(());
     }
 
     pub fn resized(&self, width: f64, height: f64) {
@@ -121,13 +114,53 @@ impl WindowState {
 
     /// Save what is pending now (also called when the window closes).
     pub fn flush(&self) {
-        let patch = {
-            let mut i = self.inner.lock().unwrap();
-            i.generation += 1;
-            std::mem::take(&mut i.pending)
-        };
-        if !patch.is_empty() {
-            (self.save)(&json!({"window": patch}));
+        take_and_save(&self.inner, &self.save);
+    }
+}
+
+/// Saves whatever is pending, if anything is.
+fn take_and_save(inner: &Mutex<Inner>, save: &Save) {
+    let patch = std::mem::take(&mut inner.lock().unwrap().pending);
+    if !patch.is_empty() {
+        save(&json!({"window": patch}));
+    }
+}
+
+/// The single debounce worker: after a change, waits until `delay` passes with no further change, then saves.
+/// Ends (after a last save) once every `WindowState` clone is gone.
+fn debounce(wake: Receiver<()>, inner: Arc<Mutex<Inner>>, save: Save, delay: Duration) {
+    'changes: while wake.recv().is_ok() {
+        loop {
+            match wake.recv_timeout(delay) {
+                Ok(()) => {}
+                Err(RecvTimeoutError::Timeout) => break,
+                Err(RecvTimeoutError::Disconnected) => break 'changes,
+            }
         }
+        take_and_save(&inner, &save);
+    }
+    take_and_save(&inner, &save);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_burst_of_changes_is_saved_once() {
+        let saves = Arc::new(Mutex::new(Vec::<Value>::new()));
+        let sink = saves.clone();
+        let st = WindowState::new(
+            false,
+            Arc::new(move |patch: &Value| sink.lock().unwrap().push(patch.clone())),
+            Duration::from_millis(100),
+        );
+        for step in 0..200 {
+            st.resized(1000.0 + f64::from(step), 700.0);
+        }
+        std::thread::sleep(Duration::from_millis(500));
+        let saves = saves.lock().unwrap();
+        assert_eq!(saves.len(), 1, "one save for the settled size");
+        assert_eq!(saves[0]["window"]["width"], 1199);
     }
 }

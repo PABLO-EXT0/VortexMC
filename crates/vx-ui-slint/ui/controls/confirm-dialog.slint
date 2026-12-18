@@ -1,0 +1,27 @@
+import { ControlStyle } from "style.slint";
+import { DialogFrame } from "surfaces.slint";
+import { Button } from "buttons.slint";
+
+// Yes/no step before a delete or a risky change. Show it with `if`: while it is up it covers the window.
+// Confirm calls `confirmed()`; Cancel, the × and Escape call `cancelled()`. The host runs the action
+// only in `confirmed()`, and closes the dialog itself.
+export component ConfirmDialog inherits Rectangle {
+    in property<string> title: "Are you sure?";
+    in property<string> message: "";
+    in property<string> confirm-label: "Continue";
+    callback confirmed();
+    callback cancelled();
+
+    DialogFrame {
+        width: parent.width;
+        height: parent.height;
+        title: root.title;
+        close => { root.cancelled(); }
+        Text {
+            x: 22px; y: 58px; width: parent.width - 44px; height: parent.height - 130px;
+            text: root.message; color: ControlStyle.muted; font-size: 13px; wrap: word-wrap;
+        }
+        Button { x: parent.width - 252px; y: parent.height - 62px; width: 110px; kind: "secondary"; label: "Cancel"; clicked => { root.cancelled(); } }
+        Button { x: parent.width - 132px; y: parent.height - 62px; width: 110px; label: root.confirm-label; clicked => { root.confirmed(); } }
+    }
+}

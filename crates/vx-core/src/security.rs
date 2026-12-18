@@ -8,7 +8,7 @@ use regex::Regex;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 
 pub const MAX_ARCHIVE_FILES: usize = 20_000;
 pub const MAX_ARCHIVE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
@@ -374,6 +374,10 @@ const MAX_WALKED: usize = 5_000_000;
 pub struct Zip {
     pub path: PathBuf,
     pub archive: zip::ZipArchive<File>,
+    /// Archive-wide cap on real bytes written, set by `check_zip` to its `max_total`.
+    budget: u64,
+    /// Real bytes written so far by `extract_member`, counted against `budget`.
+    extracted: u64,
 }
 
 /// Open a zip file for `check_zip` / `extract_member`.
@@ -385,6 +389,8 @@ pub fn open_zip(path: &Path) -> VxResult<Zip> {
     Ok(Zip {
         path: path.to_path_buf(),
         archive,
+        budget: u64::MAX,
+        extracted: 0,
     })
 }
 
@@ -422,12 +428,12 @@ pub fn check_zip(zip: &mut Zip, lim: &ZipLimits) -> VxResult<Vec<ZipEntry>> {
         if c.size > lim.max_member {
             return Err(VxError::validation(format!("{name} is too large")));
         }
-        if c.size > 1024 * 1024 && c.size > lim.max_ratio * c.csize.max(1) {
+        if c.size > lim.max_ratio.saturating_mul(c.csize.max(1)) {
             return Err(VxError::validation(format!(
                 "{name} is compressed suspiciously well, so it was not unpacked"
             )));
         }
-        total += c.size;
+        total = total.saturating_add(c.size);
         if total > lim.max_total {
             return Err(VxError::validation("The archive unpacks to too much data"));
         }
@@ -444,6 +450,8 @@ pub fn check_zip(zip: &mut Zip, lim: &ZipLimits) -> VxResult<Vec<ZipEntry>> {
             "The archive is damaged: its file list is inconsistent",
         ));
     }
+    zip.budget = lim.max_total;
+    zip.extracted = 0;
     Ok(files)
 }
 
@@ -464,13 +472,16 @@ pub fn read_member(z: &mut Zip, name: &str, limit: u64) -> VxResult<Vec<u8>> {
     Ok(data)
 }
 
-/// Stream one member to `dest` (parents made), refusing to write past `limit` real bytes. Returns the sha1.
+/// Stream one member to `dest` (parents made), returning its sha1. The real bytes are capped at the member's declared
+/// size and at `limit`, and counted against the archive-wide total set by `check_zip`. A member whose data does not
+/// match its declared size, either way, is refused.
 pub fn extract_member(z: &mut Zip, entry: &ZipEntry, dest: &Path, limit: u64) -> VxResult<String> {
     if let Some(p) = dest.parent() {
         std::fs::create_dir_all(p)
             .map_err(|e| VxError::validation(format!("Could not unpack {}: {e}", entry.name)))?;
     }
-    let result = (|| -> VxResult<String> {
+    let budget_left = z.budget.saturating_sub(z.extracted);
+    let result = (|| -> VxResult<(String, u64)> {
         let mut src = z
             .archive
             .by_index(entry.index)
@@ -489,23 +500,41 @@ pub fn extract_member(z: &mut Zip, entry: &ZipEntry, dest: &Path, limit: u64) ->
                 break;
             }
             written += n as u64;
-            if written > limit {
+            if written > entry.size {
                 return Err(VxError::validation(format!(
                     "{} is larger than it claims, so it was not unpacked",
                     entry.name
                 )));
+            }
+            if written > limit {
+                return Err(VxError::validation(format!("{} is too large", entry.name)));
+            }
+            if written > budget_left {
+                return Err(VxError::validation("The archive unpacks to too much data"));
             }
             digest.update(&buf[..n]);
             out.write_all(&buf[..n]).map_err(|e| {
                 VxError::validation(format!("Could not unpack {}: {e}", entry.name))
             })?;
         }
-        Ok(hex::encode(digest.finalize()))
+        if written != entry.size {
+            return Err(VxError::validation(format!(
+                "{} is smaller than it claims, so it was not unpacked",
+                entry.name
+            )));
+        }
+        Ok((hex::encode(digest.finalize()), written))
     })();
-    if result.is_err() {
-        let _ = std::fs::remove_file(dest);
+    match result {
+        Ok((digest, written)) => {
+            z.extracted = z.extracted.saturating_add(written);
+            Ok(digest)
+        }
+        Err(e) => {
+            let _ = std::fs::remove_file(dest);
+            Err(e)
+        }
     }
-    result
 }
 
 pub const MAX_RUNTIME_FILES: usize = 50_000;
@@ -570,6 +599,7 @@ pub fn safe_extract_limited(
     let mut t = tar::Archive::new(decompressor(archive).map_err(|e| fail(e.to_string()))?);
     let mut total = 0u64;
     let mut count = 0usize;
+    let mut links = crate::tar_links::LinkMap::default();
     for entry in t.entries().map_err(|e| fail(e.to_string()))? {
         let entry = entry.map_err(|e| fail(e.to_string()))?;
         if is_pax_meta(entry.header().entry_type()) {
@@ -605,20 +635,17 @@ pub fn safe_extract_limited(
                 .flatten()
                 .map(|l| l.to_string_lossy().into_owned())
                 .unwrap_or_default();
-            let base = if kind.is_hard_link() {
-                root.clone()
-            } else {
-                target
-                    .parent()
-                    .map(Path::to_path_buf)
-                    .unwrap_or(root.clone())
-            };
-            if link.starts_with('/') || !long_path(&resolve(&base.join(&link))).starts_with(&root) {
+            if !links.check(&mname, kind.is_hard_link(), &link) {
                 return Err(VxError::validation(format!(
                     "The archive holds a link that leaves its folder: {}",
                     head(&mname, 80)
                 )));
             }
+        } else if !links.plain(&mname) {
+            return Err(VxError::validation(format!(
+                "The archive replaces a link with a file: {}",
+                head(&mname, 80)
+            )));
         }
         let size = entry.header().size().unwrap_or(0);
         total += size;
@@ -945,16 +972,33 @@ pub fn redact_counted(text: &str, extra: &[&str]) -> (String, usize) {
     if user.chars().count() >= 4
         && !["user", "root", "admin", "runner", "claude"].contains(&user.to_lowercase().as_str())
     {
-        let re = FRegex::new(&format!(
-            r"(?<![A-Za-z0-9]){}(?![A-Za-z0-9])",
-            fancy_regex::escape(&user)
-        ))
-        .unwrap();
-        let (t, k) = subn(&re, &text, "<user>");
-        text = t;
-        count += k;
+        if let Some(re) = login_pattern(&user) {
+            let (t, k) = subn(&re, &text, "<user>");
+            text = t;
+            count += k;
+        }
     }
     (text, count)
+}
+
+/// The pattern that masks the login name. Compiled once per login name, not for every log line.
+fn login_pattern(user: &str) -> Option<Arc<FRegex>> {
+    static CACHE: Mutex<Option<(String, Arc<FRegex>)>> = Mutex::new(None);
+    let mut cache = CACHE.lock().unwrap();
+    if let Some((name, re)) = cache.as_ref() {
+        if name == user {
+            return Some(Arc::clone(re));
+        }
+    }
+    let re = Arc::new(
+        FRegex::new(&format!(
+            r"(?<![A-Za-z0-9]){}(?![A-Za-z0-9])",
+            fancy_regex::escape(user)
+        ))
+        .ok()?,
+    );
+    *cache = Some((user.to_string(), Arc::clone(&re)));
+    Some(re)
 }
 
 fn hash_matches(text: &str) -> usize {

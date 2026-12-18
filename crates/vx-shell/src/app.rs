@@ -153,7 +153,7 @@ impl App {
                 .set(Box::new(move |id, confirmed| g.gate(id, confirmed)));
             let g = h.clone();
             *content.mods.problems.lock().unwrap() =
-                Some(Box::new(move |id| g.problems_by_mod(id)));
+                Some(Arc::new(move |id| g.problems_by_mod(id)));
             h
         };
         let imports = vx_import::bridge::ImportServices::new(&ctx, &content, &net);

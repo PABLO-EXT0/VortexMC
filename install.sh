@@ -53,11 +53,23 @@ if [ -n "${VORTEXMC_APPIMAGE:-}" ]; then
     cp "$VORTEXMC_APPIMAGE" "$tmp/VortexMC.AppImage"
 else
     say "Finding the latest release..."
-    url="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" \
-           | grep -o '"browser_download_url": *"[^"]*x86_64\.AppImage"' | head -n1 | sed 's/.*"\(https[^"]*\)"/\1/')"
+    release="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest")" || fail "Could not reach GitHub to find the latest release."
+    # The url, digest and browser_download_url fields of the release's assets, one per line, in order.
+    fields="$(printf '%s' "$release" | grep -oE '"(url|digest|browser_download_url)": *"[^"]*"')"
+    url="$(printf '%s\n' "$fields" | grep -o '"browser_download_url": *"[^"]*x86_64\.AppImage"' | head -n1 | sed 's/.*"\(https[^"]*\)"/\1/')"
     [ -n "$url" ] || fail "No AppImage found in the latest release of $REPO."
+    # GitHub publishes each asset's checksum as "sha256:<hex>" (the same check install.ps1 makes). Fail closed without it.
+    sha="$(printf '%s\n' "$fields" | awk -v u="\"$url\"" '
+        /^"url"/ && /\/releases\/assets\// { d = "" }
+        /^"digest": *"sha256:/ { d = $0; sub(/.*sha256:/, "", d); sub(/".*$/, "", d) }
+        /^"browser_download_url"/ && index($0, u) { print d; exit }')"
+    [[ $sha =~ ^[0-9a-f]{64}$ ]] || fail "The latest release has no sha256 checksum for $(basename "$url"), so the download can't be verified."
+    command -v sha256sum >/dev/null || command -v shasum >/dev/null || fail "sha256sum or shasum is required to verify the download."
     say "Downloading $(basename "$url")..."
     curl -fL --progress-bar -o "$tmp/VortexMC.AppImage" "$url"
+    if command -v sha256sum >/dev/null; then got="$(sha256sum "$tmp/VortexMC.AppImage" | cut -d' ' -f1)"
+    else got="$(shasum -a 256 "$tmp/VortexMC.AppImage" | cut -d' ' -f1)"; fi
+    [ "$got" = "$sha" ] || fail "The download does not match its checksum. Try again."
 fi
 chmod +x "$tmp/VortexMC.AppImage"
 mv -f "$tmp/VortexMC.AppImage" "$APPIMAGE"          # one file the launcher's updater can replace in place

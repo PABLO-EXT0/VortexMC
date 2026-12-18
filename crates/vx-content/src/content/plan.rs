@@ -155,6 +155,9 @@ impl Planner {
             } else {
                 s(&ver, "source")
             };
+            // a project asked for by slug is known only by its real id now: a dependency that leads back to it
+            // must not plan it a second time
+            seen.insert(pid.clone());
             let Some(item) = self.item(
                 r.instance,
                 src,

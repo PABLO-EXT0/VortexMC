@@ -226,7 +226,13 @@ impl GameSession {
         let mut child =
             spawned.map_err(|e| VxError::error(format!("Could not start the game: {e}")))?;
         if let (Some(data), Some(mut pipe)) = (stdin, child.stdin.take()) {
-            let _ = pipe.write_all(&data);
+            if let Err(e) = pipe.write_all(&data) {
+                tracing::error!("Could not write the session to the game's stdin: {e}");
+                self.note(
+                    "Could not send the session to the game; online play may be refused",
+                    "WARN",
+                );
+            }
         }
         {
             let mut st = self.st.lock().unwrap();
@@ -251,6 +257,9 @@ impl GameSession {
                         me.add(l);
                     }
                     buf.clear();
+                }
+                for l in parser.flush() {
+                    me.add(l);
                 }
                 *reading.0.lock().unwrap() -= 1;
                 reading.1.notify_all();
@@ -358,14 +367,10 @@ impl GameSession {
             let pid = me.st.lock().unwrap().pid;
             #[cfg(windows)]
             if let Some(pid) = pid {
-                let _ = Command::new("taskkill")
-                    .args(["/T", "/PID", &pid.to_string()])
-                    .output();
+                taskkill(&["/T", "/PID", &pid.to_string()]);
                 std::thread::sleep(STOP_WAIT);
                 if me.state() == "running" {
-                    let _ = Command::new("taskkill")
-                        .args(["/T", "/F", "/PID", &pid.to_string()])
-                        .output();
+                    taskkill(&["/T", "/F", "/PID", &pid.to_string()]);
                 }
             }
         });
@@ -390,6 +395,17 @@ fn signal_game(child: &Mutex<Option<Child>>, sig: i32) -> bool {
     let mut held = child.lock().unwrap();
     let Some(c) = held.as_mut() else { return false };
     matches!(c.try_wait(), Ok(None)) && vx_core::proc::signal_group(c.id(), sig)
+}
+
+/// Run `taskkill` without a console window (the launcher is a GUI-subsystem program, so a console would flash).
+#[cfg(windows)]
+fn taskkill(args: &[&str]) {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let _ = Command::new("taskkill")
+        .args(args)
+        .creation_flags(CREATE_NO_WINDOW)
+        .output();
 }
 
 fn exit_code(s: std::process::ExitStatus) -> i32 {

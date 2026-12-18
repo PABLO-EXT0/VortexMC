@@ -151,9 +151,8 @@ impl IconCache {
         std::fs::create_dir_all(&self.folder).map_err(|_| ())?;
         let ext = TYPES.iter().find(|(t, _)| *t == kind).unwrap().1;
         let path = self.folder.join(format!("{}{ext}", Self::stem(url)));
-        let tmp = vx_core::fsutil::with_suffix(&path, ".part");
-        std::fs::write(&tmp, &body).map_err(|_| ())?;
-        std::fs::rename(&tmp, &path).map_err(|_| ())?;
+        // write_bytes uses a random temp name per call, so concurrent fetches of one icon cannot interleave.
+        vx_core::fsutil::write_bytes(&path, &body).map_err(|_| ())?;
         Ok(Some((path, kind)))
     }
 }

@@ -14,6 +14,8 @@ static STACK: LazyLock<Regex> = LazyLock::new(|| {
 });
 const CDATA_OPEN: &str = "<![CDATA[";
 const CDATA_CLOSE: &str = "]]>";
+/// Most bytes one unfinished event may hold before its raw lines are shown as plain text.
+pub const MAX_PENDING: usize = 1 << 20;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Line {
@@ -34,29 +36,63 @@ pub struct LogParser {
     attrs: Option<HashMap<String, String>>,
     buffer: Option<Vec<String>>,
     parts: Vec<String>,
+    /// every raw line of the open event, shown as plain text if the event never closes
+    raw: Vec<String>,
+    raw_bytes: usize,
 }
 
 impl LogParser {
     pub fn feed(&mut self, raw: &str) -> Vec<Line> {
         let line = raw.trim_end_matches(['\r', '\n']);
-        if self.attrs.is_none() {
-            let Some(m) = EVENT_OPEN.captures(line) else {
-                return if line.trim().is_empty() {
-                    vec![]
-                } else {
-                    vec![Self::plain(line)]
-                };
-            };
-            self.attrs = Some(
-                ATTR.captures_iter(&m[1])
-                    .map(|c| (c[1].to_string(), c[2].to_string()))
-                    .collect(),
-            );
-            self.parts.clear();
-            let end = m.get(0).unwrap().end();
-            return self.inside(&line[end..]);
+        if self.attrs.is_some() {
+            if EVENT_OPEN.is_match(line) || self.raw_bytes + line.len() > MAX_PENDING {
+                // the open event never closed (a JVM died mid-event): show what it held, then read this line afresh
+                let mut out = self.flush();
+                out.extend(self.feed(line));
+                return out;
+            }
+            self.push_raw(line);
+            return self.inside(line);
         }
-        self.inside(line)
+        let Some(m) = EVENT_OPEN.captures(line) else {
+            return if line.trim().is_empty() {
+                vec![]
+            } else {
+                vec![Self::plain(line)]
+            };
+        };
+        self.attrs = Some(
+            ATTR.captures_iter(&m[1])
+                .map(|c| (c[1].to_string(), c[2].to_string()))
+                .collect(),
+        );
+        self.parts.clear();
+        self.raw.clear();
+        self.raw_bytes = 0;
+        self.push_raw(line);
+        let end = m.get(0).unwrap().end();
+        self.inside(&line[end..])
+    }
+
+    /// End of the stream: an event that never closed is shown as the plain text it was.
+    pub fn flush(&mut self) -> Vec<Line> {
+        if self.attrs.is_none() {
+            return vec![];
+        }
+        self.attrs = None;
+        self.buffer = None;
+        self.parts.clear();
+        self.raw_bytes = 0;
+        std::mem::take(&mut self.raw)
+            .iter()
+            .filter(|l| !l.trim().is_empty())
+            .map(|l| Self::plain(l))
+            .collect()
+    }
+
+    fn push_raw(&mut self, line: &str) {
+        self.raw.push(line.to_string());
+        self.raw_bytes += line.len();
     }
 
     fn inside(&mut self, line: &str) -> Vec<Line> {
@@ -89,6 +125,8 @@ impl LogParser {
 
     fn finish(&mut self) -> Vec<Line> {
         let attrs = self.attrs.take().unwrap_or_default();
+        self.raw.clear();
+        self.raw_bytes = 0;
         let level = attrs.get("level").cloned().unwrap_or("INFO".into());
         let thread = unescape(attrs.get("thread").map(String::as_str).unwrap_or(""));
         let prefix = if thread.is_empty() {
@@ -130,5 +168,78 @@ impl LogParser {
             .into(),
             text: line.into(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn texts(v: &[Line]) -> Vec<&str> {
+        v.iter().map(|l| l.text.as_str()).collect()
+    }
+
+    #[test]
+    fn complete_event_renders_as_one_line() {
+        let mut p = LogParser::default();
+        let out = p.feed("<log4j:Event logger=\"a\" level=\"WARN\" thread=\"main\"><log4j:Message><![CDATA[hello]]></log4j:Message></log4j:Event>");
+        assert_eq!(texts(&out), vec!["[main/WARN] hello"]);
+        assert_eq!(out[0].level, "WARN");
+    }
+
+    #[test]
+    fn unclosed_event_is_flushed_as_raw_text_by_the_next_event() {
+        let mut p = LogParser::default();
+        assert!(p
+            .feed("<log4j:Event level=\"INFO\" thread=\"t\"><![CDATA[partial")
+            .is_empty());
+        assert!(p.feed("JVM crashed here").is_empty());
+        let out = p.feed("<log4j:Event level=\"WARN\" thread=\"t\"><![CDATA[ok]]></log4j:Event>");
+        assert_eq!(
+            texts(&out),
+            vec![
+                "<log4j:Event level=\"INFO\" thread=\"t\"><![CDATA[partial",
+                "JVM crashed here",
+                "[t/WARN] ok"
+            ]
+        );
+    }
+
+    #[test]
+    fn oversized_unclosed_event_is_capped() {
+        let mut p = LogParser::default();
+        assert!(p
+            .feed("<log4j:Event level=\"INFO\" thread=\"t\"><![CDATA[")
+            .is_empty());
+        let big = "x".repeat(600_000);
+        assert!(p.feed(&big).is_empty());
+        let out = p.feed(&big);
+        assert_eq!(
+            out.len(),
+            3,
+            "header, first big line, then the new big line"
+        );
+        assert_eq!(out[1].text.len(), 600_000);
+        assert_eq!(out[2].text.len(), 600_000);
+        let after = p.feed("[12:00:00] [main/INFO]: after");
+        assert_eq!(texts(&after), vec!["[12:00:00] [main/INFO]: after"]);
+    }
+
+    #[test]
+    fn stream_end_flushes_a_pending_event() {
+        let mut p = LogParser::default();
+        assert!(p
+            .feed("<log4j:Event level=\"ERROR\" thread=\"t\"><![CDATA[boom")
+            .is_empty());
+        assert!(p.feed("last words").is_empty());
+        let out = p.flush();
+        assert_eq!(
+            texts(&out),
+            vec![
+                "<log4j:Event level=\"ERROR\" thread=\"t\"><![CDATA[boom",
+                "last words"
+            ]
+        );
+        assert!(p.flush().is_empty());
     }
 }

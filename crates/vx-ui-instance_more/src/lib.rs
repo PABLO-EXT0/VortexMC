@@ -367,6 +367,8 @@ pub fn save_settings(
 }
 
 /// Convert edited controls into the patch accepted by `update_instance`.
+/// Memory must be a whole number of MB. Width and height may be empty (the game's default),
+/// but a value that is not a number is rejected rather than silently replaced.
 pub fn settings_patch(
     name: &str,
     memory: &str,
@@ -374,14 +376,31 @@ pub fn settings_patch(
     jvm_args: &str,
     width: &str,
     height: &str,
-) -> Value {
-    json!({
+) -> Result<Value, String> {
+    let memory_mb = memory.trim().parse::<i64>().map_err(|_| {
+        format!(
+            "Memory must be a whole number of MB, such as 4096 (got \"{}\")",
+            memory.trim()
+        )
+    })?;
+    Ok(json!({
         "name": name.trim(),
-        "memory_mb": memory.trim().parse::<i64>().unwrap_or(4096),
+        "memory_mb": memory_mb,
         "java_path": java_path.trim(),
         "jvm_args": jvm_args.trim(),
-        "width": width.trim().parse::<i64>().unwrap_or(0),
-        "height": height.trim().parse::<i64>().unwrap_or(0),
+        "width": parse_dimension(width, "Width")?,
+        "height": parse_dimension(height, "Height")?,
+    }))
+}
+
+/// An empty dimension means the game's default (0); anything else must be a whole number.
+fn parse_dimension(value: &str, label: &str) -> Result<i64, String> {
+    let v = value.trim();
+    if v.is_empty() {
+        return Ok(0);
+    }
+    v.parse::<i64>().map_err(|_| {
+        format!("{label} must be a whole number of pixels, or empty for the default (got \"{v}\")")
     })
 }
 pub fn settings_need_confirmation(java_path: &str, jvm_args: &str) -> bool {
@@ -627,11 +646,21 @@ mod tests {
         assert_eq!(format_bytes(1_288_490_189), "1.2 GB");
         assert_eq!(format_dimensions(1280, 720), "1280 × 720");
         assert_eq!(format_dimensions(0, 0), "Default");
-        let patch = settings_patch("  Northstar ", "6144", "", "", "1280", "720");
+        let patch = settings_patch("  Northstar ", "6144", "", "", "1280", "720").unwrap();
         assert_eq!(patch["name"], "Northstar");
         assert_eq!(patch["memory_mb"], 6144);
+        let blank = settings_patch("A", "4096", "", "", "", "").unwrap();
+        assert_eq!(blank["width"], 0);
+        assert_eq!(blank["height"], 0);
         assert!(!settings_need_confirmation("", ""));
         assert!(settings_need_confirmation("/custom/java", ""));
+    }
+    #[test]
+    fn settings_patch_rejects_unparsable_memory_instead_of_defaulting() {
+        assert!(settings_patch("A", "8 GB", "", "", "", "").is_err());
+        assert!(settings_patch("A", "8192 MB", "", "", "", "").is_err());
+        assert!(settings_patch("A", "", "", "", "", "").is_err());
+        assert!(settings_patch("A", "4096", "", "", "wide", "").is_err());
     }
     #[test]
     fn relative_age_says_yesterday_for_one_day() {

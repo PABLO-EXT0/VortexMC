@@ -6517,6 +6517,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "vx-discord"
+version = "1.3.3"
+dependencies = [
+ "serde_json",
+ "uuid",
+ "vx-core",
+]
+
+[[package]]
 name = "vx-game"
 version = "1.3.3"
 dependencies = [
@@ -6693,6 +6702,7 @@ dependencies = [
  "uuid",
  "vx-content",
  "vx-core",
+ "vx-discord",
  "vx-game",
  "vx-health",
  "vx-home",

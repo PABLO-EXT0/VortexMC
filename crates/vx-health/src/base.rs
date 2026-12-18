@@ -15,6 +15,16 @@ pub fn rank(sev: &str) -> u8 {
         .unwrap_or(9)
 }
 
+/// Seriousness for ignores: blue 0, amber 1, red 2. An unknown severity counts as worst, so it is never hidden.
+pub fn severity_level(sev: &str) -> u8 {
+    match sev {
+        "blue" => 0,
+        "amber" => 1,
+        "red" => 2,
+        _ => 3,
+    }
+}
+
 pub fn loader_name(loader: &str) -> String {
     match loader {
         "fabric" => "Fabric".into(),
