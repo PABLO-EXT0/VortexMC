@@ -1,18 +1,20 @@
 import { Tokens } from "../../tokens.slint";
+import { SettingsStyle } from "../settings/style.slint";
+// Shared with the Appearance and Interface pages: one panel surface, one control size.
 export global SettingsMoreStyle {
-    out property<color> panel: #14161aFF;
-    out property<color> border: Tokens.hairline;
-    out property<color> muted: #b0b0b6FF;
-    out property<color> divider: #ffffff14;
+    out property<color> panel: SettingsStyle.panel;
+    out property<color> border: #FFFFFF24;
+    out property<color> muted: #B0B0B6FF;
+    out property<color> divider: #FFFFFF14;
     out property<length> row-height: 86px;
-    out property<length> control-width: 212px;
-    out property<length> control-height: 44px;
+    out property<length> control-width: SettingsStyle.control-width;
+    out property<length> control-height: SettingsStyle.control-height;
     out property<length> content-pad: 42px;
-    out property<length> sidebar-width: 371px;
+    out property<length> sidebar-width: 372px;
     out property<length> panel-gap: 20px;
-    out property<length> radius-panel: 20px;
-    out property<color> hover: #ffffff10;
+    out property<length> radius-panel: 22px;
+    out property<color> hover: #FFFFFF10;
     out property<color> pressed: Tokens.hover;
     out property<color> danger: Tokens.error;
-    out property<color> success: #7ed69aFF;
+    out property<color> success: #7ED69AFF;
 }

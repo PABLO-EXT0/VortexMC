@@ -6,7 +6,9 @@ export component SecuritySection inherits Rectangle {
     in property<bool> protections-active: false;
     callback action-requested(string);
     callback section-selected(string);
-    Image { x: 10px; y: 52px; width: 30px; height: 30px; source: Icons.shield; colorize: root.protections-active ? #7ed69aFF : #f08a7aFF; }
+    // Active: a green shield with a white check (the success state). Inactive: the outline shield in the warning colour.
+    Image { x: 8px; y: 52px; width: 34px; height: 34px; source: Icons.shield; colorize: root.protections-active ? #5FD18AFF : #f08a7aFF; }
+    if root.protections-active: Image { x: 16px; y: 61px; width: 18px; height: 18px; source: Icons.check; colorize: #FFFFFFFF; }
     Text { x: 62px; y: 58px; text: root.protections-active ? "All protections active" : "Review protection status"; color: #f0f0f2FF; font-size: 22px; font-weight: 600; }
     SettingRow { y: 121px; row-height: 100px; width: parent.width; label: "Protections"; value: "View checks"; action: "get_security_status"; accent: root.accent; activated(key) => { root.action-requested(key); } }
     SettingRow { y: 221px; row-height: 100px; width: parent.width; label: "Audit log"; value: "View activity"; action: "navigate:Audit log"; accent: root.accent; activated(key) => { root.section-selected("Audit log"); } }

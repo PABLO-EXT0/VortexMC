@@ -158,7 +158,7 @@ pub fn java_rows(runtimes: &[Value]) -> Vec<JavaRow> {
             };
             let arch = rt["arch"].as_str().filter(|a| !a.is_empty());
             let subtitle = match arch {
-                Some(a) => format!("{origin} / {a}"),
+                Some(a) => format!("{origin}   /   {a}"),
                 None => origin.into(),
             };
             let id = rt["id"]
@@ -312,7 +312,7 @@ fn utc_parts(secs: f64) -> (i64, i64, i64, i64, i64) {
     (y, m, d, rem / 3600, rem % 3600 / 60)
 }
 
-/// "Linux / x86_64", "Windows / x86_64", "macOS / aarch64" for the machine this build runs on.
+/// "Linux   /   x86_64", "Windows   /   x86_64", "macOS   /   aarch64" for the machine this build runs on (spaced like the mockup).
 pub fn platform_label() -> String {
     let os = match std::env::consts::OS {
         "linux" => "Linux",
@@ -320,7 +320,7 @@ pub fn platform_label() -> String {
         "macos" => "macOS",
         other => other,
     };
-    format!("{os} / {}", std::env::consts::ARCH)
+    format!("{os}   /   {}", std::env::consts::ARCH)
 }
 
 /// Whether the Security page shows "All protections active".
@@ -414,9 +414,9 @@ mod tests {
             json!({"path": "/usr/lib/j17", "major": 17, "arch": "x86_64", "managed": false}),
         ]);
         assert_eq!(rows[0].name, "OpenJDK 21");
-        assert_eq!(rows[0].subtitle, "Launcher / x86_64");
+        assert_eq!(rows[0].subtitle, "Launcher   /   x86_64");
         assert_eq!(rows[0].id, "/opt/j21");
-        assert_eq!(rows[1].subtitle, "System / x86_64");
+        assert_eq!(rows[1].subtitle, "System   /   x86_64");
     }
 
     #[test]

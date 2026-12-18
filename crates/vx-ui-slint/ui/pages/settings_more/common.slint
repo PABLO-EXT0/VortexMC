@@ -1,54 +1,37 @@
-import { ControlStyle } from "../../controls/style.slint";
+import { ActionControl, ToggleControl } from "../settings/controls.slint";
+import { SettingsStyle } from "../settings/style.slint";
 import { SettingsMoreStyle } from "style.slint";
+import { Tokens } from "../../tokens.slint";
 
-// A value button. Clicking it runs `action`; `dropdown` adds the chevron for menus.
-export component ActionButton inherits Rectangle {
-    in property<string> label;
-    in property<string> action;
-    in property<color> accent;
-    in property<bool> disabled: false;
-    in property<bool> dropdown: false;
-    callback activated(string);
-    height: 44px; border-radius: 9px;
-    background: touch.pressed ? #34363cFF : touch.has-hover ? #303238FF : #25272cFF;
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
-    border-color: #ffffff1c; border-width: 1px; opacity: root.disabled ? 0.48 : 1;
-    Text { width: parent.width - (root.dropdown ? 34px : 0px); x: 0px; y: 0px; height: parent.height; text: root.label; color: #f3f3f4FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-    Text { x: parent.width - 28px; y: 0px; height: parent.height; text: "⌄"; color: #c8c8ccFF; font-size: 16px; vertical-alignment: center; visible: root.dropdown; }
-    Rectangle { x: -2px; y: -2px; width: parent.width + 4px; height: parent.height + 4px; border-color: root.accent; border-width: 2px; border-radius: 11px; background: transparent; visible: focus-scope.has-focus; }
-    touch := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.activated(root.action); } }
-    focus-scope := FocusScope { focus-on-click: true; key-pressed(event) => { if !root.disabled && (event.text == Key.Return || event.text == " ") { root.activated(root.action); return accept; } reject } }
-}
-
-// Row pitch and control width come from the mockup measurements; each section sets its own row-height.
+// The settings_more rows use the same controls as the Appearance and Interface pages (settings/controls.slint):
+// a value button or dropdown on the right, or a toggle. Sections keep their own row API (key, action, activated).
 // A row with `toggle` shows a switch; otherwise it shows a value button that runs `action` (or `key`).
 export component SettingRow inherits Rectangle {
     in property<string> label;
     in property<string> value: "";
     in property<string> key: "";
-    in property<color> accent;
+    in property<color> accent: Tokens.accent;
     in property<bool> toggle: false;
-    in property<bool> checked: false;
+    in-out property<bool> checked: false;
     in property<bool> disabled: false;
     in property<bool> last: false;
     in property<string> action: "";
     in property<bool> dropdown: false;
     in property<length> row-height: 86px;
-    in property<length> control-width: 212px;
+    in property<length> control-width: SettingsStyle.control-width;
     callback changed(string, string);
     callback activated(string);
     height: root.row-height;
-    Text { x: 0px; y: (root.height - 24px) / 2; text: root.label; color: root.disabled ? #888a90FF : #f0f0f2FF; font-size: 20px; }
-    if !root.toggle : ActionButton {
-        x: parent.width - root.control-width; y: (root.height - 44px) / 2; width: root.control-width; label: root.value; action: root.action; accent: root.accent; disabled: root.disabled; dropdown: root.dropdown;
-        activated(a) => { if root.action != "" { root.activated(root.action); } else { root.activated(root.key); } }
+    Text { x: 0px; y: 0px; width: 400px; height: root.height; text: root.label; color: root.disabled ? #888A90FF : #F0F0F2FF; font-size: 20px; font-weight: 500; vertical-alignment: center; }
+    if !root.toggle : ActionControl {
+        x: root.width - root.control-width; y: (root.height - SettingsStyle.control-height) / 2; width: root.control-width;
+        label: root.label; value: root.value; dropdown: root.dropdown; disabled: root.disabled; accent: root.accent;
+        clicked => { if root.action != "" { root.activated(root.action); } else { root.activated(root.key); } }
     }
-    if root.toggle : Rectangle {
-        x: parent.width - 48px; y: (root.height - 24px) / 2; width: 48px; height: 24px; border-radius: 12px;
-        background: root.disabled ? #27292eFF : (root.checked ? root.accent : #3a3d44FF); opacity: root.disabled ? 0.55 : 1;
-        Rectangle { width: parent.width; height: parent.height; border-radius: 12px; background: toggle-area.pressed ? #FFFFFF24 : (toggle-area.has-hover ? #FFFFFF14 : transparent); animate background { duration: ControlStyle.fast; easing: ease-out; } }
-        Rectangle { x: root.checked ? 26px : 3px; y: 3px; width: 18px; height: 18px; border-radius: 9px; background: root.checked ? #29221cFF : #eeeeefFF; }
-        toggle-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.changed(root.key, root.checked ? "false" : "true"); } }
+    if root.toggle : ToggleControl {
+        x: root.width - SettingsStyle.toggle-width; y: (root.height - SettingsStyle.toggle-height) / 2;
+        checked <=> root.checked; disabled: root.disabled; accent: root.accent;
+        changed(value) => { root.changed(root.key, value ? "true" : "false"); }
     }
     Rectangle { x: 0px; y: root.height - 1px; width: parent.width; height: root.last ? 0px : 1px; background: SettingsMoreStyle.divider; }
 }

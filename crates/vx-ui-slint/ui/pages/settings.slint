@@ -8,6 +8,7 @@ import { SettingsState } from "settings/state.slint";
 import { Icons } from "../icons/icons.slint";
 import { Tokens } from "../tokens.slint";
 import { ControlStyle } from "../controls/style.slint";
+import { SettingsStyle } from "settings/style.slint";
 
 // Sections other than these five (Launcher, Java, ...) are drawn by SettingsMorePage.
 export component SettingsPage inherits Rectangle {
@@ -22,46 +23,46 @@ export component SettingsPage inherits Rectangle {
     }
 
     Rectangle {
-        x: 0px; y: 0px; width: 371px; height: 850px;
-        background: #14161AE0; border-color: #FFFFFF24; border-width: 1px; border-radius: 22px;
-        Text { x: 35px; y: 35px; text: "Settings"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 34px; font-weight: 700; }
+        x: 0px; y: 0px; width: 372px; height: 850px;
+        background: SettingsStyle.panel; border-color: #FFFFFF24; border-width: 1px; border-radius: 22px;
+        Text { x: 35px; y: 35px; text: "Settings"; color: #F7F5F2FF; font-family: "Inter"; font-size: 34px; font-weight: 700; }
         Rectangle {
             x: 30px; y: 99px; width: 308px; height: 49px;
             background: #101216FF; border-color: field.has-focus ? Tokens.accent : #FFFFFF2A; border-width: field.has-focus ? 2px : 1px; border-radius: 10px;
             Image { x: 14px; y: 13px; width: 22px; height: 22px; source: Icons.search; colorize: Tokens.muted; }
             field := TextInput {
-                x: 52px; y: 0px; width: 244px; height: 49px; text <=> root.search;
+                x: 54px; y: 0px; width: 240px; height: 49px; text <=> root.search;
                 color: Tokens.ink; font-size: 17px; vertical-alignment: center;
                 edited => { SettingsState.search-changed(self.text); }
             }
-            if root.search == "": Text { x: 52px; y: 0px; height: 49px; text: "Search settings"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
+            if root.search == "": Text { x: 54px; y: 0px; height: 49px; text: "Search settings"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
         }
-        if SettingsState.no-search-results: Text { x: 31px; y: 188px; width: 300px; text: "No settings found"; color: Tokens.muted; font-size: 16px; }
-        if root.search == "": Text { x: 32px; y: 169px; text: "PERSONALIZATION"; color: #9699A1FF; font-size: 14px; font-weight: 600; }
-        for item[index] in ["Appearance", "Interface", "Home & startup", "Motion & sound"]: SettingsNav { visible: root.search == ""; x: 19px; y: 198px + index * 46px; label: item; active: item == SettingsState.section || (item == "Interface" && SettingsState.section == "Tab order & visibility"); clicked => { root.select(item); } }
-        if root.search == "": Text { x: 32px; y: 398px; text: "GAME"; color: #9699A1FF; font-size: 14px; font-weight: 600; }
-        for item[index] in ["Launcher", "Java", "Downloads"]: SettingsNav { visible: root.search == ""; x: 19px; y: 424px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
-        if root.search == "": Text { x: 32px; y: 577px; text: "DATA"; color: #9699A1FF; font-size: 14px; font-weight: 600; }
-        for item[index] in ["Storage", "Security & privacy"]: SettingsNav { visible: root.search == ""; x: 19px; y: 603px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
-        if root.search == "": Text { x: 32px; y: 711px; text: "APPLICATION"; color: #9699A1FF; font-size: 14px; font-weight: 600; }
-        for item[index] in ["Updates", "About"]: SettingsNav { visible: root.search == ""; x: 19px; y: 737px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
-        for item[index] in SettingsState.filtered-sections: SettingsNav { visible: root.search != "" && !SettingsState.no-search-results; x: 19px; y: 169px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
+        if SettingsState.no-search-results: Text { x: 34px; y: 190px; width: 300px; text: "No settings found"; color: Tokens.muted; font-size: 16px; }
+        if root.search == "": Text { x: 34px; y: 171px; text: "PERSONALIZATION"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
+        for item[index] in ["Appearance", "Interface", "Home & startup", "Motion & sound"]: SettingsNav { visible: root.search == ""; x: 19px; y: 200px + index * 46px; label: item; active: item == SettingsState.section || (item == "Interface" && SettingsState.section == "Tab order & visibility"); clicked => { root.select(item); } }
+        if root.search == "": Text { x: 34px; y: 400px; text: "GAME"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
+        for item[index] in ["Launcher", "Java", "Downloads"]: SettingsNav { visible: root.search == ""; x: 19px; y: 426px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
+        if root.search == "": Text { x: 34px; y: 579px; text: "DATA"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
+        for item[index] in ["Storage", "Security & privacy"]: SettingsNav { visible: root.search == ""; x: 19px; y: 605px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
+        if root.search == "": Text { x: 34px; y: 713px; text: "APPLICATION"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
+        for item[index] in ["Updates", "About"]: SettingsNav { visible: root.search == ""; x: 19px; y: 739px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
+        for item[index] in SettingsState.filtered-sections: SettingsNav { visible: root.search != "" && !SettingsState.no-search-results; x: 19px; y: 171px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
     }
     Rectangle {
-        x: 391px; y: 0px; width: 973px; height: 850px;
-        background: #14161AE0; border-color: #FFFFFF24; border-width: 1px; border-radius: 22px;
+        x: 392px; y: 0px; width: 974px; height: 850px;
+        background: SettingsStyle.panel; border-color: #FFFFFF24; border-width: 1px; border-radius: 22px;
         if SettingsState.section == "Appearance": AppearanceView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
         if SettingsState.section == "Interface": InterfaceView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
         if SettingsState.section == "Tab order & visibility": TabOrderView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
         if SettingsState.section == "Home & startup": StartupView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
         if SettingsState.section == "Motion & sound": MotionView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
         if SettingsState.save-error != "": Rectangle {
-            x: 42px; y: 790px; width: 889px; height: 40px; background: #2A1F1FFF; border-color: Tokens.error.with-alpha(0.38); border-width: 1px; border-radius: 8px;
+            x: 42px; y: 790px; width: 890px; height: 40px; background: #2A1F1FFF; border-color: Tokens.error.with-alpha(0.38); border-width: 1px; border-radius: 8px;
             Text { x: 14px; width: parent.width - 60px; height: parent.height; text: SettingsState.save-error; color: Tokens.error; font-size: 15px; vertical-alignment: center; overflow: elide; }
             close-area := TouchArea { x: parent.width - 44px; width: 44px; mouse-cursor: pointer; clicked => { SettingsState.save-error = ""; } Rectangle { width: parent.width; height: parent.height; border-radius: 8px; background: close-area.pressed ? ControlStyle.pressed : (close-area.has-hover ? ControlStyle.hover : transparent); animate background { duration: ControlStyle.fast; easing: ease-out; } } Image { x: 14px; y: 12px; width: 16px; height: 16px; source: Icons.x; colorize: Tokens.error; } }
         }
         if SettingsState.state == "loading" || SettingsState.state == "empty" || SettingsState.state == "error": Rectangle {
-            x: 2px; y: 2px; width: 969px; height: 846px; background: #14161AE0; border-radius: 20px;
+            x: 2px; y: 2px; width: 969px; height: 846px; background: SettingsStyle.panel; border-radius: 20px;
             Text { x: 42px; y: 327px; width: 885px; text: SettingsState.state == "loading" ? "Loading settings…" : SettingsState.state == "error" ? "Could not load settings" : "No settings are available yet"; color: SettingsState.state == "error" ? Tokens.error : #F0F0F2FF; font-size: 21px; horizontal-alignment: center; }
             if SettingsState.state == "error": retry-area := TouchArea { x: 423px; y: 377px; width: 123px; height: 44px; mouse-cursor: pointer; clicked => { SettingsState.retry(); } Text { width: 123px; height: 44px; text: "Try again"; color: retry-area.pressed ? Tokens.accent.mix(Tokens.ink, 0.5) : (retry-area.has-hover ? Tokens.accent.mix(Tokens.ink, 0.25) : Tokens.accent); animate color { duration: ControlStyle.fast; easing: ease-out; } font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } }
         }

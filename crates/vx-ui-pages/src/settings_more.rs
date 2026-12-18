@@ -189,8 +189,8 @@ pub fn fill_tour(ui: &AppWindow) {
     s.set_java_major("21".into());
     s.set_java_names(strings(vec!["OpenJDK 21".into(), "OpenJDK 17".into()]));
     s.set_java_subs(strings(vec![
-        "Launcher / x86_64".into(),
-        "System / x86_64".into(),
+        "Launcher   /   x86_64".into(),
+        "System   /   x86_64".into(),
     ]));
     s.set_downloads_parallel("6".into());
     s.set_downloads_resume("ask".into());

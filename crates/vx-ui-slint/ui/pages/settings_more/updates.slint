@@ -11,11 +11,15 @@ export component UpdatesSection inherits Rectangle {
     in property<bool> check-automatically: false;
     callback setting-changed(string, string);
     callback action-requested(string);
-    Image { x: 6px; y: 58px; width: 34px; height: 34px; source: root.status-error ? Icons.circle-x : Icons.circle-check; colorize: root.status-error ? #f08a7aFF : #7ed69aFF; visible: root.status-ok || root.status-error; }
-    Text { x: (root.status-ok || root.status-error) ? 70px : 6px; y: 66px; text: root.status; color: #f5f5f6FF; font-size: 24px; font-weight: 600; }
+    // Success: a filled green circle with a dark check. Error: the outline warning icon.
+    Rectangle { x: 6px; y: 60px; width: 30px; height: 30px; border-radius: 15px; background: #5FD18AFF; visible: root.status-ok;
+        Image { x: 8px; y: 8px; width: 14px; height: 14px; source: Icons.check; colorize: #101216FF; }
+    }
+    Image { x: 6px; y: 58px; width: 34px; height: 34px; source: Icons.circle-x; colorize: #f08a7aFF; visible: root.status-error; }
+    Text { x: (root.status-ok || root.status-error) ? 50px : 6px; y: 66px; text: root.status; color: #f5f5f6FF; font-size: 24px; font-weight: 700; }
     SettingRow { y: 152px; row-height: 98px; width: parent.width; label: "Check automatically"; key: "launcher.check_updates"; toggle: true; checked: root.check-automatically; accent: root.accent; changed(key, value) => { root.setting-changed(key, value); } }
     Rectangle { y: 250px; width: parent.width; height: 98px;
-        Text { x: 0px; y: 36px; text: "Last checked  /  " + root.last-checked; color: #b0b0b6FF; font-size: 18px; }
+        Text { x: 0px; y: 27px; height: 44px; text: "Last checked   /   " + root.last-checked; color: #F0F0F2FF; font-size: 18px; font-weight: 500; vertical-alignment: center; }
         Rectangle { x: parent.width - 212px; y: 27px; width: 212px; height: 44px; border-radius: 9px; background: check-area.pressed ? #34363cFF : (check-area.has-hover ? #303238FF : #25272cFF); animate background { duration: ControlStyle.fast; easing: ease-out; } border-color: #ffffff1c; border-width: 1px; Text { width: parent.width; height: parent.height; text: "Check now"; color: #f3f3f4FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } check-area := TouchArea { mouse-cursor: pointer; clicked => { root.action-requested("check_for_updates"); } } }
         Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: #ffffff14; }
     }

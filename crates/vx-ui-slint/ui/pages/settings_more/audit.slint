@@ -1,11 +1,11 @@
 import { Icons } from "../../icons/icons.slint";
 
 component AuditRow inherits Rectangle {
-    in property<string> event; in property<string> timestamp; in property<bool> last: false;
+    in property<string> event; in property<string> timestamp;
     height: 78px;
-    Text { x: 0px; y: 27px; width: parent.width - 220px; text: root.event; color: #f0f0f2FF; font-size: 20px; overflow: elide; }
-    Text { x: parent.width - 200px; y: 29px; width: 200px; horizontal-alignment: right; text: root.timestamp; color: #b0b0b6FF; font-size: 18px; }
-    Rectangle { y: parent.height - 1px; width: parent.width; height: root.last ? 0px : 1px; background: #ffffff14; }
+    Text { x: 0px; y: 27px; width: parent.width - 220px; text: root.event; color: #f0f0f2FF; font-size: 20px; font-weight: 500; overflow: elide; }
+    Text { x: parent.width - 204px; y: 29px; width: 200px; horizontal-alignment: right; text: root.timestamp; color: #b0b0b6FF; font-size: 17px; }
+    Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: #ffffff14; }
 }
 
 // The rows, search and kind are all filtered in Rust: `events` and `times` are already the visible rows.
@@ -21,23 +21,23 @@ export component AuditLogSection inherits Rectangle {
     callback search-changed(string);
     callback kind-selected(string);
     callback action-requested(string);
-    Text { x: 0px; y: 45px; text: "Audit log"; color: #f0f0f2FF; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; }
+    Text { x: 0px; y: 45px; text: "Audit log"; color: #f0f0f2FF; font-family: "Inter"; font-size: 24px; font-weight: 700; }
     Rectangle { x: 0px; y: 111px; width: 519px; height: 49px; border-radius: 9px; background: #101114FF; border-color: #ffffff25; border-width: 1px;
         Image { x: 16px; y: 14px; width: 20px; height: 20px; source: Icons.search; colorize: #c8c8ccFF; }
-        Text { x: 43px; y: 13px; text: "Search events"; color: #9a9aa0FF; font-size: 17px; visible: root.query == ""; }
-        TextInput { x: 43px; y: 13px; width: parent.width - 55px; text <=> root.query; color: #efeff1FF; font-size: 17px; edited => { root.search-changed(self.text); } }
+        Text { x: 52px; y: 13px; text: "Search events"; color: #9a9aa0FF; font-size: 17px; visible: root.query == ""; }
+        TextInput { x: 52px; y: 13px; width: parent.width - 64px; text <=> root.query; color: #efeff1FF; font-size: 17px; edited => { root.search-changed(self.text); } }
     }
     Rectangle { x: 539px; y: 111px; width: 345px; height: 49px; border-radius: 9px; background: #25272cFF; border-color: #ffffff1c; border-width: 1px;
         Text { x: 18px; y: 0px; width: parent.width - 50px; height: parent.height; vertical-alignment: center; text: root.kind; color: #f0f0f2FF; font-size: 17px; overflow: elide; }
-        Text { x: parent.width - 30px; y: 0px; height: parent.height; vertical-alignment: center; text: "⌄"; color: #c8c8ccFF; font-size: 17px; }
+        Image { x: parent.width - 32px; y: (parent.height - 14px) / 2; width: 14px; height: 14px; source: Icons.chevron-down; colorize: #E0E0E4FF; }
         TouchArea { clicked => { root.kind-menu-open = !root.kind-menu-open; } }
     }
     Flickable { x: 0px; y: 184px; width: parent.width; height: 440px; content-height: max(440px, root.events.length * 78px);
-        for event[index] in root.events : AuditRow { y: index * 78px; width: parent.width; event: event; timestamp: root.times[index]; last: index == root.events.length - 1; }
+        for event[index] in root.events : AuditRow { y: index * 78px; width: parent.width; event: event; timestamp: root.times[index]; }
     }
     Text { x: 0px; y: 222px; text: root.query == "" && root.kind == "All events" ? "No audit events" : "No matching events"; color: #b0b0b6FF; font-size: 18px; visible: root.events.length == 0; }
     TouchArea { x: 0px; y: 645px; width: 160px; height: 32px; mouse-cursor: pointer; clicked => { root.action-requested("confirm:clear_audit_log"); } }
-    Text { x: 0px; y: 651px; text: "Clear audit log"; color: #f08a7aFF; font-size: 18px; }
+    Text { x: 0px; y: 651px; text: "Clear audit log"; color: #F08A7AFF; font-size: 18px; font-weight: 500; }
     // Last, so the menu draws above the list
     Rectangle { x: 539px; y: 164px; width: 345px; height: root.kinds.length * 40px + 8px; border-radius: 9px; background: #16181cFF; border-color: #ffffff25; border-width: 1px; visible: root.kind-menu-open; clip: true;
         for choice[index] in root.kinds : Rectangle { y: 4px + index * 40px; width: parent.width - 8px; x: 4px; height: 40px; border-radius: 6px; background: choice == root.kind ? #ffbc7918 : transparent;

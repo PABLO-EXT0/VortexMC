@@ -7,7 +7,7 @@ export component SettingsNav inherits Rectangle {
     in property<bool> active: false;
     callback clicked();
     width: 330px; height: 46px; border-radius: 9px;
-    background: root.active ? Tokens.accent.with-alpha(0.23) : (area.has-hover ? #FFFFFF16 : transparent);
+    background: root.active ? Tokens.accent.with-alpha(0.14) : (area.has-hover ? #FFFFFF12 : transparent);
     animate background { duration: ControlStyle.fast; easing: ease-out; }
     border-color: keys.has-focus ? Tokens.accent : transparent; border-width: keys.has-focus ? 2px : 0px;
     Rectangle { x: 0px; y: 11px; width: 3px; height: 24px; background: root.active ? Tokens.accent : transparent; border-radius: 2px; }
@@ -17,7 +17,7 @@ export component SettingsNav inherits Rectangle {
             : root.label == "Downloads" ? Icons.download : root.label == "Storage" ? Icons.server : root.label == "Security & privacy" ? Icons.shield
             : root.label == "Updates" ? Icons.refresh-cw : Icons.info;
     }
-    Text { x: 65px; y: 0px; height: 46px; text: root.label; color: root.active ? Tokens.accent : #EEEEF0FF; font-size: 18px; font-weight: root.active ? 600 : 500; vertical-alignment: center; }
+    Text { x: 67px; y: 0px; height: 46px; text: root.label; color: root.active ? Tokens.accent : #EEEEF0FF; font-family: "Inter"; font-size: 18px; font-weight: root.active ? 600 : 500; vertical-alignment: center; }
     keys := FocusScope { key-pressed(event) => { if (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; } reject } }
     area := TouchArea { mouse-cursor: pointer; clicked => { keys.focus(); root.clicked(); } }
 }

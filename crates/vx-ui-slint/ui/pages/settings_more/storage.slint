@@ -11,9 +11,9 @@ export component StorageSection inherits Rectangle {
     callback setting-changed(string, string);
     callback action-requested(string);
     callback section-selected(string);
-    Text { x: 0px; y: 41px; text: root.used-text + " used by VortexMC"; color: #f0f0f2FF; font-size: 24px; font-weight: 600; }
-    Text { x: parent.width - 230px; y: 41px; width: 230px; horizontal-alignment: right; text: root.free-text + " free on disk"; color: #b0b0b6FF; font-size: 18px; }
-    Rectangle { x: 0px; y: 97px; width: parent.width; height: 8px; border-radius: 4px; background: #404043FF;
+    Text { x: 0px; y: 41px; text: root.used-text + " used by VortexMC"; color: #f0f0f2FF; font-size: 24px; font-weight: 700; }
+    Text { x: parent.width - 230px; y: 45px; width: 230px; horizontal-alignment: right; text: root.free-text + " free on disk"; color: #b0b0b6FF; font-size: 18px; }
+    Rectangle { x: 0px; y: 97px; width: parent.width; height: 9px; border-radius: 4px; background: #404043FF;
         Rectangle { x: 0px; y: 0px; width: root.fill > 0 ? max(4px, parent.width * min(100, root.fill) / 100) : 0px; height: parent.height; border-radius: 4px; background: root.accent; }
     }
     SettingRow { y: 135px; row-height: 91px; width: parent.width; label: "Data folder"; value: "Manage folder"; action: "choose_data_folder"; accent: root.accent; activated(key) => { root.action-requested(key); } }
