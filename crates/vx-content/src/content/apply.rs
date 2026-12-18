@@ -29,7 +29,7 @@ fn kind_label(k: &str) -> &'static str {
 
 /// Put `src` at `dst` so that `dst` is never half-written: the bytes go to a temp name next to it first, then one
 /// rename. A failed copy leaves only the temp name, which is removed.
-fn move_file(src: &Path, dst: &Path) -> std::io::Result<()> {
+pub(crate) fn move_file(src: &Path, dst: &Path) -> std::io::Result<()> {
     let name = dst
         .file_name()
         .map(|n| n.to_string_lossy().to_string())

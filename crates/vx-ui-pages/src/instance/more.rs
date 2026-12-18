@@ -246,9 +246,17 @@ fn row_menu_action(ui: &AppWindow, bridge: &Bridge, section: &str, row: &str, ac
         ("Worlds", "Open folder") => run(ui, bridge, After::Nothing, move |b, done| {
             more::open_world_folder(b, &id, &row, done)
         }),
-        ("Worlds", "Delete") => run(ui, bridge, After::Reload("Worlds"), move |b, done| {
-            more::delete_world(b, &id, &row, done)
-        }),
+        ("Worlds", "Delete") => confirm::ask(
+            ui,
+            "Delete this world?",
+            "The world is moved to the trash.",
+            "Delete",
+            move |ui, b| {
+                run(ui, b, After::Reload("Worlds"), move |b, done| {
+                    more::delete_world(b, &id, &row, done)
+                })
+            },
+        ),
         ("Screenshots", "Delete") => confirm::ask(
             ui,
             "Delete this screenshot?",

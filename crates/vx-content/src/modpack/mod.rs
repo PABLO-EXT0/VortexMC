@@ -451,15 +451,18 @@ impl Modpacks {
             let fs = |e: std::io::Error| VxError::fs(format!("Could not write {path}: {e}"));
             if let Some(c) = change.as_deref_mut() {
                 c.save(path)?;
+                // recorded before the move, so a failed move still lets undo remove the half-placed file
+                c.added.push(path.to_string());
             }
             if let Some(p) = final_path.parent() {
                 std::fs::create_dir_all(p).map_err(fs)?;
             }
-            crate::fsx::mv(Path::new(o["staged"].as_str().unwrap_or("")), &final_path)
-                .map_err(fs)?;
-            if let Some(c) = change.as_deref_mut() {
-                c.added.push(path.to_string()); // undoing removes what was written, then puts the saved copy back
-            }
+            // temp name then rename: `final_path` is never half-written (see content::apply::move_file)
+            crate::content::apply::move_file(
+                Path::new(o["staged"].as_str().unwrap_or("")),
+                &final_path,
+            )
+            .map_err(fs)?;
             count += 1;
         }
         Ok(count)
