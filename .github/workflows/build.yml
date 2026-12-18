@@ -182,12 +182,6 @@ jobs:
           key: windows-${{ needs.plan.outputs.release }}
           save-if: ${{ github.event_name != 'pull_request' }}   # PR caches are throwaway (refs/pull scope) and evicted main's caches past GitHub's 10 GB
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
-      - uses: mozilla-actions/sccache-action@v0.0.9
-      - name: Route rustc through sccache
-        shell: bash
-        # rust-cache keeps the dependencies; sccache also keeps workspace crates (vx-ui above all) whose inputs did not change
-        # IDLE_TIMEOUT=0: the vx-ui compile runs 20 min alone, and the default 10-min idle shutdown lost its cache entry
-        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV" && echo "SCCACHE_IDLE_TIMEOUT=0" >> "$GITHUB_ENV"
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
       - name: Build
@@ -201,10 +195,6 @@ jobs:
             dist/*-setup.exe
             dist/*-portable.zip
           if-no-files-found: error
-      - name: sccache stats
-        if: always()
-        shell: bash
-        run: sccache --show-stats || true
 
   linux:
     # The AppImage needs at least the glibc of the machine that built it, so build on the oldest distro you support.
@@ -243,12 +233,6 @@ jobs:
           key: linux-${{ needs.plan.outputs.release }}
           save-if: ${{ github.event_name != 'pull_request' }}   # PR caches are throwaway (refs/pull scope) and evicted main's caches past GitHub's 10 GB
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
-      - uses: mozilla-actions/sccache-action@v0.0.9
-      - name: Route rustc through sccache
-        shell: bash
-        # rust-cache keeps the dependencies; sccache also keeps workspace crates (vx-ui above all) whose inputs did not change
-        # IDLE_TIMEOUT=0: the vx-ui compile runs 20 min alone, and the default 10-min idle shutdown lost its cache entry
-        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV" && echo "SCCACHE_IDLE_TIMEOUT=0" >> "$GITHUB_ENV"
       - name: Build
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
@@ -263,10 +247,6 @@ jobs:
             dist/*.AppImage
             dist/*-portable.tar.gz
           if-no-files-found: error
-      - name: sccache stats
-        if: always()
-        shell: bash
-        run: sccache --show-stats || true
 
   release:
     # a release still requires all checks to pass
