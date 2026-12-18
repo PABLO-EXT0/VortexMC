@@ -4,7 +4,7 @@ mod screenshot;
 mod thumbnails;
 mod versions;
 
-pub use model::{display_label, ContentItem, InstanceViewModel, PageStatus, ViewError};
+pub use model::{display_label, ContentItem, Health, InstanceViewModel, PageStatus, ViewError};
 pub use screenshot::{load_fixture, screenshot_states, Fixture};
 pub use thumbnails::{bundled_image, decode_source, source_image, Pictures, BUNDLED_PREFIX};
 pub use versions::{
@@ -29,8 +29,10 @@ impl InstanceController {
         Self { bridge }
     }
 
-    /// `done` gets the view model and its pictures, both built on the worker. Call sites must only
-    /// wrap the pictures on the UI thread (`Pictures::image`).
+    /// The page's data: the instance record, then its content lists and Horizon build, fetched side by side.
+    /// The health check is not part of it (see `load_health`), so the page never waits for it.
+    /// `done` gets the view model (health still pending) and its pictures, both built on the worker.
+    /// Call sites must only wrap the pictures on the UI thread (`Pictures::image`).
     pub fn load<T: ComponentHandle + 'static>(
         &self,
         weak: Weak<T>,
@@ -42,24 +44,25 @@ impl InstanceController {
         bridge.spawn("get_instance", vec![json!(instance_id)], move |instance| {
             let result = instance
                 .map_err(|e| ViewError::Backend(e.message))
-                .and_then(|instance| {
-                    let mods = if instance["type"] == "horizon" {
-                        Value::Null
-                    } else {
-                        call_required(&reader, "list_mods", &instance_id)?
-                    };
-                    let packs = call_required(&reader, "packs_view", &instance_id)?;
-                    let horizon = if instance["type"] == "horizon" {
-                        call_required(&reader, "horizon_native_view", &instance_id)?
-                    } else {
-                        Value::Null
-                    };
-                    let health = call_optional(&reader, "check_health", &instance_id);
-                    InstanceViewModel::from_backend(&instance, &mods, &packs, &horizon, &health)
-                });
+                .and_then(|instance| fetch_main(&reader, &instance_id, &instance));
             let pictures = result.as_ref().map(Pictures::decode).unwrap_or_default();
             upgrade_in_event_loop(weak, move |ui| done(ui, result, pictures));
         });
+    }
+
+    /// The health check of an instance the page already shows. Runs on the bridge pool and only ever fills
+    /// the health line, so a slow or failed check never holds up the page.
+    pub fn load_health<T: ComponentHandle + 'static>(
+        &self,
+        weak: Weak<T>,
+        instance_id: String,
+        done: impl FnOnce(T, Health) + Send + 'static,
+    ) {
+        self.bridge
+            .spawn("check_health", vec![json!(instance_id)], move |reply| {
+                let health = Health::from_backend(&reply.unwrap_or(Value::Null));
+                upgrade_in_event_loop(weak, move |ui| done(ui, health));
+            });
     }
 
     /// Intent names are fixed here so UI events cannot invoke arbitrary APIs.
@@ -144,6 +147,11 @@ pub enum InstanceIntent {
     AddPack {
         instance_id: String,
         kind: String,
+    },
+    /// Removes a resource pack or shader pack, by its pack id (the row's `id`, not its file name).
+    RemovePack {
+        instance_id: String,
+        pack: String,
     },
     PrepareBuild {
         build_id: String,
@@ -245,15 +253,54 @@ impl InstanceIntent {
             Self::AddPack { instance_id, kind } => {
                 ("add_pack_file", vec![json!(instance_id), json!(kind)])
             }
+            Self::RemovePack { instance_id, pack } => {
+                ("remove_pack", vec![json!(instance_id), json!(pack)])
+            }
             Self::PrepareBuild { build_id } => ("horizon_prepare", vec![json!(build_id)]),
         }
     }
 }
 
-fn call_optional(bridge: &Bridge, method: &str, instance_id: &str) -> Value {
-    bridge
-        .call(method, vec![json!(instance_id)])
-        .unwrap_or(Value::Null)
+/// The lists and the Horizon build of an instance, fetched on scoped threads at once. Only the instance
+/// record must come first, because its type decides which of these calls apply.
+fn fetch_main(
+    bridge: &Bridge,
+    instance_id: &str,
+    instance: &Value,
+) -> Result<InstanceViewModel, ViewError> {
+    if !instance.is_object() {
+        return Err(ViewError::Backend(
+            "Instance response was not an object".into(),
+        ));
+    }
+    let horizon = instance["type"] == "horizon";
+    let (mods, packs, native) = std::thread::scope(|scope| {
+        let mods = scope.spawn(|| {
+            if horizon {
+                Ok(Value::Null)
+            } else {
+                call_required(bridge, "list_mods", instance_id)
+            }
+        });
+        let packs = scope.spawn(|| call_required(bridge, "packs_view", instance_id));
+        let native = if horizon {
+            call_required(bridge, "horizon_native_view", instance_id)
+        } else {
+            Ok(Value::Null)
+        };
+        (join(mods), join(packs), native)
+    });
+    let mut model =
+        InstanceViewModel::from_backend(instance, &mods?, &packs?, &native?, &Value::Null)?;
+    model.apply_health(&Health::pending());
+    Ok(model)
+}
+
+/// A scoped thread's result. A panic in the call is passed on, as it would be on this thread.
+fn join<T>(handle: std::thread::ScopedJoinHandle<'_, T>) -> T {
+    handle
+        .join()
+        .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
 }
 
 fn call_required(bridge: &Bridge, method: &str, instance_id: &str) -> Result<Value, ViewError> {
@@ -278,6 +325,21 @@ mod tests {
             (
                 "set_mod_enabled",
                 vec![json!("northstar"), json!("mods/map.jar"), json!(false)]
+            )
+        );
+    }
+
+    #[test]
+    fn remove_pack_sends_the_pack_id() {
+        assert_eq!(
+            InstanceIntent::RemovePack {
+                instance_id: "northstar".into(),
+                pack: "resourcepacks/faithful.zip".into()
+            }
+            .call(),
+            (
+                "remove_pack",
+                vec![json!("northstar"), json!("resourcepacks/faithful.zip")]
             )
         );
     }

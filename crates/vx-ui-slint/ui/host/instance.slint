@@ -5,6 +5,7 @@ import { ControlStyle } from "../controls/style.slint";
 import { DialogFrame } from "../controls/surfaces.slint";
 import { ConfirmDialog } from "../controls/confirm-dialog.slint";
 import { Tokens } from "../tokens.slint";
+import { Nav } from "nav.slint";
 
 // Instance overview and content data. Rust fills it (vx-shell pages/instance.rs); InstanceHost binds the page to it.
 export global InstanceState {
@@ -85,6 +86,18 @@ export global InstanceState {
     in-out property<string> crash-line: "";
     in-out property<bool> crash-has-fix: false;
     callback retry();
+    // Content tab actions (Rust: vx-ui-pages instance/content.rs). item-scroll-offset is the first visible row.
+    in-out property<int> item-scroll-offset: 0;
+    callback navigate-content(string);
+    callback add-content();
+    callback remove-item(string);
+    callback show-information(string);
+    callback reveal-item(string);
+    callback scroll-items(int);
+    callback toggle-mod-information(bool);
+    callback remove-mod-information();
+    callback reveal-mod-information();
+    callback close-mod-information();
     callback toggle-item(string, bool);
     callback open-folder();
     callback export-content();
@@ -168,6 +181,18 @@ export component InstanceHost inherits InstancePage {
     export-content => { InstanceState.export-content(); }
     check-updates => { InstanceState.check-updates(); }
     select-profile(profile) => { InstanceState.select-profile(profile); }
+    back => { Nav.go("instances"); }
+    item-scroll-offset: InstanceState.item-scroll-offset;
+    navigate-content(tab) => { InstanceState.navigate-content(tab); }
+    add-content => { InstanceState.add-content(); }
+    remove-item(path) => { InstanceState.remove-item(path); }
+    show-information(path) => { InstanceState.show-information(path); }
+    reveal-item(path) => { InstanceState.reveal-item(path); }
+    scroll-items(offset) => { InstanceState.scroll-items(offset); }
+    toggle-mod-information(enabled) => { InstanceState.toggle-mod-information(enabled); }
+    remove-mod-information => { InstanceState.remove-mod-information(); }
+    reveal-mod-information => { InstanceState.reveal-mod-information(); }
+    close-mod-information => { InstanceState.close-mod-information(); }
 
     // Change version picker (over the whole page) and the confirmation of a switch that has warnings.
     VersionPickerPanel {

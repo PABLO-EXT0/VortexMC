@@ -92,6 +92,15 @@ export component ContentPanel inherits Rectangle {
 
     Rectangle { x: 39px; y: 314px; width: 1312px; height: 1px; background: InstanceStyle.divider; visible: root.item-names.length > 0; }
     // Only the three rows in the scroll window are instantiated. The zero-size wrapper sits at the panel origin, so row coordinates are unchanged.
+    // Wheel over the list scrolls it one row per notch. It sits under the rows, so clicks still reach them.
+    TouchArea {
+        x: 39px; y: 314px; width: 1312px; height: 336px;
+        scroll-event(event) => {
+            if (event.delta-y > 0px) { root.scroll-items(root.item-scroll-offset - 1); return accept; }
+            if (event.delta-y < 0px) { root.scroll-items(root.item-scroll-offset + 1); return accept; }
+            return reject;
+        }
+    }
     for row[i] in root.item-names: Rectangle {
         x: 0px; y: 0px; width: 0px; height: 0px;
         if i >= root.item-scroll-offset && i < root.item-scroll-offset + 3 : Rectangle {
