@@ -23,10 +23,11 @@ export component WallpapersPanel inherits Rectangle {
         add-area := TouchArea { mouse-cursor: pointer; clicked => { add-keys.focus(); root.action("add_wallpaper", ""); } }
     }
     Flickable {
-        x: 0px; y: 262px; width: 889px; height: 278px;
-        content-width: 889px; content-height: max(262px, ceil(SettingsState.wallpaper-ids.length / 3) * 250px);
+        // Starts 6 px higher with the cards 6 px lower, so a lifted card is not clipped; the rest layout is unchanged.
+        x: 0px; y: 256px; width: 889px; height: 284px;
+        content-width: 889px; content-height: max(262px, ceil(SettingsState.wallpaper-ids.length / 3) * 250px) + 6px;
         for id[i] in SettingsState.wallpaper-ids: WallpaperCard {
-            x: mod(i, 3) * 302px; y: floor(i / 3) * 250px;
+            x: mod(i, 3) * 302px; y: floor(i / 3) * 250px + 6px;
             card-id: id; title: SettingsState.wallpaper-names[i]; picture: SettingsState.wallpaper-images[i]; dot: SettingsState.wallpaper-accents[i];
             removable: !SettingsState.wallpaper-builtin[i]; active: id == SettingsState.wallpaper-selected;
             clicked => { root.changed("appearance.wallpaper", id); }
