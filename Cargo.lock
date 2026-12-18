@@ -6836,6 +6836,7 @@ version = "1.3.3"
 dependencies = [
  "serde_json",
  "vx-ui-bridge",
+ "vx-ui-core",
 ]
 
 [[package]]

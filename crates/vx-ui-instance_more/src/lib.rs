@@ -263,18 +263,7 @@ pub fn format_relative_age(epoch_seconds: f64) -> String {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs_f64())
         .unwrap_or(epoch_seconds);
-    let seconds = (now - epoch_seconds).max(0.0) as u64;
-    if seconds < 60 {
-        "Just now".into()
-    } else if seconds < 3600 {
-        format!("{} min ago", seconds / 60)
-    } else if seconds < 86_400 {
-        format!("{} hr ago", seconds / 3600)
-    } else if seconds < 172_800 {
-        "1 day ago".into()
-    } else {
-        format!("{} days ago", seconds / 86_400)
-    }
+    vx_ui_core::age::relative_age((now - epoch_seconds).max(0.0) as u64)
 }
 
 /// Add a user's explicit server ping response to rows keyed by server index.
@@ -645,12 +634,12 @@ mod tests {
         assert!(settings_need_confirmation("/custom/java", ""));
     }
     #[test]
-    fn relative_age_uses_singular_day() {
+    fn relative_age_says_yesterday_for_one_day() {
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_secs_f64();
-        assert_eq!(format_relative_age(now - 90_000.0), "1 day ago");
+        assert_eq!(format_relative_age(now - 90_000.0), "Yesterday");
         assert_eq!(format_relative_age(now - 3.0 * 86_400.0), "3 days ago");
     }
     #[test]

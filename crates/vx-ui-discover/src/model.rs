@@ -184,17 +184,7 @@ fn str_field(v: &Value, k: &str) -> String {
 
 /// Stable display date from an ISO timestamp; callers may pass a captured UTC now for deterministic screenshots.
 pub fn relative_time_from_seconds(seconds_ago: i64) -> String {
-    if seconds_ago < 60 {
-        "just now".into()
-    } else if seconds_ago < 3600 {
-        format!("{}m ago", seconds_ago / 60)
-    } else if seconds_ago < 86_400 {
-        format!("{}h ago", seconds_ago / 3600)
-    } else if seconds_ago < 604_800 {
-        format!("{}d ago", seconds_ago / 86_400)
-    } else {
-        format!("{}w ago", seconds_ago / 604_800)
-    }
+    vx_ui_core::age::relative_age_compact(seconds_ago.max(0) as u64)
 }
 fn relative_time(iso: &str) -> String {
     use chrono::{DateTime, Utc};

@@ -247,18 +247,7 @@ pub fn relative_time(timestamp: Option<f64>) -> String {
     let Some(timestamp) = timestamp.filter(|v| *v > 0.0) else {
         return String::new();
     };
-    let elapsed = (now_epoch() - timestamp).max(0.0) as u64;
-    if elapsed < 60 {
-        "Just now".into()
-    } else if elapsed < 3600 {
-        format!("{} min ago", elapsed / 60)
-    } else if elapsed < 86_400 {
-        format!("{} hr ago", elapsed / 3600)
-    } else if elapsed < 172_800 {
-        "1 day ago".into()
-    } else {
-        format!("{} days ago", elapsed / 86_400)
-    }
+    vx_ui_core::age::relative_age((now_epoch() - timestamp).max(0.0) as u64)
 }
 
 /// Display name for a raw loader, build profile or instance type id: "horizon" becomes "Horizon".
@@ -311,7 +300,7 @@ mod tests {
     fn duration_and_relative_time_are_human_readable() {
         assert_eq!(
             relative_time(Some(now_epoch() - 86_400.0 - 600.0)),
-            "1 day ago"
+            "Yesterday"
         );
         assert_eq!(
             relative_time(Some(now_epoch() - 3.0 * 86_400.0)),

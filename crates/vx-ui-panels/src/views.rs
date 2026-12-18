@@ -220,27 +220,7 @@ pub fn instances_view(data: &Value) -> Vec<InstanceRow> {
 }
 
 pub fn relative_time(timestamp: f64, now: f64) -> String {
-    let seconds = (now - timestamp).max(0.0) as u64;
-    if seconds < 60 {
-        return "Just now".into();
-    }
-    let minutes = seconds / 60;
-    if minutes < 60 {
-        return format!("{minutes} min ago");
-    }
-    let hours = minutes / 60;
-    if hours < 24 {
-        return format!("{hours} hr ago");
-    }
-    let days = hours / 24;
-    if days == 1 {
-        "Yesterday".into()
-    } else if days < 7 {
-        format!("{days} days ago")
-    } else {
-        let weeks = days / 7;
-        format!("{weeks} week{} ago", if weeks == 1 { "" } else { "s" })
-    }
+    vx_ui_core::age::relative_age((now - timestamp).max(0.0) as u64)
 }
 
 /// Binary units; whole numbers print without a trailing ".0" ("4 MB", "1.2 MB").

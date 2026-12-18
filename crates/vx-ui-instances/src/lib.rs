@@ -385,20 +385,7 @@ fn relative_time(timestamp: Option<i64>, now: i64) -> String {
     let Some(t) = timestamp.filter(|t| *t > 0) else {
         return "Never".into();
     };
-    let mins = now.saturating_sub(t).max(0) / 60;
-    match mins {
-        0..=1 => "Just now".into(),
-        2..=59 => format!("{mins} min ago"),
-        60..=1439 => format!("{} hr ago", mins / 60),
-        1440..=2879 => "Yesterday".into(),
-        2880..10080 => format!("{} days ago", mins / 1440),
-        10080..20160 => format!(
-            "{} week{} ago",
-            mins / 10080,
-            if mins / 10080 == 1 { "" } else { "s" }
-        ),
-        _ => format!("{} weeks ago", mins / 10080),
-    }
+    vx_ui_core::age::relative_age(now.saturating_sub(t).max(0) as u64)
 }
 fn text(v: &Value, key: &str) -> String {
     v[key].as_str().unwrap_or("").to_owned()

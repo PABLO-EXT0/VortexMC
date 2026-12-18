@@ -222,28 +222,12 @@ pub fn audit_rows(events: &[Value], query: &str, kind: &str, now: f64) -> Vec<Au
         .collect()
 }
 
-/// "12 min ago", "3 h ago", "Yesterday", "3 days ago", "2 weeks ago".
+/// "12 min ago", "3 hr ago", "Yesterday", "3 days ago", "2 weeks ago".
 pub fn relative_time(then: f64, now: f64) -> String {
     if then <= 0.0 {
         return String::new();
     }
-    let age = (now - then).max(0.0);
-    let minutes = (age / 60.0) as i64;
-    let hours = minutes / 60;
-    let days = hours / 24;
-    if minutes < 1 {
-        "Just now".into()
-    } else if minutes < 60 {
-        format!("{minutes} min ago")
-    } else if hours < 24 {
-        format!("{hours} h ago")
-    } else if days == 1 {
-        "Yesterday".into()
-    } else if days < 14 {
-        format!("{days} days ago")
-    } else {
-        format!("{} weeks ago", days / 7)
-    }
+    vx_ui_core::age::relative_age((now - then).max(0.0) as u64)
 }
 
 /// What the Updates page shows for the updater's last state.
