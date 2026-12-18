@@ -214,7 +214,8 @@ impl Default for Filters {
         Self {
             query: String::new(),
             kind: "mod".into(),
-            source: "curseforge".into(),
+            // Modrinth is the default provider; the Source menu can still switch to CurseForge.
+            source: "modrinth".into(),
             loader: "fabric".into(),
             mc_version: String::new(),
             version_id: String::new(),
@@ -236,7 +237,7 @@ impl Filters {
             self.kind = "horizon_mod".into();
         } else if self.loader == "horizon" || self.kind == "horizon_mod" {
             self.loader = instance.loader.to_ascii_lowercase();
-            self.source = "curseforge".into();
+            self.source = "modrinth".into();
             self.kind = "mod".into();
         }
         self.page = 0;

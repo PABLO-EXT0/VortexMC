@@ -1,9 +1,19 @@
 //! Settings page view model and bridge controller.
 mod controller;
+mod header_tabs;
 mod patch;
 
+pub use header_tabs::{header_tab_model, header_tabs};
+
 pub use controller::attach;
-pub use patch::{config_patch, label_for, slug, tab_patch, SettingPatch};
+pub use patch::{
+    blur_radius_px, config_patch, effective_glass_strength, glass_strength, label_for, slug,
+    tab_patch, SettingPatch,
+};
+
+/// Bus event carrying the backdrop blur radius (a number of logical pixels). vx-ui-shell subscribes to it and
+/// re-decodes the wallpaper; the name must match there.
+pub const BLUR_RADIUS_EVENT: &str = "appearance_blur_radius";
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -237,7 +247,7 @@ mod tests {
         );
         assert_eq!(
             patch("appearance.wallpaper_rotate", "Weekly"),
-            json!({"appearance":{"wallpaper_rotate":"daily"}})
+            json!({"appearance":{"wallpaper_rotate":"weekly"}})
         );
         assert_eq!(
             patch("ui.title_bar", "System"),
@@ -269,6 +279,11 @@ mod tests {
         assert_eq!(
             label_for("appearance.wallpaper_rotate", &cfg),
             Some("Daily")
+        );
+        let weekly = json!({"appearance":{"wallpaper_rotate":"weekly"}});
+        assert_eq!(
+            label_for("appearance.wallpaper_rotate", &weekly),
+            Some("Weekly")
         );
         assert_eq!(label_for("ui.title_bar", &cfg), Some("System"));
     }

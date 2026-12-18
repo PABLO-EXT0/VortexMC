@@ -5,8 +5,11 @@ import { OverviewPanel } from "instance/overview.slint";
 import { ContentPanel } from "instance/content.slint";
 import { ModInformationPanel } from "instance/mod_information.slint";
 import { Tokens } from "../tokens.slint";
+import { ControlStyle } from "../controls/style.slint";
+import { FrostPanel } from "../widgets/frost.slint";
 import { ItemIcon } from "../controls/item_icon.slint";
 import { PlayButton } from "../controls/play_button.slint";
+import { SlidingTab, TabBody } from "instance/tabs.slint";
 
 export component InstancePage inherits Rectangle {
     in property<string> instance-id: "";
@@ -51,6 +54,13 @@ export component InstancePage inherits Rectangle {
     in property<[image]> item-thumbnails: [];
     in property<string> operation-state: "";
     in property<bool> downloading: false;
+    // Horizon base build menu and status line (filled by horizon_controls.rs).
+    in property<[string]> base-build-ids: [];
+    in property<[string]> base-build-names: [];
+    in property<[string]> base-build-versions: [];
+    in property<string> base-build-current: "";
+    in property<string> horizon-status-text: "";
+    in property<bool> horizon-status-error: false;
     // Play button (play_flow.rs fills these). crash-line is the plain-language reason after a crash;
     // crash-has-fix shows its "Fix it" button.
     in property<string> play-kind: "idle";
@@ -71,9 +81,8 @@ export component InstancePage inherits Rectangle {
     callback check-updates();
     callback open-folder();
     callback select-profile(string);
-    callback open-profile-menu();
-    callback choose-runtime();
-    callback choose-build();
+    callback load-base-builds();
+    callback select-base-build(string);
     callback check-base();
     callback prepare-game();
     callback build-mods();
@@ -82,17 +91,29 @@ export component InstancePage inherits Rectangle {
     callback toggle-mod-information(bool);
     callback remove-mod-information();
     callback reveal-mod-information();
+    callback close-mod-information();
     callback reveal-item(string);
     callback retry-load();
 
     width: 1392px;
     height: 868px;
     background: transparent;
+    // The one underline's position and width follow the selected header tab (see tab-* below).
+    property<length> underline-x: root.selected-tab == "content" ? tab-content.x + 8px
+        : root.selected-tab == "saves" ? tab-saves.x + 8px
+        : root.selected-tab == "diagnostics" ? tab-diagnostics.x + 8px
+        : root.selected-tab == "settings" ? tab-settings.x + 8px
+        : tab-overview.x + 8px;
+    property<length> underline-w: root.selected-tab == "content" ? tab-content.width - 16px
+        : root.selected-tab == "saves" ? tab-saves.width - 16px
+        : root.selected-tab == "diagnostics" ? tab-diagnostics.width - 16px
+        : root.selected-tab == "settings" ? tab-settings.width - 16px
+        : tab-overview.width - 16px;
 
     // Header. Coordinates are page-relative; the page origin is abs (86, 139).
-    Rectangle {
+    FrostPanel {
         x: 0px; y: 0px; width: 1392px; height: 172px;
-        background: Tokens.panel; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
+        border-radius: 22px;
         Rectangle { x: 36px; y: 34px; width: 48px; height: 52px; border-radius: 10px;
             border-color: back-focus.has-focus ? Tokens.accent : transparent; border-width: back-focus.has-focus ? 2px : 0px;
             Text { x: 0px; y: 6px; width: 26px; height: 26px; text: "←"; color: #E5E5EAFF; font-size: 22px; horizontal-alignment: center; vertical-alignment: center; }
@@ -133,62 +154,74 @@ export component InstancePage inherits Rectangle {
             Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "Fix it"; color: Tokens.ink; font-size: 14px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
             crash-fix-area := TouchArea { mouse-cursor: pointer; clicked => { root.fix-crash(); } }
         }
-        // Tabs are sized to their text: a 22 px gap plus the 8 px pad each side, which matches the label x of mockup 26.
-        HorizontalLayout {
-            x: 30px; y: 113px; height: 48px; spacing: 22px; alignment: start;
-            for tab[i] in [{id: "overview", label: "Overview"}, {id: "content", label: "Content"}, {id: "saves", label: "Saves"}, {id: "diagnostics", label: "Diagnostics"}, {id: "settings", label: "Settings"}]: Rectangle {
-                width: tab-label.preferred-width + 16px; height: parent.height;
-                border-radius: 8px; background: transparent;
-                border-color: tab-focus.has-focus ? Tokens.accent : transparent; border-width: tab-focus.has-focus ? 2px : 0px;
-                tab-label := Text { font-family: "Inter"; x: 8px; y: -3px; height: 42px; text: tab.label; color: root.selected-tab == tab.id ? Tokens.accent : #D8D8DCFF; font-size: 19.5px; font-weight: root.selected-tab == tab.id ? 600 : 500; vertical-alignment: center; horizontal-alignment: left; }
-                if root.selected-tab == tab.id: Rectangle { x: 8px; y: 45px; width: parent.width - 16px; height: 3px; background: Tokens.accent; }
-                tab-focus := FocusScope {
-                    width: parent.width; height: parent.height;
-                    key-pressed(event) => {
-                        if (event.text == " " || event.text == "\n") {
-                            root.navigate-tab(tab.id);
-                            return accept;
-                        }
-                        return reject;
-                    }
-                }
-                TouchArea { width: parent.width; height: parent.height; clicked => { root.navigate-tab(tab.id); } }
-            }
+        // Tabs are placed 22 px apart, each sized to its text. One underline slides under the selected tab.
+        tab-overview := SlidingTab {
+            x: 30px; y: 113px; height: 48px; label: "Overview"; text-size: 19.5px; selected: root.selected-tab == "overview";
+            clicked => { root.navigate-tab("overview"); }
+        }
+        tab-content := SlidingTab {
+            x: tab-overview.x + tab-overview.width + 22px; y: 113px; height: 48px; label: "Content"; text-size: 19.5px; selected: root.selected-tab == "content";
+            clicked => { root.navigate-tab("content"); }
+        }
+        tab-saves := SlidingTab {
+            x: tab-content.x + tab-content.width + 22px; y: 113px; height: 48px; label: "Saves"; text-size: 19.5px; selected: root.selected-tab == "saves";
+            clicked => { root.navigate-tab("saves"); }
+        }
+        tab-diagnostics := SlidingTab {
+            x: tab-saves.x + tab-saves.width + 22px; y: 113px; height: 48px; label: "Diagnostics"; text-size: 19.5px; selected: root.selected-tab == "diagnostics";
+            clicked => { root.navigate-tab("diagnostics"); }
+        }
+        tab-settings := SlidingTab {
+            x: tab-diagnostics.x + tab-diagnostics.width + 22px; y: 113px; height: 48px; label: "Settings"; text-size: 19.5px; selected: root.selected-tab == "settings";
+            clicked => { root.navigate-tab("settings"); }
+        }
+        Rectangle {
+            x: root.underline-x; y: 158px; width: root.underline-w; height: 3px; border-radius: 1.5px; background: Tokens.accent;
+            animate x, width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         }
     }
 
-    if root.page-status == "loading" && (root.selected-tab == "overview" || root.selected-tab == "content"): Rectangle {
+    if root.page-status == "loading" && (root.selected-tab == "overview" || root.selected-tab == "content"): FrostPanel {
         x: 0px; y: 192px; width: 1392px; height: root.selected-tab == "overview" ? 574px : 676px;
-        background: #14161CE8; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
+        border-radius: 22px;
         Text { width: parent.width; height: parent.height; text: "Loading instance…"; color: #C9C9CFFF; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
     }
-    if root.page-status == "failed" && (root.selected-tab == "overview" || root.selected-tab == "content"): Rectangle {
+    if root.page-status == "failed" && (root.selected-tab == "overview" || root.selected-tab == "content"): FrostPanel {
         x: 0px; y: 192px; width: 1392px; height: root.selected-tab == "overview" ? 574px : 676px;
-        background: #14161CE8; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
+        border-radius: 22px;
         Text { x: 48px; y: 180px; width: 1296px; text: root.error-message == "" ? "Could not load instance data." : root.error-message; color: Tokens.error; font-size: 18px; horizontal-alignment: center; }
         Rectangle { x: 602px; y: 235px; width: 188px; height: 47px; background: Tokens.accent; border-radius: 9px;
             TouchArea { width: parent.width; height: parent.height; clicked => { root.retry-load(); } }
             Text { width: 188px; height: 47px; text: "Try again"; color: #25211BFF; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
         }
     }
-    if (root.page-status == "ready" || root.page-status == "empty") && root.selected-tab == "overview": OverviewPanel {
+    if (root.page-status == "ready" || root.page-status == "empty") && root.selected-tab == "overview": TabBody {
         x: 0px; y: 192px; width: 1392px; height: 574px;
+        OverviewPanel {
+        x: 0px; y: 0px; width: 1392px; height: 574px;
         playtime: root.playtime; sessions: root.sessions; worlds: root.worlds; screenshots: root.screenshots;
         minecraft-version: root.minecraft-version; loader: root.loader; base-build: root.base-build; build-profile: root.build-profile; last-played: root.last-played;
         health-title: root.health-title; health-detail: root.health-detail; health-tone: root.health-tone;
         is-horizon: root.is-horizon; instance-type: root.instance-type;
         navigate-tab(tab) => { root.navigate-tab(tab); }
+        }
     }
-    if (root.page-status == "ready" || root.page-status == "empty") && root.selected-tab == "content" && root.detail-mode == "mod-information": ModInformationPanel {
+    if (root.page-status == "ready" || root.page-status == "empty") && root.selected-tab == "content" && root.detail-mode == "mod-information": TabBody {
         x: 0px; y: 192px; width: 1392px; height: 497px;
+        ModInformationPanel {
+        x: 0px; y: 0px; width: 1392px; height: 497px;
         mod-name: root.mod-name; mod-version: root.mod-version; mod-file: root.mod-file; mod-game-version: root.mod-game-version; mod-build: root.mod-build; mod-enabled: root.mod-enabled; mod-loader: root.is-horizon ? "Horizon native" : root.loader;
         mod-icon: root.mod-icon; mod-state: root.mod-state;
         toggle-enabled(enabled) => { root.toggle-mod-information(enabled); }
         remove-mod() => { root.remove-mod-information(); }
         open-folder() => { root.reveal-mod-information(); }
+        close() => { root.close-mod-information(); }
+        }
     }
-    if (root.page-status == "ready" || root.page-status == "empty") && root.selected-tab == "content" && root.detail-mode != "mod-information": ContentPanel {
+    if (root.page-status == "ready" || root.page-status == "empty") && root.selected-tab == "content" && root.detail-mode != "mod-information": TabBody {
         x: 0px; y: 192px; width: 1392px; height: 676px;
+        ContentPanel {
+        x: 0px; y: 0px; width: 1392px; height: 676px;
         selected-content: root.content-tab;
         is-horizon: root.is-horizon;
         build-profile: root.build-profile; profile-menu-open: root.profile-menu-open; base-build: root.base-build; loader: root.loader;
@@ -196,6 +229,8 @@ export component InstancePage inherits Rectangle {
         list-state: root.page-status; operation-state: root.operation-state; error-message: root.error-message;
         item-ids: root.item-ids; item-names: root.item-names; item-details: root.item-details; item-files: root.item-files; item-enabled: root.item-enabled; item-thumbnails: root.item-thumbnails;
         item-switchable: root.item-switchable; downloading: root.downloading;
+        base-build-ids: root.base-build-ids; base-build-names: root.base-build-names; base-build-versions: root.base-build-versions;
+        base-build-current: root.base-build-current; horizon-status-text: root.horizon-status-text; horizon-status-error: root.horizon-status-error;
         navigate-content(tab) => { root.navigate-content(tab); }
         change-version(path) => { root.change-version(path); }
         toggle-item(path, enabled) => { root.toggle-item(path, enabled); }
@@ -207,13 +242,13 @@ export component InstancePage inherits Rectangle {
         open-folder() => { root.open-folder(); }
         reveal-item(file) => { root.reveal-item(file); }
         select-profile(profile) => { root.select-profile(profile); }
-        open-profile-menu() => { root.open-profile-menu(); }
-        choose-runtime() => { root.choose-runtime(); }
-        choose-build() => { root.choose-build(); }
+        load-base-builds() => { root.load-base-builds(); }
+        select-base-build(build) => { root.select-base-build(build); }
         check-base() => { root.check-base(); }
         prepare-game() => { root.prepare-game(); }
         build-mods() => { root.build-mods(); }
         scroll-items(offset) => { root.scroll-items(offset); }
+        }
     }
     // Off in every tab: the Saves, Diagnostics and Settings bodies are drawn by InstanceMoreHost at the window
     // root, on top of this page's header. Kept so the extension slot below still compiles.

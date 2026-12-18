@@ -1,6 +1,9 @@
 //! Wires the SettingsState global to the bridge. `attach` runs on the UI thread; workers carry only
 //! owned `Send` data, and images and models are built inside `upgrade_in_event_loop`.
-use crate::{config_patch, label_for, slug, tab_patch, SettingPatch, SettingsModel, NAVIGATION};
+use crate::{
+    blur_radius_px, config_patch, effective_glass_strength, label_for, slug, tab_patch,
+    SettingPatch, SettingsModel, BLUR_RADIUS_EVENT, NAVIGATION,
+};
 use serde_json::{json, Value};
 use slint::{
     Color, ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel,
@@ -64,6 +67,96 @@ fn thumbnails(wallpapers: &Result<Value, ApiError>) -> Thumbs {
     thumbs
 }
 
+/// A built-in theme: the appearance values it sets. `VortexMC` keeps the default accent.
+struct BuiltinTheme {
+    name: &'static str,
+    glass: i64,
+    blur: &'static str,
+    dimming: i64,
+    accent: &'static str,
+}
+
+const BUILTIN_THEMES: &[BuiltinTheme] = &[
+    BuiltinTheme {
+        name: "VortexMC",
+        glass: 72,
+        blur: "medium",
+        dimming: 35,
+        accent: DEFAULT_ACCENT,
+    },
+    BuiltinTheme {
+        name: "Midnight",
+        glass: 60,
+        blur: "high",
+        dimming: 55,
+        accent: "#7AA2F7",
+    },
+    BuiltinTheme {
+        name: "Evening Glow",
+        glass: 80,
+        blur: "medium",
+        dimming: 40,
+        accent: "#FF8A65",
+    },
+    BuiltinTheme {
+        name: "Frost",
+        glass: 90,
+        blur: "high",
+        dimming: 20,
+        accent: "#8BD3F7",
+    },
+];
+
+impl BuiltinTheme {
+    /// Config patch that applies the theme and names it.
+    fn patch(&self) -> Value {
+        json!({"appearance": {
+            "theme": slug(self.name),
+            "theme_name": self.name,
+            "glass": self.glass,
+            "blur": self.blur,
+            "wallpaper_dimming": self.dimming,
+            "accent": self.accent,
+        }})
+    }
+}
+
+/// Theme names for the dropdown: built-in themes first, then saved ones (duplicates skipped).
+fn theme_names(saved: &[String]) -> Vec<String> {
+    let mut names: Vec<String> = BUILTIN_THEMES.iter().map(|t| t.name.to_owned()).collect();
+    for name in saved {
+        if !names.contains(name) {
+            names.push(name.clone());
+        }
+    }
+    names
+}
+
+/// `[hue degrees, saturation, value]` for a `#RRGGBB` (or `RRGGBB`) text; empty when it is not a colour.
+fn hex_to_hsv(text: &str) -> Vec<f32> {
+    let Some(color) = hex(&format!("#{}", text.trim().trim_start_matches('#'))) else {
+        return Vec::new();
+    };
+    let (r, g, b) = (
+        f32::from(color.red()) / 255.0,
+        f32::from(color.green()) / 255.0,
+        f32::from(color.blue()) / 255.0,
+    );
+    let max = r.max(g).max(b);
+    let delta = max - r.min(g).min(b);
+    let hue = if delta == 0.0 {
+        0.0
+    } else if max == r {
+        60.0 * ((g - b) / delta).rem_euclid(6.0)
+    } else if max == g {
+        60.0 * ((b - r) / delta + 2.0)
+    } else {
+        60.0 * ((r - g) / delta + 4.0)
+    };
+    let saturation = if max == 0.0 { 0.0 } else { delta / max };
+    vec![hue, saturation, max]
+}
+
 fn strings(rows: impl IntoIterator<Item = String>) -> ModelRc<SharedString> {
     ModelRc::new(VecModel::from(
         rows.into_iter().map(SharedString::from).collect::<Vec<_>>(),
@@ -115,14 +208,15 @@ fn refresh(ui: &AppWindow, bridge: &Bridge) {
                 account,
                 thumbs,
             };
-            vx_ui_core::upgrade_in_event_loop(w, move |ui| apply(&ui, fetched));
+            let applied = b.clone();
+            vx_ui_core::upgrade_in_event_loop(w, move |ui| apply(&ui, fetched, &applied));
         });
     if spawned.is_err() {
         ui.global::<SettingsState>().set_state("error".into());
     }
 }
 
-fn apply(ui: &AppWindow, f: Fetched) {
+fn apply(ui: &AppWindow, f: Fetched, bridge: &Bridge) {
     let s = ui.global::<SettingsState>();
     s.set_account_name(f.account.unwrap_or_default().into());
     s.set_wallpaper_state(
@@ -145,7 +239,7 @@ fn apply(ui: &AppWindow, f: Fetched) {
             Ok(c) => {
                 m.apply_config(c);
                 s.set_state("ready".into());
-                push(ui, &m, &f.thumbs);
+                push(ui, &m, &f.thumbs, bridge);
             }
             Err(e) => {
                 m.error = Some(e.to_string());
@@ -171,7 +265,7 @@ fn apply_accent(ui: &AppWindow, match_accent: bool) {
     }
 }
 
-fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs) {
+fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs, bridge: &Bridge) {
     let s = ui.global::<SettingsState>();
     let (c, ap) = (&m.config, &m.config["appearance"]);
     let text = |v: &Value, d: &str| SharedString::from(v.as_str().unwrap_or(d));
@@ -179,22 +273,30 @@ fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs) {
     let flag = |v: &Value, d: bool| v.as_bool().unwrap_or(d);
 
     let current = ap["theme"].as_str().unwrap_or("custom");
+    let names = theme_names(&m.presets);
     s.set_theme(
-        m.presets
+        names
             .iter()
             .find(|p| slug(p) == current)
             .map_or("Custom", |p| p.as_str())
             .into(),
     );
-    s.set_theme_options(strings(
-        std::iter::once("Custom".to_string()).chain(m.presets.iter().cloned()),
-    ));
+    s.set_theme_options(strings(std::iter::once("Custom".to_string()).chain(names)));
     s.set_theme_name(text(&ap["theme_name"], ""));
     s.set_accent_text(text(&ap["accent"], DEFAULT_ACCENT));
     let match_accent = flag(&ap["wallpaper_match_accent"], false);
     apply_accent(ui, match_accent);
-    s.set_glass(int(&ap["glass"], 72));
-    s.set_blur(label_for("appearance.blur", c).unwrap_or("Medium").into());
+    let glass = int(&ap["glass"], 72);
+    s.set_glass(glass);
+    let reduce = flag(&ap["reduce_transparency"], false);
+    ui.global::<Tokens>()
+        .set_glass_strength(effective_glass_strength(glass as i64, reduce));
+    let blur = label_for("appearance.blur", c).unwrap_or("Medium");
+    s.set_blur(blur.into());
+    // The shell re-decodes the blurred wallpaper only when the radius differs from the one it holds.
+    bridge
+        .bus()
+        .emit(BLUR_RADIUS_EVENT, json!(blur_radius_px(blur)));
     s.set_reduce_transparency(flag(&ap["reduce_transparency"], false));
     s.set_wallpaper_rotate(
         label_for("appearance.wallpaper_rotate", c)
@@ -241,6 +343,9 @@ fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs) {
     s.set_tab_visible(ModelRc::new(VecModel::from(
         order.iter().map(|id| !m.tab_hidden(id)).collect::<Vec<_>>(),
     )));
+    // The header row follows the same saved order and hidden list (applied at startup and after each change).
+    ui.global::<Nav>()
+        .set_header_tabs(crate::header_tab_model(&m.config));
 
     let selected = m
         .selected_wallpaper
@@ -325,6 +430,11 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
     s.on_setting_changed(move |key, value| {
         let Some(ui) = w.upgrade() else { return };
         let (key, value) = (key.as_str(), value.as_str());
+        if key == "appearance.theme" {
+            if let Some(theme) = BUILTIN_THEMES.iter().find(|t| t.name == value) {
+                return save(&ui, &b, SettingPatch::Supported(theme.patch()), true);
+            }
+        }
         let named_preset = key == "appearance.theme"
             && value != "Custom"
             && MODEL.with(|m| m.borrow().presets.iter().any(|p| p == value));
@@ -337,6 +447,22 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
             }
             _ => config_patch(key, value),
         };
+        if key == "appearance.glass" {
+            if let Ok(glass) = value.parse::<i64>() {
+                let reduce = ui.global::<SettingsState>().get_reduce_transparency();
+                ui.global::<Tokens>()
+                    .set_glass_strength(effective_glass_strength(glass, reduce));
+            }
+        }
+        if key == "appearance.reduce_transparency" {
+            let glass = ui.global::<SettingsState>().get_glass() as i64;
+            ui.global::<Tokens>()
+                .set_glass_strength(effective_glass_strength(glass, value == "true"));
+        }
+        if key == "appearance.blur" {
+            b.bus()
+                .emit(BLUR_RADIUS_EVENT, json!(blur_radius_px(value)));
+        }
         if key == "appearance.wallpaper_match_accent" {
             apply_accent(&ui, value == "true");
         }
@@ -351,6 +477,8 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
         );
         save(&ui, &b, patch, reload);
     });
+
+    s.on_hex_to_hsv(|text| ModelRc::new(VecModel::from(hex_to_hsv(&text))));
 
     let (b, w) = (bridge.clone(), ui.as_weak());
     s.on_action(move |key, value| {
@@ -409,4 +537,53 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
         ui.global::<SettingsState>().set_state("loading".into());
         refresh(&ui, &b);
     });
+}
+
+#[cfg(test)]
+mod theme_tests {
+    use super::*;
+
+    #[test]
+    fn builtin_themes_keep_the_default_accent_for_vortexmc() {
+        let vortex = BUILTIN_THEMES
+            .iter()
+            .find(|t| t.name == "VortexMC")
+            .unwrap();
+        assert_eq!(vortex.accent, DEFAULT_ACCENT);
+        assert!(BUILTIN_THEMES.iter().all(|t| hex(t.accent).is_some()));
+        assert_eq!(
+            BUILTIN_THEMES[2].patch()["appearance"]["theme"],
+            "evening-glow"
+        );
+    }
+
+    #[test]
+    fn theme_names_put_builtins_first_and_skip_duplicates() {
+        let names = theme_names(&["Midnight".to_owned(), "Lakeside".to_owned()]);
+        assert_eq!(
+            &names[..4],
+            ["VortexMC", "Midnight", "Evening Glow", "Frost"]
+        );
+        assert_eq!(names[4], "Lakeside");
+        assert_eq!(names.len(), 5);
+    }
+
+    #[test]
+    fn hex_to_hsv_round_trips_the_default_accent() {
+        let hsv = hex_to_hsv("#FFBC79");
+        assert_eq!(hsv.len(), 3);
+        assert!((hsv[0] - 30.0).abs() < 0.5);
+        assert!((hsv[1] - 0.5255).abs() < 0.01);
+        assert!((hsv[2] - 1.0).abs() < 0.001);
+        assert_eq!(hex_to_hsv("ff0000"), vec![0.0, 1.0, 1.0]);
+        assert_eq!(hex_to_hsv("#00FF00")[0], 120.0);
+        assert_eq!(hex_to_hsv("#0000FF")[0], 240.0);
+    }
+
+    #[test]
+    fn hex_to_hsv_rejects_bad_input() {
+        assert!(hex_to_hsv("").is_empty());
+        assert!(hex_to_hsv("#12345").is_empty());
+        assert!(hex_to_hsv("#GGGGGG").is_empty());
+    }
 }

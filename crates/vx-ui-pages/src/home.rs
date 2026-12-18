@@ -198,6 +198,21 @@ fn cover_done(
 
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let state = ui.global::<HomeState>();
+    // An account switch changes the hero figure and greeting: reload Home when the account list is published.
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    let last = std::sync::Mutex::new(None::<String>);
+    let _ = bridge.on("accounts", move |data| {
+        // Token refreshes publish too; only a change of the active account needs a reload.
+        let active = data["active"].as_str().map(str::to_owned);
+        let mut seen = last.lock().unwrap_or_else(|e| e.into_inner());
+        if *seen == active {
+            return;
+        }
+        *seen = active;
+        drop(seen);
+        let b = b.clone();
+        let _ = w.upgrade_in_event_loop(move |ui| reload(&ui, &b));
+    });
     let (b, w) = (bridge.clone(), ui.as_weak());
     state.on_retry(move || {
         if let Some(ui) = w.upgrade() {

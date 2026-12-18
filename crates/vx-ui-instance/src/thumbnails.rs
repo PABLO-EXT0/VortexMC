@@ -27,7 +27,7 @@ pub fn decode_source(source: &str, side: u32) -> Option<Pixels> {
 
 /// Every picture an instance page shows (cover, mod and pack icons), decoded on a worker thread.
 /// The UI thread then calls `image` for each row; nothing is read from disk there.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Pictures {
     pixels: HashMap<String, Pixels>,
 }

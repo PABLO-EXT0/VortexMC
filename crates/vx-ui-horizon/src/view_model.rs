@@ -53,6 +53,8 @@ pub struct HorizonViewModel {
     pub instances: Vec<InstanceRow>,
     pub builds: Vec<BuildRow>,
     pub disk: Vec<DiskRow>,
+    /// Horizon's share of the disk (builds, tools, server and instances over that plus free space), 0 to 1.
+    pub disk_used_fraction: f32,
     pub error: String,
     pub loading: bool,
 }
@@ -184,6 +186,21 @@ pub fn from_bridge_data(
         .filter(|row| row["horizon"] == true)
         .filter_map(|row| row["size"].as_u64())
         .sum();
+    let horizon_bytes: u64 = [
+        parts["builds"].as_u64(),
+        parts["tools"].as_u64(),
+        parts["server"].as_u64(),
+    ]
+    .into_iter()
+    .flatten()
+    .sum::<u64>()
+        + instance_bytes;
+    let disk_used_fraction = match storage["free"].as_u64() {
+        Some(free) if horizon_bytes + free > 0 => {
+            horizon_bytes as f32 / (horizon_bytes + free) as f32
+        }
+        _ => 0.0,
+    };
     let disk = vec![
         DiskRow {
             label: "Builds".into(),
@@ -225,6 +242,7 @@ pub fn from_bridge_data(
         instances,
         builds,
         disk,
+        disk_used_fraction,
         error: String::new(),
         loading: false,
     }
@@ -327,6 +345,7 @@ pub(crate) fn fixture(state: &str) -> Option<HorizonViewModel> {
             value: value.into(),
         })
         .collect(),
+        disk_used_fraction: 0.06,
         error: String::new(),
         loading: false,
     };
@@ -461,6 +480,19 @@ mod tests {
             &json!({}),
         );
         assert_eq!(vm.instances.len(), 3);
+    }
+
+    #[test]
+    fn disk_use_is_horizon_bytes_over_horizon_bytes_plus_free_space() {
+        let storage = json!({
+            "horizon_parts": {"builds": 1000, "tools": 500, "server": 500},
+            "instances": [{"horizon": true, "size": 1000}],
+            "free": 2000,
+        });
+        let vm = from_bridge_data(&json!({}), &json!({}), &json!({}), &storage);
+        assert!((vm.disk_used_fraction - 0.6).abs() < 1e-6);
+        let no_free = from_bridge_data(&json!({}), &json!({}), &json!({}), &json!({}));
+        assert_eq!(no_free.disk_used_fraction, 0.0);
     }
 
     #[test]

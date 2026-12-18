@@ -1,8 +1,9 @@
 import { Tokens } from "../../tokens.slint";
 // Page-local geometry and colors follow the Northstar mockup family.
 export global InstanceStyle {
-    out property<color> panel: Tokens.panel;
-    out property<color> panel-border: #292D35FF;
+    // Frosted glass: a translucent dark panel with a light edge. Text colours stay opaque.
+    out property<color> panel: #16181CC8;
+    out property<color> panel-border: #FFFFFF22;
     out property<color> control: #242831FF;
     out property<color> control-border: #363A43FF;
     out property<color> divider: #343740FF;

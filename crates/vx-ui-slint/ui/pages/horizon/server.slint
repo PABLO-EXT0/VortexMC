@@ -1,0 +1,48 @@
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { GlassCard } from "./glass_card.slint";
+import { ActionButton } from "./action_button.slint";
+import { HorizonPill } from "./pill.slint";
+
+// Dedicated server: the state the launcher reads from upstream, a warning while offline mode is on, and Start and Stop.
+export component HorizonServerCard inherits GlassCard {
+    in property<string> server-label;
+    in property<bool> server-offline: false;
+    in property<bool> can-start: false;
+    in property<bool> can-stop: false;
+    callback start();
+    callback stop();
+    Text {
+        x: 36px; y: 22px; width: 400px; height: 34px; text: "Dedicated server"; color: Tokens.ink;
+        font-family: "Inter"; font-size: 22px; font-weight: 700; vertical-alignment: center;
+    }
+    HorizonPill {
+        x: 36px; y: 66px;
+        label: root.server-label == "" ? "Unknown" : root.server-label;
+        tone: root.server-label == "Running" ? "success" : (root.server-label == "Crashed" ? "danger" : "muted");
+    }
+    Text {
+        x: 36px; y: 102px; width: root.width - 400px; height: 22px;
+        text: "Keeps Horizon online for players, and keeps running after the launcher closes until you stop it.";
+        color: Tokens.muted; font-family: "Inter"; font-size: 15px; overflow: elide; vertical-alignment: center;
+    }
+    if root.server-offline: Rectangle {
+        x: 36px; y: 130px; width: root.width - 72px; height: 30px; border-radius: 8px;
+        background: #F0B84F1F; border-width: 1px; border-color: ControlStyle.warning.with-alpha(0.4);
+        Text {
+            x: 14px; width: parent.width - 28px; height: parent.height;
+            text: "Offline mode is on: anyone can join with any name. Use a whitelist.";
+            color: ControlStyle.warning; font-family: "Inter"; font-size: 14px; vertical-alignment: center; overflow: elide;
+        }
+    }
+    ActionButton {
+        x: root.width - 310px; y: 24px; width: 134px; height: 46px; label: "Start"; primary: true;
+        disabled: !root.can-start; label-size: 17px;
+        clicked => { root.start(); }
+    }
+    ActionButton {
+        x: root.width - 170px; y: 24px; width: 134px; height: 46px; label: "Stop";
+        disabled: !root.can-stop; label-size: 17px;
+        clicked => { root.stop(); }
+    }
+}

@@ -2,7 +2,7 @@ import { PageTitle, Rule, SettingRow } from "controls.slint";
 import { SettingsState } from "state.slint";
 import { SettingsStyle } from "style.slint";
 
-// Linux/42: same grid as Interface. Volume and Preview follow the sound switch.
+// Linux/42: same grid as Interface.
 export component MotionView inherits Rectangle {
     callback changed(string, string);
     callback action(string, string);
@@ -11,8 +11,5 @@ export component MotionView inherits Rectangle {
     Rule { x: 42px; y: 109px; }
     SettingRow { x: 42px; y: 122.6px; label: "Reduce motion"; kind: "toggle"; checked <=> SettingsState.reduced-motion; changed(key, value) => { root.changed("ui.reduced_motion", value); } }
     SettingRow { x: 42px; y: 122.6px + SettingsStyle.row-pitch; label: "Reduce transparency"; kind: "toggle"; checked <=> SettingsState.reduce-transparency; changed(key, value) => { root.changed("appearance.reduce_transparency", value); } }
-    SettingRow { x: 42px; y: 122.6px + 2 * SettingsStyle.row-pitch; label: "Lite mode"; kind: "toggle"; checked <=> SettingsState.lite; changed(key, value) => { root.changed("ui.lite", value); } }
-    SettingRow { x: 42px; y: 122.6px + 3 * SettingsStyle.row-pitch; label: "Interface sounds"; kind: "toggle"; checked <=> SettingsState.sound-enabled; changed(key, value) => { root.changed("appearance.sound_enabled", value); } }
-    SettingRow { x: 42px; y: 122.6px + 4 * SettingsStyle.row-pitch; label: "Volume"; kind: "range"; amount <=> SettingsState.sound-volume; disabled: !SettingsState.sound-enabled; changed(key, value) => { root.changed("appearance.sound_volume", value); } }
-    SettingRow { x: 42px; y: 122.6px + 5 * SettingsStyle.row-pitch; label: "Preview sound"; value: "Play sound"; disabled: !SettingsState.sound-enabled; show-rule: false; action(key) => { root.action("sound_preview", ""); } }
+    SettingRow { x: 42px; y: 122.6px + 2 * SettingsStyle.row-pitch; label: "Lite mode"; kind: "toggle"; checked <=> SettingsState.lite; show-rule: false; changed(key, value) => { root.changed("ui.lite", value); } }
 }

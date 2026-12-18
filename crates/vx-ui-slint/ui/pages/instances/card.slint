@@ -1,3 +1,4 @@
+import { FrostPanel } from "../../widgets/frost.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
@@ -20,63 +21,103 @@ export component InstanceCard inherits Rectangle {
     in property<length> meta-gap: 11.5px;
     in property<string> play-kind: "idle";
     in property<string> play-label: "Play";
+    // Position in the grid. The entrance is staggered by it (capped at 8 steps).
+    in property<int> slot: 0;
     callback launch-requested(string);
     callback stop-requested(string);
     callback settings-requested(string);
     callback open-requested(string);
     property<bool> hovered: card-area.has-hover || open-area.has-hover || settings-area.has-hover;
-    background: hovered ? #292A2EEF : open-area.pressed ? #27282CF8 : #1D1E21E5;
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
-    border-color: hovered ? #FFFFFF60 : #FFFFFF28;
-    animate border-color { duration: ControlStyle.fast; easing: ease-out; }
-    border-width: 1px;
+    // Busy states (preparing, downloading) get a soft pulsing dot. Idle states draw nothing.
+    property<bool> busy: root.installing || root.downloading;
+    background: transparent;
+    // Hover lifts the card: a deeper shadow under it, and the frost brightens.
+    drop-shadow-color: #00000070;
+    drop-shadow-blur: hovered ? 26px : 0px;
+    drop-shadow-offset-y: hovered ? 10px : 0px;
+    animate drop-shadow-blur, drop-shadow-offset-y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     border-radius: 17px;
     clip: true;
+    property<bool> shown: false;
+    init => { shown = true; }
 
-    card-area := TouchArea { x: 0; y: 0; width: parent.width; height: 158px; }
-    // Cover is transparent when no image is set, so the wallpaper shows through.
-    Image { x: 0; y: 0; width: parent.width; height: 158px; source: root.cover; image-fit: ImageFit.cover; }
-    // No cover yet: the shared item tile (letter on a muted tint), so the same instance gets the same tile everywhere.
-    if root.cover.width == 0 : Rectangle { x: 0; y: 0; width: parent.width; height: 158px; background: transparent;
-        ItemIcon { x: (parent.width - 64px) / 2; y: (parent.height - 64px) / 2; size: 64px; name: root.name; }
+    // Everything inside the shadow sits in one body that rises 8 px and fades in, staggered by slot.
+    body := Rectangle {
+        x: 0px; y: root.shown ? 0px : 8px; width: parent.width; height: parent.height;
+        background: transparent;
+        opacity: root.shown ? 1 : 0;
+        animate opacity, y { duration: ControlStyle.slow; delay: min(root.slot, 8) * 40ms; easing: ControlStyle.ease; }
+
+        // One frosted panel per card (behind the cover and text).
+        FrostPanel {
+            x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 17px; edge: false;
+            tint: root.hovered ? #2A2E38FF : #161A21FF; tint-alpha: Tokens.frost-alpha;
+        }
+        // Hairline edge, lit on hover.
+        Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
+            border-width: 1px; border-color: root.hovered ? #FFFFFF60 : #FFFFFF28; border-radius: 17px;
+            animate border-color { duration: ControlStyle.fast; easing: ease-out; }
+        }
+
+        card-area := TouchArea { x: 0; y: 0; width: parent.width; height: 158px; }
+        // Cover is transparent when no image is set, so the wallpaper shows through.
+        Image { x: 0; y: 0; width: parent.width; height: 158px; source: root.cover; image-fit: ImageFit.cover; }
+        // No cover yet: the shared item tile (letter on a muted tint), so the same instance gets the same tile everywhere.
+        if root.cover.width == 0 : Rectangle { x: 0; y: 0; width: parent.width; height: 158px; background: transparent;
+            ItemIcon { x: (parent.width - 64px) / 2; y: (parent.height - 64px) / 2; size: 64px; name: root.name; }
+        }
+
+        Text { font-family: "Inter"; x: 20px; y: 178px; width: parent.width - 120px; height: 29px; text: root.name; color: Tokens.ink; font-size: 21px; font-weight: 700; overflow: elide; }
+        // Loader, separator and version are laid out with an explicit gap, so the "/" keeps ~14 px either side (mockup).
+        HorizontalLayout { x: 20px; y: 211px; width: parent.width - 40px; height: 22px; spacing: root.meta-gap;
+            Text { font-family: "Inter"; horizontal-stretch: 0; height: 22px; text: root.loader; color: Tokens.muted; font-size: 17.1px; overflow: elide; }
+            Text { font-family: "Inter"; horizontal-stretch: 0; height: 22px; text: "/"; color: Tokens.muted; font-size: 17.7px; }
+            Text { font-family: "Inter"; horizontal-stretch: 1; height: 22px; text: root.version; color: Tokens.muted; font-size: 17.7px; overflow: elide; }
+        }
+        // Status dot: pulses only while the instance is busy, and the text steps right to make room for it.
+        Rectangle {
+            x: 20px; y: 255px; width: 8px; height: 8px; border-radius: 4px; background: Tokens.accent;
+            opacity: root.busy ? 0.4 + 0.6 * (1 + sin(mod(animation-tick() / 1ms, 1600) / 1600 * 360deg)) / 2 : 0;
+            animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+        }
+        Text { font-family: "Inter"; x: root.busy ? 34px : 20px; y: 248px; width: parent.width - 54px; height: 22px;
+            text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.running ? "Playing" : root.downloading ? "Downloading…" : root.playtime + " played   ·   " + root.last-played;
+            color: root.broken ? #FF7777FF : root.running ? Tokens.accent : Tokens.muted; font-size: 17px; overflow: elide;
+            animate x { duration: ControlStyle.normal; easing: ControlStyle.ease; } }
+
+        // Hover halo behind the play button: it brightens when the card is hovered.
+        Rectangle {
+            x: parent.width - 103px; y: 165px; width: 50px; height: 50px; border-radius: 25px;
+            background: root.hovered ? Tokens.accent.with-alpha(0.16) : transparent;
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
+        }
+        // Play / stop button, centre x = width - 78px. Shared PlayButton (compact); play_flow.rs sets play-kind and play-label.
+        PlayButton {
+            x: parent.width - 99px; y: 169px; width: 42px; height: 42px; compact: true;
+            state: root.play-kind; label: root.play-label;
+            play => { root.launch-requested(root.instance-id); }
+            stop => { root.stop-requested(root.instance-id); }
+        }
+
+        // Settings button, centre x = width - 31px.
+        Rectangle { x: parent.width - 54px; y: 169px; width: 42px; height: 42px; border-radius: 9px;
+            background: settings-area.pressed ? #FFFFFF28 : settings-area.has-hover ? #FFFFFF14 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } }
+        // Gear: 25 px box, about 21 px of glyph; centred on the 42 px button.
+        Image { x: parent.width - 43.5px; y: 177px; width: 23px; height: 23px; colorize: Tokens.ink; source: @image-url("cog.svg"); }
+
+        open-scope := FocusScope {
+            x: 0; y: 158px; width: parent.width - 100px; height: 130px; focus-on-click: false;
+            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.open-requested(root.instance-id); return accept; } reject }
+        }
+        open-area := TouchArea { x: 0; y: 158px; width: parent.width - 100px; height: 130px; clicked => { root.open-requested(root.instance-id); } }
+        if open-scope.has-focus: Rectangle { x: 2px; y: 160px; width: parent.width - 104px; height: 126px; border-width: 2px; border-color: Tokens.accent; border-radius: 12px; background: transparent; }
+
+        settings-focus := FocusScope {
+            x: parent.width - 54px; y: 169px; width: 42px; height: 42px; focus-on-click: false;
+            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.settings-requested(root.instance-id); return accept; } reject }
+        }
+        settings-area := TouchArea { x: parent.width - 54px; y: 169px; width: 42px; height: 42px; clicked => { root.settings-requested(root.instance-id); } }
+        if settings-focus.has-focus: Rectangle { x: parent.width - 54px; y: 169px; width: 42px; height: 42px; border-width: 2px; border-color: Tokens.accent; border-radius: 9px; background: transparent; }
     }
-
-    Text { font-family: "Inter"; x: 20px; y: 178px; width: parent.width - 120px; height: 29px; text: root.name; color: Tokens.ink; font-size: 21px; font-weight: 700; overflow: elide; }
-    // Loader, separator and version are laid out with an explicit gap, so the "/" keeps ~14 px either side (mockup).
-    HorizontalLayout { x: 20px; y: 211px; width: parent.width - 40px; height: 22px; spacing: root.meta-gap;
-        Text { font-family: "Inter"; horizontal-stretch: 0; height: 22px; text: root.loader; color: Tokens.muted; font-size: 17.1px; overflow: elide; }
-        Text { font-family: "Inter"; horizontal-stretch: 0; height: 22px; text: "/"; color: Tokens.muted; font-size: 17.7px; }
-        Text { font-family: "Inter"; horizontal-stretch: 1; height: 22px; text: root.version; color: Tokens.muted; font-size: 17.7px; overflow: elide; }
-    }
-    Text { font-family: "Inter"; x: 20px; y: 248px; width: parent.width - 40px; height: 22px;
-        text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.running ? "Playing" : root.downloading ? "Downloading…" : root.playtime + " played   ·   " + root.last-played;
-        color: root.broken ? #FF7777FF : root.running ? Tokens.accent : Tokens.muted; font-size: 17px; overflow: elide; }
-
-    // Play / stop button, centre x = width - 78px. Shared PlayButton (compact); play_flow.rs sets play-kind and play-label.
-    PlayButton {
-        x: parent.width - 99px; y: 169px; width: 42px; height: 42px; compact: true;
-        state: root.play-kind; label: root.play-label;
-        play => { root.launch-requested(root.instance-id); }
-        stop => { root.stop-requested(root.instance-id); }
-    }
-
-    // Settings button, centre x = width - 31px.
-    Rectangle { x: parent.width - 54px; y: 169px; width: 42px; height: 42px; border-radius: 9px;
-        background: settings-area.pressed ? #FFFFFF28 : settings-area.has-hover ? #FFFFFF14 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } }
-    // Gear: 25 px box, about 21 px of glyph; centred on the 42 px button.
-    Image { x: parent.width - 43.5px; y: 177px; width: 23px; height: 23px; colorize: Tokens.ink; source: @image-url("cog.svg"); }
-
-    open-scope := FocusScope {
-        x: 0; y: 158px; width: parent.width - 100px; height: 130px; focus-on-click: false;
-        key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.open-requested(root.instance-id); return accept; } reject }
-    }
-    open-area := TouchArea { x: 0; y: 158px; width: parent.width - 100px; height: 130px; clicked => { root.open-requested(root.instance-id); } }
-    if open-scope.has-focus: Rectangle { x: 2px; y: 160px; width: parent.width - 104px; height: 126px; border-width: 2px; border-color: Tokens.accent; border-radius: 12px; background: transparent; }
-
-    settings-focus := FocusScope {
-        x: parent.width - 54px; y: 169px; width: 42px; height: 42px; focus-on-click: false;
-        key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.settings-requested(root.instance-id); return accept; } reject }
-    }
-    settings-area := TouchArea { x: parent.width - 54px; y: 169px; width: 42px; height: 42px; clicked => { root.settings-requested(root.instance-id); } }
-    if settings-focus.has-focus: Rectangle { x: parent.width - 54px; y: 169px; width: 42px; height: 42px; border-width: 2px; border-color: Tokens.accent; border-radius: 9px; background: transparent; }
 }

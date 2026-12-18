@@ -1,6 +1,7 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { HomeStyle } from "style.slint";
 import { Icons } from "../../icons/icons.slint";
+import { SettingsState } from "../settings/state.slint";
 
 export component HomeHero inherits Rectangle {
     in property<string> account-name: "";
@@ -17,7 +18,7 @@ export component HomeHero inherits Rectangle {
     // The source is the active account's texture rendered on the CPU by vx-ui-skin, with its soft ground shadow baked in.
     // Enters from the right (16px out, then home).
     Image {
-        source: root.player; x: root.shown ? -12px : 4px; y: 18px; width: 240px; height: 320px; image-fit: contain;
+        source: root.player; visible: SettingsState.player-model; x: root.shown ? -12px : 4px; y: 18px; width: 240px; height: 320px; image-fit: contain;
         opacity: root.shown ? 1 : 0;
         animate x, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
     }

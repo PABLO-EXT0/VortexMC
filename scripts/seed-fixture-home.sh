@@ -5,7 +5,7 @@
 #   instances/<id>/          six instances (Northstar = horizon-7f3a21, the id the tour uses)
 #     instance.json          the fields the instance list and overview read
 #     minecraft/saves/       worlds with level.dat (gzip NBT)
-#     minecraft/screenshots/ bundled wallpapers, resized to 640x360 PNG (ImageMagick `convert`; a plain copy if absent)
+#     minecraft/screenshots/ bundled wallpapers, resized to 640x360 PNG (Pillow first; else ImageMagick `magick`/`convert`; else a plain .webp copy)
 #     minecraft/servers.dat  server list (uncompressed NBT)
 #   backups/<id>/            backup pairs (<stamp>.json + <stamp>.zip), one instance has a world, a full instance, and none
 # The dir is replaced if it exists. Only the layout matters; the content is invented.
@@ -59,7 +59,15 @@ def nbt_root(compound):
 def shot(path, key):
     src = os.path.join(wallpapers, key + ".webp")
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    if shutil.which("convert"):
+    try:
+        from PIL import Image
+    except ImportError:
+        Image = None
+    if Image is not None:
+        Image.open(src).convert("RGB").resize((640, 360), Image.LANCZOS).save(path, "PNG")
+    elif shutil.which("magick"):
+        subprocess.run(["magick", src, "-resize", "640x360!", "-strip", path], check=True)
+    elif os.name != "nt" and shutil.which("convert"):
         subprocess.run(["convert", src, "-resize", "640x360!", "-strip", path], check=True)
     else:
         # no resizer: keep the wallpaper bytes as they are, under a .webp name
