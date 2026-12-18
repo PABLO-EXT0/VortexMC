@@ -54,6 +54,15 @@ fn apply(ui: &AppWindow, vm: HorizonViewModel) {
             })
             .collect(),
     ));
+    // Header subtitle: the build the instances use, with its Minecraft version when it is known.
+    let subtitle = match vm.builds.iter().find(|b| b.in_use) {
+        Some(b) if b.version == "—" || b.version.is_empty() => b.name.clone(),
+        Some(b) => format!("{} · Minecraft {}", b.name, b.version),
+        None if vm.builds.is_empty() => "No build installed yet".to_string(),
+        None => "No build in use".to_string(),
+    };
+    s.set_subtitle(subtitle.into());
+    s.set_disk_used_fraction(vm.disk_used_fraction);
     s.set_disk_rows(model(
         vm.disk
             .iter()

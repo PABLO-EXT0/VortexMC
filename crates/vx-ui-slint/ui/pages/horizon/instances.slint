@@ -1,0 +1,95 @@
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { ItemIcon } from "../../controls/item_icon.slint";
+import { EmptyState, Skeleton } from "../../controls/indicators.slint";
+import { GlassCard } from "./glass_card.slint";
+import { LinkHit } from "./link_hit.slint";
+import { HorizonPill } from "./pill.slint";
+import { HorizonInstance } from "./types.slint";
+
+// One instance as a card: cover or letter tile, name, version and build, and a Ready or Needs build pill.
+component InstanceCard inherits Rectangle {
+    in property<HorizonInstance> instance;
+    in property<int> slot;
+    callback clicked();
+    property<bool> shown: false;
+    init => { self.shown = true; }
+    opacity: shown ? 1 : 0;
+    animate opacity { duration: ControlStyle.normal; delay: min(root.slot, 8) * 25ms; easing: ease-out; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { focus.focus(); root.clicked(); } }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == " " { root.clicked(); return accept; }
+            reject
+        }
+    }
+    body := Rectangle {
+        width: parent.width; height: parent.height; border-radius: 16px;
+        y: root.shown ? 0px : 6px;
+        animate y { duration: ControlStyle.normal; delay: min(root.slot, 8) * 25ms; easing: ease-out; }
+        background: area.has-hover ? #FFFFFF16 : #FFFFFF0C;
+        border-width: 1px;
+        border-color: area.has-hover ? Tokens.accent.with-alpha(0.55) : #FFFFFF1F;
+        animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
+        Rectangle {
+            x: 20px; y: 20px; width: 72px; height: 72px; border-radius: 14px; clip: true;
+            if root.instance.has-cover: Image { width: 72px; height: 72px; source: root.instance.cover; image-fit: ImageFit.cover; }
+            if !root.instance.has-cover: ItemIcon { size: 72px; name: root.instance.name; }
+        }
+        Text {
+            x: 108px; y: 20px; width: parent.width - 150px; height: 26px; text: root.instance.name;
+            color: Tokens.ink; font-family: "Inter"; font-size: 19px; font-weight: 700; overflow: elide; vertical-alignment: center;
+        }
+        Text {
+            x: 108px; y: 48px; width: parent.width - 150px; height: 22px;
+            text: root.instance.version + (root.instance.build == "" ? "" : "  ·  " + root.instance.build);
+            color: Tokens.muted; font-family: "Inter"; font-size: 15px; overflow: elide; vertical-alignment: center;
+        }
+        HorizonPill {
+            x: 108px; y: 96px;
+            label: root.instance.ready ? "Ready" : "Needs build";
+            tone: root.instance.ready ? "success" : "warning";
+        }
+        Text {
+            x: parent.width - 36px; y: 52px; width: 20px; height: 30px; text: "›";
+            color: area.has-hover ? Tokens.accent : Tokens.muted; font-size: 28px; vertical-alignment: center;
+        }
+    }
+    if focus.has-focus: Rectangle {
+        x: -3px; y: -3px; width: parent.width + 6px; height: parent.height + 6px; border-radius: 19px;
+        border-width: 2px; border-color: Tokens.accent; background: transparent;
+    }
+}
+
+// Instances section: up to three cards, a See all link and an empty state with an action.
+export component HorizonInstancesCard inherits GlassCard {
+    in property<[HorizonInstance]> instances: [];
+    in property<bool> loading: false;
+    property<length> card-w: (root.width - 108px) / 3;
+    callback open-instance(string);
+    callback see-all();
+    Text {
+        x: 36px; y: 22px; width: 400px; height: 34px; text: "Horizon instances"; color: Tokens.ink;
+        font-family: "Inter"; font-size: 22px; font-weight: 700; vertical-alignment: center;
+    }
+    LinkHit {
+        x: root.width - 168px; y: 22px; width: 132px; height: 34px; radius: 8px;
+        clicked => { root.see-all(); }
+        Text { width: 100%; height: 100%; text: "See all  ›"; color: Tokens.accent; font-family: "Inter"; font-size: 16px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
+    }
+    for placeholder[index] in [0, 1, 2]: Skeleton {
+        visible: root.loading; x: 36px + index * (root.card-w + 18px); y: 74px; width: root.card-w; height: 148px; radius: 16px;
+    }
+    if root.instances.length == 0 && !root.loading: EmptyState {
+        x: 0px; y: 50px; width: root.width; height: 170px;
+        title: "No Horizon instances yet"; description: "Horizon instances you create will show up here.";
+        icon: "✦"; action-label: "Open instances";
+        action => { root.see-all(); }
+    }
+    for instance[index] in root.instances: InstanceCard {
+        x: 36px + index * (root.card-w + 18px); y: 74px; width: root.card-w; height: 148px;
+        instance: instance; slot: index;
+        clicked => { root.open-instance(instance.id); }
+    }
+}

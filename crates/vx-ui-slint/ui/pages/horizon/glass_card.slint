@@ -1,8 +1,14 @@
 import { Tokens } from "../../tokens.slint";
+
+// Frosted panel for the Horizon page: a translucent gradient fill, a 1 px #FFFFFF22 edge and a faint top highlight.
 export component GlassCard inherits Rectangle {
-    // Neutral panel fill (mockup 25 samples ~#1C1D23); the shared token is navy-tinted, see requests-shared.md.
-    background: Tokens.panel;
-    border-color: #3A3E46FF;
+    background: @linear-gradient(180deg, #1E2128E0 0%, #15171CD6 100%);
+    border-color: #FFFFFF22;
     border-width: 1px;
     border-radius: 22px;
+    // Top highlight: a hairline that fades out toward both corners, like light on the top edge of frosted glass.
+    Rectangle {
+        x: 18px; y: 1px; width: parent.width - 36px; height: 1px;
+        background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF2E 50%, #FFFFFF00 100%);
+    }
 }
