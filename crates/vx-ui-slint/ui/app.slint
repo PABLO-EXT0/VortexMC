@@ -85,6 +85,8 @@ export component AppWindow inherits Window {
         opacity: root.wallpaper-ready ? 1 : 0;
         animate opacity { duration: ControlStyle.slow; easing: ease-out; }
     }
+    // Background dimming (Settings > Wallpapers): a black veil over the wallpaper, under every page. 35 -> 0.28.
+    Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: #000000.with-alpha(SettingsState.dimming * 0.008); }
     // Pages stay alive across routes (visible, never `if`) so their state survives navigation.
     Rectangle {
         y: root.chrome-height; height: parent.height - root.chrome-height; width: parent.width;

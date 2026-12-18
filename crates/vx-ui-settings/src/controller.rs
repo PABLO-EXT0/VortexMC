@@ -1,7 +1,7 @@
 //! Wires the SettingsState global to the bridge. `attach` runs on the UI thread; workers carry only
 //! owned `Send` data, and images and models are built inside `upgrade_in_event_loop`.
 use crate::{
-    blur_radius_px, config_patch, glass_strength, label_for, slug, tab_patch, SettingPatch,
+    blur_radius_px, config_patch, effective_glass_strength, label_for, slug, tab_patch, SettingPatch,
     SettingsModel, BLUR_RADIUS_EVENT, NAVIGATION,
 };
 use serde_json::{json, Value};
@@ -288,8 +288,9 @@ fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs, bridge: &Bridge) {
     apply_accent(ui, match_accent);
     let glass = int(&ap["glass"], 72);
     s.set_glass(glass);
+    let reduce = flag(&ap["reduce_transparency"], false);
     ui.global::<Tokens>()
-        .set_glass_strength(glass_strength(glass as i64));
+        .set_glass_strength(effective_glass_strength(glass as i64, reduce));
     let blur = label_for("appearance.blur", c).unwrap_or("Medium");
     s.set_blur(blur.into());
     // The shell re-decodes the blurred wallpaper only when the radius differs from the one it holds.
@@ -445,9 +446,15 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
         };
         if key == "appearance.glass" {
             if let Ok(glass) = value.parse::<i64>() {
+                let reduce = ui.global::<SettingsState>().get_reduce_transparency();
                 ui.global::<Tokens>()
-                    .set_glass_strength(glass_strength(glass));
+                    .set_glass_strength(effective_glass_strength(glass, reduce));
             }
+        }
+        if key == "appearance.reduce_transparency" {
+            let glass = ui.global::<SettingsState>().get_glass() as i64;
+            ui.global::<Tokens>()
+                .set_glass_strength(effective_glass_strength(glass, value == "true"));
         }
         if key == "appearance.blur" {
             b.bus()

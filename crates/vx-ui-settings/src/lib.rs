@@ -4,7 +4,8 @@ mod patch;
 
 pub use controller::attach;
 pub use patch::{
-    blur_radius_px, config_patch, glass_strength, label_for, slug, tab_patch, SettingPatch,
+    blur_radius_px, config_patch, effective_glass_strength, glass_strength, label_for, slug,
+    tab_patch, SettingPatch,
 };
 
 /// Bus event carrying the backdrop blur radius (a number of logical pixels). vx-ui-shell subscribes to it and

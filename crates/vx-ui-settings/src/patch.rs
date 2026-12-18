@@ -218,6 +218,15 @@ pub fn glass_strength(glass: i64) -> f32 {
     (glass as f32 / 72.0).clamp(0.0, 1.5)
 }
 
+/// Glass tint multiplier with Reduce transparency: on pins it to 1.5, the most opaque glass.
+pub fn effective_glass_strength(glass: i64, reduce_transparency: bool) -> f32 {
+    if reduce_transparency {
+        1.5
+    } else {
+        glass_strength(glass)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -239,5 +248,7 @@ mod tests {
         assert!((glass_strength(100) - 100.0 / 72.0).abs() < 1e-6);
         assert_eq!(glass_strength(10_000), 1.5);
         assert!((glass_strength(36) - 0.5).abs() < 1e-6);
+        assert_eq!(effective_glass_strength(36, true), 1.5);
+        assert!((effective_glass_strength(36, false) - 0.5).abs() < 1e-6);
     }
 }
