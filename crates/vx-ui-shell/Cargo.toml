@@ -6,6 +6,10 @@ license-file.workspace=true
 [dependencies]
 vx-ui-slint.workspace=true
 vx-ui-core.workspace=true
+vx-ui-bridge.workspace=true
+vx-ui-downloads.workspace=true
+vx-ui-notifications.workspace=true
+vx-core.workspace=true
 vx-ui-skin.workspace=true
 png="0.18"
 serde_json.workspace=true

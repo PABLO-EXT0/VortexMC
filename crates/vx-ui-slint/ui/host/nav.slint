@@ -60,4 +60,10 @@ export global Chrome {
     in-out property<image> avatar;
     in-out property<string> window-title: "VortexMC";
     in-out property<string> refresh-result: "";
+    // Download ring: progress 0..1 of the running downloads, -1 when none runs (set from the downloads controller).
+    in-out property<float> download-progress: -1;
+    // Bumped by Rust when a download finishes: the header icon bounces and fills accent (re-keyed per value).
+    in-out property<int> download-done-serial: 0;
+    // Bumped by Rust when a new notification arrives: the bell wiggles and the unread dot pops.
+    in-out property<int> notify-serial: 0;
 }
