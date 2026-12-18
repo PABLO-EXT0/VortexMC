@@ -165,5 +165,66 @@ for inst in instances:
             else:
                 z.writestr("instance.json", json.dumps({"id": inst["id"]}))
                 z.writestr("minecraft/options.txt", "fov:0.0\n")
+
+# --- icon-bearing mods and packs: the live Content and Packs pages must show their pictures ---
+# Better Adventures (Fabric) gets mods whose icons use each candidate rule (a Fabric size map, a NeoForge
+# logoFile with a leading slash, a Quilt string, a mod with no picture), and packs with pack.png, a shader logo,
+# a folder pack, and one of each with no picture. Pictures are plain 64 px PNGs written without Pillow.
+def png_image(rgb, size=64):
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    raw = b"".join(b"\x00" + bytes(rgb) * size for _ in range(size))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+def zip_at(path, members):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in members:
+            z.writestr(name, data)
+
+BLUE, AMBER, GREEN, ROSE = (59, 130, 246), (245, 158, 11), (16, 185, 129), (244, 63, 94)
+ba = os.path.join(root, "instances", "better-adventures-44e0a7", "minecraft")
+def fabric_json(mid, name, icon=None):
+    meta = {"schemaVersion": 1, "id": mid, "version": "1.0.0", "name": name, "environment": "*"}
+    if icon is not None:
+        meta["icon"] = icon
+    return json.dumps(meta)
+zip_at(os.path.join(ba, "mods", "tiny-feed-1.0.jar"), [
+    ("fabric.mod.json", fabric_json("tinyfeed", "Tiny Feed", {"16": "assets/tinyfeed/icon-16.png", "128": "./assets/tinyfeed/icon.png"})),
+    ("assets/tinyfeed/icon-16.png", png_image(BLUE, 16)),
+    ("assets/tinyfeed/icon.png", png_image(BLUE)),
+])
+zip_at(os.path.join(ba, "mods", "slate-works-2.3.jar"), [
+    ("META-INF/neoforge.mods.toml", 'modLoader="javafml"\nloaderVersion="[1,)"\nlogoFile="/logo.png"\n\n[[mods]]\nmodId="slateworks"\nversion="2.3"\ndisplayName="Slate Works"\n'),
+    ("logo.png", png_image(AMBER)),
+])
+zip_at(os.path.join(ba, "mods", "quilt-glow-0.9.jar"), [
+    ("quilt.mod.json", json.dumps({"schema_version": 1, "quilt_loader": {"id": "quiltglow", "version": "0.9", "metadata": {"name": "Quilt Glow", "icon": "quilt.png"}}})),
+    ("quilt.png", png_image(GREEN)),
+])
+zip_at(os.path.join(ba, "mods", "plain-0.1.jar"), [("fabric.mod.json", fabric_json("plainmod", "Plain Mod"))])
+
+zip_at(os.path.join(ba, "resourcepacks", "Soft Leaves.zip"), [
+    ("pack.mcmeta", json.dumps({"pack": {"pack_format": 34, "description": "Soft leaves"}})),
+    ("pack.png", png_image(GREEN)),
+])
+folder_pack = os.path.join(ba, "resourcepacks", "Clear Water")
+w(os.path.join(folder_pack, "pack.mcmeta"), json.dumps({"pack": {"pack_format": 34, "description": "Clear water"}}))
+w(os.path.join(folder_pack, "pack.png"), png_image(BLUE), "wb")
+zip_at(os.path.join(ba, "resourcepacks", "Autumn Birch.zip"), [
+    ("pack.mcmeta", json.dumps({"pack": {"pack_format": 34, "description": "No picture"}})),
+])
+zip_at(os.path.join(ba, "shaderpacks", "Warm Light.zip"), [
+    ("shaders/logo.png", png_image(AMBER)),
+    ("shaders/composite.fsh", "void main() {}"),
+])
+zip_at(os.path.join(ba, "shaderpacks", "Evening Mist.zip"), [
+    ("pack.png", png_image(ROSE)),
+    ("shaders/composite.fsh", "void main() {}"),
+])
+zip_at(os.path.join(ba, "shaderpacks", "Alpine Sky.zip"), [
+    ("shaders/composite.fsh", "void main() {}"),
+])
 PY
 echo "seeded fixture home: $dir"
