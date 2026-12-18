@@ -26,6 +26,8 @@ export component HomePage inherits Rectangle {
     callback toggle-picker();
     callback create-instance();
     callback retry();
+    callback pick-cover(string);
+    callback reset-cover(string);
 
     background: transparent;
 
@@ -50,6 +52,8 @@ export component HomePage inherits Rectangle {
         page(delta) => { root.page-recent(delta); }
         next-wallpaper => { root.next-wallpaper(); }
         open-picker => { root.toggle-picker(); }
+        cover-clicked(instance-id) => { root.pick-cover(instance-id); }
+        cover-reset(instance-id) => { root.reset-cover(instance-id); }
     }
     if root.picker-open: InstancePicker {
         instances: root.instances;
