@@ -69,8 +69,9 @@ fn head_image(size: u32) -> Option<slint::Image> {
 pub(crate) fn hero_figure(accent: &str) -> Option<slint::Image> {
     let texture = skin()?;
     let mut figure = vx_ui_skin::Figure::new(
-        165.0, 295.0, 1.0, texture, false, accent, None, -0.08, 0.88, 0.0,
+        240.0, 320.0, 1.0, texture, false, accent, None, -0.9, 0.88, 0.0,
     );
+    figure.set_shadow(true);
     let (rgba, width, height) = figure.render(0.0);
     let mut buffer = SharedPixelBuffer::<Rgba8Pixel>::new(width as u32, height as u32);
     buffer.make_mut_bytes().copy_from_slice(rgba);

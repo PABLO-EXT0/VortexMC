@@ -28,10 +28,10 @@ export component SkinPreview inherits Rectangle {
     background: SkinStyle.panel; border-color: SkinStyle.line; border-width: 1px; border-radius: 22px;
 
     Rectangle {
-        x: 68px; y: 28px; width: 240px; height: 292px; background: transparent;
-        if root.has-preview: Image { width: 240px; height: 292px; source: root.preview-image; image-fit: contain; }
+        x: 40px; y: 20px; width: 240px; height: 320px; background: transparent;
+        if root.has-preview: Image { width: 240px; height: 320px; source: root.preview-image; image-fit: contain; }
         if !root.has-preview: Rectangle {
-            x: 48px; y: 27px; width: 144px; height: 230px; border-radius: 18px;
+            x: 48px; y: 45px; width: 144px; height: 230px; border-radius: 18px;
             background: #18192044;
             Text { x: 0px; y: 70px; width: parent.width; height: 74px;
                 text: root.profile-state == "error" ? "!" : "◈";

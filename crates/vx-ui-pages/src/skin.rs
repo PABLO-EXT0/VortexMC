@@ -20,7 +20,7 @@ use vx_ui_slint::{AppWindow, Nav, SkinState};
 const ACCENT: &str = "#FFBC79";
 /// Figure size in logical pixels; matches the preview panel in skin/preview.slint.
 const FIGURE_W: f64 = 240.0;
-const FIGURE_H: f64 = 292.0;
+const FIGURE_H: f64 = 320.0;
 const FRAME: Duration = Duration::from_millis(16);
 
 thread_local! {

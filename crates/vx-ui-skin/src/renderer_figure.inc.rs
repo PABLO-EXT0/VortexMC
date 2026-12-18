@@ -177,6 +177,8 @@ pub struct Figure {
     cost_sum: f64,
     cost_n: u32,
     pub painted: bool,
+    /// Bake a soft elliptical contact shadow under the feet into the picture (the Home hero).
+    shadow: bool,
 }
 
 impl Figure {
@@ -227,6 +229,7 @@ impl Figure {
             cost_sum: 0.0,
             cost_n: 0,
             painted: false,
+            shadow: false,
         };
         f.resize_buffer();
         f
@@ -271,9 +274,9 @@ impl Figure {
             &ry((self.look.yaw.x - self.look.body.x).clamp(-HEAD_TURN, HEAD_TURN)),
             &rx(-self.look.pitch.x),
         ));
-        let mut arm_r = mul(&rz(0.04 + 0.18 * p), &rx(sw));
+        let mut arm_r = mul(&rz(0.09 + 0.18 * p), &rx(sw));
         bones[Bone::ArmL as usize] =
-            Some(mul(&rz(-0.04 - 0.5 * p), &rx(-sw * (1.0 - p) + 0.2 * p)));
+            Some(mul(&rz(-0.09 - 0.5 * p), &rx(-sw * (1.0 - p) + 0.2 * p)));
         bones[Bone::LegR as usize] = Some(rx(-sw));
         bones[Bone::LegL as usize] = Some(rx(sw));
         bones[Bone::Cape as usize] = Some(rx(-(0.12 + sw.abs() * 0.12)));
@@ -282,7 +285,7 @@ impl Figure {
             if t < 1.0 {
                 let e = wave_envelope(t);
                 arm_r = mul(
-                    &rz((0.04 + 0.18 * p) * (1.0 - e)
+                    &rz((0.09 + 0.18 * p) * (1.0 - e)
                         + (std::f64::consts::PI * 0.86 + (t * 22.0).sin() * 0.2) * e),
                     &rx(sw * (1.0 - e)),
                 );
@@ -311,8 +314,16 @@ impl Figure {
             self.slim,
             &pose,
         );
+        if self.shadow {
+            bake_shadow(&mut self.buf);
+        }
         self.painted = true;
         (&self.buf.px, self.buf.w, self.buf.h)
+    }
+
+    /// Draw a soft ground shadow under the feet of every frame made by `render`.
+    pub fn set_shadow(&mut self, on: bool) {
+        self.shadow = on;
     }
 
     /// A frame is being drawn elsewhere (`job`).
@@ -539,5 +550,55 @@ impl Figure {
         self.out = false;
         self.buf.free();
         self.faces = Vec::new();
+    }
+}
+
+/// A soft elliptical shadow under the feet, blended under the figure: dark in the middle, fading to nothing at the edge.
+fn bake_shadow(b: &mut Buffer) {
+    let (w, h) = (b.w, b.h);
+    let Some(last) = (0..h).rev().find(|&y| (0..w).any(|x| b.px[(y * w + x) * 4 + 3] > 0)) else {
+        return;
+    };
+    let from = last.saturating_sub(6);
+    let (mut lo, mut hi) = (w, 0);
+    for y in from..=last {
+        for x in 0..w {
+            if b.px[(y * w + x) * 4 + 3] > 0 {
+                lo = lo.min(x);
+                hi = hi.max(x);
+            }
+        }
+    }
+    if lo >= hi {
+        return;
+    }
+    let cx = (lo + hi) as f64 / 2.0 + 0.5;
+    let rx = (hi - lo) as f64 * 0.5 * 1.35 + 6.0;
+    let ry = (rx * 0.17).max(3.0);
+    let cy = last as f64 - ry * 0.25;
+    for y in 0..h {
+        let dy = (y as f64 + 0.5 - cy) / ry;
+        if dy.abs() >= 1.0 {
+            continue;
+        }
+        for x in 0..w {
+            let dx = (x as f64 + 0.5 - cx) / rx;
+            let d = dx * dx + dy * dy;
+            if d >= 1.0 {
+                continue;
+            }
+            let a = (1.0 - d).powf(1.3) * 0.55;
+            let o = (y * w + x) * 4;
+            // under the figure: only fills what is still empty (partly empty edge pixels are topped up)
+            let have = b.px[o + 3] as f64 / 255.0;
+            let add = a * (1.0 - have);
+            if add > 0.0 {
+                let total = have + add;
+                for c in 0..3 {
+                    b.px[o + c] = (b.px[o + c] as f64 * have / total) as u8;
+                }
+                b.px[o + 3] = (total * 255.0).round() as u8;
+            }
+        }
     }
 }

@@ -203,17 +203,18 @@ fn render_player(value: &Value, accent: &str, dpr: f64) -> Result<Option<PlayerP
     };
     let slim = value["variant"].as_str() == Some("slim");
     let mut figure = vx_ui_skin::Figure::new(
-        165.0,
-        295.0,
+        240.0,
+        320.0,
         dpr.clamp(1.0, 4.0),
         texture,
         slim,
         accent,
         None,
-        -0.08,
+        -0.9,
         0.88,
         0.0,
     );
+    figure.set_shadow(true);
     let (rgba, width, height) = figure.render(0.0);
     Ok(Some((rgba.to_vec(), width as u32, height as u32)))
 }
