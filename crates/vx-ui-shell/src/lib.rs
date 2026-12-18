@@ -39,8 +39,9 @@ const BLUR_RADIUS: u32 = 18;
 const DEFAULT_WALLPAPER: &[u8] =
     include_bytes!("../../vx-home/assets/wallpapers/windmill-dusk.webp");
 
-/// Tour only: the wallpaper a mockup state shows. Home 02 and 03 use their own wallpapers; the
-/// Horizon, Instance and Settings mockups (25-54) use the lakeside cottage. Other states keep the default.
+/// Tour only: the wallpaper a mockup state shows. Home 02 and 03 use their own wallpapers; the Discover,
+/// Instances, Skin, Accounts, Horizon, Instance and Settings mockups (09-54) use the lakeside cottage. Home 01
+/// and the header panels (05-06) keep the default windmill.
 fn tour_wallpaper(state: &str) -> &'static [u8] {
     match state {
         "02-home-cherry-dusk" => include_bytes!("../../vx-home/assets/wallpapers/cherry-dusk.webp"),
@@ -48,13 +49,13 @@ fn tour_wallpaper(state: &str) -> &'static [u8] {
             include_bytes!("../../vx-home/assets/wallpapers/aurora.webp")
         }
         other => {
-            // Mockup states are named `NN-...`; 25 to 54 are Horizon, Instance and Settings.
+            // Mockup states are named `NN-...`; 09 to 54 are Discover and everything after it.
             let number: u32 = other
                 .split('-')
                 .next()
                 .and_then(|n| n.parse().ok())
                 .unwrap_or(0);
-            if (25..=54).contains(&number) {
+            if (9..=54).contains(&number) {
                 include_bytes!("../../vx-home/assets/wallpapers/lakeside.webp")
             } else {
                 DEFAULT_WALLPAPER
@@ -365,7 +366,9 @@ pub fn run(
             return;
         };
         let native = window.window();
-        let maximized = native.is_maximized();
+        // Tour state 07 shows the maximized caption (restore glyph) without resizing the fixed tour window.
+        let maximized =
+            native.is_maximized() || window.get_screenshot_state() == "07-home-maximized";
         let minimized = native.is_minimized();
         window.set_window_maximized(maximized);
         // winit's own factor is the monitor's; Slint's factor is ours once the design canvas is applied.
@@ -553,7 +556,8 @@ pub fn run(
         let mut pending: Option<String> = None;
         // The theme the last shot showed (None: the default), and the accent to restore after a theme.
         let mut theme_applied = false;
-        let mut default_accent: Option<slint::Color> = None;
+        // Captured before any state runs: mockup 38 changes the accent, so a lazy capture would read aurora.
+        let default_accent: slint::Color = ui.global::<Tokens>().get_accent();
         tour_timer.start(
             slint::TimerMode::Repeated,
             std::time::Duration::from_millis(tour_ms),
@@ -564,6 +568,10 @@ pub fn run(
                 if let Some(shot) = pending.take() {
                     let state = shot.split_once('@').map_or("", |(_, state)| state);
                     tour_settings::apply_wallpapers_state(&window, state);
+                    // Mockup 38 changes the accent and match-accent: the next state must reset them like a theme.
+                    if state == "38-settings-wallpapers" {
+                        theme_applied = true;
+                    }
                     save_tour_shot(&window, &dir, &shot);
                 }
                 let index = step.get();
@@ -580,13 +588,14 @@ pub fn run(
                 // Themes (02, 03) apply their wallpaper and accent; the state after them restores the default.
                 let theme_state = matches!(state, "02-home-cherry-dusk" | "03-home-aurora");
                 if theme_state || theme_applied {
-                    let base = *default_accent
-                        .get_or_insert_with(|| window.global::<Tokens>().get_accent());
-                    set_tour_theme(&window, state, base);
+                    set_tour_theme(&window, state, default_accent);
                     theme_applied = theme_state;
                 }
                 // The state goes first so the page reload that Nav.go triggers can pick its fixture.
                 window.set_screenshot_state(state.to_owned().into());
+                window.set_window_maximized(state == "07-home-maximized");
+                // Every mockup shows the unread dot on the bell (mockup 06 opens the notifications it clears).
+                window.global::<Chrome>().set_has_unread(true);
                 // Each mockup state shows its own wallpaper. It is decoded here, before the snapshot below,
                 // and only when it changes; a decode still running for an older state is dropped.
                 let wallpaper = tour_wallpaper(state);

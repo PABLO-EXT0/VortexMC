@@ -1,6 +1,7 @@
 import { PanelStyle } from "style.slint";
 import { PanelFrame } from "frame.slint";
-import { PanelIconButton, PanelTile, PanelState, PanelLink } from "parts.slint";
+import { ItemIcon } from "../../controls/item_icon.slint";
+import { PanelIconButton, PanelState, PanelLink } from "parts.slint";
 import { PanelNotification } from "types.slint";
 import { Icons } from "../../icons/icons.slint";
 import { ControlStyle } from "../../controls/style.slint";
@@ -77,11 +78,11 @@ export component NotificationsPanel inherits PanelFrame {
                 background: row.pressed ? PanelStyle.pressed : (row.has-hover ? PanelStyle.hover : transparent);
                 animate background { duration: ControlStyle.fast; easing: ease-out; }
             }
-            PanelTile {
+            ItemIcon {
                 x: 30px;
                 y: 19px;
-                name: item.icon;
-                tint: item.tone == "danger" ? PanelStyle.danger : root.accent;
+                size: 44px;
+                name: item.title;
             }
             Text {
                 x: 90px;
@@ -119,6 +120,7 @@ export component NotificationsPanel inherits PanelFrame {
                 y: 92px;
                 width: root.width - 60px;
                 height: 1px;
+                visible: i < root.rows.length - 1;
                 background: PanelStyle.divider;
             }
         }

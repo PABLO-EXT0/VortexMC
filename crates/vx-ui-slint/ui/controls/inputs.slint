@@ -1,26 +1,28 @@
 import { ControlStyle } from "style.slint";
 
 // On/off switch. Space or Return toggles it; focused previews the keyboard ring.
+// One switch for every page: 48 x 26 track, 20 px knob, 3 px inset. On: accent track, near-black knob.
+// Off: grey track, white knob (mockups 37-53).
 export component ToggleSwitch inherits Rectangle {
     in-out property<bool> checked: false;
     in property<bool> disabled: false;
     in property<bool> focused: false;
     callback changed(bool);
-    width: 40px;
-    height: 22px;
-    border-radius: 11px;
+    width: 48px;
+    height: 26px;
+    border-radius: 13px;
     background: root.checked ? ControlStyle.accent : ControlStyle.track-off;
     border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : 0px;
     border-color: ControlStyle.text;
     opacity: root.disabled ? 0.42 : 1;
     animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-out; }
     Rectangle {
-        x: root.checked ? 20px : 2px;
-        y: 2px;
-        width: 18px;
-        height: 18px;
-        border-radius: 9px;
-        background: ControlStyle.knob;
+        x: root.checked ? 25px : 3px;
+        y: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: root.checked ? ControlStyle.on-accent : ControlStyle.knob;
         animate x { duration: ControlStyle.normal; easing: ease-out; }
     }
     action := TouchArea {

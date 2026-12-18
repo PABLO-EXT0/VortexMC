@@ -27,11 +27,12 @@ component HeaderIcon inherits TouchArea {
         x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
         source: root.icon; colorize: root.tint;
     }
+    // Unread dot: 10 px, centre 10 px right and 11 px above the glyph centre (mockups 01-07).
     if root.dot: Rectangle {
-        x: parent.width / 2 + 11px * root.ui-scale - 6px * root.ui-scale;
-        y: parent.height / 2 - 11px * root.ui-scale - 6px * root.ui-scale;
-        width: 12px * root.ui-scale; height: 12px * root.ui-scale;
-        border-radius: 6px * root.ui-scale;
+        x: parent.width / 2 + 10px * root.ui-scale - 5px * root.ui-scale;
+        y: parent.height / 2 - 11px * root.ui-scale - 5px * root.ui-scale;
+        width: 10px * root.ui-scale; height: 10px * root.ui-scale;
+        border-radius: 5px * root.ui-scale;
         background: Tokens.accent;
     }
 }
@@ -85,21 +86,13 @@ export component Header inherits Rectangle {
     }
     Text {
         x: 95px * root.ui-scale; height: root.chrome-height;
-        text: "VortexMC"; color: Tokens.ink; font-weight: 600;
-        font-size: 22px * root.ui-scale; vertical-alignment: center;
+        text: "VortexMC"; color: Tokens.ink; font-weight: 700;
+        font-size: 24px * root.ui-scale; vertical-alignment: center;
     }
 
-    // Tabs: each label's left edge is at its measured reference x. One underline slides between them.
-    // Instance detail pages (route "instance") belong to the Instances tab.
+    // Tabs: each label's left edge is at its measured reference x. Instance detail pages (route "instance")
+    // belong to the Instances tab. The active tab gets its own underline, as wide as its label.
     property<string> tab-route: root.route == "instance" ? "instances" : root.route;
-    property<length> tab-x: root.tab-route == "home" ? 277px
-        : root.tab-route == "discover" ? 383px
-        : root.tab-route == "instances" ? 517px
-        : root.tab-route == "skin" ? 665px
-        : root.tab-route == "accounts" ? 754px
-        : root.tab-route == "horizon" ? 893px : -1px;
-    property<length> underline-x: 0px;
-    property<length> underline-w: 0px;
     for tab in [
         { id: "home", label: "Home", x: 277px },
         { id: "discover", label: "Discover", x: 383px },
@@ -114,10 +107,7 @@ export component Header inherits Rectangle {
         width: label.preferred-width + 12px * root.ui-scale; height: root.chrome-height;
         mouse-cursor: pointer;
         clicked => { root.navigate(tab.id); }
-        // The underline takes the active label's width, so it still hugs the label.
         property<bool> active: root.tab-route == tab.id;
-        changed active => { if self.active { root.underline-w = label.preferred-width; } }
-        init => { if self.active { root.underline-w = label.preferred-width; } }
         // Keyboard focus: Tab reaches each tab; Return or Space activates it. The ring shows only while focused.
         if tab-keys.has-focus: Rectangle {
             x: 2px * root.ui-scale; y: (parent.height - 40px * root.ui-scale) / 2;
@@ -135,23 +125,19 @@ export component Header inherits Rectangle {
         label := Text {
             x: 6px * root.ui-scale; y: 0px; height: parent.height;
             text: tab.label;
-            color: root.tab-route == tab.id ? Tokens.accent : (tab-area.has-hover ? Tokens.ink.mix(Tokens.accent, 0.7) : Tokens.ink);
+            color: tab-area.active ? Tokens.accent : (tab-area.has-hover ? Tokens.ink.mix(Tokens.accent, 0.7) : Tokens.ink);
             animate color { duration: ControlStyle.fast; easing: ease-out; }
-            font-family: "Inter"; font-size: 19.5px * root.ui-scale; font-weight: 500;
+            font-family: "Inter"; font-size: 19.5px * root.ui-scale;
+            font-weight: tab-area.active ? 600 : 500;
             vertical-alignment: center;
         }
-    }
-    // Off a tab route (settings, skin-less pages...) the underline fades out where it was, and fades back in on return.
-    changed tab-x => { if root.tab-x >= 0px { root.underline-x = root.tab-x; } }
-    init => { if root.tab-x >= 0px { root.underline-x = root.tab-x; } }
-    Rectangle {
-        x: root.underline-x * root.ui-scale; y: root.chrome-height - 3px * root.ui-scale;
-        width: root.underline-w; height: 3px * root.ui-scale;
-        background: Tokens.accent;
-        opacity: root.tab-x >= 0px ? 1 : 0;
-        animate x { duration: ControlStyle.page; easing: ease-out-quart; }
-        animate width { duration: ControlStyle.page; easing: ease-out-quart; }
-        animate opacity { duration: ControlStyle.fast; easing: ease-out; }
+        Rectangle {
+            x: label.x; y: parent.height - 3px * root.ui-scale;
+            width: label.preferred-width; height: 3px * root.ui-scale;
+            background: Tokens.accent;
+            opacity: tab-area.active ? 1 : 0;
+            animate opacity { duration: ControlStyle.fast; easing: ease-out; }
+        }
     }
 
     // Right group, positioned from the right edge by glyph centre: settings 1322, refresh 1382, downloads 1442, bell 1502 (60 px pitch, Linux home mockup).
@@ -165,13 +151,13 @@ export component Header inherits Rectangle {
     HeaderIcon {
         x: root.width - (1920px - 1382px) * root.ui-scale - 20px * root.ui-scale;
         y: (root.chrome-height - self.height) / 2;
-        icon: @image-url("../icons/refresh-cw.svg"); ui-scale: root.ui-scale;
+        icon: @image-url("../icons/rotate-cw.svg"); ui-scale: root.ui-scale;
         clicked => { root.window-action("refresh"); }
     }
     HeaderIcon {
         x: root.width - (1920px - 1442px) * root.ui-scale - 20px * root.ui-scale;
         y: (root.chrome-height - self.height) / 2;
-        icon: @image-url("../icons/download.svg"); ui-scale: root.ui-scale;
+        icon: @image-url("../icons/download-filled.svg"); ui-scale: root.ui-scale;
         clicked => { root.navigate("downloads"); }
     }
     HeaderIcon {
@@ -201,7 +187,7 @@ export component Header inherits Rectangle {
         Rectangle {
             x: 0px; y: (parent.height - 34px * root.ui-scale) / 2;
             width: 34px * root.ui-scale; height: 34px * root.ui-scale;
-            border-radius: 17px * root.ui-scale; clip: true;
+            border-radius: 4px * root.ui-scale; clip: true;
             background: #2A303BFF;
             Image {
                 width: parent.width; height: parent.height;

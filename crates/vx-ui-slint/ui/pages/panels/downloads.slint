@@ -1,5 +1,6 @@
 import { PanelStyle } from "style.slint";
 import { PanelFrame } from "frame.slint";
+import { ItemIcon } from "../../controls/item_icon.slint";
 import { PanelButton, PanelIconButton, PanelTile, PanelState, PanelLink } from "parts.slint";
 import { PanelLiveDownload, PanelStoppedGroup } from "types.slint";
 import { Icons } from "../../icons/icons.slint";
@@ -70,11 +71,11 @@ export component DownloadsPanel inherits PanelFrame {
             width: root.width;
             height: 96px;
             background: transparent;
-            PanelTile {
+            ItemIcon {
                 x: 30px;
                 y: 19px;
-                name: "download";
-                tint: root.accent;
+                size: 44px;
+                name: item.title;
             }
             Text {
                 x: 90px;
@@ -134,6 +135,7 @@ export component DownloadsPanel inherits PanelFrame {
                 y: 92px;
                 width: root.width - 60px;
                 height: 1px;
+                visible: i < root.live.length - 1;
                 background: PanelStyle.divider;
             }
         }
@@ -192,6 +194,7 @@ export component DownloadsPanel inherits PanelFrame {
                 y: 92px;
                 width: root.width - 60px;
                 height: 1px;
+                visible: j < root.stopped.length - 1;
                 background: PanelStyle.divider;
             }
         }

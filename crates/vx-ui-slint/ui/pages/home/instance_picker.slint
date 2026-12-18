@@ -17,7 +17,7 @@ export component InstancePicker inherits Rectangle {
         // Opens under the selected title and stays inside the page: never above its top edge or past its bottom.
         property<length> box-height: min(390px, max(298px, 16px + min(7, root.instances.length + 1) * 47px));
         x: 26px; y: max(8px, min(317px, root.height - self.box-height - 8px)); width: 481px; height: self.box-height;
-        border-radius: 14px; clip: true; background: #1A1814F2;
+        border-radius: 14px; clip: true; background: #1A1814FF;
         border-width: 1px; border-color: #FFFFFF24;
         Flickable {
             x: 0px; y: 8px; width: parent.width; height: parent.height - 16px;
