@@ -164,7 +164,7 @@ pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
         "trash": {"keep_days": 7, "max_mb": 2048},
         "world_trash": {"keep_days": 7, "max_gb": 50},
         "session": {"route": "", "scroll": 0, "instance": "", "tab": "", "query": "", "filters": {}},
-        "window": {"width": 1180, "height": 760, "x": NO_POSITION, "y": NO_POSITION, "maximized": false},
+        "window": {"width": 1600, "height": 900, "x": NO_POSITION, "y": NO_POSITION, "maximized": false},
         "onboarding": {"state": "new", "step": "welcome", "skipped": false}
     })
 });

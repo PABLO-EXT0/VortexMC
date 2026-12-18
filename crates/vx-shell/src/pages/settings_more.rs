@@ -245,9 +245,11 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
 
     let s = ui.global::<SettingsMoreState>();
     let (b, w) = (bridge.clone(), ui.as_weak());
-    s.on_section_opened(move |name| {
+    s.on_section_opened(move |_name| {
         if let Some(ui) = w.upgrade() {
-            reload(&ui, &b, name == "Updates");
+            // Settings never checks for updates on its own: only "Check now" fetches. Opening Updates
+            // shows the last answer (or "not checked yet").
+            reload(&ui, &b, false);
         }
     });
 

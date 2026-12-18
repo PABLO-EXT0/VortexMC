@@ -29,7 +29,9 @@ import "../assets/fonts/Inter.ttf";
 import "../assets/fonts/SpaceGrotesk.ttf";
 import { Tokens } from "tokens.slint";
 export component AppWindow inherits Window {
-    title: Chrome.window-title; default-font-family: "Inter"; no-frame: true; resize-border-width: 6px; preferred-width: 1920px; preferred-height: 1080px; min-width: 960px; min-height: 600px;
+    title: Chrome.window-title; default-font-family: "Inter"; no-frame: true; resize-border-width: root.resize-border; preferred-width: 1920px; preferred-height: 1080px;
+    // Grab strip for resizing, logical px. shell.rs sets it to 6 OS px for the current design scale.
+    in property<length> resize-border: 6px;
     background: #10131AFF;
     in-out property<string> route <=> Nav.route;
     in-out property<string> refresh-result <=> Chrome.refresh-result;
@@ -49,8 +51,6 @@ export component AppWindow inherits Window {
     callback resize-edge(string);
     property<bool> reduce-motion: SettingsState.reduced-motion || root.still;
     init => { ControlStyle.reduced-motion = root.reduce-motion; }
-    // Screenshot tour: the dropdown-open state opens the real Home instance picker.
-    changed screenshot-state => { HomeState.picker-open = root.screenshot-state == "dropdown-open"; }
     changed reduce-motion => { ControlStyle.reduced-motion = root.reduce-motion; }
     // Page switch: the incoming page rises the last few pixels into place (y only; opacity on a whole page
     // would cost a full-size layer in the software renderer).
@@ -87,7 +87,7 @@ export component AppWindow inherits Window {
         }
         if root.screenshot-state == "dropdown-open": Glass {
             x: 113px * root.ui-scale; y: 463px * root.ui-scale - root.chrome-height; width: 481px * root.ui-scale; height: 298px * root.ui-scale;
-            blurred-image: root.blurred-wallpaper; clip-x: 113.0; clip-y: 463.0; clip-width: 481.0; clip-height: 298.0;
+            blurred-image: root.blurred-wallpaper; clip-x: 113.0 / 1920.0; clip-y: 463.0 / 1080.0; clip-width: 481.0 / 1920.0; clip-height: 298.0 / 1080.0;
             tint: Tokens.dropdown; border-radius: 14px;
             VerticalLayout {
                 padding: 14px; spacing: 0px;
@@ -109,19 +109,14 @@ export component AppWindow inherits Window {
         route: Nav.route; linux: root.linux; maximized: root.window-maximized; ui-scale: root.ui-scale; chrome-height: root.chrome-height; blurred-wallpaper: root.blurred-wallpaper;
         has-unread: Chrome.has-unread; account-name: Chrome.account-name; signed-in: Chrome.signed-in; has-avatar: Chrome.has-avatar; avatar: Chrome.avatar;
         navigate(name) => {
-            if (name == "downloads" || name == "notifications" || name == "account") {
-                // Clicking the icon of the panel that is already open closes it.
-                if (Nav.active-panel == name) { Nav.active-panel = ""; } else { Nav.open-panel(name); }
-            }
+            if (name == "downloads" || name == "notifications" || name == "account") { Nav.open-panel(name); }
             else { Nav.go(name); }
         }
         window-action(action) => {
-            if (action == "refresh") {
-                if (Nav.active-panel == "refresh") { Nav.active-panel = ""; } else { Nav.open-panel("refresh"); }
-            }
+            if (action == "refresh") { Nav.open-panel("refresh"); }
             else { root.window-action(action); }
         }
         drag-window => { root.drag-window(); }
     }
-    ResizeEdges { x: 0px; y: 0px; visible: !root.window-maximized; width: parent.width; height: parent.height; resize(edge) => { root.resize-edge(edge); } }
+    ResizeEdges { x: 0px; y: 0px; visible: !root.window-maximized; width: parent.width; height: parent.height; edge: root.resize-border; resize(edge) => { root.resize-edge(edge); } }
 }
