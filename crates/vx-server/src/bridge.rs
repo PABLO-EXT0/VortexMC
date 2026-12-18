@@ -28,6 +28,12 @@ pub const METHODS: &[&str] = &[
     "server_console",
     "server_command",
     "server_join_address",
+    "server_addon_search",
+    "server_addon_versions",
+    "server_addon_install",
+    "server_addon_list",
+    "server_addon_remove",
+    "server_addon_toggle",
 ];
 
 pub fn register(reg: &mut Registry, s: &Arc<ServerServices>) {
@@ -167,4 +173,5 @@ pub fn register(reg: &mut Registry, s: &Arc<ServerServices>) {
         let id = a.str_max(0, "server_id", 48)?;
         Ok(lifecycle::join_address(svc.store.get(&id)?.port))
     });
+    crate::addons::bridge::register(reg, s);
 }
