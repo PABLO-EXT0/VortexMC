@@ -4,6 +4,18 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-18
+
+### Added
+- **My servers:** Host a server on this computer from the new My servers page.
+
+### Changed
+- **Launcher redesign:** The launcher UI is reworked, and the features from review are in place.
+- **Skin renderer:** The new skin renderer draws the 3D skin preview with smooth edges and Minecraft lighting.
+
+### Fixed
+- **Mod icons and bug fixes:** Mods show their real icons, and many bugs from the code review are fixed.
+
 ## [1.3.3] - 2026-12-16
 
 ### Added
