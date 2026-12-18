@@ -1,0 +1,126 @@
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { ItemIcon } from "../../controls/item_icon.slint";
+import { EmptyState, Skeleton } from "../../controls/indicators.slint";
+import { GlassCard } from "./glass_card.slint";
+import { HorizonBuild } from "./types.slint";
+
+// Small text button for the build rows. tone "danger" is the red confirm; live false hides and disables it.
+component RowChip inherits Rectangle {
+    in property<string> label;
+    in property<string> tone: "ghost";
+    in property<bool> live: true;
+    out property<bool> hovered: area.has-hover;
+    callback clicked();
+    border-radius: 9px;
+    border-width: 1px;
+    border-color: root.tone == "danger" ? Tokens.error.with-alpha(0.5) : #FFFFFF2E;
+    background: root.tone == "danger"
+        ? (area.has-hover ? Tokens.error.with-alpha(0.34) : Tokens.error.with-alpha(0.2))
+        : (area.has-hover ? #FFFFFF22 : #FFFFFF10);
+    opacity: root.live ? 1 : 0;
+    animate background, opacity { duration: ControlStyle.fast; easing: ease-out; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { focus.focus(); if root.live { root.clicked(); } } }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == " " { if root.live { root.clicked(); } return accept; }
+            reject
+        }
+    }
+    Text {
+        width: 100%; height: 100%; text: root.label; font-family: "Inter"; font-size: 14px; font-weight: 600;
+        color: root.tone == "danger" ? Tokens.error : Tokens.ink;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
+    if focus.has-focus: Rectangle { border-radius: 9px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
+}
+
+// One installed build. Hover shows Remove; a pending remove swaps the right side for "Remove? Yes / Cancel".
+component BuildRow inherits Rectangle {
+    in property<HorizonBuild> build;
+    in property<int> slot;
+    in property<bool> pending: false;
+    callback ask-remove();
+    callback confirm-remove();
+    callback cancel-remove();
+    property<bool> shown: false;
+    init => { self.shown = true; }
+    height: 60px;
+    border-radius: 14px;
+    background: row-area.has-hover || pending ? #FFFFFF10 : #FFFFFF00;
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
+    row-area := TouchArea {}
+    body := Rectangle {
+        width: parent.width; height: parent.height;
+        opacity: root.shown ? 1 : 0;
+        x: root.shown ? 0px : 10px;
+        animate opacity, x { duration: ControlStyle.normal; delay: min(root.slot, 8) * 25ms; easing: ease-out; }
+        ItemIcon { x: 12px; y: 10px; size: 40px; name: root.build.name; }
+        Text {
+            x: 64px; y: 10px; width: parent.width - 320px; height: 22px; text: root.build.name;
+            color: Tokens.ink; font-family: "Inter"; font-size: 17px; font-weight: 600; overflow: elide; vertical-alignment: center;
+        }
+        Text {
+            x: 64px; y: 32px; width: parent.width - 320px; height: 18px; text: root.build.version;
+            color: Tokens.muted; font-family: "Inter"; font-size: 14px; overflow: elide; vertical-alignment: center;
+        }
+        if root.build.size != "": Text {
+            x: parent.width - 232px; y: 0px; width: 96px; height: parent.height; text: root.build.size;
+            color: Tokens.muted; font-family: "Inter"; font-size: 15px; horizontal-alignment: right; vertical-alignment: center;
+        }
+        if root.build.in-use && !root.pending: Rectangle {
+            x: parent.width - 120px; y: 18px; width: 84px; height: 24px; border-radius: 12px;
+            background: Tokens.accent.with-alpha(0.16); border-width: 1px; border-color: Tokens.accent.with-alpha(0.4);
+            Text { width: 100%; height: 100%; text: "In use"; color: Tokens.accent; font-family: "Inter"; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+        }
+        remove-chip := RowChip {
+            x: parent.width - 108px; y: 13px; width: 84px; height: 34px;
+            label: "Remove";
+            live: !root.build.in-use && !root.pending && (row-area.has-hover || remove-chip.hovered);
+            clicked => { root.ask-remove(); }
+        }
+        if root.pending: Rectangle {
+            x: parent.width - 236px; y: 10px; width: 224px; height: 40px; border-radius: 12px;
+            background: #262A31FF; border-width: 1px; border-color: #FFFFFF2E;
+            Text { x: 14px; width: 76px; height: parent.height; text: "Remove?"; color: Tokens.ink; font-family: "Inter"; font-size: 15px; font-weight: 600; vertical-alignment: center; }
+            RowChip { x: 90px; y: 4px; width: 60px; height: 32px; label: "Yes"; tone: "danger"; clicked => { root.confirm-remove(); } }
+            RowChip { x: 156px; y: 4px; width: 60px; height: 32px; label: "Cancel"; clicked => { root.cancel-remove(); } }
+        }
+    }
+}
+
+// Installed builds: every build in a scrolling list, with an empty state and skeleton rows while loading.
+export component HorizonBuildsCard inherits GlassCard {
+    in property<[HorizonBuild]> builds: [];
+    in property<bool> loading: false;
+    in-out property<string> pending-id: "";
+    callback remove(string);
+    callback install();
+    Text {
+        x: 36px; y: 22px; width: 300px; height: 34px; text: "Installed builds"; color: Tokens.ink;
+        font-family: "Inter"; font-size: 22px; font-weight: 700; vertical-alignment: center;
+    }
+    if root.builds.length > 0 && !root.loading: Text {
+        x: root.width - 196px; y: 22px; width: 160px; height: 34px;
+        text: "\{root.builds.length}" + (root.builds.length == 1 ? " build" : " builds");
+        color: Tokens.muted; font-family: "Inter"; font-size: 15px; horizontal-alignment: right; vertical-alignment: center;
+    }
+    for placeholder[index] in [0, 1, 2]: Skeleton {
+        visible: root.loading; x: 16px; y: 84px + index * 66px; width: root.width - 32px; height: 60px; radius: 14px;
+    }
+    if root.builds.length == 0 && !root.loading: EmptyState {
+        x: 0px; y: 96px; width: root.width; height: 220px;
+        title: "No installed builds"; description: "Builds you install for Horizon will appear here.";
+        icon: "⬡"; action-label: "Install build";
+        action => { root.install(); }
+    }
+    for build[index] in root.builds: BuildRow {
+        x: 16px; y: 84px + index * 66px; width: root.width - 32px;
+        build: build; slot: index;
+        pending: root.pending-id == build.id;
+        ask-remove => { root.pending-id = build.id; }
+        confirm-remove => { root.pending-id = ""; root.remove(build.id); }
+        cancel-remove => { root.pending-id = ""; }
+    }
+}
