@@ -58,14 +58,14 @@ export component SkinPreview inherits Rectangle {
         }
     }
     SkinArrow {
-        x: 52px; y: 157px; glyph: "‹"; degrees: -90;
+        x: 52px; y: 157px; glyph: "‹"; degrees: -90; visible: root.has-preview;
         clicked(degrees) => { root.rotate(degrees); }
     }
     SkinArrow {
-        x: 240px; y: 157px; glyph: "›"; degrees: 90;
+        x: 240px; y: 157px; glyph: "›"; degrees: 90; visible: root.has-preview;
         clicked(degrees) => { root.rotate(degrees); }
     }
-    Text { x: 23px; y: 345px; width: 278px; text: "Drag to rotate 360°"; color: Tokens.muted; font-size: 16px; horizontal-alignment: center; }
+    Text { x: 23px; y: 345px; width: 278px; visible: root.has-preview; text: "Drag to rotate 360°"; color: Tokens.muted; font-size: 16px; horizontal-alignment: center; }
 
     Text { x: 331px; y: 37px; text: root.player-name == "" ? "Skin preview" : root.player-name;
         color: Tokens.ink; font-family: "Space Grotesk"; font-size: 36px; font-weight: 700; }

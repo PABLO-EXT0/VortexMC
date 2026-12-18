@@ -3,6 +3,7 @@ import { Tokens } from "../../tokens.slint";
 import { SkinStyle } from "style.slint";
 import { SkinCard } from "skin-card.slint";
 import { SkinTab } from "tab.slint";
+import { SkinButton } from "button.slint";
 
 export component SkinBrowser inherits Rectangle {
     in-out property<string> view: "Catalog";
@@ -83,12 +84,10 @@ export component SkinBrowser inherits Rectangle {
             font-size: 17px; horizontal-alignment: center; vertical-alignment: center;
         }
         if root.content-state == "error": Text { x: 0px; y: 132px; width: parent.width;
-            text: "Check your connection, then retry"; color: Tokens.muted; font-size: 14px; horizontal-alignment: center; }
-        if root.content-state == "error": TouchArea {
-            x: 534px; y: 172px; width: 190px; height: 42px;
+            text: "Check your connection and try again."; color: Tokens.muted; font-size: 14px; horizontal-alignment: center; }
+        if root.content-state == "error": SkinButton {
+            x: (parent.width - self.width) / 2; y: 172px; width: 150px; label: "Retry";
             clicked => { root.retry(); }
-            Text { text: "Retry"; color: Tokens.accent; font-size: 15px; font-weight: 600;
-                horizontal-alignment: center; vertical-alignment: center; }
         }
     }
     for title[i] in root.card-names: SkinCard {

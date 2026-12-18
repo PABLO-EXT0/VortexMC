@@ -147,7 +147,7 @@ pub fn draw_frame(
         let wn = app(&cam, n);
         let kl = (wn[0] * key[0] + wn[1] * key[1] + wn[2] * key[2]).max(0.0);
         let back = (wn[0] * rim_dir[0] + wn[1] * rim_dir[1] + wn[2] * rim_dir[2]).max(0.0);
-        let s = 0.6 + 0.45 * kl;
+        let s = 0.74 + 0.31 * kl; // ambient floor: faces turned from the key light stay readable on dark skins
         let corner = |du: f64, dv: f64| -> [f64; 5] {
             let mut q = pt(du, dv);
             if q[2] < 1.0 {

@@ -93,7 +93,7 @@ impl Model {
     }
     pub fn accept_error(&mut self, message: impl Into<String>) {
         self.loading = false;
-        self.error = Some(message.into());
+        self.error = Some(tidy_error(&message.into()));
     }
     pub fn filter_cards(&self, query: &str) -> Vec<&Card> {
         let q = query.trim().to_lowercase();
@@ -472,6 +472,19 @@ pub fn spawn_intent<T: slint::ComponentHandle + 'static>(
     });
 }
 
+/// A backend failure as one short line: "Could not reach laby.net: could not connect (…)" becomes
+/// "Couldn't reach laby.net"; the page adds the hint "Check your connection and try again." under it.
+pub fn tidy_error(message: &str) -> String {
+    let m = message.trim();
+    if let Some(rest) = m.strip_prefix("Could not reach ") {
+        let host = rest.split(':').next().unwrap_or(rest).trim();
+        if !host.is_empty() {
+            return format!("Couldn't reach {host}");
+        }
+    }
+    m.split(" (").next().unwrap_or(m).trim().to_string()
+}
+
 /// Bytes formatted for status labels and cape metadata.
 pub fn format_bytes(bytes: u64) -> String {
     if bytes >= 1_000_000_000 {
@@ -527,7 +540,7 @@ impl IdlePreview {
         cape: Option<Texture>,
     ) -> Self {
         let mut figure = Figure::new(
-            width, height, dpr, skin, slim, accent, cape, -0.6, 0.78, 0.0,
+            width, height, dpr, skin, slim, accent, cape, -0.6, 0.88, 0.0,
         );
         figure.set_still(false);
         Self { figure }
@@ -656,6 +669,19 @@ mod tests {
         assert_eq!(upload.method, "upload_skin");
         assert_eq!(upload.args[1], json!("base64-png"));
         assert_eq!(upload.args[2], json!("slim"));
+    }
+    #[test]
+    fn network_errors_read_as_one_line() {
+        assert_eq!(
+            tidy_error(
+                "Could not reach laby.net: could not connect (check your internet connection)"
+            ),
+            "Couldn't reach laby.net"
+        );
+        assert_eq!(
+            tidy_error("That file could not be read"),
+            "That file could not be read"
+        );
     }
     #[test]
     fn named_screenshot_states_have_distinct_view_model_statuses() {

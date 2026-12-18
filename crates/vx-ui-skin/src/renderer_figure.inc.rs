@@ -9,6 +9,8 @@ const BODY: Spring = Spring {
     m: 1.0,
 };
 
+const HEAD_TURN: f64 = 0.7;
+
 fn soft(x: f64) -> f64 {
     (x * 1.4) / (0.4 + x.abs())
 }
@@ -264,8 +266,9 @@ impl Figure {
         let sw = self.phase.sin() * SWING;
         let p = self.pose_amount;
         let mut bones: [Option<M3>; 7] = [None; 7];
+        // the head turns at most ~40 degrees off the torso: a wider turn reads as a detached head
         bones[Bone::Head as usize] = Some(mul(
-            &ry((self.look.yaw.x - self.look.body.x).clamp(-1.2, 1.2)),
+            &ry((self.look.yaw.x - self.look.body.x).clamp(-HEAD_TURN, HEAD_TURN)),
             &rx(-self.look.pitch.x),
         ));
         let mut arm_r = mul(&rz(0.04 + 0.18 * p), &rx(sw));
