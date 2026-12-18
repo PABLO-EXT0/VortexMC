@@ -168,8 +168,14 @@ impl ServerRow {
             name: manifest["name"].as_str().unwrap_or(id).to_string(),
             kind,
             mc_version: manifest["mc_version"].as_str().unwrap_or("").to_string(),
-            port: manifest["port"].as_u64().and_then(|p| u16::try_from(p).ok()).unwrap_or(25565),
-            ram_mb: manifest["ram_mb"].as_u64().and_then(|r| u32::try_from(r).ok()).unwrap_or(2048),
+            port: manifest["port"]
+                .as_u64()
+                .and_then(|p| u16::try_from(p).ok())
+                .unwrap_or(25565),
+            ram_mb: manifest["ram_mb"]
+                .as_u64()
+                .and_then(|r| u32::try_from(r).ok())
+                .unwrap_or(2048),
             offline: manifest["offline"].as_bool().unwrap_or(false),
             state: State::Stopped,
             players: Vec::new(),
@@ -258,7 +264,10 @@ mod tests {
         let v = json!([{"id": "vanilla", "label": "Vanilla"}, {"id": "paper"}, {"label": "x"}]);
         assert_eq!(
             kind_options(&v),
-            vec![KindOption { id: "vanilla".into(), label: "Vanilla".into() }]
+            vec![KindOption {
+                id: "vanilla".into(),
+                label: "Vanilla".into()
+            }]
         );
         assert!(kind_options(&json!("nope")).is_empty());
     }
@@ -306,7 +315,8 @@ mod tests {
 
     #[test]
     fn status_fills_state_players_and_uptime() {
-        let status = json!({"state": "running", "uptime": 125, "players": ["Ann", "Bo"], "port": 25570});
+        let status =
+            json!({"state": "running", "uptime": 125, "players": ["Ann", "Bo"], "port": 25570});
         let row = ServerRow::from_json(&manifest(), Some(&status)).unwrap();
         assert_eq!(row.state, State::Running);
         assert_eq!(row.players_label(), "2 players online");
@@ -340,8 +350,13 @@ mod tests {
     #[test]
     fn rows_sort_by_name_without_case() {
         let mut rows = vec![
-            ServerRow::from_json(&json!({"id": "b", "name": "beta", "kind": "vanilla"}), None).unwrap(),
-            ServerRow::from_json(&json!({"id": "a", "name": "Alpha", "kind": "vanilla"}), None).unwrap(),
+            ServerRow::from_json(&json!({"id": "b", "name": "beta", "kind": "vanilla"}), None)
+                .unwrap(),
+            ServerRow::from_json(
+                &json!({"id": "a", "name": "Alpha", "kind": "vanilla"}),
+                None,
+            )
+            .unwrap(),
         ];
         sort_rows(&mut rows);
         assert_eq!(rows[0].id, "a");

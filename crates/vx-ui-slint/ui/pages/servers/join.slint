@@ -50,8 +50,8 @@ export component JoinPanel inherits Rectangle {
             : "Friends on the same Wi-Fi or network can join with:";
         color: Tokens.muted; font-family: "Inter"; font-size: 15px; wrap: word-wrap;
     }
-    for address[index] in ServersState.join-lan : Text {
+    for lan[index] in ServersState.join-lan : Text {
         x: 0px; y: 256px + index * 30px; width: parent.width; height: 26px;
-        text: address; color: Tokens.ink; font-family: "Inter"; font-size: 17px;
+        text: lan; color: Tokens.ink; font-family: "Inter"; font-size: 17px;
     }
 }

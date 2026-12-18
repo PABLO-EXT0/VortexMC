@@ -108,7 +108,10 @@ pub struct ConsoleBuffer {
 
 impl ConsoleBuffer {
     pub fn new(cap: usize) -> Self {
-        Self { lines: Vec::new(), cap: cap.max(1) }
+        Self {
+            lines: Vec::new(),
+            cap: cap.max(1),
+        }
     }
 
     /// Appends the bridge's lines (`{seq, level, text}` objects). `replace` clears first (console restarted).
@@ -175,8 +178,16 @@ mod tests {
         c.switch("alpha");
         let r1 = c.next_request().unwrap();
         assert_eq!((r1.since, r1.server.as_str()), (0, "alpha"));
-        assert!(c.next_request().is_none(), "the first read is still waiting");
-        let (lines, reset) = c.apply(&r1, &json!({"seq": 5, "lines": [{"seq": 5, "level": "info", "text": "hi"}]})).unwrap();
+        assert!(
+            c.next_request().is_none(),
+            "the first read is still waiting"
+        );
+        let (lines, reset) = c
+            .apply(
+                &r1,
+                &json!({"seq": 5, "lines": [{"seq": 5, "level": "info", "text": "hi"}]}),
+            )
+            .unwrap();
         assert_eq!(lines.len(), 1);
         assert!(!reset);
         let r2 = c.next_request().unwrap();
@@ -189,7 +200,9 @@ mod tests {
         c.switch("alpha");
         let old = c.next_request().unwrap();
         c.switch("beta");
-        assert!(c.apply(&old, &json!({"seq": 9, "lines": [{"text": "x"}]})).is_none());
+        assert!(c
+            .apply(&old, &json!({"seq": 9, "lines": [{"text": "x"}]}))
+            .is_none());
         assert_eq!(c.since(), 0, "the stale reply moves nothing");
         let new = c.next_request().unwrap();
         assert_eq!(new.server, "beta");
@@ -211,7 +224,9 @@ mod tests {
         let r = c.next_request().unwrap();
         c.apply(&r, &json!({"seq": 40, "lines": []})).unwrap();
         let r = c.next_request().unwrap();
-        let (lines, reset) = c.apply(&r, &json!({"seq": 2, "lines": [{"text": "fresh"}]})).unwrap();
+        let (lines, reset) = c
+            .apply(&r, &json!({"seq": 2, "lines": [{"text": "fresh"}]}))
+            .unwrap();
         assert!(reset, "the page must clear what it showed");
         assert_eq!(lines.len(), 1);
         assert_eq!(c.since(), 2);
@@ -229,7 +244,13 @@ mod tests {
     #[test]
     fn the_buffer_keeps_only_the_newest_lines() {
         let mut b = ConsoleBuffer::new(3);
-        b.push(&[json!({"level": "info", "text": "a"}), json!({"level": "warn", "text": "b"})], false);
+        b.push(
+            &[
+                json!({"level": "info", "text": "a"}),
+                json!({"level": "warn", "text": "b"}),
+            ],
+            false,
+        );
         b.push(&[json!({"text": "c"}), json!({"text": "d"})], false);
         let texts: Vec<&str> = b.lines().iter().map(|(_, t)| t.as_str()).collect();
         assert_eq!(texts, ["b", "c", "d"]);

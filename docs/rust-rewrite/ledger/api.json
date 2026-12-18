@@ -6377,7 +6377,7 @@
   "phase": "10",
   "status": "done",
   "rust_path": "crates/vx-server/src/bridge.rs",
-  "test": "crates/vx-server/tests/store.rs::accept_eula_is_saved_on_the_manifest",
+  "test": "crates/vx-server/src/store.rs::tests::accept_eula_writes_eula_true",
   "notes": "Records that the owner accepted the Minecraft EULA for a saved server.",
   "signature": {
    "class": "ServerApi",

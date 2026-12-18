@@ -17,8 +17,8 @@ use vx_core::events::Subscription;
 use vx_ui_bridge::Bridge;
 use vx_ui_servers::model::uptime_label;
 use vx_ui_servers::{
-    glue, AddonRow, ConsoleBuffer, ConsoleCursor, KindOption, Latest, SearchHit, ServerRow,
-    VersionRow, CONSOLE_POLL_MS, STATUS_POLL_MS,
+    glue, ConsoleBuffer, ConsoleCursor, KindOption, Latest, SearchHit, ServerRow, CONSOLE_POLL_MS,
+    STATUS_POLL_MS,
 };
 use vx_ui_slint::{AppWindow, ConsoleLine, ServerCard, ServersState};
 
@@ -42,9 +42,8 @@ pub(super) struct Page {
     pub(super) search_seq: Latest,
     pub(super) versions_seq: Latest,
     pub(super) create_versions_seq: Latest,
-    pub(super) installed: Vec<AddonRow>,
+    /// The last search's hits; an install takes its title from here.
     pub(super) hits: Vec<SearchHit>,
-    pub(super) versions: Vec<VersionRow>,
     /// Task watchers, by task id. Dropped when the task finishes.
     pub(super) tasks: Vec<(String, Subscription)>,
 }
@@ -64,9 +63,7 @@ impl Page {
             search_seq: Latest::default(),
             versions_seq: Latest::default(),
             create_versions_seq: Latest::default(),
-            installed: Vec::new(),
             hits: Vec::new(),
-            versions: Vec::new(),
             tasks: Vec::new(),
         }
     }
@@ -108,6 +105,15 @@ pub(super) fn follow_task(
     with(|p| p.tasks.push((kept, sub)));
 }
 
+/// The text for a failed task: its error, or `fallback` when the task gave none.
+pub(super) fn task_error(event: &Value, fallback: &str) -> String {
+    event["error"]
+        .as_str()
+        .filter(|e| !e.is_empty())
+        .unwrap_or(fallback)
+        .to_string()
+}
+
 fn server_card(row: &ServerRow) -> ServerCard {
     let live = row.state.is_live();
     ServerCard {
@@ -118,7 +124,12 @@ fn server_card(row: &ServerRow) -> ServerCard {
         port: row.port.to_string().into(),
         state: row.state.id().into(),
         state_label: row.state.label().into(),
-        players: if live { row.players_label() } else { String::new() }.into(),
+        players: if live {
+            row.players_label()
+        } else {
+            String::new()
+        }
+        .into(),
         uptime: uptime_label(row.uptime).into(),
         live,
         can_start: row.state.can_start(),
@@ -156,7 +167,14 @@ pub(super) fn show_detail(ui: &AppWindow) {
     s.set_detail_version(row.mc_version.clone().into());
     s.set_detail_port(row.port.to_string().into());
     s.set_detail_state_label(row.state.label().into());
-    s.set_detail_players(if live { row.players_label() } else { String::new() }.into());
+    s.set_detail_players(
+        if live {
+            row.players_label()
+        } else {
+            String::new()
+        }
+        .into(),
+    );
     s.set_detail_uptime(uptime_label(row.uptime).into());
     s.set_detail_live(live);
     s.set_detail_can_start(row.state.can_start());
@@ -287,10 +305,10 @@ fn load_kinds(ui: &AppWindow, bridge: &Bridge) {
         let Ok(kinds) = result else {
             return;
         };
-        let labels: Vec<slint::SharedString> = kinds.iter().map(|k| k.label.clone().into()).collect();
+        let labels: Vec<slint::SharedString> =
+            kinds.iter().map(|k| k.label.clone().into()).collect();
         with(|p| p.kinds = kinds);
-        ui.global::<ServersState>()
-            .set_create_kinds(model(labels));
+        ui.global::<ServersState>().set_create_kinds(model(labels));
     });
 }
 

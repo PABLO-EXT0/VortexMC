@@ -6820,6 +6820,7 @@ dependencies = [
  "vx-ui-instance_more",
  "vx-ui-instances",
  "vx-ui-panels",
+ "vx-ui-servers",
  "vx-ui-settings",
  "vx-ui-settings_more",
  "vx-ui-skin",

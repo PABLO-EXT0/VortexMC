@@ -45,7 +45,12 @@ pub fn check_name(raw: &str) -> Result<String, FieldError> {
 }
 
 /// A whole number inside a range, typed as text. The message names the range, as the backend does.
-pub fn check_number(field: &'static str, raw: &str, label: &str, (lo, hi): (i64, i64)) -> Result<i64, FieldError> {
+pub fn check_number(
+    field: &'static str,
+    raw: &str,
+    label: &str,
+    (lo, hi): (i64, i64),
+) -> Result<i64, FieldError> {
     raw.trim()
         .parse::<i64>()
         .ok()
@@ -68,10 +73,16 @@ pub fn check_players(raw: &str) -> Result<i64, FieldError> {
 /// A message of the day: at most 256 characters, no line breaks or other control characters.
 pub fn check_motd(raw: &str) -> Result<String, FieldError> {
     if raw.chars().count() > MOTD_MAX {
-        return Err(fail("motd", format!("The message of the day can be at most {MOTD_MAX} characters")));
+        return Err(fail(
+            "motd",
+            format!("The message of the day can be at most {MOTD_MAX} characters"),
+        ));
     }
     if raw.chars().any(char::is_control) {
-        return Err(fail("motd", "The message of the day cannot have line breaks"));
+        return Err(fail(
+            "motd",
+            "The message of the day cannot have line breaks",
+        ));
     }
     Ok(raw.to_string())
 }
@@ -212,7 +223,10 @@ mod tests {
         assert!(check_name(&"x".repeat(49)).is_err());
         assert!(check_name(&"x".repeat(48)).is_ok());
         assert!(check_name("---").is_err(), "needs a letter or digit");
-        assert!(check_name("Ünï").is_err(), "ASCII only, as the folder name is");
+        assert!(
+            check_name("Ünï").is_err(),
+            "ASCII only, as the folder name is"
+        );
     }
 
     #[test]
@@ -248,7 +262,11 @@ mod tests {
 
     #[test]
     fn a_new_server_needs_its_eula_and_version() {
-        let mut f = CreateForm { name: "My World".into(), mc_version: "1.21.4".into(), ..Default::default() };
+        let mut f = CreateForm {
+            name: "My World".into(),
+            mc_version: "1.21.4".into(),
+            ..Default::default()
+        };
         let errs = f.validate().unwrap_err();
         assert_eq!(errs.len(), 1);
         assert_eq!(errs[0].field, "eula");
@@ -256,7 +274,15 @@ mod tests {
         let args = f.validate().unwrap();
         assert_eq!(
             args,
-            vec![json!("My World"), json!("vanilla"), json!("1.21.4"), json!(25565), json!(2048), json!(true), json!(true)]
+            vec![
+                json!("My World"),
+                json!("vanilla"),
+                json!("1.21.4"),
+                json!(25565),
+                json!(2048),
+                json!(true),
+                json!(true)
+            ]
         );
         f.mc_version.clear();
         assert_eq!(f.validate().unwrap_err()[0].field, "mc_version");
@@ -264,7 +290,12 @@ mod tests {
 
     #[test]
     fn every_bad_field_is_reported_together() {
-        let f = CreateForm { name: "a/b".into(), port: "0".into(), ram_mb: "1".into(), ..Default::default() };
+        let f = CreateForm {
+            name: "a/b".into(),
+            port: "0".into(),
+            ram_mb: "1".into(),
+            ..Default::default()
+        };
         let fields: Vec<&str> = f.validate().unwrap_err().iter().map(|e| e.field).collect();
         assert_eq!(fields, ["name", "port", "ram", "mc_version", "eula"]);
     }
@@ -277,7 +308,11 @@ mod tests {
         assert_eq!(changes["port"], json!(25565));
         assert!(!changes.contains_key("motd"));
 
-        let f = SettingsForm { motd: "Hi".into(), max_players: "12".into(), ..f };
+        let f = SettingsForm {
+            motd: "Hi".into(),
+            max_players: "12".into(),
+            ..f
+        };
         let changes = f.validate().unwrap();
         assert_eq!(changes["motd"], json!("Hi"));
         assert_eq!(changes["max_players"], json!(12));
@@ -285,11 +320,23 @@ mod tests {
 
     #[test]
     fn settings_report_each_wrong_field() {
-        let f = SettingsForm { port: "70000".into(), ram_mb: "100".into(), offline: false, motd: "x".repeat(300), max_players: "0".into() };
+        let f = SettingsForm {
+            port: "70000".into(),
+            ram_mb: "100".into(),
+            offline: false,
+            motd: "x".repeat(300),
+            max_players: "0".into(),
+        };
         let errs = f.validate().unwrap_err();
         assert_eq!(errs.len(), 4);
-        assert_eq!(message_for(&errs, "port"), "The port must be between 1 and 65535");
-        assert_eq!(message_for(&errs, "ram"), "The memory (MB) must be between 512 and 131072");
+        assert_eq!(
+            message_for(&errs, "port"),
+            "The port must be between 1 and 65535"
+        );
+        assert_eq!(
+            message_for(&errs, "ram"),
+            "The memory (MB) must be between 512 and 131072"
+        );
         assert_eq!(message_for(&errs, "nope"), "");
     }
 }

@@ -17,27 +17,32 @@ export component ServersPage inherits Rectangle {
     if ServersState.selected-id == "" : Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
 
-        Text {
-            x: 0px; y: 14px; width: parent.width - 240px; height: 40px;
-            text: "My servers"; color: Tokens.ink; font-family: "Inter"; font-size: 30px; font-weight: 700;
-        }
-        Text {
-            x: 0px; y: 56px; width: parent.width - 240px; height: 24px;
-            text: "Host a Minecraft server on this computer. Servers stop when VortexMC closes.";
-            color: Tokens.muted; font-family: "Inter"; font-size: 16px; overflow: elide;
-        }
-        Button {
-            x: parent.width - 220px; y: 20px; width: 220px; height: 44px;
-            label: "New server"; kind: "primary";
-            clicked => { ServersState.open-create(); }
-        }
-        Text {
-            x: 0px; y: 108px; width: parent.width; height: 22px;
-            text: ServersState.notice; color: ControlStyle.warning; font-family: "Inter"; font-size: 15px; overflow: elide;
+        // The header card, like the Instances toolbar: title, one line of text, the notice, and New server.
+        Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: 118px;
+            background: Tokens.panel; border-color: #FFFFFF20; border-width: 1px; border-radius: 22px;
+            Text {
+                x: 28px; y: 18px; width: parent.width - 296px; height: 40px;
+                text: "My servers"; color: Tokens.ink; font-family: "Inter"; font-size: 30px; font-weight: 700;
+            }
+            Text {
+                x: 28px; y: 60px; width: parent.width - 296px; height: 24px;
+                text: "Host a Minecraft server on this computer. Servers stop when VortexMC closes.";
+                color: Tokens.muted; font-family: "Inter"; font-size: 16px; overflow: elide;
+            }
+            Text {
+                x: 28px; y: 88px; width: parent.width - 296px; height: 20px;
+                text: ServersState.notice; color: ControlStyle.warning; font-family: "Inter"; font-size: 14px; overflow: elide;
+            }
+            Button {
+                x: parent.width - 248px; y: 37px; width: 220px; height: 44px;
+                label: "New server"; kind: "primary";
+                clicked => { ServersState.open-create(); }
+            }
         }
 
         Rectangle {
-            x: 0px; y: 146px; width: parent.width; height: parent.height - 146px;
+            x: 0px; y: 136px; width: parent.width; height: parent.height - 136px;
             background: Tokens.panel; border-color: #FFFFFF20; border-width: 1px; border-radius: 22px; clip: true;
             Flickable {
                 x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;

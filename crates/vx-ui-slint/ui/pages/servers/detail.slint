@@ -27,9 +27,15 @@ export component ServerDetail inherits Rectangle {
         return tab == "console" ? 0 : tab == "addons" ? 1 : tab == "settings" ? 2 : 3;
     }
 
+    // The header card: the server's name and state, Start or Stop, and the tabs. The body card sits below it.
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: 236px;
+        background: Tokens.panel; border-radius: 22px; border-width: 1px; border-color: #FFFFFF20;
+    }
+
     // Back to the list
     back := TouchArea {
-        x: 0px; y: 0px; width: 220px; height: 34px; mouse-cursor: pointer;
+        x: 28px; y: 20px; width: 220px; height: 34px; mouse-cursor: pointer;
         clicked => { ServersState.back-to-list(); }
         Image { x: 0px; y: 7px; width: 20px; height: 20px; source: Icons.chevron-left; colorize: back.has-hover ? Tokens.accent : Tokens.muted; }
         Text {
@@ -40,25 +46,25 @@ export component ServerDetail inherits Rectangle {
     }
 
     Text {
-        x: 0px; y: 42px; width: parent.width - 470px; height: 40px;
+        x: 28px; y: 62px; width: parent.width - 498px; height: 40px;
         text: ServersState.detail-name; color: Tokens.ink; font-family: "Inter"; font-size: 30px; font-weight: 700;
         overflow: elide;
     }
-    Badge { x: 0px; y: 90px; width: 84px; height: 24px; label: ServersState.detail-kind; tone: "accent"; }
+    Badge { x: 28px; y: 110px; width: 84px; height: 24px; label: ServersState.detail-kind; tone: "accent"; }
     Text {
-        x: 100px; y: 90px; width: parent.width - 470px; height: 24px;
+        x: 128px; y: 110px; width: parent.width - 498px; height: 24px;
         text: ServersState.detail-version + "   ·   Port " + ServersState.detail-port
             + "   ·   " + ServersState.detail-state-label
             + (ServersState.detail-uptime == "" ? "" : "  ·  " + ServersState.detail-uptime);
         color: Tokens.muted; font-family: "Inter"; font-size: 16px; vertical-alignment: center; overflow: elide;
     }
     Text {
-        x: 0px; y: 122px; width: parent.width - 470px; height: 22px;
+        x: 28px; y: 142px; width: parent.width - 498px; height: 22px;
         text: ServersState.detail-players; color: Tokens.muted; font-family: "Inter"; font-size: 15px;
     }
 
     Button {
-        x: parent.width - 440px; y: 44px; width: 140px; height: 44px;
+        x: parent.width - 440px; y: 64px; width: 140px; height: 44px;
         label: ServersState.detail-can-stop ? "Stop" : "Start";
         kind: ServersState.detail-can-stop ? "secondary" : "primary";
         disabled: !ServersState.detail-can-start && !ServersState.detail-can-stop;
@@ -68,13 +74,13 @@ export component ServerDetail inherits Rectangle {
         }
     }
     Button {
-        x: parent.width - 286px; y: 44px; width: 140px; height: 44px;
+        x: parent.width - 286px; y: 64px; width: 140px; height: 44px;
         label: "Delete"; kind: "secondary"; disabled: ServersState.detail-live;
         clicked => { ServersState.delete-ask(); }
     }
 
     PillTabs {
-        x: 0px; y: 160px; width: 440px; height: 40px;
+        x: 28px; y: 180px; width: 440px; height: 40px;
         items: ServersState.addon-label == "" ? ["Console", "Settings", "Join"]
             : ["Console", ServersState.addon-label, "Settings", "Join"];
         selected: root.tab-index(ServersState.detail-tab);
@@ -82,7 +88,7 @@ export component ServerDetail inherits Rectangle {
     }
 
     Rectangle {
-        x: 0px; y: 222px; width: parent.width; height: parent.height - 222px;
+        x: 0px; y: 252px; width: parent.width; height: parent.height - 252px;
         background: Tokens.panel; border-radius: 18px; border-width: 1px; border-color: #FFFFFF20; clip: true;
         if ServersState.detail-tab == "console" : ConsolePanel {
             x: 28px; y: 24px; width: parent.width - 56px; height: parent.height - 48px; live: ServersState.detail-live;

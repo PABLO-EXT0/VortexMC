@@ -21,6 +21,7 @@ vx-ui-accounts.workspace = true
 vx-ui-horizon.workspace = true
 vx-ui-settings.workspace = true
 vx-ui-settings_more.workspace = true
+vx-ui-servers.workspace = true
 vx-ui-panels.workspace = true
 vx-ui-instance.workspace = true
 vx-ui-instance_more.workspace = true

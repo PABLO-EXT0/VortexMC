@@ -46,8 +46,15 @@ pub fn installed_rows(v: &Value) -> Vec<AddonRow> {
         .into_iter()
         .flatten()
         .filter_map(|a| {
-            let file_name = a["file_name"].as_str().filter(|s| !s.is_empty())?.to_string();
-            let title = a["title"].as_str().filter(|s| !s.is_empty()).unwrap_or(&file_name).to_string();
+            let file_name = a["file_name"]
+                .as_str()
+                .filter(|s| !s.is_empty())?
+                .to_string();
+            let title = a["title"]
+                .as_str()
+                .filter(|s| !s.is_empty())
+                .unwrap_or(&file_name)
+                .to_string();
             Some(AddonRow {
                 title,
                 file_name,
@@ -91,7 +98,11 @@ pub fn search_hits(v: &Value) -> Vec<SearchHit> {
         .flatten()
         .filter_map(|h| {
             let project_id = h["id"].as_str().filter(|s| !s.is_empty())?.to_string();
-            let title = h["title"].as_str().filter(|s| !s.is_empty()).unwrap_or(&project_id).to_string();
+            let title = h["title"]
+                .as_str()
+                .filter(|s| !s.is_empty())
+                .unwrap_or(&project_id)
+                .to_string();
             Some(SearchHit {
                 project_id,
                 title,
@@ -129,7 +140,11 @@ pub fn version_rows(v: &Value) -> Vec<VersionRow> {
         .flatten()
         .filter_map(|x| {
             let version_id = x["id"].as_str().filter(|s| !s.is_empty())?.to_string();
-            let number = x["number"].as_str().filter(|s| !s.is_empty()).unwrap_or(&version_id).to_string();
+            let number = x["number"]
+                .as_str()
+                .filter(|s| !s.is_empty())
+                .unwrap_or(&version_id)
+                .to_string();
             Some(VersionRow {
                 version_id,
                 number,
@@ -168,7 +183,10 @@ mod tests {
         assert_eq!(rows.len(), 2);
         assert_eq!(rows[0].title, "Sodium");
         assert!(rows[0].enabled);
-        assert_eq!(rows[1].title, "x.jar.disabled", "a missing title falls back to the file name");
+        assert_eq!(
+            rows[1].title, "x.jar.disabled",
+            "a missing title falls back to the file name"
+        );
         assert!(rows[1].manual && rows[1].dependency && rows[1].missing);
     }
 
@@ -201,7 +219,13 @@ mod tests {
 
     #[test]
     fn large_download_counts_read_in_millions() {
-        let hit = SearchHit { project_id: "p".into(), title: "t".into(), summary: String::new(), author: String::new(), downloads: 2_500_000 };
+        let hit = SearchHit {
+            project_id: "p".into(),
+            title: "t".into(),
+            summary: String::new(),
+            author: String::new(),
+            downloads: 2_500_000,
+        };
         assert_eq!(hit.downloads_label(), "2.5M downloads");
     }
 
@@ -221,7 +245,10 @@ mod tests {
 
     #[test]
     fn install_message_says_what_was_replaced() {
-        assert_eq!(install_message("Lithium", &json!({"installed": [], "replaced": []})), "Installed Lithium.");
+        assert_eq!(
+            install_message("Lithium", &json!({"installed": [], "replaced": []})),
+            "Installed Lithium."
+        );
         assert_eq!(
             install_message("Lithium", &json!({"replaced": ["a.jar"]})),
             "Installed Lithium. It replaced the version you had."
