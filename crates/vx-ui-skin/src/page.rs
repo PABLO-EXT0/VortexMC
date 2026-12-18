@@ -512,16 +512,11 @@ pub fn format_bytes(bytes: u64) -> String {
     }
 }
 
-/// Turn a backend base64 PNG (or a saved-skin fixture) into the image property used by Slint.
+/// Turn a backend base64 PNG (or a saved-skin fixture) into the card art image used by Slint: the whole
+/// figure from the front (see `head::body_pixels`), not the raw skin sheet.
 pub fn slint_image_from_png_b64(data: &str) -> Option<slint::Image> {
     let texture = decode_png_b64(data)?;
-    Some(slint::Image::from_rgba8(
-        slint::SharedPixelBuffer::clone_from_slice(
-            &texture.data,
-            texture.w as u32,
-            texture.h as u32,
-        ),
-    ))
+    crate::head::body_pixels(&texture).map(slint::Image::from_rgba8)
 }
 
 const SCREENSHOT_STATES: &[&str] = &[
