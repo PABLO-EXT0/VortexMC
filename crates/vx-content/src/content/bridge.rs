@@ -269,11 +269,23 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
     });
 
     // --- api_packs.py (the parts ported so far: lists, order, enabling, removal, active shader) ---
-    add!("packs_view", |s, a| s.packs.view(&a.str_max(
-        0,
-        "instance_id",
-        64
-    )?));
+    add!("packs_view", |s, a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let mut view = s.packs.view(&iid)?;
+        // Each resource and shader row gets its cached picture on disk (pack.png or a shader logo), like a mod row.
+        for key in ["resource", "shader"] {
+            for row in view[key].as_array_mut().into_iter().flatten() {
+                let rel = row["id"].as_str().unwrap_or("").to_string();
+                let icon_path = s
+                    .mod_icons
+                    .served_pack(&iid, &rel)
+                    .map(|(path, _)| path.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                row["icon_path"] = json!(icon_path);
+            }
+        }
+        Ok(view)
+    });
     // data packs live in a world's folder (no Python counterpart)
     add!("list_datapacks", |s, a| Ok(json!(s
         .content
