@@ -39,6 +39,8 @@ pub struct ContentItem {
     pub game_version: String,
     pub enabled: bool,
     pub icon: String,
+    /// A picture file on disk (a mod's cached jar icon), decoded by the UI. Empty when there is none.
+    pub icon_path: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -152,6 +154,7 @@ fn rows(value: Option<&Value>) -> Vec<ContentItem> {
             enabled: row.get("enabled").and_then(Value::as_bool).unwrap_or(false)
                 || row.get("active").and_then(Value::as_bool).unwrap_or(false),
             icon: str_at(row, "icon"),
+            icon_path: str_at(row, "icon_path"),
         })
         .collect::<Vec<_>>();
     result.sort_by_key(|row| row.name.to_lowercase());

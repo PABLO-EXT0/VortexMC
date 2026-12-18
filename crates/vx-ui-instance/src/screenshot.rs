@@ -137,5 +137,6 @@ fn item(name: &str, file: &str, version: &str, game: &str, enabled: bool) -> Con
         game_version: game.into(),
         enabled,
         icon: String::new(),
+        icon_path: String::new(),
     }
 }

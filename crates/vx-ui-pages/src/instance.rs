@@ -97,6 +97,7 @@ fn apply_model(
         s.set_mod_game_version(item.game_version.as_str().into());
         s.set_mod_build(m.base_build.as_str().into());
         s.set_mod_enabled(item.enabled);
+        s.set_mod_icon(vx_ui_instance::source_image(&item.icon_path, 112));
         s.set_mod_state("ready".into());
     }
 }

@@ -463,14 +463,18 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             percent_encoding::utf8_percent_encode(x, percent_encoding::NON_ALPHANUMERIC).to_string()
         };
         for row in data["mods"].as_array_mut().unwrap() {
+            // The cached picture on disk (extracted from the jar once, then reused), for the UI to decode directly.
+            let file = row["file"].as_str().unwrap_or("").to_string();
+            let icon_path = s
+                .mod_icons
+                .served(&iid, &file)
+                .map(|(path, _)| path.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            row["icon_path"] = json!(icon_path);
             row["icon"] = json!(if token.is_empty() {
                 String::new()
             } else {
-                format!(
-                    "/modicon/{token}/{}/{}",
-                    q(&iid),
-                    q(row["file"].as_str().unwrap_or(""))
-                )
+                format!("/modicon/{token}/{}/{}", q(&iid), q(&file))
             });
         }
         Ok(data)

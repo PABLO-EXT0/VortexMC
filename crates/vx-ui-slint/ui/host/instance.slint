@@ -28,6 +28,7 @@ export global InstanceState {
     in-out property<string> mod-build: "";
     in-out property<bool> mod-enabled: true;
     in-out property<string> mod-state: "ready";
+    in-out property<image> mod-icon;
     in-out property<bool> is-horizon: true;
     in-out property<bool> profile-menu-open: false;
     in-out property<[string]> item-names: [];
@@ -85,6 +86,7 @@ export component InstanceHost inherits InstancePage {
     mod-build: InstanceState.mod-build;
     mod-enabled: InstanceState.mod-enabled;
     mod-state: InstanceState.mod-state;
+    mod-icon: InstanceState.mod-icon;
     is-horizon: InstanceState.is-horizon;
     profile-menu-open: InstanceState.profile-menu-open;
     item-names: InstanceState.item-names;
