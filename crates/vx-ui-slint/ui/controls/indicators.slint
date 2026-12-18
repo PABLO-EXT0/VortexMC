@@ -20,10 +20,12 @@ export component Chip inherits Rectangle {
         x: 10px; width: parent.width - 38px; height: parent.height;
         text: root.label; color: root.selected ? ControlStyle.accent : ControlStyle.text;
  font-size: 12px; vertical-alignment: center;
+        animate color { duration: ControlStyle.normal; easing: ease-in-out; }
     }
     Rectangle {
         x: parent.width - 26px; y: 4px; width: 22px; height: 20px; border-radius: 10px;
         background: remove-area.has-hover ? ControlStyle.hover : #00000000;
+        animate background { duration: ControlStyle.fast; easing: ease-out; }
         Text { text: "×"; color: ControlStyle.muted; horizontal-alignment: center; vertical-alignment: center; }
         remove-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.remove(); } }
     }
@@ -70,7 +72,7 @@ export component ProgressBar inherits Rectangle {
             : ControlStyle.reduced-motion ? (parent.width - self.width) / 2
             : (mod(animation-tick() / 1ms, 1400) / 1400) * (parent.width + self.width) - self.width;
         height: parent.height; border-radius: 3px; background: ControlStyle.accent;
-        animate width { duration: ControlStyle.normal; easing: ease-out; }
+        animate width { duration: ControlStyle.slow; easing: ease-out-quart; }
     }
 }
 
@@ -79,6 +81,7 @@ export component ProgressRing inherits Rectangle {
     in property<float> value: 0.68;
     in property<length> diameter: 48px;
     property<float> fraction: min(0.999, max(0, root.value));
+    animate fraction { duration: ControlStyle.slow; easing: ease-out-quart; }
     property<length> radius: root.diameter / 2 - 4px;
     // Path coordinates are plain floats, so the geometry is worked out in px units.
     property<float> ring-d: root.diameter / 1px;
@@ -164,6 +167,7 @@ export component EmptyState inherits Rectangle {
     if root.action-label != "": Rectangle {
         x: (parent.width - 130px) / 2; y: 146px; width: 130px; height: 36px; border-radius: 10px;
         background: action-area.has-hover ? ControlStyle.accent.brighter(0.08) : ControlStyle.accent;
+        animate background { duration: ControlStyle.fast; easing: ease-out; }
         Text {
             width: parent.width; height: parent.height; text: root.action-label; color: ControlStyle.on-accent;
  font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center;
