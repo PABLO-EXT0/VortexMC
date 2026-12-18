@@ -1,8 +1,8 @@
 //! The Mods (Fabric) or Plugins (Paper, Purpur) tab: the installed add-ons, search, the versions of one project, and
 //! install, switch on or off, and remove. The backend refuses every change while the server runs; the panel says so.
 
+use super::model;
 use super::{follow_task, task_error, with};
-use crate::model;
 use serde_json::{json, Value};
 use slint::{ComponentHandle, SharedString};
 use vx_ui_bridge::Bridge;

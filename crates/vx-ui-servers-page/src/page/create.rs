@@ -1,7 +1,7 @@
 //! The New server dialog: the type and version lists, the form checks, and the create task with its progress.
 
+use super::model;
 use super::{follow_task, reload, task_error, with};
-use crate::model;
 use serde_json::Value;
 use slint::{ComponentHandle, SharedString};
 use vx_ui_bridge::Bridge;

@@ -6,10 +6,8 @@ mod addons;
 mod create;
 mod detail;
 
-use super::model;
-use super::route::RouteDispatch;
 use serde_json::{json, Value};
-use slint::{ComponentHandle, Timer, TimerMode};
+use slint::{ComponentHandle, ModelRc, Timer, TimerMode, VecModel};
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::time::Duration;
@@ -24,6 +22,10 @@ use vx_ui_slint::{AppWindow, ConsoleLine, ServerCard, ServersState};
 
 /// The console lines the page keeps.
 const CONSOLE_CAP: usize = 500;
+
+fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
+    ModelRc::new(VecModel::from(rows))
+}
 
 /// Everything the page knows that is not a Slint property: the rows, the cursors, and the running task watchers.
 pub(super) struct Page {
@@ -312,7 +314,13 @@ fn load_kinds(ui: &AppWindow, bridge: &Bridge) {
     });
 }
 
-pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) -> (Timer, Timer) {
+/// Wires the page to its globals. `on_route` registers a hook that runs on every `Nav.route-changed`; the page
+/// loads when it is shown. Returns the console and status timers, which the caller must keep alive.
+pub fn attach(
+    ui: &AppWindow,
+    bridge: &Bridge,
+    on_route: &mut dyn FnMut(Box<dyn Fn(&str)>),
+) -> (Timer, Timer) {
     let s = ui.global::<ServersState>();
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_refresh(move || {
@@ -467,7 +475,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) -> (T
 
     // The route: the page loads when it is shown, and the timers read only while it shows.
     let (w, b) = (ui.as_weak(), bridge.clone());
-    routes.add(move |route| {
+    on_route(Box::new(move |route: &str| {
         let active = route == "servers";
         with(|p| p.active = active);
         if active {
@@ -475,7 +483,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) -> (T
                 reload(&ui, &b);
             }
         }
-    });
+    }));
 
     load_kinds(ui, bridge);
 

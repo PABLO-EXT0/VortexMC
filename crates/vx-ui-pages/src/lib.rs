@@ -11,7 +11,6 @@ mod instance;
 mod instances;
 mod panels;
 mod route;
-mod servers;
 mod settings;
 mod settings_more;
 mod skin;
@@ -61,7 +60,7 @@ pub fn attach(
     instance::attach(ui, &bridge, &mut routes);
     settings::attach(ui, &mut routes);
     settings_more::attach(ui, &bridge, &mut routes);
-    let servers_timers = servers::attach(ui, &bridge, &mut routes);
+    let servers_timers = vx_ui_servers_page::attach(ui, &bridge, &mut |hook| routes.add(hook));
     discover_tour(ui, &mut routes);
     discover::attach(ui, &bridge, &mut routes);
     let panel_timer = panels::attach(ui, &bridge, &mut routes);
