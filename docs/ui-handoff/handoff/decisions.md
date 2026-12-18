@@ -108,3 +108,10 @@ Each entry: what I decided, why, and how to undo it. Your answers from before yo
 - **Home:** with no skin figure, the greeting moves left to x 86. Cards without a cover use one gradient and the box icon. The selected card is pinned first in the rail. A trailing "New instance" tile shows when there are fewer than 5 recents.
 - **Instance pages:** every tab shares one header frame. Diagnostics shows a "Check history" tab (not wired). Data is not wired: the instance controller is not attached (u5a).
 - **Panels:** the header icon toggles its panel. The "Settings quick menu" and `panels/instance_picker.slint` are unreachable and were kept; deleting them is the owner's call.
+
+## 2026-12-18 (thread "Triage Dependabot dependency updates", PR 24 against main, copied here by the merge thread)
+- One combined PR instead of six, so CI runs once and the lockfile never conflicts between them.
+- zip names that fail to decode are skipped (`filter_map(Result::ok)`) in the mods/packs metadata scans. In zip 9 a name only fails if it is neither UTF-8 nor CP437, and CP437 covers every byte, so this can't drop a real entry. The archive safety checks in `vx-core/src/security.rs` parse the central directory themselves and are untouched.
+- zip's `deflate` feature now uses zlib-rs (and zopfli only for levels above 9) instead of miniz_oxide. The compression method is still Deflate; exported archives may differ byte-for-byte but read the same.
+- Fixed the layout test race in that PR rather than re-running CI and hoping, since it would hit main and every other PR too.
+- The sha2/md5 crates were left on 0.10, since Dependabot didn't propose bumps for them.
