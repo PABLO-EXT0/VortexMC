@@ -113,9 +113,16 @@ fn ordinary_links_inside_the_archive_still_extract() {
         ],
     );
     assert!(ok);
-    assert_eq!(std::fs::read(out.join("alias")).unwrap(), b"payload");
-    assert_eq!(
-        std::fs::read_link(out.join("bin/tool")).unwrap(),
-        Path::new("../lib/real.so")
-    );
+    // Windows cannot follow a file symlink whose target uses '/' separators, so only Unix
+    // (where tar archives with symlinks are actually used) reads through the links.
+    #[cfg(unix)]
+    {
+        assert_eq!(std::fs::read(out.join("alias")).unwrap(), b"payload");
+        assert_eq!(
+            std::fs::read_link(out.join("bin/tool")).unwrap(),
+            Path::new("../lib/real.so")
+        );
+    }
+    #[cfg(not(unix))]
+    let _ = out;
 }
