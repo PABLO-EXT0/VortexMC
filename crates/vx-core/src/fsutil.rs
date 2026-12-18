@@ -143,3 +143,69 @@ pub fn inside(root: &Path, relative: &str) -> VxResult<PathBuf> {
     }
     Ok(path)
 }
+
+/// Free and total bytes of the disk holding `path`. A folder that does not exist yet reports the disk it
+/// would be created on (the nearest existing ancestor). None where the platform call fails.
+pub fn disk_usage(path: &Path) -> Option<(u64, u64)> {
+    let probe = path
+        .ancestors()
+        .find(|p| !p.as_os_str().is_empty() && p.exists())?;
+    platform_usage(probe)
+}
+
+/// Bytes this user may still write to the disk holding `path` (see [`disk_usage`]).
+pub fn free_bytes(path: &Path) -> Option<u64> {
+    disk_usage(path).map(|(free, _)| free)
+}
+
+#[cfg(unix)]
+fn platform_usage(path: &Path) -> Option<(u64, u64)> {
+    use std::os::unix::ffi::OsStrExt;
+    let c = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
+    let mut s: libc::statvfs = unsafe { std::mem::zeroed() };
+    if unsafe { libc::statvfs(c.as_ptr(), &mut s) } != 0 {
+        return None;
+    }
+    let fr = s.f_frsize as u64;
+    Some((
+        (s.f_bavail as u64).saturating_mul(fr),
+        (s.f_blocks as u64).saturating_mul(fr),
+    ))
+}
+
+#[cfg(windows)]
+fn platform_usage(path: &Path) -> Option<(u64, u64)> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+    let wide: Vec<u16> = path
+        .as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    let (mut free, mut total) = (0u64, 0u64);
+    // SAFETY: `wide` is NUL-terminated and both out-pointers are valid for the call; the total-free
+    // pointer is optional and passed as null.
+    let ok =
+        unsafe { GetDiskFreeSpaceExW(wide.as_ptr(), &mut free, &mut total, std::ptr::null_mut()) };
+    (ok != 0).then_some((free, total))
+}
+
+#[cfg(not(any(unix, windows)))]
+fn platform_usage(_path: &Path) -> Option<(u64, u64)> {
+    None
+}
+
+#[cfg(test)]
+mod disk_tests {
+    use super::*;
+
+    #[test]
+    fn missing_folder_reports_its_nearest_existing_disk() {
+        let dir = tempfile::tempdir().unwrap();
+        let deep = dir.path().join("not").join("yet").join("made");
+        let here = disk_usage(dir.path()).expect("existing folder has a disk");
+        assert_eq!(disk_usage(&deep), Some(here));
+        assert_eq!(free_bytes(&deep), Some(here.0));
+        assert!(here.1 >= here.0);
+    }
+}

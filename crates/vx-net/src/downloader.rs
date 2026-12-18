@@ -298,6 +298,58 @@ impl Downloader {
         }
     }
 
+    /// Room kept free after the downloads, so the disk never fills to the brim.
+    pub const DISK_MARGIN: u64 = 256 * 1024 * 1024;
+
+    /// `(required, free)` when `free` bytes can't take `pending` (size, bytes its partial file holds) pairs:
+    /// `required` is the bytes still to write plus [`Self::DISK_MARGIN`]. Unknown sizes count as 0.
+    pub fn disk_shortfall(free: u64, pending: &[(Option<u64>, u64)]) -> Option<(u64, u64)> {
+        let need = pending.iter().fold(0u64, |sum, (size, have)| {
+            sum.saturating_add(size.unwrap_or(0).saturating_sub(*have))
+        });
+        let required = need.saturating_add(Self::DISK_MARGIN);
+        (free < required).then_some((required, free))
+    }
+
+    /// Refuse before any byte is requested when the disk holding the partial files can't take them.
+    /// Items on the same disk share its free space; a disk whose free space can't be read is skipped.
+    fn preflight(&self, pending: &[Item]) -> VxResult<()> {
+        // one row per disk: (free, total) as read now, the folder checked, and each item's (size, bytes held)
+        type Disk = ((u64, u64), PathBuf, Vec<(Option<u64>, u64)>);
+        let mut disks: Vec<Disk> = Vec::new();
+        for item in pending {
+            let part = self.part_path(item);
+            let dir = part
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or(Path::new("."));
+            let Some(usage) = vx_core::fsutil::disk_usage(dir) else {
+                continue;
+            };
+            let held = std::fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
+            match disks.iter_mut().find(|d| d.0 == usage) {
+                Some(disk) => disk.2.push((item.size, held)),
+                None => disks.push((usage, dir.to_path_buf(), vec![(item.size, held)])),
+            }
+        }
+        for ((free, _), dir, sizes) in &disks {
+            if let Some((required, free)) = Self::disk_shortfall(*free, sizes) {
+                return Err(VxError::fs(format!(
+                    "Not enough disk space. This download needs {} but only {} is free.",
+                    human_size(required as f64),
+                    human_size(free as f64)
+                ))
+                .with_details(serde_json::json!({
+                    "needs": "disk",
+                    "required": required,
+                    "free": free,
+                    "path": dir.display().to_string(),
+                })));
+            }
+        }
+        Ok(())
+    }
+
     pub fn part_path(&self, item: &Item) -> PathBuf {
         match &self.staging {
             None => vx_core::fsutil::with_suffix(&item.dest, ".part"),
@@ -378,6 +430,7 @@ impl Downloader {
         if pending.is_empty() {
             return Ok(0);
         }
+        self.preflight(&pending)?;
         let owner = if !opts.owner.is_empty() {
             opts.owner.to_string()
         } else {
@@ -716,5 +769,75 @@ mod retry_after_tests {
         assert_eq!(parse_retry_after("inf"), None);
         assert_eq!(parse_retry_after("1e30"), Some(MAX_RETRY_AFTER));
         assert_eq!(parse_retry_after(" 2 "), Some(2.0));
+    }
+}
+
+#[cfg(test)]
+mod disk_preflight_tests {
+    use super::*;
+
+    const M: u64 = Downloader::DISK_MARGIN;
+
+    #[test]
+    fn shortfall_counts_margin_and_pending_bytes() {
+        // plenty of room
+        assert_eq!(Downloader::disk_shortfall(10 * M, &[(Some(M), 0)]), None);
+        // exactly enough: need + margin == free passes, one byte less fails
+        let required = 3 * M;
+        assert_eq!(
+            Downloader::disk_shortfall(required, &[(Some(2 * M), 0)]),
+            None
+        );
+        assert_eq!(
+            Downloader::disk_shortfall(required - 1, &[(Some(2 * M), 0)]),
+            Some((required, required - 1))
+        );
+    }
+
+    #[test]
+    fn partial_bytes_already_on_disk_are_not_needed_again() {
+        assert_eq!(Downloader::disk_shortfall(M, &[(Some(100), 100)]), None);
+        assert_eq!(Downloader::disk_shortfall(M, &[(Some(100), 500)]), None);
+        assert_eq!(
+            Downloader::disk_shortfall(M - 1, &[(Some(100), 40)]),
+            Some((M + 60, M - 1))
+        );
+    }
+
+    #[test]
+    fn unknown_sizes_count_as_zero() {
+        assert_eq!(Downloader::disk_shortfall(M, &[(None, 0), (None, 0)]), None);
+        assert_eq!(
+            Downloader::disk_shortfall(M - 1, &[(None, 0)]),
+            Some((M, M - 1))
+        );
+    }
+
+    #[test]
+    fn huge_sizes_saturate_instead_of_wrapping() {
+        let items = [(Some(u64::MAX), 0), (Some(u64::MAX), 0)];
+        assert_eq!(Downloader::disk_shortfall(u64::MAX, &items), None);
+        assert_eq!(Downloader::disk_shortfall(0, &items), Some((u64::MAX, 0)));
+    }
+
+    #[test]
+    fn preflight_refuses_a_download_larger_than_any_disk() {
+        let dir = tempfile::tempdir().unwrap();
+        let dl = Downloader::new(Arc::new(|| 1), None, None);
+        // 4 EiB cannot fit on any disk this runs on, so this checks the wiring, not the real free space
+        let mut item = Item::new(
+            "https://example.invalid/a.jar",
+            dir.path().join("sub").join("a.jar"),
+        );
+        item.size = Some(1 << 62);
+        let err = dl.preflight(&[item]).unwrap_err();
+        assert_eq!(err.code, "fs");
+        assert!(err
+            .message
+            .starts_with("Not enough disk space. This download needs "));
+        assert_eq!(err.details["needs"], "disk");
+        assert_eq!(err.details["required"], serde_json::json!((1u64 << 62) + M));
+        assert!(err.details["free"].is_u64());
+        assert!(err.details["path"].as_str().unwrap().ends_with("sub"));
     }
 }
