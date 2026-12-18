@@ -10,18 +10,16 @@ use std::cell::Cell;
 use std::path::Path;
 use vx_ui_bridge::Bridge;
 use vx_ui_instance::{
-    display_label, ContentItem, Fixture, Health, InstanceController, InstanceIntent,
+    cache, display_label, ContentItem, Fixture, Health, InstanceController, InstanceIntent,
     InstanceViewModel, PageStatus, Pictures, ViewError,
 };
 use vx_ui_slint::{AppWindow, InstanceState, Nav};
 
-mod cache;
 mod content;
-mod horizon_controls;
 mod modpack;
 mod versions;
 
-use vx_ui_instance_more::{confirm, page as more};
+use vx_ui_instance_more::{confirm, horizon_controls, page as more};
 
 thread_local! {
     /// Counts the overview loads started on the UI thread. Only the newest load may fill the page.
@@ -495,7 +493,14 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     more::attach(ui, bridge);
     versions::attach(ui, bridge);
     modpack::attach(ui, bridge);
-    horizon_controls::attach(ui, bridge);
+    horizon_controls::attach(
+        ui,
+        bridge,
+        horizon_controls::Hooks {
+            reload: show_live,
+            call,
+        },
+    );
     let (w, b) = (ui.as_weak(), bridge.clone());
     routes.add(move |route| {
         if route != "instance" {

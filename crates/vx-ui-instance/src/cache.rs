@@ -1,8 +1,8 @@
 //! The last loaded view model and pictures of the recently opened instances, kept on the UI thread.
 //! The page shows a cached instance at once, and re-fills its lists (tab switches, reloads after an
 //! action) from here, so no bridge round trip and no "loading" flash happens for those.
+use crate::{Health, InstanceViewModel, Pictures};
 use std::cell::RefCell;
-use vx_ui_instance::{Health, InstanceViewModel, Pictures};
 
 /// Instances kept at once. The newest store is last; the oldest is dropped first.
 const KEEP: usize = 8;

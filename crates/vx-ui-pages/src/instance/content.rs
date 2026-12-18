@@ -1,12 +1,12 @@
 //! The content tabs of the instance page (Mods, Resource packs, Shaders): their lists, the row actions
 //! (enable, add, remove, reveal, information) and the mod information panel. The lists are filled from the
 //! cache (cache.rs), so a tab switch or a reload after an action makes no bridge call of its own.
-use super::{cache, open_instance_id, perform};
+use super::{open_instance_id, perform};
 use crate::model;
 use slint::{ComponentHandle, Image, Model, SharedString};
 use std::cell::RefCell;
 use vx_ui_bridge::Bridge;
-use vx_ui_instance::{ContentItem, InstanceIntent, InstanceViewModel, Pictures};
+use vx_ui_instance::{cache, ContentItem, InstanceIntent, InstanceViewModel, Pictures};
 use vx_ui_instance_more::confirm;
 use vx_ui_slint::{AppWindow, InstanceState, Nav};
 

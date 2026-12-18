@@ -1,4 +1,5 @@
 //! Controller and view model for the instance detail page.
+pub mod cache;
 mod model;
 mod screenshot;
 mod thumbnails;

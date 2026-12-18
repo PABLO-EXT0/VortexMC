@@ -5,17 +5,15 @@
 //!
 //! Build mods is the trust gate: review (the mods, under a fingerprint), confirm (the person's yes, with that
 //! fingerprint), then build (with the token the confirm gave). Nothing compiles before the confirm.
-use super::modpack::{failure_line, progress_line};
-use super::{call, open_instance_id, show_live};
-use crate::model;
+use crate::confirm;
+use crate::page::open_id;
+use crate::task_lines::{failure_line, progress_line};
 use serde_json::{json, Value};
 use slint::{ComponentHandle, SharedString};
 use std::cell::RefCell;
 use vx_core::events::Subscription;
 use vx_ui_bridge::Bridge;
-use vx_ui_core::upgrade_in_event_loop;
-use vx_ui_instance_more as more;
-use vx_ui_instance_more::confirm;
+use vx_ui_core::{model, upgrade_in_event_loop};
 use vx_ui_slint::{AppWindow, InstanceState};
 
 /// The mods the build confirmation lists by name; the rest are counted.
@@ -125,6 +123,14 @@ pub fn review_message(review: &Value) -> String {
     lines.join("\n")
 }
 
+/// What the page does on the UI thread, passed in by the page wiring: `reload` redraws the open instance, and
+/// `call` runs one bridge method for it (`reload` says whether the page reloads after a success).
+#[derive(Clone, Copy)]
+pub struct Hooks {
+    pub reload: fn(&AppWindow, &Bridge),
+    pub call: fn(&AppWindow, &Bridge, &str, Vec<Value>, bool),
+}
+
 /// What a watched task says when it ends: the line on success, the line when it failed, and whether the page
 /// reloads (its mods or build changed).
 #[derive(Clone, Copy)]
@@ -139,6 +145,7 @@ struct Ending {
 struct Watch {
     task_id: String,
     bridge: Bridge,
+    hooks: Hooks,
     _sub: Subscription,
 }
 
@@ -174,7 +181,7 @@ fn request(
 
 /// Fills the base build menu from `horizon_instance_builds` for the open instance.
 fn load_builds(ui: &AppWindow, bridge: &Bridge) {
-    let id = open_instance_id(ui);
+    let id = open_id(ui);
     if id.is_empty() {
         return;
     }
@@ -185,7 +192,7 @@ fn load_builds(ui: &AppWindow, bridge: &Bridge) {
         "horizon_instance_builds",
         vec![json!(id)],
         move |ui, _, result| {
-            if open_instance_id(ui) != shown {
+            if open_id(ui) != shown {
                 return;
             }
             match result {
@@ -211,7 +218,7 @@ fn show_builds(ui: &AppWindow, reply: &Value) {
 
 /// Check base: asks the backend for the base build and the newest one.
 fn check_base(ui: &AppWindow, bridge: &Bridge) {
-    let id = open_instance_id(ui);
+    let id = open_id(ui);
     if id.is_empty() {
         return;
     }
@@ -225,7 +232,7 @@ fn check_base(ui: &AppWindow, bridge: &Bridge) {
         vec![json!(id)],
         move |ui, _, result| {
             set_busy(ui, "");
-            if open_instance_id(ui) != shown {
+            if open_id(ui) != shown {
                 return;
             }
             match result {
@@ -237,8 +244,8 @@ fn check_base(ui: &AppWindow, bridge: &Bridge) {
 }
 
 /// Prepare game: reads which build the instance is set to, then prepares that build as a task.
-fn prepare_game(ui: &AppWindow, bridge: &Bridge) {
-    let id = open_instance_id(ui);
+fn prepare_game(ui: &AppWindow, bridge: &Bridge, hooks: Hooks) {
+    let id = open_id(ui);
     if id.is_empty() {
         return;
     }
@@ -249,7 +256,7 @@ fn prepare_game(ui: &AppWindow, bridge: &Bridge) {
         bridge,
         "horizon_instance_builds",
         vec![json!(id)],
-        |ui, b, result| {
+        move |ui, b, result| {
             let started = result.map(|reply| prepare_build_id(&reply));
             match started {
                 Ok(build) => request(
@@ -257,7 +264,7 @@ fn prepare_game(ui: &AppWindow, bridge: &Bridge) {
                     b,
                     "horizon_prepare",
                     vec![json!(build)],
-                    |ui, b, result| start_task(ui, b, result, ending_prepare()),
+                    move |ui, b, result| start_task(ui, b, result, ending_prepare(), hooks),
                 ),
                 Err(message) => finish(ui, &message, true),
             }
@@ -274,8 +281,8 @@ fn ending_prepare() -> Ending {
 }
 
 /// Build mods, step one: the review of the mods, which the confirm step then shows.
-fn build_mods(ui: &AppWindow, bridge: &Bridge) {
-    let id = open_instance_id(ui);
+fn build_mods(ui: &AppWindow, bridge: &Bridge, hooks: Hooks) {
+    let id = open_id(ui);
     if id.is_empty() {
         return;
     }
@@ -288,12 +295,12 @@ fn build_mods(ui: &AppWindow, bridge: &Bridge) {
         "horizon_native_review",
         vec![json!(id.clone()), Value::Null],
         move |ui, _, result| {
-            if open_instance_id(ui) != shown {
+            if open_id(ui) != shown {
                 set_busy(ui, "");
                 return;
             }
             match result {
-                Ok(review) => ask_build(ui, id, review),
+                Ok(review) => ask_build(ui, id, review, hooks),
                 Err(message) => finish(ui, &message, true),
             }
         },
@@ -301,7 +308,7 @@ fn build_mods(ui: &AppWindow, bridge: &Bridge) {
 }
 
 /// Build mods, step two: the confirm dialog, which shows what the review found. Only its Build runs step three.
-fn ask_build(ui: &AppWindow, id: String, review: Value) {
+fn ask_build(ui: &AppWindow, id: String, review: Value, hooks: Hooks) {
     set_busy(ui, "");
     let review_id = review["review_id"].as_str().unwrap_or("").to_owned();
     let fingerprint = review["fingerprint"].as_str().unwrap_or("").to_owned();
@@ -316,7 +323,7 @@ fn ask_build(ui: &AppWindow, id: String, review: Value) {
         "Build the modded game?",
         &message,
         "Build",
-        move |ui, b| confirm_build(ui, b, id, review_id, fingerprint),
+        move |ui, b| confirm_build(ui, b, id, review_id, fingerprint, hooks),
     );
 }
 
@@ -327,6 +334,7 @@ fn confirm_build(
     id: String,
     review_id: String,
     fingerprint: String,
+    hooks: Hooks,
 ) {
     set_busy(ui, "building");
     set_status(ui, "Building the modded game…", false);
@@ -342,7 +350,7 @@ fn confirm_build(
                 b,
                 "horizon_native_build",
                 vec![json!(id), token, Value::Null],
-                |ui, b, result| start_task(ui, b, result, ending_build()),
+                move |ui, b, result| start_task(ui, b, result, ending_build(), hooks),
             ),
         },
     );
@@ -363,16 +371,22 @@ fn finish(ui: &AppWindow, message: &str, error: bool) {
 }
 
 /// A bridge call that started a task: follow it to its end. A failure to start shows its message.
-fn start_task(ui: &AppWindow, bridge: &Bridge, result: Result<Value, String>, ending: Ending) {
+fn start_task(
+    ui: &AppWindow,
+    bridge: &Bridge,
+    result: Result<Value, String>,
+    ending: Ending,
+    hooks: Hooks,
+) {
     match result {
-        Ok(task) => watch(ui, bridge, &task, ending),
+        Ok(task) => watch(ui, bridge, &task, ending, hooks),
         Err(message) => finish(ui, &message, true),
     }
 }
 
 /// Follows a task: its progress goes to the status line, and `ending` runs when it ends. The task may end before
 /// the subscription exists, so its final state is also read from the task list once.
-fn watch(ui: &AppWindow, bridge: &Bridge, task: &Value, ending: Ending) {
+fn watch(ui: &AppWindow, bridge: &Bridge, task: &Value, ending: Ending, hooks: Hooks) {
     let task_id = task["id"].as_str().unwrap_or("").to_owned();
     let w = ui.as_weak();
     let watched = task_id.clone();
@@ -386,15 +400,16 @@ fn watch(ui: &AppWindow, bridge: &Bridge, task: &Value, ending: Ending) {
         *slot.borrow_mut() = Some(Watch {
             task_id: task_id.clone(),
             bridge: bridge.clone(),
+            hooks,
             _sub: sub,
         })
     });
     let w = ui.as_weak();
-    more::list_tasks(bridge, move |result| {
+    crate::list_tasks(bridge, move |result| {
         let Some(ended) = result
             .ok()
-            .and_then(|list| more::task_from_list(&list, &task_id))
-            .filter(more::task_ended)
+            .and_then(|list| crate::task_from_list(&list, &task_id))
+            .filter(crate::task_ended)
         else {
             return;
         };
@@ -404,15 +419,15 @@ fn watch(ui: &AppWindow, bridge: &Bridge, task: &Value, ending: Ending) {
 
 /// Handles one event of the followed task. An event for any other task, or after this one ended, does nothing.
 fn on_event(ui: &AppWindow, task_id: &str, event: &Value, ending: Ending) {
-    let Some(bridge) = WATCH.with(|slot| {
+    let Some((bridge, hooks)) = WATCH.with(|slot| {
         slot.borrow()
             .as_ref()
             .filter(|x| x.task_id == task_id)
-            .map(|x| x.bridge.clone())
+            .map(|x| (x.bridge.clone(), x.hooks))
     }) else {
         return;
     };
-    if !more::task_ended(event) {
+    if !crate::task_ended(event) {
         set_status(ui, &progress_line(event), false);
         return;
     }
@@ -421,7 +436,7 @@ fn on_event(ui: &AppWindow, task_id: &str, event: &Value, ending: Ending) {
     if event["state"].as_str() == Some("done") {
         set_status(ui, ending.done, false);
         if ending.reload {
-            show_live(ui, &bridge);
+            (hooks.reload)(ui, &bridge);
         }
     } else {
         set_status(ui, &failure_line(event, ending.fallback), true);
@@ -429,7 +444,7 @@ fn on_event(ui: &AppWindow, task_id: &str, event: &Value, ending: Ending) {
 }
 
 /// Wires the Horizon controls of InstanceState to their flows. Called from instance.rs attach().
-pub fn attach(ui: &AppWindow, bridge: &Bridge) {
+pub fn attach(ui: &AppWindow, bridge: &Bridge, hooks: Hooks) {
     let s = ui.global::<InstanceState>();
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_load_base_builds(move || {
@@ -440,13 +455,13 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_select_base_build(move |build| {
         let Some(ui) = w.upgrade() else { return };
-        let id = open_instance_id(&ui);
+        let id = open_id(&ui);
         if id.is_empty() {
             return;
         }
         let patch = json!({ "horizon_build": build.as_str() });
         set_status(&ui, "", false);
-        call(
+        (hooks.call)(
             &ui,
             &b,
             "update_instance",
@@ -463,13 +478,13 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_prepare_game(move || {
         if let Some(ui) = w.upgrade() {
-            prepare_game(&ui, &b);
+            prepare_game(&ui, &b, hooks);
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_build_mods(move || {
         if let Some(ui) = w.upgrade() {
-            build_mods(&ui, &b);
+            build_mods(&ui, &b, hooks);
         }
     });
 }
