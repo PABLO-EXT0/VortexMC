@@ -494,7 +494,15 @@ pub fn extract_member(z: &mut Zip, entry: &ZipEntry, dest: &Path, limit: u64) ->
         let mut buf = vec![0u8; 256 * 1024];
         loop {
             let n = src.read(&mut buf).map_err(|e| {
-                VxError::validation(format!("Could not unpack {}: {e}", entry.name))
+                // zip 9 enforces the declared size while reading: report it as the check below does
+                if e.to_string().contains("larger than its declared") {
+                    VxError::validation(format!(
+                        "{} is larger than it claims, so it was not unpacked",
+                        entry.name
+                    ))
+                } else {
+                    VxError::validation(format!("Could not unpack {}: {e}", entry.name))
+                }
             })?;
             if n == 0 {
                 break;
