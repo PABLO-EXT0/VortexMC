@@ -24,6 +24,10 @@ export component InstanceCompactRow inherits Rectangle {
     callback settings-requested(string);
     callback open-requested(string);
     property<bool> hovered: row-area.has-hover;
+    property<bool> entered: false;
+    init => { entered = true; }
+    opacity: entered ? 1 : 0;
+    animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     background: hovered ? #FFFFFF12 : transparent;
     animate background { duration: ControlStyle.fast; easing: ease-out; }
 

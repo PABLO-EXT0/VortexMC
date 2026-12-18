@@ -1,3 +1,4 @@
+import { FrostPanel } from "../../widgets/frost.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
@@ -49,8 +50,13 @@ export component ContentPanel inherits Rectangle {
     callback build-mods();
     callback scroll-items(int);
     callback navigate-content(string);
-    background: InstanceStyle.panel;
-    border-color: InstanceStyle.panel-border; border-width: 1px; border-radius: InstanceStyle.panel-radius;
+    background: transparent;
+    property<bool> entered: false;
+    init => { entered = true; }
+    opacity: entered ? 1 : 0;
+    animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
+    // One frosted panel behind the whole tab; rows and menus draw on top of it.
+    FrostPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; tint-alpha: Tokens.frost-alpha-strong; border-radius: InstanceStyle.panel-radius; }
 
     // Tabs are sized to their text: 38 px apart (22 px gap plus the 8 px pad each side).
     HorizontalLayout {
@@ -62,7 +68,9 @@ export component ContentPanel inherits Rectangle {
             border-color: tab-focus.has-focus ? Tokens.accent : transparent;
             border-width: tab-focus.has-focus ? 2px : 0px;
             tab-label := Text { x: 8px; y: 0px; height: parent.height; text: tab.label; color: root.selected-content == tab.id ? Tokens.accent : #D8D8DCFF; font-family: "Inter"; font-size: 19px; font-weight: root.selected-content == tab.id ? 600 : 500; vertical-alignment: center; horizontal-alignment: left; }
-            if root.selected-content == tab.id: Rectangle { x: 8px; y: 49px; width: parent.width - 16px; height: 3px; background: Tokens.accent; }
+            Rectangle { x: 8px; y: root.selected-content == tab.id ? 49px : 53px; width: parent.width - 16px; height: 3px; border-radius: 1.5px; background: Tokens.accent;
+                opacity: root.selected-content == tab.id ? 1 : 0;
+                animate opacity, y { duration: ControlStyle.normal; easing: ControlStyle.ease; } }
             tab-focus := FocusScope {
                 width: parent.width; height: parent.height;
                 key-pressed(event) => {

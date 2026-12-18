@@ -1,11 +1,14 @@
-import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
 
-// Frosted panel for the Horizon page: a translucent gradient fill, a 1 px #FFFFFF22 edge and a faint top highlight.
-export component GlassCard inherits Rectangle {
-    background: @linear-gradient(180deg, #1E2128E0 0%, #15171CD6 100%);
-    border-color: #FFFFFF22;
-    border-width: 1px;
+// Frosted card for the Horizon page: one FrostPanel (the blurred wallpaper under a translucent tint) with a
+// hairline top highlight. Every Horizon card inherits it, and fades in once when it is created.
+export component GlassCard inherits FrostPanel {
     border-radius: 22px;
+    property<bool> entered: false;
+    init => { entered = true; }
+    opacity: entered ? 1 : 0;
+    animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
     // Top highlight: a hairline that fades out toward both corners, like light on the top edge of frosted glass.
     Rectangle {
         x: 18px; y: 1px; width: parent.width - 36px; height: 1px;

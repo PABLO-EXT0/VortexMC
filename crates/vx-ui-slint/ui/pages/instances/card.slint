@@ -1,3 +1,4 @@
+import { FrostPanel } from "../../widgets/frost.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
@@ -25,13 +26,29 @@ export component InstanceCard inherits Rectangle {
     callback settings-requested(string);
     callback open-requested(string);
     property<bool> hovered: card-area.has-hover || open-area.has-hover || settings-area.has-hover;
-    background: hovered ? #292A2EEF : open-area.pressed ? #27282CF8 : #1D1E21E5;
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
-    border-color: hovered ? #FFFFFF60 : #FFFFFF28;
-    animate border-color { duration: ControlStyle.fast; easing: ease-out; }
-    border-width: 1px;
+    background: transparent;
+    // Hover lifts the card: a deeper shadow under it, and the frost brightens.
+    drop-shadow-color: #00000070;
+    drop-shadow-blur: hovered ? 26px : 0px;
+    drop-shadow-offset-y: hovered ? 10px : 0px;
+    animate drop-shadow-blur, drop-shadow-offset-y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     border-radius: 17px;
     clip: true;
+    property<bool> entered: false;
+    init => { entered = true; }
+    opacity: entered ? 1 : 0;
+    animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    // One frosted panel per card (behind the cover and text).
+    FrostPanel {
+        x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 17px; edge: false;
+        tint: hovered ? #2A2E38FF : #161A21FF; tint-alpha: Tokens.frost-alpha;
+    }
+    // Hairline edge, lit on hover.
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
+        border-width: 1px; border-color: hovered ? #FFFFFF60 : #FFFFFF28; border-radius: 17px;
+        animate border-color { duration: ControlStyle.fast; easing: ease-out; }
+    }
 
     card-area := TouchArea { x: 0; y: 0; width: parent.width; height: 158px; }
     // Cover is transparent when no image is set, so the wallpaper shows through.

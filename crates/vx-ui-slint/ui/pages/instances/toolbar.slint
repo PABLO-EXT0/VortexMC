@@ -1,3 +1,4 @@
+import { FrostPanel } from "../../widgets/frost.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
@@ -16,7 +17,9 @@ export component InstancesToolbar inherits Rectangle {
     callback sort-changed(string);
     callback view-changed(bool);
     callback create-requested();
-    background: Tokens.panel; border-color: #FFFFFF20; border-width: 1px; border-radius: 22px;
+    background: transparent;
+    // Backdrop only: the frost sits behind the header content, so the sort popup below is not clipped by it.
+    FrostPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 22px; }
 
     Text { x: 36px; y: 25px; width: 340px; height: 48px; text: "Instances"; color: Tokens.ink; font-family: "Inter"; font-size: 34px; font-weight: 700; letter-spacing: -0.3px; vertical-alignment: center; }
 
@@ -73,10 +76,11 @@ export component InstancesToolbar inherits Rectangle {
     // preferred width plus 16px padding per side, so the label is centred in its pill.
     // "All" maps to filter-key "all"; every other tab maps to its own name.
     HorizontalLayout {
-        x: 28px; y: 105px; height: 48px; spacing: 8px;
+        x: 28px; y: 105px; height: 48px; spacing: 8px; alignment: start;
         for tab[index] in ["All", "Modded", "Vanilla", "Horizon"] : Rectangle {
             preferred-width: tab-label.preferred-width + 32px;
             min-width: tab-label.preferred-width + 32px;
+            max-width: tab-label.preferred-width + 32px;
             horizontal-stretch: 0;
             height: 48px;
             background: tab-area.pressed ? #FFFFFF1C : ((root.filter-key == "all" && index == 0) || root.filter-key == tab) ? #FFFFFF14 : tab-area.has-hover ? #FFFFFF10 : transparent;

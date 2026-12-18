@@ -1,3 +1,4 @@
+import { FrostPanel } from "../../widgets/frost.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 import { ScrollArea } from "../../controls/surfaces.slint";
 import { ControlStyle } from "../../controls/style.slint";
@@ -71,10 +72,9 @@ export component DiagnosticsPanel inherits Rectangle {
 
     background: transparent;
 
-    Rectangle {
+    FrostPanel {
         y: 0px; width: parent.width; height: 166px; visible: !root.show-ignored;
-        border-radius: MoreStyle.panel-radius; background: MoreStyle.panel;
-        border-width: 1px; border-color: MoreStyle.panel-border;
+        border-radius: MoreStyle.panel-radius; tint-alpha: Tokens.frost-alpha-strong;
         Text { x: 39px; y: 38px; text: root.summary; color: root.summary == "All good" ? #8FD5A7FF : root.summary == "Not checked yet" ? Tokens.muted : Tokens.accent;
             font-size: 26px; font-weight: 600; }
         Text { x: 39px; y: 93px; text: "Last check   /   " + root.last-check; color: MoreStyle.muted; font-size: 20px; }
@@ -107,10 +107,9 @@ export component DiagnosticsPanel inherits Rectangle {
         }
     }
 
-    Rectangle {
+    FrostPanel {
         y: root.list-top; width: parent.width; height: root.show-ignored ? 336px : 387px;
-        border-radius: MoreStyle.panel-radius; background: MoreStyle.panel;
-        border-width: 1px; border-color: MoreStyle.panel-border;
+        border-radius: MoreStyle.panel-radius; tint-alpha: Tokens.frost-alpha-strong;
 
         HorizontalLayout {
             x: 39px; y: root.show-ignored ? 28px : 25px; height: 48px; spacing: 38px; alignment: start;

@@ -1,3 +1,4 @@
+import { FrostPanel } from "../../widgets/frost.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
@@ -10,7 +11,12 @@ export component ModInformationPanel inherits Rectangle {
     callback remove-mod();
     callback open-folder();
     callback close();
-    background: Tokens.panel; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
+    background: transparent;
+    property<bool> entered: false;
+    init => { entered = true; }
+    opacity: entered ? 1 : 0;
+    animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
+    FrostPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 22px; }
     ItemIcon { x: 39px; y: 46px; size: 56px; name: root.mod-name; has-image: root.mod-icon.width > 0; image-source: root.mod-icon; }
     Text { font-family: "Inter"; x: 115px; y: 47px; text: root.mod-name; color: #FFFFFFFF; font-size: 21px; font-weight: 700; visible: root.mod-state == "ready"; }
     Text { font-family: "Inter"; x: 115px; y: 79px; text: root.mod-loader + "   /   " + root.mod-version; color: #C9C9CFFF; font-size: 17px; visible: root.mod-state == "ready"; }

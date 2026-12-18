@@ -1,3 +1,4 @@
+import { FrostPanel } from "../widgets/frost.slint";
 import { InstancePage } from "../pages/instance.slint";
 import { VersionPickerPanel } from "../pages/instance/versions.slint";
 import { InstanceActionButton } from "../pages/instance/action_button.slint";
@@ -243,9 +244,9 @@ export component InstanceHost inherits InstancePage {
     }
 
     // Modpack row under the Overview panels (only for an instance installed from a modpack).
-    if InstanceState.modpack-name != "" && root.selected-tab == "overview": Rectangle {
+    if InstanceState.modpack-name != "" && root.selected-tab == "overview": FrostPanel {
         x: 0px; y: 780px; width: 1392px; height: 56px;
-        background: Tokens.panel; border-color: #292D35FF; border-width: 1px; border-radius: 16px;
+        border-radius: 16px;
         Text {
             x: 24px; y: 0px; width: 390px; height: parent.height;
             text: "Modpack: " + InstanceState.modpack-name + (InstanceState.modpack-version == "" ? "" : " " + InstanceState.modpack-version);
