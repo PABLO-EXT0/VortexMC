@@ -142,6 +142,11 @@ impl Job {
     }
 }
 
+/// Body yaw and zoom of the Home hero (the visible side face is on the viewer's left).
+pub const HERO_YAW: f64 = 0.9;
+pub const HERO_ZOOM: f64 = 0.82;
+const HERO_HEAD: f64 = -0.7;
+
 pub struct Figure {
     /// A `Job` holds the pixel buffer.
     out: bool,
@@ -183,6 +188,8 @@ pub struct Figure {
     pub painted: bool,
     /// Bake a soft elliptical contact shadow under the feet into the picture (the Home hero).
     shadow: bool,
+    /// Static outward roll of both arms (radians), the Home hero's flared pose; 0 elsewhere.
+    splay: f64,
 }
 
 impl Figure {
@@ -236,6 +243,7 @@ impl Figure {
             cost_n: 0,
             painted: false,
             shadow: false,
+            splay: 0.0,
         };
         f.resize_buffer();
         f
@@ -280,9 +288,9 @@ impl Figure {
             &ry((self.look.yaw.x - self.look.body.x).clamp(-HEAD_TURN, HEAD_TURN)),
             &rx(-self.look.pitch.x),
         ));
-        let mut arm_r = mul(&rz(0.09 + 0.18 * p), &rx(sw));
+        let mut arm_r = mul(&rz(0.09 + self.splay + 0.18 * p), &rx(sw));
         bones[Bone::ArmL as usize] =
-            Some(mul(&rz(-0.09 - 0.5 * p), &rx(-sw * (1.0 - p) + 0.2 * p)));
+            Some(mul(&rz(-0.09 - self.splay - 0.5 * p), &rx(-sw * (1.0 - p) + 0.2 * p)));
         bones[Bone::LegR as usize] = Some(rx(-sw));
         bones[Bone::LegL as usize] = Some(rx(sw));
         bones[Bone::Cape as usize] = Some(rx(-(0.12 + sw.abs() * 0.12)));
@@ -291,7 +299,7 @@ impl Figure {
             if t < 1.0 {
                 let e = wave_envelope(t);
                 arm_r = mul(
-                    &rz((0.09 + 0.18 * p) * (1.0 - e)
+                    &rz((0.09 + self.splay + 0.18 * p) * (1.0 - e)
                         + (std::f64::consts::PI * 0.86 + (t * 22.0).sin() * 0.2) * e),
                     &rx(sw * (1.0 - e)),
                 );
@@ -334,6 +342,24 @@ impl Figure {
     }
 
     /// Draw a soft ground shadow under the feet of every frame made by `render`.
+    /// The Home hero pose: head facing the viewer over a turned body, arms flared, a wider hat brim.
+    /// Build the figure with `HERO_YAW` and `HERO_ZOOM`.
+    pub fn set_hero_pose(&mut self) {
+        self.set_head(HERO_HEAD, 0.0);
+        self.set_splay(0.26);
+        self.set_hat_grow(1.35);
+    }
+
+    /// Flare both arms out from the body by `radians` (the Home hero pose); the default is 0.
+    pub fn set_splay(&mut self, radians: f64) {
+        self.splay = radians;
+    }
+
+    /// Grow the hat layer by `grow` skin pixels (default 1.0) so a brim reads wider than the head.
+    pub fn set_hat_grow(&mut self, grow: f64) {
+        self.faces = build_faces_with(&self.skin, self.slim, self.cape.as_ref(), grow);
+    }
+
     pub fn set_shadow(&mut self, on: bool) {
         self.shadow = on;
     }

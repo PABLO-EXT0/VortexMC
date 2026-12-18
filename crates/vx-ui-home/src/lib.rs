@@ -306,12 +306,12 @@ fn render_figure(texture: vx_ui_skin::Texture, slim: bool, accent: &str, dpr: f6
         slim,
         accent,
         None,
-        -1.0,
-        0.88,
+        vx_ui_skin::HERO_YAW,
+        vx_ui_skin::HERO_ZOOM,
         0.0,
     );
     figure.set_shadow(true);
-    figure.set_head(0.5, 0.0);
+    figure.set_hero_pose();
     let (rgba, width, height) = figure.render(0.0);
     (rgba.to_vec(), width as u32, height as u32)
 }
