@@ -16,6 +16,7 @@ export component DiscoverResultsPanel inherits Rectangle {
     in property <string> install-error-id: "";
     in property <string> install-error-message: "Install failed. Try again.";
     callback install-request(string);
+    callback version-request(string, length, length);
     callback load-more-request;
     callback retry-request;
     callback create-horizon-request;
@@ -76,6 +77,7 @@ export component DiscoverResultsPanel inherits Rectangle {
             x: Math.mod(i, 3) * 458px; y: floor(i / 3) * 108px; item: item; index: i; result-count: root.results.length;
             install-enabled: root.install-enabled; installing: root.installing-id == item.id; show-incompatible: root.show-incompatible;
             install-request(id) => { root.install-request(id); }
+            version-request(id, x, y) => { root.version-request(id, x, y); }
         }
         changed content-y => { if self.content-y + self.height >= self.content-height - 120px { root.load-more-request(); } }
     }

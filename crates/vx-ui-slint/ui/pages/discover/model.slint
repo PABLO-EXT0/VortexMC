@@ -9,4 +9,7 @@ export struct DiscoverResult {
     installed: bool,
     compatible: bool,
     can-install: bool,
+    // True for a modpack card: its build picker label (the default label when nothing is picked).
+    modpack: bool,
+    pack-version: string,
 }

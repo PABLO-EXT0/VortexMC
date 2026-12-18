@@ -14,6 +14,7 @@ export component DiscoverResultCard inherits Rectangle {
     in property <bool> installing: false;
     in property <bool> show-incompatible: false;
     callback install-request(string);
+    callback version-request(string, length, length);
     width: 458px; height: 108px; background: transparent;
     Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 12px; background: hover.has-hover ? #FFFFFF08 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } }
     hover := TouchArea { }
@@ -32,5 +33,16 @@ export component DiscoverResultCard inherits Rectangle {
     if !root.item.installed && !root.installing && !root.install-enabled: Text { x: 316px; y: 25px; width: 105px; height: 44px; text: "Choose instance"; color: #AAA197FF; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
     if !root.item.installed && !root.installing && root.install-enabled && !root.item.can-install && root.show-incompatible: Text { x: 316px; y: 25px; width: 105px; height: 44px; text: "Incompatible"; color: #AAA197FF; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
     if !root.item.installed && !root.installing && root.install-enabled && (root.item.can-install || !root.show-incompatible): DiscoverButton { x: 316px; y: 25px; width: 105px; height: 44px; label: "Install"; icon: Icons.plus; clicked => { root.install-request(root.item.id); } }
+    // Modpacks: the build picker, under Install. Opens the page's menu anchored under this button.
+    if root.item.modpack && !root.item.installed && !root.installing && root.install-enabled: Rectangle {
+        x: 316px; y: 73px; width: 105px; height: 22px; border-radius: 7px; clip: true;
+        background: pack-area.has-hover ? #FFFFFF18 : #FFFFFF0C; border-width: 1px; border-color: #FFFFFF24;
+        Text { x: 8px; width: parent.width - 30px; height: parent.height; text: root.item.pack-version == "Newest compatible" ? "Newest" : root.item.pack-version; color: #E6E1D8FF; font-size: 13px; vertical-alignment: center; overflow: elide; }
+        Image { x: parent.width - 18px; y: parent.height / 2 - 5px; width: 10px; height: 10px; source: Icons.chevron-down; colorize: #E6E1D8FF; }
+        pack-area := TouchArea {
+            width: parent.width; height: parent.height; mouse-cursor: pointer;
+            clicked => { root.version-request(root.item.id, self.absolute-position.x, self.absolute-position.y + self.height); }
+        }
+    }
     if floor(root.index / 3) < floor((root.result-count - 1) / 3): Rectangle { x: 0px; y: 101px; width: 421px; height: 1px; background: #FFFFFF12; }
 }
