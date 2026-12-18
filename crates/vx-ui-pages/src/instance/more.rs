@@ -58,6 +58,7 @@ fn more_rows(rows: &[Row]) -> ModelRc<MoreRow> {
                 title: r.title.as_str().into(),
                 detail: r.detail.as_str().into(),
                 thumb: vx_ui_instance::source_image(&r.thumb, THUMB_SIDE),
+                auto: r.auto,
             })
             .collect(),
     )
@@ -117,7 +118,11 @@ pub(super) fn show_fixture(ui: &AppWindow, state: &str) -> bool {
     };
     ui.global::<Nav>().set_instance_tab(tab.into());
     apply(ui, section, &data);
-    ui.global::<InstanceMoreState>().set_show_ignored(ignored);
+    let s = ui.global::<InstanceMoreState>();
+    s.set_show_ignored(ignored);
+    if section == "Backups" {
+        s.set_backup_hint(more::backup_hint(more::BackupPolicy::default()).into());
+    }
     true
 }
 
@@ -146,6 +151,17 @@ pub(super) fn load_section(ui: &AppWindow, bridge: &Bridge, section: &str) {
     s.set_status("loading".into());
     let load = next_load();
     let section = section.to_owned();
+    if tab == Tab::Backups {
+        // The hint reads the world backup settings, so it can change without a new list.
+        let w = ui.as_weak();
+        more::load_backup_policy(bridge, move |policy| {
+            vx_ui_core::upgrade_in_event_loop(w, move |ui| {
+                let hint = policy.map(more::backup_hint).unwrap_or_default();
+                ui.global::<InstanceMoreState>()
+                    .set_backup_hint(hint.into());
+            });
+        });
+    }
     more::load_into(bridge, &id, tab, ui.as_weak(), move |ui, result| {
         if !is_newest(load) {
             return;
@@ -233,9 +249,18 @@ fn row_action(ui: &AppWindow, bridge: &Bridge, section: &str, row: &str) {
                 });
             }
         }
-        "Backups" => run(ui, bridge, After::Nothing, move |b, done| {
-            more::restore_backup(b, &id, &row, done)
-        }),
+        // Restoring swaps the current world for the backup, so it asks first.
+        "Backups" => confirm::ask(
+            ui,
+            "Restore this backup?",
+            "Your current world will be replaced with this backup. Anything played since then will be lost.",
+            "Restore",
+            move |ui, b| {
+                run(ui, b, After::Nothing, move |b, done| {
+                    more::restore_backup(b, &id, &row, done)
+                })
+            },
+        ),
         _ => {}
     }
 }

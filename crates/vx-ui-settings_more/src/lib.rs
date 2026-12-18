@@ -214,6 +214,12 @@ pub fn apply_setting(
             });
             return bridge.call("set_config", vec![patch]);
         }
+        "world_backups.auto_on_exit" => ("world_backups", "auto_on_exit", json!(value == "true")),
+        "world_backups.keep_auto" => (
+            "world_backups",
+            "keep_auto",
+            json!(value.parse::<i64>().unwrap_or(3).clamp(1, 20)),
+        ),
         "trash.max_mb" => {
             let mb = value.parse::<u32>().unwrap_or(5120).clamp(256, 102400);
             let patch = json!({

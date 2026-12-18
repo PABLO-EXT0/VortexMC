@@ -12,6 +12,8 @@ pub struct Row {
     pub timestamp: i64,
     // Thumbnail source: a file path, or a `bundled:` fixture key. Empty when the row has none.
     pub thumb: String,
+    // Backups only: the backup was made automatically when the game closed.
+    pub auto: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -150,6 +152,7 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
                             detail: text(v, "detail"),
                             timestamp: 0,
                             thumb: String::new(),
+                            auto: false,
                         })
                         .collect()
                 })
@@ -165,6 +168,7 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
                             detail: text(v, "detail"),
                             timestamp: 0,
                             thumb: String::new(),
+                            auto: false,
                         })
                         .collect()
                 })
@@ -228,6 +232,7 @@ fn list_rows(
                         .and_then(|t| t.as_i64().or_else(|| t.as_f64().map(|n| n as i64)))
                         .unwrap_or(0),
                     thumb: text(v, "icon"),
+                    auto: v.get("auto").and_then(Value::as_bool).unwrap_or(false),
                 })
                 .collect()
         })
@@ -618,6 +623,62 @@ pub fn restore_backup(
 ) {
     bridge.spawn("restore_backup", vec![json!(id), json!(backup_id)], done);
 }
+/// The `world_backups` settings the Backups tab explains: whether a backup is made when the game closes,
+/// and how many automatic backups are kept per world.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BackupPolicy {
+    pub auto_on_exit: bool,
+    pub keep_auto: i64,
+}
+
+impl Default for BackupPolicy {
+    fn default() -> Self {
+        Self {
+            auto_on_exit: true,
+            keep_auto: 3,
+        }
+    }
+}
+
+impl BackupPolicy {
+    /// Reads the group from `get_config`. Missing fields take the config defaults; the count stays in 1..=20.
+    pub fn from_config(config: &Value) -> Self {
+        let group = &config["world_backups"];
+        let defaults = Self::default();
+        Self {
+            auto_on_exit: group["auto_on_exit"]
+                .as_bool()
+                .unwrap_or(defaults.auto_on_exit),
+            keep_auto: group["keep_auto"]
+                .as_i64()
+                .unwrap_or(defaults.keep_auto)
+                .clamp(1, 20),
+        }
+    }
+}
+
+/// The one-line hint at the top of the Backups tab.
+pub fn backup_hint(policy: BackupPolicy) -> String {
+    if policy.auto_on_exit {
+        format!(
+            "Worlds are backed up automatically when the game closes (last {} kept).",
+            policy.keep_auto
+        )
+    } else {
+        "Automatic backups are off. Worlds are only backed up when you choose Create backup.".into()
+    }
+}
+
+/// Reads the backup settings on a worker. `None` when the config could not be read, so the hint stays hidden.
+pub fn load_backup_policy(
+    bridge: &Bridge,
+    done: impl FnOnce(Option<BackupPolicy>) + Send + 'static,
+) {
+    bridge.spawn("get_config", vec![], move |result| {
+        done(result.ok().map(|config| BackupPolicy::from_config(&config)));
+    });
+}
+
 pub fn delete_backup(
     bridge: &Bridge,
     id: &str,
@@ -712,6 +773,37 @@ mod tests {
         assert_eq!(ignore_args("inst", "jvm_xmx", " old mod ")[2], "old mod");
         assert_eq!(args[0], "inst");
         assert_eq!(args[1], "jvm_xmx");
+    }
+    #[test]
+    fn backup_policy_reads_config_and_clamps_the_count() {
+        assert_eq!(
+            BackupPolicy::from_config(&json!({})),
+            BackupPolicy::default()
+        );
+        let off = json!({"world_backups": {"auto_on_exit": false, "keep_auto": 7}});
+        assert_eq!(
+            BackupPolicy::from_config(&off),
+            BackupPolicy {
+                auto_on_exit: false,
+                keep_auto: 7
+            }
+        );
+        let wild = json!({"world_backups": {"keep_auto": 99}});
+        assert_eq!(BackupPolicy::from_config(&wild).keep_auto, 20);
+        let zero = json!({"world_backups": {"keep_auto": 0}});
+        assert_eq!(BackupPolicy::from_config(&zero).keep_auto, 1);
+    }
+    #[test]
+    fn backup_hint_follows_the_settings() {
+        assert_eq!(
+            backup_hint(BackupPolicy::default()),
+            "Worlds are backed up automatically when the game closes (last 3 kept)."
+        );
+        let off = BackupPolicy {
+            auto_on_exit: false,
+            keep_auto: 3,
+        };
+        assert!(backup_hint(off).starts_with("Automatic backups are off."));
     }
     #[test]
     fn title_filter_ignores_case_and_outer_space() {

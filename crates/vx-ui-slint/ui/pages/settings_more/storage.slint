@@ -9,6 +9,8 @@ export component StorageSection inherits Rectangle {
     in property<float> fill: 0;
     in property<string> trash-days: "—";
     in property<string> trash-limit: "—";
+    in property<bool> auto-backups: true;
+    in property<string> keep-auto: "3";
     callback setting-changed(string, string);
     callback action-requested(string);
     callback section-selected(string);
@@ -21,6 +23,9 @@ export component StorageSection inherits Rectangle {
     SettingRow { y: 224px; row-height: 91px; width: parent.width; label: "Disk usage"; value: "View breakdown"; action: "navigate:Usage"; accent: root.accent; activated(key) => { root.section-selected("Usage"); } }
     SettingRow { y: 315px; row-height: 91px; width: parent.width; label: "Trash retention"; value: root.trash-days; key: "trash.keep_days"; action: "step:trash.keep_days:increment"; accent: root.accent; activated(key) => { root.action-requested(key); } }
     SettingRow { y: 406px; row-height: 91px; width: parent.width; label: "Trash size limit"; value: root.trash-limit; key: "trash.max_mb"; action: "step:trash.max_mb:increment"; accent: root.accent; activated(key) => { root.action-requested(key); } }
-    SettingRow { y: 497px; row-height: 91px; width: parent.width; label: "Deleted items"; value: "Open trash"; action: "open_trash"; accent: root.accent; activated(key) => { root.action-requested(key); } }
-    SettingRow { y: 588px; row-height: 91px; width: parent.width; label: "Initial setup"; value: "Run again"; action: "restart_onboarding"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
+    SettingRow { y: 497px; row-height: 91px; width: parent.width; label: "Back up worlds when the game closes"; toggle: true; checked: root.auto-backups; key: "world_backups.auto_on_exit"; accent: root.accent;
+        changed(key, value) => { root.setting-changed(key, value); } }
+    SettingRow { y: 588px; row-height: 91px; width: parent.width; label: "Keep the last N automatic backups per world"; value: root.keep-auto; key: "world_backups.keep_auto"; action: "step:world_backups.keep_auto:increment"; accent: root.accent; activated(key) => { root.action-requested(key); } }
+    SettingRow { y: 679px; row-height: 91px; width: parent.width; label: "Deleted items"; value: "Open trash"; action: "open_trash"; accent: root.accent; activated(key) => { root.action-requested(key); } }
+    SettingRow { y: 770px; row-height: 91px; width: parent.width; label: "Initial setup"; value: "Run again"; action: "restart_onboarding"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
 }

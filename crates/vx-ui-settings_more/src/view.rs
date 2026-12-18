@@ -7,6 +7,10 @@ use serde_json::Value;
 pub const PARALLEL_DOWNLOADS: &[i64] = &[1, 2, 3, 4, 6, 8, 12, 16, 24, 32];
 pub const TRASH_DAYS: &[i64] = &[1, 3, 7, 14, 30, 60, 90];
 pub const TRASH_MB: &[i64] = &[256, 512, 1024, 2048, 5120, 10240, 20480, 51200, 102400];
+/// Automatic world backups kept per world: the config allows 1 to 20.
+pub const AUTO_BACKUPS: &[i64] = &[
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+];
 
 /// The ladder a stepped setting key moves through, or None for keys that are not stepped.
 pub fn ladder_for(key: &str) -> Option<&'static [i64]> {
@@ -14,6 +18,7 @@ pub fn ladder_for(key: &str) -> Option<&'static [i64]> {
         "downloads.max_parallel" => Some(PARALLEL_DOWNLOADS),
         "trash.keep_days" => Some(TRASH_DAYS),
         "trash.max_mb" => Some(TRASH_MB),
+        "world_backups.keep_auto" => Some(AUTO_BACKUPS),
         _ => None,
     }
 }
@@ -76,6 +81,21 @@ pub fn trash_days_text(config: &Value) -> String {
 
 pub fn trash_limit_text(config: &Value) -> String {
     mb_label(config["trash"]["max_mb"].as_i64().unwrap_or(5120))
+}
+
+/// The automatic backup count the Storage page shows, e.g. "3".
+pub fn keep_auto_text(config: &Value) -> String {
+    config["world_backups"]["keep_auto"]
+        .as_i64()
+        .unwrap_or(3)
+        .to_string()
+}
+
+/// Whether the Storage page's backup toggle is on. The config default is on.
+pub fn auto_backups_on(config: &Value) -> bool {
+    config["world_backups"]["auto_on_exit"]
+        .as_bool()
+        .unwrap_or(true)
 }
 
 pub fn parallel_text(config: &Value) -> String {
@@ -317,6 +337,29 @@ mod tests {
     use super::*;
     use crate::StorageCategory;
     use serde_json::json;
+
+    #[test]
+    fn automatic_backup_count_steps_through_one_to_twenty_and_wraps() {
+        let ladder = ladder_for("world_backups.keep_auto").unwrap();
+        assert_eq!(ladder.first(), Some(&1));
+        assert_eq!(ladder.last(), Some(&20));
+        assert_eq!(next_step(ladder, 3, 1), 4);
+        assert_eq!(next_step(ladder, 20, 1), 1);
+        assert_eq!(next_step(ladder, 1, -1), 20);
+    }
+
+    #[test]
+    fn automatic_backup_text_and_toggle_read_the_config_defaults() {
+        assert_eq!(keep_auto_text(&json!({})), "3");
+        assert_eq!(
+            keep_auto_text(&json!({"world_backups": {"keep_auto": 12}})),
+            "12"
+        );
+        assert!(auto_backups_on(&json!({})));
+        assert!(!auto_backups_on(
+            &json!({"world_backups": {"auto_on_exit": false}})
+        ));
+    }
 
     fn cat(key: &str, bytes: u64) -> StorageCategory {
         StorageCategory {

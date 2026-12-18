@@ -3,7 +3,7 @@ import { Tokens } from "../../tokens.slint";
 import { MoreStyle } from "./style.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 
-export struct MoreRow { id: string, title: string, detail: string, thumb: image }
+export struct MoreRow { id: string, title: string, detail: string, thumb: image, auto: bool }
 
 export component SavesPanel inherits Rectangle {
     in property<string> section: "Worlds";
@@ -14,6 +14,8 @@ export component SavesPanel inherits Rectangle {
     in property<string> empty-title: root.section == "Worlds" ? "No worlds yet" : root.section == "Screenshots" ? "No screenshots yet" : root.section == "Servers" ? "No servers saved" : "No backups yet";
     in property<string> empty-detail: root.section == "Worlds" ? "Play the instance to create a world." : root.section == "Screenshots" ? "Screenshots from this instance will appear here." : root.section == "Servers" ? "Add a server to keep it close at hand." : "Create a backup to protect this instance.";
     in property<string> action-label: root.section == "Worlds" ? "Back up" : root.section == "Screenshots" ? "View" : root.section == "Servers" ? "Join" : "Restore";
+    // Backups only: the one-line hint about automatic backups, and the link to its setting.
+    in property<string> hint: "";
     in property<[string]> menu-actions: root.section == "Worlds" ? ["Open folder", "Delete"] : root.section == "Screenshots" ? ["Save as…", "Delete"] : root.section == "Servers" ? ["Edit", "Remove"] : ["Open folder", "Delete"];
     in property<int> menu-count: 2;
     callback section-changed(string);
@@ -22,6 +24,7 @@ export component SavesPanel inherits Rectangle {
     callback row-menu(string, string);
     callback row-menu-action(string, string, string);
     callback retry;
+    callback open-settings();
 
     background: transparent;
     Rectangle {
@@ -50,6 +53,14 @@ export component SavesPanel inherits Rectangle {
             Text { width: parent.width; height: parent.height; text: root.header-label;
                 color: MoreStyle.text; font-size: 17px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
             header-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.header-action(root.section); } }
+        }
+
+        if root.section == "Backups": Text { x: 39px; y: 88px; width: parent.width - 78px - 250px; height: 24px; text: root.hint;
+            color: MoreStyle.muted; font-size: 16px; vertical-alignment: center; overflow: elide; }
+        if root.section == "Backups": Rectangle { x: parent.width - 39px - 230px; y: 88px; width: 230px; height: 24px; background: transparent;
+            Text { width: parent.width; height: parent.height; text: "Change in Settings"; horizontal-alignment: right; vertical-alignment: center;
+                color: settings-link-area.has-hover ? #FFFFFFFF : Tokens.accent; font-size: 16px; animate color { duration: ControlStyle.fast; easing: ease-out; } }
+            settings-link-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.open-settings(); } }
         }
 
         if root.status == "loading": Rectangle {
@@ -85,7 +96,8 @@ export component SavesPanel inherits Rectangle {
 
         for row[i] in root.rows: Rectangle {
             visible: root.status == "ready" && root.rows.length > 0;
-            x: 39px; y: 96px + i * 144px; width: parent.width - 78px; height: 144px; background: transparent;
+            // Backups leave room for the hint line above the rows.
+            x: 39px; y: (root.section == "Backups" ? 128px : 96px) + i * 144px; width: parent.width - 78px; height: 144px; background: transparent;
             Rectangle { x: 0px; y: 15px; width: 193px; height: 108px; border-radius: 8px;
                 background: root.section == "Screenshots" ? #18212BFF : root.section == "Servers" ? #19232AFF : root.section == "Backups" ? #24202EFF : #202622FF;
                 border-width: 1px; border-color: #FFFFFF24; }
@@ -95,10 +107,17 @@ export component SavesPanel inherits Rectangle {
             }
             if row.thumb.width == 0: ItemIcon { x: (193px - 56px) / 2; y: 41px; size: 56px; name: row.title; }
             Rectangle { x: 224px; y: 36px; width: 730px; height: 58px; background: transparent;
-                Text { x: 0px; y: 0px; width: parent.width; height: 30px; text: row.title == "" ? "Untitled" : row.title;
+                title-text := Text { x: 0px; y: 0px; width: parent.width; height: 30px; text: row.title == "" ? "Untitled" : row.title;
                     color: MoreStyle.text; font-size: 22px; font-weight: 700; vertical-alignment: center; }
                 Text { x: 0px; y: 40px; width: parent.width; height: 24px; text: row.detail;
                     color: MoreStyle.muted; font-size: 17px; vertical-alignment: center; }
+            }
+            // Marks a backup that was made automatically when the game closed.
+            if row.auto && root.section == "Backups": Rectangle {
+                x: 224px + title-text.preferred-width + 12px; y: 40px; width: 50px; height: 22px; border-radius: 6px;
+                background: #FFBC7930; border-width: 1px; border-color: #FFBC7980;
+                Text { width: parent.width; height: parent.height; text: "Auto"; color: Tokens.accent;
+                    font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
             }
             // On Servers this button is Join; the frame launches the instance for that server index.
             Rectangle {

@@ -1,5 +1,7 @@
 import { InstanceMorePage } from "../pages/instance_more.slint";
 import { MoreRow } from "../pages/instance_more/saves.slint";
+import { SettingsState } from "../pages/settings/state.slint";
+import { Nav } from "nav.slint";
 
 // Saves, diagnostics and instance settings data. Rust fills the properties and handles the callbacks
 // (vx-shell pages/instance_more.rs). Fixtures only run in tour mode.
@@ -37,6 +39,7 @@ export global InstanceMoreState {
     in-out property<string> confirm-title: "";
     in-out property<string> confirm-message: "";
     in-out property<string> confirm-label: "";
+    in-out property<string> backup-hint: "";
 
     callback tab-changed(string);
     callback section-changed(string);
@@ -64,6 +67,7 @@ export component InstanceMoreHost inherits InstanceMorePage {
     ignored-rows: InstanceMoreState.ignored-rows;
     findings: InstanceMoreState.findings;
     status: InstanceMoreState.status;
+    backup-hint: InstanceMoreState.backup-hint;
     summary: InstanceMoreState.summary;
     last-check: InstanceMoreState.last-check;
     checking: InstanceMoreState.checking;
@@ -102,4 +106,5 @@ export component InstanceMoreHost inherits InstanceMorePage {
     save-settings(name, memory, java, args, width, height, appearance) => { InstanceMoreState.save-settings(name, memory, java, args, width, height, appearance); }
     cancel-settings => { InstanceMoreState.cancel-settings(); }
     delete-instance => { InstanceMoreState.delete-instance(); }
+    open-backup-settings => { SettingsState.section = "Storage"; Nav.go("settings"); }
 }

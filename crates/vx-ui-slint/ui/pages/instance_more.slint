@@ -10,6 +10,7 @@ export component InstanceMorePage inherits Rectangle {
     in property<[MoreRow]> ignored-rows;
     in property<[string]> findings;
     in property<string> status: "ready";
+    in property<string> backup-hint: "";
     in property<string> summary: "Not checked yet";
     in property<string> last-check: "Not checked yet";
     in property<bool> checking: false;
@@ -50,11 +51,13 @@ export component InstanceMorePage inherits Rectangle {
     callback save-settings(string, string, string, string, string, string, string);
     callback cancel-settings;
     callback delete-instance;
+    callback open-backup-settings();
 
     background: transparent;
     if root.section == "Worlds" || root.section == "Screenshots" || root.section == "Servers" || root.section == "Backups": SavesPanel {
         x: 86px; y: 332px; width: 1392px; height: 574px;
         section: root.section; rows: root.rows; status: root.status; menu-id <=> root.open-menu-id;
+        hint: root.backup-hint; open-settings => { root.open-backup-settings(); }
         section-changed(tab) => { root.section-changed(tab); }
         header-action(tab) => { root.header-action(tab); }
         row-action(tab, id) => { root.row-action(tab, id); }
