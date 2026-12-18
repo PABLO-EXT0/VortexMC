@@ -126,7 +126,7 @@ fn set_tour_theme(ui: &AppWindow, state: &str, default_accent: slint::Color) {
         "03-home-aurora" => Some(("aurora", TOUR_AURORA)),
         _ => None,
     };
-    let (key, bytes) = theme.unwrap_or(("bundled-windmill", BUNDLED_WALLPAPER));
+    let (key, bytes) = theme.unwrap_or(("bundled-windmill", DEFAULT_WALLPAPER));
     let size = ui.window().size();
     let target = vx_ui_skin::wallpaper::capped_target(size.width, size.height);
     let sharp = vx_ui_skin::wallpaper::load_blurred_bytes(key, bytes, target, 0);
