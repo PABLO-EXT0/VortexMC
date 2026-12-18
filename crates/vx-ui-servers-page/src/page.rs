@@ -5,6 +5,7 @@
 mod addons;
 mod create;
 mod detail;
+mod fixture;
 
 use serde_json::{json, Value};
 use slint::{ComponentHandle, ModelRc, Timer, TimerMode, VecModel};
@@ -119,6 +120,15 @@ pub(super) fn task_error(event: &Value, fallback: &str) -> String {
         .to_string()
 }
 
+/// "2 GB RAM" for whole gigabytes, "1536 MB RAM" otherwise.
+fn ram_label(mb: u32) -> String {
+    if mb >= 1024 && mb.is_multiple_of(1024) {
+        format!("{} GB RAM", mb / 1024)
+    } else {
+        format!("{mb} MB RAM")
+    }
+}
+
 fn server_card(row: &ServerRow) -> ServerCard {
     let live = row.state.is_live();
     ServerCard {
@@ -136,6 +146,7 @@ fn server_card(row: &ServerRow) -> ServerCard {
         }
         .into(),
         uptime: uptime_label(row.uptime).into(),
+        ram: ram_label(row.ram_mb).into(),
         live,
         can_start: row.state.can_start(),
         can_stop: row.state.can_stop(),
@@ -480,8 +491,16 @@ pub fn attach(
     let (w, b) = (ui.as_weak(), bridge.clone());
     on_route(Box::new(move |route: &str| {
         let active = route == "servers";
-        with(|p| p.active = active);
-        if active {
+        // A tour state shows its seeded rows; the bridge and the timers stay out of it.
+        let fixture = if active {
+            w.upgrade().and_then(|ui| fixture::current(&ui))
+        } else {
+            None
+        };
+        with(|p| p.active = active && fixture.is_none());
+        if let (Some(ui), Some(fixture)) = (w.upgrade(), fixture) {
+            fixture::show(&ui, fixture);
+        } else if active {
             if let Some(ui) = w.upgrade() {
                 reload(&ui, &b);
             }

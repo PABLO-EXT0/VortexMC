@@ -58,6 +58,7 @@ export global ServersState {
 
     // New server dialog
     in-out property<string> create-name: "";
+    in-out property<string> create-preset: "";             // a type label to preselect on the next open ("" = Vanilla)
     in-out property<[string]> create-kinds: ["Vanilla", "Paper", "Purpur", "Fabric"];
     in-out property<string> create-kind-label: "Vanilla";
     in-out property<int> create-kind-index: 0;
