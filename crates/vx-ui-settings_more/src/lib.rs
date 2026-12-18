@@ -2,9 +2,17 @@
 use serde_json::{json, Value};
 use vx_ui_bridge::Bridge;
 
-/// Last update-check result. `check_for_updates` forces a network fetch, so Settings runs it once and
-/// then reuses this copy on every refresh; "Check now" replaces it.
+/// Last update-check result, kept in memory only. `check_for_updates` forces a network fetch, so only
+/// the "Check now" / "Try again" action calls it and stores its result here. `load` only reads this
+/// copy, so opening Settings never contacts the update server. `None` means "not checked yet".
 static LAST_UPDATE: std::sync::Mutex<Option<Value>> = std::sync::Mutex::new(None);
+
+/// Defaults shared by the display (`more.rs`), the typed patch and the stepper. Keep them in this one table.
+pub mod defaults {
+    pub const MAX_PARALLEL: i64 = 8;
+    pub const TRASH_KEEP_DAYS: i64 = 7;
+    pub const TRASH_MAX_MB: i64 = 2048;
+}
 
 pub const METHODS: &[&str] = &[
     "get_config",
@@ -156,15 +164,12 @@ impl SettingsMoreData {
             read(bridge, &mut data.errors, "get_security_status", vec![]).unwrap_or(Value::Null);
         data.audit = read(bridge, &mut data.errors, "list_audit_log", vec![json!(200)])
             .unwrap_or(Value::Null);
-        let cached = LAST_UPDATE.lock().ok().and_then(|last| last.clone());
-        data.updates = cached.unwrap_or_else(|| {
-            let fresh =
-                read(bridge, &mut data.errors, "check_for_updates", vec![]).unwrap_or(Value::Null);
-            if let Ok(mut last) = LAST_UPDATE.lock() {
-                *last = Some(fresh.clone());
-            }
-            fresh
-        });
+        // Never calls `check_for_updates` here: no network at load. Null means "not checked yet".
+        data.updates = LAST_UPDATE
+            .lock()
+            .ok()
+            .and_then(|last| last.clone())
+            .unwrap_or(Value::Null);
         data.app = read(bridge, &mut data.errors, "app_info", vec![]).unwrap_or(Value::Null);
         data.paths = read(bridge, &mut data.errors, "get_paths", vec![]).unwrap_or(Value::Null);
         data.log =
@@ -261,23 +266,32 @@ pub fn setting_patch(key: &str, value: &str) -> Option<Value> {
         "downloads.max_parallel" => (
             "downloads",
             "max_parallel",
-            json!(value.parse::<u8>().unwrap_or(8).clamp(1, 32)),
+            json!(value
+                .parse::<i64>()
+                .unwrap_or(defaults::MAX_PARALLEL)
+                .clamp(1, 32)),
         ),
         "downloads.resume" if matches!(value, "ask" | "auto" | "off") => {
             ("downloads", "resume", json!(value))
         }
         "trash.keep_days" => {
-            let days = value.parse::<u16>().unwrap_or(30).clamp(1, 90);
+            let days = value
+                .parse::<i64>()
+                .unwrap_or(defaults::TRASH_KEEP_DAYS)
+                .clamp(1, 90);
             return Some(json!({
                 "trash": {"keep_days": days},
                 "world_trash": {"keep_days": days}
             }));
         }
         "trash.max_mb" => {
-            let mb = value.parse::<u32>().unwrap_or(5120).clamp(256, 102400);
+            let mb = value
+                .parse::<i64>()
+                .unwrap_or(defaults::TRASH_MAX_MB)
+                .clamp(256, 102400);
             return Some(json!({
                 "trash": {"max_mb": mb},
-                "world_trash": {"max_gb": ((mb as f64 / 1024.0).ceil() as u32).clamp(1, 2000)}
+                "world_trash": {"max_gb": ((mb as f64 / 1024.0).ceil() as i64).clamp(1, 2000)}
             }));
         }
         _ => return None,
@@ -291,11 +305,27 @@ pub fn parse_step(action: &str) -> Option<(&str, i64)> {
     Some((key, if direction == "increment" { 1 } else { -1 }))
 }
 
+/// The default a stepper starts from when its field is missing from the config. `None` for unknown steppers.
+pub fn default_for(key: &str) -> Option<i64> {
+    match key {
+        "downloads.max_parallel" => Some(defaults::MAX_PARALLEL),
+        "trash.keep_days" => Some(defaults::TRASH_KEEP_DAYS),
+        "trash.max_mb" => Some(defaults::TRASH_MAX_MB),
+        _ => None,
+    }
+}
+
 /// The `set_config` patch for one stepper press, computed from the live config. `None` for unknown steppers.
+/// A missing field starts from `default_for`, the same value the page displays.
 pub fn step_patch(config: &Value, action: &str) -> Option<Value> {
     let (key, direction) = parse_step(action)?;
     let (group, field) = key.split_once('.')?;
-    let current = config.get(group)?.get(field)?.as_i64().unwrap_or(0);
+    let default = default_for(key)?;
+    let current = config
+        .get(group)
+        .and_then(|g| g.get(field))
+        .and_then(Value::as_i64)
+        .unwrap_or(default);
     let next = match key {
         "downloads.max_parallel" => current.saturating_add(direction).clamp(1, 32),
         "trash.keep_days" => current.saturating_add(direction).clamp(1, 90),
@@ -368,7 +398,11 @@ pub fn run_action(
     } else if action == "get_log_tail" {
         bridge.call("get_log_tail", vec![json!(200)])?
     } else if action == "check_for_updates" {
-        let fresh = bridge.call("check_for_updates", vec![])?;
+        // A failed or empty check is stored as an error, so the panel never shows it as a success.
+        let fresh = match bridge.call("check_for_updates", vec![]) {
+            Ok(value) if !value.is_null() => value,
+            _ => json!({"state": "error"}),
+        };
         if let Ok(mut last) = LAST_UPDATE.lock() {
             *last = Some(fresh.clone());
         }
@@ -593,5 +627,38 @@ mod tests {
             Some(json!({"trash": {"keep_days": 1}, "world_trash": {"keep_days": 1}}))
         );
         assert_eq!(step_patch(&config, "step:nope.key:increment"), None);
+    }
+
+    #[test]
+    fn step_patch_starts_from_shared_default_when_field_is_missing() {
+        let empty = json!({});
+        assert_eq!(
+            step_patch(&empty, "step:trash.keep_days:increment"),
+            Some(json!({"trash": {"keep_days": 8}, "world_trash": {"keep_days": 8}}))
+        );
+        assert_eq!(
+            step_patch(&empty, "step:trash.keep_days:decrement"),
+            Some(json!({"trash": {"keep_days": 6}, "world_trash": {"keep_days": 6}}))
+        );
+        assert_eq!(
+            step_patch(&json!({"trash": {}}), "step:trash.max_mb:increment"),
+            Some(json!({"trash": {"max_mb": 3072}, "world_trash": {"max_gb": 3}}))
+        );
+        assert_eq!(
+            step_patch(&empty, "step:downloads.max_parallel:decrement"),
+            Some(json!({"downloads": {"max_parallel": 7}}))
+        );
+    }
+
+    #[test]
+    fn setting_patch_falls_back_to_shared_defaults_for_bad_input() {
+        assert_eq!(
+            setting_patch("trash.keep_days", "nope"),
+            Some(json!({"trash": {"keep_days": 7}, "world_trash": {"keep_days": 7}}))
+        );
+        assert_eq!(
+            setting_patch("trash.max_mb", "nope"),
+            Some(json!({"trash": {"max_mb": 2048}, "world_trash": {"max_gb": 2}}))
+        );
     }
 }

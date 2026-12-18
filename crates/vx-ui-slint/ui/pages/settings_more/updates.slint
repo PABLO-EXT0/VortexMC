@@ -1,19 +1,39 @@
 import { SettingRow, ActionButton } from "common.slint";
 import { Icons } from "../../icons/icons.slint";
 import { SettingsMoreStyle } from "style.slint";
+import { SettingsState } from "../settings/state.slint";
 export component UpdatesSection inherits Rectangle {
     in property<color> accent;
-    in property<string> status: "VortexMC is up to date";
+    // Set by Rust: "current" | "available" | "error" | "checking" | "unchecked". Drives colour and icon.
+    // Read from the global because SettingsMorePage has no pass-through for it.
+    property<string> update-state: SettingsState.more-update-state;
+    in property<string> status: "Not checked yet";
     in property<string> last-checked: "—";
     in-out property<bool> check-automatically: true;
     callback setting-changed(string, string);
     callback action-requested(string);
-    property<bool> loading: root.status == "Loading updates…";
-    property<bool> failed: root.status == "Could not check for updates";
-    // One status line and one glyph; colour and icon follow the state.
-    Image { x: 10px; y: 60px; width: 34px; height: 34px; visible: !root.loading; source: root.failed ? Icons.triangle-exclamation-point : Icons.circle-check; colorize: root.failed ? SettingsMoreStyle.danger : SettingsMoreStyle.success; }
-    Text { x: 70px; y: 68px; text: root.status; color: root.loading ? SettingsMoreStyle.muted : root.failed ? SettingsMoreStyle.danger : SettingsMoreStyle.success; font-size: root.loading ? 20px : 24px; font-weight: root.loading ? 400 : 600; }
-    ActionButton { x: 70px; y: 102px; width: 150px; label: "Try again"; action: "check_for_updates"; accent: root.accent; visible: root.failed; activated(a) => { root.action-requested(a); } }
+    property<bool> error: root.update-state == "error";
+    property<bool> checking: root.update-state == "checking";
+    property<color> state-color: root.error ? SettingsMoreStyle.danger
+        : (root.update-state == "current" || root.update-state == "available") ? SettingsMoreStyle.success
+        : SettingsMoreStyle.muted;
+    property<image> state-icon: root.error ? Icons.triangle-exclamation-point
+        : root.update-state == "current" ? Icons.circle-check
+        : root.update-state == "available" ? Icons.cloud-download
+        : Icons.info;
+    // Icon column: left of the status text, which wraps or elides inside the rest of the panel width.
+    Image { x: 10px; y: 60px; width: 34px; height: 34px; visible: !root.checking; source: root.state-icon; colorize: root.state-color; }
+    Text {
+        x: 70px; y: 68px;
+        width: parent.width - 70px - 24px;
+        text: root.status;
+        color: root.state-color;
+        font-size: root.checking ? 20px : 24px;
+        font-weight: root.checking ? 400 : 600;
+        wrap: word-wrap;
+        overflow: elide;
+    }
+    ActionButton { x: 70px; y: 102px; width: 150px; label: "Try again"; action: "check_for_updates"; accent: root.accent; visible: root.error; activated(a) => { root.action-requested(a); } }
     SettingRow { y: 152px; row-height: 98px; width: parent.width; label: "Check automatically"; key: "launcher.check_updates"; toggle: true; checked: root.check-automatically; accent: root.accent;
         changed(key, value) => { root.check-automatically = value == "true"; root.setting-changed(key, value); } }
     Rectangle { y: 250px; width: parent.width; height: 98px;

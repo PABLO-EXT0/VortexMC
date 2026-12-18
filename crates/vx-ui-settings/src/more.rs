@@ -3,7 +3,7 @@
 //! Slint default for that field, except where a section has to show that it failed to load.
 use serde_json::Value;
 use slint::{ModelRc, SharedString, VecModel};
-use vx_ui_settings_more::{SettingsMoreData, StorageReport};
+use vx_ui_settings_more::{defaults, SettingsMoreData, StorageReport};
 use vx_ui_slint::{AuditEntry, SettingsState};
 
 const DEFAULT_SUBTITLE: &str = "Detected Java runtime";
@@ -27,10 +27,14 @@ pub fn push(s: &SettingsState, d: &SettingsMoreData) {
     s.set_more_cfg_check_updates(flag("launcher.check_updates", true));
     s.set_more_discord_detail(text("launcher.discord_detail", "minimal").into());
 
-    s.set_more_downloads_parallel(int("downloads.max_parallel", 8).to_string().into());
+    s.set_more_downloads_parallel(
+        int("downloads.max_parallel", defaults::MAX_PARALLEL)
+            .to_string()
+            .into(),
+    );
     s.set_more_downloads_resume(text("downloads.resume", "ask").into());
-    s.set_more_trash_days(days_label(int("trash.keep_days", 7)).into());
-    s.set_more_trash_limit(limit_label(int("trash.max_mb", 2048)).into());
+    s.set_more_trash_days(days_label(int("trash.keep_days", defaults::TRASH_KEEP_DAYS)).into());
+    s.set_more_trash_limit(limit_label(int("trash.max_mb", defaults::TRASH_MAX_MB)).into());
 
     push_storage(s, &d.storage);
 
@@ -47,11 +51,14 @@ pub fn push(s: &SettingsState, d: &SettingsMoreData) {
     s.set_more_java_runtime_two_id(id.into());
     s.set_more_java_runtime_two_subtitle(subtitle.into());
 
-    s.set_more_update_status(update_text(d).into());
+    let now = now_seconds();
+    let (update_state, update_status) = update_view(d);
+    s.set_more_update_state(update_state.into());
+    s.set_more_update_status(update_status.into());
     s.set_more_update_last_checked(
         d.updates["checked_at"]
             .as_f64()
-            .map_or_else(|| "—".to_owned(), format_time)
+            .map_or_else(|| "—".to_owned(), |t| relative_time(t, now))
             .into(),
     );
 
@@ -70,7 +77,7 @@ pub fn push(s: &SettingsState, d: &SettingsMoreData) {
                 event: humanize(action).into(),
                 time: row["t"]
                     .as_f64()
-                    .map_or_else(String::new, format_time)
+                    .map_or_else(String::new, |t| relative_time(t, now))
                     .into(),
             }
         })
@@ -166,22 +173,34 @@ fn runtime_row(row: &Value) -> (String, String, String) {
     (name, id, parts.join(" · "))
 }
 
-/// The status line for the Updates section, from the update state returned by `check_for_updates`.
-fn update_text(d: &SettingsMoreData) -> String {
-    // `load` leaves the value null when the check call failed.
+/// The Updates section's state key and status line. The key drives colour and icon in `updates.slint`.
+/// The raw error detail is never shown; an error gets one plain sentence.
+fn update_view(d: &SettingsMoreData) -> (&'static str, String) {
     if d.updates.is_null() {
-        return "Could not check for updates".to_owned();
+        return ("unchecked", "Not checked yet".to_owned());
     }
     let field = |key: &str| d.updates[key].as_str().unwrap_or("").to_owned();
-    let message = |fallback: &str| non_empty(&field("message"), fallback).to_owned();
-    match d.update_status() {
-        "current" => "VortexMC is up to date".to_owned(),
-        "available" => format!("Version {} is ready", non_empty(&field("latest"), "update")),
-        "managed" => message("Updates are managed by your package manager"),
-        "unconfigured" => message("Update checks are not configured"),
-        "error" => message("Could not check for updates"),
-        "loading" => "Loading updates…".to_owned(),
-        _ => "Update status has not been checked".to_owned(),
+    match d.updates.get("state").and_then(Value::as_str) {
+        Some("current") => ("current", "VortexMC is up to date".to_owned()),
+        Some("available") => (
+            "available",
+            format!("Version {} is ready", non_empty(&field("latest"), "update")),
+        ),
+        Some("error") => ("error", "Couldn't reach the update server.".to_owned()),
+        Some("managed") => (
+            "unchecked",
+            non_empty(
+                &field("message"),
+                "Updates are managed by your package manager",
+            )
+            .to_owned(),
+        ),
+        Some("unconfigured") => (
+            "unchecked",
+            non_empty(&field("message"), "Update checks are not configured").to_owned(),
+        ),
+        Some("loading") => ("checking", "Checking for updates…".to_owned()),
+        _ => ("unchecked", "Not checked yet".to_owned()),
     }
 }
 
@@ -215,25 +234,25 @@ fn humanize(action: &str) -> String {
         .unwrap_or_default()
 }
 
-/// Seconds since the Unix epoch as `YYYY-MM-DD HH:MM UTC`.
-fn format_time(secs: f64) -> String {
-    let total = secs.floor() as i64;
-    let (days, rem) = (total.div_euclid(86_400), total.rem_euclid(86_400));
-    // Civil date from a day count (proleptic Gregorian, Howard Hinnant's algorithm).
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = doy - (153 * mp + 2) / 5 + 1;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = yoe + era * 400 + i64::from(month <= 2);
-    format!(
-        "{year:04}-{month:02}-{day:02} {:02}:{:02} UTC",
-        rem / 3600,
-        rem % 3600 / 60
-    )
+fn now_seconds() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64())
+}
+
+/// Seconds since the Unix epoch as relative text ("2 minutes ago"). Relative text needs no time-zone
+/// data, so it is correct for the user's local clock without a local-offset lookup.
+fn relative_time(secs: f64, now: f64) -> String {
+    let age = (now - secs).floor().max(0.0) as i64;
+    let ago = |n: i64, unit: &str| format!("{n} {unit}{} ago", if n == 1 { "" } else { "s" });
+    match age {
+        0..=59 => "Just now".to_owned(),
+        60..=3599 => ago(age / 60, "minute"),
+        3600..=86_399 => ago(age / 3600, "hour"),
+        86_400..=172_799 => "Yesterday".to_owned(),
+        _ if age < 30 * 86_400 => ago(age / 86_400, "day"),
+        _ => ago(age / (30 * 86_400), "month"),
+    }
 }
 
 #[cfg(test)]
@@ -242,9 +261,17 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn formats_epoch_seconds_as_utc() {
-        assert_eq!(format_time(0.0), "1970-01-01 00:00 UTC");
-        assert_eq!(format_time(1_767_571_200.0), "2026-01-05 00:00 UTC");
+    fn formats_times_as_relative_text() {
+        let now = 1_767_571_200.0;
+        assert_eq!(relative_time(now - 30.0, now), "Just now");
+        assert_eq!(relative_time(now - 120.0, now), "2 minutes ago");
+        assert_eq!(relative_time(now - 60.0, now), "1 minute ago");
+        assert_eq!(relative_time(now - 3.0 * 3600.0, now), "3 hours ago");
+        assert_eq!(relative_time(now - 30.0 * 3600.0, now), "Yesterday");
+        assert_eq!(relative_time(now - 5.0 * 86_400.0, now), "5 days ago");
+        assert_eq!(relative_time(now - 65.0 * 86_400.0, now), "2 months ago");
+        // A timestamp slightly in the future (clock skew) is not shown as negative time.
+        assert_eq!(relative_time(now + 10.0, now), "Just now");
     }
 
     #[test]
@@ -276,12 +303,29 @@ mod tests {
     }
 
     #[test]
-    fn update_text_follows_state_and_null_load() {
+    fn update_view_follows_state_and_never_shows_success_for_errors() {
         let mut d = SettingsMoreData::default();
-        assert_eq!(update_text(&d), "Could not check for updates");
+        assert_eq!(update_view(&d), ("unchecked", "Not checked yet".to_owned()));
         d.updates = json!({"state": "current"});
-        assert_eq!(update_text(&d), "VortexMC is up to date");
+        assert_eq!(
+            update_view(&d),
+            ("current", "VortexMC is up to date".to_owned())
+        );
         d.updates = json!({"state": "available", "latest": "1.4.0"});
-        assert_eq!(update_text(&d), "Version 1.4.0 is ready");
+        assert_eq!(
+            update_view(&d),
+            ("available", "Version 1.4.0 is ready".to_owned())
+        );
+        d.updates = json!({"state": "error", "message": "dns: os error 111 at 10.0.0.1"});
+        assert_eq!(
+            update_view(&d),
+            ("error", "Couldn't reach the update server.".to_owned())
+        );
+    }
+
+    #[test]
+    fn trash_display_uses_shared_defaults() {
+        assert_eq!(days_label(defaults::TRASH_KEEP_DAYS), "7 days");
+        assert_eq!(limit_label(defaults::TRASH_MAX_MB), "2 GB");
     }
 }
