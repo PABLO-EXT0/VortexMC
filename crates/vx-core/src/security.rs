@@ -9,7 +9,7 @@ use sha1::Digest;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 
 pub const MAX_ARCHIVE_FILES: usize = 20_000;
 pub const MAX_ARCHIVE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
@@ -590,6 +590,7 @@ pub fn safe_extract_limited(
     let mut t = tar::Archive::new(decompressor(archive).map_err(|e| fail(e.to_string()))?);
     let mut total = 0u64;
     let mut count = 0usize;
+    let mut links = crate::tar_links::LinkMap::default();
     for entry in t.entries().map_err(|e| fail(e.to_string()))? {
         let entry = entry.map_err(|e| fail(e.to_string()))?;
         if is_pax_meta(entry.header().entry_type()) {
@@ -625,20 +626,17 @@ pub fn safe_extract_limited(
                 .flatten()
                 .map(|l| l.to_string_lossy().into_owned())
                 .unwrap_or_default();
-            let base = if kind.is_hard_link() {
-                root.clone()
-            } else {
-                target
-                    .parent()
-                    .map(Path::to_path_buf)
-                    .unwrap_or(root.clone())
-            };
-            if link.starts_with('/') || !long_path(&resolve(&base.join(&link))).starts_with(&root) {
+            if !links.check(&mname, kind.is_hard_link(), &link) {
                 return Err(VxError::validation(format!(
                     "The archive holds a link that leaves its folder: {}",
                     head(&mname, 80)
                 )));
             }
+        } else if !links.plain(&mname) {
+            return Err(VxError::validation(format!(
+                "The archive replaces a link with a file: {}",
+                head(&mname, 80)
+            )));
         }
         let size = entry.header().size().unwrap_or(0);
         total += size;
@@ -965,16 +963,33 @@ pub fn redact_counted(text: &str, extra: &[&str]) -> (String, usize) {
     if user.chars().count() >= 4
         && !["user", "root", "admin", "runner", "claude"].contains(&user.to_lowercase().as_str())
     {
-        let re = FRegex::new(&format!(
-            r"(?<![A-Za-z0-9]){}(?![A-Za-z0-9])",
-            fancy_regex::escape(&user)
-        ))
-        .unwrap();
-        let (t, k) = subn(&re, &text, "<user>");
-        text = t;
-        count += k;
+        if let Some(re) = login_pattern(&user) {
+            let (t, k) = subn(&re, &text, "<user>");
+            text = t;
+            count += k;
+        }
     }
     (text, count)
+}
+
+/// The pattern that masks the login name. Compiled once per login name, not for every log line.
+fn login_pattern(user: &str) -> Option<Arc<FRegex>> {
+    static CACHE: Mutex<Option<(String, Arc<FRegex>)>> = Mutex::new(None);
+    let mut cache = CACHE.lock().unwrap();
+    if let Some((name, re)) = cache.as_ref() {
+        if name == user {
+            return Some(Arc::clone(re));
+        }
+    }
+    let re = Arc::new(
+        FRegex::new(&format!(
+            r"(?<![A-Za-z0-9]){}(?![A-Za-z0-9])",
+            fancy_regex::escape(user)
+        ))
+        .ok()?,
+    );
+    *cache = Some((user.to_string(), Arc::clone(&re)));
+    Some(re)
 }
 
 fn hash_matches(text: &str) -> usize {
