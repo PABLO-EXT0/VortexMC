@@ -518,12 +518,15 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let w = ui.as_weak();
     routes.add(move |route| {
         if route != "skin" {
+            // Leaving the page ends a tour fixture, so a later visit loads the real account.
+            FIXTURE.with(|f| f.set(false));
             return;
         }
         if let Some(ui) = w.upgrade() {
             // Screenshot tour only: the named catalog state replaces the fetch that attach starts.
-            if let Some(state) = tour::state_for(&ui, route) {
-                FIXTURE.with(|f| f.set(true));
+            let state = tour::state_for(&ui, route);
+            FIXTURE.with(|f| f.set(state.is_some()));
+            if let Some(state) = state {
                 // Drops replies from the start-up loads that are still in flight.
                 bump_generation();
                 MODEL.with(|m| *m.borrow_mut() = vx_ui_skin::page::screenshot_fixture(&state));

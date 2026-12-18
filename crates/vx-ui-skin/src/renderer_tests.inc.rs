@@ -16,7 +16,11 @@ mod tests {
     }
 
     fn covered(b: &Buffer) -> usize {
-        b.px.as_chunks::<4>().0.iter().filter(|p| p[3] == 255).count()
+        b.px.as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|p| p[3] == 255)
+            .count()
     }
 
     /// The picture has the screen's pixels: made at the window's scale, redrawn when it changes, capped by the tier.
@@ -313,5 +317,69 @@ mod tests {
             (64, 32, 1, 9, 255)
         );
         assert!(Texture::decode_png(b"not a png").is_err());
+    }
+    /// Every limb of a complete skin is drawn: alone it covers a real area in the front, side and 3/4 views,
+    /// and in the front view the centre of each limb is opaque in the whole figure.
+    #[test]
+    fn every_limb_of_a_complete_skin_is_drawn() {
+        let skin = Texture::decode_png(include_bytes!("../fixtures/skin-pablo.png")).unwrap();
+        let quarter = std::f64::consts::FRAC_PI_4;
+        for slim in [false, true] {
+            let faces = build_faces(&skin, slim, None);
+            for yaw in [0.0, quarter, std::f64::consts::FRAC_PI_2] {
+                for bone in [
+                    Bone::Head,
+                    Bone::Body,
+                    Bone::ArmR,
+                    Bone::ArmL,
+                    Bone::LegR,
+                    Bone::LegL,
+                ] {
+                    let only: Vec<Face> =
+                        faces.iter().filter(|f| f.bone == bone).cloned().collect();
+                    let mut b = Buffer::default();
+                    b.size(400, 800);
+                    let pose = Pose {
+                        yaw,
+                        pitch: 0.0,
+                        bones: [None; 7],
+                        fit: 0.85,
+                        lift: 0.0,
+                        rim: [1.0; 3],
+                    };
+                    draw_frame(&mut b, &only, &skin, None, slim, &pose);
+                    let n = covered(&b);
+                    assert!(
+                        n > 1000,
+                        "{bone:?} slim={slim} yaw={yaw:.2}: only {n} px drawn"
+                    );
+                }
+            }
+            // front view, whole figure: 17 px per skin pixel at this size; the centre of each limb is opaque
+            let mut b = Buffer::default();
+            b.size(400, 800);
+            let pose = Pose {
+                yaw: 0.0,
+                pitch: 0.0,
+                bones: [None; 7],
+                fit: 0.85,
+                lift: 0.0,
+                rim: [1.0; 3],
+            };
+            draw_frame(&mut b, &faces, &skin, None, slim, &pose);
+            let at = |x: f64, y: f64| {
+                let i = ((y as usize) * 400 + x as usize) * 4;
+                b.px[i + 3]
+            };
+            let arm = if slim { 5.5 } else { 6.0 };
+            for (name, x, y) in [
+                ("right arm", 200.0 - arm * 17.0, 400.0 - 2.0 * 17.0),
+                ("left arm", 200.0 + arm * 17.0, 400.0 - 2.0 * 17.0),
+                ("right leg", 200.0 - 2.0 * 17.0, 400.0 + 10.0 * 17.0),
+                ("left leg", 200.0 + 2.0 * 17.0, 400.0 + 10.0 * 17.0),
+            ] {
+                assert_eq!(at(x, y), 255, "{name} centre is transparent (slim={slim})");
+            }
+        }
     }
 }

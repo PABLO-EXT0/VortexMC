@@ -88,7 +88,11 @@ pub fn screenshot_fixture(state: &str) -> Model {
 
 /// The profile reply for a tour state that shows a skin on the account. None leaves the no-skin placeholder.
 pub fn screenshot_profile(state: &str) -> Option<Value> {
-    matches!(state, "21-skin-my-skins" | "22-skin-capes").then(|| {
+    matches!(
+        state,
+        "20-skin-catalog" | "21-skin-my-skins" | "22-skin-capes"
+    )
+    .then(|| {
         json!({
             "name": "Pablo",
             "variant": "classic",
