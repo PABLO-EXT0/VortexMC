@@ -1,6 +1,8 @@
 import { HomePage } from "../pages/home.slint";
 import { HomeInstance } from "../pages/home/types.slint";
 import { Nav } from "nav.slint";
+import { PickGhost, PickGhostView, PickerMotion } from "../pages/home/ghost.slint";
+import { ControlStyle } from "../controls/style.slint";
 
 export global HomeState {
     in-out property<string> account-name: "";
@@ -33,13 +35,31 @@ export component HomeHost inherits HomePage {
     launch-state: HomeState.launch-state;
     loading: HomeState.loading;
     error-text: HomeState.error-text;
-    picker-open: HomeState.picker-open;
+    // The picker stays mounted for one pop-out after it closes (PickerMotion.exiting).
+    picker-open: HomeState.picker-open || PickerMotion.exiting;
     select-instance(id) => { HomeState.select-instance(id); }
     launch-instance(id) => { HomeState.launch-instance(id); }
     stop-instance(id) => { HomeState.stop-instance(id); }
     page-recent(delta) => { HomeState.page-recent(delta); }
     next-wallpaper => { HomeState.next-wallpaper(); }
     toggle-picker => { HomeState.picker-open = !HomeState.picker-open; }
+    // Mirrors the open flag for the picker's pop; a close keeps the picker mounted until the pop ends.
+    property<bool> picker-mirror: HomeState.picker-open;
+    changed picker-mirror => {
+        PickerMotion.open = self.picker-mirror;
+        if !self.picker-mirror { PickerMotion.exiting = true; }
+    }
+    init => { PickerMotion.open = HomeState.picker-open; }
+    exit-timer := Timer {
+        interval: max(16ms, ControlStyle.page);
+        running: PickerMotion.exiting;
+        triggered => { PickerMotion.exiting = false; }
+    }
+    // The shared-element ghost: one per pick (re-created when PickGhost.serial changes).
+    for ghost-key in [PickGhost.serial]: PickGhostView {
+        origin-x: root.absolute-position.x;
+        origin-y: root.absolute-position.y;
+    }
     create-instance => { Nav.go("instances"); }
     retry => { HomeState.retry(); }
     pick-cover(id) => { HomeState.pick-cover(id); }
