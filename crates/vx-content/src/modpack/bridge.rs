@@ -102,7 +102,8 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let handle = a.str_max(0, "handle", 32)?;
         let clean = clean_install_options(a.get(1))?;
         let (instance, job) = s.modpacks.prepare_install(&handle, &clean)?;
-        let task = s.ctx.tasks.start(
+        let task = s.ctx.tasks.start_instance(
+            instance["id"].as_str().unwrap_or("").to_string(),
             &format!("Installing {}", instance["name"].as_str().unwrap_or("")),
             true,
             job,
@@ -134,7 +135,7 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let m = s.modpacks.clone();
         Ok(s.ctx
             .tasks
-            .start(&format!("Updating {name}"), true, move |t| {
+            .start_instance(iid.clone(), &format!("Updating {name}"), true, move |t| {
                 m.update(&iid, &vid, t)
             })
             .to_value())

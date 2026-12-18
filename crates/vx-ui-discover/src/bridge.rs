@@ -1,6 +1,6 @@
 use crate::{
-    parse_categories, parse_instances, parse_release_versions, parse_search_for_target, Filters,
-    Instance, ResultItem, SearchResults,
+    choose_version, pack_version_rows, parse_categories, parse_instances, parse_release_versions,
+    parse_search_for_target, Filters, Instance, ResultItem, SearchResults,
 };
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -56,7 +56,46 @@ pub fn spawn_categories<T: slint::ComponentHandle + 'static>(
     );
 }
 
-/// Install one hit using the best downloadable build. Horizon content uses its registry's batch installer.
+/// Arguments of `list_content_versions` for one project. Install and the pack picker both ask with these, so the
+/// picked build is always one of the builds the install chooses from.
+pub fn content_versions_args(
+    source: &str,
+    project_id: &str,
+    kind: &str,
+    mc_version: &str,
+    loader: &str,
+) -> Vec<Value> {
+    vec![
+        json!(source),
+        json!(project_id),
+        json!(kind),
+        json!(mc_version),
+        json!(loader),
+        json!(false),
+    ]
+}
+
+/// Arguments of `fetch_modpack`: the source, the project id and the build to download.
+pub fn fetch_modpack_args(source: &str, project_id: &str, version_id: &str) -> Vec<Value> {
+    vec![json!(source), json!(project_id), json!(version_id)]
+}
+
+/// Options for `install_modpack` from Discover: the pack's own name, and no confirmations. A pack that needs one is
+/// not installed from here (see `modpack_review_is_clear`).
+pub fn modpack_install_options() -> Value {
+    json!({"name": "", "optional": [], "accept_skipped": false, "accept_programs": false})
+}
+
+/// True when a modpack review has nothing that needs a confirmation: every file can be installed automatically and
+/// the pack ships no programs or scripts. Same rule as the Modpacks page's gate, and the backend checks it again.
+pub fn modpack_review_is_clear(review: &Value) -> bool {
+    review["skipped"].as_array().is_none_or(Vec::is_empty)
+        && review["program_count"].as_i64().unwrap_or(0) == 0
+}
+
+/// Install one hit using the picked build (`selected_version`), else the newest downloadable build for `mc_version`.
+/// Modpacks go through the modpack backend (download, review, then a new instance); Horizon content uses its
+/// registry's batch installer.
 #[allow(clippy::too_many_arguments)]
 pub fn spawn_install<T: slint::ComponentHandle + 'static>(
     bridge: &Bridge,
@@ -66,33 +105,196 @@ pub fn spawn_install<T: slint::ComponentHandle + 'static>(
     kind: String,
     mc_version: String,
     loader: String,
+    selected_version: String,
     done: impl FnOnce(T, Result<Value, ApiError>) + Send + 'static,
 ) {
     let b = bridge.clone();
-    std::thread::Builder::new().name("vx-discover-install".into()).spawn(move || {
-        #[allow(clippy::redundant_closure_call)]
-        let result = (|| -> Result<Value, ApiError> { if hit.source == "horizon" {
-            b.call("horizon_registry_install", vec![json!(instance_id), json!([hit.id])])
-        } else {
-            let versions = b.call("list_content_versions", vec![json!(hit.source), json!(hit.id), json!(kind), json!(mc_version), json!(loader), json!(false)])?;
-            let build = versions.as_array().and_then(|list| list.iter().find(|v| v.get("downloadable").and_then(Value::as_bool) == Some(true)));
-            match build.and_then(|v| v.get("id").and_then(Value::as_str)) {
-                None => Err(ApiError { code: "no_version".into(), message: "No downloadable version is available for this project.".into(), details: versions }),
-                Some(version_id) => {
-                    let args = vec![json!(instance_id), json!(hit.source), json!(hit.id), json!(kind), json!(version_id), json!("")];
-                    let plan = b.call("plan_content_install", args.clone())?;
-                    if plan.get("ok").and_then(Value::as_bool) != Some(true) {
-                        Err(ApiError { code: "install_blocked".into(), message: "This project cannot be installed for the selected instance.".into(), details: plan })
-                    } else {
-                        let mut install_args = args;
-                        install_args.push(json!(false));
-                        b.call("install_content", install_args)
-                    }
-                }
+    std::thread::Builder::new()
+        .name("vx-discover-install".into())
+        .spawn(move || {
+            let result = install_hit(
+                &b,
+                &instance_id,
+                &hit,
+                &kind,
+                &mc_version,
+                &loader,
+                &selected_version,
+            );
+            upgrade_in_event_loop(weak, move |ui| done(ui, result));
+        })
+        .ok();
+}
+
+fn install_hit(
+    b: &Bridge,
+    instance_id: &str,
+    hit: &ResultItem,
+    kind: &str,
+    mc_version: &str,
+    loader: &str,
+    selected_version: &str,
+) -> Result<Value, ApiError> {
+    if hit.source == "horizon" {
+        return b.call(
+            "horizon_registry_install",
+            vec![json!(instance_id), json!([hit.id])],
+        );
+    }
+    let versions = b.call(
+        "list_content_versions",
+        content_versions_args(&hit.source, &hit.id, kind, mc_version, loader),
+    )?;
+    let list = versions.as_array().cloned().unwrap_or_default();
+    let Some(version_id) = choose_version(&list, selected_version, mc_version) else {
+        return Err(ApiError {
+            code: "no_version".into(),
+            message: "No downloadable version is available for this project.".into(),
+            details: versions,
+        });
+    };
+    if kind == "modpack" {
+        return install_modpack(b, &hit.source, &hit.id, &version_id);
+    }
+    let args = vec![
+        json!(instance_id),
+        json!(hit.source),
+        json!(hit.id),
+        json!(kind),
+        json!(version_id),
+        json!(""),
+    ];
+    let plan = b.call("plan_content_install", args.clone())?;
+    if plan.get("ok").and_then(Value::as_bool) != Some(true) {
+        return Err(ApiError {
+            code: "install_blocked".into(),
+            message: "This project cannot be installed for the selected instance.".into(),
+            details: plan,
+        });
+    }
+    let mut install_args = args;
+    install_args.push(json!(false));
+    b.call("install_content", install_args)
+}
+
+/// Download `version_id` of a modpack, review it, then create its instance. Each backend step is waited for, so the
+/// result is the finished install (`{instance, task}`). Progress shows in the task system, which the backend emits
+/// for the download and for the install. A pack whose review needs a confirmation is discarded here, not installed.
+fn install_modpack(
+    b: &Bridge,
+    source: &str,
+    project_id: &str,
+    version_id: &str,
+) -> Result<Value, ApiError> {
+    let got = b.call(
+        "fetch_modpack",
+        fetch_modpack_args(source, project_id, version_id),
+    )?;
+    let handle = got["handle"].as_str().unwrap_or("").to_string();
+    let reviewed = wait_task(b, &got["task"], "The modpack could not be downloaded.")
+        .and_then(|()| b.call("review_modpack", vec![json!(handle)]));
+    match reviewed {
+        Ok(review) if modpack_review_is_clear(&review) => {}
+        Ok(review) => {
+            discard_modpack(b, &handle);
+            return Err(ApiError {
+                code: "needs_review".into(),
+                message: "This modpack ships files or programs that need a review. Install it from the Modpacks page.".into(),
+                details: review,
+            });
+        }
+        Err(e) => {
+            discard_modpack(b, &handle);
+            return Err(e);
+        }
+    }
+    let made = match b.call(
+        "install_modpack",
+        vec![json!(handle), modpack_install_options()],
+    ) {
+        Ok(made) => made,
+        Err(e) => {
+            discard_modpack(b, &handle);
+            return Err(e);
+        }
+    };
+    wait_task(b, &made["task"], "The modpack could not be installed.")?;
+    Ok(made)
+}
+
+fn discard_modpack(b: &Bridge, handle: &str) {
+    let _ = b.call("discard_modpack", vec![json!(handle)]); // already gone
+}
+
+/// Blocks until the task `task` (a `{id, ...}` value from the backend) finishes. Ok when it is done; otherwise the
+/// task's own error, or `fallback` when it has none.
+pub fn wait_task(b: &Bridge, task: &Value, fallback: &str) -> Result<(), ApiError> {
+    let id = task["id"].as_str().unwrap_or("").to_string();
+    loop {
+        let tasks = b.call("list_tasks", vec![])?;
+        let Some(now) = tasks
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|t| t["id"].as_str() == Some(id.as_str()))
+        else {
+            return Err(ApiError {
+                code: "task_missing".into(),
+                message: fallback.into(),
+                details: json!({}),
+            });
+        };
+        match now["state"].as_str().unwrap_or("") {
+            "done" => return Ok(()),
+            "error" | "cancelled" => {
+                let message = now["error"]
+                    .as_str()
+                    .filter(|e| !e.is_empty())
+                    .unwrap_or(fallback)
+                    .to_string();
+                return Err(ApiError {
+                    code: "task_failed".into(),
+                    message,
+                    details: now.clone(),
+                });
             }
-        } })();
+            _ => std::thread::sleep(std::time::Duration::from_millis(250)),
+        }
+    }
+}
+
+/// The picker's rows for one modpack: its downloadable builds for the active filters, as `pack_version_rows` shapes
+/// them. Calls `done` on the UI thread.
+pub fn spawn_pack_versions<T: slint::ComponentHandle + 'static>(
+    bridge: &Bridge,
+    weak: slint::Weak<T>,
+    source: String,
+    project_id: String,
+    mc_version: String,
+    loader: String,
+    done: impl FnOnce(T, Result<Vec<(String, String)>, ApiError>) + Send + 'static,
+) {
+    bridge.spawn(
+        "list_content_versions",
+        content_versions_args(&source, &project_id, "modpack", &mc_version, &loader),
+        move |result| {
+            let result = result
+                .map(|value| pack_version_rows(value.as_array().map(Vec::as_slice).unwrap_or(&[])));
+            upgrade_in_event_loop(weak, move |ui| done(ui, result));
+        },
+    );
+}
+
+/// Reads the instance list again (after a modpack created one). Calls `done` on the UI thread.
+pub fn spawn_instances<T: slint::ComponentHandle + 'static>(
+    bridge: &Bridge,
+    weak: slint::Weak<T>,
+    done: impl FnOnce(T, Result<Vec<Instance>, ApiError>) + Send + 'static,
+) {
+    bridge.spawn("list_instances", vec![], move |result| {
+        let result = result.map(|value| parse_instances(&value));
         upgrade_in_event_loop(weak, move |ui| done(ui, result));
-    }).ok();
+    });
 }
 
 pub fn advance_page(filters: &mut Filters) -> Option<(&'static str, Vec<Value>)> {
@@ -134,4 +336,55 @@ pub fn spawn_search<T: slint::ComponentHandle + 'static>(
             }
         });
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn fetch_modpack_gets_source_project_and_build_in_that_order() {
+        assert_eq!(
+            fetch_modpack_args("curseforge", "123", "456"),
+            vec![json!("curseforge"), json!("123"), json!("456")]
+        );
+    }
+
+    #[test]
+    fn version_listing_asks_for_the_active_filters_as_install_does() {
+        assert_eq!(
+            content_versions_args("modrinth", "abc", "modpack", "1.21.1", "fabric"),
+            vec![
+                json!("modrinth"),
+                json!("abc"),
+                json!("modpack"),
+                json!("1.21.1"),
+                json!("fabric"),
+                json!(false)
+            ]
+        );
+    }
+
+    #[test]
+    fn modpack_install_takes_the_pack_name_and_no_confirmations() {
+        assert_eq!(
+            modpack_install_options(),
+            json!({"name": "", "optional": [], "accept_skipped": false, "accept_programs": false})
+        );
+    }
+
+    #[test]
+    fn a_review_needing_a_confirmation_is_not_clear() {
+        assert!(modpack_review_is_clear(
+            &json!({"skipped": [], "program_count": 0})
+        ));
+        assert!(modpack_review_is_clear(&json!({})));
+        assert!(!modpack_review_is_clear(
+            &json!({"skipped": [{"title": "x"}], "program_count": 0})
+        ));
+        assert!(!modpack_review_is_clear(
+            &json!({"skipped": [], "program_count": 1})
+        ));
+    }
 }

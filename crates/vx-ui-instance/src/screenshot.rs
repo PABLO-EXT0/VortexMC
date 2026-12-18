@@ -78,11 +78,13 @@ fn sample_model() -> InstanceViewModel {
         instance_type: "horizon".into(),
         minecraft_version: "1.21.4".into(),
         loader: "Horizon".into(),
+        loader_id: "horizon".into(),
         playtime: "84h 12m".into(),
         sessions: "46".into(),
         worlds: "3".into(),
         screenshots: "128".into(),
         last_played: "12 min ago".into(),
+        downloading: false,
         base_build: "Nightly 184".into(),
         build_profile: "Performance".into(),
         health_title: "1 warning".into(),
@@ -138,5 +140,6 @@ fn item(name: &str, file: &str, version: &str, game: &str, enabled: bool) -> Con
         enabled,
         icon: String::new(),
         icon_path: String::new(),
+        ..Default::default()
     }
 }

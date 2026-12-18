@@ -42,6 +42,7 @@ fn show(ui: &AppWindow) {
                     .unwrap_or_default(),
                 running: i.running,
                 installing: i.installing,
+                downloading: i.downloading,
                 broken: i.broken,
             })
             .collect();

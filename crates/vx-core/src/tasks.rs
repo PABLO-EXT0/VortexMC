@@ -32,6 +32,8 @@ pub struct Task {
     pub name: String,
     pub cancellable: bool,
     pub started: f64,
+    /// The instance whose files this task installs, downloads or updates (set by `start_instance`).
+    pub instance_id: Option<String>,
     bus: EventBus,
     cancel: AtomicBool,
     st: Mutex<State>,
@@ -45,6 +47,7 @@ impl Task {
             name: name.to_string(),
             cancellable,
             started: crate::now(),
+            instance_id: None,
             bus,
             cancel: AtomicBool::new(false),
             st: Mutex::new(State {
@@ -207,7 +210,48 @@ impl TaskManager {
     where
         F: FnOnce(&Task) -> VxResult<Value> + Send + 'static,
     {
-        let task = Arc::new(Task::new(name, self.bus.clone(), cancellable));
+        self.spawn(None, name, cancellable, f)
+    }
+
+    /// `start` for work that installs, downloads or updates one instance's files. While it is unfinished,
+    /// `busy_instance` reports it and the launcher refuses to start that instance.
+    pub fn start_instance<F>(
+        &self,
+        instance_id: String,
+        name: &str,
+        cancellable: bool,
+        f: F,
+    ) -> Arc<Task>
+    where
+        F: FnOnce(&Task) -> VxResult<Value> + Send + 'static,
+    {
+        self.spawn(Some(instance_id), name, cancellable, f)
+    }
+
+    /// The name of an unfinished install, download or update task on this instance, if one is running. A paused
+    /// task has finished (it ends as "cancelled" and keeps its progress), so it does not count.
+    pub fn busy_instance(&self, instance_id: &str) -> Option<String> {
+        let tasks = self.tasks.lock().unwrap();
+        tasks
+            .values()
+            .filter(|t| t.instance_id.as_deref() == Some(instance_id) && !t.finished())
+            .min_by(|a, b| a.started.total_cmp(&b.started))
+            .map(|t| t.name.clone())
+    }
+
+    fn spawn<F>(
+        &self,
+        instance_id: Option<String>,
+        name: &str,
+        cancellable: bool,
+        f: F,
+    ) -> Arc<Task>
+    where
+        F: FnOnce(&Task) -> VxResult<Value> + Send + 'static,
+    {
+        let mut new_task = Task::new(name, self.bus.clone(), cancellable);
+        new_task.instance_id = instance_id;
+        let task = Arc::new(new_task);
         {
             let mut tasks = self.tasks.lock().unwrap();
             tasks.insert(task.id.clone(), task.clone());
@@ -316,4 +360,72 @@ pub fn housekeeping_step<T>(name: &str, step: impl FnOnce() -> T) -> bool {
         tracing::error!("A startup housekeeping step failed: {name}");
     }
     ok
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::mpsc;
+
+    /// A task that runs until the test sends on `go` (or the sender is dropped).
+    fn blocked_task(
+        tm: &TaskManager,
+        iid: Option<&str>,
+        name: &str,
+    ) -> (Arc<Task>, mpsc::Sender<()>) {
+        let (tx, rx) = mpsc::channel::<()>();
+        let work = move |_: &Task| {
+            let _ = rx.recv();
+            Ok(Value::Null)
+        };
+        let task = match iid {
+            Some(i) => tm.start_instance(i.to_string(), name, true, work),
+            None => tm.start(name, true, work),
+        };
+        (task, tx)
+    }
+
+    fn wait_finished(task: &Task) {
+        for _ in 0..500 {
+            if task.finished() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        panic!("task did not finish");
+    }
+
+    #[test]
+    fn running_instance_task_marks_only_its_instance_busy() {
+        let tm = TaskManager::new(EventBus::new());
+        assert_eq!(tm.busy_instance("a"), None);
+        let (task, go) = blocked_task(&tm, Some("a"), "Updating mods in A");
+        assert_eq!(tm.busy_instance("a").as_deref(), Some("Updating mods in A"));
+        assert_eq!(tm.busy_instance("b"), None);
+        go.send(()).unwrap();
+        wait_finished(&task);
+        assert_eq!(tm.busy_instance("a"), None);
+    }
+
+    #[test]
+    fn untagged_tasks_never_make_an_instance_busy() {
+        let tm = TaskManager::new(EventBus::new());
+        let (task, go) = blocked_task(&tm, None, "Downloading the modpack");
+        assert_eq!(tm.busy_instance("a"), None);
+        go.send(()).unwrap();
+        wait_finished(&task);
+    }
+
+    #[test]
+    fn finished_or_failed_tasks_release_the_instance() {
+        let tm = TaskManager::new(EventBus::new());
+        let failing = tm.start_instance("a".into(), "Installing A", true, |_| {
+            Err(VxError::error("download failed"))
+        });
+        wait_finished(&failing);
+        assert_eq!(tm.busy_instance("a"), None);
+        let done = tm.start_instance("a".into(), "Installing A", true, |_| Ok(Value::Null));
+        wait_finished(&done);
+        assert_eq!(tm.busy_instance("a"), None);
+    }
 }

@@ -19,6 +19,9 @@ use vx_net::downloader::Downloader;
 
 pub const PAGE_SIZE: i64 = 20;
 
+/// The message of the error an install with warnings returns until it is forced (`force` = true).
+pub const NEEDS_CONFIRMATION: &str = "This install needs your confirmation first.";
+
 pub struct SearchArgs<'a> {
     pub query: &'a str,
     pub kind: &'a str,
@@ -462,8 +465,7 @@ impl Content {
         }
         if problems.iter().any(|p| p["level"] == "warning") && !force {
             return Err(
-                VxError::validation("This install needs your confirmation first.")
-                    .with_details(json!({"problems": problems})),
+                VxError::validation(NEEDS_CONFIRMATION).with_details(json!({"problems": problems}))
             );
         }
         let count = self.applier.apply(

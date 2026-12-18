@@ -87,7 +87,7 @@ pub fn register(reg: &mut Registry, s: &Arc<HealthServices>) {
         let s2 = s.clone();
         Ok(s.ctx
             .tasks
-            .start(&format!("Repairing {name}"), true, move |t| {
+            .start_instance(iid.clone(), &format!("Repairing {name}"), true, move |t| {
                 let r = s2.repair.verify(&iid, t);
                 s2.recheck(&iid); // also after a stop half way: whatever was fixed so far counts
                 r
@@ -103,7 +103,8 @@ pub fn register(reg: &mut Registry, s: &Arc<HealthServices>) {
         let s2 = s.clone();
         Ok(s.ctx
             .tasks
-            .start(
+            .start_instance(
+                iid.clone(),
                 &format!("Reinstalling the loader in {name}"),
                 true,
                 move |t| {
@@ -204,7 +205,8 @@ pub fn register(reg: &mut Registry, s: &Arc<HealthServices>) {
         }
         let f = s.fast.clone();
         let (i2, c2) = (iid.clone(), chosen);
-        let task = s.ctx.tasks.start(
+        let task = s.ctx.tasks.start_instance(
+            iid.clone(),
             &format!("Setting up {}", inst["name"].as_str().unwrap_or("")),
             true,
             move |t| f.install(&i2, c2.as_deref(), t),
@@ -246,7 +248,9 @@ pub fn register(reg: &mut Registry, s: &Arc<HealthServices>) {
         let v = s.verifier.clone();
         Ok(s.ctx
             .tasks
-            .start(&format!("Verifying {name}"), true, move |t| v.run(&iid, t))
+            .start_instance(iid.clone(), &format!("Verifying {name}"), true, move |t| {
+                v.run(&iid, t)
+            })
             .to_value())
     });
     add!("get_verify_report", |s, a| s.verifier.last(&a.str_max(

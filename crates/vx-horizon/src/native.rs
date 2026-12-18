@@ -568,9 +568,12 @@ impl HorizonNative {
         };
         let (me, iid) = (self.clone(), instance_id.to_string());
         let guard = BuildingGuard(Some(self.clone()));
-        let task = tasks.start("Preparing the modded game", true, move |t| {
-            me.run(&iid, &store, &plan, base, t, guard)
-        });
+        let task = tasks.start_instance(
+            instance_id.to_string(),
+            "Preparing the modded game",
+            true,
+            move |t| me.run(&iid, &store, &plan, base, t, guard),
+        );
         Ok(task.to_value())
     }
 

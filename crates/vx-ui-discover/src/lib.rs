@@ -40,6 +40,7 @@ mod tests {
             source: "modrinth".into(),
             loader: "fabric".into(),
             mc_version: "1.21.1".into(),
+            version_id: String::new(),
             category: "performance".into(),
             sort: "downloads".into(),
             instance_id: "i1".into(),
