@@ -166,6 +166,7 @@ fn nested_ids<R: Read + Seek>(zf: &mut ZipArchive<R>) -> Vec<String> {
     let (mut out, mut budget) = (vec![], MAX_NESTED_TOTAL);
     let names: Vec<String> = zf
         .file_names()
+        .filter_map(Result::ok)
         .filter(|n| NESTED_DIRS.iter().any(|d| n.starts_with(d)) && n.ends_with(".jar"))
         .map(String::from)
         .take(MAX_NESTED_COUNT)

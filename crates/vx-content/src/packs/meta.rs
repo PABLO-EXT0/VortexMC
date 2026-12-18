@@ -209,8 +209,12 @@ pub fn read_zip(path: &Path) -> Facts {
     let mut f = Facts::default();
     let mut run = || -> VxResult<()> {
         let mut z = open(path)?;
-        let names: std::collections::HashSet<String> =
-            z.archive.file_names().map(String::from).collect();
+        let names: std::collections::HashSet<String> = z
+            .archive
+            .file_names()
+            .filter_map(Result::ok)
+            .map(String::from)
+            .collect();
         f.has_icon = names.contains(ICON);
         f.has_shaders = shader_root(&names) || shader_nested(&names);
         if names.contains(MANIFEST) {
@@ -289,8 +293,12 @@ pub fn read_icon(path: &Path) -> Option<Vec<u8>> {
 pub fn check_pack_zip(path: &Path, kind: &str) -> VxResult<Facts> {
     let mut z = open(path)?;
     check_zip(&mut z, &ZipLimits::default())?;
-    let names: std::collections::HashSet<String> =
-        z.archive.file_names().map(String::from).collect();
+    let names: std::collections::HashSet<String> = z
+        .archive
+        .file_names()
+        .filter_map(Result::ok)
+        .map(String::from)
+        .collect();
     let mut sorted: Vec<&String> = names.iter().collect();
     sorted.sort();
     if let Some(risky) = sorted

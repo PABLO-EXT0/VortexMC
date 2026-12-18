@@ -16,6 +16,7 @@
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementRoot};
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model};
+use std::cell::RefCell;
 use std::ops::ControlFlow;
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -542,12 +543,15 @@ impl Api for Scripted {
     }
 }
 
-/// Every call the pages made, for `instance_wiring`.
-static CALLS: Mutex<Vec<(String, Vec<Value>)>> = Mutex::new(Vec::new());
+thread_local! {
+    /// Every call the pages made on this worker thread, for `instance_wiring`.
+    /// Per thread, so parallel test workers cannot clear each other's calls.
+    static CALLS: RefCell<Vec<(String, Vec<Value>)>> = const { RefCell::new(Vec::new()) };
+}
 
 /// `answer`, and the one call whose answer depends on what is asked for.
 fn answer_for(name: &str, args: &[Value]) -> Value {
-    CALLS.lock().unwrap().push((name.into(), args.to_vec()));
+    CALLS.with(|c| c.borrow_mut().push((name.into(), args.to_vec())));
     if name != "get_instance" {
         return answer(name);
     }
@@ -750,9 +754,9 @@ fn instance_wiring(win: &AppWindow) {
     assert_eq!(subs(), want(&[("console", -1), ("health", 1)]));
 
     pages_u5::testing::tab("datapacks");
-    CALLS.lock().unwrap().clear();
+    CALLS.with(|c| c.borrow_mut().clear());
     pages_u5::testing::act("datapacks", "Skylands/tweaks", "remove");
-    let calls = CALLS.lock().unwrap().clone();
+    let calls = CALLS.with(|c| c.borrow().clone());
     let at = calls
         .iter()
         .position(|c| c.0 == "remove_datapack")

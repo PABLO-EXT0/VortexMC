@@ -5,7 +5,6 @@ use crate::error::{VxError, VxResult};
 use crate::longpath::long_path;
 use fancy_regex::Regex as FRegex;
 use regex::Regex;
-use sha1::Digest;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
@@ -167,9 +166,18 @@ pub fn hash_file(path: &Path, algo: &str) -> std::io::Result<String> {
         }};
     }
     Ok(match algo {
-        "sha1" => run!(sha1::Sha1::new()),
-        "sha256" => run!(sha2::Sha256::new()),
-        "sha512" => run!(sha2::Sha512::new()),
+        "sha1" => {
+            use sha1::Digest as _;
+            run!(sha1::Sha1::new())
+        }
+        "sha256" => {
+            use sha2::Digest as _;
+            run!(sha2::Sha256::new())
+        }
+        "sha512" => {
+            use sha2::Digest as _;
+            run!(sha2::Sha512::new())
+        }
         other => {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidInput,
@@ -469,6 +477,7 @@ pub fn extract_member(z: &mut Zip, entry: &ZipEntry, dest: &Path, limit: u64) ->
             .map_err(|e| VxError::validation(format!("Could not unpack {}: {e}", entry.name)))?;
         let mut out = File::create(dest)
             .map_err(|e| VxError::validation(format!("Could not unpack {}: {e}", entry.name)))?;
+        use sha1::Digest as _;
         let mut digest = sha1::Sha1::new();
         let mut written = 0u64;
         let mut buf = vec![0u8; 256 * 1024];

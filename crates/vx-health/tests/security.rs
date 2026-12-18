@@ -174,7 +174,11 @@ fn diagnostics_preview_then_save_has_no_secrets_and_the_audit_log_lists_and_clea
         .exports_dir()
         .join(saved["name"].as_str().unwrap());
     let mut z = zip::ZipArchive::new(std::fs::File::open(&path).unwrap()).unwrap();
-    let listed: Vec<String> = z.file_names().map(String::from).collect();
+    let listed: Vec<String> = z
+        .file_names()
+        .filter_map(Result::ok)
+        .map(String::from)
+        .collect();
     assert_eq!(listed, names);
     let mut blob = String::new();
     for n in listed {
