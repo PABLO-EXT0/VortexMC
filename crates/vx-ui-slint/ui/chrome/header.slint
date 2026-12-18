@@ -1,5 +1,5 @@
 import { Tokens } from "../tokens.slint";
-import { Glass } from "../widgets/glass.slint";
+import { Glass, GlassCanvas } from "../widgets/glass.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { CaptionWindows } from "../frame/caption-windows.slint";
 import { CaptionLinux } from "../frame/caption-linux.slint";
@@ -68,7 +68,7 @@ export component Header inherits Rectangle {
     Glass {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         blurred-image: root.blurred-wallpaper; tint: #121419EB;
-        clip-width: root.blurred-wallpaper.width; clip-height: root.chrome-height / 1px;
+        clip-width: round(GlassCanvas.width / 1px); clip-height: round(root.chrome-height / 1px);
         border-width: 0px;
     }
     Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: #FFFFFF0E; }

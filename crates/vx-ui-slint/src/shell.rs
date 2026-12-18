@@ -1,5 +1,5 @@
 use crate::{AppWindow, Chrome, Nav, SettingsState, Tokens};
-use slint::winit_030::WinitWindowAccessor;
+use slint::winit_030::{winit, WinitWindowAccessor};
 use slint::{
     CloseRequestResponse, ComponentHandle, Image, LogicalSize, Rgba8Pixel, SharedPixelBuffer,
 };
@@ -115,12 +115,23 @@ fn settings_section(id: &str) -> &str {
 const DESIGN_WIDTH: f64 = 1920.0;
 const DESIGN_HEIGHT: f64 = 1080.0;
 
+/// Smallest window size, in OS (logical winit) pixels.
+const MIN_OS_SIZE: (f64, f64) = (960.0, 540.0);
+/// Largest share of the monitor a window may take at start-up.
+const MAX_MONITOR_SHARE: f64 = 0.92;
+/// Resize grab strip, in OS pixels.
+const RESIZE_GRAB_OS: f32 = 6.0;
+
+/// The design scale for a physical window: the canvas fits the window (16:9 or wider/taller on the other side).
+fn design_fit(size: slint::PhysicalSize) -> f32 {
+    (size.width as f64 / DESIGN_WIDTH).min(size.height as f64 / DESIGN_HEIGHT) as f32
+}
+
 /// Sets Slint's scale factor so the 1920x1080 logical canvas fits the physical window (monitor DPI included).
 /// Only dispatches when the factor really changes; the Resized event refreshes the root's logical size,
 /// since a scale-factor change alone does not move the window item.
 fn apply_design_scale(window: &slint::Window, size: slint::PhysicalSize) {
-    let fit = (size.width as f64 / DESIGN_WIDTH).min(size.height as f64 / DESIGN_HEIGHT);
-    let wanted = fit as f32;
+    let wanted = design_fit(size);
     if (window.scale_factor() - wanted).abs() <= 0.001 {
         return;
     }
@@ -130,6 +141,26 @@ fn apply_design_scale(window: &slint::Window, size: slint::PhysicalSize) {
     let _ = window.dispatch_event_with_result(slint::platform::WindowEvent::Resized {
         size: LogicalSize::new(size.width as f32 / wanted, size.height as f32 / wanted),
     });
+}
+
+/// Writes the window's current frame as the tour shot for step `index` (`name` is the tour entry).
+fn save_tour_shot(window: &AppWindow, dir: &str, index: usize, name: &str) {
+    if let Ok(pixels) = window.window().take_snapshot() {
+        // File names: `instance=horizon-7f3a21/overview` -> `instance-horizon-7f3a21-overview`.
+        let safe = name.to_ascii_lowercase().replace(['/', ':', '@', '='], "-");
+        if let Ok(file) = std::fs::File::create(
+            std::path::Path::new(dir).join(format!("{:02}-{safe}.png", index + 1)),
+        ) {
+            let mut encoder = png::Encoder::new(file, pixels.width(), pixels.height());
+            encoder.set_color(png::ColorType::Rgba);
+            encoder.set_depth(png::BitDepth::Eight);
+            if let Ok(mut writer) = encoder.write_header() {
+                if writer.write_image_data(pixels.as_bytes()).is_ok() {
+                    let _ = writer.finish();
+                }
+            }
+        }
+    }
 }
 
 /// Runs the window. `attach` runs once on the UI thread after the window exists and before it shows;
@@ -239,6 +270,7 @@ pub fn run(
     let wallpaper_timer = std::rc::Rc::new(slint::Timer::default());
     let wallpaper_generation = Arc::new(AtomicU64::new(0));
     let wallpaper_config = custom_wallpaper.clone();
+    let winit_setup = std::rc::Rc::new(std::cell::Cell::new(false));
     let report = std::rc::Rc::new(move || {
         let Some(window) = event_weak.upgrade() else {
             return;
@@ -298,6 +330,30 @@ pub fn run(
             wallpaper_timer.stop();
         }
         apply_design_scale(native, size);
+        // Grab strip: 6 OS pixels whatever the design scale is (logical px = OS px / fit).
+        window.set_resize_border(RESIZE_GRAB_OS * os_scale as f32 / design_fit(size));
+        if !winit_setup.get() {
+            // Once the winit window exists: minimum size and the start-up size cap, both in OS pixels.
+            let done = native.with_winit_window(|w| {
+                w.set_min_inner_size(Some(winit::dpi::LogicalSize::new(
+                    MIN_OS_SIZE.0,
+                    MIN_OS_SIZE.1,
+                )));
+                if let Some(monitor) = w.current_monitor() {
+                    let cap = monitor.size();
+                    let max_w = (cap.width as f64 * MAX_MONITOR_SHARE) as u32;
+                    let max_h = (cap.height as f64 * MAX_MONITOR_SHARE) as u32;
+                    let now = w.inner_size();
+                    if !w.is_maximized() && (now.width > max_w || now.height > max_h) {
+                        let _ = w.request_inner_size(winit::dpi::PhysicalSize::new(
+                            now.width.min(max_w),
+                            now.height.min(max_h),
+                        ));
+                    }
+                }
+            });
+            winit_setup.set(done.is_some());
+        }
         let scale = os_scale;
         let current = (
             size.width as f64 / scale,
@@ -354,9 +410,14 @@ pub fn run(
                     WindowCmd::Hide | WindowCmd::Destroy => {
                         let _ = window.window().hide();
                     }
-                    WindowCmd::Resize(w, h) => window
-                        .window()
-                        .set_size(LogicalSize::new(w as f32, h as f32)),
+                    // OS units, not design-canvas units: the design scale must not change the size asked for.
+                    WindowCmd::Resize(w, h) => {
+                        let _ = window.window().with_winit_window(|win| {
+                            let _ = win.request_inner_size(winit::dpi::LogicalSize::new(
+                                w as f64, h as f64,
+                            ));
+                        });
+                    }
                     WindowCmd::Title(title) => {
                         window.global::<Chrome>().set_window_title(title.into())
                     }
@@ -392,10 +453,18 @@ pub fn run(
             .unwrap_or(1800);
         let tour_weak = ui.as_weak();
         let step = std::cell::Cell::new(0usize);
+        // A header panel's data loads after it opens, so its snapshot waits for the next tick (after ~tour_ms,
+        // well past the load) and is always taken before the next route change.
+        let mut pending: Option<(usize, String)> = None;
         tour_timer.start(
             slint::TimerMode::Repeated,
             std::time::Duration::from_millis(tour_ms),
             move || {
+                if let Some((shot_index, shot_name)) = pending.take() {
+                    if let Some(window) = tour_weak.upgrade() {
+                        save_tour_shot(&window, &dir, shot_index, &shot_name);
+                    }
+                }
                 let index = step.get();
                 if index >= routes.len() {
                     if let Some(window) = tour_weak.upgrade() {
@@ -411,6 +480,12 @@ pub fn run(
                 let (target, state) = name.split_once('@').unwrap_or((name.as_str(), ""));
                 let nav = window.global::<Nav>();
                 let lower = target.to_ascii_lowercase();
+                let is_panel = matches!(
+                    lower
+                        .split_once('/')
+                        .map_or(lower.as_str(), |(route, _)| route),
+                    "downloads" | "notifications" | "account" | "refresh"
+                );
                 if let Some(spec) = lower.strip_prefix("instance=") {
                     // `instance=<id>/<tab>`: opens the instance through the Nav global, the same call the
                     // instance list makes. The id keeps its case (the offset is the ASCII prefix length).
@@ -436,21 +511,10 @@ pub fn run(
                     }
                 }
                 window.set_screenshot_state(state.to_owned().into());
-                if let Ok(pixels) = window.window().take_snapshot() {
-                    // File names: `instance=horizon-7f3a21/overview` -> `instance-horizon-7f3a21-overview`.
-                    let safe = name.to_ascii_lowercase().replace(['/', ':', '@', '='], "-");
-                    if let Ok(file) = std::fs::File::create(
-                        std::path::Path::new(&dir).join(format!("{:02}-{safe}.png", index + 1)),
-                    ) {
-                        let mut encoder = png::Encoder::new(file, pixels.width(), pixels.height());
-                        encoder.set_color(png::ColorType::Rgba);
-                        encoder.set_depth(png::BitDepth::Eight);
-                        if let Ok(mut writer) = encoder.write_header() {
-                            if writer.write_image_data(pixels.as_bytes()).is_ok() {
-                                let _ = writer.finish();
-                            }
-                        }
-                    }
+                if is_panel {
+                    pending = Some((index, name.clone()));
+                } else {
+                    save_tour_shot(&window, &dir, index, name);
                 }
             },
         );

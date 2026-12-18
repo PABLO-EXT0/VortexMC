@@ -1,3 +1,8 @@
+// Logical width of the window (design-canvas units). AppWindow keeps it in sync with its own width.
+export global GlassCanvas {
+    in-out property<length> width: 1920px;
+}
+
 // Frosted panel: the pre-blurred wallpaper (cropped to the panel) under a translucent tint, with a hairline border.
 // Slint cannot clip children to a rounded corner, so corners of the blurred image show square under the border.
 export component Glass inherits Rectangle {
@@ -11,9 +16,9 @@ export component Glass inherits Rectangle {
     border-width: 1px;
     border-color: #FFFFFF18;
     clip: true;
-    // clip-* are on the 1920-wide design canvas; the blurred image is decoded at a fraction of the window size,
-    // so map canvas units onto its pixels (it covers the window, so one factor serves both axes).
-    property<float> k: root.blurred-image.width / 1920;
+    // clip-* are in design-canvas units (the logical window). The blurred image covers the whole window, so its
+    // pixels per canvas unit is image width / logical window width (the window may be wider than 16:9).
+    property<float> k: root.blurred-image.width / max(1, GlassCanvas.width / 1px);
     Image {
         source: root.blurred-image; image-fit: fill;
         source-clip-x: round(root.clip-x * root.k); source-clip-y: round(root.clip-y * root.k);

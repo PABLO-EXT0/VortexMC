@@ -1,4 +1,5 @@
 import { Header } from "chrome/header.slint";
+import { GlassCanvas } from "widgets/glass.slint";
 import { SkinPage } from "pages/skin.slint";
 import { SettingsPage } from "pages/settings.slint";
 import { InstancePage } from "pages/instance.slint";
@@ -26,7 +27,11 @@ export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, Insta
 import "../assets/fonts/Inter.ttf";
 import "../assets/fonts/SpaceGrotesk.ttf";
 export component AppWindow inherits Window {
-    title: Chrome.window-title; no-frame: true; resize-border-width: 6px; preferred-width: 1920px; preferred-height: 1080px; min-width: 960px; min-height: 540px;
+    title: Chrome.window-title; no-frame: true; resize-border-width: root.resize-border; preferred-width: 1920px; preferred-height: 1080px;
+    // Minimum size is set in OS pixels from Rust (shell.rs), not here: logical px shrink with the design scale.
+    // Border width in logical px; shell.rs sets it to 6 OS px for the current scale.
+    in property<length> resize-border: 6px;
+    changed width => { GlassCanvas.width = root.width; }
     background: #10131AFF;
     in-out property<string> route <=> Nav.route;
     in-out property<string> refresh-result <=> Chrome.refresh-result;
@@ -45,7 +50,7 @@ export component AppWindow inherits Window {
     callback drag-window();
     callback resize-edge(string);
     property<bool> reduce-motion: SettingsState.reduced-motion || root.still;
-    init => { ControlStyle.reduced-motion = root.reduce-motion; }
+    init => { ControlStyle.reduced-motion = root.reduce-motion; GlassCanvas.width = root.width; }
     // Screenshot tour: the dropdown-open state opens the real Home instance picker.
     changed screenshot-state => { HomeState.picker-open = root.screenshot-state == "dropdown-open"; }
     changed reduce-motion => { ControlStyle.reduced-motion = root.reduce-motion; }
@@ -107,5 +112,5 @@ export component AppWindow inherits Window {
         }
         drag-window => { root.drag-window(); }
     }
-    ResizeEdges { x: 0px; y: 0px; visible: !root.window-maximized; width: parent.width; height: parent.height; resize(edge) => { root.resize-edge(edge); } }
+    ResizeEdges { x: 0px; y: 0px; visible: !root.window-maximized; width: parent.width; height: parent.height; edge: root.resize-border; resize(edge) => { root.resize-edge(edge); } }
 }
