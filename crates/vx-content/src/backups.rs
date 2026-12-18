@@ -442,7 +442,19 @@ impl Backups {
                     .next()
                     .unwrap()
                     .path();
-                fsx::mv(&first, &target).map_err(io)?;
+                if std::fs::rename(&first, &target).is_err() {
+                    // Another disk: copy into saves/ (a name crash recovery sweeps), then rename into place.
+                    let staged = saves.join(format!(
+                        ".vortex-transfer-{}",
+                        &uuid::Uuid::new_v4().simple().to_string()[..8]
+                    ));
+                    let copied = fsx::copy_tree(&first, &staged)
+                        .and_then(|_| std::fs::rename(&staged, &target));
+                    if let Err(e) = copied {
+                        let _ = std::fs::remove_dir_all(&staged);
+                        return Err(io(e));
+                    }
+                }
             } else {
                 let game = self.instances.game_dir(&plan.new_id)?;
                 let _ = std::fs::remove_dir_all(&game);

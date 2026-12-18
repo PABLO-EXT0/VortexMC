@@ -151,24 +151,13 @@ fn newline(text: &str) -> &'static str {
     }
 }
 
-/// Python's `str.splitlines(keepends)`.
+/// Lines split on `\n` and `\r\n` only, as the game reads them. Unicode separators (U+2028, U+0085, ...) and
+/// other control characters are ordinary text, so an edit never merges two lines.
 pub fn splitlines(text: &str, keepends: bool) -> Vec<String> {
     let (mut out, mut cur) = (Vec::new(), String::new());
     let mut it = text.chars().peekable();
     while let Some(c) = it.next() {
-        let is_break = matches!(
-            c,
-            '\n' | '\r'
-                | '\x0b'
-                | '\x0c'
-                | '\x1c'
-                | '\x1d'
-                | '\x1e'
-                | '\u{85}'
-                | '\u{2028}'
-                | '\u{2029}'
-        );
-        if !is_break {
+        if c != '\n' && c != '\r' {
             cur.push(c);
             continue;
         }
@@ -374,4 +363,28 @@ pub fn set_prop(text: &str, key: &str, value: &str) -> String {
         nl
     };
     format!("{text}{glue}{written}{nl}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unicode_separators_are_not_line_ends() {
+        let text = "a\u{2028}b\u{85}c\x0bd\ne:1\r\nf\rg";
+        assert_eq!(
+            splitlines(text, false),
+            vec!["a\u{2028}b\u{85}c\x0bd", "e:1", "f", "g"]
+        );
+        assert_eq!(splitlines("x\u{2028}y\r\n", true), vec!["x\u{2028}y\r\n"]);
+    }
+
+    #[test]
+    fn set_option_keeps_a_line_with_a_unicode_separator() {
+        let text = "pauseOnLostFocus:true\nlang:en_us\u{2028}x\n";
+        let out = set_option(text, "lang", "de_de").unwrap();
+        assert_eq!(out, "pauseOnLostFocus:true\nlang:de_de\n");
+        let out = set_option("note:a\u{2028}b\nkey:1\n", "key", "2").unwrap();
+        assert_eq!(out, "note:a\u{2028}b\nkey:2\n");
+    }
 }
