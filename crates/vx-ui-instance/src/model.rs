@@ -102,6 +102,16 @@ impl InstanceViewModel {
             shaders: rows(packs.get("shader")),
             status: PageStatus::Ready,
         };
+        if model.loader.is_empty() {
+            // Vanilla and other loader-less instances: name the type instead of leaving the loader blank.
+            model.loader = match model.instance_type.as_str() {
+                "vanilla" | "" => "Vanilla".into(),
+                other => other.to_owned(),
+            };
+        }
+        if model.last_played.is_empty() {
+            model.last_played = "Never".into();
+        }
         if model.subtitle.is_empty() {
             model.subtitle = format!("{} / {}", model.loader, model.minecraft_version);
         }

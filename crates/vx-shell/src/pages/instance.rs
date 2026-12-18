@@ -10,8 +10,9 @@ use vx_ui_instance::{
     ContentItem, Fixture, InstanceController, InstanceIntent, InstanceViewModel, PageStatus,
     ViewError,
 };
-use vx_ui_instance_more::{self as more, Row, TabData};
-use vx_ui_slint::{AppWindow, InstanceMoreState, InstanceState, MoreRow, Nav};
+use vx_ui_slint::{AppWindow, InstanceState, Nav};
+
+mod more;
 
 /// The Northstar fixture id; the tour's instance pages all show Northstar.
 const FIXTURE_ID: &str = "fixture-northstar";
@@ -73,11 +74,7 @@ fn apply_model(
     s.set_java_options(m.java_options.as_str().into());
     s.set_appearance_preset(m.appearance_preset.as_str().into());
     s.set_health_finding_id(m.health_finding_id.as_str().into());
-    s.set_cover(if m.cover.is_empty() {
-        slint::Image::default()
-    } else {
-        slint::Image::load_from_path(std::path::Path::new(&m.cover)).unwrap_or_default()
-    });
+    s.set_cover(vx_ui_instance::source_image(&m.cover, 112));
     let list: &[ContentItem] = match content_tab {
         "resource-packs" => &m.resource_packs,
         "shaders" => &m.shaders,
@@ -108,46 +105,6 @@ fn apply_model(
     }
 }
 
-fn more_rows(rows: &[Row]) -> slint::ModelRc<MoreRow> {
-    model(
-        rows.iter()
-            .map(|r| MoreRow {
-                id: r.id.as_str().into(),
-                title: r.title.as_str().into(),
-                detail: r.detail.as_str().into(),
-            })
-            .collect(),
-    )
-}
-
-fn show_more(ui: &AppWindow, tab: &str, section: &str, show_ignored: bool, data: &TabData) {
-    ui.global::<Nav>().set_instance_tab(tab.into());
-    let s = ui.global::<InstanceMoreState>();
-    s.set_section(section.into());
-    s.set_rows(more_rows(&data.rows));
-    s.set_diagnostic_rows(more_rows(&data.diagnostics.findings));
-    s.set_ignored_rows(more_rows(&data.diagnostics.ignored));
-    s.set_summary(data.diagnostics.summary.as_str().into());
-    s.set_last_check(data.diagnostics.last_check.as_str().into());
-    s.set_show_ignored(show_ignored);
-    s.set_status("ready".into());
-    let cfg = &data.settings;
-    let memory = cfg.memory_mb.to_string();
-    let (width, height) = (cfg.width.to_string(), cfg.height.to_string());
-    s.set_instance_name(cfg.name.as_str().into());
-    s.set_memory_mb(memory.as_str().into());
-    s.set_java_path(cfg.java_path.as_str().into());
-    s.set_jvm_args(cfg.jvm_args.as_str().into());
-    s.set_window_width(width.as_str().into());
-    s.set_window_height(height.as_str().into());
-    s.set_original_name(cfg.name.as_str().into());
-    s.set_original_memory_mb(memory.as_str().into());
-    s.set_original_java_path(cfg.java_path.as_str().into());
-    s.set_original_jvm_args(cfg.jvm_args.as_str().into());
-    s.set_original_window_width(width.as_str().into());
-    s.set_original_window_height(height.as_str().into());
-}
-
 /// Shows one instance state. Returns false for a name this page does not know.
 fn show(ui: &AppWindow, state: &str) -> bool {
     ui.global::<Nav>().set_instance_id(FIXTURE_ID.into());
@@ -156,22 +113,7 @@ fn show(ui: &AppWindow, state: &str) -> bool {
         show_overview(ui, &f);
         return true;
     }
-    // Saves, diagnostics and settings tabs: (tab, section, show ignored warnings).
-    let (tab, section, ignored) = match state {
-        "31-northstar-worlds" => ("saves", "Worlds", false),
-        "32-northstar-screenshots" => ("saves", "Screenshots", false),
-        "33-northstar-servers" => ("saves", "Servers", false),
-        "34-northstar-backups" => ("saves", "Backups", false),
-        "35-northstar-diagnostics" => ("diagnostics", "Diagnostics", false),
-        "50-northstar-ignored-warnings" => ("diagnostics", "Diagnostics", true),
-        "36-northstar-settings" => ("settings", "Settings", false),
-        _ => return false,
-    };
-    let Some(data) = more::fixture(state) else {
-        return false;
-    };
-    show_more(ui, tab, section, ignored, &data);
-    true
+    more::show_fixture(ui, state)
 }
 
 /// The instance id the Instances page opened. Empty when none is open.
@@ -437,6 +379,7 @@ fn wire_actions(ui: &AppWindow, bridge: &Bridge) {
 
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     wire_actions(ui, bridge);
+    more::attach(ui, bridge);
     let (w, b) = (ui.as_weak(), bridge.clone());
     routes.add(move |route| {
         if route != "instance" {
@@ -447,7 +390,11 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
                 Some(state) => {
                     show(&ui, &state);
                 }
-                None => show_live(&ui, &b),
+                None => {
+                    show_live(&ui, &b);
+                    let tab = ui.global::<Nav>().get_instance_tab().to_string();
+                    more::open_tab(&ui, &b, &tab);
+                }
             }
         }
     });

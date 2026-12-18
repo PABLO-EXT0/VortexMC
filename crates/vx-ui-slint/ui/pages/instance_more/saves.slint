@@ -2,7 +2,7 @@ import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { MoreStyle } from "./style.slint";
 
-export struct MoreRow { id: string, title: string, detail: string }
+export struct MoreRow { id: string, title: string, detail: string, thumb: image }
 
 export component SavesPanel inherits Rectangle {
     in property<string> section: "Worlds";
@@ -87,7 +87,8 @@ export component SavesPanel inherits Rectangle {
             Rectangle { x: 0px; y: 15px; width: 193px; height: 108px; border-radius: 8px;
                 background: root.section == "Screenshots" ? #18212BFF : root.section == "Servers" ? #19232AFF : root.section == "Backups" ? #24202EFF : #202622FF;
                 border-width: 1px; border-color: #FFFFFF24; }
-            Text { x: 0px; y: 15px; width: 193px; height: 108px;
+            if row.thumb.width > 0: Image { x: 0px; y: 15px; width: 193px; height: 108px; source: row.thumb; image-fit: ImageFit.cover; }
+            if row.thumb.width == 0: Text { x: 0px; y: 15px; width: 193px; height: 108px;
                 text: root.section == "Worlds" ? "▧" : root.section == "Screenshots" ? "▣" : root.section == "Servers" ? "⌁" : "◷";
                 color: Tokens.accent; font-size: 30px; horizontal-alignment: center; vertical-alignment: center; }
             Rectangle { x: 224px; y: 36px; width: 730px; height: 58px; background: transparent;

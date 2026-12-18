@@ -8,6 +8,8 @@ pub struct Row {
     pub title: String,
     pub detail: String,
     pub timestamp: i64,
+    // Thumbnail source: a file path, or a `bundled:` fixture key. Empty when the row has none.
+    pub thumb: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -92,28 +94,74 @@ pub fn fixture(state: &str) -> Option<TabData> {
         "empty" => return Some(data),
         "31-northstar-worlds" => {
             data.rows = rows(&[
-                ("Lake house", "Survival", 3),
-                ("East ridge", "Survival", 2),
-                ("The orchard", "Survival", 1),
+                ("Lake house", "12 min ago  /  Survival", "bundled:lakeside"),
+                (
+                    "East ridge",
+                    "Yesterday  /  Survival",
+                    "bundled:cherry-dusk",
+                ),
+                (
+                    "The orchard",
+                    "3 days ago  /  Survival",
+                    "bundled:tropical-cove",
+                ),
             ])
         }
         "32-northstar-screenshots" => {
             data.rows = rows(&[
-                ("sunset-base.png", "1920 × 1080", 3),
-                ("cave-route.png", "1920 × 1080", 2),
-                ("village.png", "1920 × 1080", 1),
+                (
+                    "Capture 128",
+                    "12 min ago  /  1920 × 1080",
+                    "bundled:lakeside",
+                ),
+                (
+                    "Capture 127",
+                    "Yesterday  /  1920 × 1080",
+                    "bundled:cherry-dusk",
+                ),
+                (
+                    "Capture 126",
+                    "3 days ago  /  1920 × 1080",
+                    "bundled:tropical-cove",
+                ),
             ])
         }
         "33-northstar-servers" => {
             data.rows = rows(&[
-                ("Friends", "play.example.net", 3),
-                ("Creative", "creative.example.net", 2),
+                (
+                    "Lake house SMP",
+                    "12 min ago  /  Multiplayer",
+                    "bundled:lakeside",
+                ),
+                (
+                    "East ridge SMP",
+                    "Yesterday  /  Multiplayer",
+                    "bundled:cherry-dusk",
+                ),
+                (
+                    "The orchard SMP",
+                    "3 days ago  /  Multiplayer",
+                    "bundled:tropical-cove",
+                ),
             ])
         }
         "34-northstar-backups" => {
             data.rows = rows(&[
-                ("Lake house backup", "Backup", 3),
-                ("East ridge backup", "Backup", 2),
+                (
+                    "Lake house backup",
+                    "12 min ago  /  1.2 GB",
+                    "bundled:lakeside",
+                ),
+                (
+                    "East ridge backup",
+                    "Yesterday  /  1.2 GB",
+                    "bundled:cherry-dusk",
+                ),
+                (
+                    "The orchard backup",
+                    "3 days ago  /  1.2 GB",
+                    "bundled:tropical-cove",
+                ),
             ])
         }
         "35-northstar-diagnostics" | "50-northstar-ignored-warnings" => {
@@ -121,12 +169,12 @@ pub fn fixture(state: &str) -> Option<TabData> {
             data.diagnostics.findings = rows(&[(
                 "Map Markers targets Minecraft 1.21.1",
                 "Northstar runs 1.21.4. Keep this mod disabled until a compatible update is available.",
-                1,
+                "",
             )]);
             data.diagnostics.ignored = rows(&[(
                 "Duplicate resource pack",
                 "Two copies of Soft Leaves were found.",
-                1,
+                "",
             )]);
             data.diagnostics.last_check = "12 min ago".into();
         }
@@ -146,14 +194,16 @@ pub fn fixture(state: &str) -> Option<TabData> {
     Some(data)
 }
 
-fn rows(items: &[(&str, &str, i64)]) -> Vec<Row> {
+/// Fixture rows: title, detail line and a `bundled:` thumbnail key (or "" for none).
+fn rows(items: &[(&str, &str, &str)]) -> Vec<Row> {
     items
         .iter()
-        .map(|(title, detail, timestamp)| Row {
+        .map(|(title, detail, thumb)| Row {
             id: (*title).into(),
             title: (*title).into(),
             detail: (*detail).into(),
-            timestamp: *timestamp,
+            timestamp: 0,
+            thumb: (*thumb).into(),
         })
         .collect()
 }
@@ -241,6 +291,7 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
                             title: text(v, "title"),
                             detail: text(v, "detail"),
                             timestamp: 0,
+                            thumb: String::new(),
                         })
                         .collect()
                 })
@@ -255,6 +306,7 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
                             title: text(v, "title"),
                             detail: text(v, "detail"),
                             timestamp: 0,
+                            thumb: String::new(),
                         })
                         .collect()
                 })
@@ -317,6 +369,7 @@ fn list_rows(
                         .or_else(|| v.get("created"))
                         .and_then(|t| t.as_i64().or_else(|| t.as_f64().map(|n| n as i64)))
                         .unwrap_or(0),
+                    thumb: text(v, "icon"),
                 })
                 .collect()
         })
@@ -694,9 +747,20 @@ pub fn open_world_folder(
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn timed(items: &[(&str, i64)]) -> Vec<Row> {
+        items
+            .iter()
+            .map(|(title, timestamp)| Row {
+                id: (*title).into(),
+                title: (*title).into(),
+                timestamp: *timestamp,
+                ..Row::default()
+            })
+            .collect()
+    }
     #[test]
     fn newest_sort_is_stable_on_ties() {
-        let mut r = rows(&[("z", "", 1), ("a", "", 4), ("b", "", 4)]);
+        let mut r = timed(&[("z", 1), ("a", 4), ("b", 4)]);
         sort_newest(&mut r);
         assert_eq!(
             r.iter().map(|x| x.title.as_str()).collect::<Vec<_>>(),
@@ -705,7 +769,7 @@ mod tests {
     }
     #[test]
     fn title_filter_ignores_case_and_outer_space() {
-        let r = rows(&[("East Ridge", "", 1), ("Lake", "", 2)]);
+        let r = timed(&[("East Ridge", 1), ("Lake", 2)]);
         assert_eq!(filter_title(&r, " ridge ").len(), 1);
     }
     #[test]

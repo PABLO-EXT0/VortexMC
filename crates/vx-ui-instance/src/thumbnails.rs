@@ -19,3 +19,52 @@ pub fn load_thumbnails(items: &[ContentItem]) -> Vec<slint::Image> {
         })
         .collect()
 }
+
+/// Screenshot fixtures only: bundled wallpapers stand in for world, screenshot, server and cover art.
+/// A fixture image is named `bundled:<key>`; anything else is a file path.
+pub const BUNDLED_PREFIX: &str = "bundled:";
+
+const BUNDLED: &[(&str, &[u8])] = &[
+    (
+        "lakeside",
+        include_bytes!("../../vx-home/assets/wallpapers/lakeside.webp"),
+    ),
+    (
+        "cherry-dusk",
+        include_bytes!("../../vx-home/assets/wallpapers/cherry-dusk.webp"),
+    ),
+    (
+        "tropical-cove",
+        include_bytes!("../../vx-home/assets/wallpapers/tropical-cove.webp"),
+    ),
+];
+
+thread_local! {
+    static BUNDLED_CACHE: std::cell::RefCell<std::collections::HashMap<&'static str, slint::Image>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+/// The image for a `bundled:` key, decoded once per thread. None for other keys.
+pub fn bundled_image(key: &str) -> Option<slint::Image> {
+    let key = key.strip_prefix(BUNDLED_PREFIX)?;
+    BUNDLED_CACHE.with(|cache| {
+        if let Some(image) = cache.borrow().get(key) {
+            return Some(image.clone());
+        }
+        let (name, bytes) = BUNDLED.iter().find(|(name, _)| *name == key)?;
+        let image = slint::Image::load_from_data(bytes, Some("webp")).ok()?;
+        cache.borrow_mut().insert(*name, image.clone());
+        Some(image)
+    })
+}
+
+/// A cover or thumbnail from a source string: a bundled fixture key or a file path (decoded to `side` px).
+pub fn source_image(source: &str, side: u32) -> slint::Image {
+    if source.is_empty() {
+        return slint::Image::default();
+    }
+    if let Some(image) = bundled_image(source) {
+        return image;
+    }
+    vx_ui_core::imgcache::load_image(std::path::Path::new(source), side).unwrap_or_default()
+}

@@ -5,7 +5,7 @@ mod thumbnails;
 
 pub use model::{ContentItem, InstanceViewModel, PageStatus, ViewError};
 pub use screenshot::{load_fixture, screenshot_states, Fixture};
-pub use thumbnails::load_thumbnails;
+pub use thumbnails::{bundled_image, load_thumbnails, source_image, BUNDLED_PREFIX};
 
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Weak};

@@ -74,7 +74,7 @@ fn sample_model() -> InstanceViewModel {
         instance_id: "fixture-northstar".into(),
         name: "Northstar".into(),
         subtitle: "Horizon / 1.21.4".into(),
-        cover: String::new(),
+        cover: "bundled:lakeside".into(),
         instance_type: "horizon".into(),
         minecraft_version: "1.21.4".into(),
         loader: "Horizon".into(),

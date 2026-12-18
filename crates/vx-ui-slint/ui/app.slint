@@ -8,7 +8,6 @@ import { DiscoverPage } from "pages/discover.slint";
 import { DiscoverState } from "pages/discover/state.slint";
 import { DiscoverResult } from "pages/discover/model.slint";
 import { SettingsState } from "pages/settings/state.slint";
-import { Glass } from "widgets/glass.slint";
 import { ControlStyle } from "controls/style.slint";
 import { ResizeEdges } from "frame/resize-edges.slint";
 import { Nav, Chrome } from "host/nav.slint";
@@ -83,18 +82,7 @@ export component AppWindow inherits Window {
             x: 87px * root.ui-scale; selected-tab: Nav.instance-tab;
             y: 53px * root.ui-scale + root.lift(self.visible);
             animate y { duration: ControlStyle.page; easing: ease-out-quart; }
-            navigate-tab(tab) => { Nav.instance-tab = tab; }
-        }
-        if root.screenshot-state == "dropdown-open": Glass {
-            x: 113px * root.ui-scale; y: 463px * root.ui-scale - root.chrome-height; width: 481px * root.ui-scale; height: 298px * root.ui-scale;
-            blurred-image: root.blurred-wallpaper; clip-x: 113.0 / 1920.0; clip-y: 463.0 / 1080.0; clip-width: 481.0 / 1920.0; clip-height: 298.0 / 1080.0;
-            tint: Tokens.dropdown; border-radius: 14px;
-            VerticalLayout {
-                padding: 14px; spacing: 0px;
-                for name in ["Northstar", "Cherry Grove", "Better Adventures", "Sky Factory", "Winterhold", "Create Workshop"]: Text {
-                    text: name; color: Tokens.ink; font-size: 19px * root.ui-scale; vertical-alignment: center; height: 44px * root.ui-scale;
-                }
-            }
+            navigate-tab(tab) => { Nav.instance-tab = tab; InstanceMoreState.tab-changed(tab); }
         }
     }
     InstanceMoreHost {
