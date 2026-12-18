@@ -1,7 +1,7 @@
 //! Screenshot tour only: the Settings > Appearance > Wallpapers state (mockup 38). The backend list and
 //! the saved config do not hold the mockup's choices, so the tour sets them once the page has loaded.
 use slint::{Color, ComponentHandle, Model, ModelRc, VecModel};
-use vx_ui_slint::{AppWindow, SettingsState, Tokens};
+use vx_ui_slint::{AppWindow, Chrome, SettingsState, Tokens};
 
 /// The rotation library as mockup 38 shows it, with each dot colour from the mockup.
 const LIBRARY: [(&str, Color); 3] = [
@@ -22,6 +22,8 @@ pub(crate) fn apply_wallpapers_state(window: &AppWindow, state: &str) {
     if state != "38-settings-wallpapers" {
         return;
     }
+    // Every mockup shows the bell's unread dot, as the other Settings states do.
+    window.global::<Chrome>().set_has_unread(true);
     let s = window.global::<SettingsState>();
     let ids: Vec<slint::SharedString> = s.get_wallpaper_ids().iter().collect();
     let found: Vec<(usize, Color)> = LIBRARY
