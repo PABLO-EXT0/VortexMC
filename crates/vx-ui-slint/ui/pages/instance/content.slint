@@ -91,12 +91,21 @@ export component ContentPanel inherits Rectangle {
     InstanceActionButton { x: 1183px; y: 251px; width: 169px; height: 48px; label: "Open folder"; clicked => { root.open-folder(); } }
 
     Rectangle { x: 39px; y: 314px; width: 1312px; height: 1px; background: InstanceStyle.divider; visible: root.item-names.length > 0; }
-    // Only the three rows in the scroll window are instantiated. The zero-size wrapper sits at the panel origin, so row coordinates are unchanged.
+    // Scrollable list region (y 315 to 16 px above the panel bottom). Every row is drawn and the Flickable
+    // scrolls them with the wheel, touchpad or drag. Row coordinates are relative to the Flickable's content.
+    item-list := Flickable {
+        x: 0px; y: 315px; width: root.width; height: max(0px, root.height - 331px);
+        content-width: self.width;
+        content-height: max(self.height, root.item-names.length * 112px);
     for row[i] in root.item-names: Rectangle {
-        x: 0px; y: 0px; width: 0px; height: 0px;
-        if i >= root.item-scroll-offset && i < root.item-scroll-offset + 3 : Rectangle {
-        x: 39px; y: 314px + (i - root.item-scroll-offset) * 112px; width: 1312px; height: 112px;
-        background: row-area.has-hover ? #FFFFFF09 : transparent;
+        // Rows rise and fade in once, staggered by index (capped at 8 steps).
+        property<bool> entered: false;
+        init => { entered = true; }
+        x: 39px; y: i * 112px + (entered ? 0px : 10px); width: 1312px; height: 112px;
+        opacity: entered ? 1 : 0;
+        animate opacity, y { duration: ControlStyle.normal; delay: min(i, 8) * 25ms; easing: ease-out; }
+        border-radius: 12px;
+        background: row-area.has-hover ? #FFFFFF0A : transparent;
         animate background { duration: ControlStyle.fast; easing: ease-out; }
         // The glyph stays under the thumbnail, so it shows whenever no image has loaded.
         // An empty image (no icon on disk) is not a picture: such rows get the letter tile, as everywhere else.
@@ -122,7 +131,22 @@ export component ContentPanel inherits Rectangle {
         // Change version (mods tab, store-installed mods only). Drawn after row-area so it takes the clicks.
         Text { x: 852px; y: 40px; width: 150px; height: 30px; text: "Change version"; color: (root.operation-state == "" && !root.downloading) ? (change-area.has-hover ? Tokens.accent : #D8D8DCFF) : #6F7380FF; animate color { duration: ControlStyle.fast; easing: ease-out; } font-family: "Inter"; font-size: 16px; font-weight: 500; horizontal-alignment: right; vertical-alignment: center; visible: root.selected-content == "mods" && !root.is-horizon && i < root.item-switchable.length && root.item-switchable[i]; }
         change-area := TouchArea { x: 852px; y: 33px; width: 150px; height: 44px; visible: root.selected-content == "mods" && !root.is-horizon && i < root.item-switchable.length && root.item-switchable[i]; mouse-cursor: pointer; accessible-role: button; accessible-label: "Change version of " + row; enabled: root.operation-state == "" && !root.downloading; clicked => { if i < root.item-files.length { root.change-version(root.item-files[i]); } } }
-        }
+    }
+    }
+    // Thin overlay thumb on the right of the list. It shows only while the rows overflow.
+    property <float> list-ratio: item-list.content-height > item-list.height ? (-item-list.content-y / 1px) / ((item-list.content-height - item-list.height) / 1px) : 0;
+    Rectangle {
+        x: root.width - 14px; y: item-list.y + 8px; width: 5px; height: max(0px, item-list.height - 16px); border-radius: 3px;
+        background: #FFFFFF0A;
+        opacity: item-list.content-height > item-list.height ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+    }
+    Rectangle {
+        x: root.width - 14px; y: item-list.y + 8px + (max(0px, item-list.height - 16px) - self.height) * root.list-ratio;
+        width: 5px; height: max(24px, (item-list.height - 16px) * min(1, item-list.height / max(1px, item-list.content-height)));
+        border-radius: 3px; background: #FFFFFF9E;
+        opacity: item-list.content-height > item-list.height ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ease-out; }
     }
     if root.list-state == "loading": Text { x: 39px; y: 355px; width: 1312px; text: "Loading installed content…"; color: InstanceStyle.secondary-text; font-size: 17px; horizontal-alignment: center; }
     if root.list-state == "failed": Text { x: 39px; y: 340px; width: 1312px; text: root.error-message == "" ? "Could not load installed content. Try again." : root.error-message; color: Tokens.error; font-size: 17px; horizontal-alignment: center; wrap: word-wrap; }
@@ -142,12 +166,6 @@ export component ContentPanel inherits Rectangle {
         InstanceActionButton { x: (parent.width - 216px) / 2; y: 162px; width: 216px; height: 47px;
             label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add resource packs";
             primary: true; disabled: root.operation-state != ""; clicked => { root.add-content(); } }
-    }
-    if root.item-names.length > 3: Rectangle {
-        x: 1250px; y: 644px; width: 103px; height: 28px; background: InstanceStyle.control; border-radius: 8px;
-        Text { width: 103px; height: 28px; text: "↑   ↓"; color: #D8D8DCFF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
-        TouchArea { x: 0px; y: 0px; width: 50px; height: 28px; enabled: root.item-scroll-offset > 0; clicked => { root.scroll-items(root.item-scroll-offset - 1); } }
-        TouchArea { x: 53px; y: 0px; width: 50px; height: 28px; enabled: root.item-scroll-offset + 3 < root.item-names.length; clicked => { root.scroll-items(root.item-scroll-offset + 1); } }
     }
     // Profile menu overlay (mockup 30), drawn above the rows.
     if root.profile-menu-open && root.is-horizon: Rectangle {
