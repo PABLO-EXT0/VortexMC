@@ -23,7 +23,7 @@ export component AuditLogSection inherits Rectangle {
     callback search-changed(string);
     callback kind-selected(string);
     callback action-requested(string);
-    Text { x: 0px; y: 45px; text: "Audit log"; color: #f0f0f2FF; font-family: Type.ui-family; font-size: Type.section-heading; font-weight: Type.heading-weight; }
+    Text { x: 0px; y: 45px; text: "Audit log"; color: #f0f0f2FF; font-family: Type.ui-family; font-size: 25px; font-weight: Type.heading-weight; }
     Rectangle { x: 0px; y: 111px; width: 519px; height: 49px; border-radius: 9px; background: #101114FF; border-color: #ffffff25; border-width: 1px;
         Image { x: 16px; y: 14px; width: 20px; height: 20px; source: Icons.search-filled; colorize: #c8c8ccFF; }
         Text { x: 52px; y: 13px; text: "Search events"; color: #9a9aa0FF; font-size: 17px; visible: root.query == ""; }

@@ -540,7 +540,7 @@ impl IdlePreview {
         cape: Option<Texture>,
     ) -> Self {
         let mut figure = Figure::new(
-            width, height, dpr, skin, slim, accent, cape, -0.9, 0.88, 0.0,
+            width, height, dpr, skin, slim, accent, cape, -1.0, 0.88, 0.0,
         );
         figure.set_still(false);
         Self { figure }

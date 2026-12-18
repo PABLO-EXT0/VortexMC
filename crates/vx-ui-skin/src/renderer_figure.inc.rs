@@ -321,6 +321,12 @@ impl Figure {
         (&self.buf.px, self.buf.w, self.buf.h)
     }
 
+    /// Fix the head's turn (radians, + = toward the viewer when the body is turned left) and nod, without springs.
+    pub fn set_head(&mut self, yaw: f64, pitch: f64) {
+        self.look.yaw.x = yaw;
+        self.look.pitch.x = pitch;
+    }
+
     /// Draw a soft ground shadow under the feet of every frame made by `render`.
     pub fn set_shadow(&mut self, on: bool) {
         self.shadow = on;

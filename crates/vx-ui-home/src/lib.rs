@@ -215,26 +215,83 @@ pub fn load_player<T, F>(
 {
     bridge.spawn("get_account_skin", vec![json!(account_id)], move |skin| {
         // Only plain pixel bytes cross to the UI thread; slint::Image is built there.
-        let rendered = skin
-            .map_err(|error| error.message)
-            .and_then(|value| render_player(&value, &accent, dpr));
+        // A missing or unreadable skin falls back to the default figure, never an empty slot.
+        let pixels = match skin {
+            Ok(value) => render_player(&value, &accent, dpr),
+            Err(_) => render_figure(default_texture(), false, &accent, dpr),
+        };
         vx_ui_core::upgrade_in_event_loop(weak, move |ui| {
-            apply(ui, rendered.map(|pixels| pixels.map(player_image)));
+            apply(ui, Ok(Some(player_image(pixels))));
         });
     });
+}
+
+/// The default figure for the Home hero when no account skin is available (signed out, offline,
+/// or no skin set). Must run on the UI thread.
+pub fn default_player(accent: &str, dpr: f64) -> slint::Image {
+    player_image(render_figure(default_texture(), false, accent, dpr))
+}
+
+/// The default figure's texture (64x64): brown hair, face, teal shirt, blue trousers, grey shoes.
+pub fn default_texture() -> vx_ui_skin::Texture {
+    const W: usize = 64;
+    let mut data = vec![0u8; W * W * 4];
+    let mut fill = |x: usize, y: usize, w: usize, h: usize, c: [u8; 3]| {
+        for yy in y..y + h {
+            for xx in x..x + w {
+                let o = (yy * W + xx) * 4;
+                data[o..o + 4].copy_from_slice(&[c[0], c[1], c[2], 0xFF]);
+            }
+        }
+    };
+    let (skin, hair, shirt, pants, shoe) = (
+        [0xC2, 0x8E, 0x6A],
+        [0x4A, 0x2F, 0x1B],
+        [0x00, 0xA8, 0xA8],
+        [0x3B, 0x34, 0x8C],
+        [0x5A, 0x5D, 0x66],
+    );
+    fill(0, 0, 32, 16, skin); // head
+    fill(8, 0, 8, 8, hair); // top
+    fill(0, 8, 32, 3, hair); // fringe and sides
+    fill(24, 8, 8, 8, hair); // back of the head
+    fill(9, 12, 2, 1, [0xFF, 0xFF, 0xFF]); // eyes
+    fill(13, 12, 2, 1, [0xFF, 0xFF, 0xFF]);
+    fill(10, 12, 1, 1, [0x3A, 0x4A, 0x9A]);
+    fill(13, 12, 1, 1, [0x3A, 0x4A, 0x9A]);
+    fill(11, 14, 2, 1, [0x8A, 0x55, 0x3F]); // mouth
+    fill(16, 16, 24, 16, shirt); // body
+    for x in [40, 32] {
+        let y = if x == 40 { 16 } else { 48 };
+        fill(x, y, 16, 16, skin); // arms
+        fill(x, y, 16, 8, shirt); // sleeves
+    }
+    for (x, y) in [(0, 16), (16, 48)] {
+        fill(x, y, 16, 16, pants); // legs
+        fill(x, y + 12, 16, 4, shoe);
+    }
+    vx_ui_skin::Texture {
+        data,
+        w: W,
+        h: W,
+        k: 1,
+    }
 }
 
 /// RGBA bytes plus width and height of a rendered skin (Send, unlike slint::Image).
 type PlayerPixels = (Vec<u8>, u32, u32);
 
-fn render_player(value: &Value, accent: &str, dpr: f64) -> Result<Option<PlayerPixels>, String> {
-    let Some(encoded) = value["data"].as_str() else {
-        return Ok(None);
-    };
-    let Some(texture) = vx_ui_skin::decode_png_b64(encoded) else {
-        return Err("The active account skin could not be decoded".into());
-    };
+/// Renders the account's skin; falls back to the default texture when the skin is absent or unreadable.
+fn render_player(value: &Value, accent: &str, dpr: f64) -> PlayerPixels {
+    let texture = value["data"]
+        .as_str()
+        .and_then(vx_ui_skin::decode_png_b64)
+        .unwrap_or_else(default_texture);
     let slim = value["variant"].as_str() == Some("slim");
+    render_figure(texture, slim, accent, dpr)
+}
+
+fn render_figure(texture: vx_ui_skin::Texture, slim: bool, accent: &str, dpr: f64) -> PlayerPixels {
     let mut figure = vx_ui_skin::Figure::new(
         240.0,
         320.0,
@@ -243,13 +300,14 @@ fn render_player(value: &Value, accent: &str, dpr: f64) -> Result<Option<PlayerP
         slim,
         accent,
         None,
-        -0.9,
+        -1.0,
         0.88,
         0.0,
     );
     figure.set_shadow(true);
+    figure.set_head(0.5, 0.0);
     let (rgba, width, height) = figure.render(0.0);
-    Ok(Some((rgba.to_vec(), width as u32, height as u32)))
+    (rgba.to_vec(), width as u32, height as u32)
 }
 
 /// Must run on the UI thread (inside `upgrade_in_event_loop`).

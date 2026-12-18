@@ -77,7 +77,7 @@ export component ContentPanel inherits Rectangle {
     Text { x: 503px; y: 110px; text: "Build profile"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
     InstanceDropdown { x: 39px; y: 140px; width: 240px; height: 47px; value: root.is-horizon ? "Horizon native" : root.loader; visible: root.is-horizon; clicked => { root.choose-runtime(); } }
     InstanceDropdown { x: 294px; y: 140px; width: 192px; height: 47px; value: root.base-build == "" ? "Not set" : root.base-build; visible: root.is-horizon; clicked => { root.choose-build(); } }
-    InstanceDropdown { x: 503px; y: 140px; width: 219px; height: 47px; value: root.build-profile; open: root.profile-menu-open; visible: root.is-horizon; clicked => { root.open-profile-menu(); } }
+    InstanceDropdown { x: 503px; y: 140px; width: 219px; height: 47px; value: root.build-profile; visible: root.is-horizon; clicked => { root.open-profile-menu(); } }
     InstanceActionButton { x: 742px; y: 140px; width: 168px; height: 47px; label: "Check base"; disabled: root.operation-state != ""; visible: root.is-horizon; clicked => { root.check-base(); } }
     InstanceActionButton { x: 928px; y: 140px; width: 186px; height: 47px; label: "Prepare game"; disabled: root.operation-state != "" || root.base-build == ""; visible: root.is-horizon; clicked => { root.prepare-game(); } }
     InstanceActionButton { x: 1132px; y: 140px; width: 220px; height: 47px; label: root.operation-state == "building" ? "Building…" : "Build mods"; primary: true; disabled: root.operation-state != ""; visible: root.is-horizon; clicked => { root.build-mods(); } }
