@@ -1,6 +1,7 @@
 import { ControlStyle } from "style.slint";
 import { Tokens } from "../tokens.slint";
 import { MoreStyle } from "../pages/instance_more/style.slint";
+import { Icons } from "../icons/icons.slint";
 
 // 212 px text box with a focus ring, placeholder text and an optional unit suffix.
 export component FieldBox inherits Rectangle {
@@ -72,14 +73,16 @@ export component DropdownBox inherits Rectangle {
         vertical-alignment: center;
         overflow: elide;
     }
-    Text {
+    // Chevron turns over while the list is open.
+    Image {
         x: root.width - 24px;
+        y: (root.height - self.height) / 2;
         width: 14px;
-        height: root.height;
-        text: "⌄";
-        color: MoreStyle.muted;
-        font-size: 15px;
-        vertical-alignment: center;
+        height: 14px;
+        source: Icons.chevron-down;
+        colorize: MoreStyle.muted;
+        transform-rotation: root.open ? 180deg : 0deg;
+        animate transform-rotation { duration: ControlStyle.normal; easing: ease-in-out; }
     }
     area := TouchArea {
         width: parent.width;
@@ -93,11 +96,16 @@ export component OptionList inherits Rectangle {
     in property<[string]> options;
     in property<string> current;
     callback picked(string);
+    // False until the first frame, so the list fades in when it is created.
+    property<bool> entered: false;
+    init => { self.entered = true; }
     height: root.options.length * 40px + 8px;
     border-radius: 12px;
     background: #1A1D23F2;
     border-width: 1px;
     border-color: #38404BFF;
+    opacity: root.entered ? 1 : 0;
+    animate opacity { duration: ControlStyle.fast; easing: ease-out; }
 
     for option[j] in root.options: Rectangle {
         x: 4px;
