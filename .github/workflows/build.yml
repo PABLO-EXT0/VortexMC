@@ -109,17 +109,12 @@ jobs:
       - if: runner.os == 'Linux'
         # what the Slint window (winit, software renderer) and the keychain crate need to build: no GTK, no WebKit
         run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libfontconfig1-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev liblzma-dev lld
-      # every run saves its cache (PR and branch runs too), so the next run on that branch, or any branch after a main run, starts warm
+      # pushes and manual runs save their cache, so the next run on that branch starts warm; PRs read the branch's and main's caches
       - uses: Swatinem/rust-cache@v2
         with:
           key: check-${{ matrix.name }}
+          save-if: ${{ github.event_name != 'pull_request' }}   # PR caches are throwaway (refs/pull scope) and evicted main's caches past GitHub's 10 GB
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
-      - uses: mozilla-actions/sccache-action@v0.0.9
-      - name: Route rustc through sccache
-        shell: bash
-        # rust-cache keeps dependency artifacts; sccache also keeps the workspace crates it skips (UI crates) when their inputs are unchanged
-        # IDLE_TIMEOUT=0: the vx-ui-slint compile runs 20 min alone, and the default 10-min idle shutdown lost its cache entry
-        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV" && echo "SCCACHE_IDLE_TIMEOUT=0" >> "$GITHUB_ENV"
       - if: ${{ matrix.fmt }}
         run: cargo fmt --all -- --check
       # --keep-going / --no-fail-fast: one run reports every failure, not only the first target's
@@ -162,12 +157,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: quick-check
+          save-if: ${{ github.event_name != 'pull_request' }}   # PR caches are throwaway (refs/pull scope) and evicted main's caches past GitHub's 10 GB
           cache-on-failure: true
-      - uses: mozilla-actions/sccache-action@v0.0.9
-      - name: Route rustc through sccache
-        shell: bash
-        # IDLE_TIMEOUT=0: the vx-ui-slint compile runs 20 min alone, and the default 10-min idle shutdown lost its cache entry
-        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV" && echo "SCCACHE_IDLE_TIMEOUT=0" >> "$GITHUB_ENV"
       - name: Type-check the shipping binary
         env:
           VORTEX_CF_PROXY_URL: ${{ vars.CURSEFORGE_PROXY_URL }}
@@ -191,6 +182,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: plan
+          save-if: ${{ github.event_name != 'pull_request' }}   # PR caches are throwaway (refs/pull scope) and evicted main's caches past GitHub's 10 GB
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
       - id: plan
         name: Decide whether this push is a release
@@ -240,13 +232,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: windows-${{ needs.plan.outputs.release }}
+          save-if: ${{ github.event_name != 'pull_request' }}   # PR caches are throwaway (refs/pull scope) and evicted main's caches past GitHub's 10 GB
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
-      - uses: mozilla-actions/sccache-action@v0.0.9
-      - name: Route rustc through sccache
-        shell: bash
-        # rust-cache keeps dependency artifacts; sccache also keeps the workspace crates it skips (UI crates) when their inputs are unchanged
-        # IDLE_TIMEOUT=0: the vx-ui-slint compile runs 20 min alone, and the default 10-min idle shutdown lost its cache entry
-        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV" && echo "SCCACHE_IDLE_TIMEOUT=0" >> "$GITHUB_ENV"
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
       - name: Build
@@ -297,13 +284,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: linux-${{ needs.plan.outputs.release }}${{ github.event_name == 'workflow_dispatch' && inputs.quick && '-quick' || '' }}
+          save-if: ${{ github.event_name != 'pull_request' }}   # PR caches are throwaway (refs/pull scope) and evicted main's caches past GitHub's 10 GB
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
-      - uses: mozilla-actions/sccache-action@v0.0.9
-      - name: Route rustc through sccache
-        shell: bash
-        # rust-cache keeps dependency artifacts; sccache also keeps the workspace crates it skips (UI crates) when their inputs are unchanged
-        # IDLE_TIMEOUT=0: the vx-ui-slint compile runs 20 min alone, and the default 10-min idle shutdown lost its cache entry
-        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV" && echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV" && echo "SCCACHE_IDLE_TIMEOUT=0" >> "$GITHUB_ENV"
       - name: Build the crates below the UI in parallel
         env:
           VORTEX_CF_PROXY_URL: ${{ vars.CURSEFORGE_PROXY_URL }}
@@ -428,6 +410,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: release
+          save-if: ${{ github.event_name != 'pull_request' }}   # PR caches are throwaway (refs/pull scope) and evicted main's caches past GitHub's 10 GB
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
       - uses: actions/download-artifact@v4
         with:
