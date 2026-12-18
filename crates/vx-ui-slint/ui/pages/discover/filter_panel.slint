@@ -16,11 +16,11 @@ export component DiscoverButton inherits Rectangle {
     border-color: #FFFFFF24;
     HorizontalLayout {
         width: parent.width; height: parent.height; alignment: center;
-        spacing: root.icon.width > 0 ? 4px : 0px;
+        spacing: root.icon.width > 0 ? 6px : 0px;
         // The icon sits in a full-height cell so it can centre on the label line.
         Rectangle {
-            width: root.icon.width > 0 ? 16px : 0px;
-            Image { width: 16px; height: 16px; y: (parent.height - self.height) / 2; source: root.icon; colorize: root.disabled ? #AAA197FF : (root.accent ? #211A12FF : Style.text); }
+            width: root.icon.width > 0 ? 18px : 0px;
+            Image { width: 18px; height: 18px; y: (parent.height - self.height) / 2; source: root.icon; colorize: root.disabled ? #AAA197FF : (root.accent ? #211A12FF : Style.text); }
         }
         Text { text: root.label; color: root.disabled ? #AAA197FF : (root.accent ? #211A12FF : Style.text); font-size: 17px; font-weight: 600; vertical-alignment: center; }
     }
@@ -66,7 +66,7 @@ export component DiscoverFilterPanel inherits Rectangle {
     callback instance-open;
     background: Style.panel; border-radius: 22px; border-width: 1px; border-color: #FFFFFF14;
 
-    Text { x: 39px; y: 28px; text: "Discover"; color: #FFFFFFFF; font-size: 36px; font-weight: 700; font-family: "Space Grotesk"; }
+    Text { x: 39px; y: 28px; text: "Discover"; color: #FFFFFFFF; font-size: 34px; font-weight: 700; }
     Rectangle {
         x: 280px; y: 28px; width: 505px; height: 49px; background: #FFFFFF0D; border-radius: 10px; border-width: 1px; border-color: ti.has-focus ? Tokens.accent : #FFFFFF1A;
         if root.search-text == "": Text { x: 53px; y: 3px; width: parent.width - 60px; height: parent.height - 6px; text: "Search projects"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
@@ -93,7 +93,7 @@ export component DiscoverFilterPanel inherits Rectangle {
 
     Rectangle {
         x: 39px; y: 206px; width: 48px; height: 27px; border-radius: 13.5px;
-        background: root.show-incompatible ? Tokens.accent : #5A554EFF;
+        background: root.show-incompatible ? Tokens.accent : #5A5D66FF;
         Rectangle { x: root.show-incompatible ? 25px : 3px; y: 3px; width: 21px; height: 21px; border-radius: 10.5px; background: #FFFFFFFF; }
         TouchArea { mouse-cursor: pointer; clicked => { root.toggle-incompatible(!root.show-incompatible); } }
         focus-ring := FocusScope { focus-on-click: false; }

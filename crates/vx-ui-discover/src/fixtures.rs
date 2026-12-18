@@ -96,7 +96,7 @@ fn ready_results(horizon: bool) -> SearchResults {
             ("Waystones", "BlayTheNinth", "Travel", "1d"),
             ("Cloth Config", "shedaniel", "Library", "3d"),
             ("Entity Culling", "tr7zw", "Rendering", "6d"),
-            ("Nature's Compass", "Chaosyr", "Exploration", "2h"),
+            ("Nature’s Compass", "Chaosyr", "Exploration", "2h"),
             ("Continuity", "Pepper_Bell", "Textures", "5h"),
             ("BetterF3", "cominixo", "Interface", "1d"),
             ("Mouse Tweaks", "YaLTeR", "Inventory", "3d"),
