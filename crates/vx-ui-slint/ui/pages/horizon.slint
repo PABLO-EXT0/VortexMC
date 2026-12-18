@@ -1,4 +1,4 @@
-import { ScrollArea } from "../controls/surfaces.slint";
+import { BouncyScroll } from "../widgets/scroll.slint";
 import { Reveal } from "../widgets/motion.slint";
 import { HorizonBuild, HorizonDiskRow, HorizonInstance } from "horizon/types.slint";
 import { HorizonHeader } from "horizon/header.slint";
@@ -11,7 +11,7 @@ import { HorizonServerCard } from "horizon/server.slint";
 export { HorizonBuild, HorizonDiskRow, HorizonInstance } from "horizon/types.slint";
 
 // Page is 1380 x 1035 on the 1920x1080 canvas (the host sets the origin). The header card stays fixed on top;
-// everything below it scrolls in a ScrollArea with an overlay scrollbar.
+// everything below it scrolls in a BouncyScroll (elastic edges, fades, overlay bar).
 export component HorizonPage inherits Rectangle {
     in property<float> ui-scale: 1;
     in property<string> update-label: "Check for new build";
@@ -68,11 +68,12 @@ export component HorizonPage inherits Rectangle {
     property<length> max-scroll-y: max(0px, root.body-h - root.scroll-h);
 
     changed scroll-to-end => {
-        if (root.scroll-to-end) { scroll.scroll-y = root.max-scroll-y; }
+        if (root.scroll-to-end) { scroll.content-y = -root.max-scroll-y; }
     }
 
-    scroll := ScrollArea {
+    scroll := BouncyScroll {
         x: 0px; y: 120px; width: root.width; height: root.scroll-h;
+        content-width: root.width - 12px;
         content-height: root.body-h;
 
         Reveal {

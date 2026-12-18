@@ -1,0 +1,217 @@
+// Toast notifications: a stack of frosted cards at the bottom right, above the page and the header, under the
+// dialogs. Rust (vx-ui-shell/src/toasts.rs) fills Toasts.items, newest first (row 0 is the bottom card, at most
+// three are sent), and removes a card when its dismiss callback fires. A card slides in from the right with a
+// fade, moves up smoothly as newer toasts arrive, times out after 4.5 s (the timer pauses while hovered) and
+// slides out when clicked, when its action is pressed, or when it times out.
+import { Tokens } from "../tokens.slint";
+import { ControlStyle } from "../controls/style.slint";
+import { Icons } from "../icons/icons.slint";
+import { FrostPanel } from "frost.slint";
+
+export struct ToastItem {
+    id: int,
+    // info | success | warning | error
+    kind: string,
+    title: string,
+    body: string,
+    // Button label on the right; empty for no action.
+    action: string,
+    // A sticky toast never times out (the screenshot tour's demo toasts).
+    sticky: bool,
+}
+
+export global Toasts {
+    in-out property<[ToastItem]> items: [];
+    // Fired once a card has finished its exit and must leave the stack.
+    callback dismiss(int);
+    // Fired when the action button is pressed (the card then closes).
+    callback action(int);
+}
+
+// One card: 340 x 76 px, a 4.5 s life counted in 32 ms ticks, a thin progress line along the bottom.
+component ToastCard inherits Rectangle {
+    in property<ToastItem> item;
+    in property<int> index: 0;
+    // The stack's size (set by ToastStack): the card sits at its bottom right.
+    in property<length> area-width: 0px;
+    in property<length> area-height: 0px;
+    property<float> elapsed: 0;
+    property<bool> entered: false;
+    property<bool> closing: false;
+    property<bool> removed: false;
+    property<bool> hovered: ta.has-hover;
+    property<color> tone: root.item.kind == "success" ? ControlStyle.success
+        : root.item.kind == "warning" ? ControlStyle.warning
+        : root.item.kind == "error" ? ControlStyle.error
+        : ControlStyle.accent;
+    property<image> icon: root.item.kind == "success" ? Icons.circle-check
+        : root.item.kind == "warning" ? Icons.triangle-exclamation-point
+        : root.item.kind == "error" ? Icons.circle-x
+        : Icons.info;
+    init => { root.entered = true; }
+
+    width: 340px;
+    height: 76px;
+    // Enters 40 px to the right (springs in to 0); leaves the same way. Newer toasts push the stack up (index).
+    x: root.area-width - 24px - self.width + (root.entered && !root.closing ? 0px : 40px);
+    y: root.area-height - 24px - self.height - root.index * 86px;
+    opacity: root.entered && !root.closing ? 1 : 0;
+    animate x {
+        duration: root.closing ? ControlStyle.normal : ControlStyle.slow;
+        easing: root.closing ? ControlStyle.ease : ControlStyle.spring;
+    }
+    animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    background: transparent;
+
+    // Click anywhere on the card to close it. Declared before the glass so the action button (inside the glass)
+    // takes its own clicks.
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.closing = true; }
+    }
+
+    FrostPanel {
+        width: parent.width;
+        height: parent.height;
+        border-radius: 16px;
+        tint-alpha: Tokens.frost-alpha-strong;
+        hovered: root.hovered;
+        grain: false;
+
+        // Icon bubble tinted with the kind colour.
+        Rectangle {
+            x: 16px;
+            y: (parent.height - 34px) / 2;
+            width: 34px;
+            height: 34px;
+            border-radius: 17px;
+            background: root.tone.with-alpha(0.22);
+            Image {
+                x: (parent.width - 18px) / 2;
+                y: (parent.height - 18px) / 2;
+                width: 18px;
+                height: 18px;
+                source: root.icon;
+                colorize: root.tone;
+            }
+        }
+
+        Text {
+            x: 62px;
+            y: 14px;
+            width: parent.width - 62px - 16px - (root.item.action != "" ? 84px : 0px);
+            height: 20px;
+            text: root.item.title;
+            color: Tokens.ink;
+            font-size: 14px;
+            font-weight: 700;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+
+        Text {
+            x: 62px;
+            y: 36px;
+            width: parent.width - 62px - 16px;
+            height: 18px;
+            text: root.item.body;
+            color: Tokens.muted;
+            font-size: 12.5px;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+
+        if root.item.action != "": Rectangle {
+            x: parent.width - 16px - self.width;
+            y: (parent.height - self.height) / 2 - 8px;
+            width: 68px;
+            height: 28px;
+            border-radius: 14px;
+            background: action-ta.has-hover ? root.tone.with-alpha(0.34) : root.tone.with-alpha(0.18);
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            Text {
+                width: parent.width;
+                height: parent.height;
+                text: root.item.action;
+                color: root.tone;
+                font-size: 12.5px;
+                font-weight: 600;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            action-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    root.closing = true;
+                    Toasts.action(root.item.id);
+                }
+            }
+        }
+
+        // Progress: the line shrinks from the full width to nothing over the 4.5 s life.
+        Rectangle {
+            x: 16px;
+            y: parent.height - 4px;
+            height: 2px;
+            width: root.item.sticky ? parent.width - 32px : (parent.width - 32px) * max(0, 1 - root.elapsed / 4500);
+            border-radius: 1px;
+            background: root.tone.with-alpha(0.9);
+            visible: !root.item.sticky;
+        }
+    }
+
+    // Counts the visible time; stops while the pointer is on the card or while it leaves.
+    tick := Timer {
+        interval: 32ms;
+        running: !root.hovered && !root.closing && !root.item.sticky;
+        triggered => {
+            root.elapsed += 32;
+            if (root.elapsed >= 4500) {
+                root.closing = true;
+            }
+        }
+    }
+
+    // Waits out the slide-out, then asks Rust to drop the card (once).
+    gone := Timer {
+        interval: ControlStyle.normal + 16ms;
+        running: root.closing && !root.removed;
+        triggered => {
+            root.removed = true;
+            Toasts.dismiss(root.item.id);
+        }
+    }
+}
+
+// The stack: a transparent full-window layer holding the cards (it takes no input of its own).
+// `demo` (screenshot tour only): three sticky sample cards, drawn in Slint so the tour's `toasts` state shows them
+// in the same frame as the state change.
+export component ToastStack inherits Rectangle {
+    in property<bool> demo: false;
+    background: transparent;
+    for toast[i] in Toasts.items: ToastCard {
+        item: toast;
+        index: i;
+        area-width: root.width;
+        area-height: root.height;
+    }
+    if root.demo: ToastCard {
+        item: { id: -1, kind: "info", title: "Download finished", body: "Fabric API 0.100.0", action: "", sticky: true };
+        index: 2;
+        area-width: root.width;
+        area-height: root.height;
+    }
+    if root.demo: ToastCard {
+        item: { id: -2, kind: "warning", title: "Java 17 is older than this build", body: "Northstar may not start", action: "Fix", sticky: true };
+        index: 1;
+        area-width: root.width;
+        area-height: root.height;
+    }
+    if root.demo: ToastCard {
+        item: { id: -3, kind: "error", title: "Northstar crashed", body: "Exited with code 1 after 42 s", action: "", sticky: true };
+        index: 0;
+        area-width: root.width;
+        area-height: root.height;
+    }
+}

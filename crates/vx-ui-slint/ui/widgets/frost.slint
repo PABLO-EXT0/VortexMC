@@ -7,6 +7,16 @@ export global Backdrop {
     in-out property<image> blurred: @image-url("../../assets/wallpaper-placeholder.png");
     in-out property<length> window-width: 1920px;
     in-out property<length> window-height: 1080px;
+    // Ken Burns drift (app.slint sets these). The wallpaper is drawn drift-zoom times the window and panned by
+    // drift-x / drift-y, each -1..1 across the spare room (wall-w - window-width) / 2 per side. Glass crops the
+    // blurred image with the same wall-* box, so it stays aligned with the sharp wallpaper behind it.
+    in-out property<float> drift-zoom: 1.0;
+    in-out property<float> drift-x: 0;
+    in-out property<float> drift-y: 0;
+    out property<length> wall-w: window-width * drift-zoom;
+    out property<length> wall-h: window-height * drift-zoom;
+    out property<length> wall-x: (window-width - wall-w) / 2 + (wall-w - window-width) / 2 * 0.9 * drift-x;
+    out property<length> wall-y: (window-height - wall-h) / 2 + (wall-h - window-height) / 2 * 0.9 * drift-y;
 }
 
 export component FrostPanel inherits Rectangle {
@@ -15,6 +25,8 @@ export component FrostPanel inherits Rectangle {
     in property<bool> edge: true;
     in property<bool> hovered: false;
     in property<bool> grain: true;
+    // Cursor-follow light: a soft radial highlight under the pointer while it is over the panel. false opts out.
+    in property<bool> light: true;
     // 0 at rest, Tokens.frost-hover-lift while hovered; animated so the glass brightens smoothly.
     property<float> lift: root.hovered ? Tokens.frost-hover-lift : 0;
     animate lift { duration: ControlStyle.normal; easing: ControlStyle.ease; }
@@ -26,10 +38,10 @@ export component FrostPanel inherits Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         source: Backdrop.blurred; image-fit: fill;
         visible: Backdrop.blurred.width > 0 && Backdrop.blurred.height > 0;
-        source-clip-x: clamp(round(root.absolute-position.x / Backdrop.window-width * Backdrop.blurred.width), 0, max(0, Backdrop.blurred.width - clamp(round(root.width / Backdrop.window-width * Backdrop.blurred.width), 1, max(1, Backdrop.blurred.width))));
-        source-clip-y: clamp(round(root.absolute-position.y / Backdrop.window-height * Backdrop.blurred.height), 0, max(0, Backdrop.blurred.height - clamp(round(root.height / Backdrop.window-height * Backdrop.blurred.height), 1, max(1, Backdrop.blurred.height))));
-        source-clip-width: clamp(round(root.width / Backdrop.window-width * Backdrop.blurred.width), 1, max(1, Backdrop.blurred.width));
-        source-clip-height: clamp(round(root.height / Backdrop.window-height * Backdrop.blurred.height), 1, max(1, Backdrop.blurred.height));
+        source-clip-x: clamp(round((root.absolute-position.x - Backdrop.wall-x) / Backdrop.wall-w * Backdrop.blurred.width), 0, max(0, Backdrop.blurred.width - clamp(round(root.width / Backdrop.wall-w * Backdrop.blurred.width), 1, max(1, Backdrop.blurred.width))));
+        source-clip-y: clamp(round((root.absolute-position.y - Backdrop.wall-y) / Backdrop.wall-h * Backdrop.blurred.height), 0, max(0, Backdrop.blurred.height - clamp(round(root.height / Backdrop.wall-h * Backdrop.blurred.height), 1, max(1, Backdrop.blurred.height))));
+        source-clip-width: clamp(round(root.width / Backdrop.wall-w * Backdrop.blurred.width), 1, max(1, Backdrop.blurred.width));
+        source-clip-height: clamp(round(root.height / Backdrop.wall-h * Backdrop.blurred.height), 1, max(1, Backdrop.blurred.height));
     }
     // (b) Translucent tint: the base tint with a share of the current wallpaper colour (LogoTint) mixed in.
     // Its alpha follows Settings > Appearance glass intensity and the hover lift.
@@ -53,6 +65,21 @@ export component FrostPanel inherits Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         border-radius: root.border-radius;
         background: @linear-gradient(180deg, Tokens.frost-highlight 0%, #FFFFFF00 38%);
+    }
+    // (d2) Cursor-follow light. The TouchArea sits under the children (declared first), so children get the
+    // pointer first; it ignores wheel events (no scroll handler), so Flickables inside still scroll. It is
+    // disabled when light is false.
+    light-ta := TouchArea {
+        enabled: root.light;
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+    }
+    light-glow := Rectangle {
+        x: light-ta.mouse-x - self.width / 2;
+        y: light-ta.mouse-y - self.height / 2;
+        width: 280px; height: 280px;
+        background: @radial-gradient(circle, #FFFFFF0F 0%, #FFFFFF00 70%);
+        opacity: root.light && light-ta.has-hover ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     }
     @children
     // (e) Edge, drawn over the content. Slint has no gradient border, so: a faint full hairline at the
