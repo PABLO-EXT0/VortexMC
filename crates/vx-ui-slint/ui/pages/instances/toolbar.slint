@@ -69,15 +69,34 @@ export component InstancesToolbar inherits Rectangle {
         }
     }
 
-    // Filter tabs: text left edges 36 / 98 / 214 / 316; underline 24px on every tab.
-    for tab[index] in ["All", "Modded", "Vanilla", "Horizon"] : Rectangle {
-        x: index == 0 ? 36px : index == 1 ? 98px : index == 2 ? 214px : 316px;
-        y: 105px; width: index == 0 ? 62px : index == 1 ? 116px : index == 2 ? 102px : 96px; height: 53px;
-        background: tab-area.pressed ? #FFFFFF16 : tab-area.has-hover ? #FFFFFF10 : transparent;
-        animate background { duration: ControlStyle.fast; easing: ease-out; }
-        border-color: tab-focus.has-focus ? Tokens.accent : transparent; border-width: tab-focus.has-focus ? 2px : 0px; border-radius: 8px;
-        Text { font-family: "Inter"; x: 0; y: 9px; text: tab; color: (root.filter-key == "all" && index == 0) || root.filter-key == tab ? Tokens.accent : Tokens.muted; font-size: 20px; font-weight: 500; }
-        if (root.filter-key == tab || (root.filter-key == "all" && index == 0)) : Rectangle { x: 0; y: 48px; width: 24px; height: 3px; background: Tokens.accent; border-radius: 2px; }
+    // Filter tabs: laid out by a HorizontalLayout at x 28px / y 105px. Each tab is its label's
+    // preferred width plus 16px padding per side, so the label is centred in its pill.
+    // "All" maps to filter-key "all"; every other tab maps to its own name.
+    HorizontalLayout {
+        x: 28px; y: 105px; height: 48px; spacing: 8px;
+        for tab[index] in ["All", "Modded", "Vanilla", "Horizon"] : Rectangle {
+            preferred-width: tab-label.preferred-width + 32px;
+            min-width: tab-label.preferred-width + 32px;
+            horizontal-stretch: 0;
+            height: 48px;
+            background: tab-area.pressed ? #FFFFFF1C : ((root.filter-key == "all" && index == 0) || root.filter-key == tab) ? #FFFFFF14 : tab-area.has-hover ? #FFFFFF10 : transparent;
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
+            border-color: tab-focus.has-focus ? Tokens.accent : transparent; border-width: tab-focus.has-focus ? 2px : 0px; border-radius: 10px;
+            tab-label := Text {
+                x: 0; y: 0; width: parent.width; height: parent.height;
+                font-family: "Inter"; text: tab; font-size: 20px; font-weight: 500;
+                horizontal-alignment: center; vertical-alignment: center;
+                color: (root.filter-key == "all" && index == 0) || root.filter-key == tab ? Tokens.accent : Tokens.muted;
+                animate color { duration: ControlStyle.fast; easing: ease-out; }
+            }
+            // Accent underline centred under the label; grows in when the tab is selected.
+            Rectangle {
+                width: ((root.filter-key == "all" && index == 0) || root.filter-key == tab) ? tab-label.preferred-width : 0px;
+                x: (parent.width - self.width) / 2; y: 43px; height: 3px;
+                opacity: ((root.filter-key == "all" && index == 0) || root.filter-key == tab) ? 1 : 0;
+                background: Tokens.accent; border-radius: 2px;
+                animate width, opacity { duration: ControlStyle.fast; easing: ease-out; }
+            }
         tab-area := TouchArea { width: parent.width; height: parent.height; enabled: !root.loading; clicked => { root.filter-key = index == 0 ? "all" : tab; root.filter-changed(root.filter-key); } }
         tab-focus := FocusScope {
             width: parent.width; height: parent.height; focus-on-click: false;
@@ -86,6 +105,7 @@ export component InstancesToolbar inherits Rectangle {
                 reject
             }
         }
+    }
     }
 
     // View toggles: grid (cards) and list (compact).
