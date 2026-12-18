@@ -1,10 +1,13 @@
 import { Tokens } from "../../tokens.slint";
+// Page-local look for the instance tabs (saves, diagnostics, settings). Frosted: the panel is translucent so the
+// scene behind it shows through, with a faint top highlight drawn by each panel.
 export global MoreStyle {
-    out property<color> panel: Tokens.panel;
-    out property<color> panel-border: #2A2D35FF;
-    out property<color> control: #292B30FF;
-    out property<color> control-hover: #383A40FF;
-    out property<color> control-pressed: #202227FF;
+    out property<color> panel: #16181CC8;
+    out property<color> panel-border: #FFFFFF22;
+    out property<color> panel-highlight: #FFFFFF1C;
+    out property<color> control: #FFFFFF14;
+    out property<color> control-hover: #FFFFFF24;
+    out property<color> control-pressed: #FFFFFF0C;
     out property<color> text: Tokens.ink;
     out property<color> muted: Tokens.muted;
     out property<color> danger: Tokens.error;

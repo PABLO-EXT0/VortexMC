@@ -1,4 +1,5 @@
 import { ItemIcon } from "../../controls/item_icon.slint";
+import { ScrollArea } from "../../controls/surfaces.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { MoreStyle } from "./style.slint";
@@ -151,9 +152,13 @@ export component DiagnosticsPanel inherits Rectangle {
             title: root.show-ignored ? "No ignored warnings" : "No warnings to review";
             detail: root.show-ignored ? "Warnings you ignore are kept here." : "Run a check after you change mods or settings.";
         }
-        for row[i] in root.shown-rows: Rectangle {
+        // Findings scroll inside the panel: each row is 208 px, so long lists need the wheel.
+        ScrollArea {
+            x: 39px; y: root.row-top; width: parent.width - 78px; height: parent.height - root.row-top - 18px;
+            content-height: root.shown-rows.length * 208px + 8px;
             visible: root.status == "ready" && !root.show-history;
-            x: 39px; y: root.row-top + i * 208px; width: parent.width - 78px; height: 208px; background: transparent;
+        for row[i] in root.shown-rows: Rectangle {
+            x: 0px; y: i * 208px; width: parent.width; height: 208px; background: transparent;
             ItemIcon { x: 0px; y: 19px; size: 55px; name: row.title; }
             Text { x: 75px; y: 18px; width: parent.width - 400px; height: 30px;
                 text: row.title == "" ? "Health finding" : row.title; color: MoreStyle.text; font-size: 21px; font-weight: 600; vertical-alignment: center; }
@@ -180,6 +185,7 @@ export component DiagnosticsPanel inherits Rectangle {
                 Text { width: parent.width; height: parent.height; text: "Ignore warning"; color: MoreStyle.text; font-size: 17px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
                 ignore-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.ignore(row.id); } }
             }
+        }
         }
     }
 }
