@@ -11,6 +11,7 @@ use vx_ui_slint::{
     AppWindow, Chrome, CloseState, DiscoverState, HomeState, LogoTint, Nav, SettingsState, Tokens,
 };
 
+mod blur;
 mod position;
 mod single_instance;
 mod tour_settings;
@@ -37,9 +38,6 @@ pub(crate) fn to_image(pixels: vx_ui_skin::wallpaper::Pixels) -> Image {
     );
     Image::from_rgba8(buffer)
 }
-
-/// Blur radius of the glass backdrop, in logical canvas pixels.
-pub(crate) const BLUR_RADIUS: u32 = 18;
 
 /// The wallpaper a window starts with (windmill dusk), used when no custom wallpaper is set.
 pub(crate) const DEFAULT_WALLPAPER: &[u8] =
@@ -90,7 +88,7 @@ fn start_wallpaper(
                 let bytes = bundled_bytes;
                 Some((
                     vx_ui_skin::wallpaper::load_blurred_bytes(&key, bytes, target, 0)?,
-                    vx_ui_skin::wallpaper::load_blurred_bytes(&key, bytes, target, BLUR_RADIUS)?,
+                    vx_ui_skin::wallpaper::load_blurred_bytes(&key, bytes, target, blur::radius())?,
                 ))
             };
             // Read the file whole: the bundled ids (and any upload) are read the same way as the built-in bytes.
@@ -99,7 +97,12 @@ fn start_wallpaper(
                 let key = format!("file-{}", path.display());
                 Some((
                     vx_ui_skin::wallpaper::load_blurred_bytes(&key, &bytes, target, 0)?,
-                    vx_ui_skin::wallpaper::load_blurred_bytes(&key, &bytes, target, BLUR_RADIUS)?,
+                    vx_ui_skin::wallpaper::load_blurred_bytes(
+                        &key,
+                        &bytes,
+                        target,
+                        blur::radius(),
+                    )?,
                 ))
             });
             let Some((sharp, blurred)) = custom.flatten().or_else(bundled) else {
@@ -380,6 +383,17 @@ pub fn run(
                 });
             });
         })
+    });
+    // Settings reports the saved blur radius on load and on every change (see `blur`).
+    let _blur = (!tour_enabled).then(|| {
+        bridge.on(
+            blur::EVENT,
+            blur::listener(
+                ui.as_weak(),
+                wallpaper_config.clone(),
+                wallpaper_generation.clone(),
+            ),
+        )
     });
     let _bridge = bridge;
     let winit_setup = std::rc::Rc::new(std::cell::Cell::new(false));
@@ -670,7 +684,7 @@ pub fn run(
                         &key,
                         wallpaper,
                         target,
-                        BLUR_RADIUS,
+                        blur::radius(),
                     );
                     if let (Some(sharp), Some(blurred)) = (sharp, blurred) {
                         let (r, g, b) = vx_ui_skin::wallpaper::accent(&sharp);

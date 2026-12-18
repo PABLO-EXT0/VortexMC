@@ -3,7 +3,13 @@ mod controller;
 mod patch;
 
 pub use controller::attach;
-pub use patch::{config_patch, label_for, slug, tab_patch, SettingPatch};
+pub use patch::{
+    blur_radius_px, config_patch, glass_strength, label_for, slug, tab_patch, SettingPatch,
+};
+
+/// Bus event carrying the backdrop blur radius (a number of logical pixels). vx-ui-shell subscribes to it and
+/// re-decodes the wallpaper; the name must match there.
+pub const BLUR_RADIUS_EVENT: &str = "appearance_blur_radius";
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 

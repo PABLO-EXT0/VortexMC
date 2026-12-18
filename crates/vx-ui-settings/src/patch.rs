@@ -201,3 +201,43 @@ pub fn tab_patch(config: &Value, operation: &str, tab: &str, value: &str) -> Set
         _ => SettingPatch::Unsupported(format!("Unknown tab operation {operation}")),
     }
 }
+
+/// Backdrop blur radius in logical pixels for an `appearance.blur` label: Off 0, Low 8, Medium 18, High 32.
+/// Any other label uses Medium, the default.
+pub fn blur_radius_px(label: &str) -> u32 {
+    match label {
+        "Off" => 0,
+        "Low" => 8,
+        "High" => 32,
+        _ => 18,
+    }
+}
+
+/// Glass tint multiplier for a glass intensity (0..=100, default 72): 72 maps to 1.0, clamped to 0.0..=1.5.
+pub fn glass_strength(glass: i64) -> f32 {
+    (glass as f32 / 72.0).clamp(0.0, 1.5)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn blur_labels_map_to_radius() {
+        assert_eq!(blur_radius_px("Off"), 0);
+        assert_eq!(blur_radius_px("Low"), 8);
+        assert_eq!(blur_radius_px("Medium"), 18);
+        assert_eq!(blur_radius_px("High"), 32);
+        assert_eq!(blur_radius_px("Bogus"), 18);
+    }
+
+    #[test]
+    fn glass_default_is_unity_and_clamps() {
+        assert_eq!(glass_strength(72), 1.0);
+        assert_eq!(glass_strength(0), 0.0);
+        assert_eq!(glass_strength(-5), 0.0);
+        assert!((glass_strength(100) - 100.0 / 72.0).abs() < 1e-6);
+        assert_eq!(glass_strength(10_000), 1.5);
+        assert!((glass_strength(36) - 0.5).abs() < 1e-6);
+    }
+}
