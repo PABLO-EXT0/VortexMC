@@ -1,6 +1,7 @@
 //! Bridge methods of api_content.py (Discover) and api_mods.py (the mod manager).
 
 use super::types::{check_kind, page_host_ok, SLUG, SORTS, SOURCES};
+use crate::mods::checks;
 use crate::services::ContentServices;
 use serde_json::{json, Map, Value};
 use std::sync::Arc;
@@ -48,6 +49,8 @@ pub const METHODS: &[&str] = &[
     "check_mod_updates",
     "update_mods",
     "switch_mod_version",
+    "find_duplicate_mods",
+    "keep_newest_mods",
 ];
 
 const QUERY_MAX: usize = 100;
@@ -494,6 +497,14 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         &a.str_max(0, "instance_id", 64)?,
         &json!(a.str_max(1, "path", 200)?)
     )?)));
+    add!("find_duplicate_mods", |s, a| {
+        let groups = checks::find(&s.mods, &a.str_max(0, "instance_id", 64)?)?;
+        Ok(json!({"groups": groups.iter().map(checks::DupGroup::to_value).collect::<Vec<_>>()}))
+    });
+    add!("keep_newest_mods", |s, a| checks::keep_newest(
+        &s.mods,
+        &a.str_max(0, "instance_id", 64)?
+    ));
     add!("undo_mod_change", |s, a| Ok(json!(s.mods.undo(
         &a.str_max(0, "instance_id", 64)?,
         &a.str_max(1, "change_id", 40)?
