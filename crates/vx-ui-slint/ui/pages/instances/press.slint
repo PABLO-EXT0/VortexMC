@@ -1,0 +1,35 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { Ripple } from "../../widgets/motion.slint";
+
+// Press feedback for one toolbar control: its children inset 1 px per side while `pressed` (ControlStyle.press),
+// grow back on release (ControlStyle.release), and a ripple grows from the centre. Children lay out with relative
+// sizes (parent.width), so they follow the inset.
+export component ToolFace inherits Rectangle {
+    in property<bool> pressed: false;
+    in property<length> radius: 11px;
+    background: transparent;
+    face := Rectangle {
+        x: root.pressed ? 1px : 0px;
+        y: root.pressed ? 1px : 0px;
+        width: root.pressed ? parent.width - 2px : parent.width;
+        height: root.pressed ? parent.height - 2px : parent.height;
+        background: transparent;
+        animate x, y, width, height { duration: root.pressed ? ControlStyle.press : ControlStyle.release; easing: ControlStyle.spring; }
+        @children
+        Ripple { x: 0px; y: 0px; width: parent.width; height: parent.height; pressed: root.pressed; radius: root.radius; fill: #FFFFFF26; }
+    }
+}
+
+// The list of cards or rows. Each new key is a new element, so its entrance (Reveal / row stagger) runs again and
+// the fade-in plays. The caller keys it by view, sort and filter (see pages/instances.slint).
+export component ViewFade inherits Rectangle {
+    property<bool> shown: false;
+    init => { root.shown = true; }
+    background: transparent;
+    body := Rectangle {
+        width: parent.width; height: parent.height; background: transparent;
+        opacity: root.shown ? 1 : 0;
+        animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
+        @children
+    }
+}

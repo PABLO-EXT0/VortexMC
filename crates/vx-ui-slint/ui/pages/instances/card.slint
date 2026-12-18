@@ -3,8 +3,12 @@ import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 import { PlayButton } from "../../controls/play_button.slint";
+import { Reveal, Ripple } from "../../widgets/motion.slint";
 
 // One instance tile in the grid view. Play/stop and settings are separate hit areas.
+// Entrance: Reveal, staggered by slot (capped at 10). Hover: the card rests 3 px down and lifts to the top, its
+// cover zooms 4% inside its band and the shadow deepens. Pressing the card body insets the face 1 px and ripples.
+// No cover: a palette gradient (Home's six placeholder tones, picked from the name) with a small item icon.
 export component InstanceCard inherits Rectangle {
     in property<string> instance-id;
     in property<string> name;
@@ -21,7 +25,7 @@ export component InstanceCard inherits Rectangle {
     in property<length> meta-gap: 11.5px;
     in property<string> play-kind: "idle";
     in property<string> play-label: "Play";
-    // Position in the grid. The entrance is staggered by it (capped at 8 steps).
+    // Position in the grid. The entrance is staggered by it (capped at 10 steps).
     in property<int> slot: 0;
     callback launch-requested(string);
     callback stop-requested(string);
@@ -30,6 +34,16 @@ export component InstanceCard inherits Rectangle {
     property<bool> hovered: card-area.has-hover || open-area.has-hover || settings-area.has-hover;
     // Busy states (preparing, downloading) get a soft pulsing dot. Idle states draw nothing.
     property<bool> busy: root.installing || root.downloading;
+    // The card body is pressed (the cover area): the face insets and the ripple starts at the pointer.
+    property<bool> press: card-area.pressed;
+    property<length> press-x: 0px;
+    property<length> press-y: 0px;
+    // Home's six placeholder tones, chosen from the name so an instance keeps its colours.
+    property<string> lower: root.name.to-lowercase();
+    property<int> vowels: root.lower.character-count - root.lower.replace-all("a", "").replace-all("e", "").replace-all("i", "").replace-all("o", "").replace-all("u", "").character-count;
+    property<int> tone: mod(root.name.character-count * 5 + root.vowels * 3, 6);
+    property<color> tone-top: [#2B3A67FF, #5A2D5CFF, #22524AFF, #6B3A22FF, #2E4A2AFF, #3A3F66FF][root.tone];
+    property<color> tone-bottom: [#0F1A33FF, #1E0F22FF, #0B1D1AFF, #20110AFF, #0F1A0EFF, #12142AFF][root.tone];
     background: transparent;
     // Hover lifts the card: a deeper shadow under it, and the frost brightens.
     drop-shadow-color: #00000070;
@@ -38,21 +52,47 @@ export component InstanceCard inherits Rectangle {
     animate drop-shadow-blur, drop-shadow-offset-y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     border-radius: 17px;
     clip: true;
-    property<bool> shown: false;
-    init => { shown = true; }
 
-    // Everything inside the shadow sits in one body that rises 8 px and fades in, staggered by slot.
-    body := Rectangle {
-        x: 0px; y: root.shown ? 0px : 8px; width: parent.width; height: parent.height;
-        background: transparent;
-        opacity: root.shown ? 1 : 0;
-        animate opacity, y { duration: ControlStyle.slow; delay: min(root.slot, 8) * 40ms; easing: ControlStyle.ease; }
+    // Entrance: the whole card rises and fades in, staggered by slot.
+    Reveal {
+        index: root.slot;
+        width: parent.width; height: parent.height;
+
+        // The card face: rests 3 px down, lifts to the top on hover and insets 1 px while pressed.
+        face := Rectangle {
+            x: root.press ? 1px : 0px;
+            y: (root.hovered ? 0px : 3px) + (root.press ? 1px : 0px);
+            width: parent.width - (root.press ? 2px : 0px);
+            height: parent.height - 3px - (root.press ? 2px : 0px);
+            background: transparent;
+            animate x, y, width, height { duration: root.press ? ControlStyle.press : ControlStyle.release; easing: ControlStyle.spring; }
 
         // One frosted panel per card (behind the cover and text).
         FrostPanel {
             x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 17px; edge: false;
             tint: root.hovered ? #2A2E38FF : #161A21FF; tint-alpha: Tokens.frost-alpha;
         }
+        // Cover band: the picture zooms 4% on hover, clipped to the band. With no picture the palette gradient shows.
+        cover-band := Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: 158px; clip: true; background: transparent;
+            Rectangle {
+                width: parent.width; height: parent.height;
+                background: @linear-gradient(135deg, root.tone-top 0%, root.tone-bottom 100%);
+                visible: root.cover.width == 0;
+            }
+            Image {
+                x: root.hovered ? -parent.width * 0.02 : 0px;
+                y: root.hovered ? -parent.height * 0.02 : 0px;
+                width: root.hovered ? parent.width * 1.04 : parent.width;
+                height: root.hovered ? parent.height * 1.04 : parent.height;
+                source: root.cover; image-fit: ImageFit.cover;
+                animate x, y, width, height { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            }
+            // No picture: a small item icon in the top-left corner, not a lone letter.
+            if root.cover.width == 0 : ItemIcon { x: 16px; y: 14px; size: 34px; name: root.name; }
+        }
+        // Press ripple from the pointer, under the text and buttons.
+        Ripple { x: 0px; y: 0px; width: parent.width; height: parent.height; pressed: root.press; origin-x: root.press-x; origin-y: root.press-y; radius: 17px; fill: #FFFFFF26; }
         // Hairline edge, lit on hover.
         Rectangle {
             x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
@@ -60,12 +100,8 @@ export component InstanceCard inherits Rectangle {
             animate border-color { duration: ControlStyle.fast; easing: ease-out; }
         }
 
-        card-area := TouchArea { x: 0; y: 0; width: parent.width; height: 158px; }
-        // Cover is transparent when no image is set, so the wallpaper shows through.
-        Image { x: 0; y: 0; width: parent.width; height: 158px; source: root.cover; image-fit: ImageFit.cover; }
-        // No cover yet: the shared item tile (letter on a muted tint), so the same instance gets the same tile everywhere.
-        if root.cover.width == 0 : Rectangle { x: 0; y: 0; width: parent.width; height: 158px; background: transparent;
-            ItemIcon { x: (parent.width - 64px) / 2; y: (parent.height - 64px) / 2; size: 64px; name: root.name; }
+        card-area := TouchArea { x: 0; y: 0; width: parent.width; height: 158px;
+            pointer-event(event) => { if (event.kind == PointerEventKind.down) { root.press-x = self.mouse-x; root.press-y = self.mouse-y; } }
         }
 
         Text { font-family: "Inter"; x: 20px; y: 178px; width: parent.width - 120px; height: 29px; text: root.name; color: Tokens.ink; font-size: 21px; font-weight: 700; overflow: elide; }
@@ -119,5 +155,6 @@ export component InstanceCard inherits Rectangle {
         }
         settings-area := TouchArea { x: parent.width - 54px; y: 169px; width: 42px; height: 42px; clicked => { root.settings-requested(root.instance-id); } }
         if settings-focus.has-focus: Rectangle { x: parent.width - 54px; y: 169px; width: 42px; height: 42px; border-width: 2px; border-color: Tokens.accent; border-radius: 9px; background: transparent; }
+        }
     }
 }

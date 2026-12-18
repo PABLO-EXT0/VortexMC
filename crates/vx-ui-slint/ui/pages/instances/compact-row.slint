@@ -30,12 +30,12 @@ export component InstanceCompactRow inherits Rectangle {
     background: hovered ? #FFFFFF12 : transparent;
     animate background { duration: ControlStyle.fast; easing: ease-out; }
 
-    // The row body rises 8 px and fades in, staggered by row-index (capped at 8 steps).
+    // The row body rises 8 px and fades in, staggered by row-index (capped at 10 steps).
     body := Rectangle {
         x: 0px; y: root.shown ? 0px : 8px; width: parent.width; height: parent.height;
         background: transparent;
         opacity: root.shown ? 1 : 0;
-        animate opacity, y { duration: ControlStyle.slow; delay: min(root.row-index, 8) * 40ms; easing: ControlStyle.ease; }
+        animate opacity, y { duration: ControlStyle.slow; delay: min(root.row-index, 10) * ControlStyle.stagger; easing: ControlStyle.ease; }
 
         if root.hovered: Rectangle { x: 16px; y: 8px; width: parent.width - 32px; height: 88px; background: #FFFFFF0F; border-radius: 11px; }
         Rectangle {
