@@ -6597,14 +6597,10 @@ dependencies = [
  "base64 0.22.1",
  "dbus",
  "embed-resource",
- "hex",
  "regex",
  "serde",
  "serde_json",
- "sha1",
- "sha2",
  "slint",
- "tempfile",
  "time",
  "tokio",
  "tracing",
@@ -6629,6 +6625,7 @@ dependencies = [
  "vx-ui-instance_more",
  "vx-ui-instances",
  "vx-ui-notifications",
+ "vx-ui-pages",
  "vx-ui-panels",
  "vx-ui-settings",
  "vx-ui-settings_more",
@@ -6637,6 +6634,35 @@ dependencies = [
  "vx-ui-slint",
  "windows",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "vx-shell-tests"
+version = "1.3.3"
+dependencies = [
+ "base64 0.22.1",
+ "dbus",
+ "hex",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha2",
+ "tempfile",
+ "time",
+ "tokio",
+ "tracing",
+ "url",
+ "uuid",
+ "vx-content",
+ "vx-core",
+ "vx-game",
+ "vx-health",
+ "vx-home",
+ "vx-horizon",
+ "vx-import",
+ "vx-net",
+ "vx-shell",
  "zip",
 ]
 
@@ -6689,6 +6715,14 @@ dependencies = [
 [[package]]
 name = "vx-ui-downloads"
 version = "1.3.3"
+
+[[package]]
+name = "vx-ui-frame"
+version = "1.3.3"
+dependencies = [
+ "slint",
+ "windows-sys 0.61.2",
+]
 
 [[package]]
 name = "vx-ui-home"
@@ -6747,6 +6781,30 @@ dependencies = [
 [[package]]
 name = "vx-ui-notifications"
 version = "1.3.3"
+
+[[package]]
+name = "vx-ui-pages"
+version = "1.3.3"
+dependencies = [
+ "serde_json",
+ "slint",
+ "vx-core",
+ "vx-ui-accounts",
+ "vx-ui-bridge",
+ "vx-ui-core",
+ "vx-ui-discover",
+ "vx-ui-frame",
+ "vx-ui-home",
+ "vx-ui-horizon",
+ "vx-ui-instance",
+ "vx-ui-instance_more",
+ "vx-ui-instances",
+ "vx-ui-panels",
+ "vx-ui-settings",
+ "vx-ui-settings_more",
+ "vx-ui-skin",
+ "vx-ui-slint",
+]
 
 [[package]]
 name = "vx-ui-panels"
