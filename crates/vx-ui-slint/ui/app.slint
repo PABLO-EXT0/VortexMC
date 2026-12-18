@@ -24,7 +24,9 @@ import { ServersPage } from "pages/servers.slint";
 import { ServersState } from "pages/servers/state.slint";
 import { CloseState } from "host/close.slint";
 import { ActionButton } from "pages/horizon/action_button.slint";
+import { ToastStack } from "widgets/toast.slint";
 export { Tokens } from "tokens.slint";
+export { Toasts, ToastItem } from "widgets/toast.slint";
 export { HeaderTab } from "host/nav.slint";
 export { LogoTint } from "chrome/logo-tint.slint";
 export { SkinState } from "pages/skin/state.slint";
@@ -155,6 +157,7 @@ export component AppWindow inherits Window {
         animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
     }
     PanelsHost { visible: Nav.active-panel != ""; x: 0px; y: 0px; width: parent.width; height: parent.height; }
+    ToastStack { x: 0px; y: 0px; width: parent.width; height: parent.height; demo: root.screenshot-state == "toasts"; }
     Header {
         x: 0px; y: 0px; width: parent.width;
         route: Nav.route; linux: root.linux; maximized: root.window-maximized; ui-scale: root.ui-scale; chrome-height: root.chrome-height; blurred-wallpaper: root.blurred-wallpaper;

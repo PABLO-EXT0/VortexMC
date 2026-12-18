@@ -14,6 +14,7 @@ use vx_ui_slint::{
 mod blur;
 mod position;
 mod single_instance;
+mod toasts;
 mod tour_settings;
 mod tour_theme;
 
@@ -281,7 +282,7 @@ pub fn run(
             CloseRequestResponse::KeepWindowShown
         }
     });
-
+    let _toasts = toasts::install(&ui, |name, f| Box::new(bridge.on(name, f)));
     let weak = ui.as_weak();
     let action_weak = weak.clone();
     let refresh_bridge = bridge.clone();
