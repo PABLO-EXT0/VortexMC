@@ -53,6 +53,8 @@ fn show_notifications(ui: &AppWindow, v: p::NotificationsView) {
             icon: r.icon.into(),
             tone: r.tone.into(),
             unread: r.unread,
+            action_label: r.action_label.into(),
+            instance_id: r.instance_id.into(),
         })
         .collect();
     if let Some(m) = sync_rows(s.get_notifications(), rows) {
@@ -137,6 +139,31 @@ fn tour_panel(ui: &AppWindow, show: impl FnOnce(&AppWindow, &p::Fixture)) -> boo
         show(ui, &f);
     }
     true
+}
+
+/// "Keep newest" on a duplicate-mod notification: removes the older copies, then marks the notification
+/// read by dismissing it, and shows the bridge's message under the list. A failure (such as "Stop the game
+/// first") is shown the same way and leaves the notification in place.
+fn keep_newest(ui: &AppWindow, c: &p::PanelController, id: String, instance_id: String) {
+    let w = ui.as_weak();
+    let c2 = c.clone();
+    c.keep_newest_mods(&instance_id, move |result| {
+        let (notice, done) = match result {
+            Ok(v) => (p::keep_newest_notice(&v), true),
+            Err(e) => (e.message, false),
+        };
+        on_ui(w, move |ui| {
+            ui.global::<PanelsState>()
+                .set_notification_notice(notice.into());
+            if !done {
+                return;
+            }
+            let (w2, c3) = (ui.as_weak(), c2.clone());
+            c2.dismiss_notification(&id, move |_| {
+                on_ui(w2, move |ui| load_notifications(&ui, &c3));
+            });
+        });
+    });
 }
 
 fn load_notifications(ui: &AppWindow, c: &p::PanelController) {
@@ -277,6 +304,11 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) -> Rc
     ui.global::<Nav>().on_panel_opened(move |name| {
         if let Some(ui) = w.upgrade() {
             ui.global::<PanelsState>().set_loading(true);
+            if name == "notifications" {
+                // A notice from an earlier "Keep newest" does not belong to a fresh look at the list.
+                ui.global::<PanelsState>()
+                    .set_notification_notice("".into());
+            }
             load_panel(&ui, &cc, name.as_str());
         }
         if let (Some(t), true) = (tt.upgrade(), name == "downloads") {
@@ -347,6 +379,13 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) -> Rc
         ctl.dismiss_notification(id.as_str(), move |r| {
             done(r.map(|_| ()).map_err(|e| e.message))
         })
+    });
+    let (w, cc) = (ui.as_weak(), c.clone());
+    s.on_notification_keep_newest(move |id, instance_id| {
+        let Some(ui) = w.upgrade() else {
+            return;
+        };
+        keep_newest(&ui, &cc, id.to_string(), instance_id.to_string());
     });
     action!(on_activate_account, "account", |ctl, done, id| ctl
         .activate_account(id.as_str(), move |r| done(

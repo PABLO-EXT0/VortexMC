@@ -14,6 +14,10 @@ pub struct NotificationRow {
     pub icon: &'static str,
     pub tone: String,
     pub action: Value,
+    /// Button text for the row's action, or empty when the row has no button (`notification_action_label`).
+    pub action_label: &'static str,
+    /// The instance an instance-bound action works on; empty when the action has none.
+    pub instance_id: String,
     pub unread: bool,
 }
 
@@ -124,6 +128,8 @@ pub fn notifications_view_at(data: &Value, now: f64) -> NotificationsView {
                 icon: notification_icon_name(&kind),
                 kind,
                 tone: string(&item["tone"]),
+                action_label: notification_action_label(&item["action"]),
+                instance_id: string(&item["action"]["instance_id"]),
                 action: item["action"].clone(),
                 unread: item["read"] != true,
             })
@@ -337,8 +343,22 @@ pub fn notification_icon_name(kind: &str) -> &'static str {
         "crash" => "triangle-exclamation-point",
         "repair" => "wrench",
         "trash" => "trash",
+        "duplicate" => "copy",
         _ => "bell",
     }
+}
+
+/// The button text for a notification action, or "" when the action has no button in the panel.
+pub fn notification_action_label(action: &Value) -> &'static str {
+    match action["type"].as_str() {
+        Some("keep_newest") if !string(&action["instance_id"]).is_empty() => "Keep newest",
+        _ => "",
+    }
+}
+
+/// The line shown under the notifications after "Keep newest": the bridge's message, or a plain fallback.
+pub fn keep_newest_notice(result: &Value) -> String {
+    string(&result["message"]).if_empty_then("Older copies were moved to the trash.")
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -348,6 +368,7 @@ pub enum NotificationIntent {
     ViewUpdate,
     OpenInstance(String),
     OpenWorldTrash,
+    KeepNewest(String),
 }
 
 pub fn notification_intent(action: &Value) -> Option<NotificationIntent> {
@@ -360,6 +381,10 @@ pub fn notification_intent(action: &Value) -> Option<NotificationIntent> {
             &action["instance_id"],
         ))),
         "open_world_trash" => Some(NotificationIntent::OpenWorldTrash),
+        "keep_newest" => {
+            let instance_id = string(&action["instance_id"]);
+            (!instance_id.is_empty()).then_some(NotificationIntent::KeepNewest(instance_id))
+        }
         _ => None,
     }
 }
@@ -562,5 +587,42 @@ mod tests {
             Some(NotificationIntent::ViewUpdate)
         );
         assert_eq!(notification_intent(&json!({"type":"unknown"})), None);
+    }
+
+    #[test]
+    fn keep_newest_rows_get_a_button_bound_to_their_instance() {
+        let view = notifications_view_at(
+            &json!({"items":[
+                {"id":"d","title":"Duplicate mods found","kind":"duplicate","time":990,"read":false,
+                 "action":{"type":"keep_newest","instance_id":"north"}},
+                {"id":"u","title":"Update","kind":"update","time":990,"read":false,
+                 "action":{"type":"view_update"}},
+                {"id":"x","title":"Bad","kind":"duplicate","time":990,"read":false,
+                 "action":{"type":"keep_newest"}}
+            ]}),
+            1000.0,
+        );
+        assert_eq!(view.rows[0].icon, "copy");
+        assert_eq!(view.rows[0].action_label, "Keep newest");
+        assert_eq!(view.rows[0].instance_id, "north");
+        assert_eq!(view.rows[1].action_label, "");
+        assert_eq!(view.rows[2].action_label, "");
+        assert_eq!(
+            notification_intent(&view.rows[0].action),
+            Some(NotificationIntent::KeepNewest("north".into()))
+        );
+        assert_eq!(notification_intent(&view.rows[2].action), None);
+    }
+
+    #[test]
+    fn keep_newest_notice_uses_the_bridge_message() {
+        assert_eq!(
+            keep_newest_notice(&json!({"removed":2,"message":"Removed 2 older copies."})),
+            "Removed 2 older copies."
+        );
+        assert_eq!(
+            keep_newest_notice(&json!({})),
+            "Older copies were moved to the trash."
+        );
     }
 }

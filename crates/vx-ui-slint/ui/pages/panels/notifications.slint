@@ -13,9 +13,12 @@ export component NotificationsPanel inherits PanelFrame {
     in property<bool> loading: false;
     in property<string> error-message: "";
     in property<color> accent: ControlStyle.accent;
+    // One line under the list, e.g. the result of "Keep newest". Empty hides it.
+    in property<string> notice: "";
     callback mark-all-read();
     callback activate(string);
     callback dismiss(string);
+    callback keep-newest(string, string);
     callback retry();
     property<bool> ready: !root.loading && root.error-message == "";
     width: 494px;
@@ -107,6 +110,15 @@ export component NotificationsPanel inherits PanelFrame {
                 font-size: 17px;
                 vertical-alignment: center;
             }
+            PanelLink {
+                // Only duplicate-mod rows carry a button; it sits under the time, clear of the row click.
+                x: 90px;
+                y: 62px;
+                label: item.action-label;
+                accent: root.accent;
+                visible: item.action-label != "";
+                clicked => { root.keep-newest(item.id, item.instance-id); }
+            }
             PanelIconButton {
                 x: root.width - 32px - 30px;
                 y: 33px;
@@ -135,5 +147,23 @@ export component NotificationsPanel inherits PanelFrame {
         empty-text: "You're all caught up";
         error-text: root.error-message;
         retry => { root.retry(); }
+    }
+    if root.notice != "": Rectangle {
+        x: 30px;
+        y: root.height - 48px;
+        width: root.width - 60px;
+        height: 36px;
+        border-radius: 8px;
+        background: PanelStyle.hover;
+        Text {
+            x: 12px;
+            width: parent.width - 24px;
+            height: parent.height;
+            text: root.notice;
+            color: PanelStyle.text;
+            font-size: 16px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
     }
 }

@@ -27,6 +27,7 @@ export component PanelsPage inherits Rectangle {
     in property<string> update-status: "Update status has not been checked";
     in property<bool> checking-updates: false;
     in property<color> accent: ControlStyle.accent;
+    in property<string> notification-notice: "";
 
     callback select-instance(string);
     callback dismiss-panel();
@@ -38,6 +39,7 @@ export component PanelsPage inherits Rectangle {
     callback retry-failed-downloads(string);
     callback notification-activate(string);
     callback notification-dismiss(string);
+    callback notification-keep-newest(string, string);
     callback activate-account(string);
     callback open-settings(string);
     callback refresh-now();
@@ -121,9 +123,11 @@ export component PanelsPage inherits Rectangle {
         loading: root.loading;
         error-message: root.error-message;
         accent: root.accent;
+        notice: root.notification-notice;
         mark-all-read => { root.mark-all-notifications-read(); }
         activate(id) => { root.notification-activate(id); }
         dismiss(id) => { root.notification-dismiss(id); }
+        keep-newest(id, instance) => { root.notification-keep-newest(id, instance); }
         retry => { root.retry-panel("notifications"); }
     }
     if root.active-panel == "account" && root.ready: AccountMenu {

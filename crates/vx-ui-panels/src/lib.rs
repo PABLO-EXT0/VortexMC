@@ -137,6 +137,17 @@ impl PanelController {
             .spawn("set_active_account", vec![json!(id)], done);
     }
 
+    /// Removes the older copies of every duplicate mod in one instance (`keep_newest_mods`). Resolves to the
+    /// bridge result: `message`, `removed`, `kept` and `change_ids`.
+    pub fn keep_newest_mods(
+        &self,
+        instance_id: &str,
+        done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+    ) {
+        self.bridge
+            .spawn("keep_newest_mods", vec![json!(instance_id)], done);
+    }
+
     pub fn check_for_updates(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
         self.bridge.spawn("check_for_updates", vec![], done);
     }
