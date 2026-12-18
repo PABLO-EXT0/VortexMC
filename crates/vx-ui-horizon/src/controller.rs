@@ -4,9 +4,6 @@ use std::sync::Arc;
 use vx_core::events::Subscription;
 use vx_ui_bridge::{ApiError, Bridge};
 
-/// Horizon list covers are drawn at 56 px (2x = 112).
-const COVER_SIDE: u32 = 112;
-
 /// Blocking bridge reads for the Horizon page; call only off the UI thread.
 fn fetch(bridge: &Bridge) -> Result<HorizonViewModel, ApiError> {
     let status = bridge.call("horizon_status", vec![])?;
@@ -40,7 +37,7 @@ impl Controller {
         if path.is_empty() {
             return None;
         }
-        vx_ui_core::imgcache::load_image(std::path::Path::new(path), COVER_SIDE)
+        vx_ui_skin::cover::cover_image(path, vx_ui_skin::cover::HORIZON_COVER)
     }
 
     /// Refresh the model and deliver it on Slint's event loop before changing UI properties.

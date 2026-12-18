@@ -214,15 +214,17 @@ fn player_image((rgba, width, height): PlayerPixels) -> slint::Image {
     slint::Image::from_rgba8(buffer)
 }
 
-/// Builds a slint::Image, so call it only on the UI thread. Missing media stays `None`.
-pub fn image_from_path(path: &str) -> Option<slint::Image> {
-    vx_ui_core::image_file::load_image(path)
+/// Builds a slint::Image decoded at the `size` it is drawn at, so call it only on the UI thread.
+/// Missing media stays `None`.
+pub fn image_from_path(path: &str, size: (u32, u32)) -> Option<slint::Image> {
+    vx_ui_skin::cover::cover_image(path, size)
 }
 
-/// Cover art for a Home card. Fixtures name a bundled picture as `builtin:<name>`; anything else is a file path.
-pub fn image_from_cover(cover: &str) -> Option<slint::Image> {
+/// Cover art for a Home card, decoded at `size`. Fixtures name a bundled picture as `builtin:<name>`;
+/// anything else is a file path.
+pub fn image_from_cover(cover: &str, size: (u32, u32)) -> Option<slint::Image> {
     let Some(name) = cover.strip_prefix("builtin:") else {
-        return image_from_path(cover);
+        return image_from_path(cover, size);
     };
     let bytes: &[u8] = match name {
         "aurora" => include_bytes!("../../vx-home/assets/wallpapers/aurora.webp"),
@@ -232,7 +234,7 @@ pub fn image_from_cover(cover: &str) -> Option<slint::Image> {
         "windmill-dusk" => include_bytes!("../../vx-home/assets/wallpapers/windmill-dusk.webp"),
         _ => return None,
     };
-    let pixels = vx_ui_skin::wallpaper::decode_backdrop(bytes)?.sharp;
+    let pixels = vx_ui_skin::wallpaper::load_blurred_bytes(cover, bytes, size, 0)?;
     let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
         &pixels.rgba,
         pixels.width,
@@ -242,13 +244,10 @@ pub fn image_from_cover(cover: &str) -> Option<slint::Image> {
 }
 
 /// Decode the backend's `data:image/png;base64,...` custom-icon representation.
-pub fn image_from_data_uri(data_uri: &str) -> Option<slint::Image> {
+pub fn image_from_data_uri(data_uri: &str, size: (u32, u32)) -> Option<slint::Image> {
     let encoded = data_uri.split_once(',')?.1;
     let texture = vx_ui_skin::decode_png_b64(encoded)?;
-    let mut buffer =
-        slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(texture.w as u32, texture.h as u32);
-    buffer.make_mut_bytes().copy_from_slice(&texture.data);
-    Some(slint::Image::from_rgba8(buffer))
+    vx_ui_skin::cover::cover_from_rgba(texture.data, texture.w as u32, texture.h as u32, size)
 }
 
 /// Launch the selected real instance through the registered backend method.

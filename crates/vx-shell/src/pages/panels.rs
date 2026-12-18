@@ -222,6 +222,8 @@ fn check_updates(ui: &AppWindow, c: &p::PanelController) {
         on_ui(w, move |ui| {
             let s = ui.global::<PanelsState>();
             s.set_checking_updates(false);
+            // The refresh panel opens with loading set; clearing it here lets the menu and button show.
+            s.set_loading(false);
             match result {
                 Ok(v) => s.set_update_status(p::update_status(&v).into()),
                 Err(e) => s.set_update_status(e.message.into()),
@@ -368,10 +370,11 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) -> Rc
         }
     });
     s.on_open_settings(|_| {});
-    let w = ui.as_weak();
+    // "Check for updates" runs the update check (check_for_updates), not the instance refresh.
+    let (w, cc) = (ui.as_weak(), c.clone());
     s.on_refresh_now(move || {
         if let Some(ui) = w.upgrade() {
-            ui.invoke_window_action("refresh".into());
+            load_panel(&ui, &cc, "refresh");
         }
     });
 

@@ -322,6 +322,7 @@ fn apply_bootstrap(
 ) {
     let (normal, horizon): (Vec<Instance>, Vec<Instance>) =
         instances.into_iter().partition(|i| !i.horizon);
+    let default_instance = normal.first().cloned();
     ui.global::<DiscoverState>()
         .set_instances(strings(normal.iter().map(|i| i.name.clone())));
     ui.global::<DiscoverState>()
@@ -332,6 +333,15 @@ fn apply_bootstrap(
         .set_horizon_instance_ids(strings(horizon.iter().map(|i| i.id.clone())));
     ui.global::<DiscoverState>().set_versions(strings(versions));
     with(|c| c.instances = normal.into_iter().chain(horizon).collect());
+    // Mockup 09 opens with an instance selected, so Install is live from the first search.
+    if let Some(first) = default_instance {
+        let state = ui.global::<DiscoverState>();
+        if state.get_instance_name().is_empty() {
+            state.set_instance_name(first.name.as_str().into());
+            state.set_instance_id(first.id.as_str().into());
+            with(|c| c.vm.select_instance(&first));
+        }
+    }
     search(ui, bridge);
 }
 
@@ -422,9 +432,6 @@ fn install(ui: &AppWindow, bridge: &Bridge, id: &str) {
     );
 }
 
-/// Result icons are drawn at 52 px (2x = 104).
-const ICON_SIDE: u32 = 104;
-
 fn row(item: &ResultItem, icon_paths: &HashMap<String, Option<PathBuf>>) -> DiscoverResult {
     // A picture URL is blank until its background fetch lands; a local path loads directly.
     let path = if is_url(&item.icon) {
@@ -440,7 +447,12 @@ fn row(item: &ResultItem, icon_paths: &HashMap<String, Option<PathBuf>>) -> Disc
         category: item.category.as_str().into(),
         updated: item.relative_updated.as_str().into(),
         icon: path
-            .and_then(|p| vx_ui_core::imgcache::load_image(&p, ICON_SIDE))
+            .and_then(|p| {
+                vx_ui_skin::cover::cover_image(
+                    &p.to_string_lossy(),
+                    vx_ui_skin::cover::DISCOVER_ICON,
+                )
+            })
             .unwrap_or_default(),
         installed: item.installed,
         compatible: item.compatible != Some(false),

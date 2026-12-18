@@ -2,11 +2,7 @@
 pub const ROUTE_ID: &str = "instances";
 pub const ROUTE_TITLE: &str = "Instances";
 use serde_json::Value;
-use std::path::Path;
 use vx_ui_bridge::{ApiError, Bridge};
-
-/// Cover size on the instance card (158 px tall at 2x) and the compact row.
-const COVER_SIDE: u32 = 320;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Instance {
@@ -30,13 +26,13 @@ pub struct Instance {
 impl Instance {
     /// Decode the bridge's cover path for the Slint image property. The caller should keep
     /// the returned image on the UI model and use the wallpaper behind the card when absent.
-    pub fn cover_image(&self) -> Option<slint::Image> {
+    pub fn cover_image(&self, size: (u32, u32)) -> Option<slint::Image> {
         if let Some(name) = self.fixture_cover {
             return fixture_cover(name);
         }
         self.cover
             .as_deref()
-            .and_then(|path| vx_ui_core::imgcache::load_image(Path::new(path), COVER_SIDE))
+            .and_then(|path| vx_ui_skin::cover::cover_image(path, size))
     }
 }
 

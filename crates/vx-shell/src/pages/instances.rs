@@ -37,7 +37,9 @@ fn show(ui: &AppWindow) {
                 version: i.version.clone().into(),
                 playtime: i.playtime.clone().into(),
                 last_played: i.last_played.clone().into(),
-                cover: i.cover_image().unwrap_or_default(),
+                cover: i
+                    .cover_image(vx_ui_skin::cover::INSTANCE_CARD_COVER)
+                    .unwrap_or_default(),
                 running: i.running,
                 installing: i.installing,
                 broken: i.broken,

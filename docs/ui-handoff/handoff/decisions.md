@@ -106,3 +106,12 @@ Each entry: what I decided, why, and how to undo it. Your answers from before yo
 - **Page markup:** on merge, the rework branch's mockup-matched page files won; this PR keeps scaling, wallpaper, tour and bug fixes.
 - **Updates:** Settings never forces a network update check on its own. Opening the Updates section shows the last known status; only "Check now" fetches.
 - **Instances:** last-played is read as a float timestamp, so cards no longer all say "Never".
+- **Covers:** kept the merge thread's size-aware cover decoding (vx-ui-skin cover.rs) and its Accounts and Home rail fixes.
+
+## 2026-12-18 (thread "Triage Dependabot dependency updates", PR 24 against main, copied here by the merge thread)
+- One combined PR instead of six, so CI runs once and the lockfile never conflicts between them.
+- zip names that fail to decode are skipped (`filter_map(Result::ok)`) in the mods/packs metadata scans. In zip 9 a name only fails if it is neither UTF-8 nor CP437, and CP437 covers every byte, so this can't drop a real entry. The archive safety checks in `vx-core/src/security.rs` parse the central directory themselves and are untouched.
+- zip's `deflate` feature now uses zlib-rs (and zopfli only for levels above 9) instead of miniz_oxide. The compression method is still Deflate; exported archives may differ byte-for-byte but read the same.
+- Fixed the layout test race in that PR rather than re-running CI and hoping, since it would hit main and every other PR too.
+- The sha2/md5 crates were left on 0.10, since Dependabot didn't propose bumps for them.
+7. **PR 22 (UI polish)** was hand-merged into this branch by the rework thread (a7f8fe9), so it was not merged on GitHub. Its follow-up merge (window scaling default, app-icon logo, fractional glass clips, float last-played) comes through PR 22 again. Build 50197748872 on it passed. Fresh test AppImage: appimage/VortexMC-1.3.3-x86_64-a7f8fe9.AppImage in project files.
