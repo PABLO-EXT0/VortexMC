@@ -28,7 +28,21 @@ pub struct PackFile {
 
 struct Item {
     file: PackFile,
+    /// last time the handle was used (a read, a parse, a download step)
     time: Instant,
+}
+
+impl Item {
+    /// How long since the handle was used or its archive was last written. A download in progress keeps writing,
+    /// so it keeps its handle even when it takes longer than `TTL` from the start.
+    fn idle(&self) -> Duration {
+        let used = self.time.elapsed();
+        let written = std::fs::metadata(&self.file.path)
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| SystemTime::now().duration_since(t).ok());
+        written.map_or(used, |w| used.min(w))
+    }
 }
 
 pub struct PackFiles {
@@ -52,7 +66,7 @@ impl PackFiles {
             .lock()
             .unwrap()
             .iter()
-            .filter(|(_, i)| i.time.elapsed() > TTL)
+            .filter(|(_, i)| i.idle() > TTL)
             .map(|(h, _)| h.clone())
             .collect();
         for h in old {
@@ -87,12 +101,10 @@ impl PackFiles {
         if !HANDLE.is_match(handle) {
             return Err(VxError::validation("Bad modpack handle"));
         }
-        let item = self
-            .items
-            .lock()
-            .unwrap()
-            .get(handle)
-            .map(|i| i.file.clone());
+        let item = self.items.lock().unwrap().get_mut(handle).map(|i| {
+            i.time = Instant::now();
+            i.file.clone()
+        });
         match item {
             Some(f) if f.path.is_file() => Ok(f),
             _ => Err(VxError::not_found(
@@ -103,6 +115,7 @@ impl PackFiles {
 
     pub fn set_origin(&self, handle: &str, extra: &[(&str, Value)]) {
         if let Some(i) = self.items.lock().unwrap().get_mut(handle) {
+            i.time = Instant::now();
             for (k, v) in extra {
                 i.file.origin[*k] = v.clone();
             }
@@ -111,16 +124,16 @@ impl PackFiles {
 
     pub fn set_parsed(&self, handle: &str, pack: Value, resolved: Value) {
         if let Some(i) = self.items.lock().unwrap().get_mut(handle) {
+            i.time = Instant::now();
             i.file.parsed = Some((pack, resolved));
         }
     }
 
     pub fn path_of(&self, handle: &str) -> Option<PathBuf> {
-        self.items
-            .lock()
-            .unwrap()
-            .get(handle)
-            .map(|i| i.file.path.clone())
+        self.items.lock().unwrap().get_mut(handle).map(|i| {
+            i.time = Instant::now();
+            i.file.path.clone()
+        })
     }
 
     pub fn drop_handle(&self, handle: &str) {
@@ -175,5 +188,55 @@ fn sweep_disk(tmp: &Path) {
                 let _ = std::fs::remove_file(e.path());
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn store() -> (tempfile::TempDir, PackFiles) {
+        let d = tempfile::tempdir().unwrap();
+        let p = PackFiles::new(d.path());
+        (d, p)
+    }
+
+    /// Pretends the handle was last used over an hour ago.
+    fn old(p: &PackFiles, h: &str) {
+        p.items.lock().unwrap().get_mut(h).unwrap().time =
+            Instant::now() - TTL - Duration::from_secs(60);
+    }
+
+    #[test]
+    fn a_handle_in_use_is_refreshed_and_a_writing_download_is_not_purged() {
+        let (_d, p) = store();
+        let (h, path) = p.new_handle("a.mrpack");
+        std::fs::write(&path, b"x").unwrap();
+        // used an hour ago, but the archive was written just now (a download still running): kept
+        old(&p, &h);
+        p.new_handle("other.zip");
+        assert!(p.items.lock().unwrap().contains_key(&h));
+        // idle for over an hour with nothing written: purged on the next new handle
+        let stale = std::fs::File::options().write(true).open(&path).unwrap();
+        stale
+            .set_modified(SystemTime::now() - TTL - Duration::from_secs(60))
+            .unwrap();
+        old(&p, &h);
+        p.new_handle("third.zip");
+        assert!(!p.items.lock().unwrap().contains_key(&h));
+    }
+
+    #[test]
+    fn reading_the_handle_keeps_it_alive() {
+        let (_d, p) = store();
+        let (h, path) = p.new_handle("a.mrpack");
+        std::fs::write(&path, b"x").unwrap();
+        let f = std::fs::File::options().write(true).open(&path).unwrap();
+        f.set_modified(SystemTime::now() - TTL - Duration::from_secs(60))
+            .unwrap();
+        old(&p, &h);
+        p.get(&h).unwrap();
+        p.new_handle("b.zip");
+        assert!(p.get(&h).is_ok());
     }
 }

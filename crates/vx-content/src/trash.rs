@@ -24,15 +24,32 @@ fn conflict(msg: impl Into<String>) -> VxError {
     VxError::new("trash_conflict", msg)
 }
 
+/// A turned-off mod is `x.jar.disabled`: its suffix is the whole `.jar.disabled`, whatever the case.
+const DISABLED_MOD_SUFFIX: &str = ".jar.disabled";
+
+/// Splits a file name into the part that gets " (restored)" and the suffix that keeps its type.
+fn split_suffix(name: &str) -> (String, String) {
+    let n = name.len();
+    if n > DISABLED_MOD_SUFFIX.len()
+        && name
+            .get(n - DISABLED_MOD_SUFFIX.len()..)
+            .is_some_and(|t| t.eq_ignore_ascii_case(DISABLED_MOD_SUFFIX))
+    {
+        let cut = n - DISABLED_MOD_SUFFIX.len();
+        return (name[..cut].to_string(), name[cut..].to_string());
+    }
+    match name.rfind('.') {
+        Some(i) if i > 0 => (name[..i].to_string(), name[i..].to_string()),
+        _ => (name.to_string(), String::new()),
+    }
+}
+
 fn free_name(path: &Path) -> VxResult<PathBuf> {
     let name = path.file_name().unwrap().to_string_lossy().to_string();
     let (stem, suffix) = if path.is_dir() {
         (name.clone(), String::new())
     } else {
-        match name.rfind('.') {
-            Some(i) if i > 0 => (name[..i].to_string(), name[i..].to_string()),
-            _ => (name.clone(), String::new()),
-        }
+        split_suffix(&name)
     };
     for n in 1..100 {
         let label = if n == 1 {
@@ -236,6 +253,32 @@ impl Trash {
         let items = self.all();
         json!({"count": items.len(), "size": items.iter().map(|m| m["size"].as_i64().unwrap_or(0)).sum::<i64>(),
             "keep_days": (self.keep_seconds() / 86400.0) as i64, "max_bytes": self.cap_bytes()})
+    }
+
+    /// Refuses (without moving anything) when restoring `id` would collide with something already in place, or
+    /// its instance is running. Lets a multi-item undo check every item before it moves the first one.
+    pub fn check_restorable(&self, id: &Value) -> VxResult<()> {
+        let _g = self.lock.lock().unwrap();
+        let m = self.read(id)?;
+        let rel = safe_relative(m["rel"].as_str().unwrap_or(""))?;
+        if !RESTORE_BASES.contains(&rel.split('/').next().unwrap()) {
+            return Err(VxError::validation(
+                "This item cannot be restored to that place",
+            ));
+        }
+        let t = safe_join(&self.paths.root, &rel)?;
+        let inst = m["instance_id"].as_str().unwrap_or("");
+        if !inst.is_empty() && (self.active)(inst) {
+            return Err(VxError::validation("Stop the game first"));
+        }
+        if t.exists() || std::fs::symlink_metadata(&t).is_ok() {
+            let n = t.file_name().unwrap().to_string_lossy().to_string();
+            return Err(
+                conflict(format!("{n} already exists. Restore it under a new name?"))
+                    .with_details(json!({"name": n})),
+            );
+        }
+        Ok(())
     }
 
     pub fn restore(&self, id: &Value, on_conflict: &str) -> VxResult<Value> {

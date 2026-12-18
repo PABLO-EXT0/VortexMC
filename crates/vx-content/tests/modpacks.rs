@@ -378,3 +378,24 @@ fn plan_follows_renamed_files_of_the_same_project() {
 
 #[allow(dead_code)]
 fn unused(_: Mutex<()>) {}
+
+#[test]
+fn downloaded_items_are_checked_for_programs_and_loose_jars_too() {
+    let pack = json!({"overrides": [{"path": "config/a.jar"}, {"path": "mods/fine.jar"}]});
+    let res = json!({"items": [
+        {"path": "mods/helper.exe", "kind": "mod"},
+        {"path": "resourcepacks/run.bat", "kind": "resourcepack"},
+        {"path": "Shaderpacks/x.JAR", "kind": "other"},
+        {"path": "mods/ok.jar", "kind": "mod"},
+        {"path": "resourcepacks/pack.zip", "kind": "resourcepack"},
+    ]});
+    assert_eq!(
+        vx_content::modpack::Modpacks::programs(&pack, &res),
+        vec![
+            "mods/helper.exe".to_string(),
+            "resourcepacks/run.bat".to_string(),
+            "config/a.jar".to_string(),
+            "Shaderpacks/x.JAR".to_string(),
+        ]
+    );
+}

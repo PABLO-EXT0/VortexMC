@@ -323,7 +323,8 @@ impl Modpacks {
         }
     }
 
-    /// Files that would run outside the game: programs and scripts, and jar files that are not mods.
+    /// Files that would run outside the game: programs and scripts, and jar files that are not mods. Downloaded
+    /// items are checked the same way as the pack's own files, whatever folder they go to.
     pub fn programs(pack: &Value, res: &Value) -> Vec<String> {
         let ov = || {
             pack["overrides"]
@@ -332,29 +333,24 @@ impl Modpacks {
                 .flatten()
                 .filter_map(|o| o["path"].as_str())
         };
-        let mut exe: Vec<String> = ov()
-            .filter(|p| is_executable_name(p))
-            .map(String::from)
-            .collect();
-        exe.extend(
+        let items = || {
             res["items"]
                 .as_array()
                 .into_iter()
                 .flatten()
-                .filter(|i| i["kind"] == "other")
                 .filter_map(|i| i["path"].as_str())
-                .filter(|p| is_executable_name(p))
+        };
+        let mut exe: Vec<String> = ov()
+            .filter(|p| is_executable_name(p))
+            .map(String::from)
+            .collect();
+        exe.extend(items().filter(|p| is_executable_name(p)).map(String::from));
+        // a program file hidden among the game's own files, or a jar outside mods/ (in any case)
+        exe.extend(
+            ov().filter(|p| is_loose_jar(p) && !is_executable_name(p))
                 .map(String::from),
         );
-        // a program file hidden among the game's own files
-        exe.extend(
-            ov().filter(|p| {
-                p.to_lowercase().ends_with(".jar")
-                    && !p.starts_with("mods/")
-                    && !is_executable_name(p)
-            })
-            .map(String::from),
-        );
+        exe.extend(items().filter(|p| is_loose_jar(p)).map(String::from));
         exe
     }
 
@@ -852,4 +848,9 @@ fn title_case(s: &str) -> String {
     c.next()
         .map(|f| f.to_uppercase().collect::<String>() + c.as_str())
         .unwrap_or_default()
+}
+
+/// A `.jar` that is not under `mods/`: it would load as a program, not as a mod.
+fn is_loose_jar(path: &str) -> bool {
+    path.to_lowercase().ends_with(".jar") && !path.starts_with("mods/")
 }

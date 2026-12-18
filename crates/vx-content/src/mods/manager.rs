@@ -4,7 +4,7 @@
 
 use super::meta::{pick, read_mod};
 use crate::content::snapshots::Snapshots;
-use crate::content::store::{with_disabled, ContentStore, DISABLED};
+use crate::content::store::{disabled_path, ContentStore, DISABLED};
 use crate::content::types::loader_pref;
 use crate::trash::Trash;
 use regex::Regex;
@@ -18,7 +18,8 @@ use vx_game::instances::Instances;
 
 pub const MAX_FILES: usize = 3000;
 pub const TRASH_PREFIX: &str = "trash-";
-static PATH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^mods/[^/\\:]{1,190}\.jar$").unwrap());
+static PATH: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^mods/[^/\\:]{1,190}\.jar$").unwrap());
 
 /// Shared, so `list` can clone it out of the lock and run the health check without holding `problems`.
 type Problems = Arc<dyn Fn(&str) -> VxResult<HashMap<String, Vec<Value>>> + Send + Sync>;
@@ -226,7 +227,7 @@ impl Mods {
             _ => return Err(VxError::validation("Bad mod path")),
         };
         let plain = inside(&self.instances.game_dir(instance_id)?, p)?;
-        let off = with_disabled(&plain);
+        let off = disabled_path(&plain);
         if !plain.is_file() && !off.is_file() {
             return Err(VxError::not_found(
                 "That mod is no longer in the mods folder",
@@ -288,9 +289,14 @@ impl Mods {
         self.instance(instance_id)?;
         self.idle(instance_id)?;
         if let Some(id) = change_id.strip_prefix(TRASH_PREFIX) {
+            let ids: Vec<&str> = id.split(',').collect();
+            // every copy is checked first, so a clash on one leaves the others in the trash, not half restored
+            for i in &ids {
+                self.trash.check_restorable(&json!(i))?;
+            }
             let mut label = String::new();
-            for id in id.split(',') {
-                label = self.trash.restore(&json!(id), "ask")?["label"]
+            for i in ids {
+                label = self.trash.restore(&json!(i), "ask")?["label"]
                     .as_str()
                     .unwrap_or("")
                     .to_string();
