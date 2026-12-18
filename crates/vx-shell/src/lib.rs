@@ -3,6 +3,7 @@
 
 pub mod app;
 pub mod boot;
+pub mod crash;
 pub mod dialogs;
 pub mod discord_ipc;
 pub mod dispatch;

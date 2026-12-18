@@ -8,6 +8,7 @@ use std::time::Instant;
 use vx_ui_core::host::{NativeHost, WindowCmd};
 use vx_ui_slint::{AppWindow, Chrome, DiscoverState, HomeState, Nav, SettingsState, Tokens};
 
+mod position;
 mod tour_settings;
 
 /// The PNG name for a tour entry, shared with scripts/local-shots.sh: a mockup state
@@ -250,6 +251,15 @@ fn save_tour_shot(window: &AppWindow, dir: &str, name: &str) {
     }
 }
 
+/// Shows the window and brings it up from the taskbar (a second launch asked for it).
+fn bring_to_front(window: AppWindow) {
+    let _ = window.window().show();
+    let _ = window.window().with_winit_window(|w| {
+        w.set_minimized(false);
+        w.focus_window();
+    });
+}
+
 /// Runs the window. `attach` runs once on the UI thread after the window exists and before it shows;
 /// whatever it returns (timers, controllers) stays alive until the window closes.
 pub fn run(
@@ -271,6 +281,7 @@ pub fn run(
         on_ready,
         on_exit,
         wallpaper,
+        single,
         ..
     } = host;
     let ui = AppWindow::new().map_err(|e| e.to_string())?;
@@ -342,6 +353,8 @@ pub fn run(
         }
         _ => {}
     });
+    // A second copy asking this one to come to the front (its link is not acted on yet).
+    let leaving = bridge.restarting();
     let _bridge = bridge;
     let _start: Instant = started;
 
@@ -362,6 +375,10 @@ pub fn run(
     let report_bundle = wallpaper_bundle.clone();
     let wallpaper_config = custom_wallpaper.clone();
     let winit_setup = std::rc::Rc::new(std::cell::Cell::new(false));
+    // The outer position last saved, in logical pixels: a move is reported only when it changes.
+    let last_pos = std::rc::Rc::new(std::cell::Cell::new(None::<(f64, f64)>));
+    // The saved spot, restored once the window exists (the monitors are checked then).
+    let saved_position = placement.position;
     // Tour shots keep the exact requested size (mockups are 1920x1080 at scale 1): no monitor cap.
     let tour_fixed = tour_enabled;
     let report = std::rc::Rc::new(move || {
@@ -439,6 +456,9 @@ pub fn run(
                     MIN_OS_SIZE.0,
                     MIN_OS_SIZE.1,
                 )));
+                if let (Some(saved), false) = (saved_position, tour_fixed) {
+                    position::restore(w, saved);
+                }
                 if let Some(monitor) = w.current_monitor().filter(|_| !tour_fixed) {
                     let cap = monitor.size();
                     let max_w = (cap.width as f64 * MAX_MONITOR_SHARE) as u32;
@@ -470,6 +490,18 @@ pub fn run(
                 minimized,
             });
         }
+        // Minimized windows are parked off screen by the OS, so their position is not saved.
+        if !minimized {
+            let at = native
+                .with_winit_window(position::logical_position)
+                .flatten();
+            if at.is_some() && last_pos.get() != at {
+                last_pos.set(at);
+                if let Some((x, y)) = at {
+                    (on_event)(vx_ui_core::host::WindowEvent::Moved { x, y });
+                }
+            }
+        }
     });
     {
         use slint::winit_030::{winit::event::WindowEvent as WinitEvent, EventResult};
@@ -478,6 +510,7 @@ pub fn run(
             if matches!(
                 event,
                 WinitEvent::Resized(_)
+                    | WinitEvent::Moved(_)
                     | WinitEvent::ScaleFactorChanged { .. }
                     | WinitEvent::Occluded(_)
             ) {
@@ -680,6 +713,12 @@ pub fn run(
     }
     let _attached = attach(&ui);
     on_ready();
+    if let Some(listener) = single {
+        let front = weak.clone();
+        vx_ui_core::single::serve(listener, leaving, move |_link| {
+            vx_ui_core::upgrade_in_event_loop(front.clone(), bring_to_front);
+        });
+    }
     ui.run().map_err(|e| e.to_string())?;
     on_exit();
     Ok(())
