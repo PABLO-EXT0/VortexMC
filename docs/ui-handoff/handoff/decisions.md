@@ -125,3 +125,18 @@ Each entry: what I decided, why, and how to undo it. Your answers from before yo
 - **Launcher:** "Show on Discord" is disabled while Rich Presence is off.
 - **Tour only:** states 02/03 apply the Cherry dusk and Aurora wallpapers and accents, and every state closes the dropdown and panels from the one before.
 - **Not changed:** the accent stays #FFBC79. The mockups use the gold #FFD277, but the accent is a config default the rework thread chose. Owner's call.
+
+## 2026-12-18: UI rework thread, overnight (Opus planner, Haiku workers)
+1. **Pre-push gate.** Every push first passes `scripts/ci-gate.sh` locally on Rust 1.100.0, the version CI uses: fmt, workspace clippy, all tests, the ledger check, lint-size and package. No red Build since round 3.
+2. **Git identity.** The container's git identity is set to the owner, so the vcommit.sh rotation works. Commit e81dfed predates this change and is authored by Claude.
+3. **Logo (open for you).** You said "keep the little vortex icon". The coordinator and the polish thread read that as the app's vortex swirl, and that is what's in the header now. If you meant the gold V tile you saw in that build, it is one commit to switch back (see 4812a2b).
+4. **Accent.** Stays amber #FFBC79 (your answer 7), although the mockups sample #FFD277. "Match accent to wallpaper" is off by default; it's on only in tour states 02, 03 and 38 to reproduce those mockups.
+5. **Screenshot tour.** There is one state per mockup, and fixtures are used only in tour mode. The tour window is fixed at 1920x1080. Normal runs keep the 1600x900 default, clamped to the monitor.
+6. **vx-shell split.** vx-shell is now 3.9k lines. The pages glue moved to vx-ui-pages (3.2k), the frame to vx-ui-frame, and the tests to vx-shell-tests (4.0k, test-only, so not under the cap). The vx-shell lint-size exemption is gone. vx-ui-slint stays one markup crate: splitting it needs slint-build's experimental module builds, and globals shared across compilation units are unverified. Touching one .slint page rebuilds in about 31 s (dev). Details: .agent-notes/vx-ui-slint-split.md.
+7. **Dependency: `rfd` 0.18** for Choose PNG. Default features are off, with `xdg-portal` only (plus pollster); no tokio. Without a desktop portal on Linux, the dialog returns nothing.
+8. **Cape favourites.** New back-end methods `set_cape_favourite` and `list_cape_favourites`, stored in cape_favourites.json.
+9. **Removed:** the leftover `start_demo_task` handler and its ledger rows (your answer 6). The `settings_more_unsupported` fallback now returns an `unsupported_setting` error, and the dead `on_drag_window` handler is gone.
+10. **Settings sections.** Stepped values cycle on click, and audit and search filtering runs in Rust as a substring match. Updates are checked only from "Check now".
+11. **Wallpapers.** The built-ins ship as 2560x1440 WebP. No higher-resolution source exists, so they are upscales of the originals: smoother, not sharper.
+12. **Hero status.** Shows the account type (Microsoft or Offline) rather than "Online". This is your call if you want the mockup's wording.
+13. **Escalation.** The skin 3D figure failed twice with Haiku and went to Sonnet, per your rule.
