@@ -460,6 +460,20 @@ impl Model {
     }
 }
 
+/// Counts active-account switches. Every switch path calls `account_switched`; the Skin page keeps the epoch it
+/// last loaded and reloads its account (profile, figure, Home hero) whenever `account_epoch` has moved on.
+static ACCOUNT_EPOCH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Called after the active account changed on the backend.
+pub fn account_switched() {
+    ACCOUNT_EPOCH.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// The number of account switches so far. Compare with the value seen at the last load.
+pub fn account_epoch() -> u64 {
+    ACCOUNT_EPOCH.load(std::sync::atomic::Ordering::SeqCst)
+}
+
 /// Dispatch an intent on a bridge worker and return its result on Slint's event loop.
 pub fn spawn_intent<T: slint::ComponentHandle + 'static>(
     bridge: &Bridge,
@@ -576,6 +590,12 @@ impl IdlePreview {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn account_switch_moves_the_epoch_forward() {
+        let before = account_epoch();
+        account_switched();
+        assert!(account_epoch() > before);
+    }
     #[test]
     fn filtering_is_trimmed_case_insensitive_and_keeps_source_order() {
         let m = screenshot_fixture("20-skin-catalog");

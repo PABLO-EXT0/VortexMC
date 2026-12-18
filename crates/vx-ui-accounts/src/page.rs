@@ -153,11 +153,24 @@ fn reload(ui: &AppWindow, bridge: &Bridge) {
 }
 
 /// Runs an account mutation, then reloads the list (or shows the error).
-fn mutate(ui: &AppWindow, bridge: &Bridge, (method, args): (&'static str, Vec<serde_json::Value>)) {
+fn mutate(ui: &AppWindow, bridge: &Bridge, call: (&'static str, Vec<serde_json::Value>)) {
+    mutate_then(ui, bridge, call, || {});
+}
+
+/// Like `mutate`, and runs `on_success` before the reload once the backend accepted the change.
+fn mutate_then(
+    ui: &AppWindow,
+    bridge: &Bridge,
+    (method, args): (&'static str, Vec<serde_json::Value>),
+    on_success: fn(),
+) {
     let (w, b) = (ui.as_weak(), bridge.clone());
     crate::action(bridge, method, args, move |result| {
         vx_ui_core::upgrade_in_event_loop(w, move |ui| match result {
-            Ok(_) => reload(&ui, &b),
+            Ok(_) => {
+                on_success();
+                reload(&ui, &b);
+            }
             Err(e) => ui.global::<AccountsState>().set_message(e.message.into()),
         });
     });
@@ -174,7 +187,12 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let (w, b) = (ui.as_weak(), bridge.clone());
     state.on_make_active(move |id| {
         if let Some(ui) = w.upgrade() {
-            mutate(&ui, &b, crate::set_active(id.as_str()));
+            mutate_then(
+                &ui,
+                &b,
+                crate::set_active(id.as_str()),
+                vx_ui_skin::page::account_switched,
+            );
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());

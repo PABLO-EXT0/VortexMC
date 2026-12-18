@@ -31,8 +31,8 @@ export component AccountLine inherits Rectangle {
     ProfileButton { x: 401px; y: 31px; width: 120px; height: 48px; label: "Use"; clicked => { root.make-active(account.id); } }
     if account.provider != "Offline" : ProfileButton { x: 535px; y: 31px; width: 170px; height: 48px; label: "Change skin"; clicked => { root.change-skin(account.id); } }
     ProfileButton { x: 720px; y: 31px; width: 138px; height: 48px; label: "Sign out"; clicked => { root.sign-out(account.id); } }
-    LinkHit { x: 935px; y: 31px; width: 120px; height: 48px; clicked => { root.remove(account.id); }
-        Text { width: 100%; height: 100%; text: "Delete folder"; color: #FF8A83FF; font-size: 17px; horizontal-alignment: right; vertical-alignment: center; }
+    LinkHit { x: 895px; y: 31px; width: 160px; height: 48px; clicked => { root.remove(account.id); }
+        Text { width: 100%; height: 100%; text: "Remove profile"; color: #FF8A83FF; font-size: 17px; horizontal-alignment: right; vertical-alignment: center; }
     }
     if !root.last : Rectangle { x: 0px; y: 109px; width: 1059px; height: 1px; background: #30333AFF; }
 }
