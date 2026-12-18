@@ -9,6 +9,5 @@ export component AboutSection inherits Rectangle {
     SettingRow { y: 197px; row-height: 95px; width: parent.width; label: "Platform"; value: root.platform-text; control-width: 279px; action: "noop"; accent: root.accent; }
     SettingRow { y: 292px; row-height: 95px; width: parent.width; label: "Application data"; value: "Open folder"; action: "open_folder:data"; accent: root.accent; activated(key) => { root.action-requested(key); } }
     SettingRow { y: 387px; row-height: 95px; width: parent.width; label: "Diagnostics"; value: "Show log"; action: "get_log_tail"; accent: root.accent; activated(key) => { root.action-requested(key); } }
-    SettingRow { y: 482px; row-height: 95px; width: parent.width; label: "Background tasks"; value: "Run 5 s demo"; action: "start_demo_task"; accent: root.accent; activated(key) => { root.action-requested(key); } }
     SettingRow { y: 577px; row-height: 95px; width: parent.width; label: "Slint"; value: "About Slint"; action: "about_slint"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
 }

@@ -1,4 +1,4 @@
-use slint::winit_030::WinitWindowAccessor;
+use slint::winit_030::{winit, WinitWindowAccessor};
 use slint::{
     CloseRequestResponse, ComponentHandle, Image, LogicalSize, Rgba8Pixel, SharedPixelBuffer,
 };
@@ -13,7 +13,7 @@ use vx_ui_slint::{AppWindow, Chrome, Nav, SettingsState, Tokens};
 /// state keeps its route (`Home@dropdown-open` -> `home-dropdown-open`).
 pub(crate) fn shot_name(name: &str) -> String {
     let lower = name.to_ascii_lowercase();
-    let clean = |s: &str| s.replace(['/', ':', '='], "-");
+    let clean = |s: &str| s.replace(['/', ':', '=', '@'], "-");
     match lower.split_once('@') {
         Some((_, state)) if state.starts_with(|c: char| c.is_ascii_digit()) => clean(state),
         Some((route, state)) => clean(&format!("{route}-{state}")),
@@ -100,11 +100,14 @@ fn start_wallpaper(
                 ui.set_wallpaper(to_image(sharp));
                 ui.set_blurred_wallpaper(to_image(blurred));
                 ui.set_wallpaper_ready(true);
-                let match_accent = ui.global::<SettingsState>().get_match_accent();
-                if match_accent {
-                    let (r, g, b) = accent;
-                    ui.global::<Tokens>()
-                        .set_accent(slint::Color::from_rgb_u8(r, g, b));
+                // Stored for the settings side, which may load after this or be switched on later.
+                let (r, g, b) = accent;
+                let color = slint::Color::from_rgb_u8(r, g, b);
+                let settings = ui.global::<SettingsState>();
+                settings.set_wallpaper_accent(color);
+                settings.set_has_wallpaper_accent(true);
+                if settings.get_match_accent() {
+                    ui.global::<Tokens>().set_accent(color);
                 }
             });
         })
@@ -147,12 +150,23 @@ fn settings_section(id: &str) -> &str {
 const DESIGN_WIDTH: f64 = 1920.0;
 const DESIGN_HEIGHT: f64 = 1080.0;
 
+/// Smallest window size, in OS (logical winit) pixels.
+const MIN_OS_SIZE: (f64, f64) = (960.0, 540.0);
+/// Largest share of the monitor a window may take at start-up.
+const MAX_MONITOR_SHARE: f64 = 0.92;
+/// Resize grab strip, in OS pixels.
+const RESIZE_GRAB_OS: f32 = 6.0;
+
+/// The design scale for a physical window: the canvas fits the window (16:9 or wider/taller on the other side).
+fn design_fit(size: slint::PhysicalSize) -> f32 {
+    (size.width as f64 / DESIGN_WIDTH).min(size.height as f64 / DESIGN_HEIGHT) as f32
+}
+
 /// Sets Slint's scale factor so the 1920x1080 logical canvas fits the physical window (monitor DPI included).
 /// Only dispatches when the factor really changes; the Resized event refreshes the root's logical size,
 /// since a scale-factor change alone does not move the window item.
 fn apply_design_scale(window: &slint::Window, size: slint::PhysicalSize) {
-    let fit = (size.width as f64 / DESIGN_WIDTH).min(size.height as f64 / DESIGN_HEIGHT);
-    let wanted = fit as f32;
+    let wanted = design_fit(size);
     if (window.scale_factor() - wanted).abs() <= 0.001 {
         return;
     }
@@ -162,6 +176,24 @@ fn apply_design_scale(window: &slint::Window, size: slint::PhysicalSize) {
     let _ = window.dispatch_event_with_result(slint::platform::WindowEvent::Resized {
         size: LogicalSize::new(size.width as f32 / wanted, size.height as f32 / wanted),
     });
+}
+
+/// Writes the window's current frame as the tour shot named for tour entry `name` (see `shot_name`).
+fn save_tour_shot(window: &AppWindow, dir: &str, name: &str) {
+    if let Ok(pixels) = window.window().take_snapshot() {
+        if let Ok(file) = std::fs::File::create(
+            std::path::Path::new(dir).join(format!("{}.png", shot_name(name))),
+        ) {
+            let mut encoder = png::Encoder::new(file, pixels.width(), pixels.height());
+            encoder.set_color(png::ColorType::Rgba);
+            encoder.set_depth(png::BitDepth::Eight);
+            if let Ok(mut writer) = encoder.write_header() {
+                if writer.write_image_data(pixels.as_bytes()).is_ok() {
+                    let _ = writer.finish();
+                }
+            }
+        }
+    }
 }
 
 /// Runs the window. `attach` runs once on the UI thread after the window exists and before it shows;
@@ -202,11 +234,12 @@ pub fn run(
         initial_width as f32,
         initial_height as f32,
     ));
-    // The wallpaper is decoded once the window exists, at its physical size (see `report` below).
+    // Off: the saved accent is applied by the settings controller and must not be overwritten here.
     let custom_wallpaper = config
         .get("wallpaper")
         .and_then(serde_json::Value::as_str)
         .map(std::path::PathBuf::from);
+    // The wallpaper is decoded once the window exists, at its physical size (see `report` below).
     if placement.maximized {
         ui.window().set_maximized(true);
     }
@@ -277,6 +310,7 @@ pub fn run(
     let tour_bundle = wallpaper_bundle.clone();
     let report_bundle = wallpaper_bundle.clone();
     let wallpaper_config = custom_wallpaper.clone();
+    let winit_setup = std::rc::Rc::new(std::cell::Cell::new(false));
     let report = std::rc::Rc::new(move || {
         let Some(window) = event_weak.upgrade() else {
             return;
@@ -341,10 +375,34 @@ pub fn run(
             wallpaper_timer.stop();
         }
         apply_design_scale(native, size);
-        let scale = os_scale;
+        // Grab strip: 6 OS pixels whatever the design scale is (logical px = OS px / fit).
+        window.set_resize_border(RESIZE_GRAB_OS * os_scale as f32 / design_fit(size));
+        if !winit_setup.get() {
+            // Once the winit window exists: minimum size and the start-up size cap, both in OS pixels.
+            let done = native.with_winit_window(|w| {
+                w.set_min_inner_size(Some(winit::dpi::LogicalSize::new(
+                    MIN_OS_SIZE.0,
+                    MIN_OS_SIZE.1,
+                )));
+                if let Some(monitor) = w.current_monitor() {
+                    let cap = monitor.size();
+                    let max_w = (cap.width as f64 * MAX_MONITOR_SHARE) as u32;
+                    let max_h = (cap.height as f64 * MAX_MONITOR_SHARE) as u32;
+                    let now = w.inner_size();
+                    if !w.is_maximized() && (now.width > max_w || now.height > max_h) {
+                        let _ = w.request_inner_size(winit::dpi::PhysicalSize::new(
+                            now.width.min(max_w),
+                            now.height.min(max_h),
+                        ));
+                    }
+                }
+            });
+            winit_setup.set(done.is_some());
+        }
+        // Placement is reported in OS units, the same units the window is asked for.
         let current = (
-            size.width as f64 / scale,
-            size.height as f64 / scale,
+            size.width as f64 / os_scale,
+            size.height as f64 / os_scale,
             maximized,
             minimized,
         );
@@ -397,9 +455,14 @@ pub fn run(
                     WindowCmd::Hide | WindowCmd::Destroy => {
                         let _ = window.window().hide();
                     }
-                    WindowCmd::Resize(w, h) => window
-                        .window()
-                        .set_size(LogicalSize::new(w as f32, h as f32)),
+                    // OS units, not design-canvas units: the design scale must not change the size asked for.
+                    WindowCmd::Resize(w, h) => {
+                        let _ = window.window().with_winit_window(|win| {
+                            let _ = win.request_inner_size(winit::dpi::LogicalSize::new(
+                                w as f64, h as f64,
+                            ));
+                        });
+                    }
                     WindowCmd::Title(title) => {
                         window.global::<Chrome>().set_window_title(title.into())
                     }
@@ -436,21 +499,25 @@ pub fn run(
             .unwrap_or(1800);
         let tour_weak = ui.as_weak();
         let step = std::cell::Cell::new(0usize);
+        // A header panel's data loads after it opens, so its snapshot waits for the next tick (after ~tour_ms,
+        // well past the load) and is always taken before the next route change.
+        let mut pending: Option<String> = None;
         tour_timer.start(
             slint::TimerMode::Repeated,
             std::time::Duration::from_millis(tour_ms),
             move || {
-                let index = step.get();
-                if index >= routes.len() {
-                    if let Some(window) = tour_weak.upgrade() {
-                        let _ = window.window().hide();
-                    }
-                    return;
-                }
-                step.set(index + 1);
                 let Some(window) = tour_weak.upgrade() else {
                     return;
                 };
+                if let Some(shot) = pending.take() {
+                    save_tour_shot(&window, &dir, &shot);
+                }
+                let index = step.get();
+                if index >= routes.len() {
+                    let _ = window.window().hide();
+                    return;
+                }
+                step.set(index + 1);
                 let name = &routes[index];
                 let (target, state) = name.split_once('@').unwrap_or((name.as_str(), ""));
                 // The state goes first so the page reload that Nav.go triggers can pick its fixture.
@@ -481,48 +548,41 @@ pub fn run(
                 }
                 let nav = window.global::<Nav>();
                 let lower = target.to_ascii_lowercase();
+                let is_panel = matches!(
+                    lower
+                        .split_once('/')
+                        .map_or(lower.as_str(), |(route, _)| route),
+                    "downloads" | "notifications" | "account" | "refresh"
+                );
                 if let Some(spec) = lower.strip_prefix("instance=") {
                     // `instance=<id>/<tab>`: opens the instance through the Nav global, the same call the
                     // instance list makes. The id keeps its case (the offset is the ASCII prefix length).
                     let spec = &target[target.len() - spec.len()..];
                     let (id, tab) = spec.split_once('/').unwrap_or((spec, "overview"));
                     nav.invoke_open_instance(id.into(), tab.to_ascii_lowercase().into());
+                } else if is_panel {
+                    // A header panel: the route stays as it is.
+                    nav.invoke_open_panel(lower.split('/').next().unwrap_or("").into());
                 } else {
-                    let target = lower;
-                    let (route, part) = target.split_once('/').unwrap_or((target.as_str(), ""));
-                    if matches!(route, "downloads" | "notifications" | "account" | "refresh") {
-                        // A header panel: the route stays as it is.
-                        nav.invoke_open_panel(route.into());
-                    } else {
-                        nav.set_active_panel("".into());
-                        // Nav.go, not set_route, so the page hooks run as they do on a click.
-                        nav.invoke_go(route.into());
-                        match route {
-                            "settings" if !part.is_empty() => window
-                                .global::<SettingsState>()
-                                .set_section(settings_section(part).into()),
-                            "instance" if !part.is_empty() => nav.set_instance_tab(part.into()),
-                            _ => {}
-                        }
+                    // Nav.go, not set_route, so the page hooks and header panels run as they do on a click.
+                    let (route, part) = lower.split_once('/').unwrap_or((lower.as_str(), ""));
+                    nav.invoke_go(route.into());
+                    match route {
+                        "settings" if !part.is_empty() => window
+                            .global::<SettingsState>()
+                            .set_section(settings_section(part).into()),
+                        "instance" if !part.is_empty() => nav.set_instance_tab(part.into()),
+                        _ => {}
                     }
                 }
                 // Pages that load an account (or find none) reset the header chip; the tour account stays signed in.
                 let chrome = window.global::<Chrome>();
                 chrome.set_signed_in(true);
                 chrome.set_account_name("Pablo".into());
-                if let Ok(pixels) = window.window().take_snapshot() {
-                    if let Ok(file) = std::fs::File::create(
-                        std::path::Path::new(&dir).join(format!("{}.png", shot_name(name))),
-                    ) {
-                        let mut encoder = png::Encoder::new(file, pixels.width(), pixels.height());
-                        encoder.set_color(png::ColorType::Rgba);
-                        encoder.set_depth(png::BitDepth::Eight);
-                        if let Ok(mut writer) = encoder.write_header() {
-                            if writer.write_image_data(pixels.as_bytes()).is_ok() {
-                                let _ = writer.finish();
-                            }
-                        }
-                    }
+                if is_panel {
+                    pending = Some(name.clone());
+                } else {
+                    save_tour_shot(&window, &dir, name);
                 }
             },
         );
@@ -551,9 +611,28 @@ mod tests {
     fn other_states_keep_their_route() {
         assert_eq!(shot_name("Home@dropdown-open"), "home-dropdown-open");
         assert_eq!(shot_name("Home"), "home");
+    }
+
+    #[test]
+    fn instance_and_settings_entries_get_flat_names() {
         assert_eq!(
             shot_name("instance=horizon-7f3a21/overview"),
             "instance-horizon-7f3a21-overview"
         );
+        assert_eq!(shot_name("settings/tab-order"), "settings-tab-order");
+    }
+
+    #[test]
+    fn settings_ids_map_to_section_labels() {
+        assert_eq!(
+            super::settings_section("tab-order"),
+            "Tab order & visibility"
+        );
+        assert_eq!(super::settings_section("Unknown Label"), "Unknown Label");
+    }
+
+    #[test]
+    fn tour_size_defaults_to_the_design_canvas() {
+        assert_eq!(super::tour_size(), (1920, 1080));
     }
 }

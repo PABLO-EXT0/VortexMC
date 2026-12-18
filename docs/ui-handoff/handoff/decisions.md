@@ -97,14 +97,22 @@ Each entry: what I decided, why, and how to undo it. Your answers from before yo
 ## 2026-12-18 (merge thread, continued)
 6. **PR 19 merged**: PR 21's CI caching (cache saved on every run, sccache kept alive through the UI compile, no slow disk cleanup) is on this branch. The first full Build after it (run 50186174789: checks plus Windows and Linux packages) passed in 14 min end to end.
 
+
 ## 2026-12-18 — Fix visual bugs from UI screenshots (PR 22)
 
-- **Scaling:** the window's scale factor is set so the logical canvas is always 1920x1080 (`apply_design_scale` in shell.rs). This replaces per-page `* ui-scale` multiplications, because the software renderer ignores transform-scale. At 1180x760, text renders at about 61% of mockup size. A larger default window would make text more readable; it was not changed.
+- **Scaling:** the window's scale factor is set so the logical canvas is always 1920x1080 (`apply_design_scale` in crates/vx-ui-shell/src/lib.rs). This replaces per-page `* ui-scale` multiplications, because the software renderer ignores transform-scale. At 1180x760, text rendered at about 61% of mockup size, so the default window is now 1600x900 (83%), clamped to 92% of the monitor. Existing users keep their saved size.
 - **Pixelation:** the software renderer scales images nearest-neighbour and ignores `image-rendering`. The wallpaper is decoded with Lanczos3 at the exact physical window size (capped at 2560x1440, re-decoded 250 ms after a resize). The blurred copy is 1/4 size. Covers and icons are decoded at their drawn size. Above 2560x1440 the wallpaper is still upscaled; a higher-resolution source asset would be needed.
-- **Logo:** restored the gold "V" tile (Pablo: "don't change the logo"). The swirl app icon (packaging/icons) is the alternative if that was meant.
-- **Settings:** Launcher, Java, Downloads, Storage, Security & privacy, Updates and About are embedded and show live values. "Community link" (Home & startup) and "Preview sound" (Motion) are hidden because no backend exists. The update check result is cached. Settings never fetches on refresh; only "Check now" does.
-- **Accounts:** the active account is no longer repeated in "Other players". The row "Change skin" button is hidden there (the Skin page edits the active account only). The hero "Change skin" opens Skin.
-- **Horizon:** the remove control has its own column, and an empty-state "Create instance" button was added.
-- **Home:** with no skin figure, the greeting moves left to x 86. Cards without a cover use one gradient and the box icon. The selected card is pinned first in the rail. A trailing "New instance" tile shows when there are fewer than 5 recents.
-- **Instance pages:** every tab shares one header frame. Diagnostics shows a "Check history" tab (not wired). Data is not wired: the instance controller is not attached (u5a).
-- **Panels:** the header icon toggles its panel. The "Settings quick menu" and `panels/instance_picker.slint` are unreachable and were kept; deleting them is the owner's call.
+- **Logo:** kept the rework branch's app-icon swirl in the header (commit 6dbb92f), which is the "little vortex icon"; the gold V tile from this PR was dropped in the merge.
+- **Page markup:** on merge, the rework branch's mockup-matched page files won; this PR keeps scaling, wallpaper, tour and bug fixes.
+- **Updates:** Settings never forces a network update check on its own. Opening the Updates section shows the last known status; only "Check now" fetches.
+- **Instances:** last-played is read as a float timestamp, so cards no longer all say "Never".
+- **Covers:** kept the merge thread's size-aware cover decoding (vx-ui-skin cover.rs) and its Accounts and Home rail fixes.
+
+## 2026-12-18 (thread "Triage Dependabot dependency updates", PR 24 against main, copied here by the merge thread)
+- One combined PR instead of six, so CI runs once and the lockfile never conflicts between them.
+- zip names that fail to decode are skipped (`filter_map(Result::ok)`) in the mods/packs metadata scans. In zip 9 a name only fails if it is neither UTF-8 nor CP437, and CP437 covers every byte, so this can't drop a real entry. The archive safety checks in `vx-core/src/security.rs` parse the central directory themselves and are untouched.
+- zip's `deflate` feature now uses zlib-rs (and zopfli only for levels above 9) instead of miniz_oxide. The compression method is still Deflate; exported archives may differ byte-for-byte but read the same.
+- Fixed the layout test race in that PR rather than re-running CI and hoping, since it would hit main and every other PR too.
+- The sha2/md5 crates were left on 0.10, since Dependabot didn't propose bumps for them.
+7. **PR 22 (UI polish)** was hand-merged into this branch by the rework thread (a7f8fe9), so it was not merged on GitHub. Its follow-up merge (window scaling default, app-icon logo, fractional glass clips, float last-played) comes through PR 22 again. Build 50197748872 on it passed. Fresh test AppImage: appimage/VortexMC-1.3.3-x86_64-a7f8fe9.AppImage in project files.
+8. **PR 22's second round** (vortex logo restored, sharp wallpaper) merged on GitHub (2b006519) after its checks were green. Fresh test AppImage: appimage/VortexMC-1.3.3-x86_64-2b00651.AppImage in project files.

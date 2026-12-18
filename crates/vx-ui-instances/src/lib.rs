@@ -103,7 +103,11 @@ impl Model {
                     version: text(v, "mc_version"),
                     playtime: format_duration(playtime),
                     playtime_s: playtime,
-                    last_played: relative_time(v["last_played"].as_i64(), now_seconds),
+                    // The backend writes `last_played` as a float; `as_i64` would drop every value.
+                    last_played: relative_time(
+                        v["last_played"].as_f64().map(|t| t as i64),
+                        now_seconds,
+                    ),
                     cover: v["cover"]
                         .as_str()
                         .filter(|s| !s.is_empty())
@@ -467,6 +471,20 @@ mod tests {
         );
         assert!(model.instances[0].installing && !model.instances[0].running);
         assert!(model.instances[1].running && !model.instances[1].installing);
+    }
+
+    #[test]
+    fn last_played_reads_float_timestamps() {
+        // 1000 - 700.5 truncates to 1000 - 700 = 300 s, which is 5 minutes.
+        let m = Model::from_response(
+            &json!({"instances":[
+                {"id":"a","name":"Float","last_played": 700.5},
+                {"id":"b","name":"Never","last_played": 0}
+            ]}),
+            1000,
+        );
+        assert_eq!(m.instances[0].last_played, "5 min ago");
+        assert_eq!(m.instances[1].last_played, "Never");
     }
 
     #[test]

@@ -28,10 +28,10 @@ component HeaderIcon inherits TouchArea {
         source: root.icon; colorize: root.tint;
     }
     if root.dot: Rectangle {
-        x: parent.width / 2 + 11px * root.ui-scale - 4.5px * root.ui-scale;
-        y: parent.height / 2 - 11px * root.ui-scale - 4.5px * root.ui-scale;
-        width: 9px * root.ui-scale; height: 9px * root.ui-scale;
-        border-radius: 4.5px * root.ui-scale;
+        x: parent.width / 2 + 11px * root.ui-scale - 6px * root.ui-scale;
+        y: parent.height / 2 - 11px * root.ui-scale - 6px * root.ui-scale;
+        width: 12px * root.ui-scale; height: 12px * root.ui-scale;
+        border-radius: 6px * root.ui-scale;
         background: Tokens.accent;
     }
 }
@@ -71,26 +71,22 @@ export component Header inherits Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         // Header tint: a neutral dark, measured on mockup 26 (43,39,43 over the wallpaper). Tokens.glass is bluer.
         blurred-image: root.blurred-wallpaper; tint: #121216D9;
-        clip-width: 1920.0; clip-height: 86.0;
+        clip-width: 1.0; clip-height: 86.0 / 1080.0;
         border-width: 0px;
     }
-    Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: #FFFFFF0E; }
+    Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: Tokens.hairline; }
 
-    // Brand: gold tile at x 38-82, wordmark at x 95.
-    Rectangle {
-        x: 38px * root.ui-scale; y: 21px * root.ui-scale;
+    // Brand: the app icon at x 38-82, centred in the 86 px header; wordmark at x 95.
+    Image {
+        x: 38px * root.ui-scale; y: 23px * root.ui-scale;
         width: 44px * root.ui-scale; height: 44px * root.ui-scale;
-        border-radius: 12px * root.ui-scale;
-        background: @linear-gradient(135deg, #FFE9AEFF 0%, #FFD277FF 55%, #C8893AFF 100%);
-        Text {
-            text: "V"; color: #1A1408FF; font-family: "Space Grotesk"; font-weight: 700;
-            font-size: 28px * root.ui-scale; horizontal-alignment: center; vertical-alignment: center;
-        }
+        source: @image-url("../icons/app-icon.png");
+        image-fit: ImageFit.contain;
     }
     Text {
         x: 95px * root.ui-scale; height: root.chrome-height;
-        text: "VortexMC"; color: Tokens.ink; font-family: "Inter"; font-weight: 700;
-        font-size: 24px * root.ui-scale; vertical-alignment: center;
+        text: "VortexMC"; color: Tokens.ink; font-weight: 600;
+        font-size: 22px * root.ui-scale; vertical-alignment: center;
     }
 
     // Tabs: each label's left edge is at its measured reference x. One underline slides between them.
@@ -205,8 +201,8 @@ export component Header inherits Rectangle {
         Rectangle {
             x: 0px; y: (parent.height - 34px * root.ui-scale) / 2;
             width: 34px * root.ui-scale; height: 34px * root.ui-scale;
-            border-radius: 8px * root.ui-scale; clip: true;
-            background: #3A414DFF;
+            border-radius: 17px * root.ui-scale; clip: true;
+            background: #2A303BFF;
             Image {
                 width: parent.width; height: parent.height;
                 source: root.avatar; image-fit: ImageFit.cover;
