@@ -44,10 +44,15 @@ impl DiscoverViewModel {
             "source" => self.filters.source = value.to_string(),
             "loader" => self.filters.loader = value.to_string(),
             "mc_version" => self.filters.mc_version = value.to_string(),
+            "version" => self.filters.version_id = value.to_string(),
             "category" => self.filters.category = value.to_string(),
             "sort" => self.filters.sort = value.to_string(),
             "show_incompatible" => self.filters.show_incompatible = value == "true",
             _ => return,
+        }
+        if key != "version" {
+            // a picked build belongs to the list it came from; a new filter means a new list
+            self.filters.version_id.clear();
         }
         self.filters.page = 0;
         self.results = SearchResults::default();
