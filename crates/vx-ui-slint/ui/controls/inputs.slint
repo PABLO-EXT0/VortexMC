@@ -19,15 +19,16 @@ export component ToggleSwitch inherits Rectangle {
     border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : 0px;
     border-color: ControlStyle.text;
     opacity: root.disabled ? 0.42 : 1;
-    animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-out; }
+    animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-in-out; }
     Rectangle {
-        x: root.checked ? 25px : 3px;
+        // The knob slides between the ends and stretches a little while it is pressed.
+        x: root.checked ? (action.pressed ? 21px : 25px) : 3px;
         y: 3px;
-        width: 20px;
+        width: action.pressed ? 24px : 20px;
         height: 20px;
         border-radius: 10px;
         background: root.checked ? ControlStyle.on-accent : ControlStyle.knob;
-        animate x { duration: ControlStyle.normal; easing: ease-out; }
+        animate x, width { duration: ControlStyle.normal; easing: ease-in-out; }
     }
     action := TouchArea {
         enabled: !root.disabled;
@@ -86,9 +87,13 @@ export component ValueSlider inherits Rectangle {
             animate width { duration: ControlStyle.fast; easing: ease-out; }
         }
         Rectangle {
-            x: parent.width * root.fraction - 8px; y: -6px; width: 16px; height: 16px; border-radius: 8px;
+            // Thumb grows while the pointer is over the track or dragging it. Centred on the fill's end.
+            property<length> d: (track.has-hover || track.pressed) ? 20px : 16px;
+            x: parent.width * root.fraction - self.width / 2;
+            y: 2px - self.height / 2;
+            width: d; height: d; border-radius: d / 2;
             background: ControlStyle.knob; border-width: 2px; border-color: ControlStyle.accent;
-            animate x { duration: ControlStyle.fast; easing: ease-out; }
+            animate x, y, width, height, border-radius { duration: ControlStyle.fast; easing: ease-out; }
         }
     }
     if root.focused || kbd.has-focus: Rectangle {
@@ -127,7 +132,7 @@ export component TextField inherits Rectangle {
     border-color: root.error ? ControlStyle.error
         : ((root.focused || input.has-focus) ? ControlStyle.accent : (root.hovered ? ControlStyle.edge-strong : ControlStyle.edge));
     opacity: root.disabled ? 0.45 : 1;
-    animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-out; }
+    animate background, border-color, border-width, opacity { duration: ControlStyle.normal; easing: ease-in-out; }
     if root.text == "": Text {
         x: 10px; width: parent.width - 20px; height: parent.height;
         text: root.placeholder; color: ControlStyle.muted;
@@ -172,8 +177,8 @@ export component SearchField inherits Rectangle {
     border-width: (root.focused || input.has-focus) ? 2px : 1px;
     border-color: (root.focused || input.has-focus) ? ControlStyle.accent : (root.hovered ? ControlStyle.edge-strong : ControlStyle.edge);
     opacity: root.disabled ? 0.45 : 1;
-    animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-out; }
-    Text { x: 10px; width: 18px; height: parent.height; text: "⌕"; color: ControlStyle.muted; font-size: 16px; vertical-alignment: center; }
+    animate background, border-color, border-width, opacity { duration: ControlStyle.normal; easing: ease-in-out; }
+    Image { x: 11px; y: (parent.height - 16px) / 2; width: 16px; height: 16px; source: Icons.search; colorize: ControlStyle.muted; }
     if root.text == "": Text {
         x: 34px; width: parent.width - 44px; height: parent.height;
         text: root.placeholder; color: ControlStyle.muted;
@@ -219,9 +224,11 @@ export component CheckBox inherits Rectangle {
         border-width: (root.focused || kbd.has-focus) ? 2px : 1px;
         border-color: (root.focused || kbd.has-focus) ? ControlStyle.accent : ControlStyle.edge;
         animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
-        if root.checked: Image {
+        Image {
             x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 14px; height: 14px;
             source: Icons.check; colorize: ControlStyle.on-accent;
+            opacity: root.checked ? 1 : 0;
+            animate opacity { duration: ControlStyle.fast; easing: ease-in-out; }
         }
     }
     Text { x: 24px; height: parent.height; text: root.label; color: ControlStyle.text; font-size: 12px; vertical-alignment: center; }
@@ -256,8 +263,10 @@ export component RadioOption inherits Rectangle {
         border-color: (root.focused || kbd.has-focus) ? ControlStyle.accent : ControlStyle.edge;
         background: radio-area.has-hover ? ControlStyle.hover : #121B22FF;
         animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
-        if root.selected: Rectangle {
+        Rectangle {
             x: 4px; y: 4px; width: 8px; height: 8px; border-radius: 4px; background: ControlStyle.accent;
+            opacity: root.selected ? 1 : 0;
+            animate opacity { duration: ControlStyle.fast; easing: ease-in-out; }
         }
     }
     Text { x: 24px; height: parent.height; text: root.label; color: ControlStyle.text; font-size: 12px; vertical-alignment: center; }

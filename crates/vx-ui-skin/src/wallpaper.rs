@@ -11,8 +11,9 @@ const SHARP_MAX: (u32, u32) = (1920, 1080);
 const BLUR_SCALE: u32 = 4;
 /// Sigma 18 at full size, scaled to the quarter-size copy.
 const BLUR_SIGMA: f32 = 18.0 / BLUR_SCALE as f32;
-/// Largest sharp copy kept in RAM. 2560x1440 RGBA is about 14.7 MB.
-pub const MAX_TARGET: (u32, u32) = (2560, 1440);
+/// Largest sharp copy kept in RAM, so 4K and HiDPI windows are not upscaled blockily.
+/// 3840x2160 RGBA is about 33 MB.
+pub const MAX_TARGET: (u32, u32) = (3840, 2160);
 /// Blurred copies are stored at 1/BLUR_DIVISOR of the sharp size: blur hides the detail anyway.
 const BLUR_DIVISOR: u32 = 4;
 /// Files above this size are refused before they are read.
@@ -97,6 +98,17 @@ fn cover(image: &DynamicImage, width: u32, height: u32, filter: FilterType) -> R
     image.resize_to_fill(width, height, filter).to_rgba8()
 }
 
+/// Adds a light unsharp mask to bundled art only. The Lanczos3 cover resize softens fine edges,
+/// so bundled keys (prefix `bundled-`) get it back. User wallpapers (`file-`) and any other key
+/// are returned untouched.
+fn sharpen_if_bundled(cache_key: &str, rgba: RgbaImage) -> RgbaImage {
+    if cache_key.starts_with("bundled-") {
+        imageops::unsharpen(&rgba, 1.2, 2)
+    } else {
+        rgba
+    }
+}
+
 /// Load a wallpaper file once into a backdrop. Call from a worker thread.
 pub fn load_backdrop(path: &Path) -> Option<Backdrop> {
     decode_backdrop(&read_limited(path)?)
@@ -156,7 +168,10 @@ pub fn load_blurred_bytes(
     }
     let decoded = decode_limited(bytes)?;
     let pixels = if radius == 0 {
-        let rgba = cover(&decoded, target_w, target_h, FilterType::Lanczos3);
+        let rgba = sharpen_if_bundled(
+            cache_key,
+            cover(&decoded, target_w, target_h, FilterType::Lanczos3),
+        );
         Pixels {
             width: rgba.width(),
             height: rgba.height(),
@@ -171,10 +186,13 @@ pub fn load_blurred_bytes(
             FilterType::Triangle,
         );
         let blurred = imageops::blur(&small, radius as f32 / BLUR_DIVISOR as f32);
+        // Stretched back to the drawn size here, so glass panels that crop it sample it 1:1.
+        // Slint's software renderer would otherwise nearest-neighbour stretch the small copy.
+        let full = imageops::resize(&blurred, target_w, target_h, FilterType::Triangle);
         Pixels {
-            width: blurred.width(),
-            height: blurred.height(),
-            rgba: blurred.into_raw(),
+            width: full.width(),
+            height: full.height(),
+            rgba: full.into_raw(),
         }
     };
     if let Ok(mut entries) = cache.lock() {
@@ -250,7 +268,9 @@ mod tests {
     #[test]
     fn capped_target_keeps_aspect_within_the_limit() {
         assert_eq!(capped_target(1920, 1080), (1920, 1080));
-        assert_eq!(capped_target(3840, 2160), (2560, 1440));
+        assert_eq!(capped_target(3840, 2160), (3840, 2160));
+        assert_eq!(capped_target(7680, 4320), (3840, 2160));
+        assert_eq!(capped_target(5120, 1440), (3840, 1080));
         assert_eq!(capped_target(0, 0), (1, 1));
     }
 
@@ -259,7 +279,32 @@ mod tests {
         let bytes = png(640, 360);
         let sharp = load_blurred_bytes("merge-test-sharp", &bytes, (320, 180), 0).expect("sharp");
         assert_eq!((sharp.width, sharp.height), (320, 180));
+        // The blur is upscaled back to the full target, so a glass panel samples it 1:1.
         let blur = load_blurred_bytes("merge-test-sharp", &bytes, (320, 180), 18).expect("blur");
-        assert_eq!((blur.width, blur.height), (80, 45));
+        assert_eq!((blur.width, blur.height), (320, 180));
+        assert_eq!(blur.rgba.len(), 320 * 180 * 4);
+    }
+
+    #[test]
+    fn blurred_output_has_full_target_size_for_odd_targets() {
+        let bytes = png(1000, 300);
+        let blur = load_blurred_bytes("wallpaper-test-odd", &bytes, (333, 187), 12).expect("blur");
+        assert_eq!((blur.width, blur.height), (333, 187));
+        assert_eq!(blur.rgba.len(), 333 * 187 * 4);
+    }
+
+    #[test]
+    fn only_bundled_keys_are_sharpened() {
+        let mut edge = RgbaImage::new(8, 8);
+        for (x, _, px) in edge.enumerate_pixels_mut() {
+            let v = if x < 4 { 60 } else { 200 };
+            *px = image::Rgba([v, v, v, 255]);
+        }
+        let untouched = sharpen_if_bundled("file-wallpaper.png", edge.clone());
+        assert_eq!(untouched.as_raw(), edge.as_raw());
+        let other = sharpen_if_bundled("other-key", edge.clone());
+        assert_eq!(other.as_raw(), edge.as_raw());
+        let sharpened = sharpen_if_bundled("bundled-1a2b", edge.clone());
+        assert_ne!(sharpened.as_raw(), edge.as_raw());
     }
 }

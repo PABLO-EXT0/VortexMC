@@ -35,7 +35,7 @@
      "close_to_tray": false,
      "discord_rpc": false,
      "discord_detail": "minimal",
-     "start_on": "home",
+     "start_on": "home", "last_route": "home",
      "prefetch": true
     },
     "downloads": {

@@ -1,6 +1,7 @@
 import { ItemIcon } from "../../controls/item_icon.slint";
 import { PlayButton } from "../../controls/play_button.slint";
 import { ControlStyle } from "../../controls/style.slint";
+import { Icons } from "../../icons/icons.slint";
 import { Tokens } from "../../tokens.slint";
 import { HomeStyle } from "style.slint";
 
@@ -15,10 +16,13 @@ export component HomeInstanceCard inherits Rectangle {
     in property<string> launch-state: "idle";
     in property<image> cover;
     in property<image> icon;
-    in property<image> fallback;
     in property<bool> selected: false;
     in property<bool> has-cover: false;
     in property<bool> has-icon: false;
+    // The player picked this picture (Reset returns the card to its own screenshot or the designed placeholder).
+    in property<bool> cover-custom: false;
+    // 0-5: which designed placeholder palette the card uses, computed from the name in Rust.
+    in property<int> palette: 0;
     in property<string> instance-state: "stopped";
     in property<bool> running: false;
     in property<bool> downloading: false;
@@ -29,77 +33,111 @@ export component HomeInstanceCard inherits Rectangle {
     callback launch-clicked(string);
     callback stop-clicked(string);
     callback picker-clicked();
+    callback cover-clicked(string);
+    callback cover-reset(string);
+
+    // Two tones per palette, lighter top-left and deeper bottom-right.
+    property<color> tone-top: [#2B3A67FF, #5A2D5CFF, #22524AFF, #6B3A22FF, #2E4A2AFF, #3A3F66FF][mod(root.palette, 6)];
+    property<color> tone-bottom: [#0F1A33FF, #1E0F22FF, #0B1D1AFF, #20110AFF, #0F1A0EFF, #12142AFF][mod(root.palette, 6)];
+    // Any part of the card counts as hover, the edit buttons included, so the lift and the buttons do not flicker.
+    property<bool> hovered: hover-area.has-hover || card-area.has-hover || edit-area.has-hover || reset-area.has-hover;
 
     height: 100%;
-    border-radius: HomeStyle.card-radius;
-    clip: true;
-    background: #141A24D8;
-    border-width: 1px;
-    border-color: HomeStyle.light-border;
+    background: transparent;
+    animate x { duration: ControlStyle.page; easing: ControlStyle.ease; }
+    animate width { duration: ControlStyle.page; easing: ControlStyle.ease; }
 
-    Image {
-        source: root.has-cover ? root.cover : root.fallback;
-        width: parent.width; height: parent.height; image-fit: ImageFit.cover;
-    }
-    Rectangle {
-        width: parent.width; height: parent.height;
-        background: @linear-gradient(180deg, #090B1200 35%, #090B1240 57%, #090B12F2 100%);
-    }
-    if root.selected: Rectangle {
-        x: 25px; y: 22px; width: 134px; height: 38px; border-radius: 8px;
-        background: #101116D6;
-        Text { x: 24px; y: 9px; text: "SELECTED"; color: Tokens.accent; font-size: 15px; font-weight: 700; }
-    }
-    if !root.selected: Rectangle {
-        x: 22px; y: parent.height - 165px; width: 50px; height: 50px;
-        border-radius: 12px; background: #111827FF; border-width: 1px; border-color: #FFFFFF33;
-        if root.has-icon: Image { source: root.icon; width: parent.width; height: parent.height; image-fit: ImageFit.cover; }
-        if !root.has-icon: ItemIcon { size: 50px; name: root.instance-name; }
-    }
-    if root.selected: Rectangle {
-        x: 29px; y: parent.height - 223px; width: 270px; height: 58px;
-        background: transparent;
-        Text { x: 0px; y: 0px; width: 230px; height: 56px; text: root.instance-name; overflow: elide;
-            color: HomeStyle.text-primary; font-family: "Space Grotesk"; font-size: 44px; font-weight: 700; }
-        Text { x: 244px; y: 4px; width: 20px; height: 24px; text: "⌄"; color: #FFFFFFFF; font-size: 22px; }
-        TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.picker-clicked(); } }
-        picker-keys := FocusScope {
-            x: 0px; y: 0px; width: parent.width; height: parent.height; focus-on-click: false;
-            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.picker-clicked(); return accept; } reject }
-        }
-        if picker-keys.has-focus: Rectangle {
-            x: -2px; y: -2px; width: parent.width + 4px; height: parent.height + 4px;
-            border-radius: 6px; border-width: HomeStyle.focus-width; border-color: Tokens.accent; background: transparent;
-        }
-    }
-    if root.selected: Text {
-        x: 30px; y: parent.height - 157px; width: parent.width - 58px; height: 28px;
-        text: root.loader + "   /   " + root.version + "   ·   " + root.played; overflow: elide;
-        color: #FFFFFFE8; font-size: 18.8px;
-    }
-    if !root.selected: VerticalLayout {
-        x: 22px; y: parent.height - 96px; width: parent.width - 44px; height: 80px; spacing: 5px;
-        Text { text: root.instance-name; color: HomeStyle.text-primary; font-size: 22px; font-weight: 700; overflow: elide; }
-        Text { text: root.played; color: HomeStyle.text-muted; font-size: 17px; overflow: elide; }
-    }
-    if root.selected: PlayButton {
-        x: 29px; y: parent.height - 95px; width: parent.width - 57px; height: 68px;
-        state: root.play-kind;
-        label: root.play-label;
-        play => { root.launch-clicked(root.instance-id); }
-        stop => { root.stop-clicked(root.instance-id); }
-    }
-    // Unselected cards: hover, press, focus and click share one scope, so every id stays local.
-    if !root.selected: Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
-        background: card-area.pressed ? #FFFFFF20 : (card-area.has-hover || card-keys.has-focus ? HomeStyle.hover-fill : #FFFFFF00);
-        animate background { duration: ControlStyle.fast; easing: ease-out; }
+    // Covers the whole slot so hover registers on the card's padding too. It sits under everything else.
+    hover-area := TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; }
+
+    // The visual card. Hover lifts it 4px: it rests 4px down so the lift never clips at the top of the rail.
+    body := Rectangle {
+        x: 0px; y: root.hovered ? 0px : 4px; width: parent.width; height: parent.height - 4px;
+        animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         border-radius: HomeStyle.card-radius;
+        clip: true;
+        background: #141A24D8;
+        border-width: 1px;
+        border-color: root.hovered ? #FFFFFF66 : HomeStyle.light-border;
+        animate border-color { duration: ControlStyle.fast; easing: ease-out; }
+
+        // A real cover fills the card; without one, a designed placeholder: a diagonal two-tone gradient and a faint icon.
+        if root.has-cover: Image {
+            source: root.cover;
+            width: parent.width; height: parent.height; image-fit: ImageFit.cover;
+        }
+        if !root.has-cover: Rectangle {
+            width: parent.width; height: parent.height;
+            background: @linear-gradient(135deg, root.tone-top 0%, root.tone-bottom 100%);
+            ItemIcon {
+                x: (parent.width - self.width) / 2; y: 150px; size: 120px;
+                name: root.instance-name; has-image: root.has-icon; image-source: root.icon;
+                opacity: 0.22;
+            }
+        }
+        Rectangle {
+            width: parent.width; height: parent.height;
+            background: @linear-gradient(180deg, #090B1200 35%, #090B1240 57%, #090B12F2 100%);
+        }
+        // Hover and keyboard focus wash over the unselected cards only.
+        Rectangle {
+            width: parent.width; height: parent.height;
+            background: card-area.pressed ? #FFFFFF20 : ((!root.selected && root.hovered) || card-keys.has-focus ? HomeStyle.hover-fill : #FFFFFF00);
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
+        }
+        if root.selected: Rectangle {
+            x: 25px; y: 22px; width: 134px; height: 38px; border-radius: 8px;
+            background: #101116D6;
+            Text { x: 24px; y: 9px; text: "SELECTED"; color: Tokens.accent; font-size: 15px; font-weight: 700; }
+        }
+        if !root.selected: Rectangle {
+            x: 22px; y: parent.height - 165px; width: 50px; height: 50px;
+            border-radius: 12px; background: #111827FF; border-width: 1px; border-color: #FFFFFF33;
+            if root.has-icon: Image { source: root.icon; width: parent.width; height: parent.height; image-fit: ImageFit.cover; }
+            if !root.has-icon: ItemIcon { size: 50px; name: root.instance-name; }
+        }
+        if root.selected: Rectangle {
+            x: 29px; y: parent.height - 223px; width: 270px; height: 58px;
+            background: transparent;
+            Text { x: 0px; y: 0px; width: 230px; height: 56px; text: root.instance-name; overflow: elide;
+                color: HomeStyle.text-primary; font-family: "Space Grotesk"; font-size: 44px; font-weight: 700; }
+            Text { x: 244px; y: 4px; width: 20px; height: 24px; text: "⌄"; color: #FFFFFFFF; font-size: 22px; }
+            TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.picker-clicked(); } }
+            picker-keys := FocusScope {
+                x: 0px; y: 0px; width: parent.width; height: parent.height; focus-on-click: false;
+                key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.picker-clicked(); return accept; } reject }
+            }
+            if picker-keys.has-focus: Rectangle {
+                x: -2px; y: -2px; width: parent.width + 4px; height: parent.height + 4px;
+                border-radius: 6px; border-width: HomeStyle.focus-width; border-color: Tokens.accent; background: transparent;
+            }
+        }
+        if root.selected: Text {
+            x: 30px; y: parent.height - 157px; width: parent.width - 58px; height: 28px;
+            text: root.loader + "   /   " + root.version + "   ·   " + root.played; overflow: elide;
+            color: #FFFFFFE8; font-size: 18.8px;
+        }
+        if !root.selected: VerticalLayout {
+            x: 22px; y: parent.height - 96px; width: parent.width - 44px; height: 80px; spacing: 5px;
+            Text { text: root.instance-name; color: HomeStyle.text-primary; font-size: 22px; font-weight: 700; overflow: elide; }
+            Text { text: root.played; color: HomeStyle.text-muted; font-size: 17px; overflow: elide; }
+        }
+        if root.selected: PlayButton {
+            x: 29px; y: parent.height - 95px; width: parent.width - 57px; height: 68px;
+            state: root.play-kind;
+            label: root.play-label;
+            play => { root.launch-clicked(root.instance-id); }
+            stop => { root.stop-clicked(root.instance-id); }
+        }
+
+        // Unselected cards: hover, press, focus and click share one scope, so every id stays local.
         card-area := TouchArea {
+            enabled: !root.selected;
             x: 0px; y: 0px; width: parent.width; height: parent.height;
             mouse-cursor: pointer; clicked => { root.selected-clicked(root.instance-id); }
         }
         card-keys := FocusScope {
+            enabled: !root.selected;
             x: 0px; y: 0px; width: parent.width; height: parent.height; focus-on-click: false;
             key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.selected-clicked(root.instance-id); return accept; } reject }
         }
@@ -107,6 +145,52 @@ export component HomeInstanceCard inherits Rectangle {
             x: -2px; y: -2px; width: parent.width + 4px; height: parent.height + 4px;
             border-radius: HomeStyle.card-radius; border-width: HomeStyle.focus-width; border-color: Tokens.accent;
             background: transparent;
+        }
+
+        // Designed placeholder's call to action: above the card's own click area, so it picks the picture and does not select.
+        Rectangle {
+            x: (parent.width - self.width) / 2; y: 104px; width: 190px; height: 44px; border-radius: 22px;
+            visible: !root.has-cover;
+            background: pill-area.pressed ? #FFFFFF3A : (pill-area.has-hover || pill-keys.has-focus ? #FFFFFF2A : #0E1117C0);
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
+            border-width: pill-keys.has-focus ? HomeStyle.focus-width : 1px;
+            border-color: pill-keys.has-focus ? Tokens.accent : (pill-area.has-hover ? #FFFFFF59 : #FFFFFF33);
+            animate border-color { duration: ControlStyle.fast; easing: ease-out; }
+            Image { x: 22px; y: 13px; width: 18px; height: 18px; source: Icons.file-image; colorize: #FFFFFFEE; }
+            Text {
+                x: 50px; y: 0px; width: parent.width - 58px; height: parent.height;
+                text: "Choose a picture"; color: #FFFFFFF2; font-size: 16px; font-weight: 600;
+                vertical-alignment: center; overflow: elide;
+            }
+            pill-area := TouchArea { mouse-cursor: pointer; clicked => { root.cover-clicked(root.instance-id); } }
+            pill-keys := FocusScope {
+                enabled: !root.has-cover; focus-on-click: false;
+                key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.cover-clicked(root.instance-id); return accept; } reject }
+            }
+        }
+
+        // A cover's own buttons: change the picture, and reset it when the player picked it. They fade in on hover.
+        Rectangle {
+            x: parent.width - 50px; y: 14px; width: 36px; height: 36px; border-radius: 18px;
+            visible: root.has-cover;
+            opacity: root.hovered ? 1 : 0;
+            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            background: edit-area.pressed ? #FFFFFF40 : #101116D6;
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
+            border-width: 1px; border-color: #FFFFFF40;
+            Image { x: 10px; y: 10px; width: 16px; height: 16px; source: Icons.file-image; colorize: #FFFFFFFF; }
+            edit-area := TouchArea { mouse-cursor: pointer; clicked => { root.cover-clicked(root.instance-id); } }
+        }
+        Rectangle {
+            x: parent.width - 94px; y: 14px; width: 36px; height: 36px; border-radius: 18px;
+            visible: root.has-cover && root.cover-custom;
+            opacity: root.hovered ? 1 : 0;
+            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            background: reset-area.pressed ? #FFFFFF40 : #101116D6;
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
+            border-width: 1px; border-color: #FFFFFF40;
+            Image { x: 10px; y: 10px; width: 16px; height: 16px; source: Icons.x; colorize: #FFFFFFFF; }
+            reset-area := TouchArea { mouse-cursor: pointer; clicked => { root.cover-reset(root.instance-id); } }
         }
     }
 }

@@ -245,6 +245,41 @@ fn served_checks_the_file_name_keeps_the_picture_and_remembers_none() {
     }
 }
 
+#[test]
+fn served_file_reads_a_packages_root_icon_once_and_remembers_none() {
+    let d = tempfile::tempdir().unwrap();
+    let with = jar_at(
+        &d.path().join("pack.hmod"),
+        &[
+            (
+                "horizon-mod.toml",
+                b"id = \"pack\"\nversion = \"1\"\n".to_vec(),
+            ),
+            ("icon.png", PNG.to_vec()),
+        ],
+    );
+    let without = jar_at(
+        &d.path().join("bare.hmod"),
+        &[(
+            "horizon-mod.toml",
+            b"id = \"bare\"\nversion = \"1\"\n".to_vec(),
+        )],
+    );
+    let icons = ModIcons::new(d.path().join("cache"), |_| Ok(PathBuf::new()));
+    let (path, mime) = icons.served_file(&with).unwrap();
+    assert_eq!(mime, "image/png");
+    assert_eq!(std::fs::read(&path).unwrap(), PNG);
+    // the second call finds the cached picture: same path, no new file in the cache folder
+    assert_eq!(icons.served_file(&with).unwrap().0, path);
+    assert_eq!(
+        std::fs::read_dir(d.path().join("cache")).unwrap().count(),
+        1
+    );
+    assert!(icons.served_file(&without).is_none());
+    assert!(icons.served_file(&without).is_none());
+    assert!(icons.served_file(&d.path().join("missing.hmod")).is_none());
+}
+
 struct M {
     _env: Env,
     mods: Arc<Mods>,

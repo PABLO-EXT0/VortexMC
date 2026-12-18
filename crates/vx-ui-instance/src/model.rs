@@ -55,6 +55,39 @@ pub struct ContentItem {
     pub version_id: String,
 }
 
+/// The health line of the overview. The check runs after the page is up (see `InstanceController::load_health`),
+/// so a freshly loaded model starts with `Health::pending`.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Health {
+    pub title: String,
+    pub detail: String,
+    pub tone: String,
+    /// Id of the first finding, for "Open content". Empty when there is none.
+    pub finding_id: String,
+}
+
+impl Health {
+    /// Reads a `check_health` reply. A null reply (the check failed or is missing) reads as unavailable.
+    pub fn from_backend(health: &Value) -> Self {
+        Self {
+            title: health_title(health),
+            detail: health_detail(health),
+            tone: health_tone(health),
+            finding_id: health_finding_id(health),
+        }
+    }
+
+    /// Shown until the health check answers.
+    pub fn pending() -> Self {
+        Self {
+            title: "Checking health…".into(),
+            detail: String::new(),
+            tone: "warning".into(),
+            finding_id: String::new(),
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub enum PageStatus {
     #[default]
@@ -70,6 +103,14 @@ pub enum ViewError {
 }
 
 impl InstanceViewModel {
+    /// Replaces the health fields (the page's health line) with a finished or pending check.
+    pub fn apply_health(&mut self, health: &Health) {
+        self.health_title = health.title.clone();
+        self.health_detail = health.detail.clone();
+        self.health_tone = health.tone.clone();
+        self.health_finding_id = health.finding_id.clone();
+    }
+
     pub(crate) fn from_backend(
         instance: &Value,
         mods: &Value,
@@ -107,11 +148,7 @@ impl InstanceViewModel {
             health_title: health_title(health),
             health_detail: health_detail(health),
             health_tone: health_tone(health),
-            health_finding_id: health["findings"]
-                .as_array()
-                .and_then(|f| f.first())
-                .map(|f| str_at(f, "id"))
-                .unwrap_or_default(),
+            health_finding_id: health_finding_id(health),
             java_options: str_at(instance, "jvm_args"),
             appearance_preset: str_at(instance, "appearance_preset"),
             mods: if instance["type"] == "horizon" {
@@ -195,6 +232,14 @@ impl EmptyFallback for String {
             self
         }
     }
+}
+
+fn health_finding_id(health: &Value) -> String {
+    health["findings"]
+        .as_array()
+        .and_then(|f| f.first())
+        .map(|f| str_at(f, "id"))
+        .unwrap_or_default()
 }
 
 fn health_title(health: &Value) -> String {
@@ -346,6 +391,30 @@ mod tests {
         assert_eq!(result[0].name, "Alpha");
         assert!(result[0].enabled);
         assert_eq!(result[1].file, "z.jar");
+    }
+
+    #[test]
+    fn horizon_rows_map_their_cached_picture_into_icon_path() {
+        let horizon = json!({"mods": [
+            {"name":"Jade","file":"mods-content/jade.hmod","icon":"https://horizon-rust.github.io/x.png",
+             "icon_path":"/cache/modicons/abc.png","enabled":true},
+            {"name":"Bare","file":"mods-native/bare.hnmod","icon":"","icon_path":""}
+        ]});
+        let mut instance = json!({"id":"h1","name":"H","type":"horizon"});
+        instance["loader"] = json!("fabric");
+        let model = InstanceViewModel::from_backend(
+            &instance,
+            &Value::Null,
+            &json!({}),
+            &horizon,
+            &Value::Null,
+        )
+        .unwrap();
+        let jade = model.mods.iter().find(|m| m.name == "Jade").unwrap();
+        assert_eq!(jade.icon_path, "/cache/modicons/abc.png");
+        assert_eq!(jade.file, "mods-content/jade.hmod");
+        let bare = model.mods.iter().find(|m| m.name == "Bare").unwrap();
+        assert!(bare.icon_path.is_empty());
     }
 
     #[test]

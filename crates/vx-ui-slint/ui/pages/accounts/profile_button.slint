@@ -11,8 +11,9 @@ export component ProfileButton inherits Rectangle {
     background: root.disabled ? #26241FFF : (area.pressed ? (root.primary ? #E5A75FFF : #211E20FF) : (area.has-hover ? (root.primary ? #FFC98CFF : #3A3638FF) : (root.primary ? Tokens.accent : #2D2A2CFF)));
     animate background { duration: ControlStyle.fast; easing: ease-out; }
     border-width: root.primary ? 0px : 1px;
-    border-color: #443F42FF;
-    Text { text: root.label; color: root.disabled ? #777B84FF : (root.primary ? #1A1208FF : Tokens.ink); font-size: 17px; font-weight: root.label-weight; horizontal-alignment: center; vertical-alignment: center; }
+    border-color: area.has-hover && !root.disabled ? #5A5359FF : #443F42FF;
+    animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    Text { y: area.pressed ? 1px : 0px; animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; } text: root.label; color: root.disabled ? #777B84FF : (root.primary ? #1A1208FF : Tokens.ink); font-size: 17px; font-weight: root.label-weight; horizontal-alignment: center; vertical-alignment: center; }
     area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { focus.focus(); root.clicked(); } }
     focus := FocusScope {
         focus-on-click: false;

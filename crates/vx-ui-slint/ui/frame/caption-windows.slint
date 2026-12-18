@@ -1,3 +1,4 @@
+import { ControlStyle } from "../controls/style.slint";
 // Windows caption buttons: three full-height 67 px buttons flush with the right edge, thin line
 // glyphs and the red close hover from the Windows home mockup. The header places this at its
 // right edge; the shell answers WM_NCHITTEST with HTMAXBUTTON over the middle button.
@@ -17,7 +18,8 @@ export component CaptionWindows inherits Rectangle {
         accessible-label: "Minimize";
         accessible-action-default => { root.minimize(); }
         clicked => { root.minimize(); }
-        Rectangle { width: parent.width; height: parent.height; background: min-btn.has-hover ? #FFFFFF12 : transparent; }
+        Rectangle { width: parent.width; height: parent.height; background: min-btn.has-hover ? #FFFFFF12 : #FFFFFF00;
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; } }
         Path {
             x: (parent.width - 16px) / 2; y: (parent.height - 16px) / 2;
             width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
@@ -37,7 +39,8 @@ export component CaptionWindows inherits Rectangle {
         accessible-label: root.maximized ? "Restore" : "Maximize";
         accessible-action-default => { root.maximize(); }
         clicked => { root.maximize(); }
-        Rectangle { width: parent.width; height: parent.height; background: max-btn.has-hover ? #FFFFFF12 : transparent; }
+        Rectangle { width: parent.width; height: parent.height; background: max-btn.has-hover ? #FFFFFF12 : #FFFFFF00;
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; } }
         Path {
             x: (parent.width - 16px) / 2; y: (parent.height - 16px) / 2;
             width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
@@ -57,7 +60,8 @@ export component CaptionWindows inherits Rectangle {
         accessible-label: "Close";
         accessible-action-default => { root.close(); }
         clicked => { root.close(); }
-        Rectangle { width: parent.width; height: parent.height; background: close-btn.has-hover ? #C42B1CFF : transparent; }
+        Rectangle { width: parent.width; height: parent.height; background: close-btn.has-hover ? #E81123FF : #E8112300;
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; } }
         Path {
             x: (parent.width - 16px) / 2; y: (parent.height - 16px) / 2;
             width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;

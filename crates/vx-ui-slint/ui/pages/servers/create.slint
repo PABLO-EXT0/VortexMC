@@ -5,6 +5,7 @@ import { Button } from "../../controls/buttons.slint";
 import { TextField, CheckBox, ToggleSwitch } from "../../controls/inputs.slint";
 import { Dropdown } from "../../controls/menus.slint";
 import { ProgressBar } from "../../controls/indicators.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
 
 component FormLabel inherits Text {
     font-family: "Inter"; font-size: 15px; font-weight: 500; color: Tokens.muted; height: 18px; overflow: elide;
@@ -17,20 +18,29 @@ component FormError inherits Text {
 // until the EULA is accepted, and shows the task's progress once it runs.
 export component CreateServerDialog inherits Rectangle {
     visible: ServersState.create-open;
-    background: ControlStyle.scrim;
+    background: transparent;
+
+    // The scrim fades in and out with the dialog.
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        background: ControlStyle.scrim;
+        opacity: ServersState.create-open ? 1 : 0;
+        animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
+    }
 
     // Swallows clicks on the page behind the dialog.
     TouchArea { width: parent.width; height: parent.height; }
 
-    Rectangle {
+    // The sheet rises and fades in when it opens.
+    FrostPanel {
         x: (parent.width - self.width) / 2;
-        y: max(20px, (parent.height - self.height) / 2);
+        y: max(20px, (parent.height - self.height) / 2) + (ServersState.create-open ? 0px : ControlStyle.rise);
         width: min(640px, parent.width - 40px);
         height: 640px;
-        background: ControlStyle.surface;
-        border-width: 1px;
-        border-color: ControlStyle.edge-strong;
+        tint-alpha: Tokens.frost-alpha-strong;
         border-radius: 14px;
+        opacity: ServersState.create-open ? 1 : 0;
+        animate opacity, y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
 
         Text {
             x: 24px; y: 22px; width: parent.width - 48px; height: 30px;

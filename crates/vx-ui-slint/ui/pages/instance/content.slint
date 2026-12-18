@@ -1,10 +1,13 @@
+import { FrostPanel } from "../../widgets/frost.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 import { ControlStyle } from "../../controls/style.slint";
+import { Icons } from "../../icons/icons.slint";
 import { Tokens } from "../../tokens.slint";
 import { InstanceStyle } from "style.slint";
 import { InstanceActionButton } from "action_button.slint";
 import { InstanceItemToggle } from "item_toggle.slint";
-import { InstanceDropdown } from "dropdown.slint";
+import { HorizonBar } from "horizon_bar.slint";
+import { SlidingTab } from "tabs.slint";
 
 // Content tab panel. Mockups 27-29 show the Horizon controls row on every content tab.
 export component ContentPanel inherits Rectangle {
@@ -26,6 +29,12 @@ export component ContentPanel inherits Rectangle {
     in property<[bool]> item-switchable: [];
     in property<[image]> item-thumbnails: [];
     in property<bool> downloading: false;
+    in property<[string]> base-build-ids: [];
+    in property<[string]> base-build-names: [];
+    in property<[string]> base-build-versions: [];
+    in property<string> base-build-current: "";
+    in property<string> horizon-status-text: "";
+    in property<bool> horizon-status-error: false;
     callback toggle-item(string, bool);
     callback change-version(string);
     callback show-information(string);
@@ -36,54 +45,34 @@ export component ContentPanel inherits Rectangle {
     callback open-folder();
     callback reveal-item(string);
     callback select-profile(string);
-    callback open-profile-menu();
-    callback choose-runtime();
-    callback choose-build();
+    callback load-base-builds();
+    callback select-base-build(string);
     callback check-base();
     callback prepare-game();
     callback build-mods();
     callback scroll-items(int);
     callback navigate-content(string);
-    background: InstanceStyle.panel;
-    border-color: InstanceStyle.panel-border; border-width: 1px; border-radius: InstanceStyle.panel-radius;
+    background: transparent;
+    property<bool> entered: false;
+    init => { entered = true; }
+    opacity: entered ? 1 : 0;
+    animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
+    // The one underline slides under the selected sub-tab.
+    property<length> sub-x: root.selected-content == "resource-packs" ? sub-packs.x + 8px : root.selected-content == "shaders" ? sub-shaders.x + 8px : sub-mods.x + 8px;
+    property<length> sub-w: root.selected-content == "resource-packs" ? sub-packs.width - 16px : root.selected-content == "shaders" ? sub-shaders.width - 16px : sub-mods.width - 16px;
+    // One frosted panel behind the whole tab; rows and menus draw on top of it.
+    FrostPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; tint-alpha: Tokens.frost-alpha-strong; border-radius: InstanceStyle.panel-radius; }
 
-    // Tabs are sized to their text: 38 px apart (22 px gap plus the 8 px pad each side).
-    HorizontalLayout {
-        x: 30px; y: 26px; height: 46px; spacing: 22px; alignment: start;
-        for tab[i] in [{id: "mods", label: "Mods"}, {id: "resource-packs", label: "Resource packs"}, {id: "shaders", label: "Shaders"}]: Rectangle {
-            width: tab-label.preferred-width + 16px; height: parent.height; border-radius: 8px;
-            background: tab-area.has-hover ? #FFFFFF0D : transparent;
-            animate background { duration: ControlStyle.fast; easing: ease-out; }
-            border-color: tab-focus.has-focus ? Tokens.accent : transparent;
-            border-width: tab-focus.has-focus ? 2px : 0px;
-            tab-label := Text { x: 8px; y: 0px; height: parent.height; text: tab.label; color: root.selected-content == tab.id ? Tokens.accent : #D8D8DCFF; font-family: "Inter"; font-size: 19px; font-weight: root.selected-content == tab.id ? 600 : 500; vertical-alignment: center; horizontal-alignment: left; }
-            if root.selected-content == tab.id: Rectangle { x: 8px; y: 49px; width: parent.width - 16px; height: 3px; background: Tokens.accent; }
-            tab-focus := FocusScope {
-                width: parent.width; height: parent.height;
-                key-pressed(event) => {
-                    if (event.text == " " || event.text == "\n") {
-                        root.navigate-content(tab.id);
-                        return accept;
-                    }
-                    return reject;
-                }
-            }
-            tab-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.navigate-content(tab.id); } }
-        }
+    // Sub-tabs 22 px apart, each sized to its text. One underline slides under the selected one.
+    sub-mods := SlidingTab { x: 30px; y: 26px; height: 46px; label: "Mods"; text-size: 19px; selected: root.selected-content == "mods"; clicked => { root.navigate-content("mods"); } }
+    sub-packs := SlidingTab { x: sub-mods.x + sub-mods.width + 22px; y: 26px; height: 46px; label: "Resource packs"; text-size: 19px; selected: root.selected-content == "resource-packs"; clicked => { root.navigate-content("resource-packs"); } }
+    sub-shaders := SlidingTab { x: sub-packs.x + sub-packs.width + 22px; y: 26px; height: 46px; label: "Shaders"; text-size: 19px; selected: root.selected-content == "shaders"; clicked => { root.navigate-content("shaders"); } }
+    Rectangle {
+        x: root.sub-x; y: 75px; width: root.sub-w; height: 3px; border-radius: 1.5px; background: Tokens.accent;
+        animate x, width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     }
     InstanceActionButton { x: 964px; y: 27px; width: 172px; height: 47px; label: "Export pack"; disabled: root.list-state != "ready" || root.operation-state != ""; clicked => { root.export-content(); } }
     InstanceActionButton { x: 1151px; y: 27px; width: 201px; height: 47px; label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add resource packs"; primary: true; disabled: root.operation-state != ""; clicked => { root.add-content(); } }
-
-    // Horizon runtime and build controls (mockups 27-30).
-    Text { x: 39px; y: 110px; text: "Runtime"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
-    Text { x: 294px; y: 110px; text: "Base build"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
-    Text { x: 503px; y: 110px; text: "Build profile"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
-    InstanceDropdown { x: 39px; y: 140px; width: 240px; height: 47px; value: root.is-horizon ? "Horizon native" : root.loader; visible: root.is-horizon; clicked => { root.choose-runtime(); } }
-    InstanceDropdown { x: 294px; y: 140px; width: 192px; height: 47px; value: root.base-build == "" ? "Not set" : root.base-build; visible: root.is-horizon; clicked => { root.choose-build(); } }
-    InstanceDropdown { x: 503px; y: 140px; width: 219px; height: 47px; value: root.build-profile; visible: root.is-horizon; clicked => { root.open-profile-menu(); } }
-    InstanceActionButton { x: 742px; y: 140px; width: 168px; height: 47px; label: "Check base"; disabled: root.operation-state != ""; visible: root.is-horizon; clicked => { root.check-base(); } }
-    InstanceActionButton { x: 928px; y: 140px; width: 186px; height: 47px; label: "Prepare game"; disabled: root.operation-state != "" || root.base-build == ""; visible: root.is-horizon; clicked => { root.prepare-game(); } }
-    InstanceActionButton { x: 1132px; y: 140px; width: 220px; height: 47px; label: root.operation-state == "building" ? "Building…" : "Build mods"; primary: true; disabled: root.operation-state != ""; visible: root.is-horizon; clicked => { root.build-mods(); } }
 
     Rectangle { x: 39px; y: 224px; width: 1312px; height: 1px; background: InstanceStyle.divider; }
     Text { x: 39px; y: 258px; text: "Installed   /   " + root.item-names.length; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 23px; font-weight: 700; }
@@ -91,12 +80,21 @@ export component ContentPanel inherits Rectangle {
     InstanceActionButton { x: 1183px; y: 251px; width: 169px; height: 48px; label: "Open folder"; clicked => { root.open-folder(); } }
 
     Rectangle { x: 39px; y: 314px; width: 1312px; height: 1px; background: InstanceStyle.divider; visible: root.item-names.length > 0; }
-    // Only the three rows in the scroll window are instantiated. The zero-size wrapper sits at the panel origin, so row coordinates are unchanged.
+    // Scrollable list region (y 315 to 16 px above the panel bottom). Every row is drawn and the Flickable
+    // scrolls them with the wheel, touchpad or drag. Row coordinates are relative to the Flickable's content.
+    item-list := Flickable {
+        x: 0px; y: 315px; width: root.width; height: max(0px, root.height - 331px);
+        content-width: self.width;
+        content-height: max(self.height, root.item-names.length * 112px);
     for row[i] in root.item-names: Rectangle {
-        x: 0px; y: 0px; width: 0px; height: 0px;
-        if i >= root.item-scroll-offset && i < root.item-scroll-offset + 3 : Rectangle {
-        x: 39px; y: 314px + (i - root.item-scroll-offset) * 112px; width: 1312px; height: 112px;
-        background: row-area.has-hover ? #FFFFFF09 : transparent;
+        // Rows rise and fade in once, staggered by index (capped at 8 steps).
+        property<bool> entered: false;
+        init => { entered = true; }
+        x: 39px; y: i * 112px + (entered ? 0px : 10px); width: 1312px; height: 112px;
+        opacity: entered ? 1 : 0;
+        animate opacity, y { duration: ControlStyle.normal; delay: min(i, 8) * 25ms; easing: ease-out; }
+        border-radius: 12px;
+        background: row-area.has-hover ? #FFFFFF0A : transparent;
         animate background { duration: ControlStyle.fast; easing: ease-out; }
         // The glyph stays under the thumbnail, so it shows whenever no image has loaded.
         // An empty image (no icon on disk) is not a picture: such rows get the letter tile, as everywhere else.
@@ -109,7 +107,7 @@ export component ContentPanel inherits Rectangle {
         Rectangle { x: 1136px; y: 42px; width: 8px; height: 4px; border-radius: 1px; background: reveal-area.has-hover ? Tokens.accent : #D8D8DCFF; animate background { duration: ControlStyle.fast; easing: ease-out; } }
         Rectangle { x: 1136px; y: 45px; width: 18px; height: 13px; border-radius: 2px; background: reveal-area.has-hover ? Tokens.accent : #D8D8DCFF; animate background { duration: ControlStyle.fast; easing: ease-out; } }
         reveal-area := TouchArea { x: 1117px; y: 33px; width: 56px; height: 44px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Open folder for " + row; clicked => { if i < root.item-files.length { root.reveal-item(root.item-files[i]); } } }
-        Text { x: 1202px; y: 36px; width: 28px; height: 30px; text: "ⓘ"; color: info-area.has-hover ? Tokens.accent : #D8D8DCFF; animate color { duration: ControlStyle.fast; easing: ease-out; } font-family: "Inter"; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; }
+        Image { x: 1206px; y: 41px; width: 20px; height: 20px; source: Icons.info; colorize: info-area.has-hover ? Tokens.accent : #D8D8DCFF; animate colorize { duration: ControlStyle.fast; easing: ease-out; } }
         info-area := TouchArea { x: 1188px; y: 33px; width: 56px; height: 44px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Information for " + row; clicked => { if i < root.item-files.length { root.show-information(root.item-files[i]); } } }
         // Trash glyph drawn from rectangles: lid with handle, then the bin. Centred on x 1287, y 51.
         Rectangle { x: 1285px; y: 40px; width: 4px; height: 2px; background: remove-area.has-hover ? InstanceStyle.danger : #D8D8DCFF; animate background { duration: ControlStyle.fast; easing: ease-out; } }
@@ -122,7 +120,22 @@ export component ContentPanel inherits Rectangle {
         // Change version (mods tab, store-installed mods only). Drawn after row-area so it takes the clicks.
         Text { x: 852px; y: 40px; width: 150px; height: 30px; text: "Change version"; color: (root.operation-state == "" && !root.downloading) ? (change-area.has-hover ? Tokens.accent : #D8D8DCFF) : #6F7380FF; animate color { duration: ControlStyle.fast; easing: ease-out; } font-family: "Inter"; font-size: 16px; font-weight: 500; horizontal-alignment: right; vertical-alignment: center; visible: root.selected-content == "mods" && !root.is-horizon && i < root.item-switchable.length && root.item-switchable[i]; }
         change-area := TouchArea { x: 852px; y: 33px; width: 150px; height: 44px; visible: root.selected-content == "mods" && !root.is-horizon && i < root.item-switchable.length && root.item-switchable[i]; mouse-cursor: pointer; accessible-role: button; accessible-label: "Change version of " + row; enabled: root.operation-state == "" && !root.downloading; clicked => { if i < root.item-files.length { root.change-version(root.item-files[i]); } } }
-        }
+    }
+    }
+    // Thin overlay thumb on the right of the list. It shows only while the rows overflow.
+    property <float> list-ratio: item-list.content-height > item-list.height ? (-item-list.content-y / 1px) / ((item-list.content-height - item-list.height) / 1px) : 0;
+    Rectangle {
+        x: root.width - 14px; y: item-list.y + 8px; width: 5px; height: max(0px, item-list.height - 16px); border-radius: 3px;
+        background: #FFFFFF0A;
+        opacity: item-list.content-height > item-list.height ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+    }
+    Rectangle {
+        x: root.width - 14px; y: item-list.y + 8px + (max(0px, item-list.height - 16px) - self.height) * root.list-ratio;
+        width: 5px; height: max(24px, (item-list.height - 16px) * min(1, item-list.height / max(1px, item-list.content-height)));
+        border-radius: 3px; background: #FFFFFF9E;
+        opacity: item-list.content-height > item-list.height ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ease-out; }
     }
     if root.list-state == "loading": Text { x: 39px; y: 355px; width: 1312px; text: "Loading installed content…"; color: InstanceStyle.secondary-text; font-size: 17px; horizontal-alignment: center; }
     if root.list-state == "failed": Text { x: 39px; y: 340px; width: 1312px; text: root.error-message == "" ? "Could not load installed content. Try again." : root.error-message; color: Tokens.error; font-size: 17px; horizontal-alignment: center; wrap: word-wrap; }
@@ -131,7 +144,7 @@ export component ContentPanel inherits Rectangle {
         x: 39px; y: 340px; width: 1312px; height: 226px; background: transparent;
         Rectangle { x: (parent.width - 60px) / 2; y: 0px; width: 60px; height: 60px; border-radius: 18px; background: #30343DFF; }
         Text { x: (parent.width - 60px) / 2; y: 0px; width: 60px; height: 60px;
-            text: root.selected-content == "mods" ? "◆" : root.selected-content == "shaders" ? "✧" : "▧";
+            text: root.selected-content == "mods" ? "◆" : root.selected-content == "shaders" ? "☆" : "▢";
             color: Tokens.accent; font-size: 26px; horizontal-alignment: center; vertical-alignment: center; }
         Text { x: 0px; y: 80px; width: parent.width; height: 28px;
             text: root.selected-content == "mods" ? "No mods installed yet" : root.selected-content == "shaders" ? "No shaders installed yet" : "No resource packs installed yet";
@@ -143,20 +156,20 @@ export component ContentPanel inherits Rectangle {
             label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add resource packs";
             primary: true; disabled: root.operation-state != ""; clicked => { root.add-content(); } }
     }
-    if root.item-names.length > 3: Rectangle {
-        x: 1250px; y: 644px; width: 103px; height: 28px; background: InstanceStyle.control; border-radius: 8px;
-        Text { width: 103px; height: 28px; text: "↑   ↓"; color: #D8D8DCFF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
-        TouchArea { x: 0px; y: 0px; width: 50px; height: 28px; enabled: root.item-scroll-offset > 0; clicked => { root.scroll-items(root.item-scroll-offset - 1); } }
-        TouchArea { x: 53px; y: 0px; width: 50px; height: 28px; enabled: root.item-scroll-offset + 3 < root.item-names.length; clicked => { root.scroll-items(root.item-scroll-offset + 1); } }
-    }
-    // Profile menu overlay (mockup 30), drawn above the rows.
-    if root.profile-menu-open && root.is-horizon: Rectangle {
-        x: 503px; y: 196px; width: 219px; height: 157px; background: #191C23FF; border-color: InstanceStyle.control-border; border-width: 1px; border-radius: 14px;
-        for option[i] in ["Performance", "Dev", "Release"]: Rectangle {
-            x: 0px; y: 7px + i * 47px; width: 219px; height: 47px; background: option-area.has-hover ? #FFFFFF0D : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; }
-            Text { x: 18px; y: 0px; width: 160px; height: parent.height; text: option; color: option == root.build-profile ? Tokens.accent : #F7F5F2FF; font-family: "Inter"; font-size: 17px; font-weight: 500; vertical-alignment: center; }
-            if option == root.build-profile: Text { x: parent.width - 37px; y: -3px; width: 20px; height: parent.height; text: "✓"; color: Tokens.accent; font-family: "Inter"; font-size: 18px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-            option-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.select-profile(option); } }
-        }
+    // Horizon runtime, base build, build profile and actions (horizon_bar.slint). Drawn last so its open menus
+    // sit above the rows.
+    HorizonBar {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        is-horizon: root.is-horizon; build-profile: root.build-profile; base-build: root.base-build; loader: root.loader;
+        operation-state: root.operation-state;
+        status-text: root.horizon-status-text; status-error: root.horizon-status-error;
+        base-build-ids: root.base-build-ids; base-build-names: root.base-build-names;
+        base-build-versions: root.base-build-versions; base-build-current: root.base-build-current;
+        load-base-builds => { root.load-base-builds(); }
+        select-base-build(id) => { root.select-base-build(id); }
+        select-profile(profile) => { root.select-profile(profile); }
+        check-base => { root.check-base(); }
+        prepare-game => { root.prepare-game(); }
+        build-mods => { root.build-mods(); }
     }
 }

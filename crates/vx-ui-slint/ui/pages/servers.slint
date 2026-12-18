@@ -6,6 +6,7 @@ import { Tokens } from "../tokens.slint";
 import { Button } from "../controls/buttons.slint";
 import { EmptyState } from "../controls/indicators.slint";
 import { ControlStyle } from "../controls/style.slint";
+import { FrostPanel } from "../widgets/frost.slint";
 
 // The Servers page: the list of hosted servers (cards like the instance cards), or one server's detail. The New
 // server dialog sits on top of both.
@@ -18,9 +19,8 @@ export component ServersPage inherits Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
 
         // The header card, like the Instances toolbar: title, one line of text, the notice, and New server.
-        Rectangle {
-            x: 0px; y: 0px; width: parent.width; height: 118px;
-            background: Tokens.panel; border-color: #FFFFFF20; border-width: 1px; border-radius: 22px;
+        FrostPanel {
+            x: 0px; y: 0px; width: parent.width; height: 118px; border-radius: 22px;
             Text {
                 x: 28px; y: 18px; width: parent.width - 296px; height: 40px;
                 text: "My servers"; color: Tokens.ink; font-family: "Inter"; font-size: 30px; font-weight: 700;
@@ -41,9 +41,8 @@ export component ServersPage inherits Rectangle {
             }
         }
 
-        Rectangle {
-            x: 0px; y: 136px; width: parent.width; height: parent.height - 136px;
-            background: Tokens.panel; border-color: #FFFFFF20; border-width: 1px; border-radius: 22px; clip: true;
+        FrostPanel {
+            x: 0px; y: 136px; width: parent.width; height: parent.height - 136px; border-radius: 22px;
             Flickable {
                 x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
                 viewport-height: max(self.height, 26px + ceil(ServersState.servers.length / 3.0) * 226px);
@@ -51,6 +50,7 @@ export component ServersPage inherits Rectangle {
                     x: 28px + mod(index, 3) * 438px;
                     y: 26px + floor(index / 3.0) * 226px;
                     card: item;
+                    stagger: index;
                     open-requested => { ServersState.open-server(item.id); }
                     start-requested => { ServersState.start-server(item.id); }
                     stop-requested => { ServersState.stop-server(item.id); }

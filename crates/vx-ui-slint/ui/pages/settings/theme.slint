@@ -1,4 +1,5 @@
-import { Rule, SettingRow, RangeControl, TextFieldControl, ActionControl } from "controls.slint";
+import { Rule, SettingRow, RangeControl } from "controls.slint";
+import { AccentColorControl } from "color-picker.slint";
 import { SettingsState } from "state.slint";
 import { SettingsStyle } from "style.slint";
 import { Tokens, Type } from "../../tokens.slint";
@@ -24,8 +25,9 @@ export component ThemePanel inherits Rectangle {
     SettingRow { y: 190.6px; label: "Theme"; kind: "select"; value <=> SettingsState.theme; options: SettingsState.theme-options; changed(key, value) => { root.changed("appearance.theme", value); } }
     Rectangle { y: 190.6px + SettingsStyle.row-pitch; width: 890px; height: SettingsStyle.row-pitch;
         Text { x: 0px; y: 0px; width: 400px; height: parent.height; text: "Accent color"; horizontal-alignment: left; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; vertical-alignment: center; }
-        Rectangle { x: 641px; y: (parent.height - 22px) / 2; width: 22px; height: 22px; background: Tokens.accent; border-color: #FFFFFF60; border-width: 1px; border-radius: 11px; }
-        TextFieldControl { x: SettingsStyle.control-left; y: (parent.height - 44px) / 2; text <=> SettingsState.accent-text; edited(value) => { root.changed("appearance.accent", value); } }
+        AccentColorControl { x: SettingsStyle.control-left; y: (parent.height - SettingsStyle.control-height) / 2; disabled: false;
+            changed(value) => { SettingsState.accent-text = value; root.changed("appearance.accent", value); }
+        }
         Rule { y: parent.height - 1px; }
     }
     SettingRow { y: 190.6px + 2 * SettingsStyle.row-pitch; label: "Glass intensity"; kind: "range"; amount <=> SettingsState.glass; changed(key, value) => { root.changed("appearance.glass", value); } }

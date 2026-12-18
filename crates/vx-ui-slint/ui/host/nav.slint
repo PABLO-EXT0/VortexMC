@@ -1,6 +1,24 @@
+// One header tab: its page id, label, and left edge on the 1920 reference canvas (before ui-scale).
+export struct HeaderTab {
+    id: string,
+    label: string,
+    x: float,
+}
+
 // Shared navigation and header state. Rust reads and sets these through `ui.global::<Nav>()` / `Chrome`.
 export global Nav {
     in-out property<string> route: "home";
+    // The visible header tabs in display order (Interface > Tab order and visibility). The default is the
+    // shipped layout; the settings controller replaces it with the saved order once the config loads.
+    in-out property<[HeaderTab]> header-tabs: [
+        { id: "home", label: "Home", x: 277 },
+        { id: "discover", label: "Discover", x: 383 },
+        { id: "instances", label: "Instances", x: 517 },
+        { id: "skin", label: "Skin", x: 665 },
+        { id: "accounts", label: "Accounts", x: 754 },
+        { id: "horizon", label: "Horizon", x: 893 },
+        { id: "servers", label: "My servers", x: 1010 },
+    ];
     in-out property<string> active-panel: "";
     // The instance the instance page shows, and the tab it opens on (overview, content, saves, diagnostics, settings).
     in-out property<string> instance-id: "";

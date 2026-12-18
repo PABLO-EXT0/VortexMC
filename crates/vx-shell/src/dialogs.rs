@@ -171,6 +171,9 @@ pub fn install(app: &App) {
     *app.home.pick_wallpaper.lock().unwrap() = Some(Arc::new(|| {
         open_file(&["Images (*.png;*.jpg;*.jpeg)", ALL])
     }));
+    *app.home.pick_cover.lock().unwrap() = Some(Arc::new(|| {
+        open_file(&["Pictures (*.png;*.jpg;*.jpeg;*.webp)", ALL])
+    }));
     *app.home.pick_theme.lock().unwrap() =
         Some(Arc::new(|| open_file(&["JSON theme (*.json)", ALL])));
     *app.home.save_theme.lock().unwrap() = Some(Arc::new(save_file));

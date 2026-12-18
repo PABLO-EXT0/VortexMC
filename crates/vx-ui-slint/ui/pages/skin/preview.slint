@@ -1,9 +1,11 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
 import { SkinStyle } from "style.slint";
 import { SkinButton } from "button.slint";
 import { SkinArrow } from "arrow.slint";
 
-export component SkinPreview inherits Rectangle {
+export component SkinPreview inherits FrostPanel {
     in property<string> player-name: "";
     in-out property<string> arm-model: "classic";
     in property<image> preview-image;
@@ -25,16 +27,26 @@ export component SkinPreview inherits Rectangle {
     callback drag-end();
 
     width: 864px; height: 390px;
-    background: SkinStyle.panel; border-color: SkinStyle.line; border-width: 1px; border-radius: 22px;
+    tint-alpha: Tokens.frost-alpha-strong; border-radius: 22px;
 
     Rectangle {
         x: 40px; y: 20px; width: 240px; height: 320px; background: transparent;
-        if root.has-preview: Image { width: 240px; height: 320px; source: root.preview-image; image-fit: contain; }
+        // Keyed on the skin and arm model: a new key rebuilds the image, so it fades in when the skin changes.
+        // Rotation only swaps the source, so it stays instant.
+        for skin-key in [root.custom-name + "|" + root.arm-model]: Image {
+            property<bool> shown: false;
+            init => { self.shown = true; }
+            x: 0px; y: 0px; width: 240px; height: 320px; image-fit: contain;
+            source: root.preview-image;
+            visible: root.has-preview;
+            opacity: self.shown ? 1 : 0;
+            animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        }
         if !root.has-preview: Rectangle {
             x: 48px; y: 45px; width: 144px; height: 230px; border-radius: 18px;
             background: #18192044;
             Text { x: 0px; y: 70px; width: parent.width; height: 74px;
-                text: root.profile-state == "error" ? "!" : "◈";
+                text: root.profile-state == "error" ? "!" : "◆";
                 color: root.profile-state == "error" ? #FF8989FF : #777B83FF;
                 font-size: 58px; horizontal-alignment: center; vertical-alignment: center; }
             Text { x: -40px; y: 150px; width: 224px; height: 46px; text: root.profile-message;

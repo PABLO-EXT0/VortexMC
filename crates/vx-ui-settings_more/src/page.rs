@@ -114,6 +114,12 @@ fn apply(ui: &AppWindow, mut data: SettingsMoreData, notice: Option<String>) {
     s.set_cfg_check_updates(flag("launcher.check_updates", true));
     s.set_launcher_discord_detail(text("launcher.discord_detail", "minimal").into());
 
+    let java_major = data
+        .setting("home.java_major")
+        .and_then(Value::as_i64)
+        .unwrap_or(21);
+    s.set_java_major(java_major.to_string().into());
+
     s.set_downloads_parallel(view::parallel_text(cfg).into());
     s.set_downloads_resume(text("downloads.resume", "ask").into());
 

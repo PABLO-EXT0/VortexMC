@@ -10,15 +10,16 @@ use std::cell::Cell;
 use std::path::Path;
 use vx_ui_bridge::Bridge;
 use vx_ui_instance::{
-    display_label, ContentItem, Fixture, InstanceController, InstanceIntent, InstanceViewModel,
-    PageStatus, Pictures, ViewError,
+    cache, display_label, ContentItem, Fixture, Health, InstanceController, InstanceIntent,
+    InstanceViewModel, PageStatus, Pictures, ViewError,
 };
 use vx_ui_slint::{AppWindow, InstanceState, Nav};
 
+mod content;
 mod modpack;
 mod versions;
 
-use vx_ui_instance_more::{confirm, page as more};
+use vx_ui_instance_more::{confirm, horizon_controls, page as more};
 
 thread_local! {
     /// Counts the overview loads started on the UI thread. Only the newest load may fill the page.
@@ -135,53 +136,32 @@ fn apply_model(
     );
     show_play(ui, &m.instance_id);
     s.set_cover(pictures.image(&m.cover));
-    let list: &[ContentItem] = match content_tab {
-        "resource-packs" => &m.resource_packs,
-        "shaders" => &m.shaders,
-        _ => &m.mods,
-    };
-    s.set_item_names(model(list.iter().map(|i| i.name.as_str().into()).collect()));
-    s.set_item_details(model(
-        list.iter()
-            .map(|i| item_detail(&i.version, &i.game_version).as_str().into())
-            .collect(),
-    ));
-    s.set_item_files(model(list.iter().map(|i| i.file.as_str().into()).collect()));
-    s.set_item_ids(model(list.iter().map(|i| i.id.as_str().into()).collect()));
-    s.set_item_enabled(model(list.iter().map(|i| i.enabled).collect()));
-    s.set_item_switchable(model(
-        list.iter()
-            .map(vx_ui_instance::can_change_version)
-            .collect(),
-    ));
+    content::apply_list(ui, m, content_tab, pictures);
     versions::remember(m);
-    s.set_item_thumbnails(model(
-        list.iter().map(|i| pictures.image(&i.icon_path)).collect(),
-    ));
     if let Some(item) = mod_detail {
-        s.set_mod_name(item.name.as_str().into());
-        s.set_mod_version(item.version.as_str().into());
-        s.set_mod_file(item.file.as_str().into());
-        s.set_mod_game_version(item.game_version.as_str().into());
-        s.set_mod_build(m.base_build.as_str().into());
-        s.set_mod_enabled(item.enabled);
-        s.set_mod_icon(pictures.image(&item.icon_path));
-        s.set_mod_state("ready".into());
+        content::apply_detail(ui, item, &m.base_build, pictures.image(&item.icon_path));
     }
 }
 
-/// "v1.4.2   /   1.21.4" for a row; a missing part is left out rather than shown blank.
-fn item_detail(version: &str, game_version: &str) -> String {
-    let version = if version.is_empty() {
-        String::new()
+/// Fills the whole page from a view model, keeping the open mod information when its item is still there.
+fn show_model(ui: &AppWindow, m: &InstanceViewModel, pictures: &Pictures) {
+    let tab = ui.global::<InstanceState>().get_content_tab().to_string();
+    let detail = content::kept_detail(ui, m).cloned();
+    let mode = if detail.is_some() {
+        "mod-information"
     } else {
-        format!("v{version}")
+        "list"
     };
-    [version.as_str(), game_version]
-        .into_iter()
-        .filter(|part| !part.is_empty())
-        .collect::<Vec<_>>()
-        .join("   /   ")
+    apply_model(ui, m, &tab, mode, false, detail.as_ref(), pictures);
+}
+
+/// Fills the health line. It arrives after the page, from `load_health`.
+fn apply_health(ui: &AppWindow, health: &Health) {
+    let s = ui.global::<InstanceState>();
+    s.set_health_title(health.title.as_str().into());
+    s.set_health_detail(health.detail.as_str().into());
+    s.set_health_tone(health.tone.as_str().into());
+    s.set_health_finding_id(health.finding_id.as_str().into());
 }
 
 /// Shows one instance state. Returns false for a name this page does not know.
@@ -196,13 +176,14 @@ fn show(ui: &AppWindow, state: &str) -> bool {
 }
 
 /// The instance id the Instances page opened. Empty when none is open.
-fn open_instance_id(ui: &AppWindow) -> String {
+pub(super) fn open_instance_id(ui: &AppWindow) -> String {
     ui.global::<Nav>().get_instance_id().to_string()
 }
 
-/// Loads the open instance from the bridge and fills the overview and content tabs.
-/// A reply only fills the page if it is still the newest load and the instance is still the one
-/// open, so a slow reply for an earlier instance cannot overwrite the page.
+/// Shows the open instance and loads it from the bridge. A cached instance shows at once and the bridge
+/// refreshes it behind the page; only an instance with no cached view shows "loading". A reply only fills the
+/// page if it is still the newest load and the instance is still the one open, so a slow reply for an earlier
+/// instance cannot overwrite the page. A failed refresh keeps the cached view and reports in `save-error`.
 fn show_live(ui: &AppWindow, bridge: &Bridge) {
     let s = ui.global::<InstanceState>();
     s.set_save_error(SharedString::default());
@@ -212,8 +193,17 @@ fn show_live(ui: &AppWindow, bridge: &Bridge) {
         s.set_error_message("No instance is open.".into());
         return;
     }
-    s.set_page_status("loading".into());
-    s.set_error_message(SharedString::default());
+    let had_view = match cache::get(&id) {
+        Some(cached) => {
+            show_model(ui, &cached.model, &cached.pictures);
+            true
+        }
+        None => {
+            s.set_page_status("loading".into());
+            s.set_error_message(SharedString::default());
+            false
+        }
+    };
     let load = OVERVIEW_LOAD.with(|c| {
         let n = c.get() + 1;
         c.set(n);
@@ -222,16 +212,19 @@ fn show_live(ui: &AppWindow, bridge: &Bridge) {
     let b = bridge.clone();
     let requested = id.clone();
     InstanceController::new(bridge.clone()).load(ui.as_weak(), id, move |ui, result, pictures| {
-        let is_newest = OVERVIEW_LOAD.with(|c| c.get() == load);
-        if !is_newest || open_instance_id(&ui) != requested {
+        if !is_current(&ui, load, &requested) {
             return;
         }
         match result {
             Ok(m) => {
-                let tab = ui.global::<InstanceState>().get_content_tab().to_string();
-                apply_model(&ui, &m, &tab, "list", false, None, &pictures);
+                show_model(&ui, &m, &pictures);
+                cache::store(&requested, m, pictures);
                 load_presets(&ui, &b);
                 modpack::load(&ui, &b, &requested);
+                load_health(&ui, &b, load, &requested);
+            }
+            Err(ViewError::Backend(message)) if had_view => {
+                ui.global::<InstanceState>().set_save_error(message.into());
             }
             Err(ViewError::Backend(message)) => {
                 let s = ui.global::<InstanceState>();
@@ -240,6 +233,26 @@ fn show_live(ui: &AppWindow, bridge: &Bridge) {
             }
         }
     });
+}
+
+/// True while `load` is the newest load and `id` is still the open instance.
+fn is_current(ui: &AppWindow, load: u64, id: &str) -> bool {
+    OVERVIEW_LOAD.with(|c| c.get() == load) && open_instance_id(ui) == id
+}
+
+/// Runs the health check for the instance `load` shows. Only the newest load may fill the health line.
+fn load_health(ui: &AppWindow, bridge: &Bridge, load: u64, id: &str) {
+    let id = id.to_owned();
+    InstanceController::new(bridge.clone()).load_health(
+        ui.as_weak(),
+        id.clone(),
+        move |ui, health| {
+            if is_current(&ui, load, &id) {
+                cache::set_health(&id, &health);
+                apply_health(&ui, &health);
+            }
+        },
+    );
 }
 
 /// (id, name) for each preset in a `list_appearance_presets` reply (`{"presets":[{"name","file"}]}`).
@@ -296,7 +309,7 @@ fn call(ui: &AppWindow, bridge: &Bridge, method: &str, args: Vec<Value>, reload:
 }
 
 /// Runs a fixed instance intent (see vx-ui-instance) and reports back on the UI thread.
-fn perform(ui: &AppWindow, bridge: &Bridge, intent: InstanceIntent, reload: bool) {
+pub(super) fn perform(ui: &AppWindow, bridge: &Bridge, intent: InstanceIntent, reload: bool) {
     let b = bridge.clone();
     InstanceController::new(bridge.clone()).perform(ui.as_weak(), intent, move |ui, result| {
         let result = result.map_err(|ViewError::Backend(m)| m);
@@ -333,32 +346,6 @@ fn wire_actions(ui: &AppWindow, bridge: &Bridge) {
         if let Some(ui) = w.upgrade() {
             show_live(&ui, &b);
         }
-    });
-    let (w, b) = (ui.as_weak(), bridge.clone());
-    s.on_toggle_item(move |path, enabled| {
-        let Some(ui) = w.upgrade() else { return };
-        let instance_id = open_instance_id(&ui);
-        let s = ui.global::<InstanceState>();
-        let path = path.to_string();
-        let intent = match (s.get_content_tab().as_str(), s.get_is_horizon()) {
-            ("mods", true) => InstanceIntent::ToggleHorizonMod {
-                instance_id,
-                file: path,
-                enabled,
-            },
-            ("mods", false) => InstanceIntent::ToggleMod {
-                instance_id,
-                path,
-                enabled,
-            },
-            ("resource-packs", _) => InstanceIntent::TogglePack {
-                instance_id,
-                pack: path,
-                enabled,
-            },
-            _ => return,
-        };
-        perform(&ui, &b, intent, true);
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_open_folder(move || {
@@ -502,9 +489,18 @@ fn send_java_options(ui: &AppWindow, bridge: &Bridge, id: String, patch: Value, 
 
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     wire_actions(ui, bridge);
+    content::attach(ui, bridge);
     more::attach(ui, bridge);
     versions::attach(ui, bridge);
     modpack::attach(ui, bridge);
+    horizon_controls::attach(
+        ui,
+        bridge,
+        horizon_controls::Hooks {
+            reload: show_live,
+            call,
+        },
+    );
     let (w, b) = (ui.as_weak(), bridge.clone());
     routes.add(move |route| {
         if route != "instance" {
@@ -516,6 +512,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
                     show(&ui, &state);
                 }
                 None => {
+                    content::opening(&ui, &open_instance_id(&ui));
                     show_live(&ui, &b);
                     let tab = ui.global::<Nav>().get_instance_tab().to_string();
                     more::open_tab(&ui, &b, &tab);

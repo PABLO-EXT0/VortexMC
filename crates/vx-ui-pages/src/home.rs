@@ -1,8 +1,9 @@
 use super::model;
 use super::play_flow::{self, Base};
 use super::route::RouteDispatch;
+use serde_json::Value;
 use slint::{ComponentHandle, Model};
-use vx_ui_bridge::Bridge;
+use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_home::{HomeImages, HomeViewModel, InstanceViewModel};
 use vx_ui_slint::{AppWindow, Chrome, HomeInstance, HomeState, Tokens};
 
@@ -36,16 +37,23 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
     }
 }
 
-/// `wallpaper` is the blurred Home backdrop. A card without its own cover shows it, so no card is a flat colour.
+/// The designed placeholder's palette for a card without a picture: a stable index (0-5) from the name,
+/// so the same instance always gets the same colours.
+fn palette_for(name: &str) -> i32 {
+    let sum: u32 = name.chars().map(u32::from).sum();
+    i32::try_from(sum % 6).unwrap_or(0)
+}
+
 /// The pictures were decoded on a worker (`vx_ui_home::decode_images`); this only wraps them for Slint.
-fn row(vm: &InstanceViewModel, wallpaper: &slint::Image, images: &HomeImages) -> HomeInstance {
+/// A card with no real cover shows the designed placeholder instead of a photo.
+fn row(vm: &InstanceViewModel, images: &HomeImages) -> HomeInstance {
     let (play_kind, play_label) = play_flow::play_fields(&vm.id, &play_base(vm));
     let cover = images
         .covers
         .get(&vm.id)
         .cloned()
-        .and_then(vx_ui_skin::cover::Picture::into_image)
-        .unwrap_or_else(|| wallpaper.clone());
+        .and_then(vx_ui_skin::cover::Picture::into_image);
+    let has_cover = cover.is_some();
     let icon = images
         .icons
         .get(&vm.id)
@@ -57,8 +65,10 @@ fn row(vm: &InstanceViewModel, wallpaper: &slint::Image, images: &HomeImages) ->
         loader: vm.loader.clone().into(),
         version: vm.version.clone().into(),
         played: vm.played_label.clone().into(),
-        has_cover: true,
-        cover,
+        has_cover,
+        cover: cover.unwrap_or_default(),
+        cover_custom: vm.cover_custom,
+        palette: palette_for(&vm.name),
         has_icon: icon.is_some(),
         icon: icon.unwrap_or_default(),
         state: vm.state.clone().into(),
@@ -70,23 +80,12 @@ fn row(vm: &InstanceViewModel, wallpaper: &slint::Image, images: &HomeImages) ->
 
 fn apply(ui: &AppWindow, vm: HomeViewModel, images: &HomeImages) {
     let state = ui.global::<HomeState>();
-    let wallpaper = ui.get_blurred_wallpaper();
     state.set_account_name(vm.account_name.clone().into());
     state.set_account_type(vm.account_type.clone().into());
     state.set_selected_id(vm.selected_id.clone().into());
     state.set_launch_state(vm.launch_state.clone().into());
-    state.set_recent(model(
-        vm.recent
-            .iter()
-            .map(|v| row(v, &wallpaper, images))
-            .collect(),
-    ));
-    state.set_instances(model(
-        vm.instances
-            .iter()
-            .map(|v| row(v, &wallpaper, images))
-            .collect(),
-    ));
+    state.set_recent(model(vm.recent.iter().map(|v| row(v, images)).collect()));
+    state.set_instances(model(vm.instances.iter().map(|v| row(v, images)).collect()));
     state.set_loading(false);
     state.set_error_text(vm.error.clone().unwrap_or_default().into());
     let chrome = ui.global::<Chrome>();
@@ -182,8 +181,38 @@ pub(crate) fn reload(ui: &AppWindow, bridge: &Bridge) {
     );
 }
 
+/// After a picture change: a cancelled picker (null) does nothing, a saved change reloads Home,
+/// and a failure shows on the rail's error panel.
+fn cover_done(
+    w: slint::Weak<AppWindow>,
+    bridge: Bridge,
+) -> impl FnOnce(Result<Value, ApiError>) + Send + 'static {
+    move |result| {
+        vx_ui_core::upgrade_in_event_loop(w, move |ui| match result {
+            Ok(Value::Null) => {}
+            Ok(_) => reload(&ui, &bridge),
+            Err(e) => play_notice(&ui, e.message),
+        });
+    }
+}
+
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let state = ui.global::<HomeState>();
+    // An account switch changes the hero figure and greeting: reload Home when the account list is published.
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    let last = std::sync::Mutex::new(None::<String>);
+    let _ = bridge.on("accounts", move |data| {
+        // Token refreshes publish too; only a change of the active account needs a reload.
+        let active = data["active"].as_str().map(str::to_owned);
+        let mut seen = last.lock().unwrap_or_else(|e| e.into_inner());
+        if *seen == active {
+            return;
+        }
+        *seen = active;
+        drop(seen);
+        let b = b.clone();
+        let _ = w.upgrade_in_event_loop(move |ui| reload(&ui, &b));
+    });
     let (b, w) = (bridge.clone(), ui.as_weak());
     state.on_retry(move || {
         if let Some(ui) = w.upgrade() {
@@ -216,6 +245,14 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         if let Some(ui) = w.upgrade() {
             play_flow::stop(&ui, &b, id.as_str(), play_notice);
         }
+    });
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    state.on_pick_cover(move |id| {
+        vx_ui_home::pick_cover(&b, id.as_str(), cover_done(w.clone(), b.clone()));
+    });
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    state.on_reset_cover(move |id| {
+        vx_ui_home::clear_cover(&b, id.as_str(), cover_done(w.clone(), b.clone()));
     });
     let w = ui.as_weak();
     state.on_page_recent(move |delta| {

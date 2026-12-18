@@ -31,7 +31,7 @@ export component ActionControl inherits Rectangle {
     opacity: root.disabled ? 0.5 : 1;
     function activate() {
         keys.focus();
-        if (root.dropdown && root.options.length > 1) {
+        if (root.dropdown && root.options.length > 0) {
             popup.show();
         } else {
             root.clicked();
@@ -125,7 +125,19 @@ export component NumberStep inherits Rectangle {
         clicked => { root.value = min(root.maximum, root.value + 1); root.changed(root.value); } }
 }
 
+// Fades and rises whatever section the page's `if` just created: its init runs once per section switch.
+export component SectionFade inherits Rectangle {
+    property<bool> shown: false;
+    init => { root.shown = true; }
+    width: 100%; height: 100%; background: transparent;
+    opacity: root.shown ? 1 : 0;
+    y: root.shown ? 0px : 8px;
+    animate opacity, y { duration: ControlStyle.page; easing: ControlStyle.ease; }
+    @children
+}
+
 // One settings row. Height defaults to the 86.4 px Interface pitch; set `height` on the instance for 80 or 97.
+// Rows stagger in when their section is shown: the delay follows the row's height on the page (one step per 80 px).
 export component SettingRow inherits Rectangle {
     in property<string> label;
     in-out property<string> value;
@@ -136,22 +148,33 @@ export component SettingRow inherits Rectangle {
     in-out property<int> amount: 50;
     in property<bool> show-rule: true;
     in property<color> accent: Tokens.accent;
+    // Optional small note under the label, e.g. "Takes effect on the next launch".
+    in property<string> hint: "";
     callback changed(string, string);
     callback action(string);
+    property<bool> shown: false;
+    init => { root.shown = true; }
     width: SettingsStyle.content-width; height: SettingsStyle.row-pitch; background: transparent;
-    Text { x: 0px; y: 0px; width: 400px; height: root.height; text: root.label; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; horizontal-alignment: left; vertical-alignment: center; }
-    if root.kind == "toggle": ToggleSwitch { x: SettingsStyle.toggle-left; y: (root.height - SettingsStyle.toggle-height) / 2; checked <=> root.checked; disabled: root.disabled; accent: root.accent;
-        changed(value) => { root.changed(root.label, value ? "true" : "false"); }
+    body := Rectangle {
+        width: parent.width; height: parent.height; background: transparent;
+        opacity: root.shown ? 1 : 0;
+        y: root.shown ? 0px : 6px;
+        animate opacity, y { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: ControlStyle.reduced-motion ? 0ms : min(floor(root.y / 80px), 8) * 40ms; }
+        Text { x: 0px; y: root.hint == "" ? 0px : 14px; width: 400px; height: root.hint == "" ? root.height : root.height / 2 - 8px; text: root.label; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; horizontal-alignment: left; vertical-alignment: root.hint == "" ? center : bottom; }
+        if root.hint != "": Text { x: 0px; y: root.height / 2 + 4px; width: 400px; height: root.height / 2 - 18px; text: root.hint; color: Tokens.muted; font-family: Type.ui-family; font-size: 14px; horizontal-alignment: left; vertical-alignment: top; overflow: elide; }
+        if root.kind == "toggle": ToggleSwitch { x: SettingsStyle.toggle-left; y: (root.height - SettingsStyle.toggle-height) / 2; checked <=> root.checked; disabled: root.disabled; accent: root.accent;
+            changed(value) => { root.changed(root.label, value ? "true" : "false"); }
+        }
+        if root.kind == "range": RangeControl { x: 598px; y: (root.height - 44px) / 2; value <=> root.amount; disabled: root.disabled; accent: root.accent;
+            committed(value) => { root.changed(root.label, "" + value); }
+        }
+        if root.kind == "range": Text { x: 844px; y: 0px; width: 45px; height: root.height; text: "" + root.amount + "%"; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.control-value; horizontal-alignment: right; vertical-alignment: center; }
+        if root.kind == "select" || root.kind == "button": ActionControl { x: SettingsStyle.control-left; y: (root.height - SettingsStyle.control-height) / 2; label: root.label; value <=> root.value; options: root.options; dropdown: root.kind == "select"; disabled: root.disabled; accent: root.accent;
+            changed(value) => { root.changed(root.label, value); }
+            clicked => { root.action(root.label); }
+        }
+        if root.show-rule: Rule { y: root.height - 1px; }
     }
-    if root.kind == "range": RangeControl { x: 598px; y: (root.height - 44px) / 2; value <=> root.amount; disabled: root.disabled; accent: root.accent;
-        committed(value) => { root.changed(root.label, "" + value); }
-    }
-    if root.kind == "range": Text { x: 844px; y: 0px; width: 45px; height: root.height; text: "" + root.amount + "%"; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.control-value; horizontal-alignment: right; vertical-alignment: center; }
-    if root.kind == "select" || root.kind == "button": ActionControl { x: SettingsStyle.control-left; y: (root.height - SettingsStyle.control-height) / 2; label: root.label; value <=> root.value; options: root.options; dropdown: root.kind == "select"; disabled: root.disabled; accent: root.accent;
-        changed(value) => { root.changed(root.label, value); }
-        clicked => { root.action(root.label); }
-    }
-    if root.show-rule: Rule { y: root.height - 1px; }
 }
 
 export component TextFieldControl inherits Rectangle {

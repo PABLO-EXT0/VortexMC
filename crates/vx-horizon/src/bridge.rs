@@ -212,6 +212,7 @@ impl HorizonServices {
             instances.clone(),
             audit.clone(),
             is_active.clone(),
+            content.mod_icons.clone(),
         );
         let packs = HorizonPacks::new(&ctx.paths, mods.clone(), audit.clone());
         let resource_packs = Arc::new(HorizonResourcePacks {

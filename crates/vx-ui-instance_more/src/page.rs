@@ -282,7 +282,7 @@ fn finish(ui: &AppWindow, bridge: &Bridge, after: After, result: Result<Value, A
     }
 }
 
-fn open_id(ui: &AppWindow) -> String {
+pub(crate) fn open_id(ui: &AppWindow) -> String {
     ui.global::<Nav>().get_instance_id().to_string()
 }
 

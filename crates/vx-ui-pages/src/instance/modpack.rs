@@ -8,6 +8,7 @@ use std::cell::RefCell;
 use vx_core::events::Subscription;
 use vx_ui_bridge::Bridge;
 use vx_ui_instance_more as more;
+use vx_ui_instance_more::task_lines::{failure_line, progress_line};
 use vx_ui_slint::{AppWindow, InstanceState};
 
 /// The most detail lines the confirm text shows.
@@ -95,31 +96,6 @@ pub fn confirm_message(preview: &Value) -> String {
         lines.push(format!("{replaced} of your edited files will be replaced."));
     }
     lines.join("\n")
-}
-
-/// The line under the row while a task runs: its message, with the percentage when it has one.
-pub fn progress_line(event: &Value) -> String {
-    let message = event["message"]
-        .as_str()
-        .map(str::trim)
-        .filter(|m| !m.is_empty())
-        .unwrap_or("Working");
-    match event["progress"].as_f64() {
-        Some(p) => format!("{message} ({:.0}%)", (p * 100.0).clamp(0.0, 100.0)),
-        None => format!("{message}…"),
-    }
-}
-
-/// The line for a task that did not finish: its error, else the fallback. A cancelled task says so.
-pub fn failure_line(event: &Value, fallback: &str) -> String {
-    if event["state"].as_str() == Some("cancelled") {
-        return "Cancelled.".into();
-    }
-    match event["error"].as_str().map(str::trim) {
-        Some(e) if !e.is_empty() && e.ends_with(['.', '!', '?']) => e.into(),
-        Some(e) if !e.is_empty() => format!("{e}."),
-        _ => fallback.into(),
-    }
 }
 
 /// The update the row is ready to install: the instance it is for, the version id and the label.
@@ -565,29 +541,5 @@ mod tests {
     #[test]
     fn confirm_title_falls_back_when_the_preview_has_no_version() {
         assert_eq!(confirm_title(&json!({}), "2.0.0"), "Update to 2.0.0?");
-    }
-
-    #[test]
-    fn progress_and_failure_lines_read_the_task() {
-        assert_eq!(
-            progress_line(&json!({"message": "Reading the new version", "progress": 0.25})),
-            "Reading the new version (25%)"
-        );
-        assert_eq!(progress_line(&json!({"message": " "})), "Working…");
-        assert_eq!(
-            failure_line(&json!({"state": "cancelled"}), "Fallback."),
-            "Cancelled."
-        );
-        assert_eq!(
-            failure_line(
-                &json!({"state": "error", "error": "Stop the game first"}),
-                "Fallback."
-            ),
-            "Stop the game first."
-        );
-        assert_eq!(
-            failure_line(&json!({"state": "error"}), "Could not update."),
-            "Could not update."
-        );
     }
 }

@@ -1,5 +1,6 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens, Type } from "../../tokens.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
 import { HomeStyle } from "style.slint";
 import { HomeIconAction } from "icon_action.slint";
 import { HomeInstanceCard } from "instance_card.slint";
@@ -18,51 +19,77 @@ export component RecentRail inherits Rectangle {
     callback page(int);
     callback next-wallpaper();
     callback open-picker();
+    callback cover-clicked(string);
+    callback cover-reset(string);
     callback retry-clicked();
     callback create();
     // The mockups' compact cards are 279px: one pixel under the even split, so cards 3 to 5 land on their marks.
     property<length> compact-width: max(220px, (root.width - 540px - 4 * HomeStyle.card-gap) / 4) - 1px;
+    // Direction of the last page press (-1 left, 1 right): new cards enter from that side.
+    property<int> page-dir: 0;
+    // Skeleton pulse: flips while the loading placeholder is up (frozen when reduced motion is on).
+    property<bool> pulse-on: false;
+    Timer {
+        interval: ControlStyle.slow * 2;
+        running: root.loading && !ControlStyle.reduced-motion;
+        triggered => { root.pulse-on = !root.pulse-on; }
+    }
 
     width: 100%; height: 100%; background: transparent;
     Text {
         x: 0px; y: 389px; text: "Recently played";
         color: HomeStyle.text-primary; font-family: Type.ui-family; font-size: 26px; font-weight: Type.heading-weight;
     }
-    Rectangle {
+    FrostPanel {
         x: max(0px, parent.width - 107px); y: 374px; width: 124px; height: 50px;
-        border-radius: 25px; background: #0E1117C8;
-        HomeIconAction { x: 6px; glyph: "‹"; label: "Previous recent instances"; disabled: root.loading; clicked => { root.page(-1); } }
+        border-radius: 25px; tint-alpha: Tokens.frost-alpha-strong;
+        property<bool> shown: false;
+        init => { self.shown = true; }
+        opacity: self.shown ? 1 : 0;
+        animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        HomeIconAction { x: 6px; glyph: "‹"; label: "Previous recent instances"; disabled: root.loading; clicked => { root.page-dir = -1; root.page(-1); } }
         HomeIconAction { x: 41px; glyph: "picture"; label: "Next wallpaper"; disabled: root.loading; clicked => { root.next-wallpaper(); } }
-        HomeIconAction { x: 76px; glyph: "›"; label: "Next recent instances"; disabled: root.loading; clicked => { root.page(1); } }
+        HomeIconAction { x: 76px; glyph: "›"; label: "Next recent instances"; disabled: root.loading; clicked => { root.page-dir = 1; root.page(1); } }
     }
-    if root.loading: Rectangle {
+    if root.loading: FrostPanel {
         x: 0px; y: 457px; width: parent.width; height: 398px;
-        border-radius: HomeStyle.card-radius; background: #0E1117A0;
+        border-radius: HomeStyle.card-radius;
+        property<bool> shown: false;
+        init => { self.shown = true; }
+        opacity: self.shown ? 1 : 0;
+        animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
         Text { text: "Loading instances…"; x: 32px; y: 28px; color: #FFFFFFD0; font-size: 18px; }
-        Rectangle { x: 32px; y: 80px; width: parent.width * 0.32; height: 10px; border-radius: 5px; background: Tokens.hover; }
-        Rectangle { x: 32px; y: 108px; width: parent.width * 0.64; height: 10px; border-radius: 5px; background: #FFFFFF12; }
-        Rectangle { x: 32px; y: 136px; width: parent.width * 0.48; height: 10px; border-radius: 5px; background: #FFFFFF12; }
-        Rectangle { x: 32px; y: 300px; width: parent.width * 0.82; height: 46px; border-radius: 9px; background: #FFFFFF14; }
+        Rectangle { x: 32px; y: 80px; width: parent.width * 0.32; height: 10px; border-radius: 5px; background: Tokens.hover; opacity: root.pulse-on ? 1 : 0.45; animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
+        Rectangle { x: 32px; y: 108px; width: parent.width * 0.64; height: 10px; border-radius: 5px; background: #FFFFFF12; opacity: root.pulse-on ? 0.6 : 1; animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
+        Rectangle { x: 32px; y: 136px; width: parent.width * 0.48; height: 10px; border-radius: 5px; background: #FFFFFF12; opacity: root.pulse-on ? 1 : 0.5; animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
+        Rectangle { x: 32px; y: 300px; width: parent.width * 0.82; height: 46px; border-radius: 9px; background: #FFFFFF14; opacity: root.pulse-on ? 0.5 : 1; animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
     }
-    if !root.loading && root.error-text != "": Rectangle {
+    if !root.loading && root.error-text != "": FrostPanel {
         x: 0px; y: 457px; width: parent.width; height: 398px;
-        border-radius: HomeStyle.card-radius; background: #22181AC0;
-        border-width: 1px; border-color: #FF777766;
+        border-radius: HomeStyle.card-radius; edge: false;
+        property<bool> shown: false;
+        init => { self.shown = true; }
+        opacity: self.shown ? 1 : 0;
+        animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: HomeStyle.card-radius; border-width: 1px; border-color: #FF777766; background: transparent; }
         Text { x: 32px; y: 28px; text: "Could not load recently played"; color: #FFFFFFFF; font-size: 21px; font-weight: 700; }
         Text { x: 32px; y: 66px; width: parent.width * 0.75; text: root.error-text; color: #FFD0D0FF; font-size: 17px; wrap: word-wrap; }
         Rectangle {
             x: 32px; y: 118px; width: 130px; height: 42px; border-radius: 8px;
             background: retry-area.pressed ? #FFE0A0FF : Tokens.accent;
-            animate background { duration: ControlStyle.fast; easing: ease-out; }
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             Text { text: "Retry"; color: #181818FF; font-size: 16px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; width: parent.width; height: parent.height; }
             retry-area := TouchArea { mouse-cursor: pointer; clicked => { root.retry-clicked(); } }
             retry-keys := FocusScope { focus-on-click: false; key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.retry-clicked(); return accept; } reject } }
         }
     }
-    if !root.loading && root.error-text == "" && root.recent.length == 0: Rectangle {
+    if !root.loading && root.error-text == "" && root.recent.length == 0: FrostPanel {
         x: 0px; y: 457px; width: parent.width; height: 398px;
-        border-radius: HomeStyle.card-radius; background: #0E1117A0;
-        border-width: 1px; border-color: HomeStyle.light-border;
+        border-radius: HomeStyle.card-radius;
+        property<bool> shown: false;
+        init => { self.shown = true; }
+        opacity: self.shown ? 1 : 0;
+        animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
         Text { x: 32px; y: 28px; text: "No recently played instances"; color: #FFFFFFFF; font-size: 21px; font-weight: 700; }
         Text { x: 32px; y: 66px; width: parent.width * 0.72; text: "Launch an instance once and it will appear here."; color: #FFFFFFC0; font-size: 17px; }
         Rectangle {
@@ -79,19 +106,30 @@ export component RecentRail inherits Rectangle {
         for instance[i] in root.recent: HomeInstanceCard {
             visible: i < 5;
             property<bool> chosen: instance.id == root.selected-id || (root.selected-id == "" && i == 0);
-            x: i == 0 ? -1px : 539px + HomeStyle.card-gap + (i - 1) * (root.compact-width + HomeStyle.card-gap);
+            // Entry: each card starts 10px low and transparent, then fades and rises in a stagger (see opacity/y below).
+            property<bool> shown: false;
+            init => { self.shown = true; }
+            x: (i == 0 ? -1px : 539px + HomeStyle.card-gap + (i - 1) * (root.compact-width + HomeStyle.card-gap)) + (self.shown ? 0px : root.page-dir * 48px);
+            animate x { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+            y: self.shown ? 0px : ControlStyle.rise;
+            opacity: self.shown ? 1 : 0;
+            animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(i, 8) * 40ms; }
             width: self.chosen ? 540px : root.compact-width;
+            animate width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
             selected: self.chosen;
             instance-id: instance.id; instance-name: instance.name;
             loader: instance.loader; version: instance.version; played: instance.played;
             cover: instance.cover; icon: instance.icon; has-cover: instance.has-cover; has-icon: instance.has-icon;
-            fallback: root.wallpaper; launch-state: root.launch-state; running: instance.state == "running"; downloading: instance.downloading;
+            cover-custom: instance.cover-custom; palette: instance.palette;
+            launch-state: root.launch-state; running: instance.state == "running"; downloading: instance.downloading;
             instance-state: instance.state;
             play-kind: instance.play-kind; play-label: instance.play-label;
             selected-clicked(id) => { root.selected(id); }
             launch-clicked(id) => { root.launch(id); }
             stop-clicked(id) => { root.stop(id); }
             picker-clicked => { root.open-picker(); }
+            cover-clicked(id) => { root.cover-clicked(id); }
+            cover-reset(id) => { root.cover-reset(id); }
         }
     }
 }

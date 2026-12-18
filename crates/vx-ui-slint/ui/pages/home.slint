@@ -3,6 +3,7 @@ import { HomeHero } from "home/hero.slint";
 import { RecentRail } from "home/recent_rail.slint";
 import { InstancePicker } from "home/instance_picker.slint";
 import { HomeInstance } from "home/types.slint";
+import { SettingsState } from "settings/state.slint";
 export { HomeInstance } from "home/types.slint";
 
 export component HomePage inherits Rectangle {
@@ -26,10 +27,12 @@ export component HomePage inherits Rectangle {
     callback toggle-picker();
     callback create-instance();
     callback retry();
+    callback pick-cover(string);
+    callback reset-cover(string);
 
     background: transparent;
 
-    HomeBackground { width: parent.width + 174px; height: parent.height + 60px; wallpaper: root.wallpaper; }
+    HomeBackground { visible: SettingsState.scenery; width: parent.width + 174px; height: parent.height + 60px; wallpaper: root.wallpaper; }
     HomeHero {
         account-name: root.account-name;
         account-type: root.account-type;
@@ -50,6 +53,8 @@ export component HomePage inherits Rectangle {
         page(delta) => { root.page-recent(delta); }
         next-wallpaper => { root.next-wallpaper(); }
         open-picker => { root.toggle-picker(); }
+        cover-clicked(instance-id) => { root.pick-cover(instance-id); }
+        cover-reset(instance-id) => { root.reset-cover(instance-id); }
     }
     if root.picker-open: InstancePicker {
         instances: root.instances;

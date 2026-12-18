@@ -1,10 +1,12 @@
 import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
 import { DiscoverStyle as Style } from "style.slint";
 import { DiscoverResult } from "model.slint";
 import { DiscoverResultCard } from "result_card.slint";
 import { DiscoverButton } from "filter_panel.slint";
 
-export component DiscoverResultsPanel inherits Rectangle {
+export component DiscoverResultsPanel inherits FrostPanel {
     in property <[DiscoverResult]> results: [];
     in property <string> result-state: "ready";
     in property <string> error-source: "";
@@ -21,13 +23,22 @@ export component DiscoverResultsPanel inherits Rectangle {
     callback retry-request;
     callback create-horizon-request;
     callback clear-filters-request;
-    background: Style.panel; border-radius: 22px; border-width: 1px; border-color: #FFFFFF14; clip: true;
+    tint: Style.frost-tint; tint-alpha: Tokens.frost-alpha-strong; border-radius: Style.radius-panel;
+    // Skeleton pulse: flips while the loading placeholder is up (held still when reduced motion is on).
+    property <bool> pulse-on: false;
+    Timer {
+        interval: ControlStyle.slow * 2;
+        running: root.result-state == "loading" && !ControlStyle.reduced-motion;
+        triggered => { root.pulse-on = !root.pulse-on; }
+    }
 
     Rectangle { x: 471px; y: 27px; width: 1px; height: 505px; background: #FFFFFF1A; visible: root.result-state == "ready" && root.results.length > 0; }
     Rectangle { x: 929px; y: 27px; width: 1px; height: 505px; background: #FFFFFF1A; visible: root.result-state == "ready" && root.results.length > 0; }
     if root.result-state == "loading": Flickable {
         x: 26px; y: 16px; width: parent.width - 44px; height: parent.height - 34px;
         content-width: self.width; content-height: 540px;
+        opacity: (root.pulse-on || ControlStyle.reduced-motion) ? 1 : 0.5;
+        animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
         for i in 15: Rectangle {
             x: Math.mod(i, 3) * 458px; y: floor(i / 3) * 108px; width: 458px; height: 108px; background: transparent;
             Rectangle { x: 5px; y: 21px; width: 54px; height: 54px; border-radius: 10px; background: #FFFFFF12; }

@@ -1,6 +1,6 @@
 //! Screenshot tour theme: applies the Home wallpaper and accent for a named tour state.
 
-use crate::{to_image, BLUR_RADIUS, DEFAULT_WALLPAPER};
+use crate::{blur, to_image, DEFAULT_WALLPAPER};
 use slint::ComponentHandle;
 use vx_ui_slint::{AppWindow, LogoTint, SettingsState, Tokens};
 
@@ -20,7 +20,7 @@ pub(crate) fn set_tour_theme(ui: &AppWindow, state: &str, default_accent: slint:
     let size = ui.window().size();
     let target = vx_ui_skin::wallpaper::capped_target(size.width, size.height);
     let sharp = vx_ui_skin::wallpaper::load_blurred_bytes(key, bytes, target, 0);
-    let blurred = vx_ui_skin::wallpaper::load_blurred_bytes(key, bytes, target, BLUR_RADIUS);
+    let blurred = vx_ui_skin::wallpaper::load_blurred_bytes(key, bytes, target, blur::radius());
     let (Some(sharp), Some(blurred)) = (sharp, blurred) else {
         return;
     };

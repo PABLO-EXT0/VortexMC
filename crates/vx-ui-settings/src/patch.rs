@@ -11,7 +11,7 @@ pub enum SettingPatch {
 }
 
 /// (page label, config value). Several labels may map to one value; the first entry wins when reading back.
-/// Labels the schema lacks map to the nearest value (Compact layout, Weekly, Spacious, Microsoft account, Offline profile).
+/// Labels the schema lacks map to the nearest value (Compact layout, Spacious).
 pub type Table = &'static [(&'static str, &'static str)];
 
 pub fn table(key: &str) -> Option<Table> {
@@ -26,7 +26,7 @@ pub fn table(key: &str) -> Option<Table> {
             ("Off", "off"),
             ("Hourly", "hourly"),
             ("Daily", "daily"),
-            ("Weekly", "daily"),
+            ("Weekly", "weekly"),
             ("On launch", "on_launch"),
         ],
         "appearance.layout" => &[
@@ -41,11 +41,6 @@ pub fn table(key: &str) -> Option<Table> {
             ("Spacious", "comfortable"),
         ],
         "appearance.font" => &[("Inter", "inter"), ("System", "system")],
-        "appearance.skin_source" => &[
-            ("Active account", "active_account"),
-            ("Microsoft account", "active_account"),
-            ("Offline profile", "default"),
-        ],
         "launcher.start_on" => &[("Home", "home"), ("Last page", "last")],
         "ui.title_bar" => &[("Integrated", "true"), ("System", "false")],
         _ => return None,
@@ -99,31 +94,28 @@ pub fn config_patch(key: &str, value: &str) -> SettingPatch {
         | "appearance.wallpaper_match_accent"
         | "appearance.scenery"
         | "appearance.player_model"
-        | "appearance.sound_enabled"
         | "ui.splash"
         | "ui.reduced_motion"
-        | "ui.lite"
-        | "ui.track_outside" => match value.parse::<bool>() {
+        | "ui.lite" => match value.parse::<bool>() {
             Ok(b) => nest(key, json!(b)),
             Err(_) => SettingPatch::Unsupported(format!("Invalid value for {key}")),
         },
-        "appearance.glass"
-        | "appearance.wallpaper_dimming"
-        | "appearance.sound_volume"
-        | "appearance.corner_radius" => match value.parse::<i64>() {
-            Ok(n) => nest(
-                key,
-                json!(n.clamp(
-                    0,
-                    if key.ends_with("corner_radius") {
-                        24
-                    } else {
-                        100
-                    }
-                )),
-            ),
-            Err(_) => SettingPatch::Unsupported(format!("Invalid number for {key}")),
-        },
+        "appearance.glass" | "appearance.wallpaper_dimming" | "appearance.corner_radius" => {
+            match value.parse::<i64>() {
+                Ok(n) => nest(
+                    key,
+                    json!(n.clamp(
+                        0,
+                        if key.ends_with("corner_radius") {
+                            24
+                        } else {
+                            100
+                        }
+                    )),
+                ),
+                Err(_) => SettingPatch::Unsupported(format!("Invalid number for {key}")),
+            }
+        }
         "appearance.accent" if valid_accent(value) => nest(key, json!(value.to_uppercase())),
         "appearance.accent" if value.len() < 7 => SettingPatch::Skip,
         "appearance.accent" => SettingPatch::Unsupported("Accent must look like #FFBC79".into()),
@@ -140,7 +132,6 @@ pub fn config_patch(key: &str, value: &str) -> SettingPatch {
         | "appearance.navigation"
         | "appearance.density"
         | "appearance.font"
-        | "appearance.skin_source"
         | "launcher.start_on" => {
             match table(key).and_then(|t| t.iter().find(|(l, _)| *l == value)) {
                 Some((_, "true")) if key == "ui.title_bar" => nest(key, json!(true)),
@@ -199,5 +190,56 @@ pub fn tab_patch(config: &Value, operation: &str, tab: &str, value: &str) -> Set
             nest("ui.tabs_hidden", json!(hidden))
         }
         _ => SettingPatch::Unsupported(format!("Unknown tab operation {operation}")),
+    }
+}
+
+/// Backdrop blur radius in logical pixels for an `appearance.blur` label: Off 0, Low 8, Medium 18, High 32.
+/// Any other label uses Medium, the default.
+pub fn blur_radius_px(label: &str) -> u32 {
+    match label {
+        "Off" => 0,
+        "Low" => 8,
+        "High" => 32,
+        _ => 18,
+    }
+}
+
+/// Glass tint multiplier for a glass intensity (0..=100, default 72): 72 maps to 1.0, clamped to 0.0..=1.5.
+pub fn glass_strength(glass: i64) -> f32 {
+    (glass as f32 / 72.0).clamp(0.0, 1.5)
+}
+
+/// Glass tint multiplier with Reduce transparency: on pins it to 1.5, the most opaque glass.
+pub fn effective_glass_strength(glass: i64, reduce_transparency: bool) -> f32 {
+    if reduce_transparency {
+        1.5
+    } else {
+        glass_strength(glass)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn blur_labels_map_to_radius() {
+        assert_eq!(blur_radius_px("Off"), 0);
+        assert_eq!(blur_radius_px("Low"), 8);
+        assert_eq!(blur_radius_px("Medium"), 18);
+        assert_eq!(blur_radius_px("High"), 32);
+        assert_eq!(blur_radius_px("Bogus"), 18);
+    }
+
+    #[test]
+    fn glass_default_is_unity_and_clamps() {
+        assert_eq!(glass_strength(72), 1.0);
+        assert_eq!(glass_strength(0), 0.0);
+        assert_eq!(glass_strength(-5), 0.0);
+        assert!((glass_strength(100) - 100.0 / 72.0).abs() < 1e-6);
+        assert_eq!(glass_strength(10_000), 1.5);
+        assert!((glass_strength(36) - 0.5).abs() < 1e-6);
+        assert_eq!(effective_glass_strength(36, true), 1.5);
+        assert!((effective_glass_strength(36, false) - 0.5).abs() < 1e-6);
     }
 }

@@ -22,6 +22,6 @@ export component Glass inherits Rectangle {
         source-clip-height: root.clip-height > 0 ? round(root.clip-height * root.blurred-image.height) : root.blurred-image.height;
         width: parent.width; height: parent.height;
     }
-    Rectangle { width: parent.width; height: parent.height; background: root.tint; border-radius: root.border-radius; }
+    Rectangle { width: parent.width; height: parent.height; border-radius: root.border-radius; background: root.tint.with-alpha(clamp(root.tint.alpha / 255.0 * Tokens.glass-strength, 0.12, 0.98)); }
     @children
 }

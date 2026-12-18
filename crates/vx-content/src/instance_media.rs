@@ -42,16 +42,21 @@ fn is_world(p: &Path, name: &str) -> bool {
         && std::fs::symlink_metadata(p.join("level.dat")).is_ok_and(|m| m.is_file())
 }
 
-/// The image is a real PNG or JPEG of sane size, by its bytes (the same check the screenshots list uses).
-fn real_image(path: &Path, size: u64) -> bool {
+/// A card cover is never smaller than this: a thumbnail-sized picture looks blurred when the card stretches it.
+pub const MIN_COVER_WIDTH: u32 = 480;
+
+/// The image is a real PNG or JPEG by its bytes, as wide as a card needs (the byte check is the one the screenshots
+/// list uses; no pixels are read).
+fn cover_image(path: &Path, size: u64) -> bool {
     let want = match path.extension().and_then(|x| x.to_str()) {
         Some(x) if x.eq_ignore_ascii_case("png") => "png",
         _ => "jpeg",
     };
-    image_facts(path, Some(size)).is_some_and(|f| f.kind == want)
+    image_facts(path, Some(size)).is_some_and(|f| f.kind == want && f.width >= MIN_COVER_WIDTH)
 }
 
-/// `world_count`, `screenshot_count` and `cover` (absolute path or null) for a game folder.
+/// `world_count`, `screenshot_count` and `cover` (absolute path or null) for a game folder. The cover is the newest
+/// screenshot that is a real picture at least `MIN_COVER_WIDTH` wide; there is no fallback to world icons.
 /// One `read_dir` each for `saves` and `screenshots`; any error counts as 0 / null.
 pub fn media_facts(game_dir: &Path) -> Value {
     let shots: Vec<_> = entries(&game_dir.join("screenshots"), false, true);
@@ -60,7 +65,6 @@ pub fn media_facts(game_dir: &Path) -> Value {
         .filter(|(e, _)| is_world(&e.path(), &e.file_name().to_string_lossy()))
         .collect();
     let mtime = |m: &std::fs::Metadata| m.modified().unwrap_or(SystemTime::UNIX_EPOCH);
-    // shortcut: world recency is the folder mtime, not level.dat's LastPlayed; upgrade if that proves too coarse
     let mut by_recent: Vec<(SystemTime, PathBuf, u64)> = shots
         .iter()
         .map(|(e, m)| (mtime(m), e.path(), m.len()))
@@ -68,19 +72,8 @@ pub fn media_facts(game_dir: &Path) -> Value {
     by_recent.sort_by_key(|(t, _, _)| std::cmp::Reverse(*t));
     let cover = by_recent
         .into_iter()
-        .find(|(_, p, size)| real_image(p, *size))
-        .map(|(_, p, _)| p)
-        .or_else(|| {
-            let mut by_world: Vec<_> = worlds.iter().map(|(e, m)| (mtime(m), e.path())).collect();
-            by_world.sort_by_key(|(t, _)| std::cmp::Reverse(*t));
-            by_world
-                .into_iter()
-                .map(|(_, p)| p.join("icon.png"))
-                .find(|p| {
-                    std::fs::symlink_metadata(p).is_ok_and(|m| m.is_file())
-                        && std::fs::metadata(p).is_ok_and(|m| real_image(p, m.len()))
-                })
-        });
+        .find(|(_, p, size)| cover_image(p, *size))
+        .map(|(_, p, _)| p);
     json!({
         "world_count": worlds.len(),
         "screenshot_count": shots.len(),

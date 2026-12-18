@@ -28,74 +28,97 @@ export component SkinCard inherits Rectangle {
         : root.title == "Rust" ? #5B3B2FFF : #34414AFF;
     callback apply(int);
     callback toggle-saved(int);
+    // false when the tile is created, true right after: the init-set flag drives the entrance animation.
+    property<bool> shown: false;
+    init => { self.shown = true; }
 
-    width: 195px; height: 258px; border-radius: 15px;
-    background: card-area.pressed ? #17191EFF : card-area.has-hover ? #202329FF : SkinStyle.card;
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
-    border-color: card-area.has-hover ? #555963FF : SkinStyle.border;
-    animate border-color { duration: ControlStyle.fast; easing: ease-out; }
-    border-width: 1px;
+    width: 195px; height: 258px;
 
-    card-area := TouchArea { width: parent.width; height: parent.height; enabled: root.enabled; }
-    // Solid emblems in the upper third of the cape, drawn as shapes (the mockup's marks, not text glyphs).
-    if root.cape: Rectangle {
-        x: 62px; y: 20px; width: 70px; height: 104px;
-        background: root.cape-fill; border-color: root.cape-tone; border-width: 5px;
-        Rectangle {
-            x: 18px; y: 22px; width: 34px; height: 34px; background: transparent;
-            Path { visible: root.title == "Ember"; width: 34px; height: 34px; fill: root.cape-tone; stroke: transparent;
-                commands: "M 17 2 C 22 10 28 14 28 22 C 28 28 23 32 17 32 C 11 32 6 28 6 22 C 6 16 11 13 13 8 C 14 12 15 14 17 15 C 16 10 15 6 17 2 Z"; }
-            Path { visible: root.title == "Ocean"; width: 34px; height: 34px; fill: root.cape-tone; stroke: transparent;
-                commands: "M 17 1 L 19.9 6.18 L 25 3.14 L 24.92 9.08 L 30.86 9 L 27.82 14.1 L 33 17 L 27.82 19.9 L 30.86 25 L 24.92 24.92 L 25 30.86 L 19.9 27.82 L 17 33 L 14.1 27.82 L 9 30.86 L 9.08 24.92 L 3.14 25 L 6.18 19.9 L 1 17 L 6.18 14.1 L 3.14 9 L 9.08 9.08 L 9 3.14 L 14.1 6.18 Z"; }
-            Path { visible: root.title == "Amethyst"; width: 34px; height: 34px; fill: root.cape-tone; stroke: transparent;
-                commands: "M 17 1 L 20.88 11.66 L 32.22 12.06 L 23.28 19.04 L 26.4 29.94 L 17 23.6 L 7.6 29.94 L 10.72 19.04 L 1.78 12.06 L 13.12 11.66 Z"; }
-            Path { visible: root.title == "Rust"; width: 34px; height: 34px; fill: root.cape-tone; stroke: transparent;
-                commands: "M 21 2 L 8 19 L 16 19 L 12 32 L 27 13 L 19 13 L 23 2 Z"; }
-            for dot in [{x: 14px, y: 3.5px}, {x: 22.2px, y: 7.5px}, {x: 24.2px, y: 16.3px}, {x: 18.6px, y: 23.5px}, {x: 9.4px, y: 23.5px}, {x: 3.8px, y: 16.3px}, {x: 5.8px, y: 7.5px}, {x: 14px, y: 14px}]: Rectangle {
-                visible: root.title == "Ash"; x: dot.x; y: dot.y; width: 6px; height: 6px; border-radius: 3px; background: root.cape-tone;
-            }
-            for petal in [{x: 11px, y: 1.5px}, {x: 19px, y: 7.4px}, {x: 16px, y: 16.9px}, {x: 6px, y: 16.9px}, {x: 2.9px, y: 7.4px}]: Rectangle {
-                visible: root.title == "Sage"; x: petal.x; y: petal.y; width: 12px; height: 12px; border-radius: 6px; background: root.cape-tone;
-            }
-            Rectangle { visible: root.title == "Sage"; x: 12px; y: 11px; width: 10px; height: 10px; border-radius: 5px; background: root.cape-tone; }
-        }
-    }
-    // The head is the top 8x9 texels of the skin's front face, drawn at 12 px per texel.
-    if !root.cape && root.has-art: Image {
-        x: 49px; y: 22px; width: 96px; height: 108px; image-fit: contain;
-        source: root.art; source-clip-x: 8; source-clip-y: 8; source-clip-width: 8; source-clip-height: 9;
-        image-rendering: pixelated;
-    }
-    if !root.cape && !root.has-art: Text { x: 49px; y: 22px; width: 96px; height: 108px; text: "◈"; color: #8C9099FF; font-size: 40px; horizontal-alignment: center; vertical-alignment: center; }
+    // Entrance: fade and rise, staggered by grid index (capped at 8 steps).
+    enter := Rectangle {
+        width: parent.width; height: parent.height; background: transparent;
+        opacity: root.shown ? 1 : 0;
+        y: root.shown ? 0px : 8px;
+        animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(root.index, 8) * 40ms; }
+        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(root.index, 8) * 40ms; }
 
-    Text { x: 18px; y: 151px; width: root.cape ? 145px : 136px; height: 28px;
-        text: root.title; color: Tokens.ink; font-size: 18px; font-weight: 700; overflow: elide; vertical-alignment: center; }
-    heart-focus := FocusScope {
-        x: 150px; y: 145px; width: 30px; height: 32px; enabled: root.save-enabled;
-        visible: !(root.cape && root.title == "No cape");
-        key-pressed(event) => {
-            if event.text == Key.Return || event.text == Key.Space { root.toggle-saved(root.index); accept }
-            else { reject }
-        }
-        Rectangle {
-            width: parent.width; height: parent.height; border-radius: 6px;
-            background: touch.pressed ? #3A3E4666 : touch.has-hover ? #3A3E4633 : #00000000;
-            animate background { duration: ControlStyle.fast; easing: ease-out; }
-            border-width: heart-focus.has-focus ? 2px : 0px; border-color: Tokens.accent;
-            touch := TouchArea {
-                width: parent.width; height: parent.height;
-                enabled: root.save-enabled;
-                clicked => { root.toggle-saved(root.index); }
-                Text { text: root.saved ? "♥" : "♡";
-                    color: root.saved ? Tokens.accent : touch.has-hover || heart-focus.has-focus ? Tokens.ink : Tokens.muted;
-                    animate color { duration: ControlStyle.fast; easing: ease-out; }
-                    font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
+        // The hit area stays put, so lifting the tile cannot flicker its own hover state.
+        card-area := TouchArea { width: parent.width; height: parent.height; enabled: root.enabled; }
+
+        lift := Rectangle {
+            width: parent.width; height: parent.height;
+            border-radius: 15px;
+            // Hover lifts the tile 3px.
+            y: card-area.has-hover ? -3px : 0px;
+            animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            background: card-area.pressed ? #17191EFF : card-area.has-hover ? #202329FF : SkinStyle.card;
+            animate background { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            // Saved tiles get a warm edge; hover brightens the neutral border.
+            border-color: root.saved ? #FFBC7999 : card-area.has-hover ? #555963FF : SkinStyle.border;
+            animate border-color { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            border-width: 1px;
+
+            // Solid emblems in the upper third of the cape, drawn as shapes (the mockup's marks, not text glyphs).
+            if root.cape: Rectangle {
+                x: 62px; y: 20px; width: 70px; height: 104px;
+                background: root.cape-fill; border-color: root.cape-tone; border-width: 5px;
+                Rectangle {
+                    x: 18px; y: 22px; width: 34px; height: 34px; background: transparent;
+                    Path { visible: root.title == "Ember"; width: 34px; height: 34px; fill: root.cape-tone; stroke: transparent;
+                        commands: "M 17 2 C 22 10 28 14 28 22 C 28 28 23 32 17 32 C 11 32 6 28 6 22 C 6 16 11 13 13 8 C 14 12 15 14 17 15 C 16 10 15 6 17 2 Z"; }
+                    Path { visible: root.title == "Ocean"; width: 34px; height: 34px; fill: root.cape-tone; stroke: transparent;
+                        commands: "M 17 1 L 19.9 6.18 L 25 3.14 L 24.92 9.08 L 30.86 9 L 27.82 14.1 L 33 17 L 27.82 19.9 L 30.86 25 L 24.92 24.92 L 25 30.86 L 19.9 27.82 L 17 33 L 14.1 27.82 L 9 30.86 L 9.08 24.92 L 3.14 25 L 6.18 19.9 L 1 17 L 6.18 14.1 L 3.14 9 L 9.08 9.08 L 9 3.14 L 14.1 6.18 Z"; }
+                    Path { visible: root.title == "Amethyst"; width: 34px; height: 34px; fill: root.cape-tone; stroke: transparent;
+                        commands: "M 17 1 L 20.88 11.66 L 32.22 12.06 L 23.28 19.04 L 26.4 29.94 L 17 23.6 L 7.6 29.94 L 10.72 19.04 L 1.78 12.06 L 13.12 11.66 Z"; }
+                    Path { visible: root.title == "Rust"; width: 34px; height: 34px; fill: root.cape-tone; stroke: transparent;
+                        commands: "M 21 2 L 8 19 L 16 19 L 12 32 L 27 13 L 19 13 L 23 2 Z"; }
+                    for dot in [{x: 14px, y: 3.5px}, {x: 22.2px, y: 7.5px}, {x: 24.2px, y: 16.3px}, {x: 18.6px, y: 23.5px}, {x: 9.4px, y: 23.5px}, {x: 3.8px, y: 16.3px}, {x: 5.8px, y: 7.5px}, {x: 14px, y: 14px}]: Rectangle {
+                        visible: root.title == "Ash"; x: dot.x; y: dot.y; width: 6px; height: 6px; border-radius: 3px; background: root.cape-tone;
+                    }
+                    for petal in [{x: 11px, y: 1.5px}, {x: 19px, y: 7.4px}, {x: 16px, y: 16.9px}, {x: 6px, y: 16.9px}, {x: 2.9px, y: 7.4px}]: Rectangle {
+                        visible: root.title == "Sage"; x: petal.x; y: petal.y; width: 12px; height: 12px; border-radius: 6px; background: root.cape-tone;
+                    }
+                    Rectangle { visible: root.title == "Sage"; x: 12px; y: 11px; width: 10px; height: 10px; border-radius: 5px; background: root.cape-tone; }
+                }
+            }
+            // The whole figure from the front: the art is a 64x128 picture (16x32 texels at 4 px each), shown 1:1.
+            if !root.cape && root.has-art: Image {
+                x: 65px; y: 12px; width: 64px; height: 128px; image-fit: contain;
+                source: root.art;
+                image-rendering: pixelated;
+            }
+            if !root.cape && !root.has-art: Text { x: 49px; y: 22px; width: 96px; height: 108px; text: "◆"; color: #8C9099FF; font-size: 40px; horizontal-alignment: center; vertical-alignment: center; }
+
+            Text { x: 18px; y: 151px; width: root.cape ? 145px : 136px; height: 28px;
+                text: root.title; color: Tokens.ink; font-size: 18px; font-weight: 700; overflow: elide; vertical-alignment: center; }
+            heart-focus := FocusScope {
+                x: 150px; y: 145px; width: 30px; height: 32px; enabled: root.save-enabled;
+                visible: !(root.cape && root.title == "No cape");
+                key-pressed(event) => {
+                    if event.text == Key.Return || event.text == Key.Space { root.toggle-saved(root.index); accept }
+                    else { reject }
+                }
+                Rectangle {
+                    width: parent.width; height: parent.height; border-radius: 6px;
+                    background: touch.pressed ? #3A3E4666 : touch.has-hover ? #3A3E4633 : #00000000;
+                    animate background { duration: ControlStyle.fast; easing: ease-out; }
+                    border-width: heart-focus.has-focus ? 2px : 0px; border-color: Tokens.accent;
+                    touch := TouchArea {
+                        width: parent.width; height: parent.height;
+                        enabled: root.save-enabled;
+                        clicked => { root.toggle-saved(root.index); }
+                        Text { text: root.saved ? "♥" : "♡";
+                            color: root.saved ? Tokens.accent : touch.has-hover || heart-focus.has-focus ? Tokens.ink : Tokens.muted;
+                            animate color { duration: ControlStyle.fast; easing: ease-out; }
+                            font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                }
+            }
+            SkinButton {
+                x: 15px; y: 196px; width: 165px; height: 42px; label: "Apply";
+                enabled: root.apply-enabled;
+                clicked => { root.apply(root.index); }
             }
         }
-    }
-    SkinButton {
-        x: 15px; y: 196px; width: 165px; height: 42px; label: "Apply";
-        enabled: root.apply-enabled;
-        clicked => { root.apply(root.index); }
     }
 }
