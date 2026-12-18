@@ -78,12 +78,44 @@ export component AppWindow inherits Window {
     changed subtle-motion => { ControlStyle.subtle = root.subtle-motion; }
     changed width => { Backdrop.window-width = root.width; }
     changed height => { Backdrop.window-height = root.height; }
-    // Page switch: the incoming page fades in and rises into place. Opacity on a page only costs a full-size
-    // layer while it is below 1, so the fade is short and ends at exactly 1 for the active page.
+    // Page switch: the incoming page slides in horizontally from the side it came from, and fades in. Opacity on
+    // a page only costs a full-size layer while it is below 1, so the fade ends at exactly 1 for the active page.
+    // Every page shares one `slide` offset. A route change jumps it to the travel distance (the new page is to the
+    // right of the old one when its position is larger), then settles it to 0 over ControlStyle.page. Positions:
+    // header tabs by their slot; an instance page sits just right of the Instances tab; Settings and the rest count
+    // as after the last tab. The jump and the settle run on two timer ticks so the renderer sees both states.
     // Settings sections the Settings page draws itself; the others come from SettingsMoreHost.
     property<bool> settings-core: SettingsState.section == "Appearance" || SettingsState.section == "Interface" || SettingsState.section == "Home & startup" || SettingsState.section == "Motion & sound" || SettingsState.section == "Tab order & visibility";
-    pure function lift(active: bool) -> length { active ? 0px : ControlStyle.rise * 1.6 * root.ui-scale }
     pure function fade(active: bool) -> float { active ? 1.0 : 0.0 }
+    property<float> travel-pos: 0;
+    property<bool> slide-jump: false;
+    property<int> slide-phase: 0;
+    // 24 px (12 px when subtle, 0 under reduced motion), in window px.
+    property<length> slide-distance: ControlStyle.reduced-motion ? 0px : (ControlStyle.subtle ? 12px : 24px) * root.ui-scale;
+    property<length> slide: 0px;
+    animate slide { duration: root.slide-jump ? 0ms : ControlStyle.page; easing: ControlStyle.ease; }
+    function route-pos() -> float {
+        Nav.route == "instance" ? Nav.route-slot + 0.5 : (Nav.is-tab(Nav.route) ? Nav.route-slot : Nav.header-tabs.length * 1.0)
+    }
+    changed route => { root.slide-phase = 1; slide-timer.running = true; }
+    slide-timer := Timer {
+        interval: 16ms;
+        running: false;
+        triggered => {
+            if root.slide-phase == 1 {
+                // The new page comes from the side it is on: +1 is the right, -1 the left.
+                root.slide = (root.route-pos() > root.travel-pos ? 1 : (root.route-pos() < root.travel-pos ? -1 : 0)) * root.slide-distance;
+                root.travel-pos = root.route-pos();
+                root.slide-jump = true;
+                root.slide-phase = 2;
+            } else if root.slide-phase == 2 {
+                root.slide-jump = false;
+                root.slide = 0px;
+                root.slide-phase = 0;
+                slide-timer.running = false;
+            }
+        }
+    }
     Image {
         visible: wallpaper-image.opacity < 1;
         source: @image-url("../assets/wallpaper-placeholder.png"); image-fit: ImageFit.cover; width: parent.width; height: parent.height;
@@ -99,32 +131,30 @@ export component AppWindow inherits Window {
     Rectangle {
         y: root.chrome-height; height: parent.height - root.chrome-height; width: parent.width;
         background: transparent;
-        HomeHost { visible: Nav.route == "home"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "home"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "home"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } width: max(0px, parent.width - 174px); height: max(0px, parent.height - 60px); ui-scale: root.ui-scale; }
-        DiscoverPage { visible: Nav.route == "discover"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "discover"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "discover"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale; y: 58px * root.ui-scale + root.lift(Nav.route == "instances"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "instances"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        ServersPage { visible: Nav.route == "servers"; x: 86px * root.ui-scale; y: 58px * root.ui-scale + root.lift(Nav.route == "servers"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "servers"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "skin"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "skin"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        AccountsHost { visible: Nav.route == "accounts"; x: 86px * root.ui-scale; y: 75px * root.ui-scale + root.lift(Nav.route == "accounts"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "accounts"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        HorizonHost { visible: Nav.route == "horizon"; x: 86px * root.ui-scale; y: 75px * root.ui-scale + root.lift(Nav.route == "horizon"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "horizon"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        SettingsPage { visible: Nav.route == "settings" && root.settings-core; x: 86px * root.ui-scale; y: 57px * root.ui-scale + root.lift(Nav.route == "settings"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(self.visible); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        SettingsMoreHost { visible: Nav.route == "settings" && !root.settings-core; x: 86px * root.ui-scale; y: 57px * root.ui-scale + root.lift(self.visible); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(self.visible); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
+        HomeHost { visible: Nav.route == "home"; x: 87px * root.ui-scale + root.slide; y: 60px * root.ui-scale; opacity: root.fade(Nav.route == "home"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } width: max(0px, parent.width - 174px); height: max(0px, parent.height - 60px); ui-scale: root.ui-scale; }
+        DiscoverPage { visible: Nav.route == "discover"; x: 87px * root.ui-scale + root.slide; y: 60px * root.ui-scale; opacity: root.fade(Nav.route == "discover"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
+        InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale + root.slide; y: 58px * root.ui-scale; opacity: root.fade(Nav.route == "instances"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
+        ServersPage { visible: Nav.route == "servers"; x: 86px * root.ui-scale + root.slide; y: 58px * root.ui-scale; opacity: root.fade(Nav.route == "servers"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
+        SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale + root.slide; y: 60px * root.ui-scale; opacity: root.fade(Nav.route == "skin"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
+        AccountsHost { visible: Nav.route == "accounts"; x: 86px * root.ui-scale + root.slide; y: 75px * root.ui-scale; opacity: root.fade(Nav.route == "accounts"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
+        HorizonHost { visible: Nav.route == "horizon"; x: 86px * root.ui-scale + root.slide; y: 75px * root.ui-scale; opacity: root.fade(Nav.route == "horizon"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
+        SettingsPage { visible: Nav.route == "settings" && root.settings-core; x: 86px * root.ui-scale + root.slide; y: 57px * root.ui-scale; opacity: root.fade(self.visible); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
+        SettingsMoreHost { visible: Nav.route == "settings" && !root.settings-core; x: 86px * root.ui-scale + root.slide; y: 57px * root.ui-scale; opacity: root.fade(self.visible); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         InstanceHost {
             visible: Nav.route == "instance";
-            x: 87px * root.ui-scale; selected-tab: Nav.instance-tab;
-            y: 53px * root.ui-scale + root.lift(self.visible);
-            animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+            x: 87px * root.ui-scale + root.slide; selected-tab: Nav.instance-tab;
+            y: 53px * root.ui-scale;
             opacity: root.fade(self.visible);
-            animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+            animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
             navigate-tab(tab) => { Nav.instance-tab = tab; InstanceMoreState.tab-changed(tab); }
         }
     }
     InstanceMoreHost {
         visible: Nav.route == "instance" && (Nav.instance-tab == "saves" || Nav.instance-tab == "diagnostics" || Nav.instance-tab == "settings");
-        x: 0px; instance-id: Nav.instance-id;
-        y: root.lift(self.visible);
-        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        x: root.slide; instance-id: Nav.instance-id;
+        y: 0px;
         opacity: root.fade(self.visible);
-        animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
     }
     PanelsHost { visible: Nav.active-panel != ""; x: 0px; y: 0px; width: parent.width; height: parent.height; }
     Header {
