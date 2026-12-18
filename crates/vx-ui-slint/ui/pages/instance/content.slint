@@ -23,8 +23,11 @@ export component ContentPanel inherits Rectangle {
     in property<[string]> item-details: [];
     in property<[string]> item-files: [];
     in property<[bool]> item-enabled: [];
+    in property<[bool]> item-switchable: [];
     in property<[image]> item-thumbnails: [];
+    in property<bool> downloading: false;
     callback toggle-item(string, bool);
+    callback change-version(string);
     callback show-information(string);
     callback remove-item(string);
     callback add-content();
@@ -116,6 +119,9 @@ export component ContentPanel inherits Rectangle {
         // Rows are divided from the next one; the last row has no trailing rule (mockup 27).
         Rectangle { x: 0px; y: 111px; width: 1312px; height: 1px; background: InstanceStyle.divider; visible: i < root.item-names.length - 1; }
         row-area := TouchArea { x: 0px; y: 0px; width: 960px; height: 111px; }
+        // Change version (mods tab, store-installed mods only). Drawn after row-area so it takes the clicks.
+        Text { x: 852px; y: 40px; width: 150px; height: 30px; text: "Change version"; color: (root.operation-state == "" && !root.downloading) ? (change-area.has-hover ? Tokens.accent : #D8D8DCFF) : #6F7380FF; animate color { duration: ControlStyle.fast; easing: ease-out; } font-family: "Inter"; font-size: 16px; font-weight: 500; horizontal-alignment: right; vertical-alignment: center; visible: root.selected-content == "mods" && !root.is-horizon && i < root.item-switchable.length && root.item-switchable[i]; }
+        change-area := TouchArea { x: 852px; y: 33px; width: 150px; height: 44px; visible: root.selected-content == "mods" && !root.is-horizon && i < root.item-switchable.length && root.item-switchable[i]; mouse-cursor: pointer; accessible-role: button; accessible-label: "Change version of " + row; enabled: root.operation-state == "" && !root.downloading; clicked => { if i < root.item-files.length { root.change-version(root.item-files[i]); } } }
         }
     }
     if root.list-state == "loading": Text { x: 39px; y: 355px; width: 1312px; text: "Loading installed content…"; color: InstanceStyle.secondary-text; font-size: 17px; horizontal-alignment: center; }

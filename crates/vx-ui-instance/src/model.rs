@@ -9,6 +9,8 @@ pub struct InstanceViewModel {
     pub instance_type: String,
     pub minecraft_version: String,
     pub loader: String,
+    /// The raw loader id ("fabric", "neoforge"), for the bridge calls.
+    pub loader_id: String,
     pub playtime: String,
     pub sessions: String,
     pub worlds: String,
@@ -43,6 +45,10 @@ pub struct ContentItem {
     pub icon: String,
     /// A picture file on disk (a mod's cached jar icon), decoded by the UI. Empty when there is none.
     pub icon_path: String,
+    /// Where the mod came from ("modrinth", "curseforge", "manual"...) and its project and build ids, for Change version.
+    pub source: String,
+    pub project_id: String,
+    pub version_id: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -80,6 +86,7 @@ impl InstanceViewModel {
             instance_type: str_at(instance, "type"),
             minecraft_version: str_at(instance, "mc_version"),
             loader: display_label(&str_at(instance, "loader")),
+            loader_id: str_at(instance, "loader"),
             playtime: format_duration(instance["playtime_s"].as_f64().unwrap_or(0.0)),
             sessions: count_or_blank(instance, "sessions"),
             worlds: count_or_blank(instance, "world_count"),
@@ -158,6 +165,9 @@ fn rows(value: Option<&Value>) -> Vec<ContentItem> {
                 || row.get("active").and_then(Value::as_bool).unwrap_or(false),
             icon: str_at(row, "icon"),
             icon_path: str_at(row, "icon_path"),
+            source: str_at(row, "source"),
+            project_id: str_at(row, "project_id"),
+            version_id: str_at(row, "version_id"),
         })
         .collect::<Vec<_>>();
     result.sort_by_key(|row| row.name.to_lowercase());

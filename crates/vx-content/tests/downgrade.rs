@@ -302,6 +302,20 @@ fn an_older_build_with_a_conflict_needs_force_and_then_switches() {
         fx.game.join("mods/alpha-2.0.0.jar").is_file(),
         "nothing changed yet"
     );
+    // The Change version picker asks the switch through the same plan, before any task starts: the conflict must be a
+    // warning there, so the call returns the confirmation with its problems.
+    let plan = fx
+        .content
+        .plan(&fx.iid, "modrinth", PID, "mod", OLD, "")
+        .unwrap();
+    assert!(
+        plan["problems"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|p| p["level"] == "warning"),
+        "{plan}"
+    );
     fx.content
         .install(&fx.iid, "modrinth", PID, "mod", OLD, "", true, &fx.task, "")
         .expect("forced switch");

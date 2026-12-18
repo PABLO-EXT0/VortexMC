@@ -554,6 +554,21 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             ));
         };
         st.mods.instance(&iid)?;
+        let (source, project) = (
+            entry["source"].as_str().unwrap_or("").to_string(),
+            entry["project_id"].as_str().unwrap_or("").to_string(),
+        );
+        if a.get(3) != &json!(true) {
+            // The install checks run inside the task, which keeps only the message of a failure. Check here, so the
+            // confirmation comes back as this call's error with its problems, as the Change version picker needs.
+            let plan = st.content.plan(&iid, &source, &project, "mod", &vid, "")?;
+            let problems = plan["problems"].as_array().cloned().unwrap_or_default();
+            let blocked = problems.iter().any(|p| p["level"] == "blocking");
+            if !blocked && problems.iter().any(|p| p["level"] == "warning") {
+                return Err(VxError::validation(super::facade::NEEDS_CONFIRMATION)
+                    .with_details(json!({"problems": problems})));
+            }
+        }
         let title = entry["title"]
             .as_str()
             .filter(|t| !t.is_empty())
@@ -573,17 +588,8 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
                 &format!("Changing version in {name}"),
                 true,
                 move |t| {
-                    s2.content.install(
-                        &iid,
-                        entry["source"].as_str().unwrap_or(""),
-                        entry["project_id"].as_str().unwrap_or(""),
-                        "mod",
-                        &vid,
-                        "",
-                        force,
-                        t,
-                        &label,
-                    )
+                    s2.content
+                        .install(&iid, &source, &project, "mod", &vid, "", force, t, &label)
                 },
             )
             .to_value())

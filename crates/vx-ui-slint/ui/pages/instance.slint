@@ -46,6 +46,7 @@ export component InstancePage inherits Rectangle {
     in property<[string]> item-files: [];
     in property<[string]> item-ids: [];
     in property<[bool]> item-enabled: [];
+    in property<[bool]> item-switchable: [];
     in property<[image]> item-thumbnails: [];
     in property<string> operation-state: "";
     in property<bool> downloading: false;
@@ -68,6 +69,7 @@ export component InstancePage inherits Rectangle {
     callback prepare-game();
     callback build-mods();
     callback scroll-items(int);
+    callback change-version(string);
     callback toggle-mod-information(bool);
     callback remove-mod-information();
     callback reveal-mod-information();
@@ -182,7 +184,9 @@ export component InstancePage inherits Rectangle {
         item-scroll-offset: root.item-scroll-offset;
         list-state: root.page-status; operation-state: root.operation-state; error-message: root.error-message;
         item-ids: root.item-ids; item-names: root.item-names; item-details: root.item-details; item-files: root.item-files; item-enabled: root.item-enabled; item-thumbnails: root.item-thumbnails;
+        item-switchable: root.item-switchable; downloading: root.downloading;
         navigate-content(tab) => { root.navigate-content(tab); }
+        change-version(path) => { root.change-version(path); }
         toggle-item(path, enabled) => { root.toggle-item(path, enabled); }
         show-information(path) => { root.show-information(path); }
         remove-item(path) => { root.remove-item(path); }

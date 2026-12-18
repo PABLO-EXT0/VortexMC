@@ -1,4 +1,8 @@
 import { InstancePage } from "../pages/instance.slint";
+import { VersionPickerPanel } from "../pages/instance/versions.slint";
+import { InstanceActionButton } from "../pages/instance/action_button.slint";
+import { ControlStyle } from "../controls/style.slint";
+import { DialogFrame } from "../controls/surfaces.slint";
 
 // Instance overview and content data. Rust fills it (vx-shell pages/instance.rs); InstanceHost binds the page to it.
 export global InstanceState {
@@ -46,6 +50,31 @@ export global InstanceState {
     in-out property<[string]> appearance-preset-names: [];
     in-out property<[string]> appearance-preset-ids: [];
     in-out property<string> health-finding-id: "";
+    // Change version: the picker of one mod, then the confirmation of a switch that has warnings.
+    in-out property<string> operation-state: "";
+    in-out property<[bool]> item-switchable: [];
+    in-out property<bool> versions-open: false;
+    in-out property<string> versions-title: "";
+    in-out property<string> versions-subtitle: "";
+    in-out property<string> versions-note: "";
+    in-out property<string> versions-error: "";
+    in-out property<bool> versions-loading: false;
+    in-out property<bool> versions-show-incompatible: false;
+    in-out property<[string]> versions-ids: [];
+    in-out property<[string]> versions-names: [];
+    in-out property<[string]> versions-dates: [];
+    in-out property<[string]> versions-channels: [];
+    in-out property<[string]> versions-reasons: [];
+    in-out property<[bool]> versions-installed: [];
+    in-out property<bool> confirm-open: false;
+    in-out property<string> confirm-title: "";
+    in-out property<[string]> confirm-problems: [];
+    callback open-versions(string);
+    callback close-versions();
+    callback toggle-incompatible();
+    callback pick-version(string);
+    callback confirm-switch();
+    callback cancel-switch();
     callback launch();
     callback retry();
     callback toggle-item(string, bool);
@@ -97,7 +126,10 @@ export component InstanceHost inherits InstancePage {
     item-ids: InstanceState.item-ids;
     item-enabled: InstanceState.item-enabled;
     item-thumbnails: InstanceState.item-thumbnails;
+    item-switchable: InstanceState.item-switchable;
+    operation-state: InstanceState.operation-state;
     cover: InstanceState.cover;
+    change-version(path) => { InstanceState.open-versions(path); }
     launch-instance => { InstanceState.launch(); }
     retry-load => { InstanceState.retry(); }
     toggle-item(path, enabled) => { InstanceState.toggle-item(path, enabled); }
@@ -105,4 +137,29 @@ export component InstanceHost inherits InstancePage {
     export-content => { InstanceState.export-content(); }
     check-updates => { InstanceState.check-updates(); }
     select-profile(profile) => { InstanceState.select-profile(profile); }
+
+    // Change version picker (over the whole page) and the confirmation of a switch that has warnings.
+    VersionPickerPanel {
+        x: 0px; y: 0px; width: 1392px; height: 868px;
+        visible: InstanceState.versions-open && !InstanceState.confirm-open;
+        title: InstanceState.versions-title; subtitle: InstanceState.versions-subtitle; note: InstanceState.versions-note;
+        error: InstanceState.versions-error; loading: InstanceState.versions-loading; show-incompatible: InstanceState.versions-show-incompatible;
+        ids: InstanceState.versions-ids; names: InstanceState.versions-names; dates: InstanceState.versions-dates;
+        channels: InstanceState.versions-channels; reasons: InstanceState.versions-reasons; installed: InstanceState.versions-installed;
+        close => { InstanceState.close-versions(); }
+        toggle-incompatible => { InstanceState.toggle-incompatible(); }
+        pick(id) => { InstanceState.pick-version(id); }
+    }
+    if InstanceState.confirm-open: DialogFrame {
+        x: 0px; y: 0px; width: 1392px; height: 868px;
+        title: InstanceState.confirm-title;
+        description: "The install check found problems with this build. Read them before you switch.";
+        close => { InstanceState.cancel-switch(); }
+        for problem[i] in InstanceState.confirm-problems: Text {
+            x: 22px; y: 116px + i * 22px; width: parent.width - 44px; height: 22px;
+            text: "•  " + problem; color: ControlStyle.text; font-size: 14px; overflow: elide;
+        }
+        InstanceActionButton { x: 292px; y: 320px; width: 112px; height: 40px; label: "Cancel"; clicked => { InstanceState.cancel-switch(); } }
+        InstanceActionButton { x: 416px; y: 320px; width: 128px; height: 40px; label: "Switch anyway"; primary: true; clicked => { InstanceState.confirm-switch(); } }
+    }
 }
