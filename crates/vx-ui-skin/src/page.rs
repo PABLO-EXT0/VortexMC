@@ -238,15 +238,6 @@ impl Model {
             };
         }
     }
-    pub fn accept_head(&mut self, value: &Value) {
-        self.preview_png = value["data"].as_str().map(str::to_owned);
-        self.arm_model = if value["variant"].as_str() == Some("slim") {
-            "slim"
-        } else {
-            "classic"
-        }
-        .into();
-    }
     pub fn apply_skin(&self, card: &Card) -> Option<Intent> {
         Some(Intent {
             method: "skin_texture",
@@ -453,10 +444,6 @@ impl Model {
                 card.saved = ids.contains(&card.id);
             }
         }
-    }
-    /// Fetch remote cape art before invoking the account-specific cape setter.
-    pub fn cape_texture_call_for(&self, card: &Card) -> Option<Intent> {
-        Some(Self::cape_texture_call(card.texture_url.as_deref()?))
     }
 }
 
