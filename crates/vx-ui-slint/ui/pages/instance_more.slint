@@ -1,6 +1,7 @@
 import { MoreRow, SavesPanel } from "./instance_more/saves.slint";
 import { DiagnosticsPanel } from "./instance_more/diagnostics.slint";
 import { SettingsPanel } from "./instance_more/settings.slint";
+import { SectionSwap } from "../widgets/motion.slint";
 
 export component InstanceMorePage inherits Rectangle {
     in property<string> instance-id;
@@ -54,42 +55,49 @@ export component InstanceMorePage inherits Rectangle {
     callback open-backup-settings();
 
     background: transparent;
-    if root.section == "Worlds" || root.section == "Screenshots" || root.section == "Servers" || root.section == "Backups": SavesPanel {
-        x: 86px; y: 332px; width: 1392px; height: 574px;
-        section: root.section; rows: root.rows; status: root.status; menu-id <=> root.open-menu-id;
-        hint: root.backup-hint; open-settings => { root.open-backup-settings(); }
-        section-changed(tab) => { root.section-changed(tab); }
-        header-action(tab) => { root.header-action(tab); }
-        row-action(tab, id) => { root.row-action(tab, id); }
-        row-menu(tab, id) => { root.row-menu(tab, id); }
-        row-menu-action(tab, id, action) => { root.row-menu-action(tab, id, action); }
-        retry => { root.retry(); }
-    }
-    if root.section == "Diagnostics": DiagnosticsPanel {
-        x: 86px; y: 332px; width: 1392px; height: 574px;
-        findings: root.diagnostic-rows; ignored: root.ignored-rows; summary: root.summary; last-check: root.last-check;
-        checking: root.checking; status: root.status; show-ignored <=> root.show-ignored;
-        verifying: root.verifying; verify-status: root.verify-status; verify-failed: root.verify-failed;
-        run-check => { root.run-check(); }
-        verify-files => { root.verify-files(); }
-        launch-safe-mode => { root.launch-safe-mode(); }
-        open-content(id) => { root.open-content(id); }
-        ignore(id) => { root.ignore-warning(id); }
-        restore(id) => { root.restore-warning(id); }
-        retry => { root.retry(); }
-    }
-    if root.section == "Settings": SettingsPanel {
-        x: 86px; y: 332px; width: 1392px; height: 672px;
-        instance-name <=> root.instance-name; memory-mb <=> root.memory-mb;
-        java-path <=> root.java-path; jvm-args <=> root.jvm-args; window-width <=> root.window-width;
-        window-height <=> root.window-height; appearance-preset <=> root.appearance-preset;
-        original-name: root.original-name; original-memory-mb: root.original-memory-mb;
-        original-java-path: root.original-java-path; original-jvm-args: root.original-jvm-args;
-        original-window-width: root.original-window-width; original-window-height: root.original-window-height;
-        saving: root.saving;
-        java-options: root.java-options; save-error: root.save-error;
-        save(name, memory, java, args, width, height, appearance) => { root.save-settings(name, memory, java, args, width, height, appearance); }
-        cancel => { root.cancel-settings(); }
-        delete-instance => { root.delete-instance(); }
+    // One group per tab (saves, diagnostics, settings): switching tabs slides the new panel in (SectionSwap).
+    property<string> group-key: root.section == "Settings" ? "settings" : root.section == "Diagnostics" ? "diagnostics" : "saves";
+    for group in [root.group-key]: SectionSwap {
+        key: group; direction: 1;
+        x: 86px; y: 332px; width: 1392px;
+        height: group == "settings" ? 432px : group == "diagnostics" ? 384px : 404px;
+        if root.section == "Worlds" || root.section == "Screenshots" || root.section == "Servers" || root.section == "Backups": SavesPanel {
+            width: parent.width; height: parent.height;
+            section: root.section; rows: root.rows; status: root.status; menu-id <=> root.open-menu-id;
+            hint: root.backup-hint; open-settings => { root.open-backup-settings(); }
+            section-changed(tab) => { root.section-changed(tab); }
+            header-action(tab) => { root.header-action(tab); }
+            row-action(tab, id) => { root.row-action(tab, id); }
+            row-menu(tab, id) => { root.row-menu(tab, id); }
+            row-menu-action(tab, id, action) => { root.row-menu-action(tab, id, action); }
+            retry => { root.retry(); }
+        }
+        if root.section == "Diagnostics": DiagnosticsPanel {
+            width: parent.width; height: parent.height;
+            findings: root.diagnostic-rows; ignored: root.ignored-rows; summary: root.summary; last-check: root.last-check;
+            checking: root.checking; status: root.status; show-ignored <=> root.show-ignored;
+            verifying: root.verifying; verify-status: root.verify-status; verify-failed: root.verify-failed;
+            run-check => { root.run-check(); }
+            verify-files => { root.verify-files(); }
+            launch-safe-mode => { root.launch-safe-mode(); }
+            open-content(id) => { root.open-content(id); }
+            ignore(id) => { root.ignore-warning(id); }
+            restore(id) => { root.restore-warning(id); }
+            retry => { root.retry(); }
+        }
+        if root.section == "Settings": SettingsPanel {
+                width: parent.width; height: parent.height;
+            instance-name <=> root.instance-name; memory-mb <=> root.memory-mb;
+            java-path <=> root.java-path; jvm-args <=> root.jvm-args; window-width <=> root.window-width;
+            window-height <=> root.window-height; appearance-preset <=> root.appearance-preset;
+            original-name: root.original-name; original-memory-mb: root.original-memory-mb;
+            original-java-path: root.original-java-path; original-jvm-args: root.original-jvm-args;
+            original-window-width: root.original-window-width; original-window-height: root.original-window-height;
+            saving: root.saving;
+            java-options: root.java-options; save-error: root.save-error;
+            save(name, memory, java, args, width, height, appearance) => { root.save-settings(name, memory, java, args, width, height, appearance); }
+            cancel => { root.cancel-settings(); }
+            delete-instance => { root.delete-instance(); }
+        }
     }
 }
