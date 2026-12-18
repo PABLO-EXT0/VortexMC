@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
 use vx_ui_core::host::{NativeHost, WindowCmd};
-use vx_ui_slint::{AppWindow, Chrome, HomeState, Nav, SettingsState, Tokens};
+use vx_ui_slint::{AppWindow, Chrome, DiscoverState, HomeState, Nav, SettingsState, Tokens};
 
 /// The PNG name for a tour entry, shared with scripts/local-shots.sh: a mockup state
 /// (`Settings@37-settings-appearance`) is named by the state (`37-settings-appearance`); any other
@@ -571,10 +571,17 @@ pub fn run(
                             .global::<SettingsState>()
                             .set_section(settings_section(part).into()),
                         "instance" if !part.is_empty() => nav.set_instance_tab(part.into()),
+                        // Discover has no route hook for live data: a live search reloads its results.
+                        "discover" if state.is_empty() => {
+                            let discover = window.global::<DiscoverState>();
+                            discover.invoke_search_request(discover.get_search_text());
+                        }
                         _ => {}
                     }
                 }
-                if is_panel {
+                // Panels and live entries (no state) load their data after the route change, so their snapshot
+                // waits for the next tick; it is still taken before the next route change.
+                if is_panel || state.is_empty() {
                     pending = Some(name.clone());
                 } else {
                     save_tour_shot(&window, &dir, name);
