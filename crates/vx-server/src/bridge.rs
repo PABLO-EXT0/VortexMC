@@ -28,6 +28,7 @@ pub const METHODS: &[&str] = &[
     "server_console",
     "server_command",
     "server_join_address",
+    "server_accept_eula",
     "server_addon_search",
     "server_addon_versions",
     "server_addon_install",
@@ -52,7 +53,7 @@ pub fn register(reg: &mut Registry, s: &Arc<ServerServices>) {
     let svc = s.clone();
     reg.add("server_list", move |_a| {
         Ok(Value::Array(
-            svc.store.list().iter().map(|m| m.to_json()).collect(),
+            svc.store.list().iter().map(|m| m.to_listing()).collect(),
         ))
     });
     let svc = s.clone();
@@ -172,6 +173,11 @@ pub fn register(reg: &mut Registry, s: &Arc<ServerServices>) {
     reg.add("server_join_address", move |a| -> VxResult<Value> {
         let id = a.str_max(0, "server_id", 48)?;
         Ok(lifecycle::join_address(svc.store.get(&id)?.port))
+    });
+    let svc = s.clone();
+    reg.add("server_accept_eula", move |a| -> VxResult<Value> {
+        svc.store.accept_eula(&a.str_max(0, "server_id", 48)?)?;
+        Ok(json!(true))
     });
     crate::addons::bridge::register(reg, s);
 }

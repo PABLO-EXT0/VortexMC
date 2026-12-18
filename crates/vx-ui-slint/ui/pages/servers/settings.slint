@@ -1,0 +1,87 @@
+import { ServersState } from "state.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { Button } from "../../controls/buttons.slint";
+import { TextField, ToggleSwitch } from "../../controls/inputs.slint";
+
+component SettingLabel inherits Text {
+    font-family: "Inter"; font-size: 15px; font-weight: 500; color: Tokens.muted; height: 18px; overflow: elide;
+}
+component SettingError inherits Text {
+    font-family: "Inter"; font-size: 13px; color: Tokens.error; height: 16px; overflow: elide;
+}
+
+// The Settings tab. Every field is read only while the server runs: its properties are read at start.
+export component SettingsPanel inherits Rectangle {
+    in property<bool> live: false;
+    background: transparent;
+
+    if root.live : Text {
+        x: 0px; y: 0px; width: parent.width; height: 24px;
+        text: "Stop the server to change these settings.";
+        color: ControlStyle.warning; font-family: "Inter"; font-size: 15px;
+    }
+
+    SettingLabel { x: 0px; y: 34px; width: (parent.width - 24px) / 2; text: "Port"; }
+    SettingLabel { x: (parent.width + 24px) / 2; y: 34px; width: (parent.width - 24px) / 2; text: "Memory (MB)"; }
+    TextField {
+        x: 0px; y: 56px; width: (parent.width - 24px) / 2; height: 36px;
+        text <=> ServersState.set-port; disabled: root.live;
+    }
+    TextField {
+        x: (parent.width + 24px) / 2; y: 56px; width: (parent.width - 24px) / 2; height: 36px;
+        text <=> ServersState.set-ram; disabled: root.live;
+    }
+    SettingError { x: 0px; y: 94px; width: (parent.width - 24px) / 2; text: ServersState.set-port-error; }
+    SettingError { x: (parent.width + 24px) / 2; y: 94px; width: (parent.width - 24px) / 2; text: ServersState.set-ram-error; }
+
+    SettingLabel { x: 0px; y: 122px; width: (parent.width - 24px) / 2; text: "Message of the day"; }
+    SettingLabel { x: (parent.width + 24px) / 2; y: 122px; width: (parent.width - 24px) / 2; text: "Player limit"; }
+    TextField {
+        x: 0px; y: 144px; width: (parent.width - 24px) / 2; height: 36px;
+        text <=> ServersState.set-motd; placeholder: "Keep the current message"; disabled: root.live;
+    }
+    TextField {
+        x: (parent.width + 24px) / 2; y: 144px; width: (parent.width - 24px) / 2; height: 36px;
+        text <=> ServersState.set-max-players; placeholder: "Keep the current limit"; disabled: root.live;
+    }
+    SettingError { x: 0px; y: 182px; width: (parent.width - 24px) / 2; text: ServersState.set-motd-error; }
+    SettingError { x: (parent.width + 24px) / 2; y: 182px; width: (parent.width - 24px) / 2; text: ServersState.set-max-error; }
+
+    ToggleSwitch { x: 0px; y: 216px; checked <=> ServersState.set-offline; disabled: root.live; }
+    Text {
+        x: 62px; y: 214px; width: parent.width - 62px; height: 30px;
+        text: "Offline mode (players without a premium account can join)";
+        color: root.live ? Tokens.muted : Tokens.ink; font-family: "Inter"; font-size: 15px; vertical-alignment: center;
+    }
+
+    Button {
+        x: 0px; y: 268px; width: 150px; height: 40px;
+        label: "Save settings"; kind: "primary"; disabled: root.live;
+        clicked => { ServersState.settings-save(); }
+    }
+    Text {
+        x: 170px; y: 268px; width: parent.width - 170px; height: 40px;
+        text: ServersState.settings-message; color: Tokens.muted; font-family: "Inter"; font-size: 15px;
+        vertical-alignment: center; overflow: elide;
+    }
+
+    // The EULA: the server will not start until it is accepted. Accepting writes eula.txt in the server folder.
+    Rectangle {
+        x: 0px; y: 330px; width: parent.width; height: 1px; background: Tokens.hairline;
+    }
+    Text {
+        x: 0px; y: 346px; width: parent.width; height: 24px;
+        text: "Minecraft EULA"; color: Tokens.ink; font-family: "Inter"; font-size: 17px; font-weight: 600;
+    }
+    Text {
+        x: 0px; y: 374px; width: parent.width - 180px; height: 44px;
+        text: "Accepting the Minecraft EULA lets this server start. Read it first at https://aka.ms/MinecraftEULA";
+        color: Tokens.muted; font-family: "Inter"; font-size: 15px; wrap: word-wrap;
+    }
+    Button {
+        x: parent.width - 170px; y: 374px; width: 170px; height: 40px;
+        label: "Accept EULA"; kind: "secondary"; disabled: root.live;
+        clicked => { ServersState.accept-eula(ServersState.selected-id); }
+    }
+}

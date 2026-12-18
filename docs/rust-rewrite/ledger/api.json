@@ -6279,5 +6279,458 @@
    "return_keys": [],
    "doc": "Adds (favourite true) or removes (false) one catalog cape id. Returns the full favourite id list after the change."
   }
+ },
+ {
+  "id": "api/server_kinds",
+  "kind": "api",
+  "source": "native: vx-server (no Python original)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/kind.rs",
+  "test": "crates/vx-server/src/kind.rs::tests",
+  "notes": "Hosted servers (phase 1.4). Logic is covered by the module's unit tests; bridge-level wiring has no test yet.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/server_versions",
+  "kind": "api",
+  "source": "native: vx-server (no Python original)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/sources/mod.rs",
+  "test": "crates/vx-server/src/sources/mod.rs::tests",
+  "notes": "Hosted servers (phase 1.4). Logic is covered by the module's unit tests; bridge-level wiring has no test yet.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "kind"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/server_list",
+  "kind": "api",
+  "source": "native: vx-server (no Python original)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/store.rs",
+  "test": "crates/vx-server/src/store.rs::tests",
+  "notes": "Hosted servers (phase 1.4). Logic is covered by the module's unit tests; bridge-level wiring has no test yet.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/server_create",
+  "kind": "api",
+  "source": "native: vx-server (no Python original)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/create.rs",
+  "test": "crates/vx-server/src/create.rs::tests",
+  "notes": "Hosted servers (phase 1.4). Logic is covered by the module's unit tests; bridge-level wiring has no test yet.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "name",
+    "kind",
+    "mc_version",
+    "port",
+    "ram_mb",
+    "offline",
+    "accept_eula"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/server_delete",
+  "kind": "api",
+  "source": "native: vx-server (no Python original)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/store.rs",
+  "test": "crates/vx-server/src/store.rs::tests",
+  "notes": "Hosted servers (phase 1.4). Logic is covered by the module's unit tests; bridge-level wiring has no test yet.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/server_update_settings",
+  "kind": "api",
+  "source": "native: vx-server (no Python original)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/store.rs",
+  "test": "crates/vx-server/src/store.rs::tests",
+  "notes": "Hosted servers (phase 1.4). Logic is covered by the module's unit tests; bridge-level wiring has no test yet.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "changes"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/server_start",
+  "kind": "api",
+  "source": "native: vx-server (no Python original)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/lifecycle/mod.rs",
+  "test": "crates/vx-server/src/lifecycle/mod.rs::tests",
+  "notes": "Hosted servers (phase 1.4). Logic is covered by the module's unit tests; bridge-level wiring has no test yet.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/server_stop",
+  "kind": "api",
+  "source": "native: vx-server (no Python original)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/lifecycle/mod.rs",
+  "test": "crates/vx-server/src/lifecycle/mod.rs::tests",
+  "notes": "Hosted servers (phase 1.4). Logic is covered by the module's unit tests; bridge-level wiring has no test yet.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/server_kill",
+  "kind": "api",
+  "source": "native: vx-server (no Python original)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/lifecycle/mod.rs",
+  "test": "crates/vx-server/src/lifecycle/mod.rs::tests",
+  "notes": "Hosted servers (phase 1.4). Logic is covered by the module's unit tests; bridge-level wiring has no test yet.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/server_status",
+  "kind": "api",
+  "source": "native: vx-server (no Python original)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/lifecycle/mod.rs",
+  "test": "crates/vx-server/src/lifecycle/mod.rs::tests",
+  "notes": "Hosted servers (phase 1.4). Logic is covered by the module's unit tests; bridge-level wiring has no test yet.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/server_console",
+  "kind": "api",
+  "source": "native: vx-server (no Python original)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/lifecycle/console.rs",
+  "test": "crates/vx-server/src/lifecycle/console.rs::tests",
+  "notes": "Hosted servers (phase 1.4). Logic is covered by the module's unit tests; bridge-level wiring has no test yet.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "since_seq"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/server_command",
+  "kind": "api",
+  "source": "native: vx-server (no Python original)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/lifecycle/mod.rs",
+  "test": "crates/vx-server/src/lifecycle/mod.rs::tests",
+  "notes": "Hosted servers (phase 1.4). Logic is covered by the module's unit tests; bridge-level wiring has no test yet.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "line"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/server_join_address",
+  "kind": "api",
+  "source": "native: vx-server (no Python original)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/lifecycle/net.rs",
+  "test": "crates/vx-server/src/lifecycle/net.rs::tests",
+  "notes": "Hosted servers (phase 1.4). Logic is covered by the module's unit tests; bridge-level wiring has no test yet.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/server_addon_search",
+  "kind": "api",
+  "source": "native: vx-server (no Python original)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/addons/mod.rs",
+  "test": "crates/vx-server/src/addons/mod.rs::tests",
+  "notes": "Hosted servers (phase 1.4). Logic is covered by the module's unit tests; bridge-level wiring has no test yet.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "query",
+    "offset"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/server_addon_versions",
+  "kind": "api",
+  "source": "native: vx-server (no Python original)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/addons/mod.rs",
+  "test": "crates/vx-server/src/addons/mod.rs::tests",
+  "notes": "Hosted servers (phase 1.4). Logic is covered by the module's unit tests; bridge-level wiring has no test yet.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "project_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/server_addon_install",
+  "kind": "api",
+  "source": "native: vx-server (no Python original)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/addons/install.rs",
+  "test": "crates/vx-server/src/addons/install.rs::tests",
+  "notes": "Hosted servers (phase 1.4). Logic is covered by the module's unit tests; bridge-level wiring has no test yet.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "project_id",
+    "version_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/server_addon_list",
+  "kind": "api",
+  "source": "native: vx-server (no Python original)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/addons/mod.rs",
+  "test": "crates/vx-server/src/addons/mod.rs::tests",
+  "notes": "Hosted servers (phase 1.4). Logic is covered by the module's unit tests; bridge-level wiring has no test yet.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/server_addon_remove",
+  "kind": "api",
+  "source": "native: vx-server (no Python original)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/addons/mod.rs",
+  "test": "crates/vx-server/src/addons/mod.rs::tests",
+  "notes": "Hosted servers (phase 1.4). Logic is covered by the module's unit tests; bridge-level wiring has no test yet.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "file_name"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/server_addon_toggle",
+  "kind": "api",
+  "source": "native: vx-server (no Python original)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/addons/mod.rs",
+  "test": "crates/vx-server/src/addons/mod.rs::tests",
+  "notes": "Hosted servers (phase 1.4). Logic is covered by the module's unit tests; bridge-level wiring has no test yet.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id",
+    "file_name",
+    "enabled"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/server_accept_eula",
+  "kind": "api",
+  "source": "native: vx-server (no Python original)",
+  "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-server/src/store.rs",
+  "test": "crates/vx-server/src/store.rs::tests::accept_eula_writes_eula_true",
+  "notes": "Hosted servers (phase 1.4). Logic is covered by the module's unit tests; bridge-level wiring has no test yet.",
+  "signature": {
+   "class": "ServerApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
  }
 ]

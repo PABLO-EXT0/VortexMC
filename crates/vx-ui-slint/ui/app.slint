@@ -16,14 +16,17 @@ import { AccountsHost, AccountsState } from "host/accounts.slint";
 import { HorizonHost, HorizonState } from "host/horizon.slint";
 import { PanelsHost, PanelsState } from "host/panels.slint";
 import { InstancesHost, InstancesState } from "host/instances.slint";
+import { ServersPage } from "pages/servers.slint";
+import { ServersState } from "pages/servers/state.slint";
 export { Tokens } from "tokens.slint";
 export { SkinState } from "pages/skin/state.slint";
 export { HomeInstance } from "pages/home/types.slint";
 export { AccountRow } from "pages/accounts.slint";
 export { HorizonBuild, HorizonDiskRow, HorizonInstance } from "pages/horizon.slint";
 export { InstanceRow, BrokenRow } from "pages/instances.slint";
+export { ServerCard, ConsoleLine, AddonItem, AddonHit, AddonVersion } from "pages/servers/types.slint";
 export { PanelInstance, PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "pages/panels/types.slint";
-export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult, SettingsState, InstanceState, InstanceMoreState, SettingsMoreState }
+export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult, SettingsState, InstanceState, InstanceMoreState, SettingsMoreState, ServersState }
 import "../assets/fonts/Inter.ttf";
 import "../assets/fonts/SpaceGrotesk.ttf";
 import { Tokens } from "tokens.slint";
@@ -72,6 +75,7 @@ export component AppWindow inherits Window {
         HomeHost { visible: Nav.route == "home"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "home"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } width: max(0px, parent.width - 174px); height: max(0px, parent.height - 60px); ui-scale: root.ui-scale; }
         DiscoverPage { visible: Nav.route == "discover"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "discover"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
         InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale; y: 58px * root.ui-scale + root.lift(Nav.route == "instances"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
+        ServersPage { visible: Nav.route == "servers"; x: 86px * root.ui-scale; y: 58px * root.ui-scale + root.lift(Nav.route == "servers"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
         SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "skin"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
         AccountsHost { visible: Nav.route == "accounts"; x: 86px * root.ui-scale; y: 75px * root.ui-scale + root.lift(Nav.route == "accounts"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
         HorizonHost { visible: Nav.route == "horizon"; x: 86px * root.ui-scale; y: 75px * root.ui-scale + root.lift(Nav.route == "horizon"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }

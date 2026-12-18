@@ -1,6 +1,7 @@
 //! The servers folder: one folder per server, holding server.json, server.properties, eula.txt and server.jar.
 //! Everything that changes a server's files on disk after it is created goes through this type.
 
+use crate::eula;
 use crate::lifecycle;
 use crate::manifest::{self, ServerManifest};
 use crate::props;
@@ -135,6 +136,13 @@ impl ServerStore {
         write_json(&self.dir(&m.id)?.join(manifest::FILE), &m.to_json(), false)
     }
 
+    /// Writes eula.txt with eula=true, for a person who has accepted the Minecraft EULA in the launcher.
+    pub fn accept_eula(&self, id: &str) -> VxResult<()> {
+        self.get(id)?;
+        let path = self.dir(id)?.join(eula::FILE);
+        write_bytes(&path, eula::text(true).as_bytes())
+    }
+
     /// Removes the whole folder. A running server is refused.
     pub fn delete(&self, id: &str) -> VxResult<()> {
         let dir = self.dir(id)?;
@@ -189,5 +197,45 @@ impl ServerStore {
         }
         self.save(&m)?;
         Ok(m)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::kind::ServerKind;
+
+    fn sample(id: &str) -> ServerManifest {
+        ServerManifest {
+            id: id.into(),
+            name: "Sample".into(),
+            kind: ServerKind::Vanilla,
+            mc_version: "1.21.4".into(),
+            build: String::new(),
+            port: 25565,
+            ram_mb: 2048,
+            offline: true,
+            created: 1.0,
+            java_major: 21,
+        }
+    }
+
+    #[test]
+    fn accept_eula_writes_eula_true() {
+        let d = tempfile::tempdir().unwrap();
+        let store = ServerStore::new(d.path());
+        store.save(&sample("sample")).unwrap();
+        store.accept_eula("sample").unwrap();
+        let text = std::fs::read_to_string(d.path().join("sample").join(eula::FILE)).unwrap();
+        assert!(eula::is_accepted(&text));
+    }
+
+    #[test]
+    fn accept_eula_refuses_an_unknown_server() {
+        let d = tempfile::tempdir().unwrap();
+        let store = ServerStore::new(d.path());
+        assert_eq!(store.accept_eula("missing").unwrap_err().code, "not_found");
+        assert!(store.accept_eula("../escape").is_err());
+        assert!(!d.path().join("missing").exists());
     }
 }
