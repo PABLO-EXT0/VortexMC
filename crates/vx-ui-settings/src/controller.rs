@@ -1,8 +1,8 @@
 //! Wires the SettingsState global to the bridge. `attach` runs on the UI thread; workers carry only
 //! owned `Send` data, and images and models are built inside `upgrade_in_event_loop`.
 use crate::{
-    blur_radius_px, config_patch, effective_glass_strength, label_for, slug, tab_patch, SettingPatch,
-    SettingsModel, BLUR_RADIUS_EVENT, NAVIGATION,
+    blur_radius_px, config_patch, effective_glass_strength, label_for, slug, tab_patch,
+    SettingPatch, SettingsModel, BLUR_RADIUS_EVENT, NAVIGATION,
 };
 use serde_json::{json, Value};
 use slint::{
