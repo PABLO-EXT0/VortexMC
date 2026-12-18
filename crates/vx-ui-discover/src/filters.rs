@@ -1,6 +1,40 @@
 use crate::Instance;
 use serde_json::{json, Value};
 
+/// Which build to install from a project's version list. A picked id is used when it is in `versions` (so an id
+/// picked for another project is never applied here). Otherwise: the newest downloadable build whose game versions
+/// contain `mc_version` (any game version when empty), release before beta before alpha, then newest first. `None`
+/// when no build fits. Reads `id`, `mc_versions`, `channel`, `date` and `downloadable`, as the content bridge shapes them.
+pub fn choose_version(versions: &[Value], selected: &str, mc_version: &str) -> Option<String> {
+    if !selected.is_empty() && versions.iter().any(|v| v["id"].as_str() == Some(selected)) {
+        return Some(selected.to_string());
+    }
+    let channel_rank = |v: &Value| match v["channel"].as_str().unwrap_or("") {
+        "release" => 0,
+        "beta" => 1,
+        "alpha" => 2,
+        _ => 3,
+    };
+    versions
+        .iter()
+        .filter(|v| v["downloadable"].as_bool() == Some(true))
+        .filter(|v| {
+            mc_version.is_empty()
+                || v["mc_versions"]
+                    .as_array()
+                    .is_some_and(|list| list.iter().any(|g| g.as_str() == Some(mc_version)))
+        })
+        .max_by(|a, b| {
+            channel_rank(b).cmp(&channel_rank(a)).then_with(|| {
+                a["date"]
+                    .as_str()
+                    .unwrap_or("")
+                    .cmp(b["date"].as_str().unwrap_or(""))
+            })
+        })
+        .and_then(|v| v["id"].as_str().map(String::from))
+}
+
 pub const CONTENT_KINDS: &[(&str, &str)] = &[
     ("mod", "Mods"),
     ("modpack", "Modpacks"),
@@ -86,6 +120,8 @@ pub struct Filters {
     pub source: String,
     pub loader: String,
     pub mc_version: String,
+    /// The build the user picked for the install; empty means the newest that fits `mc_version`.
+    pub version_id: String,
     pub category: String,
     pub sort: String,
     pub instance_id: String,
@@ -100,6 +136,7 @@ impl Default for Filters {
             source: "curseforge".into(),
             loader: "fabric".into(),
             mc_version: String::new(),
+            version_id: String::new(),
             category: String::new(),
             sort: "relevance".into(),
             instance_id: String::new(),
@@ -156,5 +193,125 @@ impl Filters {
                 })],
             )
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn v(id: &str, mc: &[&str], date: &str, channel: &str, downloadable: bool) -> Value {
+        json!({"id": id, "mc_versions": mc, "date": date, "channel": channel, "downloadable": downloadable})
+    }
+
+    fn list() -> Vec<Value> {
+        vec![
+            v(
+                "pack-1.2.1.11",
+                &["1.21.1"],
+                "2026-05-01T00:00:00Z",
+                "release",
+                true,
+            ),
+            v(
+                "pack-1.2.1.10",
+                &["1.21.1"],
+                "2026-04-01T00:00:00Z",
+                "release",
+                true,
+            ),
+            v(
+                "pack-1.2.2.0",
+                &["1.21.4"],
+                "2026-06-01T00:00:00Z",
+                "release",
+                true,
+            ),
+            v(
+                "pack-beta",
+                &["1.21.1"],
+                "2026-06-10T00:00:00Z",
+                "beta",
+                true,
+            ),
+            v(
+                "pack-no-file",
+                &["1.21.1"],
+                "2026-06-20T00:00:00Z",
+                "release",
+                false,
+            ),
+        ]
+    }
+
+    #[test]
+    fn picked_version_is_used_even_when_newer_builds_exist() {
+        assert_eq!(
+            choose_version(&list(), "pack-1.2.1.10", "1.21.1").as_deref(),
+            Some("pack-1.2.1.10")
+        );
+        assert_eq!(
+            choose_version(&list(), "pack-1.2.1.10", "").as_deref(),
+            Some("pack-1.2.1.10")
+        );
+    }
+
+    #[test]
+    fn picked_id_from_another_project_is_ignored() {
+        assert_eq!(
+            choose_version(&list(), "someone-elses-build", "1.21.1").as_deref(),
+            Some("pack-1.2.1.11")
+        );
+    }
+
+    #[test]
+    fn game_version_filter_picks_newest_release_for_that_game_version() {
+        assert_eq!(
+            choose_version(&list(), "", "1.21.1").as_deref(),
+            Some("pack-1.2.1.11")
+        );
+        assert_eq!(
+            choose_version(&list(), "", "1.21.4").as_deref(),
+            Some("pack-1.2.2.0")
+        );
+    }
+
+    #[test]
+    fn nothing_selected_and_no_filter_picks_newest_release_overall() {
+        assert_eq!(
+            choose_version(&list(), "", "").as_deref(),
+            Some("pack-1.2.2.0")
+        );
+    }
+
+    #[test]
+    fn beta_only_chosen_when_no_release_fits_and_undownloadable_is_skipped() {
+        let versions = vec![
+            v(
+                "beta-new",
+                &["1.21.1"],
+                "2026-06-10T00:00:00Z",
+                "beta",
+                true,
+            ),
+            v(
+                "release-no-file",
+                &["1.21.1"],
+                "2026-06-20T00:00:00Z",
+                "release",
+                false,
+            ),
+        ];
+        assert_eq!(
+            choose_version(&versions, "", "1.21.1").as_deref(),
+            Some("beta-new")
+        );
+    }
+
+    #[test]
+    fn no_fitting_build_gives_none() {
+        assert_eq!(choose_version(&list(), "", "1.20.1"), None);
+        assert_eq!(choose_version(&[], "", ""), None);
     }
 }

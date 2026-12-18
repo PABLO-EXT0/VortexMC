@@ -1,6 +1,6 @@
 use crate::{
-    parse_categories, parse_instances, parse_release_versions, parse_search_for_target, Filters,
-    Instance, ResultItem, SearchResults,
+    choose_version, parse_categories, parse_instances, parse_release_versions,
+    parse_search_for_target, Filters, Instance, ResultItem, SearchResults,
 };
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -56,7 +56,8 @@ pub fn spawn_categories<T: slint::ComponentHandle + 'static>(
     );
 }
 
-/// Install one hit using the best downloadable build. Horizon content uses its registry's batch installer.
+/// Install one hit using the picked build (`selected_version`), else the newest downloadable build for `mc_version`.
+/// Horizon content uses its registry's batch installer.
 #[allow(clippy::too_many_arguments)]
 pub fn spawn_install<T: slint::ComponentHandle + 'static>(
     bridge: &Bridge,
@@ -66,6 +67,7 @@ pub fn spawn_install<T: slint::ComponentHandle + 'static>(
     kind: String,
     mc_version: String,
     loader: String,
+    selected_version: String,
     done: impl FnOnce(T, Result<Value, ApiError>) + Send + 'static,
 ) {
     let b = bridge.clone();
@@ -75,8 +77,8 @@ pub fn spawn_install<T: slint::ComponentHandle + 'static>(
             b.call("horizon_registry_install", vec![json!(instance_id), json!([hit.id])])
         } else {
             let versions = b.call("list_content_versions", vec![json!(hit.source), json!(hit.id), json!(kind), json!(mc_version), json!(loader), json!(false)])?;
-            let build = versions.as_array().and_then(|list| list.iter().find(|v| v.get("downloadable").and_then(Value::as_bool) == Some(true)));
-            match build.and_then(|v| v.get("id").and_then(Value::as_str)) {
+            let list = versions.as_array().cloned().unwrap_or_default();
+            match choose_version(&list, &selected_version, &mc_version) {
                 None => Err(ApiError { code: "no_version".into(), message: "No downloadable version is available for this project.".into(), details: versions }),
                 Some(version_id) => {
                     let args = vec![json!(instance_id), json!(hit.source), json!(hit.id), json!(kind), json!(version_id), json!("")];

@@ -453,6 +453,7 @@ fn install(ui: &AppWindow, bridge: &Bridge, id: &str) {
         f.kind.clone(),
         f.mc_version.clone(),
         f.loader.clone(),
+        f.version_id.clone(),
         move |ui, result| {
             with(|c| {
                 let ok = result.is_ok();
