@@ -5,6 +5,7 @@ use slint::{
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
+use tour_capture::{frames_from_env, save_tour_shot, schedule};
 use tour_theme::set_tour_theme;
 use vx_ui_core::host::{NativeHost, WindowCmd};
 use vx_ui_slint::{
@@ -16,6 +17,7 @@ mod header_feed;
 mod position;
 mod single_instance;
 mod toasts;
+mod tour_capture;
 mod tour_settings;
 mod tour_theme;
 
@@ -206,27 +208,6 @@ fn apply_design_scale(window: &slint::Window, size: slint::PhysicalSize) {
     });
 }
 
-/// Writes the window's current frame as the tour shot named for tour entry `name` (see `shot_name`).
-fn save_tour_shot(window: &AppWindow, dir: &str, name: &str) {
-    // Every mockup shows the bell's unread dot. A panel load that lands after the route change (mockup 38's
-    // Settings list, the notifications refresh) can clear it, so the dot is set again right before the snapshot.
-    window.global::<Chrome>().set_has_unread(true);
-    if let Ok(pixels) = window.window().take_snapshot() {
-        if let Ok(file) = std::fs::File::create(
-            std::path::Path::new(dir).join(format!("{}.png", shot_name(name))),
-        ) {
-            let mut encoder = png::Encoder::new(file, pixels.width(), pixels.height());
-            encoder.set_color(png::ColorType::Rgba);
-            encoder.set_depth(png::BitDepth::Eight);
-            if let Ok(mut writer) = encoder.write_header() {
-                if writer.write_image_data(pixels.as_bytes()).is_ok() {
-                    let _ = writer.finish();
-                }
-            }
-        }
-    }
-}
-
 /// Runs the window. `attach` runs once on the UI thread after the window exists and before it shows;
 /// whatever it returns (timers, controllers) stays alive until the window closes.
 pub fn run(
@@ -256,8 +237,14 @@ pub fn run(
     ui.set_route("home".into());
     ui.set_linux(cfg!(target_os = "linux"));
     let tour_enabled = std::env::var_os("VORTEXMC_UI_TOUR").is_some();
+    // Frame offsets (ms) for motion strips; None: still shots. Motion frames keep the animations running.
+    let motion_offsets = if tour_enabled {
+        frames_from_env()?
+    } else {
+        None
+    };
     // Screenshots are taken right after a route change, so they must not catch a page mid-slide.
-    ui.set_still(tour_enabled);
+    ui.set_still(tour_enabled && motion_offsets.is_none());
     let (initial_width, initial_height) = if tour_enabled {
         tour_size()
     } else {
@@ -739,7 +726,9 @@ pub fn run(
                 // Panels and live entries (no state) load their data after the route change, so their snapshot
                 // waits for the next tick; it is still taken before the next route change.
                 // Mockup 38 also waits: its Settings list loads after the route change.
-                if is_panel || state.is_empty() || state == "38-settings-wallpapers" {
+                if let Some(offsets) = &motion_offsets {
+                    schedule(tour_weak.clone(), &dir, &shot_name(name), offsets);
+                } else if is_panel || state.is_empty() || state == "38-settings-wallpapers" {
                     pending = Some(name.clone());
                 } else {
                     save_tour_shot(&window, &dir, name);
