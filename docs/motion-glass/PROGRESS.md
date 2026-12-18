@@ -6,7 +6,7 @@ Branch: `claude/project-thread-is4tkb`. Plan: `PLAN.md`. Rules: `../PROJECT-RULE
 |---|---|---|
 | 1 | Project rules in repo; Wave 0 foundation (spike, motion tokens, Motion style setting, `widgets/motion.slint`, Glass v2) | done 2026-12-18, owner checked in |
 | 2 | Wave 1: workers A–M (controls, header, pages, bug fixes) | done 2026-12-18 (all 13 workers + header head wiring), CI gate passed |
-| 3 | Wave 2: integrate, CI gate, Linux + Windows screenshots, motion strips, PR to main | in progress: extras done (launch sequence, wallpaper drift/crossfade, glass cursor light, toasts, BouncyScroll, splash, empty states, header ring/bell, skin wave/walk in new crate vx-ui-skin-motion); motion strips via scripts/motion-strip.sh; next: GitHub Linux+Windows screenshots, review, PR to main |
+| 3 | Wave 2: integrate, CI gate, Linux + Windows screenshots, motion strips, PR to main | done 2026-12-18: all extras merged, GitHub run 50390927269 green (Linux, Windows, ui-shots both), screenshots reviewed, PR #39 to main opened; owner tests the AppImage and merges |
 
 ## Spike result (Wave 0a, transform-scale)
 
