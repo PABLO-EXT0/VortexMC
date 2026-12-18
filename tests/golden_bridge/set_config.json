@@ -86,6 +86,10 @@
      "keep_days": 7,
      "max_gb": 50
     },
+    "world_backups": {
+     "auto_on_exit": true,
+     "keep_auto": 3
+    },
     "session": {
      "route": "",
      "scroll": 0,
@@ -228,6 +232,10 @@
      "keep_days": 7,
      "max_gb": 50
     },
+    "world_backups": {
+     "auto_on_exit": true,
+     "keep_auto": 3
+    },
     "session": {
      "route": "",
      "scroll": 0,
@@ -330,6 +338,10 @@
     "world_trash": {
      "keep_days": 7,
      "max_gb": 50
+    },
+    "world_backups": {
+     "auto_on_exit": true,
+     "keep_auto": 3
     },
     "session": {
      "route": "",
