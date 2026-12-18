@@ -66,20 +66,19 @@ export component AccountsPage inherits Rectangle {
             if root.has-active-avatar : Image { width: 81px; height: 81px; source: root.active-avatar; image-fit: contain; image-rendering: pixelated; }
             if !root.has-active-avatar : Text { text: root.active-avatar-fallback; color: #E5E8EEFF; font-size: 24px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
         }
-        if root.has-active : Text { x: 149px; y: 38px; width: 600px; height: 38px; text: root.active-name; color: #F7F5F2FF; font-size: 28px; font-weight: 700; vertical-alignment: center; overflow: elide; }
+        if root.has-active : Text { x: 149px; y: 38px; width: 600px; height: 38px; text: root.active-name; color: #F7F5F2FF; font-size: 28px; font-weight: 600; vertical-alignment: center; overflow: elide; }
         // Provider in muted ink; only "Active for launch" is green.
-        if root.has-active : HorizontalLayout { x: 149px; y: 82px; width: 650px; height: 30px;
-            Text { horizontal-stretch: 0; text: root.active-provider; color: Tokens.muted; font-size: 18px; vertical-alignment: center; }
-            Text { horizontal-stretch: 0; text: "   /   "; color: Tokens.muted; font-size: 18px; vertical-alignment: center; }
-            Text { horizontal-stretch: 0; text: "Active for launch"; color: #5FD6A0FF; font-size: 18px; vertical-alignment: center; }
-        }
+        // Fixed x positions (not a layout) so the slash and the status sit right after the provider, as in mockup 23.
+        if root.has-active : Text { x: 149px; y: 82px; width: 90px; height: 30px; text: root.active-provider; color: Tokens.muted; font-size: 18px; vertical-alignment: center; overflow: elide; }
+        if root.has-active : Text { x: 248px; y: 82px; width: 12px; height: 30px; text: "/"; color: Tokens.muted; font-size: 18px; vertical-alignment: center; }
+        if root.has-active : Text { x: 269px; y: 82px; width: 260px; height: 30px; text: "Active for launch"; color: #5FD6A0FF; font-size: 18px; vertical-alignment: center; }
         if root.has-active && root.active-provider != "Offline" : ProfileButton { x: 893px; y: 52px; width: 214px; height: 48px; label: "Change skin"; clicked => { root.change-skin(root.active-id); } }
         if root.has-active && root.active-provider == "Offline" : Text { x: 805px; y: 52px; width: 300px; height: 48px; text: "Offline profiles use the default skin"; color: Tokens.muted; font-size: 15px; horizontal-alignment: right; vertical-alignment: center; }
         if !root.has-active : Text { x: 39px; y: 0px; width: 1067px; height: 100%; text: "No active profile selected"; color: Tokens.muted; font-size: 22px; vertical-alignment: center; }
     }
     Rectangle {
         x: 0px; y: 305px; width: 1144px; height: root.others-card-h; border-radius: 22px; background: Tokens.panel; border-width: 1px; border-color: #2A2D34FF;
-        Text { x: 39px; y: 30px; width: 500px; height: 35px; text: "Other players"; color: Tokens.ink; font-family: "Inter"; font-size: 24px; font-weight: 700; vertical-alignment: center; }
+        Text { x: 39px; y: 30px; width: 500px; height: 35px; text: "Other players"; color: Tokens.ink; font-family: "Inter"; font-size: 23px; font-weight: 600; vertical-alignment: center; }
         Text { x: 804px; y: 33px; width: 300px; height: 30px; text: root.range-text; color: Tokens.muted; font-size: 17px; horizontal-alignment: right; vertical-alignment: center; }
         if root.loading && root.message == "" && root.accounts.length == 0 : Rectangle {
             x: 39px; y: 90px; width: 1059px; height: 150px; background: transparent;
@@ -113,7 +112,7 @@ export component AccountsPage inherits Rectangle {
         if root.message != "" : Text { x: 39px; y: 90px; width: 1059px; text: root.message; color: Tokens.error; font-size: 17px; }
     }
     Rectangle {
-        x: 1167px; y: 0px; width: 501px; height: 508px; border-radius: 22px; background: Tokens.panel; border-width: 1px; border-color: #2A2D34FF;
+        x: 1167px; y: 0px; width: 502px; height: 508px; border-radius: 22px; background: Tokens.panel; border-width: 1px; border-color: #2A2D34FF;
         Text { x: 39px; y: 36px; width: 420px; height: 42px; text: "Add a profile"; color: #F7F5F2FF; font-family: "Inter"; font-size: 28px; font-weight: 700; vertical-alignment: center; }
         ProfileButton { x: 39px; y: 110px; width: 426px; height: 57px; label: "Sign in with Microsoft"; clicked => { root.sign-in-microsoft(); } }
         ProfileButton { x: 39px; y: 184px; width: 426px; height: 58px; label: "Sign in with Ely.by"; clicked => { root.show-elyby-dialog = true; } }

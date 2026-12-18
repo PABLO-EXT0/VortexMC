@@ -25,14 +25,14 @@ export component DiscoverResultCard inherits Rectangle {
         if root.item.icon.width == 0: ItemIcon { size: 52px; name: root.item.title; }
     }
     Text { x: 75px; y: 12px; width: 233px; height: 25px; text: root.item.title; color: #FFFFFFFF; font-size: 19px; font-weight: 700; vertical-alignment: center; overflow: elide; }
-    Text { x: 75px; y: 38px; width: 233px; height: 22px; text: root.item.horizon ? "Horizon native" : (root.item.author == "" ? "Unknown author" : root.item.author); color: #BDB4A8FF; font-size: 16px; vertical-alignment: center; overflow: elide; }
+    Text { x: 75px; y: 38px; width: 233px; height: 22px; text: root.item.horizon ? "Horizon native" : (root.item.author == "" ? "Unknown author" : root.item.author); color: #B8BCC4FF; font-size: 16px; vertical-alignment: center; overflow: elide; }
     Text { x: 75px; y: 63px; width: 233px; height: 21px; text: root.item.horizon ? root.item.updated : root.item.category + "   ·   " + root.item.updated; color: #B8BCC4FF; font-size: 15px; vertical-alignment: center; overflow: elide; }
 
     if root.item.installed: DiscoverButton { x: 316px; y: 25px; width: 105px; height: 44px; label: "Installed"; icon: Icons.check; disabled: true; }
     if root.installing: DiscoverButton { x: 297px; y: 25px; width: 124px; height: 44px; label: "Installing…"; icon: Icons.loader-circle; disabled: true; }
     if !root.item.installed && !root.installing && !root.install-enabled: Text { x: 316px; y: 25px; width: 105px; height: 44px; text: "Choose instance"; color: #AAA197FF; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
     if !root.item.installed && !root.installing && root.install-enabled && !root.item.can-install && root.show-incompatible: Text { x: 316px; y: 25px; width: 105px; height: 44px; text: "Incompatible"; color: #AAA197FF; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-    if !root.item.installed && !root.installing && root.install-enabled && (root.item.can-install || !root.show-incompatible): DiscoverButton { x: 316px; y: 25px; width: 105px; height: 44px; label: "Install"; icon: Icons.plus; clicked => { root.install-request(root.item.id); } }
+    if !root.item.installed && !root.installing && root.install-enabled && (root.item.can-install || !root.show-incompatible): DiscoverButton { x: 316px; y: 25px; width: 105px; height: 44px; label: "Install"; icon: Icons.plus; icon-nudge: -3px; icon-dx: 2px; clicked => { root.install-request(root.item.id); } }
     // Modpacks: the build picker, under Install. Opens the page's menu anchored under this button.
     if root.item.modpack && !root.item.installed && !root.installing && root.install-enabled: Rectangle {
         x: 316px; y: 73px; width: 105px; height: 22px; border-radius: 7px; clip: true;

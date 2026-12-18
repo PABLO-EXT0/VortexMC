@@ -37,6 +37,9 @@ pub struct Pose {
     pub rim: [f64; 3],
 }
 
+/// Brightness of a face's one-pixel edge (the rim that separates neighbouring cubes).
+const EDGE_SHADE: f64 = 0.72;
+
 #[allow(clippy::too_many_arguments)]
 fn tri(
     b: &mut Buffer,
@@ -46,6 +49,7 @@ fn tri(
     f: &Face,
     tex: &Texture,
     m: [f64; 3],
+    edge: [f64; 2],
 ) {
     let (w, h) = (b.w as i64, b.h as i64);
     let min_x = a[0].min(bb[0]).min(c[0]).floor().max(0.0) as i64;
@@ -86,10 +90,12 @@ fn tri(
                 continue; // see-through pixel: the layer below (or the scene) shows
             }
             b.z[i] = iw as f32;
+            // A one-pixel darker rim on every cube face, so the limbs and the head read apart.
+            let rim = if u.min(1.0 - u) < edge[0] || v.min(1.0 - v) < edge[1] { EDGE_SHADE } else { 1.0 };
             let o = i * 4;
-            b.px[o] = (tex.data[t] as f64 * m[0]).min(255.0) as u8;
-            b.px[o + 1] = (tex.data[t + 1] as f64 * m[1]).min(255.0) as u8;
-            b.px[o + 2] = (tex.data[t + 2] as f64 * m[2]).min(255.0) as u8;
+            b.px[o] = (tex.data[t] as f64 * m[0] * rim).min(255.0) as u8;
+            b.px[o + 1] = (tex.data[t + 1] as f64 * m[1] * rim).min(255.0) as u8;
+            b.px[o + 2] = (tex.data[t + 2] as f64 * m[2] * rim).min(255.0) as u8;
             b.px[o + 3] = 255;
         }
     }
@@ -104,7 +110,7 @@ pub fn draw_frame(
     slim: bool,
     pose: &Pose,
 ) {
-    let key = norm([-0.35, -0.55, 0.75]); // upper left, in front
+    let key = norm([-0.7, -0.45, 0.55]); // upper left, in front
     let rim_dir = norm([0.8, -0.3, -0.5]); // right, from behind
     b.px.fill(0);
     b.z.fill(0.0);
@@ -147,7 +153,7 @@ pub fn draw_frame(
         let wn = app(&cam, n);
         let kl = (wn[0] * key[0] + wn[1] * key[1] + wn[2] * key[2]).max(0.0);
         let back = (wn[0] * rim_dir[0] + wn[1] * rim_dir[1] + wn[2] * rim_dir[2]).max(0.0);
-        let s = 0.74 + 0.31 * kl; // ambient floor: faces turned from the key light stay readable on dark skins
+        let s = 0.62 + 0.5 * kl; // ambient floor: faces turned from the key light stay readable on dark skins
         let corner = |du: f64, dv: f64| -> [f64; 5] {
             let mut q = pt(du, dv);
             if q[2] < 1.0 {
@@ -167,9 +173,13 @@ pub fn draw_frame(
             s + 0.5 * back * pose.rim[1],
             s + 0.5 * back * pose.rim[2],
         ];
+        // One pixel in face coordinates, so the rim stays one pixel wide at any zoom.
+        let wpx = ((ca[0] - cb[0]).powi(2) + (ca[1] - cb[1]).powi(2)).sqrt().max(1.0);
+        let hpx = ((ca[0] - cd[0]).powi(2) + (ca[1] - cd[1]).powi(2)).sqrt().max(1.0);
+        let edge = [(1.0 / wpx).min(0.5), (1.0 / hpx).min(0.5)];
         let tex = if fc.cape { cape.unwrap_or(skin) } else { skin };
-        tri(b, ca, cb, cc, fc, tex, mm);
-        tri(b, ca, cc, cd, fc, tex, mm);
+        tri(b, ca, cb, cc, fc, tex, mm, edge);
+        tri(b, ca, cc, cd, fc, tex, mm, edge);
     }
 }
 

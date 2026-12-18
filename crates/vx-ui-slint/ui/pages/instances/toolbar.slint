@@ -24,7 +24,7 @@ export component InstancesToolbar inherits Rectangle {
     Rectangle {
         x: 454px; y: 28px; width: 378px; height: 48px;
         background: #121316C8; border-color: search-input.has-focus ? Tokens.accent : #FFFFFF24; border-width: search-input.has-focus ? 2px : 1px; border-radius: 11px;
-        Image { x: 14px; y: 12px; width: 26px; height: 26px; source: Icons.search; colorize: Tokens.muted; }
+        Image { x: 16px; y: 9px; width: 21px; height: 21px; source: Icons.search; colorize: Tokens.muted; }
         if root.query == "": Text {
             x: 53px; y: 0; width: parent.width - 63px; height: parent.height;
             text: "Search instances"; color: Tokens.muted; font-family: "Inter"; font-size: 16px; vertical-alignment: center;
@@ -38,12 +38,12 @@ export component InstancesToolbar inherits Rectangle {
 
     // Sort trigger
     Rectangle {
-        x: 851px; y: 28px; width: 225px; height: 48px;
+        x: 851px; y: 28px; width: 227px; height: 48px;
         background: sort-area.pressed ? #FFFFFF38 : sort-area.has-hover ? #FFFFFF30 : #FFFFFF24;
         animate background { duration: ControlStyle.fast; easing: ease-out; }
         border-color: sort-focus.has-focus ? Tokens.accent : #FFFFFF30; border-width: sort-focus.has-focus ? 2px : 1px; border-radius: 11px;
         Text { font-family: "Inter"; x: 19px; y: 13px; text: root.sort-key == "name" ? "Name" : root.sort-key == "played" ? "Most played" : "Recently played"; color: root.loading ? Tokens.muted : Tokens.ink; font-size: 17px; font-weight: 500; }
-        Image { x: 191px; y: 15px; width: 18px; height: 18px; source: Icons.chevron-down; colorize: Tokens.ink; }
+        Image { x: 193px; y: 15px; width: 18px; height: 18px; source: Icons.chevron-down; colorize: Tokens.ink; }
         sort-area := TouchArea { width: parent.width; height: parent.height; enabled: !root.loading; clicked => { root.sort-open = !root.sort-open; } }
         sort-focus := FocusScope {
             width: parent.width; height: parent.height; focus-on-click: false;
@@ -60,7 +60,7 @@ export component InstancesToolbar inherits Rectangle {
         x: 1095px; y: 28px; width: 225px; height: 48px;
         background: root.loading ? #8F7253FF : new-area.pressed ? #E9A353FF : new-area.has-hover ? #FFD091FF : Tokens.accent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 11px;
         border-color: new-focus.has-focus ? #FFFFFFFF : transparent; border-width: new-focus.has-focus ? 2px : 0px;
-        Image { x: 14px; y: 11px; width: 22px; height: 22px; source: Icons.plus; colorize: #17120DFF; }
+        Image { x: 15.5px; y: 9.5px; width: 19px; height: 19px; source: Icons.plus; colorize: #17120DFF; }
         Text { font-family: "Inter"; x: 68px; y: 0; width: 140px; height: parent.height; text: "New instance"; color: #17120DFF; font-size: 17px; font-weight: 700; vertical-alignment: center; }
         new-area := TouchArea { width: parent.width; height: parent.height; enabled: !root.loading; clicked => { root.create-requested(); } }
         new-focus := FocusScope {
@@ -93,7 +93,7 @@ export component InstancesToolbar inherits Rectangle {
         border-color: grid-focus.has-focus ? Tokens.accent : transparent; border-width: grid-focus.has-focus ? 2px : 0px; }
     // Both views always draw the same glyph; only the colour says which view is active.
     for dot[index] in [0, 1, 2, 3, 4, 5, 6, 7, 8] : Rectangle {
-        x: 1224px + mod(index, 3) * 7px; y: 111px + floor(index / 3) * 7px; width: 5px; height: 5px; background: root.compact ? Tokens.muted : Tokens.accent;
+        x: 1226px + mod(index, 3) * 7px; y: 111px + floor(index / 3) * 7px; width: 5px; height: 5px; background: root.compact ? Tokens.muted : Tokens.accent;
     }
     grid-area := TouchArea { x: 1214px; y: 97px; width: 44px; height: 48px; enabled: !root.loading; clicked => { root.compact = false; root.view-changed(false); } }
     grid-focus := FocusScope {
@@ -104,10 +104,10 @@ export component InstancesToolbar inherits Rectangle {
         border-color: list-focus.has-focus ? Tokens.accent : transparent; border-width: list-focus.has-focus ? 2px : 0px; }
     // The list glyph is the same three thumbnail bars in both states; only the colour changes.
     for bar[index] in [0, 1, 2] : Rectangle {
-        x: 1284px; y: 113px + index * 7px; width: 5px; height: 4px; background: root.compact ? Tokens.accent : Tokens.muted;
+        x: 1286px; y: 112px + index * 7px; width: 5px; height: 4px; background: root.compact ? Tokens.accent : Tokens.muted;
     }
     for bar[index] in [0, 1, 2] : Rectangle {
-        x: 1291px; y: 113px + index * 7px; width: 16px; height: 4px; background: root.compact ? Tokens.accent : Tokens.muted;
+        x: 1293px; y: 112px + index * 7px; width: 14px; height: 4px; background: root.compact ? Tokens.accent : Tokens.muted;
     }
     list-area := TouchArea { x: 1275px; y: 97px; width: 44px; height: 48px; enabled: !root.loading; clicked => { root.compact = true; root.view-changed(true); } }
     list-focus := FocusScope {
@@ -117,7 +117,7 @@ export component InstancesToolbar inherits Rectangle {
 
     // Sort popup (156px tall, rows 47px, top pad 6px).
     if (root.sort-open) : Rectangle {
-        x: 851px; y: 85px; width: 225px; height: 156px;
+        x: 851px; y: 85px; width: 227px; height: 156px;
         background: Tokens.popover; border-color: #FFFFFF30; border-width: 1px; border-radius: 10px; clip: true;
         for option[index] in ["Name", "Recently played", "Most played"] : Rectangle {
             x: 0px; y: 6px + index * 47px; width: parent.width; height: 47px;

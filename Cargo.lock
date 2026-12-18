@@ -6870,6 +6870,7 @@ dependencies = [
  "slint",
  "vx-ui-bridge",
  "vx-ui-core",
+ "vx-ui-skin",
 ]
 
 [[package]]

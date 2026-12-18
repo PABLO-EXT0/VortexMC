@@ -117,10 +117,14 @@ fn reload(ui: &AppWindow, bridge: &Bridge) {
             Ok(vm) => {
                 let account_id = vm.account_id.clone();
                 apply(&ui, vm, &images);
-                if !account_id.is_empty() {
-                    let c = ui.global::<Tokens>().get_accent().to_argb_u8();
-                    let accent = format!("#{:02X}{:02X}{:02X}", c.red, c.green, c.blue);
-                    let dpr = f64::from(ui.window().scale_factor());
+                let c = ui.global::<Tokens>().get_accent().to_argb_u8();
+                let accent = format!("#{:02X}{:02X}{:02X}", c.red, c.green, c.blue);
+                let dpr = f64::from(ui.window().scale_factor());
+                if account_id.is_empty() {
+                    // Signed out: no account skin to fetch, so the hero shows the default figure.
+                    ui.global::<HomeState>()
+                        .set_player(vx_ui_home::default_player(&accent, dpr));
+                } else {
                     vx_ui_home::load_player(
                         player_bridge,
                         account_id,

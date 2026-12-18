@@ -33,8 +33,8 @@ export component InstanceCompactRow inherits Rectangle {
         Image { width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
         if root.cover.width == 0 : ItemIcon { size: 56px; name: root.name; }
     }
-    Text { font-family: "Inter"; x: 111px; y: 23.5px; width: 420px; height: 27px; text: root.name; color: Tokens.ink; font-size: 20px; font-weight: 700; overflow: elide; }
-    Text { font-family: "Inter"; x: 111px; y: 58px; width: 420px; height: 24px; text: root.loader + "  /   " + root.version; color: Tokens.muted; font-size: 17px; overflow: elide; }
+    Text { font-family: "Inter"; x: 111px; y: 26px; width: 420px; height: 27px; text: root.name; color: Tokens.ink; font-size: 20px; font-weight: 700; overflow: elide; }
+    Text { font-family: "Inter"; x: 111px; y: 59px; width: 420px; height: 24px; text: root.loader + "  /   " + root.version; color: Tokens.muted; font-size: 17px; overflow: elide; }
     Text { font-family: "Inter"; x: 606px; y: 0; width: 270px; height: 104px;
         text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.running ? "Playing" : root.downloading ? "Downloading…" : root.playtime + " played";
         color: root.broken ? Tokens.error : root.running ? Tokens.accent : Tokens.ink; font-size: 17px; font-weight: 500; vertical-alignment: center; }

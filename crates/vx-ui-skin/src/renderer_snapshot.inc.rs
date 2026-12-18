@@ -141,3 +141,23 @@ mod snapshot {
         }
     }
 }
+
+#[cfg(test)]
+mod yaw_probe {
+    use super::*;
+    #[test]
+    #[ignore]
+    fn probe_yaw() {
+        let skin = Texture::decode_png(include_bytes!("../fixtures/skin-pablo.png")).unwrap();
+        for y in [-0.8, -1.0, -1.2] {
+            let mut f = Figure::new(240.0, 320.0, 1.0, skin.clone(), false, "#FFBC79", None, y, 0.88, 0.0);
+            f.set_head(0.3, 0.0);
+            let (px, w, h) = f.render(0.0);
+            let file = std::fs::File::create(format!("/tmp/probe{y}.png")).unwrap();
+            let mut enc = png::Encoder::new(std::io::BufWriter::new(file), w as u32, h as u32);
+            enc.set_color(png::ColorType::Rgba);
+            enc.set_depth(png::BitDepth::Eight);
+            enc.write_header().unwrap().write_image_data(px).unwrap();
+        }
+    }
+}
