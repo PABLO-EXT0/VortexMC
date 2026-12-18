@@ -27,8 +27,74 @@ fn kind_label(k: &str) -> &'static str {
     }
 }
 
-fn move_file(src: &Path, dst: &Path) -> std::io::Result<()> {
-    crate::fsx::mv(src, dst)
+/// Put `src` at `dst` so that `dst` is never half-written: the bytes go to a temp name next to it first, then one
+/// rename. A failed copy leaves only the temp name, which is removed.
+pub(crate) fn move_file(src: &Path, dst: &Path) -> std::io::Result<()> {
+    let name = dst
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let tmp = dst.with_file_name(format!(".{name}.vx-part"));
+    let _ = std::fs::remove_file(&tmp);
+    if let Err(e) = crate::fsx::mv(src, &tmp) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(e);
+    }
+    std::fs::rename(&tmp, dst).inspect_err(|_| {
+        let _ = std::fs::remove_file(&tmp);
+    })
+}
+
+/// Move every staged file into the instance. `touched` gets each path before it is changed (so a caller's rollback
+/// knows about it, even if the move then fails), `added` each path that was placed, `removed` each replaced path.
+#[allow(clippy::too_many_arguments)]
+fn place_items(
+    game: &Path,
+    staged: &[(&str, &Value, PathBuf)],
+    instance: &Value,
+    ch: &mut Change,
+    touched: &mut Vec<String>,
+    added: &mut Vec<String>,
+    removed: &mut Vec<String>,
+    entries: &mut Map<String, Value>,
+) -> VxResult<()> {
+    for (kind, i, src) in staged {
+        let path = i["path"].as_str().unwrap_or("");
+        let final_path = inside(game, path)?;
+        let old = i["replaces"].as_str();
+        for gone in [old, Some(path)].into_iter().flatten() {
+            ch.save(gone)?; // keep copies before anything is overwritten or deleted
+            touched.push(gone.to_string());
+        }
+        let mut was_off = false;
+        for p in [old, Some(path)].into_iter().flatten() {
+            was_off |= is_off(game, p)?;
+        }
+        if let Some(p) = final_path.parent() {
+            std::fs::create_dir_all(p)?
+        }
+        move_file(src, &final_path)?;
+        if let Some(old) = old {
+            let plain = inside(game, old)?;
+            let _ = std::fs::remove_file(&plain);
+            let _ = std::fs::remove_file(with_disabled(&plain));
+            removed.push(old.to_string());
+        }
+        let _ = std::fs::remove_file(with_disabled(&final_path));
+        if was_off {
+            std::fs::rename(&final_path, with_disabled(&final_path))?;
+        }
+        added.push(path.to_string());
+        let loader = if *kind == "mod" {
+            instance["loader"].as_str().unwrap_or("")
+        } else {
+            ""
+        };
+        entries.insert(path.to_string(), json!({"source": i["source"], "project_id": i["project_id"], "version_id": i["version_id"],
+        "title": i["title"], "kind": kind, "version": i["version"], "role": i["role"], "sha1": i["file"]["sha1"], "size": i["file"]["size"],
+        "loader": loader, "mc_version": instance["mc_version"]}));
+    }
+    Ok(())
 }
 
 fn is_off(game: &Path, path: &str) -> VxResult<bool> {
@@ -184,53 +250,26 @@ impl Applier {
         let (mut added, mut removed, mut entries) =
             (Vec::<String>::new(), Vec::<String>::new(), Map::new());
         let mut touched = Vec::<String>::new();
-        let r = (|| -> VxResult<()> {
-            for (kind, i, src) in &staged {
-                let path = i["path"].as_str().unwrap_or("");
-                let final_path = inside(game, path)?;
-                let old = i["replaces"].as_str();
-                for gone in [old, Some(path)].into_iter().flatten() {
-                    ch.save(gone)?; // keep copies before anything is overwritten or deleted
-                    touched.push(gone.to_string());
-                }
-                let mut was_off = false;
-                for p in [old, Some(path)].into_iter().flatten() {
-                    was_off |= is_off(game, p)?;
-                }
-                if let Some(p) = final_path.parent() {
-                    std::fs::create_dir_all(p)?
-                }
-                move_file(src, &final_path)?;
-                if let Some(old) = old {
-                    let plain = inside(game, old)?;
-                    let _ = std::fs::remove_file(&plain);
-                    let _ = std::fs::remove_file(with_disabled(&plain));
-                    removed.push(old.to_string());
-                }
-                let _ = std::fs::remove_file(with_disabled(&final_path));
-                if was_off {
-                    std::fs::rename(&final_path, with_disabled(&final_path))?;
-                }
-                added.push(path.to_string());
-                let loader = if *kind == "mod" {
-                    instance["loader"].as_str().unwrap_or("")
-                } else {
-                    ""
-                };
-                entries.insert(path.to_string(), json!({"source": i["source"], "project_id": i["project_id"], "version_id": i["version_id"],
-                "title": i["title"], "kind": kind, "version": i["version"], "role": i["role"], "sha1": i["file"]["sha1"], "size": i["file"]["size"],
-                "loader": loader, "mc_version": instance["mc_version"]}));
-            }
-            self.store.record(instance_id, &entries, &removed)
-        })();
+        let r = place_items(
+            game,
+            &staged,
+            instance,
+            ch,
+            &mut touched,
+            &mut added,
+            &mut removed,
+            &mut entries,
+        )
+        .and_then(|_| self.store.record(instance_id, &entries, &removed));
         if let Err(e) = r {
             if !given {
                 // put every replaced file back from the saved copies before they are discarded
                 let _ = ch.commit(&touched);
                 let _ = self.snaps.undo(instance_id, &ch.id);
             } else {
-                // the caller's rollback needs to know which new files to remove
-                ch.added.extend(added);
+                // the caller's rollback needs to know which files to remove: every path that was touched,
+                // including one whose move failed halfway (it has no file yet, or the saved copy puts it back)
+                ch.added.extend(touched.iter().cloned());
             }
             return Err(e);
         }
@@ -267,5 +306,66 @@ impl Applier {
         }
         let _ = on_disk;
         Ok(todo.len())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use vx_game::instances::CreateSpec;
+
+    #[test]
+    fn a_move_that_fails_midway_leaves_the_old_files_restorable() {
+        let tmp = tempfile::tempdir().unwrap();
+        let instances = Arc::new(Instances::new(tmp.path().join("instances")));
+        let inst = instances
+            .create(CreateSpec {
+                name: &json!("Rollback"),
+                mc_version: "1.21.4",
+                memory_mb: &json!(4096),
+                kind: "vanilla",
+                loader: "",
+                loader_version: "",
+                channel: "nightly",
+                fast: false,
+            })
+            .unwrap();
+        let id = inst["id"].as_str().unwrap().to_string();
+        let game = instances.game_dir(&id).unwrap();
+        let mods = game.join("mods");
+        std::fs::create_dir_all(&mods).unwrap();
+        std::fs::write(mods.join("a.jar"), b"old a").unwrap();
+        std::fs::write(mods.join("b.jar"), b"old b").unwrap();
+        // staged downloads: a.jar arrived, b.jar never did, so its move fails after a.jar was replaced
+        let src_a = tmp.path().join("staged-a");
+        std::fs::write(&src_a, b"new a").unwrap();
+        let src_b = tmp.path().join("staged-b");
+        let (item_a, item_b) = (json!({"path": "mods/a.jar"}), json!({"path": "mods/b.jar"}));
+        let staged = vec![("mod", &item_a, src_a.clone()), ("mod", &item_b, src_b)];
+        let store = Arc::new(ContentStore::new(instances.clone()));
+        let snaps = Snapshots::new(instances.clone(), store.clone());
+        let mut ch = snaps.begin(&id, "Update modpack").unwrap();
+        let (mut touched, mut added, mut removed, mut entries) =
+            (Vec::new(), Vec::new(), Vec::new(), Map::new());
+        let r = place_items(
+            &game,
+            &staged,
+            &inst,
+            &mut ch,
+            &mut touched,
+            &mut added,
+            &mut removed,
+            &mut entries,
+        );
+        assert!(r.is_err());
+        // no temp file is left behind, and the failed target was never half-written
+        assert!(!mods.join(".b.jar.vx-part").exists());
+        assert_eq!(std::fs::read(mods.join("b.jar")).unwrap(), b"old b");
+        // the error path of `run` records every touched path so the undo removes what was placed
+        ch.commit(&touched).unwrap();
+        snaps.undo(&id, &ch.id).unwrap();
+        assert_eq!(std::fs::read(mods.join("a.jar")).unwrap(), b"old a");
+        assert_eq!(std::fs::read(mods.join("b.jar")).unwrap(), b"old b");
+        assert!(!mods.join(".a.jar.vx-part").exists());
     }
 }

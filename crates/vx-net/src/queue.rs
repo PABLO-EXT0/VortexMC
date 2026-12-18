@@ -302,9 +302,12 @@ impl DownloadQueue {
             _ => return None,
         };
         let algo = Self::text(&r[3]).filter(|s| !s.is_empty());
+        // Hex digests are case-insensitive; store and check them in lower case.
         let digest = match &r[4] {
             Sql::Null => None,
-            other => Self::text(other).filter(|s| !s.is_empty()),
+            other => Self::text(other)
+                .filter(|s| !s.is_empty())
+                .map(|s| s.to_ascii_lowercase()),
         };
         if algo.is_some() || digest.is_some() {
             let ok = match (&algo, &digest) {
@@ -418,5 +421,39 @@ impl DownloadQueue {
                     && group.is_none_or(|g| r.group == g)
             })
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn upper_case_digest_is_accepted_and_stored_lower_case() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("root");
+        std::fs::create_dir_all(&root).unwrap();
+        let host_ok: HostOk = Arc::new(|_: &str| true);
+        let q = DownloadQueue::new(
+            dir.path().join("downloads.sqlite"),
+            &root,
+            None,
+            Some(host_ok),
+        );
+        let upper = "AB".repeat(32);
+        q.track(
+            &[Tracked {
+                url: "https://example.com/a.jar".into(),
+                dest: root.join("libraries/a.jar"),
+                size: Some(3),
+                algo: Some("sha256"),
+                digest: Some(upper),
+            }],
+            "test",
+            None,
+        );
+        let rows = q.rows();
+        assert_eq!(rows.len(), 1, "an upper-case digest must not drop the row");
+        assert_eq!(rows[0].digest.as_deref(), Some("ab".repeat(32).as_str()));
     }
 }

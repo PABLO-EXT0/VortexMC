@@ -265,6 +265,21 @@ pub fn name_taken(saves: &Path, name: &str) -> bool {
     saves.is_dir() && taken_names(saves).contains(&name.to_lowercase())
 }
 
+/// The real folder name in `saves` that matches `name` (case-insensitive). An error when it has gone since
+/// `name_taken` looked, so a caller never has to unwrap the lookup.
+pub fn existing_name(saves: &Path, name: &str) -> VxResult<String> {
+    let want = name.to_lowercase();
+    let found = std::fs::read_dir(saves)?
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().to_string())
+        .find(|n| n.to_lowercase() == want);
+    found.ok_or_else(|| {
+        VxError::validation(format!(
+            "{name} changed while it was being replaced. Try again."
+        ))
+    })
+}
+
 /// True when another program (the game) holds session.lock. Missing or unreadable: not known to be open.
 pub fn session_locked(folder: &Path) -> bool {
     let lock = folder.join("session.lock");
@@ -292,13 +307,38 @@ pub fn session_locked(folder: &Path) -> bool {
         }
         fl.l_type != libc::F_UNLCK as libc::c_short
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
     {
-        // Windows refuses to open a file the game has locked
-        std::fs::OpenOptions::new()
+        // Minecraft takes a byte-range lock (LockFileEx) on session.lock; opening the file
+        // still succeeds, so probe the lock with a non-blocking exclusive attempt instead.
+        let f = match std::fs::OpenOptions::new()
             .read(true)
             .write(true)
             .open(&lock)
-            .is_err()
+        {
+            Ok(f) => f,
+            Err(_) => return true,
+        };
+        match f.try_lock() {
+            Ok(()) => {
+                let _ = f.unlock();
+                false
+            }
+            Err(_) => true,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn existing_name_finds_the_folder_or_errors_when_it_is_gone() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::create_dir(d.path().join("My World")).unwrap();
+        assert_eq!(existing_name(d.path(), "my world").unwrap(), "My World");
+        std::fs::remove_dir(d.path().join("My World")).unwrap();
+        assert!(existing_name(d.path(), "My World").is_err());
     }
 }

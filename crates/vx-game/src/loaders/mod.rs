@@ -10,8 +10,9 @@ use crate::instances::Instances;
 use crate::launch::mojang::Mojang;
 use meta::{check_id, check_loader, display, LoaderMeta};
 use serde_json::{json, Value};
+use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use vx_core::paths::Paths;
 use vx_core::tasks::Task;
 use vx_core::{VxError, VxResult};
@@ -56,20 +57,30 @@ pub fn merge_meta(parent: &Value, child: &Value) -> VxResult<Value> {
             .ok_or_else(|| VxError::error("'mainClass'"))?
     };
     out["mainClass"] = main;
-    let mut seen = std::collections::HashSet::new();
+    // Loader libraries win: a vanilla library is dropped only when the loader supplies the same key.
+    // Vanilla entries are never deduped against each other, because they often differ only by OS rules
+    // (for example LWJGL for non-macOS and LWJGL for macOS); `allowed()` picks one per OS later.
     let mut libs = vec![];
-    for lib in list(&child["libraries"])
-        .into_iter()
-        .chain(list(&parent["libraries"]))
-    {
+    let mut loader_keys = std::collections::HashSet::new();
+    for lib in list(&child["libraries"]) {
         if !lib.is_object() {
             continue;
         }
         let key = library_key(&lib);
-        if seen.contains(&key) && !key.is_empty() {
+        if loader_keys.contains(&key) && !key.is_empty() {
             continue;
         }
-        seen.insert(key);
+        loader_keys.insert(key);
+        libs.push(lib);
+    }
+    for lib in list(&parent["libraries"]) {
+        if !lib.is_object() {
+            continue;
+        }
+        let key = library_key(&lib);
+        if loader_keys.contains(&key) && !key.is_empty() {
+            continue;
+        }
         libs.push(lib);
     }
     out["libraries"] = json!(libs);
@@ -102,7 +113,8 @@ pub struct Loaders {
     pub mojang: Arc<Mojang>,
     pub meta: LoaderMeta,
     pub root: PathBuf,
-    lock: Mutex<()>,
+    /// One lock per (loader, mc, version), so installs of different profiles do not wait on each other.
+    locks: Mutex<HashMap<String, Arc<Mutex<()>>>>,
     pub installer_timeout: std::time::Duration,
 }
 
@@ -113,7 +125,7 @@ impl Loaders {
             mojang,
             meta: LoaderMeta::new(paths.cache_dir()),
             root: paths.shared_dir().join("loaders"),
-            lock: Mutex::new(()),
+            locks: Mutex::new(HashMap::new()),
             installer_timeout: install::INSTALLER_TIMEOUT,
         }
     }
@@ -154,7 +166,18 @@ impl Loaders {
         span: (f64, f64),
     ) -> VxResult<Value> {
         let name = display(&check_loader(&json!(loader))?);
-        let _g = self.lock.lock().unwrap();
+        // Already installed: return without touching any lock.
+        if let Some(have) = self.read_profile(loader, mc, version)? {
+            return Ok(have);
+        }
+        let slot = {
+            let mut map = self.locks.lock().unwrap_or_else(PoisonError::into_inner);
+            map.entry(format!("{loader}\u{0}{mc}\u{0}{version}"))
+                .or_insert_with(|| Arc::new(Mutex::new(())))
+                .clone()
+        };
+        let _g = slot.lock().unwrap_or_else(PoisonError::into_inner);
+        // Another caller may have finished this same install while we waited for the lock.
         if let Some(have) = self.read_profile(loader, mc, version)? {
             return Ok(have);
         }
@@ -294,5 +317,50 @@ impl Loaders {
             )?;
         }
         instances.set_loader(id, loader, &chosen)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn vanilla_libraries_split_by_os_rules_all_survive_merge() {
+        let parent = json!({
+            "mainClass": "net.minecraft.client.main.Main",
+            "libraries": [
+                {"name": "org.lwjgl.lwjgl:lwjgl:2.9.4", "rules": [{"action": "allow"}, {"action": "disallow", "os": {"name": "osx"}}]},
+                {"name": "org.lwjgl.lwjgl:lwjgl:2.9.2", "rules": [{"action": "allow", "os": {"name": "osx"}}]},
+                {"name": "com.mojang:brigadier:1.0.18"}
+            ]
+        });
+        let child = json!({
+            "mainClass": "net.minecraftforge.bootstrap.ForgeBootstrap",
+            "libraries": [
+                {"name": "net.minecraftforge:forge:1.12.2-14.23.5.2860"},
+                {"name": "com.mojang:brigadier:1.0.19"}
+            ]
+        });
+        let merged = merge_meta(&parent, &child).unwrap();
+        let names: Vec<&str> = merged["libraries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|l| l["name"].as_str().unwrap())
+            .collect();
+        // Both OS-split LWJGL entries are kept; rules are evaluated later by Mojang::libraries.
+        assert_eq!(
+            names,
+            vec![
+                "net.minecraftforge:forge:1.12.2-14.23.5.2860",
+                "com.mojang:brigadier:1.0.19",
+                "org.lwjgl.lwjgl:lwjgl:2.9.4",
+                "org.lwjgl.lwjgl:lwjgl:2.9.2",
+            ]
+        );
+        assert_eq!(
+            merged["mainClass"],
+            "net.minecraftforge.bootstrap.ForgeBootstrap"
+        );
     }
 }

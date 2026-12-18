@@ -214,9 +214,20 @@ impl Fixes {
     }
 
     fn remove(&self, id: &str, fix: &Value) -> VxResult<Value> {
-        let mut changes = vec![];
+        let mut changes: Vec<String> = vec![];
         for p in Self::paths(fix)? {
-            changes.push(self.mods.delete(id, &json!(p))?)
+            match self.mods.delete(id, &json!(p)) {
+                Ok(change) => changes.push(change),
+                Err(e) => {
+                    // all or nothing, as `toggle` is: put back what already went to the trash
+                    for change in &changes {
+                        if let Err(u) = self.mods.undo(id, change) {
+                            tracing::warn!("Could not put a removed mod back: {}", u.message);
+                        }
+                    }
+                    return Err(e);
+                }
+            }
         }
         Ok(
             json!({"message": format!("Removed {} mod{}", changes.len(), plural(changes.len())), "undo": {"kind": "change", "instance_id": id, "change_ids": changes}}),
