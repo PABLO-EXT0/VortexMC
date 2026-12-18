@@ -107,8 +107,9 @@ export component DownloadsPanel inherits PanelFrame {
                 width: 366px;
                 height: 24px;
                 text: item.detail;
-                color: PanelStyle.muted;
-                font-size: 17px;
+                // Lighter than PanelStyle.muted, matching mockup 05's size line.
+                color: #C1C4C9FF;
+                font-size: 16px;
                 vertical-alignment: center;
                 overflow: elide;
             }

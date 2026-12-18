@@ -33,8 +33,8 @@ export component NotificationsPanel inherits PanelFrame {
         vertical-alignment: center;
     }
     PanelLink {
-        // The label's 4 px inset is cancelled so its text ends on the 32 px panel inset.
-        x: parent.width - 28px - self.width;
+        // The label's 4 px inset is cancelled so its text ends on the 30 px panel inset (mockup 06: 2 px right of the 32 px inset).
+        x: parent.width - 26px - self.width;
         y: 26px;
         label: "Mark all read";
         accent: root.accent;
@@ -91,7 +91,8 @@ export component NotificationsPanel inherits PanelFrame {
                 height: 24px;
                 text: item.title;
                 color: PanelStyle.text;
-                font-size: 19px;
+                font-family: "Inter";
+                font-size: 18px;
                 font-weight: 600;
                 vertical-alignment: center;
                 overflow: elide;

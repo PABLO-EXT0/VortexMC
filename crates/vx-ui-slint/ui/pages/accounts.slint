@@ -67,8 +67,14 @@ export component AccountsPage inherits Rectangle {
             if !root.has-active-avatar : Text { text: root.active-avatar-fallback; color: #E5E8EEFF; font-size: 24px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
         }
         if root.has-active : Text { x: 149px; y: 38px; width: 600px; height: 38px; text: root.active-name; color: #F7F5F2FF; font-size: 28px; font-weight: 700; vertical-alignment: center; overflow: elide; }
-        if root.has-active : Text { x: 149px; y: 82px; width: 650px; height: 30px; text: root.active-provider + "   /   Active for launch"; color: #5FD6A0FF; font-size: 18px; vertical-alignment: center; }
+        // Provider in muted ink; only "Active for launch" is green.
+        if root.has-active : HorizontalLayout { x: 149px; y: 82px; width: 650px; height: 30px;
+            Text { horizontal-stretch: 0; text: root.active-provider; color: Tokens.muted; font-size: 18px; vertical-alignment: center; }
+            Text { horizontal-stretch: 0; text: "   /   "; color: Tokens.muted; font-size: 18px; vertical-alignment: center; }
+            Text { horizontal-stretch: 0; text: "Active for launch"; color: #5FD6A0FF; font-size: 18px; vertical-alignment: center; }
+        }
         if root.has-active && root.active-provider != "Offline" : ProfileButton { x: 893px; y: 52px; width: 214px; height: 48px; label: "Change skin"; clicked => { root.change-skin(root.active-id); } }
+        if root.has-active && root.active-provider == "Offline" : Text { x: 805px; y: 52px; width: 300px; height: 48px; text: "Offline profiles use the default skin"; color: Tokens.muted; font-size: 15px; horizontal-alignment: right; vertical-alignment: center; }
         if !root.has-active : Text { x: 39px; y: 0px; width: 1067px; height: 100%; text: "No active profile selected"; color: Tokens.muted; font-size: 22px; vertical-alignment: center; }
     }
     Rectangle {
@@ -81,14 +87,15 @@ export component AccountsPage inherits Rectangle {
         }
         if !root.loading && root.message == "" && root.accounts.length == 0 : EmptyState {
             x: 0px; y: 90px; width: parent.width; height: 180px;
-            title: "No other profiles yet"; description: "Add one to get started."; icon: "◇";
+            title: "No other profiles yet"; description: "Sign in or add an offline profile →"; icon: "◇";
         }
         list := Flickable {
             x: 39px; y: 79px; width: 1059px; height: root.list-h; visible: root.accounts.length > 0;
             content-height: root.content-h;
             interactive: root.content-h > root.list-h;
             for account[index] in root.accounts : AccountLine {
-                x: 0px; y: index * 110px; width: 1059px; height: 110px; account: account; last: index == root.accounts.length - 1;
+                // The divider is dropped for the last row and for any row whose divider falls at the bottom edge of the visible list.
+                x: 0px; y: index * 110px; width: 1059px; height: 110px; account: account; last: index == root.accounts.length - 1 || (index + 1) * 110px >= list.height - list.content-y;
                 make-active(id) => { root.make-active(id); }
                 change-skin(id) => { root.change-skin(id); }
                 sign-out(id) => { root.sign-out(id); }
@@ -116,7 +123,7 @@ export component AccountsPage inherits Rectangle {
             if root.offline-name == "": Text { x: 20px; y: 0px; width: 90%; height: 100%; text: "Offline username"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
             TextInput { x: 20px; y: 0px; width: 90%; height: 100%; text <=> root.offline-name; color: Tokens.ink; font-size: 17px; vertical-alignment: center; }
         }
-        ProfileButton { x: 39px; y: 420px; width: 426px; height: 52px; label: "Use offline profile"; primary: true; clicked => { if root.offline-name != "" { root.add-offline(root.offline-name); } } }
+        ProfileButton { x: 39px; y: 420px; width: 426px; height: 52px; label: "Use offline profile"; primary: true; label-weight: 600; clicked => { if root.offline-name != "" { root.add-offline(root.offline-name); } } }
     }
     if root.show-elyby-dialog : Rectangle {
         x: -86px; y: -161px; width: 1920px; height: 1080px; background: #000000B9;

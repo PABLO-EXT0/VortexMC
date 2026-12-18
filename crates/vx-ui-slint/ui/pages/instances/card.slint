@@ -37,7 +37,7 @@ export component InstanceCard inherits Rectangle {
     }
 
     Text { font-family: "Inter"; x: 20px; y: 179px; width: parent.width - 120px; height: 29px; text: root.name; color: Tokens.ink; font-size: 21px; font-weight: 700; overflow: elide; }
-    Text { font-family: "Inter"; x: 20px; y: 211px; width: parent.width - 40px; height: 22px; text: root.loader + "  /   " + root.version; color: Tokens.muted; font-size: 17px; overflow: elide; }
+    Text { font-family: "Inter"; x: 20px; y: 211px; width: parent.width - 40px; height: 22px; text: root.loader + "  /  " + root.version; color: Tokens.muted; font-size: 17px; overflow: elide; }
     Text { font-family: "Inter"; x: 20px; y: 248px; width: parent.width - 40px; height: 22px;
         text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.running ? "Playing" : root.playtime + " played   ·   " + root.last-played;
         color: root.broken ? #FF7777FF : root.running ? Tokens.accent : Tokens.muted; font-size: 17px; overflow: elide; }

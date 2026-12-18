@@ -75,9 +75,15 @@ export component HorizonPage inherits Rectangle {
 
     GlassCard { x: 0px; y: 134px; width: 1380px; height: 148px;
         for step in [0, 1, 2, 3]: Rectangle {
+            property <bool> done: (step == 0 && root.player-done) || (step == 1 && root.tools-done) || (step == 2 && root.prepared-done) || (step == 3 && root.played-done);
+            property <bool> play-ready: step == 3 && root.prepared-done && !root.played-done;
             x: 44px + step * 343px; y: 51px; width: 44px; height: 44px; border-radius: 22px;
-            background: (step == 0 && root.player-done) || (step == 1 && root.tools-done) || (step == 2 && root.prepared-done) || (step == 3 && root.played-done) ? Tokens.accent : (root.current-step == step ? #55575CFF : #36383DFF);
-            Text { text: (step == 0 && root.player-done) || (step == 1 && root.tools-done) || (step == 2 && root.prepared-done) || (step == 3 && root.played-done) ? "✓" : (step == 3 && root.prepared-done ? "▶" : "•"); color: (step == 0 && root.player-done) || (step == 1 && root.tools-done) || (step == 2 && root.prepared-done) || (step == 3 && root.played-done) ? #17191EFF : #F7F5F2FF; font-size: 22px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+            background: done ? Tokens.accent : (root.current-step == step ? #55575CFF : #36383DFF);
+            // Check mark: 13 px box with a 2 px stroke, centred in the 44 px circle.
+            if done: Path { x: 15.5px; y: 16px; width: 13px; height: 13px; commands: "M 0 6.5 L 4.5 11 L 13 1.5"; stroke: #17191EFF; stroke-width: 2px; fill: transparent; }
+            // Play triangle: 13 x 14 px, leaving room inside the circle.
+            if !done && play-ready: Path { x: 16px; y: 15px; width: 13px; height: 14px; commands: "M 0 0 L 13 7 L 0 14 Z"; fill: #F7F5F2FF; stroke: transparent; }
+            if !done && !play-ready: Text { width: 100%; height: 100%; text: "•"; color: #F7F5F2FF; font-size: 22px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
         }
         for step in [0, 1, 2, 3]: LinkHit {
             x: 44px + step * 343px; y: 46px; width: 240px; height: 54px; radius: 10px;
@@ -143,8 +149,9 @@ export component HorizonPage inherits Rectangle {
 
     GlassCard { x: 0px; y: 489px; width: 653px; height: 351px;
         Text { x: 39px; y: 37px; text: "Installed builds"; color: Tokens.ink; font-family: "Inter"; font-size: 23px; font-weight: 600; }
+        // Icon-to-description block (about 114 px) centred in the panel body below the 67 px header line.
         if root.builds.length == 0 && !root.loading: EmptyState {
-            x: 0px; y: 100px; width: parent.width; height: 200px;
+            x: 0px; y: 143px; width: parent.width; height: 120px;
             title: "No installed builds"; description: "Builds you install for Horizon will appear here."; icon: "⬡";
         }
         for placeholder[index] in [0, 1, 2]: Skeleton {
@@ -156,7 +163,7 @@ export component HorizonPage inherits Rectangle {
             // The remove control shows while the row or the control is hovered or focused; the mockup has none at rest.
             row-hover := TouchArea { }
             Text { x: 0px; y: 0px; width: 240px; height: 52px; text: build.name; color: #F7F5F2FF; font-family: "Inter"; font-size: 20px; vertical-alignment: center; overflow: elide; }
-            Text { x: 250px; y: 0px; width: 130px; height: 52px; text: build.version; color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; vertical-alignment: center; }
+            Text { x: 250px; y: 0px; width: 130px; height: 52px; text: build.version; color: #B5B7BDFF; font-family: "Inter"; font-size: 17px; vertical-alignment: center; }
             Text { x: 430px; y: 0px; width: 138px; height: 52px; text: build.in-use ? "In use" : build.size; color: build.in-use ? Tokens.accent : #B5B8C0FF; font-family: "Inter"; font-size: 18px; horizontal-alignment: right; vertical-alignment: center; }
             if !build.in-use: Rectangle {
                 x: 580px; y: 12px; width: 28px; height: 28px; border-radius: 6px; background: #2B2F36FF;
