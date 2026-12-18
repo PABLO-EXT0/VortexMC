@@ -20,7 +20,8 @@ pub const MAX_FILES: usize = 3000;
 pub const TRASH_PREFIX: &str = "trash-";
 static PATH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^mods/[^/\\:]{1,190}\.jar$").unwrap());
 
-type Problems = Box<dyn Fn(&str) -> VxResult<HashMap<String, Vec<Value>>> + Send + Sync>;
+/// Shared, so `list` can clone it out of the lock and run the health check without holding `problems`.
+type Problems = Arc<dyn Fn(&str) -> VxResult<HashMap<String, Vec<Value>>> + Send + Sync>;
 type Marks = Box<dyn Fn(&str, &[String]) -> VxResult<HashMap<String, Value>> + Send + Sync>;
 
 pub struct Mods {
@@ -150,13 +151,9 @@ impl Mods {
         let instance = self.instance(instance_id)?;
         let loader = instance["loader"].as_str().unwrap_or("");
         let mods = self.scan(instance_id, loader)?;
-        let found = match self
-            .problems
-            .lock()
-            .unwrap()
-            .as_ref()
-            .map(|f| f(instance_id))
-        {
+        // the lock is held only to clone the hook: the check itself runs unlocked, so lists of other instances do not wait
+        let hook = self.problems.lock().unwrap().clone();
+        let found = match hook.as_ref().map(|f| f(instance_id)) {
             Some(Ok(f)) => f,
             Some(Err(e)) => {
                 tracing::error!("Health check failed while listing mods: {}", e.message);
