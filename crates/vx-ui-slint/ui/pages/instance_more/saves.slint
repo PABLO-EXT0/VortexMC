@@ -3,7 +3,9 @@ import { Tokens } from "../../tokens.slint";
 import { MoreStyle } from "./style.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 
-export struct MoreRow { id: string, title: string, detail: string, thumb: image, auto: bool }
+// A run of the server MOTD: its colour and style.
+export struct MotdSpan { text: string, color: color, bold: bool, italic: bool }
+export struct MoreRow { id: string, title: string, detail: string, thumb: image, auto: bool, motd: [MotdSpan], badge: string }
 
 export component SavesPanel inherits Rectangle {
     in property<string> section: "Worlds";
@@ -107,10 +109,23 @@ export component SavesPanel inherits Rectangle {
             }
             if row.thumb.width == 0: ItemIcon { x: (193px - 56px) / 2; y: 41px; size: 56px; name: row.title; }
             Rectangle { x: 224px; y: 36px; width: 730px; height: 58px; background: transparent;
-                title-text := Text { x: 0px; y: 0px; width: parent.width; height: 30px; text: row.title == "" ? "Untitled" : row.title;
-                    color: MoreStyle.text; font-size: 22px; font-weight: 700; vertical-alignment: center; }
+                title-text := Text { x: 0px; y: 0px; width: row.badge == "" ? parent.width : parent.width - 160px; height: 30px; text: row.title == "" ? "Untitled" : row.title;
+                    color: MoreStyle.text; font-size: 22px; font-weight: 700; vertical-alignment: center; overflow: elide; }
                 Text { x: 0px; y: 40px; width: parent.width; height: 24px; text: row.detail;
                     color: MoreStyle.muted; font-size: 17px; vertical-alignment: center; }
+                // Servers: "Needs 1.21.4" when the server's version is not the instance's. Fixed size, so the row does not move.
+                if row.badge != "": Rectangle { x: parent.width - 150px; y: 2px; width: 150px; height: 26px; border-radius: 13px;
+                    background: #E8A33A24; border-width: 1px; border-color: #E8A33A99;
+                    Text { width: parent.width; height: parent.height; text: row.badge; color: #F5B95A; font-size: 14px; font-weight: 600;
+                        horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+                }
+            }
+            // Servers: the MOTD on one line, each run in its own colour. Clipped to the row so long text never spills.
+            if root.section == "Servers" && row.motd.length > 0: Rectangle { x: 224px; y: 100px; width: 730px; height: 22px; background: transparent; clip: true;
+                HorizontalLayout { width: parent.width; height: parent.height; alignment: start;
+                    for span in row.motd: Text { text: span.text; color: span.color; font-size: 16px; font-weight: span.bold ? 700 : 400;
+                        font-italic: span.italic; vertical-alignment: center; wrap: no-wrap; }
+                }
             }
             // Marks a backup that was made automatically when the game closed.
             if row.auto && root.section == "Backups": Rectangle {

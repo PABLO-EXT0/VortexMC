@@ -8,7 +8,7 @@ use std::cell::{Cell, RefCell};
 use vx_core::events::Subscription;
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_instance_more::{self as more, Row, Tab, TabData};
-use vx_ui_slint::{AppWindow, InstanceMoreState, MoreRow, Nav};
+use vx_ui_slint::{AppWindow, InstanceMoreState, MoreRow, MotdSpan, Nav};
 
 /// Thumbnails are drawn at 193x108; decode at 2x.
 const THUMB_SIDE: u32 = 386;
@@ -59,6 +59,8 @@ fn more_rows(rows: &[Row]) -> ModelRc<MoreRow> {
                 detail: r.detail.as_str().into(),
                 thumb: vx_ui_instance::source_image(&r.thumb, THUMB_SIDE),
                 auto: r.auto,
+                motd: motd_model(&r.motd),
+                badge: r.badge.as_str().into(),
             })
             .collect(),
     )
@@ -162,15 +164,89 @@ pub(super) fn load_section(ui: &AppWindow, bridge: &Bridge, section: &str) {
             });
         });
     }
+    let (ping_bridge, ping_id) = (bridge.clone(), id.clone());
     more::load_into(bridge, &id, tab, ui.as_weak(), move |ui, result| {
         if !is_newest(load) {
             return;
         }
         match result {
-            Ok(data) => apply(&ui, &section, &data),
+            Ok(data) => {
+                apply(&ui, &section, &data);
+                if tab == Tab::Servers && !data.rows.is_empty() {
+                    ping_rows(&ui, &ping_bridge, &ping_id, load);
+                }
+            }
             Err(_) => ui.global::<InstanceMoreState>().set_status("error".into()),
         }
     });
+}
+
+/// Pings the saved servers in the background, then fills each row's MOTD and version badge. Only the newest load may
+/// fill the page, and a failed ping leaves the rows as they are.
+fn ping_rows(ui: &AppWindow, bridge: &Bridge, id: &str, load: u64) {
+    let w = ui.as_weak();
+    more::ping_servers(bridge, id, move |result| {
+        let Ok(ping) = result else { return };
+        vx_ui_core::upgrade_in_event_loop(w, move |ui| {
+            if is_newest(load) {
+                apply_pings(&ui, &ping);
+            }
+        });
+    });
+}
+
+/// Puts ping results into the Servers rows, keeping every other field of each row.
+fn apply_pings(ui: &AppWindow, ping: &Value) {
+    let s = ui.global::<InstanceMoreState>();
+    if s.get_section() != "Servers" {
+        return;
+    }
+    let current: Vec<MoreRow> = s.get_rows().iter().collect();
+    let mut rows: Vec<Row> = current
+        .iter()
+        .map(|r| Row {
+            id: r.id.to_string(),
+            title: r.title.to_string(),
+            detail: r.detail.to_string(),
+            ..Default::default()
+        })
+        .collect();
+    more::apply_server_pings(&mut rows, ping);
+    let updated = current
+        .into_iter()
+        .zip(rows)
+        .map(|(old, r)| MoreRow {
+            detail: r.detail.as_str().into(),
+            motd: motd_model(&r.motd),
+            badge: r.badge.as_str().into(),
+            ..old
+        })
+        .collect();
+    s.set_rows(model(updated));
+}
+
+/// A MOTD run as a Slint span. The colour is #RRGGBB; anything malformed falls back to white.
+fn motd_model(spans: &[more::MotdSpan]) -> ModelRc<MotdSpan> {
+    fn channel(hex: &str, at: usize) -> u8 {
+        hex.get(at..at + 2)
+            .and_then(|h| u8::from_str_radix(h, 16).ok())
+            .unwrap_or(255)
+    }
+    model(
+        spans
+            .iter()
+            .map(|s| MotdSpan {
+                text: s.text.as_str().into(),
+                color: slint::Color::from_rgb_u8(
+                    channel(&s.color, 1),
+                    channel(&s.color, 3),
+                    channel(&s.color, 5),
+                ),
+                bold: s.bold,
+                italic: s.italic,
+            })
+            .collect(),
+    )
 }
 
 /// Live entry: opens the saves, diagnostics or settings tab the route named.

@@ -151,6 +151,8 @@ fn rows(items: &[(&str, &str, &str)]) -> Vec<Row> {
             timestamp: 0,
             thumb: (*thumb).into(),
             auto: false,
+            motd: Vec::new(),
+            badge: String::new(),
         })
         .collect()
 }

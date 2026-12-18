@@ -1,7 +1,7 @@
 //! services/servers.py: the server list of an instance, `minecraft/servers.dat` (uncompressed NBT). Editing happens
 //! only while the game is stopped; the old file is kept as servers.dat_old and the new one moved into place whole.
 
-use crate::server_ping::{parse_address, ping_many, MAX_FAVICON, MAX_SERVERS};
+use crate::server_ping::{parse_address, ping_many_for, MAX_FAVICON, MAX_SERVERS};
 use crate::worlds::{tag_truthy, IsActive};
 use crate::{clean_text, printable};
 use base64::Engine;
@@ -221,10 +221,14 @@ impl Servers {
             .iter()
             .map(|r| r["address"].as_str().unwrap().to_string())
             .collect();
+        // The instance's Minecraft version, for the "Needs ..." badge. Not set when the record has none.
+        let mc = self.instances.get(id)?["mc_version"]
+            .as_str()
+            .map(str::to_string);
         Ok(chosen
             .iter()
             .map(|r| r["index"].as_i64().unwrap())
-            .zip(ping_many(&addrs))
+            .zip(ping_many_for(&addrs, mc.as_deref()))
             .collect())
     }
 }

@@ -19,6 +19,7 @@ pub mod removal;
 pub mod screenshots;
 pub mod server_ping;
 pub mod servers;
+pub mod srv;
 pub mod services;
 pub mod storage_usage;
 pub mod textconfig;

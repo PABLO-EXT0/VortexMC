@@ -14,6 +14,18 @@ pub struct Row {
     pub thumb: String,
     // Backups only: the backup was made automatically when the game closed.
     pub auto: bool,
+    // Servers only: the MOTD as coloured runs, and a note such as "Needs 1.21.4" when the version differs.
+    pub motd: Vec<MotdSpan>,
+    pub badge: String,
+}
+
+/// One run of MOTD text with its colour (#RRGGBB) and style.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MotdSpan {
+    pub text: String,
+    pub color: String,
+    pub bold: bool,
+    pub italic: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -153,6 +165,8 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
                             timestamp: 0,
                             thumb: String::new(),
                             auto: false,
+                            motd: Vec::new(),
+                            badge: String::new(),
                         })
                         .collect()
                 })
@@ -169,6 +183,8 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
                             timestamp: 0,
                             thumb: String::new(),
                             auto: false,
+                            motd: Vec::new(),
+                            badge: String::new(),
                         })
                         .collect()
                 })
@@ -233,6 +249,8 @@ fn list_rows(
                         .unwrap_or(0),
                     thumb: text(v, "icon"),
                     auto: v.get("auto").and_then(Value::as_bool).unwrap_or(false),
+                    motd: Vec::new(),
+                    badge: String::new(),
                 })
                 .collect()
         })
@@ -297,6 +315,26 @@ pub fn apply_server_pings(rows: &mut [Row], ping: &Value) {
             _ => String::new(),
         };
         row.detail = format!("{address}   /   {latency}{players}");
+        row.motd = result
+            .get("motd_spans")
+            .and_then(Value::as_array)
+            .map(|spans| {
+                spans
+                    .iter()
+                    .map(|s| MotdSpan {
+                        text: text(s, "text"),
+                        color: text(s, "color"),
+                        bold: s.get("bold").and_then(Value::as_bool).unwrap_or(false),
+                        italic: s.get("italic").and_then(Value::as_bool).unwrap_or(false),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        row.badge = if result.get("version_ok").and_then(Value::as_bool) == Some(false) {
+            text(result, "version_note")
+        } else {
+            String::new()
+        };
     }
 }
 
@@ -840,6 +878,48 @@ mod tests {
             .as_secs_f64();
         assert_eq!(format_relative_age(now - 90_000.0), "Yesterday");
         assert_eq!(format_relative_age(now - 3.0 * 86_400.0), "3 days ago");
+    }
+    #[test]
+    fn ping_result_fills_motd_and_badge_only_on_a_mismatch() {
+        let mut rows = vec![
+            Row {
+                id: "0".into(),
+                detail: "mc.example.net".into(),
+                ..Default::default()
+            },
+            Row {
+                id: "1".into(),
+                detail: "old.example.net".into(),
+                ..Default::default()
+            },
+        ];
+        let ping = json!({
+            "0": {"ok": true, "latency_ms": 12, "online": 2, "max": 20, "version_ok": false,
+                  "version_note": "Needs 1.21.4",
+                  "motd_spans": [{"text": "Hi ", "color": "#FFAA00", "bold": true, "italic": false}, {"text": "there", "color": "#FFFFFF", "bold": false, "italic": true}]},
+            "1": {"ok": false, "error": "Could not find that address.", "version_ok": true, "version_note": ""}
+        });
+        apply_server_pings(&mut rows, &ping);
+        assert_eq!(
+            rows[0].detail,
+            "mc.example.net   /   12 ms   /   2/20 players"
+        );
+        assert_eq!(rows[0].badge, "Needs 1.21.4");
+        assert_eq!(rows[0].motd.len(), 2);
+        assert_eq!(
+            rows[0].motd[0],
+            MotdSpan {
+                text: "Hi ".into(),
+                color: "#FFAA00".into(),
+                bold: true,
+                italic: false
+            }
+        );
+        assert!(rows[1].badge.is_empty() && rows[1].motd.is_empty());
+        assert_eq!(
+            rows[1].detail,
+            "old.example.net   /   Could not find that address."
+        );
     }
     #[test]
     fn server_address_drops_ping_suffix() {
