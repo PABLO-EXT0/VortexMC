@@ -3,10 +3,12 @@ use slint::{
     CloseRequestResponse, ComponentHandle, Image, LogicalSize, Rgba8Pixel, SharedPixelBuffer,
 };
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use vx_ui_core::host::{NativeHost, WindowCmd};
-use vx_ui_slint::{AppWindow, Chrome, DiscoverState, HomeState, Nav, SettingsState, Tokens};
+use vx_ui_slint::{
+    AppWindow, Chrome, DiscoverState, HomeState, LogoTint, Nav, SettingsState, Tokens,
+};
 
 mod tour_settings;
 
@@ -117,9 +119,18 @@ fn start_wallpaper(
                 if settings.get_match_accent() {
                     ui.global::<Tokens>().set_accent(color);
                 }
+                // The header swirl always follows the wallpaper, whatever the match-accent setting says.
+                ui.global::<LogoTint>().set_tint(color);
             });
         })
         .ok();
+}
+
+/// The wallpaper file a decode starts from (a copy: the lock is not held across the decode).
+fn current_wallpaper_path(
+    config: &Mutex<Option<std::path::PathBuf>>,
+) -> Option<std::path::PathBuf> {
+    config.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
 /// Bundled themes the screenshot tour applies (mockups 02 and 03): the wallpaper and the accent the app decodes from it.
@@ -149,6 +160,7 @@ fn set_tour_theme(ui: &AppWindow, state: &str, default_accent: slint::Color) {
         _ => None,
     };
     let (r, g, b) = mockup.unwrap_or_else(|| vx_ui_skin::wallpaper::accent(&sharp));
+    let logo = vx_ui_skin::wallpaper::accent(&sharp);
     let color = if theme.is_some() {
         slint::Color::from_rgb_u8(r, g, b)
     } else {
@@ -157,6 +169,8 @@ fn set_tour_theme(ui: &AppWindow, state: &str, default_accent: slint::Color) {
     ui.set_wallpaper(to_image(sharp));
     ui.set_blurred_wallpaper(to_image(blurred));
     ui.set_wallpaper_ready(true);
+    ui.global::<LogoTint>()
+        .set_tint(slint::Color::from_rgb_u8(logo.0, logo.1, logo.2));
     let settings = ui.global::<SettingsState>();
     settings.set_wallpaper_accent(slint::Color::from_rgb_u8(r, g, b));
     settings.set_has_wallpaper_accent(true);
@@ -342,7 +356,6 @@ pub fn run(
         }
         _ => {}
     });
-    let _bridge = bridge;
     let _start: Instant = started;
 
     // No polling: window state comes from winit events, commands from a thread parked on the channel.
@@ -360,7 +373,48 @@ pub fn run(
     let wallpaper_bundle = Arc::new(std::sync::Mutex::new(DEFAULT_WALLPAPER));
     let tour_bundle = wallpaper_bundle.clone();
     let report_bundle = wallpaper_bundle.clone();
-    let wallpaper_config = custom_wallpaper.clone();
+    // The wallpaper file on screen: rotation and Settings picks replace it while the window runs.
+    let wallpaper_config = Arc::new(std::sync::Mutex::new(custom_wallpaper.clone()));
+    // The backend emits wallpaper_changed whenever the active wallpaper changes: a daily or hourly rotation, or a
+    // pick in Settings (vx-home apply_config_patch). The window then decodes the new wallpaper, and its logo tint
+    // follows through start_wallpaper. The tour keeps its own per-state wallpapers, so it does not subscribe.
+    let _rotation = (!tour_enabled).then(|| {
+        let (backend, weak) = (bridge.clone(), ui.as_weak());
+        let (config, generation) = (wallpaper_config.clone(), wallpaper_generation.clone());
+        bridge.on("wallpaper_changed", move |_| {
+            let (weak, config, generation) = (weak.clone(), config.clone(), generation.clone());
+            backend.spawn("current_wallpaper", Vec::new(), move |result| {
+                // Only the path crosses threads; the window's own state is touched on the UI thread.
+                let Some(path) = result
+                    .ok()
+                    .and_then(|v| v["path"].as_str().map(std::path::PathBuf::from))
+                else {
+                    return;
+                };
+                vx_ui_core::upgrade_in_event_loop(weak, move |ui| {
+                    {
+                        let mut current = config.lock().unwrap_or_else(|e| e.into_inner());
+                        if current.as_ref() == Some(&path) {
+                            return;
+                        }
+                        *current = Some(path.clone());
+                    }
+                    let size = ui.window().size();
+                    let target = vx_ui_skin::wallpaper::capped_target(size.width, size.height);
+                    let next = generation.fetch_add(1, Ordering::SeqCst) + 1;
+                    start_wallpaper(
+                        ui.as_weak(),
+                        Some(path),
+                        DEFAULT_WALLPAPER,
+                        target,
+                        next,
+                        generation.clone(),
+                    );
+                });
+            });
+        })
+    });
+    let _bridge = bridge;
     let winit_setup = std::rc::Rc::new(std::cell::Cell::new(false));
     // Tour shots keep the exact requested size (mockups are 1920x1080 at scale 1): no monitor cap.
     let tour_fixed = tour_enabled;
@@ -391,7 +445,7 @@ pub fn run(
                 let bundled = *report_bundle.lock().unwrap_or_else(|e| e.into_inner());
                 start_wallpaper(
                     event_weak.clone(),
-                    wallpaper_config.clone(),
+                    current_wallpaper_path(&wallpaper_config),
                     bundled,
                     target,
                     generation,
@@ -416,7 +470,7 @@ pub fn run(
                         let bundled = *bundle.lock().unwrap_or_else(|e| e.into_inner());
                         start_wallpaper(
                             weak.clone(),
-                            config.clone(),
+                            current_wallpaper_path(&config),
                             bundled,
                             target,
                             generation,
@@ -624,9 +678,13 @@ pub fn run(
                         BLUR_RADIUS,
                     );
                     if let (Some(sharp), Some(blurred)) = (sharp, blurred) {
+                        let (r, g, b) = vx_ui_skin::wallpaper::accent(&sharp);
                         window.set_wallpaper(to_image(sharp));
                         window.set_blurred_wallpaper(to_image(blurred));
                         window.set_wallpaper_ready(true);
+                        window
+                            .global::<LogoTint>()
+                            .set_tint(slint::Color::from_rgb_u8(r, g, b));
                     }
                 }
                 let nav = window.global::<Nav>();
