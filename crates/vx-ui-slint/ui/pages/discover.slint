@@ -51,12 +51,25 @@ export component DiscoverPage inherits Rectangle {
     DiscoverResultsPanel {
         x: -1px; y: 285px; width: 1428px; height: 575px;
         results: root.results; result-state: root.result-state; loading-more: root.loading-more;
+        error-source: DiscoverState.error-source;
+        filters-active: root.search-text != "" || root.category-value != "All categories" || root.sort-value != "Relevance" || root.show-incompatible;
         install-enabled: root.instance-id != "" && !(root.loader-value == "Horizon" && root.horizon-instances.length == 0);
         show-incompatible: root.show-incompatible; installing-id: root.installing-id;
         install-error-id: root.install-error-id; install-error-message: root.install-error-message;
         install-request(id) => { DiscoverState.install-request(id); }
         load-more-request => { DiscoverState.load-more-request(); }
         retry-request => { root.result-state = "loading"; DiscoverState.search-request(root.search-text); }
+        clear-filters-request => {
+            root.search-text = "";
+            root.category-value = "All categories";
+            root.sort-value = "Relevance";
+            root.show-incompatible = false;
+            DiscoverState.filter-changed("category", "All categories");
+            DiscoverState.filter-changed("sort", "Relevance");
+            DiscoverState.filter-changed("show-incompatible", "false");
+            root.result-state = "loading";
+            DiscoverState.search-request("");
+        }
         create-horizon-request => { DiscoverState.create-horizon-request(); }
     }
 

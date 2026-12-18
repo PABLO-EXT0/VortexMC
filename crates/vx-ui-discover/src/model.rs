@@ -23,6 +23,20 @@ pub struct SearchResults {
     pub categories: Vec<String>,
     pub has_more: bool,
     pub total: usize,
+    /// Source ids whose request failed (for example "curseforge"). Empty when every source answered.
+    #[serde(default)]
+    pub failed_sources: Vec<String>,
+}
+
+/// Display name for a source id, as the page shows it in "Couldn't reach <source>".
+pub fn source_name(id: &str) -> String {
+    match id {
+        "curseforge" => "CurseForge".into(),
+        "modrinth" => "Modrinth".into(),
+        "horizon" => "Horizon".into(),
+        "" => "the source".into(),
+        other => other.to_string(),
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -153,6 +167,14 @@ pub fn parse_search_for_target(
             .and_then(Value::as_bool)
             .unwrap_or(false),
         total: value.get("total").and_then(Value::as_u64).unwrap_or(0) as usize,
+        failed_sources: value
+            .get("errors")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|error| error.get("source").and_then(Value::as_str))
+            .map(str::to_string)
+            .collect(),
     }
 }
 
@@ -267,6 +289,7 @@ pub fn append_page(current: &mut SearchResults, next: SearchResults) {
     current.categories = next.categories;
     current.has_more = next.has_more;
     current.total = next.total;
+    current.failed_sources = next.failed_sources;
 }
 
 pub fn filter_compatible(items: &[ResultItem], show_incompatible: bool) -> Vec<ResultItem> {

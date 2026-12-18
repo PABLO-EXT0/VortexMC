@@ -2,7 +2,7 @@
 //! `attach` must run on the UI thread. View-model state lives in a thread-local on that thread;
 //! worker callbacks carry only owned data and the page's weak handle.
 use crate::{
-    advance_page, kind_from_label, loader_from_label, sort_from_label, source_from_label,
+    advance_page, category_from_label, kind_from_label, loader_from_label, sort_from_label, source_from_label,
     spawn_bootstrap, spawn_categories, spawn_install, spawn_search, DiscoverViewModel, Instance,
     ResultItem, ResultState, SearchGate, SearchResults,
 };
@@ -59,7 +59,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
                 "content" => ("kind", kind_from_label(&value).to_string()),
                 "loader" => ("loader", loader_from_label(&value).to_string()),
                 "minecraft" => ("mc_version", value.to_string()),
-                "category" => ("category", value.to_string()),
+                "category" => ("category", category_from_label(&value)),
                 "source" => ("source", source_from_label(&value).to_string()),
                 "sort" => ("sort", sort_from_label(&value).to_string()),
                 "show-incompatible" => ("show_incompatible", value.to_string()),
@@ -161,7 +161,7 @@ pub fn load(ui: &AppWindow, bridge: &Bridge) {
     spawn_bootstrap(bridge, ui.as_weak(), move |ui, result| match result {
         Ok((instances, versions)) => apply_bootstrap(&ui, &b, instances, versions),
         Err(_) => {
-            with(|c| c.vm.result_state = ResultState::Error);
+            with(|c| c.vm.mark_unreachable());
             push(&ui);
         }
     });
@@ -190,6 +190,7 @@ pub fn tour(ui: &AppWindow, name: &str) -> bool {
     let s = ui.global::<DiscoverState>();
     s.set_results(ModelRc::new(VecModel::from(rows)));
     s.set_result_state(state_name(&f.state).into());
+    s.set_error_source(if f.state == ResultState::Error { "CurseForge" } else { "" }.into());
     s.set_instance_name(f.instance.into());
     s.set_instance_id(
         if horizon {
@@ -253,7 +254,7 @@ pub fn tour(ui: &AppWindow, name: &str) -> bool {
 
 /// Mirrors the view-model state onto the page. Called on the UI thread only.
 fn push(ui: &AppWindow) {
-    let (rows, state, installing, err_id, err_msg, loading_more, mc) = with(|c| {
+    let (rows, state, source, installing, err_id, err_msg, loading_more, mc) = with(|c| {
         let rows: Vec<DiscoverResult> =
             c.vm.visible_results()
                 .iter()
@@ -263,6 +264,7 @@ fn push(ui: &AppWindow) {
         (
             rows,
             state_name(&c.vm.result_state),
+            c.vm.error_source.clone(),
             c.vm.installing_id.clone().unwrap_or_default(),
             if err.is_some() {
                 c.failed_id.clone()
@@ -277,6 +279,7 @@ fn push(ui: &AppWindow) {
     ui.global::<DiscoverState>()
         .set_results(ModelRc::new(VecModel::from(rows)));
     ui.global::<DiscoverState>().set_result_state(state.into());
+    ui.global::<DiscoverState>().set_error_source(source.into());
     ui.global::<DiscoverState>()
         .set_installing_id(installing.into());
     ui.global::<DiscoverState>()

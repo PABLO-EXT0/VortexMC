@@ -1,4 +1,4 @@
-use crate::{append_page, filter_compatible, Filters, Instance, ResultItem, SearchResults};
+use crate::{append_page, filter_compatible, source_name, Filters, Instance, ResultItem, SearchResults};
 
 /// UI-thread state for the Discover screen. The Slint page mirrors these values and emits intents.
 #[derive(Clone, Debug, Default)]
@@ -7,6 +7,8 @@ pub struct DiscoverViewModel {
     pub instance_name: String,
     pub results: SearchResults,
     pub result_state: ResultState,
+    /// Display name of the source that could not be reached, for the Error state ("CurseForge").
+    pub error_source: String,
     pub installing_id: Option<String>,
     pub install_error: Option<String>,
 }
@@ -52,18 +54,8 @@ impl DiscoverViewModel {
 
     pub fn apply_search(&mut self, result: Result<SearchResults, impl std::fmt::Display>) {
         match result {
-            Ok(results) => {
-                self.result_state = if results.items.is_empty() {
-                    ResultState::Empty
-                } else {
-                    ResultState::Ready
-                };
-                self.results = results;
-            }
-            Err(_) => {
-                self.results = SearchResults::default();
-                self.result_state = ResultState::Error;
-            }
+            Ok(results) => self.accept(results),
+            Err(_) => self.mark_unreachable(),
         }
     }
 
@@ -71,14 +63,41 @@ impl DiscoverViewModel {
         match result {
             Ok(next) => {
                 append_page(&mut self.results, next);
-                self.result_state = if self.results.items.is_empty() {
-                    ResultState::Empty
+                if self.results.items.is_empty() {
+                    self.accept(self.results.clone());
                 } else {
-                    ResultState::Ready
-                };
+                    self.result_state = ResultState::Ready;
+                }
             }
-            Err(_) => self.result_state = ResultState::Error,
+            Err(_) => self.mark_unreachable(),
         }
+    }
+
+    /// Settles the page state for one answer. Nothing found with a failed source is an error,
+    /// not an empty result: the user should see "Couldn't reach" and get a Retry.
+    fn accept(&mut self, results: SearchResults) {
+        let failed = results.failed_sources.clone();
+        let has_items = !results.items.is_empty();
+        self.results = results;
+        if has_items {
+            self.result_state = ResultState::Ready;
+        } else if failed.is_empty() {
+            self.result_state = ResultState::Empty;
+        } else {
+            self.error_source = failed
+                .iter()
+                .map(|id| source_name(id))
+                .collect::<Vec<_>>()
+                .join(" or ");
+            self.result_state = ResultState::Error;
+        }
+    }
+
+    /// The request itself failed (no answer at all). Names the source the filters asked for.
+    pub fn mark_unreachable(&mut self) {
+        self.results = SearchResults::default();
+        self.error_source = source_name(&self.filters.source);
+        self.result_state = ResultState::Error;
     }
 
     pub fn visible_results(&self) -> Vec<ResultItem> {

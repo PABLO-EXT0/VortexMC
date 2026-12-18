@@ -103,6 +103,7 @@ mod tests {
             categories: parse_categories(&json!([])),
             has_more: true,
             total: 3,
+            failed_sources: vec![],
         };
         append_page(
             &mut current,
@@ -114,6 +115,7 @@ mod tests {
                 categories: parse_categories(&json!([{"slug":"magic","name":"Magic"}])),
                 has_more: false,
                 total: 3,
+                failed_sources: vec![],
             },
         );
         assert_eq!(current.items.len(), 2);
@@ -139,6 +141,23 @@ mod tests {
             &json!([{"present":true,"source":"modrinth","project_id":"p1"}]),
         );
         assert!(results.items[0].installed);
+    }
+    #[test]
+    fn search_errors_are_not_empty_results() {
+        let offline = json!({"hits":[],"errors":[{"source":"curseforge","code":"network","message":"offline"}]});
+        let mut vm = DiscoverViewModel::default();
+        vm.apply_search(Ok::<_, String>(parse_search(&offline, false)));
+        assert_eq!(vm.result_state, ResultState::Error);
+        assert_eq!(vm.error_source, "CurseForge");
+
+        let empty = json!({"hits":[],"errors":[]});
+        vm.apply_search(Ok::<_, String>(parse_search(&empty, false)));
+        assert_eq!(vm.result_state, ResultState::Empty);
+
+        vm.filters.source = "modrinth".into();
+        vm.apply_search(Err::<SearchResults, _>("backend down"));
+        assert_eq!(vm.result_state, ResultState::Error);
+        assert_eq!(vm.error_source, "Modrinth");
     }
     #[test]
     fn compatibility_and_number_formatting_are_stable() {

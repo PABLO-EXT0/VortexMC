@@ -6,11 +6,13 @@ use vx_ui_home::{HomeViewModel, InstanceViewModel};
 use vx_ui_skin::cover::{HOME_COVER, HOME_ICON};
 use vx_ui_slint::{AppWindow, Chrome, HomeInstance, HomeState, Tokens};
 
-fn row(vm: &InstanceViewModel) -> HomeInstance {
+/// `wallpaper` is the blurred Home backdrop. A card without its own cover shows it, so no card is a flat colour.
+fn row(vm: &InstanceViewModel, wallpaper: &slint::Image) -> HomeInstance {
     let cover = vm
         .cover
         .as_deref()
-        .and_then(|p| vx_ui_home::image_from_cover(p, HOME_COVER));
+        .and_then(|p| vx_ui_home::image_from_cover(p, HOME_COVER))
+        .unwrap_or_else(|| wallpaper.clone());
     let icon = vm
         .icon_data
         .as_deref()
@@ -26,8 +28,8 @@ fn row(vm: &InstanceViewModel) -> HomeInstance {
         loader: vm.loader.clone().into(),
         version: vm.version.clone().into(),
         played: vm.played_label.clone().into(),
-        has_cover: cover.is_some(),
-        cover: cover.unwrap_or_default(),
+        has_cover: true,
+        cover,
         has_icon: icon.is_some(),
         icon: icon.unwrap_or_default(),
         state: vm.state.clone().into(),
@@ -36,12 +38,17 @@ fn row(vm: &InstanceViewModel) -> HomeInstance {
 
 fn apply(ui: &AppWindow, vm: HomeViewModel) {
     let state = ui.global::<HomeState>();
+    let wallpaper = ui.get_blurred_wallpaper();
     state.set_account_name(vm.account_name.clone().into());
     state.set_account_type(vm.account_type.clone().into());
     state.set_selected_id(vm.selected_id.clone().into());
     state.set_launch_state(vm.launch_state.clone().into());
-    state.set_recent(model(vm.recent.iter().map(row).collect()));
-    state.set_instances(model(vm.instances.iter().map(row).collect()));
+    state.set_recent(model(
+        vm.recent.iter().map(|v| row(v, &wallpaper)).collect(),
+    ));
+    state.set_instances(model(
+        vm.instances.iter().map(|v| row(v, &wallpaper)).collect(),
+    ));
     state.set_loading(false);
     state.set_error_text(vm.error.clone().unwrap_or_default().into());
     let chrome = ui.global::<Chrome>();

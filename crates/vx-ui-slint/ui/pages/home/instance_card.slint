@@ -52,7 +52,7 @@ export component HomeInstanceCard inherits Rectangle {
         if !root.has-icon: ItemIcon { size: 50px; name: root.instance-name; }
     }
     if root.selected: Rectangle {
-        x: 29px; y: parent.height - 220px; width: 270px; height: 58px;
+        x: 29px; y: parent.height - 223px; width: 270px; height: 58px;
         background: transparent;
         Text { x: 0px; y: 0px; width: 230px; height: 56px; text: root.instance-name; overflow: elide;
             color: HomeStyle.text-primary; font-family: "Space Grotesk"; font-size: 44px; font-weight: 700; }
@@ -68,9 +68,9 @@ export component HomeInstanceCard inherits Rectangle {
         }
     }
     if root.selected: Text {
-        x: 30px; y: parent.height - 156px; width: parent.width - 58px; height: 28px;
+        x: 30px; y: parent.height - 157px; width: parent.width - 58px; height: 28px;
         text: root.loader + "   /   " + root.version + "   ·   " + root.played; overflow: elide;
-        color: #FFFFFFE8; font-size: 19px;
+        color: #FFFFFFE8; font-size: 18.8px;
     }
     if !root.selected: VerticalLayout {
         x: 22px; y: parent.height - 96px; width: parent.width - 44px; height: 80px; spacing: 5px;

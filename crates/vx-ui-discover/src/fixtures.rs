@@ -129,6 +129,7 @@ fn ready_results(horizon: bool) -> SearchResults {
             .collect(),
         has_more: true,
         total: 45,
+        failed_sources: vec![],
     }
 }
 

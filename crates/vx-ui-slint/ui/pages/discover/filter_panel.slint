@@ -33,6 +33,8 @@ export component DiscoverFilterControl inherits Rectangle {
     in property <string> value;
     in property <bool> opened: false;
     in property <bool> disabled: false;
+    // The value is a placeholder (nothing chosen yet): drawn in the muted ink, like "Search projects".
+    in property <bool> placeholder: false;
     callback clicked;
     height: 49px;
     border-radius: 10px;
@@ -40,8 +42,9 @@ export component DiscoverFilterControl inherits Rectangle {
     animate background { duration: ControlStyle.fast; easing: ease-out; }
     border-width: 1px;
     border-color: root.opened ? Tokens.accent.with-alpha(0.65) : #FFFFFF1A;
-    Text { x: 19px; width: parent.width - 38px; height: parent.height; text: root.value; color: root.disabled ? #968D82FF : Style.text; font-size: 17px; vertical-alignment: center; overflow: elide; }
-    Image { x: parent.width - 31px; y: parent.height / 2 - 9px; width: 18px; height: 18px; source: root.opened ? Icons.chevron-up : Icons.chevron-down; colorize: #CFC6BAFF; }
+    Text { x: 19px; width: parent.width - 38px; height: parent.height; text: root.value; color: root.disabled ? #968D82FF : (root.placeholder ? Tokens.muted : Style.text); font-size: 17px; font-weight: 500; vertical-alignment: center; overflow: elide; }
+    // Chevron: 35px from the right edge, centred slightly above the field's middle as in the mockups.
+    Image { x: parent.width - 35px; y: parent.height / 2 - 13px; width: 18px; height: 18px; source: root.opened ? Icons.chevron-up : Icons.chevron-down; colorize: #CFC6BAFF; }
     area := TouchArea { enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer; clicked => { root.clicked(); } }
     focus-ring := FocusScope { focus-on-click: false; key-pressed(event) => { if event.text == Key.Return || event.text == Key.Space { if !root.disabled { root.clicked(); } accept } else { reject } } }
     if focus-ring.has-focus: Rectangle { border-radius: 10px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
@@ -66,7 +69,7 @@ export component DiscoverFilterPanel inherits Rectangle {
     callback instance-open;
     background: Style.panel; border-radius: 22px; border-width: 1px; border-color: #FFFFFF14;
 
-    Text { x: 39px; y: 28px; text: "Discover"; color: #FFFFFFFF; font-size: 34px; font-weight: 700; }
+    Text { x: 39px; y: 30px; text: "Discover"; color: #FFFFFFFF; font-size: 34px; font-weight: 700; }
     Rectangle {
         x: 280px; y: 28px; width: 505px; height: 49px; background: #FFFFFF0D; border-radius: 10px; border-width: 1px; border-color: ti.has-focus ? Tokens.accent : #FFFFFF1A;
         if root.search-text == "": Text { x: 53px; y: 3px; width: parent.width - 60px; height: parent.height - 6px; text: "Search projects"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
@@ -76,7 +79,7 @@ export component DiscoverFilterPanel inherits Rectangle {
     }
     DiscoverButton { x: 799px; y: 29px; width: 110px; height: 48px; label: "Search"; accent: true; clicked => { root.search-request(root.search-text); } }
     Text { x: 963px; y: 28px; width: 82px; height: 49px; text: "Install to"; color: Style.muted; font-size: 17px; vertical-alignment: center; }
-    DiscoverFilterControl { x: 1055px; y: 28px; width: 335px; value: root.instance-name == "" ? "Choose instance" : root.instance-name; opened: root.open-menu == "instance"; disabled: root.instance-disabled; clicked => { root.instance-open(); } }
+    DiscoverFilterControl { x: 1055px; y: 28px; width: 335px; value: root.instance-name == "" ? "Choose instance" : root.instance-name; placeholder: root.instance-name == ""; opened: root.open-menu == "instance"; disabled: root.instance-disabled; clicked => { root.instance-open(); } }
 
     Text { x: 39px; y: 99px; width: 223px; height: 22px; text: "Content"; color: #CFC6BAFF; font-size: 16px; font-weight: 600; }
     Text { x: 279px; y: 99px; width: 176px; height: 22px; text: "Loader"; color: #CFC6BAFF; font-size: 16px; font-weight: 600; }

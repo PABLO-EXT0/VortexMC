@@ -7,6 +7,8 @@ import { DiscoverButton } from "filter_panel.slint";
 export component DiscoverResultsPanel inherits Rectangle {
     in property <[DiscoverResult]> results: [];
     in property <string> result-state: "ready";
+    in property <string> error-source: "";
+    in property <bool> filters-active: false;
     in property <bool> loading-more: false;
     in property <bool> install-enabled: false;
     in property <bool> show-incompatible: false;
@@ -17,6 +19,7 @@ export component DiscoverResultsPanel inherits Rectangle {
     callback load-more-request;
     callback retry-request;
     callback create-horizon-request;
+    callback clear-filters-request;
     background: Style.panel; border-radius: 22px; border-width: 1px; border-color: #FFFFFF14; clip: true;
 
     Rectangle { x: 471px; y: 27px; width: 1px; height: 505px; background: #FFFFFF1A; visible: root.result-state == "ready" && root.results.length > 0; }
@@ -33,18 +36,13 @@ export component DiscoverResultsPanel inherits Rectangle {
             Rectangle { x: 316px; y: 25px; width: 105px; height: 44px; border-radius: 8px; background: #FFFFFF0D; }
         }
     }
-    if root.result-state == "empty": VerticalLayout {
-        x: 24px; y: 26px; width: parent.width - 48px; height: parent.height - 52px; alignment: center; spacing: 10px;
-        Text { text: "No projects found"; color: Tokens.ink; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
-        Text { text: "Try another search or adjust your filters."; color: Style.muted; font-size: 16px; horizontal-alignment: center; }
-    }
     if root.result-state == "error": VerticalLayout {
         x: 24px; y: 26px; width: parent.width - 48px; height: parent.height - 52px; alignment: center; spacing: 10px;
-        Text { text: "Could not reach the source"; color: #F0A29AFF; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
-        Text { text: "Check your connection and try again."; color: Style.muted; font-size: 16px; horizontal-alignment: center; }
+        Text { text: root.error-source == "" ? "Couldn't reach the source" : "Couldn't reach " + root.error-source; color: Tokens.ink; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
+        Text { text: "Check your connection, then try again."; color: Style.muted; font-size: 16px; horizontal-alignment: center; }
         HorizontalLayout {
-            alignment: center;
-            DiscoverButton { width: 112px; height: 40px; label: "Try again"; clicked => { root.retry-request(); } }
+            alignment: center; padding-top: 6px;
+            DiscoverButton { width: 112px; height: 40px; label: "Retry"; accent: true; clicked => { root.retry-request(); } }
         }
     }
     if root.result-state == "no-horizon": VerticalLayout {
@@ -56,10 +54,15 @@ export component DiscoverResultsPanel inherits Rectangle {
             DiscoverButton { width: 212px; height: 40px; label: "Create Horizon instance"; accent: true; clicked => { root.create-horizon-request(); } }
         }
     }
-    if root.result-state == "ready" && root.results.length == 0: VerticalLayout {
+    // A true empty answer: every source responded and none had a match.
+    if (root.result-state == "ready" || root.result-state == "empty") && root.results.length == 0: VerticalLayout {
         x: 24px; y: 26px; width: parent.width - 48px; height: parent.height - 52px; alignment: center; spacing: 10px;
         Text { text: "No projects found"; color: Tokens.ink; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
         Text { text: "Try another search or adjust your filters."; color: Style.muted; font-size: 16px; horizontal-alignment: center; }
+        if root.filters-active: HorizontalLayout {
+            alignment: center; padding-top: 6px;
+            DiscoverButton { width: 132px; height: 40px; label: "Clear filters"; clicked => { root.clear-filters-request(); } }
+        }
     }
     if root.result-state == "ready" && root.results.length > 0: Rectangle {
         width: parent.width; height: parent.height; background: transparent;

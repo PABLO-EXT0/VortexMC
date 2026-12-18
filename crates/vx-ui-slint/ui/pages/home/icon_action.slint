@@ -12,19 +12,21 @@ export component HomeIconAction inherits Rectangle {
     animate background { duration: ControlStyle.fast; easing: ease-out; }
     border-width: keys.has-focus ? HomeStyle.focus-width : 0px;
     border-color: Tokens.accent;
+    // Chevrons sit 4px above the optical centre of the 50px pill, as in the mockups.
     if root.glyph != "picture": Text {
+        y: -4px;
         text: root.glyph; color: root.disabled ? #FFFFFF55 : #FFFFFFE8;
         font-size: 26px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center;
         width: parent.width; height: parent.height;
     }
-    // Picture glyph for the wallpaper button: a framed landscape with one peak.
+    // Picture glyph for the wallpaper button: a solid landscape frame with a cut-out peak, as in the mockups.
     if root.glyph == "picture": Rectangle {
-        x: 12px; y: 17px; width: 18px; height: 16px; border-radius: 2px;
-        border-width: 2px; border-color: root.disabled ? #FFFFFF55 : #FFFFFFE8; background: transparent;
+        x: 12px; y: 17px; width: 18px; height: 16px; border-radius: 3px;
+        background: root.disabled ? #FFFFFF55 : #FFFFFFE8;
         Path {
-            x: 2px; y: 2px; width: 12px; height: 10px;
-            commands: "M 0 10 L 4 4 L 7 7 L 9 5 L 12 10 Z";
-            fill: root.disabled ? #FFFFFF55 : #FFFFFFE8;
+            x: 2px; y: 2px; width: 14px; height: 12px;
+            commands: "M 0 12 L 5 5 L 8 8 L 10 6 L 14 12 Z";
+            fill: #0E1117FF;
         }
     }
     area := TouchArea {

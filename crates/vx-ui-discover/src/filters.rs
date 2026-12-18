@@ -45,6 +45,18 @@ pub fn source_from_label(label: &str) -> &'static str {
         _ => "curseforge",
     }
 }
+/// The bridge takes a category slug (lowercase, dashed) and rejects anything else; "All categories" means none.
+pub fn category_from_label(label: &str) -> String {
+    if label == "All categories" || label.trim().is_empty() {
+        return String::new();
+    }
+    label
+        .trim()
+        .to_ascii_lowercase()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join("-")
+}
 pub fn sort_from_label(label: &str) -> &'static str {
     match label {
         "Downloads" => "downloads",
