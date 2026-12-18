@@ -16,7 +16,10 @@ export component ConsolePanel inherits Rectangle {
         tint-alpha: Tokens.frost-alpha-strong;
         Flickable {
             x: 14px; y: 10px; width: parent.width - 28px; height: parent.height - 20px;
-            viewport-height: console-column.preferred-height;
+            content-height: console-column.preferred-height;
+            // Autoscroll: the newest line stays in view. The offset eases over ControlStyle.fast when lines arrive.
+            content-y: min(0px, self.height - self.content-height);
+            animate content-y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             console-column := VerticalLayout {
                 width: parent.width;
                 spacing: 2px;

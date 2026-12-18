@@ -33,14 +33,18 @@ fn show_errors(ui: &AppWindow, errors: &[FieldError]) {
     s.set_create_eula_error(message_for(errors, "eula").into());
 }
 
-/// Opens the dialog with the defaults (Vanilla, port 25565, 2048 MB, offline, EULA not accepted).
+/// Opens the dialog with the defaults (Vanilla, or the preset type, port 25565, 2048 MB, offline, EULA not accepted).
 pub(super) fn open(ui: &AppWindow, bridge: &Bridge) {
     let defaults = CreateForm::default();
-    let first_label = with(|p| p.kinds.first().map(|k| k.label.clone())).unwrap_or_default();
     let s = ui.global::<ServersState>();
+    // A quick-start tile preselects its type; the preset is used once.
+    let preset = s.get_create_preset().to_string();
+    s.set_create_preset("".into());
+    let index = with(|p| p.kinds.iter().position(|k| k.label == preset).unwrap_or(0));
+    let label = with(|p| p.kinds.get(index).map(|k| k.label.clone())).unwrap_or_default();
     s.set_create_name("".into());
-    s.set_create_kind_index(0);
-    s.set_create_kind_label(first_label.into());
+    s.set_create_kind_index(index as i32);
+    s.set_create_kind_label(label.into());
     s.set_create_port(defaults.port.into());
     s.set_create_ram(defaults.ram_mb.into());
     s.set_create_offline(defaults.offline);
@@ -49,7 +53,7 @@ pub(super) fn open(ui: &AppWindow, bridge: &Bridge) {
     s.set_create_busy(false);
     clear_errors(ui);
     s.set_create_open(true);
-    load_versions(ui, bridge, 0);
+    load_versions(ui, bridge, index as i32);
 }
 
 /// Reads the Minecraft versions of the type at `index` (`server_versions`). The newest choice wins over an older one.
