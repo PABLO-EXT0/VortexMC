@@ -78,11 +78,18 @@ pub fn register(reg: &mut Registry, s: &Arc<HealthServices>) {
         let s2 = s.clone();
         Ok(s.ctx
             .tasks
-            .start_instance(iid.clone(), &format!("Repairing {name}"), true, move |t| {
-                let r = s2.repair.verify(&iid, t);
-                s2.recheck(&iid); // also after a stop half way: whatever was fixed so far counts
-                r
-            })
+            .try_start_instance(
+                iid.clone(),
+                &name,
+                &format!("Repairing {name}"),
+                true,
+                Some(&|i: &str| s.launcher.is_active(i)),
+                move |t| {
+                    let r = s2.repair.verify(&iid, t);
+                    s2.recheck(&iid); // also after a stop half way: whatever was fixed so far counts
+                    r
+                },
+            )?
             .to_value())
     });
     add!("reinstall_loader", |s, a| {
@@ -94,16 +101,18 @@ pub fn register(reg: &mut Registry, s: &Arc<HealthServices>) {
         let s2 = s.clone();
         Ok(s.ctx
             .tasks
-            .start_instance(
+            .try_start_instance(
                 iid.clone(),
+                &name,
                 &format!("Reinstalling the loader in {name}"),
                 true,
+                Some(&|i: &str| s.launcher.is_active(i)),
                 move |t| {
                     let r = s2.repair.reinstall_loader(&iid, t);
                     s2.recheck(&iid);
                     r
                 },
-            )
+            )?
             .to_value())
     });
     add!("reset_instance_config", |s, a| {
@@ -146,11 +155,14 @@ pub fn register(reg: &mut Registry, s: &Arc<HealthServices>) {
         let f = s.fast.clone();
         Ok(s.ctx
             .tasks
-            .start(
+            .try_start_instance(
+                iid.clone(),
+                &name,
                 &format!("Adding performance mods to {name}"),
                 true,
+                None,
                 move |t| f.install(&iid, chosen.as_deref(), t),
-            )
+            )?
             .to_value())
     });
     add!("create_fast_instance", |s, a| {
@@ -196,12 +208,15 @@ pub fn register(reg: &mut Registry, s: &Arc<HealthServices>) {
         }
         let f = s.fast.clone();
         let (i2, c2) = (iid.clone(), chosen);
-        let task = s.ctx.tasks.start_instance(
+        let inst_name = inst["name"].as_str().unwrap_or("").to_string();
+        let task = s.ctx.tasks.try_start_instance(
             iid.clone(),
-            &format!("Setting up {}", inst["name"].as_str().unwrap_or("")),
+            &inst_name,
+            &format!("Setting up {inst_name}"),
             true,
+            None,
             move |t| f.install(&i2, c2.as_deref(), t),
-        );
+        )?;
         Ok(json!({"instance": s.instances.get(&iid)?, "task": task.to_value()}))
     });
     add!("get_security_status", |s, _a| Ok(s.security.status()));
@@ -241,9 +256,14 @@ pub fn register(reg: &mut Registry, s: &Arc<HealthServices>) {
         let v = s.verifier.clone();
         Ok(s.ctx
             .tasks
-            .start_instance(iid.clone(), &format!("Verifying {name}"), true, move |t| {
-                v.run(&iid, t)
-            })
+            .try_start_instance(
+                iid.clone(),
+                &name,
+                &format!("Verifying {name}"),
+                true,
+                None,
+                move |t| v.run(&iid, t),
+            )?
             .to_value())
     });
     add!("get_verify_report", |s, a| s.verifier.last(&a.str_max(

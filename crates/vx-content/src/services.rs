@@ -24,6 +24,7 @@ use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 use vx_core::audit::AuditLog;
 use vx_core::context::AppContext;
+use vx_core::VxResult;
 use vx_game::launch::LaunchServices;
 
 /// The system's save dialog: (suggested name, file type label) -> chosen path, or None when cancelled.
@@ -415,6 +416,26 @@ impl ContentServices {
 
     pub fn is_active(&self, id: &str) -> bool {
         self.launch.launcher.is_active(id)
+    }
+
+    /// Runs a quick change to one instance under the busy lock: refused while another task holds the instance, and
+    /// with `game`, also while its game runs. `op` must not start tasks (see `TaskManager::guard_instance`).
+    pub fn guard_op<R>(
+        &self,
+        iid: &str,
+        game: bool,
+        op: impl FnOnce() -> VxResult<R>,
+    ) -> VxResult<R> {
+        let name = self
+            .launch
+            .instances
+            .get(iid)
+            .ok()
+            .and_then(|i| i["name"].as_str().map(str::to_string))
+            .unwrap_or_else(|| iid.to_string());
+        let running = |i: &str| self.is_active(i);
+        let game_check: Option<&dyn Fn(&str) -> bool> = if game { Some(&running) } else { None };
+        self.ctx.tasks.guard_instance(iid, &name, game_check, op)
     }
 
     /// Run after every settings change: retention or the size limit may have changed.

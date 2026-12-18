@@ -73,7 +73,9 @@ fn instance_view(s: &ContentServices, data: &Value) -> Value {
     let id = data["id"].as_str().unwrap_or("");
     let mut view = data.clone();
     view["state"] = json!(s.launch.launcher.state(id));
-    view["downloading"] = json!(s.ctx.tasks.busy_instance(id).is_some());
+    let busy = s.ctx.tasks.busy_instance(id);
+    view["downloading"] = json!(busy.is_some());
+    view["busy_task"] = json!(busy);
     if let Ok(dir) = s.launch.instances.game_dir(id) {
         if let (Some(v), Value::Object(facts)) = (
             view.as_object_mut(),
@@ -214,7 +216,12 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         if let (Some(v), Some(check)) = (patch.get("horizon_build"), s.horizon_build_check.get()) {
             check(&iid, v)?;
         }
-        let data = s.launch.instances.update(&iid, &patch)?;
+        // a rename is a change to the instance's own folder record, so it waits for the busy lock like other work
+        let data = if patch.contains_key("name") {
+            s.guard_op(&iid, false, || s.launch.instances.update(&iid, &patch))?
+        } else {
+            s.launch.instances.update(&iid, &patch)?
+        };
         for r in risks {
             if let Some(au) = &s.launch.launcher.audit {
                 au.record(
@@ -256,8 +263,8 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         if s.is_active(&iid) {
             return Err(VxError::validation("Stop the game first"));
         }
-        s.removal
-            .remove_instance(&iid, &require_str(a.get(1), "mode", 16, false)?)
+        let mode = require_str(a.get(1), "mode", 16, false)?;
+        s.guard_op(&iid, true, || s.removal.remove_instance(&iid, &mode))
     });
     add!("open_instance_folder", |s, a| {
         let path = s
@@ -288,7 +295,7 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         } else {
             require_str(a.get(2), "mode", 16, false)?
         };
-        s.removal.remove_world(&iid, a.get(1), &mode)
+        s.guard_op(&iid, true, || s.removal.remove_world(&iid, a.get(1), &mode))
     });
     let st = s.clone();
     reg.add("backup_world", move |a: &Args| {
@@ -301,13 +308,22 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             .unwrap()
             .to_string_lossy()
             .to_string();
+        let name = st.launch.instances.get(&iid)?["name"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
         let s2 = st.clone();
         Ok(st
             .ctx
             .tasks
-            .start(&format!("Backing up {folder}"), true, move |t| {
-                s2.backups.create_world(&iid, &json!(folder), t)
-            })
+            .try_start_instance(
+                iid.clone(),
+                &name,
+                &format!("Backing up {folder}"),
+                true,
+                None,
+                move |t| s2.backups.create_world(&iid, &json!(folder), t),
+            )?
             .to_value())
     });
     let st = s.clone();
@@ -321,9 +337,14 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         Ok(st
             .ctx
             .tasks
-            .start(&format!("Backing up {name}"), true, move |t| {
-                s2.backups.create_instance(&iid, t)
-            })
+            .try_start_instance(
+                iid.clone(),
+                &name,
+                &format!("Backing up {name}"),
+                true,
+                None,
+                move |t| s2.backups.create_instance(&iid, t),
+            )?
             .to_value())
     });
     add!("list_backups", |s, a| Ok(json!(s
@@ -335,12 +356,14 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let plan = st.backups.prepare_restore(&iid, &json!(a.str_max(1, "backup_id", 40)?))?;
         let (kind, name, new_id) = (plan.kind.clone(), plan.name.clone(), plan.new_id.clone());
         let s2 = st.clone();
-        let task = st.ctx.tasks.start(&format!("Restoring {name}"), true, move |t| { s2.backups.run_restore(&plan, t)?; Ok(Value::Null) });
+        let game = |i: &str| st.is_active(i);
+        let task = st.ctx.tasks.try_start_instance(iid.clone(), &name, &format!("Restoring {name}"), true, Some(&game), move |t| { s2.backups.run_restore(&plan, t)?; Ok(Value::Null) })?;
         Ok(json!({"kind": kind, "name": name, "new_instance_id": if new_id.is_empty() { Value::Null } else { json!(new_id) }, "task": task.to_value()}))
     });
     add!("delete_backup", |s, a| {
-        s.backups
-            .delete(&wid(&s, a, 0)?, &json!(a.str_max(1, "backup_id", 40)?))?;
+        let iid = wid(&s, a, 0)?;
+        let backup = json!(a.str_max(1, "backup_id", 40)?);
+        s.guard_op(&iid, false, || s.backups.delete(&iid, &backup))?;
         Ok(json!(true))
     });
     add!("open_backups_folder", |s, a| {
@@ -381,17 +404,40 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             if mode == "copy" { "Copying" } else { "Moving" },
             if n != 1 { "s" } else { "" }
         );
+        // a move changes the source and each target, so both must be stopped; a copy only writes to the targets
+        let moving = mode == "move";
+        let game = |i: &str| st.is_active(i);
+        let game_check: Option<&dyn Fn(&str) -> bool> = if moving { Some(&game) } else { None };
+        for target in targets
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+        {
+            st.guard_op(target, moving, || Ok(()))?;
+        }
+        let source_name = st.launch.instances.get(&sid)?["name"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
         let s2 = st.clone();
         Ok(st
             .ctx
             .tasks
-            .start(&label, true, move |t| {
-                let r = s2
-                    .world_transfer
-                    .run(&sid, &names, &targets, &mode, &opts, t)?;
-                t.set_public(r.clone());
-                Ok(r)
-            })
+            .try_start_instance(
+                sid.clone(),
+                &source_name,
+                &label,
+                true,
+                game_check,
+                move |t| {
+                    let r = s2
+                        .world_transfer
+                        .run(&sid, &names, &targets, &mode, &opts, t)?;
+                    t.set_public(r.clone());
+                    Ok(r)
+                },
+            )?
             .to_value())
     });
     let st = s.clone();
@@ -425,8 +471,23 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
                 "on_conflict must be ask, rename or replace",
             ));
         }
-        s.world_trash
-            .restore(&json!(a.str_max(0, "item_id", 24)?), &target, &mode)
+        // the world goes back into the target (or its own instance), so that instance must be stopped and idle
+        let item = json!(a.str_max(0, "item_id", 24)?);
+        let owner = s
+            .world_trash
+            .list()
+            .into_iter()
+            .find(|i| i["id"] == item)
+            .and_then(|i| i["instance_id"].as_str().map(str::to_string))
+            .unwrap_or_default();
+        let guarded = if target.is_empty() {
+            owner
+        } else {
+            target.clone()
+        };
+        s.guard_op(&guarded, true, || {
+            s.world_trash.restore(&item, &target, &mode)
+        })
     });
     add!("purge_world_trash", |s, a| Ok(json!(s
         .world_trash
