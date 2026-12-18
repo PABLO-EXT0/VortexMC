@@ -5,7 +5,7 @@ use slint::{ComponentHandle, Rgba8Pixel, SharedPixelBuffer};
 use vx_ui_slint::{AppWindow, Chrome, Nav};
 
 /// The bundled skin of the tour account "Pablo" (64x64 RGBA).
-const PABLO_SKIN: &[u8] = include_bytes!("../fixtures/skin-pablo.png");
+const PABLO_SKIN: &[u8] = include_bytes!("../fixtures/skin-endman.png");
 
 /// The state the tour opened `route` with, or None on a normal visit.
 pub fn state_for(ui: &AppWindow, route: &str) -> Option<String> {
@@ -69,10 +69,19 @@ fn head_image(size: u32) -> Option<slint::Image> {
 pub fn hero_figure(accent: &str) -> Option<slint::Image> {
     let texture = skin()?;
     let mut figure = crate::Figure::new(
-        240.0, 320.0, 1.0, texture, false, accent, None, -1.0, 0.88, 0.0,
+        240.0,
+        320.0,
+        1.0,
+        texture,
+        false,
+        accent,
+        None,
+        crate::HERO_YAW,
+        crate::HERO_ZOOM,
+        0.0,
     );
     figure.set_shadow(true);
-    figure.set_head(0.5, 0.0);
+    figure.set_hero_pose();
     let (rgba, width, height) = figure.render(0.0);
     let mut buffer = SharedPixelBuffer::<Rgba8Pixel>::new(width as u32, height as u32);
     buffer.make_mut_bytes().copy_from_slice(rgba);

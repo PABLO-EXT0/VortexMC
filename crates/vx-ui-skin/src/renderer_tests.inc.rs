@@ -105,7 +105,7 @@ mod tests {
     }
 
     #[test]
-    fn transparent_pixels_show_what_is_below() {
+    fn the_base_layer_ignores_alpha_and_the_second_layer_is_alpha_tested() {
         let mut t = skin(64);
         for y in 0..64 {
             for x in 0..64 {
@@ -130,7 +130,54 @@ mod tests {
                 rim: [1.0; 3],
             },
         );
-        assert_eq!(covered(&b), 0);
+        let see_through = covered(&b);
+        assert!(see_through > 2000, "the base layer is opaque whatever its alpha");
+        let opaque = skin(64);
+        let faces = build_faces(&opaque, false, None);
+        draw_frame(&mut b, &faces, &opaque, None, false, &Pose { yaw: 0.0, pitch: 0.0, bones: [None; 7], fit: 0.85, lift: 0.0, rim: [1.0; 3] });
+        assert!(covered(&b) > see_through, "an opaque second layer is drawn outside the base");
+    }
+
+    /// endman.png (a real imported 64x64 skin: black suit, hat, white eyes) drawn small, front on.
+    #[test]
+    fn a_real_skin_shows_its_eyes_and_its_hat() {
+        let skin = Texture::decode_png(include_bytes!("../fixtures/skin-endman.png")).unwrap();
+        let faces = build_faces(&skin, false, None);
+        let (w, h) = (160usize, 320usize);
+        let mut b = Buffer::default();
+        b.size(w, h);
+        let pose = Pose { yaw: 0.0, pitch: 0.0, bones: [None; 7], fit: 0.9, lift: 0.0, rim: [1.0; 3] };
+        draw_frame(&mut b, &faces, &skin, None, false, &pose);
+        let at = |x: usize, y: usize| {
+            let o = (y * w + x) * 4;
+            [b.px[o], b.px[o + 1], b.px[o + 2], b.px[o + 3]]
+        };
+        // the figure is 32 skin px tall in fit*h pixels: head spans y 0..8, eyes sit on skin row 12 of the head sheet
+        // the front face is 4 skin px nearer the camera than the origin, so it is drawn 100/96 larger
+        let ppx = 0.9 * (h as f64 / 32.0).min(w as f64 / 20.0) * 100.0 / 96.0;
+        let skin_px = |sx: f64, sy: f64| {
+            ((w as f64 / 2.0 + (sx - 4.0) * ppx) as usize, (h as f64 / 2.0 + (sy - 16.0) * ppx) as usize)
+        };
+        // eyes: texels (9..10,12) and (13..14,12) of the sheet, i.e. head columns 1-2 and 5-6, row 4
+        let (ex, ey) = skin_px(1.5, 4.5);
+        assert!(at(ex, ey)[..3].iter().all(|&c| c > 150), "left-eye texel is white: {:?}", at(ex, ey));
+        let (ex, ey) = skin_px(5.5, 4.5);
+        assert!(at(ex, ey)[..3].iter().all(|&c| c > 150), "right-eye texel is white: {:?}", at(ex, ey));
+        // between the eyes the face is dark
+        let (mx, my) = skin_px(4.0, 4.5);
+        assert!(at(mx, my)[..3].iter().all(|&c| c < 60), "{:?}", at(mx, my));
+        // the hat band (sheet row 11, grey 51) is drawn over the base (grey 34): lit front face, 0.775 of it
+        let (bx, by) = skin_px(4.0, 3.5);
+        let band = at(bx, by);
+        assert!((37..=42).contains(&band[0]), "the hat overlay covers the head's own texel: {band:?}");
+        // the overlay is inflated: the band sticks out past the head's side, the transparent rows above do not
+        let (ox, oy) = skin_px(-0.3, 3.5);
+        assert_eq!(at(ox, oy)[3], 255, "the hat is wider than the head");
+        let (ox, oy) = skin_px(-0.3, 1.5);
+        assert_eq!(at(ox, oy)[3], 0, "transparent hat texels are discarded");
+        // outside the figure nothing is drawn
+        assert_eq!(at(2, 2)[3], 0);
+        assert_eq!(at(w - 3, h - 3)[3], 0);
     }
 
     #[test]
@@ -322,7 +369,7 @@ mod tests {
     /// and in the front view the centre of each limb is opaque in the whole figure.
     #[test]
     fn every_limb_of_a_complete_skin_is_drawn() {
-        let skin = Texture::decode_png(include_bytes!("../fixtures/skin-pablo.png")).unwrap();
+        let skin = Texture::decode_png(include_bytes!("../fixtures/skin-endman.png")).unwrap();
         let quarter = std::f64::consts::FRAC_PI_4;
         for slim in [false, true] {
             let faces = build_faces(&skin, slim, None);

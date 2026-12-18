@@ -136,6 +136,8 @@ pub struct Face {
     bone: Bone,
     cape: bool,
     flip: bool,
+    /// Second layer (hat, jacket, sleeves) or cape: alpha-tested. The base layer ignores alpha.
+    overlay: bool,
     rx: usize,
     ry: usize,
     rw: usize,
@@ -144,6 +146,11 @@ pub struct Face {
 
 /// Every face of the figure: corner, two edges, normal, bone, and the texture rectangle it shows.
 pub fn build_faces(skin: &Texture, slim: bool, cape: Option<&Texture>) -> Vec<Face> {
+    build_faces_with(skin, slim, cape, 1.0)
+}
+
+/// `build_faces` with the hat layer grown by `hat_grow` skin pixels (1.0 is the game's; the Home hero uses more for a visible brim).
+pub fn build_faces_with(skin: &Texture, slim: bool, cape: Option<&Texture>, hat_grow: f64) -> Vec<Face> {
     let mut faces = Vec::new();
     let legacy = skin.h == 32 * skin.k;
     let aw = if slim { 3.0 } else { 4.0 };
@@ -196,6 +203,7 @@ pub fn build_faces(skin: &Texture, slim: bool, cape: Option<&Texture>) -> Vec<Fa
                 bone,
                 cape: is_cape,
                 flip: mirror,
+                overlay: is_cape || grow > 0.0,
                 rx: (q[0] * k) as usize,
                 ry: (q[1] * k) as usize,
                 rw: (q[2] * k) as usize,
@@ -367,7 +375,7 @@ pub fn build_faces(skin: &Texture, slim: bool, cape: Option<&Texture>) -> Vec<Fa
             8.0,
             [0.0, -12.0, 0.0],
             Bone::Head,
-            1.0,
+            hat_grow,
             false,
         );
     }

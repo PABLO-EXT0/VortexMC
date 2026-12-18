@@ -1,4 +1,6 @@
-/// A frame buffer that keeps its arrays between frames of the same size.
+/// The frame buffers of one view, allocated once and reused by every frame: `px` is what the screen shows
+/// (straight-alpha RGBA, w x h), `col` and `z` are the working planes drawn at `ss` times that size and
+/// averaged down into `px` (so silhouettes are anti-aliased without keeping any past frame).
 #[derive(Default)]
 pub struct Buffer {
     pub w: usize,
@@ -6,7 +8,12 @@ pub struct Buffer {
     /// RGBA bytes.
     pub px: Vec<u8>,
     z: Vec<f32>,
+    col: Vec<[u8; 4]>,
+    ss: usize,
 }
+
+/// Above this many output pixels the figure is drawn without supersampling (keeps the working planes small).
+const SS_MAX_PIXELS: usize = 700_000;
 
 impl Buffer {
     pub fn size(&mut self, w: usize, h: usize) {
@@ -15,12 +22,46 @@ impl Buffer {
         }
         self.w = w;
         self.h = h;
+        self.ss = if w * h <= SS_MAX_PIXELS { 2 } else { 1 };
         self.px = vec![0; w * h * 4];
-        self.z = vec![0.0; w * h];
+        self.z = vec![0.0; w * h * self.ss * self.ss];
+        self.col = vec![[0; 4]; w * h * self.ss * self.ss];
     }
     /// Release the arrays (the viewer was closed).
     pub fn free(&mut self) {
         *self = Self::default();
+    }
+    /// Bytes held by the planes.
+    fn bytes(&self) -> usize {
+        self.px.len() + self.z.len() * 4 + self.col.len() * 4
+    }
+    /// Average the working planes into `px`: colour of the covered samples, alpha = covered share.
+    fn resolve(&mut self) {
+        let s = self.ss.max(1);
+        let ws = self.w * s;
+        let n = (s * s) as u32;
+        for y in 0..self.h {
+            for x in 0..self.w {
+                let (mut r, mut g, mut b, mut c) = (0u32, 0u32, 0u32, 0u32);
+                for sy in 0..s {
+                    let row = (y * s + sy) * ws + x * s;
+                    for p in &self.col[row..row + s] {
+                        if p[3] != 0 {
+                            r += p[0] as u32;
+                            g += p[1] as u32;
+                            b += p[2] as u32;
+                            c += 1;
+                        }
+                    }
+                }
+                let o = (y * self.w + x) * 4;
+                let c1 = c.max(1);
+                self.px[o] = ((r + c1 / 2) / c1) as u8;
+                self.px[o + 1] = ((g + c1 / 2) / c1) as u8;
+                self.px[o + 2] = ((b + c1 / 2) / c1) as u8;
+                self.px[o + 3] = ((c * 255 + n / 2) / n) as u8;
+            }
+        }
     }
 }
 
@@ -37,71 +78,79 @@ pub struct Pose {
     pub rim: [f64; 3],
 }
 
-/// Brightness of a face's one-pixel edge (the rim that separates neighbouring cubes).
-const EDGE_SHADE: f64 = 0.72;
+/// A corner on screen: x, y (working-plane pixels), 1/depth, u/depth, v/depth.
+type Vtx = [f64; 5];
 
-#[allow(clippy::too_many_arguments)]
-fn tri(
-    b: &mut Buffer,
-    a: [f64; 5],
-    bb: [f64; 5],
-    c: [f64; 5],
-    f: &Face,
-    tex: &Texture,
-    m: [f64; 3],
-    edge: [f64; 2],
-) {
-    let (w, h) = (b.w as i64, b.h as i64);
-    let min_x = a[0].min(bb[0]).min(c[0]).floor().max(0.0) as i64;
-    let max_x = (a[0].max(bb[0]).max(c[0]).ceil() as i64).min(w - 1);
-    let min_y = a[1].min(bb[1]).min(c[1]).floor().max(0.0) as i64;
-    let max_y = (a[1].max(bb[1]).max(c[1]).ceil() as i64).min(h - 1);
-    let den = (bb[1] - c[1]) * (a[0] - c[0]) + (c[0] - bb[0]) * (a[1] - c[1]);
-    if den.abs() < 1e-6 {
+fn edge(a: &Vtx, b: &Vtx, x: f64, y: f64) -> f64 {
+    (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])
+}
+
+/// Top or left edge of a triangle wound so that `edge` is positive inside: a sample exactly on it belongs to this triangle.
+fn top_left(a: &Vtx, b: &Vtx) -> bool {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    dy < 0.0 || (dy == 0.0 && dx > 0.0)
+}
+
+/// One triangle of a face: samples taken at pixel centres, the top-left fill rule (neighbouring triangles never
+/// overlap or leave a gap), perspective-correct texel lookup (nearest), depth test on 1/z.
+fn tri(b: &mut Buffer, v: [Vtx; 3], f: &Face, tex: &Texture, m: [f64; 3]) {
+    let mut v = v;
+    let mut area = edge(&v[0], &v[1], v[2][0], v[2][1]);
+    if area.abs() < 1e-9 {
         return;
     }
-    let id = 1.0 / den;
+    if area < 0.0 {
+        v.swap(1, 2);
+        area = -area;
+    }
+    let [a, bb, c] = v;
+    let ws = b.w * b.ss;
+    let hs = b.h * b.ss;
+    let min_x = a[0].min(bb[0]).min(c[0]).floor().max(0.0) as usize;
+    let max_x = (a[0].max(bb[0]).max(c[0]).ceil().max(0.0) as usize).min(ws.saturating_sub(1));
+    let min_y = a[1].min(bb[1]).min(c[1]).floor().max(0.0) as usize;
+    let max_y = (a[1].max(bb[1]).max(c[1]).ceil().max(0.0) as usize).min(hs.saturating_sub(1));
+    let tl = [top_left(&bb, &c), top_left(&c, &a), top_left(&a, &bb)];
+    let ia = 1.0 / area;
+    let mul8 = |c: u8, k: f64| (c as f64 * k).min(255.0) as u8;
     for y in min_y..=max_y {
         let py = y as f64 + 0.5;
         for x in min_x..=max_x {
             let px = x as f64 + 0.5;
-            let l0 = ((bb[1] - c[1]) * (px - c[0]) + (c[0] - bb[0]) * (py - c[1])) * id;
-            let l1 = ((c[1] - a[1]) * (px - c[0]) + (a[0] - c[0]) * (py - c[1])) * id;
-            let l2 = 1.0 - l0 - l1;
-            if l0 < -1e-4 || l1 < -1e-4 || l2 < -1e-4 {
+            let w = [edge(&bb, &c, px, py), edge(&c, &a, px, py), edge(&a, &bb, px, py)];
+            if (0..3).any(|k| w[k] < 0.0 || (w[k] == 0.0 && !tl[k])) {
                 continue;
             }
+            let (l0, l1, l2) = (w[0] * ia, w[1] * ia, w[2] * ia);
             let iw = l0 * a[2] + l1 * bb[2] + l2 * c[2];
-            let i = (y * w + x) as usize;
+            let i = y * ws + x;
             if iw <= b.z[i] as f64 {
                 continue;
             }
             let mut u = (l0 * a[3] + l1 * bb[3] + l2 * c[3]) / iw;
-            let v = (l0 * a[4] + l1 * bb[4] + l2 * c[4]) / iw;
+            let vv = (l0 * a[4] + l1 * bb[4] + l2 * c[4]) / iw;
             if f.flip {
                 u = 1.0 - u;
             }
-            let tx =
-                (f.rx + (u * f.rw as f64).floor().max(0.0) as usize).clamp(f.rx, f.rx + f.rw - 1);
-            let ty =
-                (f.ry + (v * f.rh as f64).floor().max(0.0) as usize).clamp(f.ry, f.ry + f.rh - 1);
+            let tx = f.rx + ((u * f.rw as f64).floor().max(0.0) as usize).min(f.rw - 1);
+            let ty = f.ry + ((vv * f.rh as f64).floor().max(0.0) as usize).min(f.rh - 1);
             let t = (ty * tex.w + tx) * 4;
-            if tex.data[t + 3] < 128 {
-                continue; // see-through pixel: the layer below (or the scene) shows
+            // The base layer is opaque whatever its alpha; the second layer and the cape are alpha-tested.
+            if f.overlay && tex.data[t + 3] < 128 {
+                continue;
             }
             b.z[i] = iw as f32;
-            // A one-pixel darker rim on every cube face, so the limbs and the head read apart.
-            let rim = if u.min(1.0 - u) < edge[0] || v.min(1.0 - v) < edge[1] { EDGE_SHADE } else { 1.0 };
-            let o = i * 4;
-            b.px[o] = (tex.data[t] as f64 * m[0] * rim).min(255.0) as u8;
-            b.px[o + 1] = (tex.data[t + 1] as f64 * m[1] * rim).min(255.0) as u8;
-            b.px[o + 2] = (tex.data[t + 2] as f64 * m[2] * rim).min(255.0) as u8;
-            b.px[o + 3] = 255;
+            b.col[i] = [
+                mul8(tex.data[t], m[0]),
+                mul8(tex.data[t + 1], m[1]),
+                mul8(tex.data[t + 2], m[2]),
+                255,
+            ];
         }
     }
 }
 
-/// Draw one frame (soft_raster.js `drawFrame`).
+/// Draw one frame (soft_raster.js `drawFrame`) into the reused planes, then average them into `b.px`.
 pub fn draw_frame(
     b: &mut Buffer,
     faces: &[Face],
@@ -110,13 +159,15 @@ pub fn draw_frame(
     slim: bool,
     pose: &Pose,
 ) {
-    let key = norm([-0.7, -0.45, 0.55]); // upper left, in front
+    // One soft key light from the upper left in front, plus ambient: top brightest, sides darker, nothing black.
+    let key = norm([-0.35, -0.8, 0.5]);
     let rim_dir = norm([0.8, -0.3, -0.5]); // right, from behind
-    b.px.fill(0);
+    b.col.fill([0; 4]);
     b.z.fill(0.0);
     const DIST: f64 = 100.0;
     let cam = mul(&rx(pose.pitch), &ry(pose.yaw));
-    let (wf, hf) = (b.w as f64, b.h as f64);
+    let ss = b.ss.max(1) as f64;
+    let (wf, hf) = (b.w as f64 * ss, b.h as f64 * ss);
     let f = (pose.fit * hf / 32.0).min(pose.fit * wf / 20.0) * DIST;
     let (cx, cy) = (wf / 2.0, hf / 2.0 + pose.lift * f / DIST);
     for fc in faces {
@@ -153,8 +204,8 @@ pub fn draw_frame(
         let wn = app(&cam, n);
         let kl = (wn[0] * key[0] + wn[1] * key[1] + wn[2] * key[2]).max(0.0);
         let back = (wn[0] * rim_dir[0] + wn[1] * rim_dir[1] + wn[2] * rim_dir[2]).max(0.0);
-        let s = 0.62 + 0.5 * kl; // ambient floor: faces turned from the key light stay readable on dark skins
-        let corner = |du: f64, dv: f64| -> [f64; 5] {
+        let s = 0.55 + 0.45 * kl;
+        let corner = |du: f64, dv: f64| -> Vtx {
             let mut q = pt(du, dv);
             if q[2] < 1.0 {
                 q[2] = 1.0;
@@ -162,25 +213,17 @@ pub fn draw_frame(
             let iw = 1.0 / q[2];
             [cx + f * q[0] * iw, cy + f * q[1] * iw, iw, du * iw, dv * iw]
         };
-        let (ca, cb, cc, cd) = (
-            corner(0.0, 0.0),
-            corner(1.0, 0.0),
-            corner(1.0, 1.0),
-            corner(0.0, 1.0),
-        );
+        let (ca, cb, cc, cd) = (corner(0.0, 0.0), corner(1.0, 0.0), corner(1.0, 1.0), corner(0.0, 1.0));
         let mm = [
             s + 0.5 * back * pose.rim[0],
             s + 0.5 * back * pose.rim[1],
             s + 0.5 * back * pose.rim[2],
         ];
-        // One pixel in face coordinates, so the rim stays one pixel wide at any zoom.
-        let wpx = ((ca[0] - cb[0]).powi(2) + (ca[1] - cb[1]).powi(2)).sqrt().max(1.0);
-        let hpx = ((ca[0] - cd[0]).powi(2) + (ca[1] - cd[1]).powi(2)).sqrt().max(1.0);
-        let edge = [(1.0 / wpx).min(0.5), (1.0 / hpx).min(0.5)];
         let tex = if fc.cape { cape.unwrap_or(skin) } else { skin };
-        tri(b, ca, cb, cc, fc, tex, mm, edge);
-        tri(b, ca, cc, cd, fc, tex, mm, edge);
+        tri(b, [ca, cb, cc], fc, tex, mm);
+        tri(b, [ca, cc, cd], fc, tex, mm);
     }
+    b.resolve();
 }
 
 // ---- look.js ------------------------------------------------------------------------------------------------------

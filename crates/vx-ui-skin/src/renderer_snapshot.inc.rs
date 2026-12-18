@@ -9,7 +9,7 @@ mod snapshot {
     fn write_figure_snapshots() {
         let dir = std::path::Path::new("/tmp/skin-render");
         std::fs::create_dir_all(dir).unwrap();
-        let skin = Texture::decode_png(include_bytes!("../fixtures/skin-pablo.png")).unwrap();
+        let skin = Texture::decode_png(include_bytes!("../fixtures/skin-endman.png")).unwrap();
         let (w, h) = (240usize, 400usize);
         for slim in [false, true] {
             let faces = build_faces(&skin, slim, None);
@@ -48,7 +48,7 @@ mod snapshot {
         let dir = std::path::Path::new("/tmp/skin-render");
         std::fs::create_dir_all(dir).unwrap();
         let skins: [(&str, &[u8]); 2] = [
-            ("pablo", include_bytes!("../fixtures/skin-pablo.png")),
+            ("pablo", include_bytes!("../fixtures/skin-endman.png")),
             ("scout", include_bytes!("../fixtures/skin-scout.png")),
         ];
         for (name, bytes) in skins {
@@ -127,7 +127,7 @@ mod snapshot {
         std::fs::create_dir_all(dir).unwrap();
         for name in ["pablo", "scout", "raven"] {
             let bytes: &[u8] = match name {
-                "pablo" => include_bytes!("../fixtures/skin-pablo.png"),
+                "pablo" => include_bytes!("../fixtures/skin-endman.png"),
                 "scout" => include_bytes!("../fixtures/skin-scout.png"),
                 _ => include_bytes!("../fixtures/skin-raven.png"),
             };
@@ -148,7 +148,7 @@ mod yaw_probe {
     #[test]
     #[ignore]
     fn probe_yaw() {
-        let skin = Texture::decode_png(include_bytes!("../fixtures/skin-pablo.png")).unwrap();
+        let skin = Texture::decode_png(include_bytes!("../fixtures/skin-endman.png")).unwrap();
         for y in [-0.8, -1.0, -1.2] {
             let mut f = Figure::new(240.0, 320.0, 1.0, skin.clone(), false, "#FFBC79", None, y, 0.88, 0.0);
             f.set_head(0.3, 0.0);
