@@ -40,14 +40,14 @@ export component InstanceCompactRow inherits Rectangle {
     // Play / stop: hit box x = width - 144px, centre x = width - 122px (mockup 1232).
     if play-area.has-hover || play-area.pressed || play-focus.has-focus: Rectangle { x: parent.width - 147px; y: 28px; width: 44px; height: 44px; border-radius: 10px;
         background: play-area.pressed ? #FFFFFF28 : #FFFFFF14; animate background { duration: ControlStyle.fast; easing: ease-out; } }
-    Image { x: parent.width - 135px; y: 38px; width: 20px; height: 20px; opacity: play-area.enabled ? 1 : 0.4;
+    Image { x: parent.width - 136px; y: 33.5px; width: 23px; height: 27px; opacity: play-area.enabled ? 1 : 0.4;
         colorize: root.broken ? Tokens.error : Tokens.accent;
         source: root.broken ? Icons.refresh-cw : root.installing ? Icons.loader-circle : root.running ? Icons.square : Icons.play-filled; }
     // Settings: hit box x = width - 81px, centre x = width - 59px (mockup 1295).
     if settings-area.has-hover || settings-area.pressed || settings-focus.has-focus: Rectangle { x: parent.width - 82px; y: 28px; width: 44px; height: 44px; border-radius: 10px;
         background: settings-area.pressed ? #FFFFFF28 : #FFFFFF14; animate background { duration: ControlStyle.fast; easing: ease-out; } }
     // Gear: 25 px box, about 21 px of glyph; centred on the 44 px button.
-    Image { x: parent.width - 72.5px; y: 37.5px; width: 25px; height: 25px; colorize: Tokens.ink; source: @image-url("cog.svg"); }
+    Image { x: parent.width - 73.5px; y: 35.5px; width: 25px; height: 25px; colorize: Tokens.ink; source: @image-url("cog.svg"); }
 
     row-area := TouchArea { x: 16px; y: 8px; width: parent.width - 198px; height: 88px; clicked => { root.open-requested(root.instance-id); } }
     play-area := TouchArea {

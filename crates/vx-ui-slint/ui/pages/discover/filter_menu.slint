@@ -12,19 +12,19 @@ export component DiscoverFilterMenu inherits Rectangle {
     in property <length> menu-width: 204px;
     in property <length> panel-max-height: 390px;
     callback chose(string);
-    // Rows are 47.4px in the mockups (the 8-row menu ends 3px lower than a 47px pitch would).
-    x: root.anchor-x; y: root.anchor-y; width: root.menu-width; height: min(root.panel-max-height, root.options.length * 47.4px + 16px);
+    // Rows are 46.8px in the mockups (cap tops 358, 404 ... 685); menu box = rows + 17.5px (mockup bottom borders y676-677 for 7 rows, y723-724 for 8).
+    x: root.anchor-x; y: root.anchor-y; width: root.menu-width; height: min(root.panel-max-height, root.options.length * 46.8px + 17.5px);
     border-radius: 12px; background: Tokens.popover; border-width: 1px; border-color: #FFFFFF24; clip: true;
     Flickable {
         x: 4px; y: 8px; width: parent.width - 8px; height: parent.height - 16px;
-        content-width: self.width; content-height: root.options.length * 47.4px;
+        content-width: self.width; content-height: root.options.length * 46.8px;
         for option[i] in root.options: Rectangle {
-            y: i * 47.4px; width: parent.width; height: 47.4px; border-radius: 7px;
+            y: i * 46.8px; width: parent.width; height: 46.8px; border-radius: 7px;
             background: row.has-hover ? #FFFFFF0F : transparent;
             animate background { duration: ControlStyle.fast; easing: ease-out; }
-            Text { x: 15px; y: -1px; width: parent.width - 60px; height: parent.height; text: option; color: option == root.value ? Tokens.accent : Tokens.ink; font-size: 17px; font-weight: 400; vertical-alignment: center; overflow: elide; }
-            // Checkmark sits 19px from the menu's right edge on every menu width (mockups 10-15).
-            if option == root.value: Image { x: parent.width - 32px; y: parent.height / 2 - 14px; width: 22px; height: 22px; source: Icons.check; colorize: Tokens.accent; }
+            Text { x: 15px; y: 0px; width: parent.width - 60px; height: parent.height; text: option; color: option == root.value ? Tokens.accent : Tokens.ink; font-size: 17px; font-weight: 400; vertical-alignment: center; overflow: elide; }
+            // Check: 15.5px glyph box (the 24px svg's stroke fills ~18/24 of its box, so 22px drew 1.4x the mockup's 15.5px mark). Right edge 19px in from the menu's right edge, centred as in mockups 10-15.
+            if option == root.value: Image { x: parent.width - 30.4px; y: parent.height / 2 - 10.5px; width: 15.5px; height: 15.5px; source: Icons.check; colorize: Tokens.accent; }
             row := TouchArea { mouse-cursor: pointer; clicked => { root.chose(option); } }
         }
     }

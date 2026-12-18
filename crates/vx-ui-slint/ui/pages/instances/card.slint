@@ -52,7 +52,7 @@ export component InstanceCard inherits Rectangle {
     // Play / stop button, centre x = width - 78px.
     Rectangle { x: parent.width - 99px; y: 169px; width: 42px; height: 42px; border-radius: 9px;
         background: !launch-area.enabled ? transparent : launch-area.pressed ? #FFFFFF28 : launch-area.has-hover ? #FFFFFF14 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } }
-    Image { x: parent.width - 88px; y: 180px; width: 20px; height: 20px; opacity: launch-area.enabled ? 1 : 0.4;
+    Image { x: parent.width - 91px; y: 173.5px; width: 23px; height: 27px; opacity: launch-area.enabled ? 1 : 0.4;
         colorize: root.broken ? Tokens.error : Tokens.accent;
         source: root.broken ? Icons.refresh-cw : root.installing ? Icons.loader-circle : root.running ? Icons.square : Icons.play-filled; }
 
@@ -60,7 +60,7 @@ export component InstanceCard inherits Rectangle {
     Rectangle { x: parent.width - 54px; y: 169px; width: 42px; height: 42px; border-radius: 9px;
         background: settings-area.pressed ? #FFFFFF28 : settings-area.has-hover ? #FFFFFF14 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } }
     // Gear: 25 px box, about 21 px of glyph; centred on the 42 px button.
-    Image { x: parent.width - 45.5px; y: 177.5px; width: 25px; height: 25px; colorize: Tokens.ink; source: @image-url("cog.svg"); }
+    Image { x: parent.width - 43.5px; y: 177px; width: 23px; height: 23px; colorize: Tokens.ink; source: @image-url("cog.svg"); }
 
     open-scope := FocusScope {
         x: 0; y: 158px; width: parent.width - 100px; height: 130px; focus-on-click: false;
