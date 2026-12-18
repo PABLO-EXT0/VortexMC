@@ -3,6 +3,7 @@
 
 use crate::services::ContentServices;
 use serde_json::{json, Map, Value};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use vx_core::bridge::{require_dict, require_int, require_str, Args, Registry};
 use vx_core::security::redact_text;
@@ -16,6 +17,8 @@ pub const METHODS: &[&str] = &[
     "update_instance",
     "set_instance_icon",
     "upload_instance_icon",
+    "set_instance_cover",
+    "clear_instance_cover",
     "instance_delete_info",
     "delete_instance",
     "open_instance_folder",
@@ -87,12 +90,36 @@ fn instance_view(s: &ContentServices, data: &Value) -> Value {
     if data["icon"] == "custom" {
         view["icon_data"] = json!(s.launch.instances.icon_picture(id));
     }
+    match s.launch.instances.cover_picture_path(id) {
+        Some(p) => {
+            view["cover"] = json!(p.to_string_lossy());
+            view["cover_custom"] = json!(true);
+        }
+        None => view["cover_custom"] = json!(false),
+    }
     if data["type"] == "horizon" {
         if let Some(f) = s.horizon_subtitle.get() {
             view["horizon_subtitle"] = json!(f(data));
         }
     }
     view
+}
+
+/// `pick_instance_cover`: the instance is checked first, then the shell's picker runs (`pick`), then the chosen picture
+/// becomes the cover. Null when the player cancelled.
+pub fn choose_cover(
+    s: &ContentServices,
+    iid: &str,
+    pick: impl FnOnce() -> VxResult<Option<PathBuf>>,
+) -> VxResult<Value> {
+    s.launch.instances.get(iid)?;
+    match pick()? {
+        Some(path) => Ok(instance_view(
+            s,
+            &s.launch.instances.set_cover_picture(iid, &path)?,
+        )),
+        None => Ok(Value::Null),
+    }
 }
 
 /// `_wid`: the instance id from the page, checked to exist.
@@ -258,6 +285,23 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let mut p = Map::new();
         p.insert("icon".into(), a.get(1).clone());
         Ok(instance_view(&s, &s.launch.instances.update(&iid, &p)?))
+    });
+    add!("set_instance_cover", |s, a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let path = a.str_max(1, "path", 4096)?;
+        Ok(instance_view(
+            &s,
+            &s.launch
+                .instances
+                .set_cover_picture(&iid, Path::new(&path))?,
+        ))
+    });
+    add!("clear_instance_cover", |s, a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        Ok(instance_view(
+            &s,
+            &s.launch.instances.clear_cover_picture(&iid)?,
+        ))
     });
     add!("upload_instance_icon", |s, a| {
         let iid = a.str_max(0, "instance_id", 64)?;
