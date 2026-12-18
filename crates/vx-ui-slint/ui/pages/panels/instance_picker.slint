@@ -19,8 +19,8 @@ export component InstancePicker inherits PanelFrame {
         y: 8px;
         width: parent.width - 16px;
         height: parent.height - 16px;
-        viewport-width: self.width;
-        viewport-height: root.rows.length * 47px;
+        content-width: self.width;
+        content-height: root.rows.length * 47px;
         for item[i] in root.rows: Rectangle {
             x: 0;
             y: i * 47px;
