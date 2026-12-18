@@ -170,7 +170,7 @@ fn downloads_methods_on_an_empty_queue() {
     let t = t();
     assert_eq!(
         t.call("list_downloads", vec![])["data"],
-        json!({"groups": [], "resumable": 0, "policy": "ask"})
+        json!({"groups": [], "resumable": 0, "policy": "ask", "failed_count": 0, "errors": []})
     );
     assert_eq!(t.call("resume_downloads", vec![])["data"], Value::Null);
     assert!(
