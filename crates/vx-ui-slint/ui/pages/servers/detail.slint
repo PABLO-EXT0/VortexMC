@@ -8,11 +8,17 @@ import { ConsolePanel } from "console.slint";
 import { AddonsPanel } from "addons.slint";
 import { SettingsPanel } from "settings.slint";
 import { JoinPanel } from "join.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
 
 // One server: its header (name, type, version, port, state, Start or Stop, Delete) and the tabs under it. Console,
 // Mods or Plugins (not for Vanilla), Settings and Join.
 export component ServerDetail inherits Rectangle {
     background: transparent;
+    // False until the first frame, so the detail fades in when it opens.
+    property<bool> entered: false;
+    init => { self.entered = true; }
+    opacity: root.entered ? 1 : 0;
+    animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
 
     pure function tab-at(i: int) -> string {
         if (ServersState.addon-label == "") {
@@ -28,9 +34,8 @@ export component ServerDetail inherits Rectangle {
     }
 
     // The header card: the server's name and state, Start or Stop, and the tabs. The body card sits below it.
-    Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: 236px;
-        background: Tokens.panel; border-radius: 22px; border-width: 1px; border-color: #FFFFFF20;
+    FrostPanel {
+        x: 0px; y: 0px; width: parent.width; height: 236px; border-radius: 22px;
     }
 
     // Back to the list
@@ -87,9 +92,8 @@ export component ServerDetail inherits Rectangle {
         selected-changed(i) => { ServersState.tab-changed(root.tab-at(i)); }
     }
 
-    Rectangle {
-        x: 0px; y: 252px; width: parent.width; height: parent.height - 252px;
-        background: Tokens.panel; border-radius: 18px; border-width: 1px; border-color: #FFFFFF20; clip: true;
+    FrostPanel {
+        x: 0px; y: 252px; width: parent.width; height: parent.height - 252px; border-radius: 18px;
         if ServersState.detail-tab == "console" : ConsolePanel {
             x: 28px; y: 24px; width: parent.width - 56px; height: parent.height - 48px; live: ServersState.detail-live;
         }
@@ -109,10 +113,10 @@ export component ServerDetail inherits Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         background: ControlStyle.scrim;
         TouchArea { width: parent.width; height: parent.height; }
-        Rectangle {
+        FrostPanel {
             x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
             width: min(520px, parent.width - 40px); height: 230px;
-            background: ControlStyle.surface; border-width: 1px; border-color: ControlStyle.edge-strong; border-radius: 14px;
+            tint-alpha: Tokens.frost-alpha-strong; border-radius: 14px;
             Text {
                 x: 24px; y: 22px; width: parent.width - 48px; height: 30px;
                 text: "Delete " + ServersState.detail-name + "?"; color: Tokens.ink;

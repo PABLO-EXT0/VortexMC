@@ -3,6 +3,7 @@ import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Button } from "../../controls/buttons.slint";
 import { TextField, ToggleSwitch } from "../../controls/inputs.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
 
 component AddonRowView inherits Rectangle {
     in property<string> title;
@@ -89,9 +90,9 @@ export component AddonsPanel inherits Rectangle {
         text: "Installed  (" + ServersState.addon-installed.length + ")";
         color: Tokens.ink; font-family: "Inter"; font-size: 19px; font-weight: 700;
     }
-    Rectangle {
-        x: 0px; y: 70px; width: 540px; height: parent.height - 70px;
-        background: #0E1115E6; border-radius: 12px; border-width: 1px; border-color: ControlStyle.edge; clip: true;
+    FrostPanel {
+        x: 0px; y: 70px; width: 540px; height: parent.height - 70px; border-radius: 12px;
+        tint-alpha: Tokens.frost-alpha-strong;
         Flickable {
             x: 6px; y: 6px; width: parent.width - 12px; height: parent.height - 12px;
             viewport-height: installed-column.preferred-height;
@@ -131,9 +132,9 @@ export component AddonsPanel inherits Rectangle {
         color: ServersState.addon-status == "error" ? Tokens.error : Tokens.muted;
         font-family: "Inter"; font-size: 15px; overflow: elide;
     }
-    Rectangle {
-        x: 580px; y: 102px; width: parent.width - 580px; height: parent.height - 102px;
-        background: #0E1115E6; border-radius: 12px; border-width: 1px; border-color: ControlStyle.edge; clip: true;
+    FrostPanel {
+        x: 580px; y: 102px; width: parent.width - 580px; height: parent.height - 102px; border-radius: 12px;
+        tint-alpha: Tokens.frost-alpha-strong;
         Flickable {
             x: 6px; y: 6px; width: parent.width - 12px; height: parent.height - 12px;
             viewport-height: hits-column.preferred-height;
