@@ -33,12 +33,39 @@ fn to_image(pixels: vx_ui_skin::wallpaper::Pixels) -> Image {
 /// Blur radius of the glass backdrop, in logical canvas pixels.
 const BLUR_RADIUS: u32 = 18;
 
+/// The wallpaper a window starts with (windmill dusk), used when no custom wallpaper is set.
+const DEFAULT_WALLPAPER: &[u8] =
+    include_bytes!("../../vx-home/assets/wallpapers/windmill-dusk.webp");
+
+/// Tour only: the wallpaper a mockup state shows. Home 02 and 03 use their own wallpapers; the
+/// Horizon, Instance and Settings mockups (25-54) use the lakeside cottage. Other states keep the default.
+fn tour_wallpaper(state: &str) -> &'static [u8] {
+    match state {
+        "02-home-cherry-dusk" => include_bytes!("../../vx-home/assets/wallpapers/cherry-dusk.webp"),
+        "03-home-aurora" => include_bytes!("../../vx-home/assets/wallpapers/aurora.webp"),
+        other => {
+            // Mockup states are named `NN-...`; 25 to 54 are Horizon, Instance and Settings.
+            let number: u32 = other
+                .split('-')
+                .next()
+                .and_then(|n| n.parse().ok())
+                .unwrap_or(0);
+            if (25..=54).contains(&number) {
+                include_bytes!("../../vx-home/assets/wallpapers/lakeside.webp")
+            } else {
+                DEFAULT_WALLPAPER
+            }
+        }
+    }
+}
+
 /// Decodes the wallpaper on a worker thread for the window's physical `target` size, then hands the
 /// sharp and blurred copies to the UI thread. `generation` must still be the latest one when the
 /// decode finishes, otherwise a newer decode has superseded it and its result is dropped.
 fn start_wallpaper(
     wallpaper_weak: slint::Weak<AppWindow>,
     custom_wallpaper: Option<std::path::PathBuf>,
+    bundled_bytes: &'static [u8],
     target: (u32, u32),
     generation: u64,
     latest: Arc<AtomicU64>,
@@ -46,21 +73,13 @@ fn start_wallpaper(
     std::thread::Builder::new()
         .name("vx-wallpaper".into())
         .spawn(move || {
+            // One cache entry per bundled image: the key is the image's address (the bytes are static).
+            let key = format!("bundled-{:x}", bundled_bytes.as_ptr() as usize);
             let bundled = || {
-                let bytes = include_bytes!("../../vx-home/assets/wallpapers/windmill-dusk.webp");
+                let bytes = bundled_bytes;
                 Some((
-                    vx_ui_skin::wallpaper::load_blurred_bytes(
-                        "bundled-windmill",
-                        bytes,
-                        target,
-                        0,
-                    )?,
-                    vx_ui_skin::wallpaper::load_blurred_bytes(
-                        "bundled-windmill",
-                        bytes,
-                        target,
-                        BLUR_RADIUS,
-                    )?,
+                    vx_ui_skin::wallpaper::load_blurred_bytes(&key, bytes, target, 0)?,
+                    vx_ui_skin::wallpaper::load_blurred_bytes(&key, bytes, target, BLUR_RADIUS)?,
                 ))
             };
             let custom = custom_wallpaper.map(|path| {
@@ -251,6 +270,12 @@ pub fn run(
     let wallpaper_target = std::rc::Rc::new(std::cell::Cell::new(None::<(u32, u32)>));
     let wallpaper_timer = std::rc::Rc::new(slint::Timer::default());
     let wallpaper_generation = Arc::new(AtomicU64::new(0));
+    // Tour wallpapers decode on the same generation counter as the window's own wallpaper.
+    let tour_generation = wallpaper_generation.clone();
+    // The bundled wallpaper a decode falls back to: the default, or the tour's per-state wallpaper.
+    let wallpaper_bundle = Arc::new(std::sync::Mutex::new(DEFAULT_WALLPAPER));
+    let tour_bundle = wallpaper_bundle.clone();
+    let report_bundle = wallpaper_bundle.clone();
     let wallpaper_config = custom_wallpaper.clone();
     let report = std::rc::Rc::new(move || {
         let Some(window) = event_weak.upgrade() else {
@@ -274,9 +299,11 @@ pub fn run(
                 // First decode: no debounce, the window needs its wallpaper right away.
                 wallpaper_target.set(Some(target));
                 let generation = wallpaper_generation.fetch_add(1, Ordering::SeqCst) + 1;
+                let bundled = *report_bundle.lock().unwrap_or_else(|e| e.into_inner());
                 start_wallpaper(
                     event_weak.clone(),
                     wallpaper_config.clone(),
+                    bundled,
                     target,
                     generation,
                     wallpaper_generation.clone(),
@@ -287,6 +314,7 @@ pub fn run(
                 let config = wallpaper_config.clone();
                 let requested = wallpaper_target.clone();
                 let generation_counter = wallpaper_generation.clone();
+                let bundle = report_bundle.clone();
                 wallpaper_timer.start(
                     slint::TimerMode::SingleShot,
                     std::time::Duration::from_millis(250),
@@ -296,9 +324,11 @@ pub fn run(
                         }
                         requested.set(Some(target));
                         let generation = generation_counter.fetch_add(1, Ordering::SeqCst) + 1;
+                        let bundled = *bundle.lock().unwrap_or_else(|e| e.into_inner());
                         start_wallpaper(
                             weak.clone(),
                             config.clone(),
+                            bundled,
                             target,
                             generation,
                             generation_counter.clone(),
@@ -387,6 +417,7 @@ pub fn run(
     // header panel (`downloads`, `notifications`, `account`, `refresh`) opened over the current route.
     // Panel names are case-insensitive. Sections are in `settings_section`.
     let tour_timer = slint::Timer::default();
+    let tour_wallpaper_ptr = std::cell::Cell::new(0usize);
     if let (Ok(routes), Ok(dir)) = (
         std::env::var("VORTEXMC_UI_TOUR"),
         std::env::var("VORTEXMC_UI_TOUR_DIR"),
@@ -424,8 +455,30 @@ pub fn run(
                 let (target, state) = name.split_once('@').unwrap_or((name.as_str(), ""));
                 // The state goes first so the page reload that Nav.go triggers can pick its fixture.
                 window.set_screenshot_state(state.to_owned().into());
-                // Mockup 07 shows the window maximized: the header draws the restore glyph.
-                window.set_window_maximized(state == "07-home-maximized");
+                // Each mockup state shows its own wallpaper. It is decoded here, before the snapshot below,
+                // and only when it changes; a decode still running for an older state is dropped.
+                let wallpaper = tour_wallpaper(state);
+                if tour_wallpaper_ptr.get() != wallpaper.as_ptr() as usize {
+                    tour_wallpaper_ptr.set(wallpaper.as_ptr() as usize);
+                    *tour_bundle.lock().unwrap_or_else(|e| e.into_inner()) = wallpaper;
+                    tour_generation.fetch_add(1, Ordering::SeqCst);
+                    let size = window.window().size();
+                    let target = vx_ui_skin::wallpaper::capped_target(size.width, size.height);
+                    let key = format!("bundled-{:x}", wallpaper.as_ptr() as usize);
+                    let sharp =
+                        vx_ui_skin::wallpaper::load_blurred_bytes(&key, wallpaper, target, 0);
+                    let blurred = vx_ui_skin::wallpaper::load_blurred_bytes(
+                        &key,
+                        wallpaper,
+                        target,
+                        BLUR_RADIUS,
+                    );
+                    if let (Some(sharp), Some(blurred)) = (sharp, blurred) {
+                        window.set_wallpaper(to_image(sharp));
+                        window.set_blurred_wallpaper(to_image(blurred));
+                        window.set_wallpaper_ready(true);
+                    }
+                }
                 let nav = window.global::<Nav>();
                 let lower = target.to_ascii_lowercase();
                 if let Some(spec) = lower.strip_prefix("instance=") {
@@ -453,6 +506,10 @@ pub fn run(
                         }
                     }
                 }
+                // Pages that load an account (or find none) reset the header chip; the tour account stays signed in.
+                let chrome = window.global::<Chrome>();
+                chrome.set_signed_in(true);
+                chrome.set_account_name("Pablo".into());
                 if let Ok(pixels) = window.window().take_snapshot() {
                     if let Ok(file) = std::fs::File::create(
                         std::path::Path::new(&dir).join(format!("{}.png", shot_name(name))),

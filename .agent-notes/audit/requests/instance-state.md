@@ -29,3 +29,6 @@ Added for settings, servers and health:
 
 Instance-b: bind the worlds/screenshots/servers/backups/diagnostics/settings tabs to these, or to InstanceMoreState
 (unchanged). Do not rename the properties above.
+
+## Status (w2)
+- Informational. The InstanceState properties and callbacks are unchanged.

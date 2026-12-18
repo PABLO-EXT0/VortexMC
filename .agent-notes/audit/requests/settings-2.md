@@ -16,3 +16,10 @@ Bridge gaps (for whoever owns vx-content / vx-health / vx-shell):
 - Storage usage has no screenshots category and no "other" folders row (shared, horizon, cache, logs, tmp). Usage shows "—" for Screenshots.
 - No read-only update status method: the page calls check_for_updates when the Updates section opens (network check each open). A `get_update_status` would avoid that.
 - About "About Slint" has no bridge action (no-op).
+
+## Status (w2, shared-file pass)
+- Sidebar: rows in pages/settings_more.slint now sit at x 106, width 330 (mockup 106-436), the active bar is at the row's left edge and the icon and label positions follow the core sidebar. Handled.
+- Header: vortex logo kept (owner decision); "Pablo" chip and the gear tint on Settings handled.
+- Window background: per-state wallpapers in the tour (lakeside for 25-54). Handled for the Settings states.
+- Greeting "Hello, Pablo" in Appearance: handled in the tour (`pages/settings.rs`).
+- Bridge gaps, the "Slint / About Slint" action and storage categories: left (bridge owners).

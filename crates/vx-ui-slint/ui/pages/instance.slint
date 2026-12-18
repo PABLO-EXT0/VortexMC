@@ -193,8 +193,10 @@ export component InstancePage inherits Rectangle {
         build-mods() => { root.build-mods(); }
         scroll-items(offset) => { root.scroll-items(offset); }
     }
+    // Off in every tab: the Saves, Diagnostics and Settings bodies are drawn by InstanceMoreHost at the window
+    // root, on top of this page's header. Kept so the extension slot below still compiles.
     Rectangle {
-        visible: root.selected-tab != "overview" && root.selected-tab != "content";
+        visible: false;
         x: 0px; y: 192px; width: 1392px; height: 676px;
         background: #14161CE8; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
         @children

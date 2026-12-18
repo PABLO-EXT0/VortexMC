@@ -33,8 +33,6 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: acc::AccountsModel) {
         .collect();
     // The header counts every account, the active one included.
     state.set_total_count(m.accounts.len() as i32);
-    // The page has no pagination, so no range label; mockup 23 shows none.
-    state.set_range_label("".into());
     state.set_has_active(active.is_some());
     state.set_active_name(
         active
@@ -112,6 +110,8 @@ fn tour_show(ui: &AppWindow, bridge: &Bridge, state: &str) {
         s.set_message(f.message.as_str().into());
     } else {
         apply(ui, bridge, f.model);
+        // Mockup 24 is scrolled to the 8th player; the page scrolls its list to this row.
+        s.set_first_visible(f.first_visible as i32);
     }
 }
 

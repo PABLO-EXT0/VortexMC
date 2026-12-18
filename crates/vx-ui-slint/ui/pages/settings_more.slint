@@ -1,17 +1,24 @@
 import { SettingsMoreStyle } from "settings_more/style.slint";
 import { SettingsMoreContent } from "settings_more/content.slint";
 import { ControlStyle } from "../controls/style.slint";
+import { Icons } from "../icons/icons.slint";
 
 component SettingsNavRow inherits Rectangle {
     in property<string> label;
     in property<bool> active: false;
     in property<color> accent;
     callback clicked();
-    height: 46px; border-radius: 8px;
+    x: 20px; width: 330px; height: 46px; border-radius: 9px;
     background: active ? #3a2f26FF : (nav-area.pressed ? #FFFFFF24 : (nav-area.has-hover ? #FFFFFF16 : transparent)); animate background { duration: ControlStyle.fast; easing: ease-out; }
-    Rectangle { width: 3px; height: 24px; y: 11px; background: root.active ? root.accent : transparent; }
-    Text { x: 20px; y: 11px; text: "◈"; color: root.active ? root.accent : #a5a6aaFF; font-size: 17px; }
-    Text { x: 54px; y: 11px; text: root.label; color: root.active ? root.accent : #efeff1FF; font-size: 19px; font-weight: root.active ? 600 : 400; }
+    Rectangle { x: 0px; width: 3px; height: 24px; y: 11px; background: root.active ? root.accent : transparent; }
+    // The same glyph per section as the Settings sidebar on the core pages (pages/settings/nav.slint).
+    Image { x: 22px; y: 13px; width: 20px; height: 20px; colorize: root.active ? root.accent : #D6D6D9FF;
+        source: root.label == "Appearance" ? Icons.palette : root.label == "Interface" ? Icons.layout-grid : root.label == "Home & startup" ? Icons.house
+            : root.label == "Motion & sound" ? Icons.volume-2 : root.label == "Launcher" ? Icons.sliders-horizontal : root.label == "Java" ? Icons.cpu
+            : root.label == "Downloads" ? Icons.download : root.label == "Storage" ? Icons.server : root.label == "Security & privacy" ? Icons.shield
+            : root.label == "Updates" ? Icons.refresh-cw : Icons.info;
+    }
+    Text { x: 65px; y: 11px; text: root.label; color: root.active ? root.accent : #efeff1FF; font-size: 18px; font-weight: root.active ? 600 : 500; }
     nav-area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 

@@ -79,7 +79,7 @@ export component AppWindow inherits Window {
         SettingsPage { visible: Nav.route == "settings" && root.settings-core; x: 86px * root.ui-scale; y: 57px * root.ui-scale + root.lift(Nav.route == "settings"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
         SettingsMoreHost { visible: Nav.route == "settings" && !root.settings-core; x: 86px * root.ui-scale; y: 57px * root.ui-scale + root.lift(self.visible); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
         InstanceHost {
-            visible: Nav.route == "instance" && (Nav.instance-tab == "overview" || Nav.instance-tab == "content");
+            visible: Nav.route == "instance";
             x: 87px * root.ui-scale; selected-tab: Nav.instance-tab;
             y: 53px * root.ui-scale + root.lift(self.visible);
             animate y { duration: ControlStyle.page; easing: ease-out-quart; }

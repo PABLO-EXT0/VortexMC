@@ -45,6 +45,9 @@ pub fn attach(
     icons: Option<vx_ui_discover::controller::IconFn>,
 ) -> Box<dyn std::any::Any> {
     let frame = frame_glue::attach(ui);
+    if tour::enabled() {
+        tour::sign_in_pablo(ui);
+    }
     // Slint keeps one handler per callback, so every page adds its hook here and the shell
     // registers the single `Nav.route-changed` handler below.
     let mut routes = route::RouteDispatch::default();

@@ -14,7 +14,7 @@ export component SettingsNav inherits Rectangle {
     Image { x: 22px; y: 13px; width: 20px; height: 20px; colorize: root.active ? Tokens.accent : #D6D6D9FF;
         source: root.label == "Appearance" ? Icons.palette : root.label == "Interface" ? Icons.layout-grid : root.label == "Home & startup" ? Icons.house
             : root.label == "Motion & sound" ? Icons.volume-2 : root.label == "Launcher" ? Icons.sliders-horizontal : root.label == "Java" ? Icons.cpu
-            : root.label == "Downloads" ? Icons.download : root.label == "Storage" ? Icons.database : root.label == "Security & privacy" ? Icons.lock-keyhole
+            : root.label == "Downloads" ? Icons.download : root.label == "Storage" ? Icons.server : root.label == "Security & privacy" ? Icons.shield
             : root.label == "Updates" ? Icons.refresh-cw : Icons.info;
     }
     Text { x: 65px; y: 0px; height: 46px; text: root.label; color: root.active ? Tokens.accent : #EEEEF0FF; font-size: 18px; font-weight: root.active ? 600 : 500; vertical-alignment: center; }

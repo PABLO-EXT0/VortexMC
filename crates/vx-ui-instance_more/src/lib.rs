@@ -120,7 +120,7 @@ pub fn fixture(state: &str) -> Option<TabData> {
             data.diagnostics.summary = "1 warning".into();
             data.diagnostics.findings = rows(&[(
                 "Map Markers targets Minecraft 1.21.1",
-                "Northstar runs 1.21.4.",
+                "Northstar runs 1.21.4. Keep this mod disabled until a compatible update is available.",
                 1,
             )]);
             data.diagnostics.ignored = rows(&[(
@@ -129,9 +129,6 @@ pub fn fixture(state: &str) -> Option<TabData> {
                 1,
             )]);
             data.diagnostics.last_check = "12 min ago".into();
-            if state == "50-northstar-ignored-warnings" {
-                data.diagnostics.findings.clear();
-            }
         }
         "36-northstar-settings" => {
             data.settings = Settings {

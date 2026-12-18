@@ -42,6 +42,8 @@ fn show(ui: &AppWindow, state: &str) {
         return;
     };
     let s = ui.global::<SettingsState>();
+    // The tour account greets by name in the Appearance card (mockup 37: "Hello, Pablo").
+    s.set_account_name("Pablo".into());
     s.set_section(section.into());
     if !subsection.is_empty() {
         s.set_subsection(subsection.into());

@@ -11,7 +11,7 @@ export global AccountsState {
     in-out property<bool> has-active: false;
     in-out property<string> message: "";
     in-out property<int> total-count: 0;
-    in-out property<string> range-label: "";
+    in-out property<int> first-visible: 1;
     in-out property<bool> loading: true;
     in-out property<bool> show-elyby-dialog: false;
     in-out property<bool> confirm-remove: false;
@@ -39,7 +39,7 @@ export component AccountsHost inherits AccountsPage {
     has-active: AccountsState.has-active;
     message: AccountsState.message;
     total-count: AccountsState.total-count;
-    range-label: AccountsState.range-label;
+    first-visible: AccountsState.first-visible;
     loading: AccountsState.loading;
     show-elyby-dialog <=> AccountsState.show-elyby-dialog;
     confirm-remove: AccountsState.confirm-remove;

@@ -10,6 +10,8 @@ component HeaderIcon inherits TouchArea {
     in property<image> icon;
     in property<float> ui-scale: 1;
     in property<bool> dot: false;
+    // Glyph colour; the settings gear turns accent while the Settings page is open (mockup 37).
+    in property<color> tint: Tokens.ink;
     width: 40px * root.ui-scale;
     height: 48px * root.ui-scale;
     mouse-cursor: pointer;
@@ -23,7 +25,7 @@ component HeaderIcon inherits TouchArea {
     Image {
         width: 22px * root.ui-scale; height: 22px * root.ui-scale;
         x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
-        source: root.icon; colorize: Tokens.ink;
+        source: root.icon; colorize: root.tint;
     }
     if root.dot: Rectangle {
         x: parent.width / 2 + 11px * root.ui-scale - 4.5px * root.ui-scale;
@@ -67,22 +69,18 @@ export component Header inherits Rectangle {
 
     Glass {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
-        blurred-image: root.blurred-wallpaper; tint: Tokens.glass;
+        // Header tint: a neutral dark, measured on mockup 26 (43,39,43 over the wallpaper). Tokens.glass is bluer.
+        blurred-image: root.blurred-wallpaper; tint: #121216D9;
         clip-width: 1920.0; clip-height: 86.0;
         border-width: 0px;
     }
     Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: #FFFFFF0E; }
 
-    // Brand: gold tile at x 38-82, wordmark at x 95.
-    Rectangle {
+    // Brand: the vortex app icon at x 38-82 (the owner keeps this mark, not the V tile); wordmark at x 95.
+    Image {
         x: 38px * root.ui-scale; y: 21px * root.ui-scale;
         width: 44px * root.ui-scale; height: 44px * root.ui-scale;
-        border-radius: 12px * root.ui-scale;
-        background: @linear-gradient(135deg, #FFE9AEFF 0%, #FFD277FF 55%, #C8893AFF 100%);
-        Text {
-            text: "V"; color: #1A1408FF; font-family: "Space Grotesk"; font-weight: 700;
-            font-size: 28px * root.ui-scale; horizontal-alignment: center; vertical-alignment: center;
-        }
+        source: @image-url("../icons/app-icon.png"); image-fit: ImageFit.contain;
     }
     Text {
         x: 95px * root.ui-scale; height: root.chrome-height;
@@ -91,12 +89,14 @@ export component Header inherits Rectangle {
     }
 
     // Tabs: each label's left edge is at its measured reference x. One underline slides between them.
-    property<length> tab-x: root.route == "home" ? 277px
-        : root.route == "discover" ? 383px
-        : root.route == "instances" ? 517px
-        : root.route == "skin" ? 665px
-        : root.route == "accounts" ? 754px
-        : root.route == "horizon" ? 893px : -1px;
+    // An instance page (overview, content, saves...) belongs to the Instances tab, as in mockups 26-36.
+    property<string> tab-route: root.route == "instance" ? "instances" : root.route;
+    property<length> tab-x: root.tab-route == "home" ? 277px
+        : root.tab-route == "discover" ? 383px
+        : root.tab-route == "instances" ? 517px
+        : root.tab-route == "skin" ? 665px
+        : root.tab-route == "accounts" ? 754px
+        : root.tab-route == "horizon" ? 893px : -1px;
     property<length> underline-x: 0px;
     property<length> underline-w: 0px;
     for tab in [
@@ -114,7 +114,7 @@ export component Header inherits Rectangle {
         mouse-cursor: pointer;
         clicked => { root.navigate(tab.id); }
         // The underline takes the active label's width, so it still hugs the label.
-        property<bool> active: root.route == tab.id;
+        property<bool> active: root.tab-route == tab.id;
         changed active => { if self.active { root.underline-w = label.preferred-width; } }
         init => { if self.active { root.underline-w = label.preferred-width; } }
         // Keyboard focus: Tab reaches each tab; Return or Space activates it. The ring shows only while focused.
@@ -134,13 +134,13 @@ export component Header inherits Rectangle {
         label := Text {
             x: 6px * root.ui-scale; y: 0px; height: parent.height;
             text: tab.label;
-            color: root.route == tab.id ? Tokens.accent : (tab-area.has-hover ? Tokens.ink.mix(Tokens.accent, 0.7) : Tokens.ink);
+            color: root.tab-route == tab.id ? Tokens.accent : (tab-area.has-hover ? Tokens.ink.mix(Tokens.accent, 0.7) : Tokens.ink);
             animate color { duration: ControlStyle.fast; easing: ease-out; }
             font-family: "Inter"; font-size: 19.5px * root.ui-scale; font-weight: 500;
             vertical-alignment: center;
         }
     }
-    // Off a tab route (settings, instance...) the underline fades out where it was, and fades back in on return.
+    // Off a tab route (settings, skin-less pages...) the underline fades out where it was, and fades back in on return.
     changed tab-x => { if root.tab-x >= 0px { root.underline-x = root.tab-x; } }
     init => { if root.tab-x >= 0px { root.underline-x = root.tab-x; } }
     Rectangle {
@@ -157,7 +157,8 @@ export component Header inherits Rectangle {
     HeaderIcon {
         x: root.width - (1920px - 1322px) * root.ui-scale - 20px * root.ui-scale;
         y: (root.chrome-height - self.height) / 2;
-        icon: @image-url("../icons/settings.svg"); ui-scale: root.ui-scale;
+        icon: @image-url("../icons/settings-filled.svg"); ui-scale: root.ui-scale;
+        tint: root.route == "settings" ? Tokens.accent : Tokens.ink;
         clicked => { root.navigate("settings"); }
     }
     HeaderIcon {
@@ -222,9 +223,10 @@ export component Header inherits Rectangle {
             font-size: 19px * root.ui-scale; vertical-alignment: center; overflow: elide;
         }
         // Chevron centred on x 1677 of the 1920 canvas (account-area starts at 1560).
+        // The Lucide chevron fills 12 of its 24 px viewBox, so the box is 22 px for an 11 px glyph (mockup 1672-1682).
         Image {
-            x: (1677px - 1560px - 9px) * root.ui-scale; y: (parent.height - 10px * root.ui-scale) / 2;
-            width: 18px * root.ui-scale; height: 10px * root.ui-scale;
+            x: (1677px - 1560px - 11px) * root.ui-scale; y: (parent.height - 22px * root.ui-scale) / 2;
+            width: 22px * root.ui-scale; height: 22px * root.ui-scale;
             source: @image-url("../icons/chevron-down.svg"); colorize: Tokens.ink;
         }
     }

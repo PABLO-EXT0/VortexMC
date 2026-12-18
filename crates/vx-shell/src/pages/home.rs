@@ -80,6 +80,12 @@ fn reload(ui: &AppWindow, bridge: &Bridge) {
         state.set_loading(loading);
         // Mockup 04 opens the instance picker over the bookshelf Home.
         state.set_picker_open(ui.get_screenshot_state() == "04-home-choose-instance");
+        // The hero figure comes from the bundled tour skin; the bridge is not asked in the tour.
+        let c = ui.global::<Tokens>().get_accent().to_argb_u8();
+        let accent = format!("#{:02X}{:02X}{:02X}", c.red, c.green, c.blue);
+        if let Some(figure) = super::tour::hero_figure(&accent) {
+            state.set_player(figure);
+        }
         return;
     }
     ui.global::<HomeState>().set_loading(true);

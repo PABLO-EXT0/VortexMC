@@ -27,7 +27,10 @@ fn adding_the_same_cape_twice_keeps_one_entry_and_keeps_order() {
     favs.set(b, true).unwrap();
     assert_eq!(favs.set(a, true).unwrap(), serde_json::json!([a, b]));
     // Removing an id that is not stored is not an error.
-    assert_eq!(favs.set(CAPES[2].0, false).unwrap(), serde_json::json!([a, b]));
+    assert_eq!(
+        favs.set(CAPES[2].0, false).unwrap(),
+        serde_json::json!([a, b])
+    );
 }
 
 #[test]
