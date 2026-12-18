@@ -429,4 +429,64 @@ mod tests {
             }
         }
     }
+
+    fn near_m3(a: M3, b: M3) -> bool {
+        a.iter().zip(b.iter()).all(|(x, y)| (x - y).abs() < 1e-9)
+    }
+
+    /// The pose math at given times: the breath lifts the torso 1 px, the wave raises the right arm and wags it
+    /// twice, the walk share eases in and out, and reduced motion holds the pose still.
+    #[test]
+    fn the_pose_breathes_waves_and_walks_on_time() {
+        use crate::motion::{BREATH_MS, BREATH_PX};
+        let mut f = Figure::new(200.0, 300.0, 1.0, skin(64), false, "", None, 0.0, 0.8, 0.0);
+        let px_per_skin = f.fit * f.buf.h as f64 / 32.0;
+        let (high, low) = (f.pose(0.25 * BREATH_MS).lift, f.pose(0.75 * BREATH_MS).lift);
+        assert!(((low - high) * px_per_skin - 2.0 * BREATH_PX).abs() < 1e-9, "a breath is 2 px peak to peak");
+        assert!((f.pose(0.0).lift - f.pose(BREATH_MS).lift).abs() < 1e-9, "the breath repeats");
+
+        // the raised arm: straight up (0.86 pi) at the middle of the wave, plus the wag at each point
+        let arm = |f: &Figure, now: f64| f.pose(now).bones[Bone::ArmR as usize].expect("arm");
+        f.do_wave(1000.0);
+        let up = std::f64::consts::PI * 0.86;
+        // the arm eases up with wave_envelope (0 at the ends, full between 0.2 and 0.8 of the gesture), then wags
+        let raised = |t: f64| {
+            let e = wave_envelope(t);
+            mul(&rz(0.09 * (1.0 - e) + (up + motion::wave_swing(t)) * e), &rx(0.0))
+        };
+        assert!(near_m3(arm(&f, 1000.0 + 0.5 * WAVE_MS), raised(0.5)), "middle: arm up");
+        assert!(near_m3(arm(&f, 1000.0 + 0.125 * WAVE_MS), raised(0.125)), "first wave peak, arm still easing up");
+        assert!((wave_envelope(0.125) - 0.625).abs() < 1e-9);
+        assert!(near_m3(arm(&f, 1000.0 + 0.375 * WAVE_MS), raised(0.375)), "first wave trough");
+        assert!((motion::wave_swing(0.375) + motion::WAG).abs() < 1e-9, "the trough is a full wag down");
+        // after the wave the arm is back in the idle pose: the wave has ended and the pose no longer has the raise
+        f.tick(1000.0 + WAVE_MS + 40.0);
+        // the x column of the arm matrix is cos(angle): about 1 at rest, about -0.85 when raised
+        assert!(arm(&f, 1000.0 + WAVE_MS + 40.0)[0] > 0.9, "back to the idle arm");
+
+        // walk share: eases up while the pointer is over the figure, back down after it leaves
+        let mut g = Figure::new(200.0, 300.0, 1.0, skin(64), false, "", None, 0.0, 0.8, 0.0);
+        g.set_walking(0.0, true);
+        let mut t = 16.0;
+        while t < 2000.0 {
+            g.tick(t);
+            t += 16.0;
+        }
+        assert!(g.walk() > 0.9, "walks after two seconds over the figure: {}", g.walk());
+        g.set_walking(2000.0, false);
+        while t < 6000.0 {
+            g.tick(t);
+            t += 16.0;
+        }
+        assert!(g.walk() < 0.1, "back to the idle sway: {}", g.walk());
+
+        // reduced motion: no breath, no wave, no walk
+        let mut still = Figure::new(200.0, 300.0, 1.0, skin(64), false, "", None, 0.0, 0.8, 0.0);
+        still.set_still(true);
+        still.do_wave(1000.0);
+        still.set_walking(1000.0, true);
+        assert!((still.pose(0.25 * BREATH_MS).lift - still.pose(0.75 * BREATH_MS).lift).abs() < 1e-9, "no breath when still");
+        assert!(arm(&still, 1000.0 + 0.5 * WAVE_MS)[0] > 0.9, "no wave when still");
+        assert_eq!(still.walk(), 0.0, "no walk when still");
+    }
 }

@@ -7,6 +7,7 @@ mod fixtures;
 pub mod head;
 pub mod motion;
 pub mod page;
+mod swap;
 pub mod tour;
 pub mod upload;
 use crate::motion::{step_spring, Spring, SpringState};

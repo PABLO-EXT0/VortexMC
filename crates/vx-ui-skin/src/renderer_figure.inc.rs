@@ -53,7 +53,7 @@ pub fn look_settled(s: &Look) -> bool {
 
 // ---- gestures.js --------------------------------------------------------------------------------------------------
 
-pub const WAVE_MS: f64 = 1500.0;
+pub const WAVE_MS: f64 = 1600.0;
 /// 0 at the ends of the wave, 1 in the middle: the arm goes up, swings, comes down.
 pub fn wave_envelope(t: f64) -> f64 {
     (t.min(1.0 - t) * 5.0).min(1.0)
@@ -75,8 +75,6 @@ const IDLE_MS: f64 = 1000.0 / 30.0;
 /// How early the 16 ms timer may take a frame: without it two ticks (32 ms) miss the 33 ms pace and the walk judders.
 const EARLY_MS: f64 = 3.0;
 const BUSY_FOR_MS: f64 = 3000.0;
-const WALK_SPEED: f64 = 0.0032;
-const SWING: f64 = 0.5;
 const PITCH: f64 = -0.14;
 const SLOW_MS: f64 = 14.0;
 const FAST_ENOUGH_MS: f64 = 5.0;
@@ -172,6 +170,10 @@ pub struct Figure {
     cursor_look: bool,
     look: Look,
     wave: f64,
+    /// Share of the walk cycle in 0..=1: 0 is the idle sway, 1 the stride shown while the pointer is over the figure.
+    walk: f64,
+    /// Target of `walk` (set by `set_walking`).
+    walking: bool,
     held: bool,
     pose_amount: f64,
     buf: Buffer,
@@ -229,6 +231,8 @@ impl Figure {
             cursor_look: false,
             look: Look::default(),
             wave: 0.0,
+            walk: 0.0,
+            walking: false,
             held: false,
             pose_amount: 0.0,
             buf: Buffer::default(),
@@ -280,13 +284,15 @@ impl Figure {
     }
 
     fn pose(&self, now: f64) -> Pose {
-        let sw = self.phase.sin() * SWING;
+        let sw = self.phase.sin() * crate::motion::swing_amp(self.walk);
         let p = self.pose_amount;
+        // breathing is a still-frame no-op: a reduced-motion figure keeps the pose the player set
+        let breath = if self.still { 0.0 } else { crate::motion::breath(now) };
         let mut bones: [Option<M3>; 7] = [None; 7];
         // the head turns at most ~40 degrees off the torso: a wider turn reads as a detached head
         bones[Bone::Head as usize] = Some(mul(
             &ry((self.look.yaw.x - self.look.body.x).clamp(-HEAD_TURN, HEAD_TURN)),
-            &rx(-self.look.pitch.x),
+            &rx(-self.look.pitch.x + 0.01 * breath),
         ));
         let mut arm_r = mul(&rz(0.09 + self.splay + 0.18 * p), &rx(sw));
         bones[Bone::ArmL as usize] =
@@ -297,22 +303,26 @@ impl Figure {
         if self.wave > 0.0 {
             let t = (now - self.wave) / WAVE_MS;
             if t < 1.0 {
+                // the arm goes up, waves twice (motion::wave_swing), and comes down into the idle pose
                 let e = wave_envelope(t);
                 arm_r = mul(
                     &rz((0.09 + self.splay + 0.18 * p) * (1.0 - e)
-                        + (std::f64::consts::PI * 0.86 + (t * 22.0).sin() * 0.2) * e),
+                        + (std::f64::consts::PI * 0.86 + crate::motion::wave_swing(t)) * e),
                     &rx(sw * (1.0 - e)),
                 );
             }
         }
         bones[Bone::ArmR as usize] = Some(arm_r);
         let _ = IDENT;
+        // lift is in skin pixels (+ down); a breath is BREATH_PX output pixels, which is 32 / (fit * h) skin pixels
+        let px_per_skin = self.fit * self.buf.h.max(1) as f64 / 32.0;
+        let bob = crate::motion::breath_px(now) * (1.0 - self.still as u8 as f64) / px_per_skin;
         Pose {
             yaw: self.yaw + self.look.body.x,
             pitch: self.tilt,
             bones,
             fit: self.fit,
-            lift: self.lift_px,
+            lift: self.lift_px + bob,
             rim: self.rim,
         }
     }
@@ -434,7 +444,8 @@ impl Figure {
             self.pose_amount = if self.held { 1.0 } else { 0.0 };
             return true;
         }
-        self.phase += dt * WALK_SPEED;
+        self.walk += ((if self.walking { 1.0 } else { 0.0 }) - self.walk) * (dt * 0.004).min(1.0);
+        self.phase += dt * crate::motion::swing_rate(self.walk);
         if self.drag.is_none() && self.spin.abs() > 1e-5 {
             self.yaw += self.spin * dt;
             self.spin *= 0.994f64.powf(dt);
@@ -502,6 +513,17 @@ impl Figure {
         if !look_settled(&self.look) || yaw != 0.0 || pitch != 0.0 {
             self.wake_default(now);
         }
+    }
+    /// The pointer is over the figure (true) or has left it (false): the walk cycle eases in or back to the idle sway.
+    pub fn set_walking(&mut self, now: f64, on: bool) {
+        if self.still || self.walking == on {
+            return;
+        }
+        self.walking = on;
+        self.wake(now, 600.0);
+    }
+    pub fn walk(&self) -> f64 {
+        self.walk
     }
     pub fn do_wave(&mut self, now: f64) {
         if self.still {

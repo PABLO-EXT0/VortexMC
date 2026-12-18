@@ -1,5 +1,5 @@
 //! Skin-page view model, bridge intents, screenshot fixtures, and Slint image adapter.
-use crate::{decode_png_b64, Figure, Texture};
+use crate::{decode_png_b64, swap, Figure, Texture};
 use serde_json::{json, Value};
 use vx_ui_bridge::{ApiError, Bridge};
 
@@ -508,8 +508,13 @@ pub fn screenshot_states() -> &'static [&'static str] {
 pub use crate::fixtures::{screenshot_fixture, screenshot_profile};
 
 /// A persistent CPU figure; callers tick at the renderer's idle cadence and copy rendered RGBA into a Slint image.
+/// A figure that replaces one with another skin celebrates (a wave) and fades in from the old picture.
 pub struct IdlePreview {
     figure: Figure,
+    key: u64,
+    /// The old skin's picture, faded out over `motion::FADE_MS` from `fade_start`.
+    fade_from: Option<slint::SharedPixelBuffer<slint::Rgba8Pixel>>,
+    fade_start: Option<f64>,
 }
 impl IdlePreview {
     pub fn new(
@@ -521,12 +526,30 @@ impl IdlePreview {
         accent: &str,
         cape: Option<Texture>,
     ) -> Self {
+        let key = swap::skin_key(&skin, slim);
+        let fade_from = swap::take_previous(key);
         let mut figure = Figure::new(
             width, height, dpr, skin, slim, accent, cape, -1.0, 0.88, 0.0,
         );
         figure.set_rest_turn(0.8);
         figure.set_still(false);
-        Self { figure }
+        Self {
+            figure,
+            key,
+            fade_from,
+            fade_start: None,
+        }
+    }
+    /// Reduced motion: no wave, no walk and no fade; the new skin shows at once.
+    pub fn set_still(&mut self, on: bool) {
+        self.figure.set_still(on);
+        if on {
+            self.fade_from = None;
+        }
+    }
+    /// The pointer is over the figure (true) or has left it (false): the walk cycle eases in or out.
+    pub fn set_walking(&mut self, now_ms: f64, on: bool) {
+        self.figure.set_walking(now_ms, on);
     }
     pub fn tick(&mut self, now_ms: f64) -> bool {
         self.figure.tick(now_ms)
@@ -548,10 +571,29 @@ impl IdlePreview {
         self.figure.set_active(now_ms, active);
     }
     pub fn render(&mut self, now_ms: f64) -> slint::Image {
+        if self.fade_from.is_some() && self.fade_start.is_none() {
+            self.fade_start = Some(now_ms);
+            self.figure.do_wave(now_ms);
+        }
         let (rgba, w, h) = self.figure.render(now_ms);
-        slint::Image::from_rgba8(slint::SharedPixelBuffer::clone_from_slice(
-            rgba, w as u32, h as u32,
-        ))
+        let mut picture = slint::SharedPixelBuffer::clone_from_slice(rgba, w as u32, h as u32);
+        let finished = match (self.fade_start, self.fade_from.as_ref()) {
+            (Some(start), Some(old)) => {
+                let t = (now_ms - start) / crate::motion::FADE_MS;
+                if t >= 1.0 || old.width() != picture.width() || old.height() != picture.height() {
+                    true
+                } else {
+                    swap::blend(old.as_slice(), picture.make_mut_slice(), t);
+                    false
+                }
+            }
+            _ => false,
+        };
+        if finished {
+            self.fade_from = None;
+        }
+        swap::remember(self.key, &picture);
+        slint::Image::from_rgba8(picture)
     }
 }
 
