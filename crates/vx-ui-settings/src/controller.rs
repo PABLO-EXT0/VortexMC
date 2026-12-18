@@ -1,16 +1,67 @@
 //! Wires the SettingsState global to the bridge. `attach` runs on the UI thread; workers carry only
 //! owned `Send` data, and images and models are built inside `upgrade_in_event_loop`.
-use crate::{
-    config_patch, label_for, more, slug, tab_patch, SettingPatch, SettingsModel, NAVIGATION,
-};
+use crate::{config_patch, label_for, slug, tab_patch, SettingPatch, SettingsModel, NAVIGATION};
 use serde_json::{json, Value};
-use slint::{Color, ComponentHandle, Image, ModelRc, SharedString, VecModel};
+use slint::{
+    Color, ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel,
+};
 use std::cell::RefCell;
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
+use std::time::SystemTime;
+use vx_core::config::DEFAULT_ACCENT;
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_slint::{AppWindow, Nav, SettingsState, Tokens};
 
 thread_local! {
     static MODEL: RefCell<SettingsModel> = RefCell::new(SettingsModel::default());
+}
+
+/// Rotation-card picture size: 280x168 at 2x.
+const THUMB_SIZE: (u32, u32) = (560, 336);
+
+type Thumbs = HashMap<String, SharedPixelBuffer<Rgba8Pixel>>;
+type CachedThumb = (Option<SystemTime>, SharedPixelBuffer<Rgba8Pixel>);
+static THUMB_CACHE: OnceLock<Mutex<HashMap<String, CachedThumb>>> = OnceLock::new();
+
+/// Thumbnail for one wallpaper file, decoded once per path and modification time. Call from a worker thread.
+fn thumbnail(path: &str) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
+    let modified = std::fs::metadata(path).and_then(|m| m.modified()).ok();
+    let cache = THUMB_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Ok(entries) = cache.lock() {
+        if let Some((seen, buffer)) = entries.get(path) {
+            if *seen == modified {
+                return Some(buffer.clone());
+            }
+        }
+    }
+    // Decode outside the lock so a slow file does not block other refreshes.
+    let buffer = vx_ui_core::image_file::load_thumbnail(path, THUMB_SIZE.0, THUMB_SIZE.1)?;
+    if let Ok(mut entries) = cache.lock() {
+        entries.insert(path.to_owned(), (modified, buffer.clone()));
+    }
+    Some(buffer)
+}
+
+/// Thumbnails for every listed wallpaper; drops cache entries for wallpapers that are gone. Call from a worker thread.
+fn thumbnails(wallpapers: &Result<Value, ApiError>) -> Thumbs {
+    let Ok(value) = wallpapers else {
+        return Thumbs::new();
+    };
+    let thumbs: Thumbs = value["wallpapers"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|w| w["path"].as_str())
+        .filter_map(|path| thumbnail(path).map(|buffer| (path.to_owned(), buffer)))
+        .collect();
+    if let Ok(mut entries) = THUMB_CACHE
+        .get_or_init(|| Mutex::new(HashMap::new()))
+        .lock()
+    {
+        entries.retain(|path, _| thumbs.contains_key(path));
+    }
+    thumbs
 }
 
 fn strings(rows: impl IntoIterator<Item = String>) -> ModelRc<SharedString> {
@@ -38,7 +89,7 @@ struct Fetched {
     wallpapers: Result<Value, ApiError>,
     presets: Option<Value>,
     account: Option<String>,
-    more: vx_ui_settings_more::SettingsMoreData,
+    thumbs: Thumbs,
 }
 
 fn refresh(ui: &AppWindow, bridge: &Bridge) {
@@ -55,12 +106,14 @@ fn refresh(ui: &AppWindow, bridge: &Bridge) {
                     .as_str()
                     .map(str::to_owned)
             });
+            let wallpapers = b.call("list_wallpapers", vec![]);
+            let thumbs = thumbnails(&wallpapers);
             let fetched = Fetched {
                 config: b.call("get_config", vec![]),
-                wallpapers: b.call("list_wallpapers", vec![]),
+                wallpapers,
                 presets: b.call("list_appearance_presets", vec![]).ok(),
                 account,
-                more: vx_ui_settings_more::SettingsMoreData::load(&b),
+                thumbs,
             };
             vx_ui_core::upgrade_in_event_loop(w, move |ui| apply(&ui, fetched));
         });
@@ -92,8 +145,7 @@ fn apply(ui: &AppWindow, f: Fetched) {
             Ok(c) => {
                 m.apply_config(c);
                 s.set_state("ready".into());
-                push(ui, &m);
-                more::push(&s, &f.more);
+                push(ui, &m, &f.thumbs);
             }
             Err(e) => {
                 m.error = Some(e.to_string());
@@ -103,7 +155,23 @@ fn apply(ui: &AppWindow, f: Fetched) {
     });
 }
 
-fn push(ui: &AppWindow, m: &SettingsModel) {
+/// Sets Tokens.accent for the current match setting: the wallpaper's accent when match is on and one has
+/// decoded (vx-ui-shell applies it when it arrives), otherwise the saved accent. Call on the UI thread.
+fn apply_accent(ui: &AppWindow, match_accent: bool) {
+    let s = ui.global::<SettingsState>();
+    let color = if match_accent {
+        s.get_has_wallpaper_accent()
+            .then(|| s.get_wallpaper_accent())
+    } else {
+        let saved = s.get_accent_text();
+        hex(saved.get(..7).unwrap_or(""))
+    };
+    if let Some(color) = color {
+        ui.global::<Tokens>().set_accent(color);
+    }
+}
+
+fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs) {
     let s = ui.global::<SettingsState>();
     let (c, ap) = (&m.config, &m.config["appearance"]);
     let text = |v: &Value, d: &str| SharedString::from(v.as_str().unwrap_or(d));
@@ -122,10 +190,9 @@ fn push(ui: &AppWindow, m: &SettingsModel) {
         std::iter::once("Custom".to_string()).chain(m.presets.iter().cloned()),
     ));
     s.set_theme_name(text(&ap["theme_name"], ""));
-    s.set_accent_text(text(&ap["accent"], "#FFBC79"));
-    if let Some(color) = ap["accent"].as_str().and_then(hex) {
-        ui.global::<Tokens>().set_accent(color);
-    }
+    s.set_accent_text(text(&ap["accent"], DEFAULT_ACCENT));
+    let match_accent = flag(&ap["wallpaper_match_accent"], false);
+    apply_accent(ui, match_accent);
     s.set_glass(int(&ap["glass"], 72));
     s.set_blur(label_for("appearance.blur", c).unwrap_or("Medium").into());
     s.set_reduce_transparency(flag(&ap["reduce_transparency"], false));
@@ -134,7 +201,7 @@ fn push(ui: &AppWindow, m: &SettingsModel) {
             .unwrap_or("Daily")
             .into(),
     );
-    s.set_match_accent(flag(&ap["wallpaper_match_accent"], false));
+    s.set_match_accent(match_accent);
     s.set_dimming(int(&ap["wallpaper_dimming"], 35));
     s.set_layout(
         label_for("appearance.layout", c)
@@ -183,11 +250,18 @@ fn push(ui: &AppWindow, m: &SettingsModel) {
     s.set_wallpaper_selected(selected.as_str().into());
     s.set_wallpaper_ids(strings(m.wallpapers.iter().map(|w| w.id.clone())));
     s.set_wallpaper_names(strings(m.wallpapers.iter().map(|w| w.name.clone())));
-    // A file the renderer cannot decode loads as an empty image; the page then falls back to its bundled scene.
+    // Thumbnails were decoded on the worker. A file the renderer cannot decode has no thumbnail and
+    // loads as an empty image; the page then falls back to its bundled scene.
     let images: Vec<Image> = m
         .wallpapers
         .iter()
-        .map(|w| Image::load_from_path(std::path::Path::new(&w.path)).unwrap_or_default())
+        .map(|w| {
+            thumbs
+                .get(&w.path)
+                .cloned()
+                .map(Image::from_rgba8)
+                .unwrap_or_default()
+        })
         .collect();
     s.set_theme_preview(
         m.wallpapers
@@ -208,26 +282,6 @@ fn push(ui: &AppWindow, m: &SettingsModel) {
         m.wallpapers.iter().map(|w| w.builtin).collect::<Vec<_>>(),
     )));
     s.set_preset_names(strings(m.presets.iter().cloned()));
-}
-
-/// Run a settings_more action on its own thread; a failure shows its message, success reloads the page.
-fn run_page_action(ui: &AppWindow, bridge: &Bridge, action: String) {
-    let (b, w) = (bridge.clone(), ui.as_weak());
-    let spawned = std::thread::Builder::new()
-        .name("vx-settings-action".into())
-        .spawn(move || {
-            let result = vx_ui_settings_more::run_action(&b, &action, None);
-            vx_ui_core::upgrade_in_event_loop(w, move |ui| match result {
-                Ok(_) => refresh(&ui, &b),
-                Err(e) => ui
-                    .global::<SettingsState>()
-                    .set_save_error(e.to_string().into()),
-            });
-        });
-    if spawned.is_err() {
-        ui.global::<SettingsState>()
-            .set_save_error("Could not start that action.".into());
-    }
 }
 
 /// Run one backend call off the UI thread; on failure show the message, and refresh when asked or on failure.
@@ -281,23 +335,20 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
             ("ui.tabs_hidden", Some((tab, state))) => {
                 MODEL.with(|m| tab_patch(&m.borrow().config, "visibility", tab, state))
             }
-            _ => match vx_ui_settings_more::setting_patch(key, value) {
-                Some(patch) => SettingPatch::Supported(patch),
-                None => config_patch(key, value),
-            },
+            _ => config_patch(key, value),
         };
+        if key == "appearance.wallpaper_match_accent" {
+            apply_accent(&ui, value == "true");
+        }
         if key == "appearance.accent" {
             if let Some(color) = hex(value) {
                 ui.global::<Tokens>().set_accent(color);
             }
         }
-        // Settings-more edits reload too, so the shown value is the saved one (or the reverted one on failure).
-        let more_key = vx_ui_settings_more::setting_patch(key, value).is_some();
-        let reload = more_key
-            || matches!(
-                key,
-                "appearance.theme" | "appearance.wallpaper" | "ui.tabs_hidden"
-            );
+        let reload = matches!(
+            key,
+            "appearance.theme" | "appearance.wallpaper" | "ui.tabs_hidden"
+        );
         save(&ui, &b, patch, reload);
     });
 
@@ -337,18 +388,6 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
                 save(&ui, &b, patch, true);
             }
             "navigate" => ui.global::<Nav>().invoke_go(value.to_lowercase().into()),
-            step if step.starts_with("step:") => {
-                let patch =
-                    MODEL.with(|m| vx_ui_settings_more::step_patch(&m.borrow().config, step));
-                let patch = patch.map_or_else(
-                    || SettingPatch::Unsupported(format!("Unknown stepper {step}")),
-                    SettingPatch::Supported,
-                );
-                save(&ui, &b, patch, true);
-            }
-            page if vx_ui_settings_more::is_page_action(page) => {
-                run_page_action(&ui, &b, page.to_string())
-            }
             _ => ui
                 .global::<SettingsState>()
                 .set_save_error("Not available in this build yet.".into()),

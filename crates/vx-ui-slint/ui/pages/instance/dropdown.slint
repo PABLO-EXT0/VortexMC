@@ -1,7 +1,6 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { InstanceStyle } from "style.slint";
-import { Icons } from "../../icons/icons.slint";
 
 // Page-local dropdown (shared candidate): value text at left, chevron 25 px from the right edge.
 export component InstanceDropdown inherits Rectangle {
@@ -20,12 +19,13 @@ export component InstanceDropdown inherits Rectangle {
     accessible-action-default => { if (!root.disabled) { root.clicked(); } }
     Text {
         x: 20px; y: 0px; width: parent.width - 56px; height: parent.height;
-        text: root.value; color: #F7F5F2FF; font-family: "Inter"; font-size: 15px;
+        text: root.value; color: Tokens.ink; font-size: 15px;
         vertical-alignment: center; overflow: elide;
     }
-    Image {
-        x: parent.width - 33px; y: (parent.height - 14px) / 2; width: 14px; height: 14px;
-        source: Icons.chevron-down; colorize: #D8D8DCFF;
+    Text {
+        x: parent.width - 35px; y: 0px; width: 20px; height: parent.height;
+        text: "▾"; color: #D8D8DCFF; font-size: 15px;
+        horizontal-alignment: center; vertical-alignment: center;
     }
     fs := FocusScope {
         width: parent.width; height: parent.height;

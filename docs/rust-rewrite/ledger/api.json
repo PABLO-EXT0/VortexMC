@@ -1340,7 +1340,7 @@
   "status": "done",
   "rust_path": "crates/vx-content/src/bridge.rs",
   "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "horizon_build check (horizon_channels.check_build) arrives with phase 9; instance_view lacks horizon_subtitle until then",
+  "notes": "horizon_build check (horizon_channels.check_build) arrives with phase 9; instance_view lacks horizon_subtitle until then; appearance_preset (per-instance appearance preset id, \"\" = global) is accepted by the patch (vx-game instances clean()).",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1756,6 +1756,29 @@
   "shape": {
    "return_keys": [],
    "doc": ""
+  }
+ },
+ {
+  "id": "api/open_finding_content",
+  "kind": "api",
+  "source": "owner decision 4 (queue u5b 18/19)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/engine.rs",
+  "test": "crates/vx-health/src/engine.rs::tests::only_modrinth_projects_get_a_page_link",
+  "notes": "Opens the Modrinth page of the first mod the finding names. Other sources answer not_found; no page is opened.",
+  "signature": {
+   "class": "HealthApi",
+   "args": [
+    "instance_id",
+    "finding_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Open the content page for a health finding."
   }
  },
  {
@@ -6170,6 +6193,72 @@
   "shape": {
    "return_keys": [],
    "doc": "Resumes all paused or interrupted downloads."
+  }
+ },
+ {
+  "id": "api/choose_runtime",
+  "kind": "api",
+  "source": "queue u5a (ui callbacks instance.slint:57-64)",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": "",
+  "test": "",
+  "notes": "Not built. Method name is a proposal. UI callback choose-runtime (instance.slint:57). Non-Horizon instances.",
+  "signature": {
+   "class": "InstanceApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Pick the Java runtime for an instance."
+  }
+ },
+ {
+  "id": "api/choose_build",
+  "kind": "api",
+  "source": "queue u5a (ui callbacks instance.slint:57-64)",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": "",
+  "test": "",
+  "notes": "Not built. Method name is a proposal. UI callback choose-build (instance.slint:58). Non-Horizon instances.",
+  "signature": {
+   "class": "InstanceApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Pick the loader build for an instance."
+  }
+ },
+ {
+  "id": "api/add_content",
+  "kind": "api",
+  "source": "queue u5a (ui callbacks instance.slint:57-64)",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": "",
+  "test": "",
+  "notes": "Not built. Method name is a proposal. UI callback add-content (instance/content.slint:28). Non-Horizon mods; Horizon uses horizon_native_add_file.",
+  "signature": {
+   "class": "InstanceApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Add a mod or other content file to a non-Horizon instance."
   }
  }
 ]

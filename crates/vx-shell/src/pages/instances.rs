@@ -1,5 +1,6 @@
 use super::model;
 use super::route::RouteDispatch;
+use super::tour;
 use slint::ComponentHandle;
 use std::cell::RefCell;
 use vx_ui_bridge::Bridge;
@@ -36,9 +37,7 @@ fn show(ui: &AppWindow) {
                 version: i.version.clone().into(),
                 playtime: i.playtime.clone().into(),
                 last_played: i.last_played.clone().into(),
-                cover: i
-                    .cover_image(vx_ui_skin::cover::INSTANCE_CARD_COVER)
-                    .unwrap_or_default(),
+                cover: i.cover_image().unwrap_or_default(),
                 running: i.running,
                 installing: i.installing,
                 broken: i.broken,
@@ -58,6 +57,18 @@ fn show(ui: &AppWindow) {
         s.set_error_message(m.error.clone().unwrap_or_default().into());
         s.set_loading(m.loading);
     });
+}
+
+/// Screenshot tour only: a named Instances state stands in for the bridge; 18 is the list view, 19 has the sort menu open.
+fn tour_show(ui: &AppWindow, state: &str) {
+    MODEL.with(|m| *m.borrow_mut() = inst::screenshot_fixture(state));
+    let s = ui.global::<InstancesState>();
+    s.set_compact(matches!(
+        state,
+        "18-instances-compact" | "19-instances-sort"
+    ));
+    s.set_sort_open(state == "19-instances-sort");
+    show(ui);
 }
 
 fn reload(ui: &AppWindow, bridge: &Bridge) {
@@ -112,7 +123,10 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     routes.add(move |route| {
         if route == "instances" {
             if let Some(ui) = w.upgrade() {
-                reload(&ui, &b);
+                match tour::state_for(&ui, route) {
+                    Some(state) => tour_show(&ui, &state),
+                    None => reload(&ui, &b),
+                }
             }
         }
     });

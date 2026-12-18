@@ -16,17 +16,18 @@ pub fn screenshot_states() -> &'static [&'static str] {
         "loading",
         "error",
         "no-horizon",
-        "10-content",
-        "11-loader",
-        "12-minecraft",
-        "13-category",
-        "14-source",
-        "15-sort-by",
-        "16-horizon",
+        "09-discover",
+        "10-discover-content",
+        "11-discover-loader",
+        "12-discover-minecraft",
+        "13-discover-category",
+        "14-discover-source",
+        "15-discover-sort-by",
+        "16-discover-horizon",
     ]
 }
 
-/// Page state for a named screenshot. Mockup 09 ("default") shows Better Adventures selected.
+/// Page state for a named screenshot. Mockup 09 ("09-discover") shows Better Adventures selected.
 pub fn fixture_state(name: &str) -> Option<Fixture> {
     if !screenshot_states().contains(&name) {
         return None;
@@ -38,7 +39,7 @@ pub fn fixture_state(name: &str) -> Option<Fixture> {
         "no-horizon" => ResultState::NoHorizonInstance,
         _ => ResultState::Ready,
     };
-    let horizon = name == "16-horizon";
+    let horizon = name == "16-discover-horizon";
     let results = if state == ResultState::Ready {
         ready_results(horizon)
     } else {
@@ -64,59 +65,60 @@ pub fn fixture_data(state: &str) -> Option<SearchResults> {
 }
 
 fn ready_results(horizon: bool) -> SearchResults {
-    let names: &[&str] = if horizon {
+    // Mockup 09 (CurseForge) and 16 (Horizon) rows: name, author, category, updated.
+    let rows: &[(&str, &str, &str, &str)] = if horizon {
         &[
-            "Terrain Tools",
-            "Light Meter",
-            "Map Markers",
-            "Inventory Search",
-            "Zoom",
-            "Chunk Viewer",
-            "Block Overlay",
-            "Quick Sort",
-            "Biome Compass",
-            "Craft Helper",
-            "HUD Tools",
-            "World Clock",
-            "Better Fog",
-            "Frame Monitor",
-            "Native Core",
+            ("Terrain Tools", "", "", "2h"),
+            ("Light Meter", "", "", "5h"),
+            ("Map Markers", "", "", "1d"),
+            ("Inventory Search", "", "", "3d"),
+            ("Zoom", "", "", "6d"),
+            ("Chunk Viewer", "", "", "2h"),
+            ("Block Overlay", "", "", "5h"),
+            ("Quick Sort", "", "", "1d"),
+            ("Biome Compass", "", "", "3d"),
+            ("Craft Helper", "", "", "6d"),
+            ("HUD Tools", "", "", "2h"),
+            ("World Clock", "", "", "5h"),
+            ("Better Fog", "", "", "1d"),
+            ("Frame Monitor", "", "", "3d"),
+            ("Native Core", "", "", "6d"),
         ]
     } else {
         &[
-            "Sodium",
-            "Iris Shaders",
-            "AppleSkin",
-            "Lithium",
-            "Jade",
-            "Modern Menu",
-            "FerriteCore",
-            "Waystones",
-            "Cloth Config",
-            "Entity Culling",
-            "Nature's Compass",
-            "Continuity",
-            "BetterF3",
-            "Mouse Tweaks",
-            "Fabric API",
+            ("Sodium", "CaffeineMC", "Performance", "2h"),
+            ("Iris Shaders", "IrisShaders", "Shaders", "5h"),
+            ("AppleSkin", "squeek502", "Food HUD", "1d"),
+            ("Lithium", "CaffeineMC", "Performance", "3d"),
+            ("Jade", "Snownee", "Block info", "6d"),
+            ("Mod Menu", "TerraformersMC", "Interface", "2h"),
+            ("FerriteCore", "malte0811", "Performance", "5h"),
+            ("Waystones", "BlayTheNinth", "Travel", "1d"),
+            ("Cloth Config", "shedaniel", "Library", "3d"),
+            ("Entity Culling", "tr7zw", "Rendering", "6d"),
+            ("Nature's Compass", "Chaosyr", "Exploration", "2h"),
+            ("Continuity", "Pepper_Bell", "Textures", "5h"),
+            ("BetterF3", "cominixo", "Interface", "1d"),
+            ("Mouse Tweaks", "YaLTeR", "Inventory", "3d"),
+            ("Fabric API", "FabricMC", "Library", "6d"),
         ]
     };
     SearchResults {
         categories: vec![],
-        items: names
+        items: rows
             .iter()
             .enumerate()
-            .map(|(i, name)| ResultItem {
+            .map(|(i, (name, author, category, updated))| ResultItem {
                 id: format!("fixture-{i}"),
                 source: if horizon { "horizon" } else { "curseforge" }.into(),
                 title: (*name).into(),
-                author: if horizon {
-                    String::new()
+                author: (*author).into(),
+                category: (*category).into(),
+                relative_updated: if horizon {
+                    format!("Updated {updated} ago")
                 } else {
-                    "Example author".into()
+                    format!("{updated} ago")
                 },
-                category: "Performance".into(),
-                relative_updated: if horizon { "Updated 2h ago" } else { "2h ago" }.into(),
                 summary: String::new(),
                 downloads: 100_000,
                 compatible: Some(true),

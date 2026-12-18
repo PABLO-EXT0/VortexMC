@@ -21,8 +21,8 @@ export component InstanceItemToggle inherits Rectangle {
     accessible-action-default => { if (!root.disabled) { root.changed(!root.checked); } }
     Rectangle {
         x: 4px; y: 5px; width: 48px; height: 26px;
-        background: root.checked ? Tokens.accent : #55585FFF; border-radius: 13px;
-        Rectangle { x: root.checked ? 25px : 3px; y: 3px; width: 20px; height: 20px; background: root.checked ? #101216FF : #FAFAFAFF; border-radius: 10px; }
+        background: root.checked ? Tokens.accent : #4A4D55FF; border-radius: 13px;
+        Rectangle { x: root.checked ? 25px : 3px; y: 3px; width: 20px; height: 20px; background: #252831FF; border-radius: 10px; }
     }
     fs := FocusScope {
         width: parent.width; height: parent.height;

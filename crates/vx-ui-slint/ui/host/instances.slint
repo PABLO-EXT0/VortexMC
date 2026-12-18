@@ -11,12 +11,11 @@ export global InstancesState {
     in-out property<string> sort-key: "recent";
     in-out property<string> filter-key: "all";
     in-out property<bool> compact: false;
+    in-out property<bool> sort-open: false;
     callback changed(string, string);
     callback launch(string);
     callback stop(string);
     callback retry();
-    callback repair(string);
-    callback remove(string);
 }
 
 export component InstancesHost inherits InstancesPage {
@@ -29,13 +28,12 @@ export component InstancesHost inherits InstancesPage {
     sort-key <=> InstancesState.sort-key;
     filter-key <=> InstancesState.filter-key;
     compact <=> InstancesState.compact;
+    sort-open <=> InstancesState.sort-open;
     search-changed(text) => { InstancesState.changed("search", text); }
     filter-changed(value) => { InstancesState.changed("filter", value); }
     sort-changed(value) => { InstancesState.changed("sort", value); }
     view-changed(compact) => { InstancesState.changed("view", compact ? "compact" : "cards"); }
     retry-requested => { InstancesState.retry(); }
-    repair-requested(id) => { InstancesState.repair(id); }
-    remove-requested(id) => { InstancesState.remove(id); }
     create-requested => { Nav.go("discover"); }
     launch-requested(id) => { InstancesState.launch(id); }
     stop-requested(id) => { InstancesState.stop(id); }

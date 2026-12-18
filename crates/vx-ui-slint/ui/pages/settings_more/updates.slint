@@ -1,44 +1,22 @@
-import { SettingRow, ActionButton } from "common.slint";
+import { SettingRow } from "common.slint";
 import { Icons } from "../../icons/icons.slint";
-import { SettingsMoreStyle } from "style.slint";
-import { SettingsState } from "../settings/state.slint";
+import { ControlStyle } from "../../controls/style.slint";
+
 export component UpdatesSection inherits Rectangle {
     in property<color> accent;
-    // Set by Rust: "current" | "available" | "error" | "checking" | "unchecked". Drives colour and icon.
-    // Read from the global because SettingsMorePage has no pass-through for it.
-    property<string> update-state: SettingsState.more-update-state;
-    in property<string> status: "Not checked yet";
-    in property<string> last-checked: "—";
-    in-out property<bool> check-automatically: true;
+    in property<string> status: "Checking for updates…";
+    in property<bool> status-ok: false;
+    in property<bool> status-error: false;
+    in property<string> last-checked: "Never";
+    in property<bool> check-automatically: false;
     callback setting-changed(string, string);
     callback action-requested(string);
-    property<bool> error: root.update-state == "error";
-    property<bool> checking: root.update-state == "checking";
-    property<color> state-color: root.error ? SettingsMoreStyle.danger
-        : (root.update-state == "current" || root.update-state == "available") ? SettingsMoreStyle.success
-        : SettingsMoreStyle.muted;
-    property<image> state-icon: root.error ? Icons.triangle-exclamation-point
-        : root.update-state == "current" ? Icons.circle-check
-        : root.update-state == "available" ? Icons.cloud-download
-        : Icons.info;
-    // Icon column: left of the status text, which wraps or elides inside the rest of the panel width.
-    Image { x: 10px; y: 60px; width: 34px; height: 34px; visible: !root.checking; source: root.state-icon; colorize: root.state-color; }
-    Text {
-        x: 70px; y: 68px;
-        width: parent.width - 70px - 24px;
-        text: root.status;
-        color: root.state-color;
-        font-size: root.checking ? 20px : 24px;
-        font-weight: root.checking ? 400 : 600;
-        wrap: word-wrap;
-        overflow: elide;
-    }
-    ActionButton { x: 70px; y: 102px; width: 150px; label: "Try again"; action: "check_for_updates"; accent: root.accent; visible: root.error; activated(a) => { root.action-requested(a); } }
-    SettingRow { y: 152px; row-height: 98px; width: parent.width; label: "Check automatically"; key: "launcher.check_updates"; toggle: true; checked: root.check-automatically; accent: root.accent;
-        changed(key, value) => { root.check-automatically = value == "true"; root.setting-changed(key, value); } }
+    Image { x: 6px; y: 58px; width: 34px; height: 34px; source: root.status-error ? Icons.circle-x : Icons.circle-check; colorize: root.status-error ? #f08a7aFF : #7ed69aFF; visible: root.status-ok || root.status-error; }
+    Text { x: 70px; y: 66px; text: root.status; color: #f5f5f6FF; font-size: 24px; font-weight: 600; }
+    SettingRow { y: 152px; row-height: 98px; width: parent.width; label: "Check automatically"; key: "launcher.check_updates"; toggle: true; checked: root.check-automatically; accent: root.accent; changed(key, value) => { root.setting-changed(key, value); } }
     Rectangle { y: 250px; width: parent.width; height: 98px;
         Text { x: 0px; y: 36px; text: "Last checked  /  " + root.last-checked; color: #b0b0b6FF; font-size: 18px; }
-        ActionButton { x: parent.width - 212px; y: 27px; width: 212px; label: "Check now"; action: "check_for_updates"; accent: root.accent; activated(a) => { root.action-requested(a); } }
+        Rectangle { x: parent.width - 212px; y: 27px; width: 212px; height: 44px; border-radius: 9px; background: check-area.pressed ? #34363cFF : (check-area.has-hover ? #303238FF : #25272cFF); animate background { duration: ControlStyle.fast; easing: ease-out; } border-color: #ffffff1c; border-width: 1px; Text { width: parent.width; height: parent.height; text: "Check now"; color: #f3f3f4FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } check-area := TouchArea { mouse-cursor: pointer; clicked => { root.action-requested("check_for_updates"); } } }
         Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: #ffffff14; }
     }
     SettingRow { y: 348px; row-height: 98px; width: parent.width; label: "Release notes"; value: "What changed"; action: "get_release_notes"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }

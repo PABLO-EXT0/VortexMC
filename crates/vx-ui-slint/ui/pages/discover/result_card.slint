@@ -23,9 +23,9 @@ export component DiscoverResultCard inherits Rectangle {
         if root.item.icon.width == 0: Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: root.item.horizon ? #4D6855FF : (root.item.category == "Shaders" ? #4E5782FF : #547B88FF); border-radius: 10px; }
         if root.item.icon.width == 0: Image { x: 14px; y: 14px; width: 24px; height: 24px; source: root.item.horizon ? Icons.sparkles : Icons.box; colorize: #FFFFFFD8; }
     }
-    Text { x: 75px; y: 13px; width: 233px; height: 25px; text: root.item.title; color: #FFFFFFFF; font-size: 20px; font-weight: 700; vertical-alignment: center; overflow: elide; }
-    Text { x: 75px; y: 39px; width: 233px; height: 22px; text: root.item.horizon ? "Horizon native" : (root.item.author == "" ? "Unknown author" : root.item.author); color: #BDB4A8FF; font-size: 16px; vertical-alignment: center; overflow: elide; }
-    Text { x: 75px; y: 62px; width: 233px; height: 21px; text: root.item.horizon ? root.item.updated : root.item.category + " · " + root.item.updated; color: #978F84FF; font-size: 15px; vertical-alignment: center; overflow: elide; }
+    Text { x: 75px; y: 12px; width: 233px; height: 25px; text: root.item.title; color: #FFFFFFFF; font-size: 19px; font-weight: 700; vertical-alignment: center; overflow: elide; }
+    Text { x: 75px; y: 38px; width: 233px; height: 22px; text: root.item.horizon ? "Horizon native" : (root.item.author == "" ? "Unknown author" : root.item.author); color: #BDB4A8FF; font-size: 16px; vertical-alignment: center; overflow: elide; }
+    Text { x: 75px; y: 63px; width: 233px; height: 21px; text: root.item.horizon ? root.item.updated : root.item.category + " · " + root.item.updated; color: #978F84FF; font-size: 16px; vertical-alignment: center; overflow: elide; }
 
     if root.item.installed: DiscoverButton { x: 316px; y: 25px; width: 105px; height: 44px; label: "Installed"; icon: Icons.check; disabled: true; }
     if root.installing: DiscoverButton { x: 316px; y: 25px; width: 105px; height: 44px; label: "Installing…"; icon: Icons.loader-circle; disabled: true; }
@@ -33,6 +33,4 @@ export component DiscoverResultCard inherits Rectangle {
     if !root.item.installed && !root.installing && root.install-enabled && !root.item.can-install && root.show-incompatible: Text { x: 316px; y: 25px; width: 105px; height: 44px; text: "Incompatible"; color: #AAA197FF; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
     if !root.item.installed && !root.installing && root.install-enabled && (root.item.can-install || !root.show-incompatible): DiscoverButton { x: 316px; y: 25px; width: 105px; height: 44px; label: "Install"; icon: Icons.plus; clicked => { root.install-request(root.item.id); } }
     if floor(root.index / 3) < floor((root.result-count - 1) / 3): Rectangle { x: 0px; y: 101px; width: 421px; height: 1px; background: #FFFFFF12; }
-    // Column divider, drawn per row so it scrolls with the grid and only sits between filled cells.
-    if Math.mod(root.index, 3) < 2: Rectangle { x: 445px; y: 11px; width: 1px; height: 72px; background: #FFFFFF1A; }
 }

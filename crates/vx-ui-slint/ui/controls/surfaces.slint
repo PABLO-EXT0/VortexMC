@@ -24,12 +24,12 @@ export component DialogFrame inherits Rectangle {
         Text {
             x: 22px; y: 20px; width: parent.width - 66px; height: 30px;
             text: root.title; color: ControlStyle.text;
-            font-family: "Inter"; font-size: 19px; font-weight: 700;
+ font-size: 19px; font-weight: 700;
         }
         Text {
             x: 22px; y: 58px; width: parent.width - 44px; height: 50px;
             text: root.description; color: ControlStyle.muted;
-            font-family: "Inter"; font-size: 13px; wrap: word-wrap;
+ font-size: 13px; wrap: word-wrap;
         }
         Rectangle {
             x: parent.width - 42px; y: 12px; width: 28px; height: 28px; border-radius: 6px;
@@ -73,7 +73,7 @@ export component Toast inherits Rectangle {
     Text {
         x: 30px; width: parent.width - 66px; height: parent.height;
         text: root.message; color: ControlStyle.text;
-        font-family: "Inter"; font-size: 12px; vertical-alignment: center;
+ font-size: 12px; vertical-alignment: center;
     }
     Rectangle {
         x: parent.width - 32px; y: 8px; width: 24px; height: 28px; border-radius: 6px;

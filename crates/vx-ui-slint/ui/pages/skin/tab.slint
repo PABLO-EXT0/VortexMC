@@ -5,6 +5,7 @@ export component SkinTab inherits Rectangle {
     in property<string> label: "";
     in property<bool> selected: false;
     in property<length> underline-width: 72px;
+    in property<length> underline-y: 54px;
     callback clicked();
     height: 58px; border-radius: 7px;
     background: area.pressed ? #23262C33 : transparent;
@@ -19,12 +20,12 @@ export component SkinTab inherits Rectangle {
         area := TouchArea {
             width: parent.width; height: parent.height;
             clicked => { root.clicked(); }
-            Text { x: 0px; width: parent.width; text: root.label;
+            Text { x: 0px; width: parent.width; text: root.label; horizontal-alignment: left;
                 color: root.selected ? Tokens.accent : area.pressed ? Tokens.muted : area.has-hover || focus-scope.has-focus ? Tokens.ink : Tokens.muted;
                 animate color { duration: ControlStyle.fast; easing: ease-out; }
-                font-size: 19px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; }
+                font-size: 19px; font-weight: 600; vertical-alignment: center; }
             if root.selected || focus-scope.has-focus: Rectangle {
-                x: 0px; y: 54px; width: root.underline-width; height: root.selected ? 3px : 2px;
+                x: 0px; y: root.underline-y; width: root.underline-width; height: root.selected ? 3px : 2px;
                 background: root.selected ? Tokens.accent : #FFFFFF99;
             }
         }

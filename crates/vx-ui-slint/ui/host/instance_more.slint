@@ -1,0 +1,53 @@
+import { InstanceMorePage } from "../pages/instance_more.slint";
+import { MoreRow } from "../pages/instance_more/saves.slint";
+
+// Saves, diagnostics and instance settings data. Rust fills it (vx-shell pages/instance.rs).
+export global InstanceMoreState {
+    in-out property<string> section: "Worlds";
+    in-out property<[MoreRow]> rows: [];
+    in-out property<[MoreRow]> diagnostic-rows: [];
+    in-out property<[MoreRow]> ignored-rows: [];
+    in-out property<[string]> findings: [];
+    in-out property<string> status: "ready";
+    in-out property<string> summary: "All good";
+    in-out property<string> last-check: "Not checked yet";
+    in-out property<bool> show-ignored: false;
+    in-out property<string> instance-name: "";
+    in-out property<string> memory-mb: "4096";
+    in-out property<string> java-path: "";
+    in-out property<string> jvm-args: "";
+    in-out property<string> window-width: "0";
+    in-out property<string> window-height: "0";
+    in-out property<string> appearance-preset: "Automatic";
+    in-out property<string> original-name: "";
+    in-out property<string> original-memory-mb: "";
+    in-out property<string> original-java-path: "";
+    in-out property<string> original-jvm-args: "";
+    in-out property<string> original-window-width: "";
+    in-out property<string> original-window-height: "";
+}
+
+export component InstanceMoreHost inherits InstanceMorePage {
+    section: InstanceMoreState.section;
+    rows: InstanceMoreState.rows;
+    diagnostic-rows: InstanceMoreState.diagnostic-rows;
+    ignored-rows: InstanceMoreState.ignored-rows;
+    findings: InstanceMoreState.findings;
+    status: InstanceMoreState.status;
+    summary: InstanceMoreState.summary;
+    last-check: InstanceMoreState.last-check;
+    show-ignored: InstanceMoreState.show-ignored;
+    instance-name: InstanceMoreState.instance-name;
+    memory-mb: InstanceMoreState.memory-mb;
+    java-path: InstanceMoreState.java-path;
+    jvm-args: InstanceMoreState.jvm-args;
+    window-width: InstanceMoreState.window-width;
+    window-height: InstanceMoreState.window-height;
+    appearance-preset: InstanceMoreState.appearance-preset;
+    original-name: InstanceMoreState.original-name;
+    original-memory-mb: InstanceMoreState.original-memory-mb;
+    original-java-path: InstanceMoreState.original-java-path;
+    original-jvm-args: InstanceMoreState.original-jvm-args;
+    original-window-width: InstanceMoreState.original-window-width;
+    original-window-height: InstanceMoreState.original-window-height;
+}

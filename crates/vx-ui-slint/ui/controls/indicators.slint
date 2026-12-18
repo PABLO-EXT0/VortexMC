@@ -1,4 +1,5 @@
 import { ControlStyle } from "style.slint";
+import { Tokens } from "../tokens.slint";
 
 // Tag chip. Click the label to select; the × removes it. focused shows the keyboard ring.
 export component Chip inherits Rectangle {
@@ -18,7 +19,7 @@ export component Chip inherits Rectangle {
     Text {
         x: 10px; width: parent.width - 38px; height: parent.height;
         text: root.label; color: root.selected ? ControlStyle.accent : ControlStyle.text;
-        font-family: "Inter"; font-size: 12px; vertical-alignment: center;
+ font-size: 12px; vertical-alignment: center;
     }
     Rectangle {
         x: parent.width - 26px; y: 4px; width: 22px; height: 20px; border-radius: 10px;
@@ -46,12 +47,12 @@ export component Badge inherits Rectangle {
     in property<string> label: "Ready";
     in property<string> tone: "accent";
     width: 68px; height: 22px; border-radius: 11px;
-    background: root.tone == "success" ? #63C27E2A : root.tone == "warning" ? #F0B84F2A : root.tone == "danger" ? #FD736F2A : #FFFFFF2A;
+    background: root.tone == "success" ? #63C27E2A : root.tone == "warning" ? #F0B84F2A : root.tone == "danger" ? Tokens.error.with-alpha(0.165) : #FFFFFF2A;
     Text {
         x: 8px; width: parent.width - 16px; height: parent.height;
         text: root.label;
-        color: root.tone == "success" ? ControlStyle.success : root.tone == "warning" ? ControlStyle.warning : root.tone == "danger" ? #FF9995FF : ControlStyle.text;
-        font-family: "Inter"; font-size: 11px; font-weight: 600;
+        color: root.tone == "success" ? ControlStyle.success : root.tone == "warning" ? ControlStyle.warning : root.tone == "danger" ? Tokens.error : ControlStyle.text;
+ font-size: 11px; font-weight: 600;
         horizontal-alignment: center; vertical-alignment: center;
     }
 }
@@ -79,6 +80,9 @@ export component ProgressRing inherits Rectangle {
     in property<length> diameter: 48px;
     property<float> fraction: min(0.999, max(0, root.value));
     property<length> radius: root.diameter / 2 - 4px;
+    // Path coordinates are plain floats, so the geometry is worked out in px units.
+    property<float> ring-d: root.diameter / 1px;
+    property<float> ring-r: root.radius / 1px;
     width: root.diameter; height: root.diameter;
     Rectangle {
         x: 4px; y: 4px; width: parent.width - 8px; height: parent.height - 8px;
@@ -87,11 +91,11 @@ export component ProgressRing inherits Rectangle {
     Path {
         width: root.diameter; height: root.diameter;
         stroke: ControlStyle.accent; stroke-width: 4px; fill: #00000000;
-        MoveTo { x: root.diameter / 2 / 1px; y: (root.diameter / 2 - root.radius) / 1px; }
+        MoveTo { x: root.ring-d / 2; y: root.ring-d / 2 - root.ring-r; }
         ArcTo {
-            x: (root.diameter / 2 + root.radius * sin(root.fraction * 360deg)) / 1px;
-            y: (root.diameter / 2 - root.radius * cos(root.fraction * 360deg)) / 1px;
-            radius-x: root.radius / 1px; radius-y: root.radius / 1px;
+            x: root.ring-d / 2 + root.ring-r * sin(root.fraction * 360deg);
+            y: root.ring-d / 2 - root.ring-r * cos(root.fraction * 360deg);
+            radius-x: root.ring-r; radius-y: root.ring-r;
             large-arc: root.fraction > 0.5;
             sweep: true;
         }
@@ -99,7 +103,7 @@ export component ProgressRing inherits Rectangle {
     Text {
         width: parent.width; height: parent.height;
         text: round(root.value * 100) + "%"; color: ControlStyle.text;
-        font-family: "Inter"; font-size: 11px; font-weight: 600;
+ font-size: 11px; font-weight: 600;
         horizontal-alignment: center; vertical-alignment: center;
     }
 }
@@ -119,7 +123,7 @@ export component Avatar inherits Rectangle {
     if root.image-source.width <= 0: Text {
         width: parent.width; height: parent.height;
         text: root.initials; color: ControlStyle.on-accent;
-        font-family: "Inter"; font-size: root.size * 0.34; font-weight: 700;
+ font-size: root.size * 0.34; font-weight: 700;
         horizontal-alignment: center; vertical-alignment: center;
     }
 }
@@ -134,7 +138,7 @@ export component Skeleton inherits Rectangle {
         // A still placeholder under reduced motion: no shimmer, and no redraw every frame.
         visible: !ControlStyle.reduced-motion;
         x: (mod(animation-tick() / 1ms, 1400) / 1400) * (parent.width + self.width) - self.width;
-        background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF18 50%, #FFFFFF00 100%);
+        background: @linear-gradient(90deg, #FFFFFF00 0%, Tokens.hairline 50%, #FFFFFF00 100%);
     }
 }
 
@@ -151,18 +155,18 @@ export component EmptyState inherits Rectangle {
     }
     Text {
         y: 64px; width: parent.width; height: 28px; text: root.title; color: ControlStyle.text;
-        font-family: "Inter"; font-size: 17px; font-weight: 700; horizontal-alignment: center;
+ font-size: 17px; font-weight: 700; horizontal-alignment: center;
     }
     Text {
         y: 94px; width: parent.width; height: 42px; text: root.description; color: ControlStyle.muted;
-        font-family: "Inter"; font-size: 13px; horizontal-alignment: center; wrap: word-wrap;
+ font-size: 13px; horizontal-alignment: center; wrap: word-wrap;
     }
     if root.action-label != "": Rectangle {
         x: (parent.width - 130px) / 2; y: 146px; width: 130px; height: 36px; border-radius: 10px;
         background: action-area.has-hover ? ControlStyle.accent.brighter(0.08) : ControlStyle.accent;
         Text {
             width: parent.width; height: parent.height; text: root.action-label; color: ControlStyle.on-accent;
-            font-family: "Inter"; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center;
+ font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center;
         }
         action-area := TouchArea { mouse-cursor: pointer; clicked => { root.action(); } }
     }

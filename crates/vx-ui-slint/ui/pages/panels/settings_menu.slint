@@ -9,7 +9,7 @@ export component SettingsMenu inherits PanelFrame {
     in property<color> accent: ControlStyle.accent;
     callback open-settings(string);
     width: 294px;
-    height: 263px;
+    height: 300px;
 
     Text {
         x: 16px;
@@ -18,7 +18,7 @@ export component SettingsMenu inherits PanelFrame {
         width: parent.width - 32px;
         text: "Settings";
         color: PanelStyle.muted;
-        font-size: 17px;
+        font-size: 14px;
         font-weight: 600;
         vertical-alignment: center;
     }
@@ -65,18 +65,18 @@ export component SettingsMenu inherits PanelFrame {
     }
     Rectangle {
         x: 16px;
-        y: 224px;
+        y: parent.height - 52px;
         width: parent.width - 32px;
         height: 1px;
         background: PanelStyle.divider;
     }
     PanelButton {
         x: 16px;
-        y: 233px;
+        y: parent.height - 44px;
         width: parent.width - 32px;
         label: "Open Settings";
         filled: true;
         accent: root.accent;
-        clicked => { root.open-settings("Appearance"); }
+        clicked => { root.open-settings("Open Settings"); }
     }
 }

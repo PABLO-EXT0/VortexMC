@@ -13,6 +13,7 @@ pub const METHODS: &[&str] = &[
     "health_summaries",
     "ignore_health_issue",
     "unignore_health_issue",
+    "open_finding_content",
     "fix_health_issue",
     "get_performance",
     "apply_jvm_preset",
@@ -75,6 +76,13 @@ pub fn register(
     let hh = h.clone();
     reg.add("unignore_health_issue", move |a: &Args| {
         hh.unignore(
+            &a.str_max(0, "instance_id", 64)?,
+            &a.str_max(1, "finding_id", 32)?,
+        )
+    });
+    let hh = h.clone();
+    reg.add("open_finding_content", move |a: &Args| {
+        hh.open_finding_content(
             &a.str_max(0, "instance_id", 64)?,
             &a.str_max(1, "finding_id", 32)?,
         )

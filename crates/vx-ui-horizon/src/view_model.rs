@@ -190,6 +190,12 @@ pub fn format_bytes(bytes: u64) -> String {
     }
 }
 
+/// Cover for the screenshot fixture: the lakeside still from the settings wallpaper assets, as in mockup 25.
+const MOCKUP_COVER: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../vx-ui-slint/ui/pages/settings/assets/lakeside.jpg"
+);
+
 pub(crate) fn fixture(state: &str) -> Option<HorizonViewModel> {
     let default = HorizonViewModel {
         setup: [
@@ -218,7 +224,7 @@ pub(crate) fn fixture(state: &str) -> Option<HorizonViewModel> {
             name: "Northstar".into(),
             version: "1.21.4".into(),
             build: "Nightly 184".into(),
-            cover_path: String::new(),
+            cover_path: MOCKUP_COVER.into(),
             ready: true,
         }],
         builds: [

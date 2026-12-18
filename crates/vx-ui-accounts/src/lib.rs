@@ -138,6 +138,8 @@ pub const fn screenshot_states() -> &'static [&'static str] {
         "default",
         "3_players",
         "20_players",
+        "23-accounts-3-players",
+        "24-accounts-20-players",
         "windows_23_accounts_3_players",
         "linux_23_accounts_3_players",
         "windows_24_accounts_20_players",
@@ -173,11 +175,13 @@ pub fn screenshot_fixture(state: &str) -> Option<ScreenshotFixture> {
     let (others, active_kind) = match state {
         "default"
         | "3_players"
+        | "23-accounts-3-players"
         | "windows_23_accounts_3_players"
         | "linux_23_accounts_3_players" => (2, "microsoft"),
-        "20_players" | "windows_24_accounts_20_players" | "linux_24_accounts_20_players" => {
-            (19, "microsoft")
-        }
+        "20_players"
+        | "24-accounts-20-players"
+        | "windows_24_accounts_20_players"
+        | "linux_24_accounts_20_players" => (19, "microsoft"),
         "empty" => (0, "offline"),
         _ => return None,
     };
@@ -190,6 +194,10 @@ pub fn screenshot_fixture(state: &str) -> Option<ScreenshotFixture> {
             let (name, kind) = match index {
                 1 => ("Mika".to_owned(), "elyby"),
                 2 => ("Rowan".to_owned(), "microsoft"),
+                8 => ("Kian".to_owned(), "elyby"),
+                9 => ("Ash".to_owned(), "microsoft"),
+                10 => ("Sage".to_owned(), "elyby"),
+                11 => ("Frost".to_owned(), "microsoft"),
                 _ => (
                     format!("Player {index}"),
                     if index % 2 == 0 {
@@ -208,7 +216,10 @@ pub fn screenshot_fixture(state: &str) -> Option<ScreenshotFixture> {
         ),
         first_visible: if matches!(
             state,
-            "20_players" | "windows_24_accounts_20_players" | "linux_24_accounts_20_players"
+            "20_players"
+                | "24-accounts-20-players"
+                | "windows_24_accounts_20_players"
+                | "linux_24_accounts_20_players"
         ) {
             8
         } else {

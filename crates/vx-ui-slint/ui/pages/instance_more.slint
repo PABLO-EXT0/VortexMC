@@ -10,7 +10,7 @@ export component InstanceMorePage inherits Rectangle {
     in property<[MoreRow]> ignored-rows;
     in property<[string]> findings;
     in property<string> status: "ready";
-    in property<string> summary: "All good";
+    in property<string> summary: "Not checked yet";
     in property<string> last-check: "Not checked yet";
     in property<bool> checking: false;
     in property<bool> saving: false;
@@ -46,11 +46,10 @@ export component InstanceMorePage inherits Rectangle {
     callback save-settings(string, string, string, string, string, string, string);
     callback cancel-settings;
     callback delete-instance;
-    callback check-history;
 
     background: transparent;
     if root.section == "Worlds" || root.section == "Screenshots" || root.section == "Servers" || root.section == "Backups": SavesPanel {
-        x: 0px; y: 0px; width: 1392px; height: 574px;
+        x: 86px; y: 332px; width: 1392px; height: 574px;
         section: root.section; rows: root.rows; status: root.status; menu-id <=> root.open-menu-id;
         section-changed(tab) => { root.section-changed(tab); }
         header-action(tab) => { root.header-action(tab); }
@@ -60,7 +59,7 @@ export component InstanceMorePage inherits Rectangle {
         retry => { root.retry(); }
     }
     if root.section == "Diagnostics": DiagnosticsPanel {
-        x: 0px; y: 0px; width: 1392px; height: 574px;
+        x: 86px; y: 332px; width: 1392px; height: 574px;
         findings: root.diagnostic-rows; ignored: root.ignored-rows; summary: root.summary; last-check: root.last-check;
         checking: root.checking; status: root.status; show-ignored <=> root.show-ignored;
         run-check => { root.run-check(); }
@@ -69,10 +68,9 @@ export component InstanceMorePage inherits Rectangle {
         ignore(id) => { root.ignore-warning(id); }
         restore(id) => { root.restore-warning(id); }
         retry => { root.retry(); }
-        check-history => { root.check-history(); }
     }
     if root.section == "Settings": SettingsPanel {
-        x: 0px; y: 0px; width: 1392px; height: 672px;
+        x: 86px; y: 332px; width: 1392px; height: 672px;
         instance-name <=> root.instance-name; memory-mb <=> root.memory-mb;
         java-path <=> root.java-path; jvm-args <=> root.jvm-args; window-width <=> root.window-width;
         window-height <=> root.window-height; appearance-preset <=> root.appearance-preset;

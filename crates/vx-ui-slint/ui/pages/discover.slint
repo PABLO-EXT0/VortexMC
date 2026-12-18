@@ -36,7 +36,7 @@ export component DiscoverPage inherits Rectangle {
 
     TouchArea { width: root.width; height: root.height; clicked => { root.open-menu = ""; } }
     DiscoverFilterPanel {
-        x: -1px; y: 3px; width: 1428px; height: 256px;
+        x: -1px; y: 4px; width: 1428px; height: 262px;
         search-text: root.search-text; instance-name: root.instance-name;
         content-value: root.content-value; loader-value: root.loader-value; minecraft-value: root.minecraft-value;
         category-value: root.category-value; source-value: root.source-value; sort-value: root.sort-value;
@@ -64,17 +64,17 @@ export component DiscoverPage inherits Rectangle {
         x: 0px; y: 0px; width: root.width; height: root.height; clicked => { root.open-menu = ""; }
     }
     if root.open-menu != "": DiscoverFilterMenu {
-        anchor-x: root.open-menu == "content" ? 38px : root.open-menu == "loader" ? 277px : root.open-menu == "minecraft" ? 471px : root.open-menu == "category" ? 657px : root.open-menu == "source" ? 934px : root.open-menu == "sort" ? 1152px : 1054px;
-        anchor-y: root.open-menu == "instance" ? 87px : 187px;
-        menu-width: root.open-menu == "content" ? 223px : root.open-menu == "loader" ? 176px : root.open-menu == "minecraft" ? 168px : root.open-menu == "category" ? 259px : root.open-menu == "source" ? 201px : root.open-menu == "sort" ? 237px : 335px;
-        panel-max-height: root.open-menu == "content" ? 341px : root.open-menu == "category" ? 390px : root.open-menu == "minecraft" ? 390px : root.open-menu == "instance" ? 344px : 300px;
+        anchor-x: root.open-menu == "content" ? 37px : root.open-menu == "loader" ? 277px : root.open-menu == "minecraft" ? 471px : root.open-menu == "category" ? 657px : root.open-menu == "source" ? 934px : root.open-menu == "sort" ? 1152px : 1054px;
+        anchor-y: root.open-menu == "instance" ? 87px : 186px;
+        menu-width: root.open-menu == "content" ? 223px : root.open-menu == "loader" ? 176px : root.open-menu == "minecraft" ? 168px : root.open-menu == "category" ? 259px : root.open-menu == "source" ? 200px : root.open-menu == "sort" ? 237px : 335px;
+        panel-max-height: 390px;
         menu-kind: root.open-menu;
         options: root.menu-options;
         value: root.selected-value;
         chose(option) => { root.select-option(root.open-menu, option); }
     }
     if root.install-error-id != "": Rectangle {
-        x: 26px; y: 806px; width: 720px; height: 38px; border-radius: 8px; background: #5B2626E8; border-width: 1px; border-color: #FD736F66;
+        x: 26px; y: 830px; width: 720px; height: 38px; border-radius: 8px; background: #5B2626E8; border-width: 1px; border-color: #A29A88F0;
         Text { x: 12px; width: parent.width - 56px; height: parent.height; text: root.install-error-message; color: #FFE2DDFF; font-size: 15px; vertical-alignment: center; overflow: elide; }
         Image { x: parent.width - 32px; y: parent.height / 2 - 8px; width: 16px; height: 16px; source: Icons.x; colorize: #FFE2DDFF; }
         // Dismiss. The next install clears the error on the Rust side too.

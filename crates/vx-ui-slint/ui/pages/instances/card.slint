@@ -1,7 +1,6 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
-import { InstanceStyle } from "style.slint";
 
 // One instance tile in the grid view. Play/stop and settings are separate hit areas.
 export component InstanceCard inherits Rectangle {
@@ -28,37 +27,33 @@ export component InstanceCard inherits Rectangle {
     border-radius: 17px;
     clip: true;
 
-    card-area := TouchArea { x: 0; y: 0; width: parent.width; height: InstanceStyle.card-cover-height; clicked => { root.open-requested(root.instance-id); } }
-    Image { x: 0; y: 0; width: parent.width; height: InstanceStyle.card-cover-height; source: root.cover; image-fit: ImageFit.cover; }
-    // Placeholder when an instance has no cover image.
-    if root.cover.width == 0 : Rectangle {
-        x: 0; y: 0; width: parent.width; height: InstanceStyle.card-cover-height; background: #25272CFF;
-        Image { x: (parent.width - 48px) / 2; y: (parent.height - 48px) / 2; width: 48px; height: 48px; source: Icons.box; colorize: #FFFFFF40; }
-    }
+    card-area := TouchArea { x: 0; y: 0; width: parent.width; height: 158px; }
+    // Cover is transparent when no image is set, so the wallpaper shows through.
+    Image { x: 0; y: 0; width: parent.width; height: 158px; source: root.cover; image-fit: ImageFit.cover; }
 
-    Text { font-family: "Inter"; x: 20px; y: 174px; width: parent.width - 120px; height: 29px; text: root.name; color: Tokens.ink; font-size: 22px; font-weight: 700; overflow: elide; }
-    Text { font-family: "Inter"; x: 20px; y: 211px; width: parent.width - 40px; height: 22px; text: root.loader + "  /  " + root.version; color: Tokens.muted; font-size: 17px; overflow: elide; }
-    Text { font-family: "Inter"; x: 20px; y: 246px; width: parent.width - 40px; height: 22px;
+    Text { font-family: "Inter"; x: 20px; y: 179px; width: parent.width - 120px; height: 29px; text: root.name; color: Tokens.ink; font-size: 21px; font-weight: 700; overflow: elide; }
+    Text { font-family: "Inter"; x: 20px; y: 213px; width: parent.width - 40px; height: 22px; text: root.loader + "  /   " + root.version; color: Tokens.muted; font-size: 17px; overflow: elide; }
+    Text { font-family: "Inter"; x: 20px; y: 250px; width: parent.width - 40px; height: 22px;
         text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.running ? "Playing" : root.playtime + " played   ·   " + root.last-played;
-        color: root.broken ? #FF7777FF : root.running ? Tokens.accent : Tokens.muted; font-size: 15px; overflow: elide; }
+        color: root.broken ? #FF7777FF : root.running ? Tokens.accent : Tokens.muted; font-size: 17px; overflow: elide; }
 
     // Play / stop button, centre x = width - 78px.
-    Rectangle { x: parent.width - 99px; y: 169px; width: 42px; height: 42px; border-radius: 10px;
+    Rectangle { x: parent.width - 99px; y: 169px; width: 42px; height: 42px; border-radius: 9px;
         background: !launch-area.enabled ? transparent : launch-area.pressed ? #FFFFFF28 : launch-area.has-hover ? #FFFFFF14 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } }
     Image { x: parent.width - 88px; y: 180px; width: 20px; height: 20px; opacity: launch-area.enabled ? 1 : 0.4;
-        colorize: root.broken ? #FF7777FF : Tokens.accent;
+        colorize: root.broken ? Tokens.error : Tokens.accent;
         source: root.broken ? Icons.refresh-cw : root.installing ? Icons.loader-circle : root.running ? Icons.square : Icons.play; }
 
     // Settings button, centre x = width - 31px.
-    Rectangle { x: parent.width - 52px; y: 169px; width: 42px; height: 42px; border-radius: 10px;
+    Rectangle { x: parent.width - 54px; y: 169px; width: 42px; height: 42px; border-radius: 9px;
         background: settings-area.pressed ? #FFFFFF28 : settings-area.has-hover ? #FFFFFF14 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } }
-    Image { x: parent.width - 41px; y: 180px; width: 20px; height: 20px; colorize: Tokens.ink; source: Icons.settings; }
+    Image { x: parent.width - 43px; y: 180px; width: 20px; height: 20px; colorize: Tokens.ink; source: Icons.settings; }
 
     open-scope := FocusScope {
-        x: 0; y: InstanceStyle.card-cover-height; width: parent.width - 100px; height: 130px; focus-on-click: false;
+        x: 0; y: 158px; width: parent.width - 100px; height: 130px; focus-on-click: false;
         key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.open-requested(root.instance-id); return accept; } reject }
     }
-    open-area := TouchArea { x: 0; y: InstanceStyle.card-cover-height; width: parent.width - 100px; height: 130px; clicked => { root.open-requested(root.instance-id); } }
+    open-area := TouchArea { x: 0; y: 158px; width: parent.width - 100px; height: 130px; clicked => { root.open-requested(root.instance-id); } }
     if open-scope.has-focus: Rectangle { x: 2px; y: 160px; width: parent.width - 104px; height: 126px; border-width: 2px; border-color: Tokens.accent; border-radius: 12px; background: transparent; }
 
     launch-focus := FocusScope {
@@ -75,12 +70,12 @@ export component InstanceCard inherits Rectangle {
         x: parent.width - 99px; y: 169px; width: 42px; height: 42px; enabled: !root.installing && !root.broken;
         clicked => { if root.running { root.stop-requested(root.instance-id); } else { root.launch-requested(root.instance-id); } }
     }
-    if launch-focus.has-focus: Rectangle { x: parent.width - 99px; y: 169px; width: 42px; height: 42px; border-width: 2px; border-color: Tokens.accent; border-radius: 10px; background: transparent; }
+    if launch-focus.has-focus: Rectangle { x: parent.width - 99px; y: 169px; width: 42px; height: 42px; border-width: 2px; border-color: Tokens.accent; border-radius: 9px; background: transparent; }
 
     settings-focus := FocusScope {
-        x: parent.width - 52px; y: 169px; width: 42px; height: 42px; focus-on-click: false;
+        x: parent.width - 54px; y: 169px; width: 42px; height: 42px; focus-on-click: false;
         key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.settings-requested(root.instance-id); return accept; } reject }
     }
-    settings-area := TouchArea { x: parent.width - 52px; y: 169px; width: 42px; height: 42px; clicked => { root.settings-requested(root.instance-id); } }
-    if settings-focus.has-focus: Rectangle { x: parent.width - 52px; y: 169px; width: 42px; height: 42px; border-width: 2px; border-color: Tokens.accent; border-radius: 10px; background: transparent; }
+    settings-area := TouchArea { x: parent.width - 54px; y: 169px; width: 42px; height: 42px; clicked => { root.settings-requested(root.instance-id); } }
+    if settings-focus.has-focus: Rectangle { x: parent.width - 54px; y: 169px; width: 42px; height: 42px; border-width: 2px; border-color: Tokens.accent; border-radius: 9px; background: transparent; }
 }

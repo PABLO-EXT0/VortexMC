@@ -1,6 +1,6 @@
 import { PanelStyle } from "style.slint";
 import { PanelFrame } from "frame.slint";
-import { PanelButton, PanelIconButton, PanelTile, PanelState } from "parts.slint";
+import { PanelIconButton, PanelTile, PanelState, PanelLink } from "parts.slint";
 import { PanelNotification } from "types.slint";
 import { Icons } from "../../icons/icons.slint";
 import { ControlStyle } from "../../controls/style.slint";
@@ -27,13 +27,13 @@ export component NotificationsPanel inherits PanelFrame {
         width: 280px;
         text: "Notifications";
         color: PanelStyle.text;
-        font-family: "Inter";
         font-size: 25px;
         font-weight: 700;
         vertical-alignment: center;
     }
-    PanelButton {
-        x: parent.width - 32px - self.width;
+    PanelLink {
+        // The label's 4 px inset is cancelled so its text ends on the 32 px panel inset.
+        x: parent.width - 28px - self.width;
         y: 26px;
         label: "Mark all read";
         accent: root.accent;
@@ -48,8 +48,7 @@ export component NotificationsPanel inherits PanelFrame {
         background: PanelStyle.divider;
     }
 
-    fl := Flickable {
-        visible: root.ready && root.rows.length > 0;
+    if root.ready && root.rows.length > 0: Flickable {
         x: 0;
         y: 78px;
         width: root.width;
@@ -78,15 +77,6 @@ export component NotificationsPanel inherits PanelFrame {
                 background: row.pressed ? PanelStyle.pressed : (row.has-hover ? PanelStyle.hover : transparent);
                 animate background { duration: ControlStyle.fast; easing: ease-out; }
             }
-            Rectangle {
-                x: 10px;
-                y: 28px;
-                width: 6px;
-                height: 6px;
-                border-radius: 3px;
-                background: root.accent;
-                visible: item.unread;
-            }
             PanelTile {
                 x: 30px;
                 y: 19px;
@@ -96,10 +86,10 @@ export component NotificationsPanel inherits PanelFrame {
             Text {
                 x: 90px;
                 y: 19px;
-                width: root.width - 90px - 72px;
+                width: root.width - 90px - 60px;
                 height: 24px;
                 text: item.title;
-                color: item.unread ? PanelStyle.text : PanelStyle.muted;
+                color: PanelStyle.text;
                 font-size: 19px;
                 font-weight: 600;
                 vertical-alignment: center;
@@ -108,7 +98,7 @@ export component NotificationsPanel inherits PanelFrame {
             Text {
                 x: 90px;
                 y: 45px;
-                width: root.width - 90px - 72px;
+                width: root.width - 90px - 60px;
                 height: 24px;
                 text: item.when;
                 color: PanelStyle.muted;
@@ -120,6 +110,8 @@ export component NotificationsPanel inherits PanelFrame {
                 y: 33px;
                 icon: Icons.x;
                 tint: PanelStyle.muted;
+                // Mockup 06 shows the rows bare; the dismiss x appears while the row is hovered.
+                visible: row.has-hover;
                 clicked => { root.dismiss(item.id); }
             }
             Rectangle {
@@ -130,16 +122,6 @@ export component NotificationsPanel inherits PanelFrame {
                 background: PanelStyle.divider;
             }
         }
-    }
-    // Scroll thumb for the list: 4px, right edge, only while the rows overflow the 294px body.
-    Rectangle {
-        x: root.width - 8px;
-        y: 78px + (fl.height - self.height) * (fl.content-height > fl.height ? (-fl.content-y) / (fl.content-height - fl.height) : 0);
-        width: 4px;
-        height: fl.content-height > fl.height ? fl.height * (fl.height / fl.content-height) : 0px;
-        border-radius: 2px;
-        background: PanelStyle.track;
-        visible: root.ready && root.rows.length > 0 && fl.content-height > fl.height;
     }
     PanelState {
         x: 0;

@@ -50,13 +50,12 @@ export component InstancePicker inherits PanelFrame {
                 height: parent.height;
                 text: item.name;
                 color: item.id == root.selected ? root.accent : PanelStyle.text;
-                font-family: "Inter";
                 font-size: 18px;
                 vertical-alignment: center;
                 overflow: elide;
             }
             if item.id == root.selected: Image {
-                x: parent.width - 25px;
+                x: parent.width - 40px;
                 y: 15px;
                 width: 17px;
                 height: 17px;

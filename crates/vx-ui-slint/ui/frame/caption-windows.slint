@@ -22,7 +22,7 @@ export component CaptionWindows inherits Rectangle {
             x: (parent.width - 16px) / 2; y: (parent.height - 16px) / 2;
             width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
             commands: "M 1.5 8 L 14.5 8";
-            fill: transparent; stroke: #F4F5F7FF; stroke-width: 1.5px;
+            fill: transparent; stroke: #FAFAFAFF; stroke-width: 1.5px;
         }
         min-focus := FocusScope {
             focus-on-click: false;
@@ -42,7 +42,7 @@ export component CaptionWindows inherits Rectangle {
             x: (parent.width - 16px) / 2; y: (parent.height - 16px) / 2;
             width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
             commands: root.maximized ? "M 4 1.5 L 14.5 1.5 L 14.5 12 M 1.5 4 L 12 4 L 12 14.5 L 1.5 14.5 Z" : "M 1.5 1.5 L 14.5 1.5 L 14.5 14.5 L 1.5 14.5 Z";
-            fill: transparent; stroke: #F4F5F7FF; stroke-width: 1.5px;
+            fill: transparent; stroke: #FAFAFAFF; stroke-width: 1.5px;
         }
         max-focus := FocusScope {
             focus-on-click: false;
@@ -62,7 +62,7 @@ export component CaptionWindows inherits Rectangle {
             x: (parent.width - 16px) / 2; y: (parent.height - 16px) / 2;
             width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
             commands: "M 2 2 L 14 14 M 14 2 L 2 14";
-            fill: transparent; stroke: close-btn.has-hover ? #FFFFFFFF : #F4F5F7FF; stroke-width: 1.5px;
+            fill: transparent; stroke: close-btn.has-hover ? #FFFFFFFF : #FAFAFAFF; stroke-width: 1.5px;
         }
         close-focus := FocusScope {
             focus-on-click: false;

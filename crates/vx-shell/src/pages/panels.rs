@@ -1,6 +1,6 @@
 use super::model;
 use super::route::RouteDispatch;
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::rc::Rc;
 use vx_ui_bridge::Bridge;
 use vx_ui_core::upgrade_in_event_loop as on_ui;
@@ -10,44 +10,60 @@ use vx_ui_slint::{
     PanelStoppedGroup, PanelsState,
 };
 
+/// Brings the model a property already holds up to date with `rows`, row by row: only changed rows are written,
+/// extra rows are pushed, surplus rows removed. Returns `None` when the existing `VecModel` was updated in place
+/// (so the property is not set again), or a new model on the first load, when there is no `VecModel` yet.
+fn sync_rows<T: Clone + PartialEq + 'static>(
+    current: ModelRc<T>,
+    rows: Vec<T>,
+) -> Option<ModelRc<T>> {
+    let Some(vm) = current.as_any().downcast_ref::<VecModel<T>>() else {
+        return Some(model(rows));
+    };
+    let old = vm.row_count();
+    for (i, row) in rows.iter().enumerate().take(old) {
+        if vm.row_data(i).as_ref() != Some(row) {
+            vm.set_row_data(i, row.clone());
+        }
+    }
+    for i in (rows.len()..old).rev() {
+        vm.remove(i);
+    }
+    rows.into_iter().skip(old).for_each(|row| vm.push(row));
+    None
+}
+
 fn fail(ui: &AppWindow, message: String) {
     let s = ui.global::<PanelsState>();
     s.set_loading(false);
     s.set_error_message(message.into());
 }
 
-fn load_notifications(ui: &AppWindow, c: &p::PanelController) {
-    let w = ui.as_weak();
-    c.load_notifications(move |result| {
-        on_ui(w, move |ui| match result {
-            Ok(v) => {
-                let s = ui.global::<PanelsState>();
-                s.set_unread_count(v.unread as i32);
-                ui.global::<Chrome>().set_has_unread(v.unread > 0);
-                s.set_notifications(model(
-                    v.rows
-                        .into_iter()
-                        .map(|r| PanelNotification {
-                            id: r.id.into(),
-                            title: r.title.into(),
-                            when: r.when.into(),
-                            icon: r.icon.into(),
-                            tone: r.tone.into(),
-                            unread: r.unread,
-                        })
-                        .collect(),
-                ));
-                s.set_loading(false);
-            }
-            Err(e) => fail(&ui, e.message),
-        });
-    });
+fn show_notifications(ui: &AppWindow, v: p::NotificationsView) {
+    let s = ui.global::<PanelsState>();
+    s.set_unread_count(v.unread as i32);
+    ui.global::<Chrome>().set_has_unread(v.unread > 0);
+    let rows = v
+        .rows
+        .into_iter()
+        .map(|r| PanelNotification {
+            id: r.id.into(),
+            title: r.title.into(),
+            when: r.when.into(),
+            icon: r.icon.into(),
+            tone: r.tone.into(),
+            unread: r.unread,
+        })
+        .collect();
+    if let Some(m) = sync_rows(s.get_notifications(), rows) {
+        s.set_notifications(m);
+    }
+    s.set_loading(false);
 }
 
 /// Same transfers as on screen: update the rows in place so each progress bar glides to its new value.
 /// A different set of transfers replaces the model.
 fn set_live_rows(s: &PanelsState, rows: Vec<PanelLiveDownload>) {
-    use slint::Model;
     let current = s.get_live_downloads();
     let same = current.row_count() == rows.len()
         && rows
@@ -65,42 +81,86 @@ fn set_live_rows(s: &PanelsState, rows: Vec<PanelLiveDownload>) {
     }
 }
 
+fn show_downloads(ui: &AppWindow, v: p::DownloadsView) {
+    let s = ui.global::<PanelsState>();
+    s.set_any_resumable(v.resumable > 0);
+    let rows: Vec<PanelLiveDownload> = v
+        .live
+        .into_iter()
+        .map(|r| PanelLiveDownload {
+            id: r.id.into(),
+            title: r.title.into(),
+            detail: r.detail.into(),
+            percent: r
+                .percent
+                .map(|p| format!("{p}%"))
+                .unwrap_or_default()
+                .into(),
+            fraction: r.fraction,
+        })
+        .collect();
+    set_live_rows(&s, rows);
+    let stopped = v
+        .stopped
+        .into_iter()
+        .map(|g| PanelStoppedGroup {
+            group: g.group.into(),
+            title: g.title.into(),
+            message: g.message.into(),
+            resumable: g.resumable,
+        })
+        .collect();
+    if let Some(m) = sync_rows(s.get_stopped_groups(), stopped) {
+        s.set_stopped_groups(m);
+    }
+    s.set_loading(false);
+}
+
+/// Screenshot tour only: when the open shot names a panel fixture, it stands in for the bridge.
+/// Returns false when no fixture is set, so the caller asks the bridge as usual.
+fn tour_panel(ui: &AppWindow, show: impl FnOnce(&AppWindow, &p::Fixture)) -> bool {
+    let state = ui.get_screenshot_state();
+    let fixture = (!state.is_empty())
+        .then(|| p::screenshot_fixture(state.as_str()))
+        .flatten();
+    let Some(f) = fixture else {
+        return false;
+    };
+    if f.loading {
+        ui.global::<PanelsState>().set_loading(true);
+    } else if !f.error.is_empty() {
+        fail(ui, f.error.clone());
+    } else {
+        show(ui, &f);
+    }
+    true
+}
+
+fn load_notifications(ui: &AppWindow, c: &p::PanelController) {
+    if tour_panel(ui, |ui, f| {
+        show_notifications(ui, p::notifications_view_at(&f.notifications, f.now));
+    }) {
+        return;
+    }
+    let w = ui.as_weak();
+    c.load_notifications(move |result| {
+        on_ui(w, move |ui| match result {
+            Ok(v) => show_notifications(&ui, v),
+            Err(e) => fail(&ui, e.message),
+        });
+    });
+}
+
 fn load_downloads(ui: &AppWindow, c: &p::PanelController) {
+    if tour_panel(ui, |ui, f| {
+        show_downloads(ui, p::downloads_view(&f.live_downloads, &f.downloads));
+    }) {
+        return;
+    }
     let w = ui.as_weak();
     c.load_downloads(move |result| {
         on_ui(w, move |ui| match result {
-            Ok(v) => {
-                let s = ui.global::<PanelsState>();
-                s.set_any_resumable(v.resumable > 0);
-                let rows: Vec<PanelLiveDownload> = v
-                    .live
-                    .into_iter()
-                    .map(|r| PanelLiveDownload {
-                        id: r.id.into(),
-                        title: r.title.into(),
-                        detail: r.detail.into(),
-                        percent: r
-                            .percent
-                            .map(|p| format!("{p}%"))
-                            .unwrap_or_default()
-                            .into(),
-                        fraction: r.fraction,
-                    })
-                    .collect();
-                set_live_rows(&s, rows);
-                s.set_stopped_groups(model(
-                    v.stopped
-                        .into_iter()
-                        .map(|g| PanelStoppedGroup {
-                            group: g.group.into(),
-                            title: g.title.into(),
-                            message: g.message.into(),
-                            resumable: g.resumable,
-                        })
-                        .collect(),
-                ));
-                s.set_loading(false);
-            }
+            Ok(v) => show_downloads(&ui, v),
             Err(e) => fail(&ui, e.message),
         });
     });
@@ -112,16 +172,18 @@ fn load_accounts(ui: &AppWindow, c: &p::PanelController) {
         on_ui(w, move |ui| match result {
             Ok(v) => {
                 let s = ui.global::<PanelsState>();
-                s.set_accounts(model(
-                    v.rows
-                        .iter()
-                        .map(|a| PanelAccount {
-                            id: a.id.clone().into(),
-                            label: p::account_label(&a.name, &a.kind).into(),
-                            active: a.active,
-                        })
-                        .collect(),
-                ));
+                let rows = v
+                    .rows
+                    .iter()
+                    .map(|a| PanelAccount {
+                        id: a.id.clone().into(),
+                        label: p::account_label(&a.name, &a.kind).into(),
+                        active: a.active,
+                    })
+                    .collect();
+                if let Some(m) = sync_rows(s.get_accounts(), rows) {
+                    s.set_accounts(m);
+                }
                 s.set_loading(false);
             }
             Err(e) => fail(&ui, e.message),
@@ -135,14 +197,16 @@ fn load_instances(ui: &AppWindow, c: &p::PanelController) {
         on_ui(w, move |ui| match result {
             Ok(rows) => {
                 let s = ui.global::<PanelsState>();
-                s.set_instances(model(
-                    rows.into_iter()
-                        .map(|r| PanelInstance {
-                            id: r.id.into(),
-                            name: r.name.into(),
-                        })
-                        .collect(),
-                ));
+                let rows = rows
+                    .into_iter()
+                    .map(|r| PanelInstance {
+                        id: r.id.into(),
+                        name: r.name.into(),
+                    })
+                    .collect();
+                if let Some(m) = sync_rows(s.get_instances(), rows) {
+                    s.set_instances(m);
+                }
                 s.set_loading(false);
             }
             Err(e) => fail(&ui, e.message),
@@ -158,8 +222,6 @@ fn check_updates(ui: &AppWindow, c: &p::PanelController) {
         on_ui(w, move |ui| {
             let s = ui.global::<PanelsState>();
             s.set_checking_updates(false);
-            // The refresh panel opens with loading set; clearing it here lets the menu and button show.
-            s.set_loading(false);
             match result {
                 Ok(v) => s.set_update_status(p::update_status(&v).into()),
                 Err(e) => s.set_update_status(e.message.into()),
@@ -306,11 +368,10 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) -> Rc
         }
     });
     s.on_open_settings(|_| {});
-    // "Check for updates" runs the update check (check_for_updates), not the instance refresh.
-    let (w, cc) = (ui.as_weak(), c.clone());
+    let w = ui.as_weak();
     s.on_refresh_now(move || {
         if let Some(ui) = w.upgrade() {
-            load_panel(&ui, &cc, "refresh");
+            ui.invoke_window_action("refresh".into());
         }
     });
 

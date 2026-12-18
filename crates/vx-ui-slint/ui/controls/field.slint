@@ -1,0 +1,127 @@
+import { ControlStyle } from "style.slint";
+import { Tokens } from "../tokens.slint";
+import { MoreStyle } from "../pages/instance_more/style.slint";
+
+// 212 px text box with a focus ring, placeholder text and an optional unit suffix.
+export component FieldBox inherits Rectangle {
+    in-out property<string> text;
+    in property<string> placeholder: "";
+    in property<string> suffix: "";
+    in property<length> font-size: 17px;
+    width: 212px;
+    height: 44px;
+    border-radius: MoreStyle.control-radius;
+    background: MoreStyle.control;
+    border-width: 1px;
+    border-color: input.has-focus ? Tokens.accent : #3A3C42FF;
+
+    input := TextInput {
+        x: 12px;
+        y: 0px;
+        width: root.width - 24px - (root.suffix == "" ? 0px : 40px);
+        height: root.height;
+        text <=> root.text;
+        color: MoreStyle.text;
+        font-size: root.font-size;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.text == "" && root.placeholder != "": Text {
+        x: 12px;
+        width: root.width - 24px;
+        height: root.height;
+        text: root.placeholder;
+        color: MoreStyle.muted;
+        font-size: root.font-size;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.suffix != "": Text {
+        x: root.width - 52px;
+        width: 40px;
+        height: root.height;
+        text: root.suffix;
+        color: MoreStyle.muted;
+        font-size: 15px;
+        vertical-alignment: center;
+    }
+}
+
+// Closed dropdown. The panel draws the matching OptionList on top of the rows.
+export component DropdownBox inherits Rectangle {
+    in property<string> value;
+    in property<bool> open: false;
+    callback toggle;
+    width: 212px;
+    height: 44px;
+    border-radius: MoreStyle.control-radius;
+    background: area.has-hover ? MoreStyle.control-hover : MoreStyle.control;
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
+    border-width: 1px;
+    border-color: (area.has-hover || root.open) ? Tokens.accent : #3A3C42FF;
+    animate border-color { duration: ControlStyle.fast; easing: ease-out; }
+
+    Text {
+        x: 12px;
+        width: root.width - 36px;
+        height: root.height;
+        text: root.value;
+        color: MoreStyle.text;
+        font-size: 17px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Text {
+        x: root.width - 24px;
+        width: 14px;
+        height: root.height;
+        text: "⌄";
+        color: MoreStyle.muted;
+        font-size: 15px;
+        vertical-alignment: center;
+    }
+    area := TouchArea {
+        width: parent.width;
+        height: parent.height;
+        clicked => { root.toggle(); }
+    }
+}
+
+// Option list. Drawn last by the panel so later rows cannot cover it.
+export component OptionList inherits Rectangle {
+    in property<[string]> options;
+    in property<string> current;
+    callback picked(string);
+    height: root.options.length * 40px + 8px;
+    border-radius: 12px;
+    background: #1A1D23F2;
+    border-width: 1px;
+    border-color: #38404BFF;
+
+    for option[j] in root.options: Rectangle {
+        x: 4px;
+        y: 4px + j * 40px;
+        width: parent.width - 8px;
+        height: 40px;
+        border-radius: 8px;
+        background: item.has-hover ? #FFFFFF22 : transparent;
+        animate background { duration: ControlStyle.fast; easing: ease-out; }
+
+        Text {
+            x: 12px;
+            width: parent.width - 24px;
+            height: parent.height;
+            text: option;
+            color: option == root.current ? Tokens.accent : MoreStyle.text;
+            font-size: 15px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        item := TouchArea {
+            width: parent.width;
+            height: parent.height;
+            clicked => { root.picked(option); }
+        }
+    }
+}

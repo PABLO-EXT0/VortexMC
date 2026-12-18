@@ -1,7 +1,5 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
-import { Icons } from "../../icons/icons.slint";
-import { PanelStyle } from "../panels/style.slint";
 import { HomeStyle } from "style.slint";
 import { HomeInstance } from "types.slint";
 
@@ -16,11 +14,11 @@ export component InstancePicker inherits Rectangle {
     // Outside-click surface closes the menu. It stays inside this page so header clicks still reach the header.
     TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.close(); } }
     Rectangle {
-        x: 26px; y: 317px; width: 481px; height: min(390px, max(298px, 16px + min(7, root.instances.length + 1) * 47px));
-        // Same surface as the other popovers (PanelFrame): panel fill, hairline edge, shared radius, soft shadow.
-        border-radius: PanelStyle.radius; clip: true; background: PanelStyle.panel-fill;
-        border-width: 1px; border-color: PanelStyle.panel-edge;
-        drop-shadow-blur: 28px; drop-shadow-color: #00000066; drop-shadow-offset-y: 10px;
+        // Opens under the selected title and stays inside the page: never above its top edge or past its bottom.
+        property<length> box-height: min(390px, max(298px, 16px + min(7, root.instances.length + 1) * 47px));
+        x: 26px; y: max(8px, min(317px, root.height - self.box-height - 8px)); width: 481px; height: self.box-height;
+        border-radius: 14px; clip: true; background: #1A1814F2;
+        border-width: 1px; border-color: #FFFFFF24;
         Flickable {
             x: 0px; y: 8px; width: parent.width; height: parent.height - 16px;
             content-width: self.width; content-height: max(self.height, (root.instances.length + 1) * 47px);
@@ -30,13 +28,13 @@ export component InstancePicker inherits Rectangle {
                 background: row-area.has-hover || row-keys.has-focus ? #FFFFFF14 : #00000000;
                 animate background { duration: ControlStyle.fast; easing: ease-out; }
                 Text {
-                    x: 19px; y: 0px; width: parent.width - 74px; height: parent.height;
+                    x: 18px; y: 0px; width: parent.width - 72px; height: parent.height;
                     text: instance.name; color: instance.id == root.selected-id ? Tokens.accent : #FFFFFFE8;
-                    font-size: 18px; vertical-alignment: center; overflow: elide;
+                    font-size: 19px; vertical-alignment: center; overflow: elide;
                 }
-                if instance.id == root.selected-id: Image {
-                    x: parent.width - 42px; y: 15px; width: 17px; height: 17px;
-                    source: Icons.check; colorize: Tokens.accent;
+                if instance.id == root.selected-id: Text {
+                    x: parent.width - 36px; y: 0px; width: 20px; height: parent.height;
+                    text: "✓"; color: Tokens.accent; font-size: 18px; horizontal-alignment: center; vertical-alignment: center;
                 }
                 row-area := TouchArea { mouse-cursor: pointer; clicked => { root.choose(instance.id); } }
                 row-keys := FocusScope {
@@ -48,21 +46,12 @@ export component InstancePicker inherits Rectangle {
                     background: transparent;
                 }
             }
-            // Hairline separating the instance list from the create action.
-            Rectangle {
-                x: 12px; y: root.instances.length * 47px; width: parent.width - 24px; height: 1px;
-                background: PanelStyle.divider;
-            }
             Rectangle {
                 x: 1px; y: root.instances.length * 47px; width: parent.width - 2px; height: 47px;
                 background: create-area.has-hover || create-keys.has-focus ? #FFFFFF14 : #00000000;
                 animate background { duration: ControlStyle.fast; easing: ease-out; }
-                Image {
-                    x: 19px; y: 15px; width: 17px; height: 17px;
-                    source: Icons.plus; colorize: #FFFFFFD8;
-                }
-                Text { x: 46px; y: 0px; width: parent.width - 66px; height: parent.height; text: "Create instance";
-                    color: #FFFFFFD8; font-size: 18px; vertical-alignment: center; }
+                Text { x: 18px; y: 0px; width: parent.width - 40px; height: parent.height; text: "Create Workshop";
+                    color: #FFFFFFD8; font-size: 19px; vertical-alignment: center; }
                 create-area := TouchArea { mouse-cursor: pointer; clicked => { root.create(); root.close(); } }
                 create-keys := FocusScope {
                     focus-on-click: false;

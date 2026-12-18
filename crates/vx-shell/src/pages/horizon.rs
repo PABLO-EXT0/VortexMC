@@ -1,5 +1,6 @@
 use super::model;
 use super::route::RouteDispatch;
+use super::tour;
 use slint::ComponentHandle;
 use std::cell::RefCell;
 use vx_ui_bridge::{ApiError, Bridge};
@@ -183,7 +184,20 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     routes.add(move |route| {
         if route == "horizon" {
             if let Some(ui) = w.upgrade() {
-                reload(&ui, &cc);
+                match tour::state_for(&ui, route) {
+                    // Screenshot tour only: the Linux mockup fixture stands in for the bridge.
+                    Some(state) => {
+                        let name = if state == "25-horizon" {
+                            "mockup-linux"
+                        } else {
+                            state.as_str()
+                        };
+                        if let Some(vm) = vx_ui_horizon::screenshot_fixture(name) {
+                            apply(&ui, vm);
+                        }
+                    }
+                    None => reload(&ui, &cc),
+                }
             }
         }
     });

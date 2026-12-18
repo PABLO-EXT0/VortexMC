@@ -1,6 +1,5 @@
 //! Settings page view model and bridge controller.
 mod controller;
-mod more;
 mod patch;
 
 pub use controller::attach;

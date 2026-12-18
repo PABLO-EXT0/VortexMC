@@ -1,9 +1,10 @@
 use super::model;
 use super::route::RouteDispatch;
+use super::tour;
 use slint::ComponentHandle;
 use vx_ui_accounts as acc;
 use vx_ui_bridge::Bridge;
-use vx_ui_slint::{AccountRow, AccountsState, AppWindow, Nav};
+use vx_ui_slint::{AccountRow, AccountsState, AppWindow};
 
 fn initials(name: &str) -> String {
     name.chars()
@@ -14,17 +15,10 @@ fn initials(name: &str) -> String {
 
 fn apply(ui: &AppWindow, bridge: &Bridge, m: acc::AccountsModel) {
     let state = ui.global::<AccountsState>();
-    // A fresh successful load replaces any error left by an earlier failed action.
-    state.set_message("".into());
     let active = m.active().cloned();
-    // The hero card shows the active account, so the list only holds the others.
-    let others: Vec<_> = m
-        .accounts
-        .iter()
-        .filter(|a| m.active_id.as_deref() != Some(a.id.as_str()))
-        .collect();
-    let rows: Vec<AccountRow> = others
-        .iter()
+    // The list shows the other players; the active one has its own card. The header counts everyone.
+    let rows: Vec<AccountRow> = m
+        .others()
         .map(|a| AccountRow {
             id: a.id.clone().into(),
             name: a.name.clone().into(),
@@ -35,10 +29,7 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: acc::AccountsModel) {
             active: false,
         })
         .collect();
-    // The header counts every account, the active one included.
     state.set_total_count(m.accounts.len() as i32);
-    // The page has no pagination, so no range label; mockup 23 shows none.
-    state.set_range_label("".into());
     state.set_has_active(active.is_some());
     state.set_active_name(
         active
@@ -70,7 +61,7 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: acc::AccountsModel) {
     );
     state.set_accounts(model(rows));
     state.set_loading(false);
-    for a in &others {
+    for a in &m.accounts {
         acc::load_avatar(bridge, ui.as_weak(), a.id.clone(), |ui, id, result| {
             let Ok(Some(img)) = result else { return };
             let state = ui.global::<AccountsState>();
@@ -101,6 +92,22 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: acc::AccountsModel) {
             .unwrap_or_else(|| "Sign in".into())
             .into(),
     );
+}
+
+/// Screenshot tour only: a named accounts state stands in for the bridge.
+fn tour_show(ui: &AppWindow, bridge: &Bridge, state: &str) {
+    let Some(f) = acc::screenshot_fixture(state) else {
+        return;
+    };
+    let s = ui.global::<AccountsState>();
+    if f.loading {
+        s.set_loading(true);
+    } else if !f.message.is_empty() {
+        s.set_loading(false);
+        s.set_message(f.message.as_str().into());
+    } else {
+        apply(ui, bridge, f.model);
+    }
 }
 
 fn reload(ui: &AppWindow, bridge: &Bridge) {
@@ -158,13 +165,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
             mutate(&ui, &b, acc::start_microsoft_login(None));
         }
     });
-    // The Skin page edits the active account, which is the only one with a Change skin button.
-    let w = ui.as_weak();
-    state.on_change_skin(move |_id| {
-        if let Some(ui) = w.upgrade() {
-            ui.global::<Nav>().invoke_go("skin".into());
-        }
-    });
+    state.on_change_skin(|_| {});
     let (w, b) = (ui.as_weak(), bridge.clone());
     state.on_submit_elyby(move |user, pass, code| {
         let Some(ui) = w.upgrade() else { return };
@@ -193,7 +194,10 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     routes.add(move |route| {
         if route == "accounts" {
             if let Some(ui) = w.upgrade() {
-                reload(&ui, &b);
+                match tour::state_for(&ui, route) {
+                    Some(state) => tour_show(&ui, &b, &state),
+                    None => reload(&ui, &b),
+                }
             }
         }
     });

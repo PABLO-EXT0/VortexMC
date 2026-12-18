@@ -67,13 +67,13 @@ pub fn screenshot_states() -> &'static [&'static str] {
         "empty",
         "loading",
         "error",
-        "31-worlds",
-        "32-screenshots",
-        "33-servers",
-        "34-backups",
-        "35-diagnostics",
-        "36-settings",
-        "50-ignored-warnings",
+        "31-northstar-worlds",
+        "32-northstar-screenshots",
+        "33-northstar-servers",
+        "34-northstar-backups",
+        "35-northstar-diagnostics",
+        "36-northstar-settings",
+        "50-northstar-ignored-warnings",
     ]
 }
 
@@ -90,33 +90,33 @@ pub fn fixture(state: &str) -> Option<TabData> {
             return Some(data);
         }
         "empty" => return Some(data),
-        "31-worlds" => {
+        "31-northstar-worlds" => {
             data.rows = rows(&[
                 ("Lake house", "Survival", 3),
                 ("East ridge", "Survival", 2),
                 ("The orchard", "Survival", 1),
             ])
         }
-        "32-screenshots" => {
+        "32-northstar-screenshots" => {
             data.rows = rows(&[
                 ("sunset-base.png", "1920 × 1080", 3),
                 ("cave-route.png", "1920 × 1080", 2),
                 ("village.png", "1920 × 1080", 1),
             ])
         }
-        "33-servers" => {
+        "33-northstar-servers" => {
             data.rows = rows(&[
                 ("Friends", "play.example.net", 3),
                 ("Creative", "creative.example.net", 2),
             ])
         }
-        "34-backups" => {
+        "34-northstar-backups" => {
             data.rows = rows(&[
                 ("Lake house backup", "Backup", 3),
                 ("East ridge backup", "Backup", 2),
             ])
         }
-        "35-diagnostics" | "50-ignored-warnings" => {
+        "35-northstar-diagnostics" | "50-northstar-ignored-warnings" => {
             data.diagnostics.summary = "1 warning".into();
             data.diagnostics.findings = rows(&[(
                 "Map Markers targets Minecraft 1.21.1",
@@ -129,11 +129,11 @@ pub fn fixture(state: &str) -> Option<TabData> {
                 1,
             )]);
             data.diagnostics.last_check = "12 min ago".into();
-            if state == "50-ignored-warnings" {
+            if state == "50-northstar-ignored-warnings" {
                 data.diagnostics.findings.clear();
             }
         }
-        "36-settings" => {
+        "36-northstar-settings" => {
             data.settings = Settings {
                 name: "Northstar".into(),
                 memory_mb: 6144,
@@ -270,8 +270,11 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
                 format!("{errors} error{}", if errors == 1 { "" } else { "s" })
             } else if warnings > 0 {
                 format!("{warnings} warning{}", if warnings == 1 { "" } else { "s" })
-            } else {
+            } else if counts.is_object() {
                 "All good".into()
+            } else {
+                // No check has run: say so rather than claim a clean result.
+                "Not checked yet".into()
             };
             out.diagnostics.last_check = summary["checked"]
                 .as_f64()

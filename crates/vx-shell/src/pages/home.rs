@@ -6,21 +6,12 @@ use vx_ui_home::{HomeViewModel, InstanceViewModel};
 use vx_ui_slint::{AppWindow, Chrome, HomeInstance, HomeState, Tokens};
 
 fn row(vm: &InstanceViewModel) -> HomeInstance {
-    // Covers are decoded at the selected card's size; compact cards reuse that decode (see cover.rs).
-    use vx_ui_skin::cover::{HOME_COVER, HOME_ICON};
-    let cover = vm
-        .cover
-        .as_deref()
-        .and_then(|p| vx_ui_home::image_from_path(p, HOME_COVER));
+    let cover = vm.cover.as_deref().and_then(vx_ui_home::image_from_cover);
     let icon = vm
         .icon_data
         .as_deref()
-        .and_then(|d| vx_ui_home::image_from_data_uri(d, HOME_ICON))
-        .or_else(|| {
-            vm.icon
-                .as_deref()
-                .and_then(|p| vx_ui_home::image_from_path(p, HOME_ICON))
-        });
+        .and_then(vx_ui_home::image_from_data_uri)
+        .or_else(|| vm.icon.as_deref().and_then(vx_ui_home::image_from_path));
     HomeInstance {
         id: vm.id.clone().into(),
         name: vm.name.clone().into(),
@@ -60,7 +51,29 @@ fn now() -> f64 {
         .map_or(0.0, |d| d.as_secs_f64())
 }
 
+/// The screenshot tour sets a named Home state; it then gets the fixture and the bridge is not asked.
+fn tour_fixture(ui: &AppWindow) -> Option<HomeViewModel> {
+    let state = ui.get_screenshot_state();
+    // The panel shots sit over the bookshelf Home, as in mockups 05 and 06.
+    let name = match state.as_str() {
+        "04-home-choose-instance" | "05-downloads" | "06-notifications" => "01-home-bookshelf",
+        other => other,
+    };
+    vx_ui_home::screenshot_states()
+        .contains(&name)
+        .then(|| vx_ui_home::fixture(name, now()))
+}
+
 fn reload(ui: &AppWindow, bridge: &Bridge) {
+    if let Some(vm) = tour_fixture(ui) {
+        let loading = vm.loading;
+        apply(ui, vm);
+        let state = ui.global::<HomeState>();
+        state.set_loading(loading);
+        // Mockup 04 opens the instance picker over the bookshelf Home.
+        state.set_picker_open(ui.get_screenshot_state() == "04-home-choose-instance");
+        return;
+    }
     ui.global::<HomeState>().set_loading(true);
     let player_bridge = bridge.clone();
     vx_ui_home::load(
@@ -107,15 +120,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let (b, w) = (bridge.clone(), ui.as_weak());
     state.on_select_instance(move |id| {
         if let Some(ui) = w.upgrade() {
-            let state = ui.global::<HomeState>();
-            state.set_selected_id(id.clone());
-            // The selected card always takes the 540 px slot at the front of the rail, as on first load.
-            let mut rows: Vec<HomeInstance> = slint::Model::iter(&state.get_recent()).collect();
-            if let Some(pos) = rows.iter().position(|r| r.id.as_str() == id.as_str()) {
-                let picked = rows.remove(pos);
-                rows.insert(0, picked);
-                state.set_recent(model(rows));
-            }
+            ui.global::<HomeState>().set_selected_id(id.clone());
         }
         vx_ui_home::persist_selection(&b, id.as_str(), |_| {});
     });
@@ -136,13 +141,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     state.on_page_recent(move |delta| {
         if let Some(ui) = w.upgrade() {
             let state = ui.global::<HomeState>();
-            let selected = state.get_selected_id().to_string();
             let mut rows: Vec<HomeInstance> = slint::Model::iter(&state.get_recent()).collect();
-            // The selected card stays pinned in its front slot; paging only moves the others.
-            let pinned = rows
-                .iter()
-                .position(|r| !selected.is_empty() && r.id.as_str() == selected)
-                .map(|pos| rows.remove(pos));
             if rows.is_empty() {
                 return;
             }
@@ -151,9 +150,6 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
                 rows.rotate_left(by);
             } else {
                 rows.rotate_right(by);
-            }
-            if let Some(picked) = pinned {
-                rows.insert(0, picked);
             }
             state.set_recent(model(rows));
         }

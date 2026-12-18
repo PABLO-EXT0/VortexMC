@@ -2,7 +2,11 @@
 pub const ROUTE_ID: &str = "instances";
 pub const ROUTE_TITLE: &str = "Instances";
 use serde_json::Value;
+use std::path::Path;
 use vx_ui_bridge::{ApiError, Bridge};
+
+/// Cover size on the instance card (158 px tall at 2x) and the compact row.
+const COVER_SIDE: u32 = 320;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Instance {
@@ -19,15 +23,20 @@ pub struct Instance {
     pub running: bool,
     pub installing: bool,
     pub broken: bool,
+    /// Screenshot fixture only: a bundled wallpaper id used as the cover art.
+    pub fixture_cover: Option<&'static str>,
 }
 
 impl Instance {
     /// Decode the bridge's cover path for the Slint image property. The caller should keep
     /// the returned image on the UI model and use the wallpaper behind the card when absent.
-    pub fn cover_image(&self, size: (u32, u32)) -> Option<slint::Image> {
+    pub fn cover_image(&self) -> Option<slint::Image> {
+        if let Some(name) = self.fixture_cover {
+            return fixture_cover(name);
+        }
         self.cover
             .as_deref()
-            .and_then(|path| vx_ui_skin::cover::cover_image(path, size))
+            .and_then(|path| vx_ui_core::imgcache::load_image(Path::new(path), COVER_SIDE))
     }
 }
 
@@ -113,6 +122,7 @@ impl Model {
                     running: v["state"].as_str() == Some("running"),
                     installing: v["state"].as_str() == Some("preparing"),
                     broken: false,
+                    fixture_cover: None,
                 }
             })
             .collect();
@@ -209,6 +219,57 @@ pub fn screenshot_states() -> &'static [&'static str] {
     ]
 }
 
+/// Bundled wallpapers that stand in for screenshot covers in the screenshot fixture.
+const FIXTURE_IMAGES: &[(&str, &[u8])] = &[
+    (
+        "lakeside",
+        include_bytes!("../../vx-home/assets/wallpapers/lakeside.webp"),
+    ),
+    (
+        "cherry-grove",
+        include_bytes!("../../vx-home/assets/wallpapers/cherry-grove.webp"),
+    ),
+    (
+        "tropical-cove",
+        include_bytes!("../../vx-home/assets/wallpapers/tropical-cove.webp"),
+    ),
+    (
+        "windmill-dusk",
+        include_bytes!("../../vx-home/assets/wallpapers/windmill-dusk.webp"),
+    ),
+    (
+        "aurora",
+        include_bytes!("../../vx-home/assets/wallpapers/aurora.webp"),
+    ),
+];
+
+/// Cover per fixture row, in the order of the fixture rows below.
+const FIXTURE_COVERS: [Option<&str>; 6] = [
+    Some("lakeside"),
+    Some("cherry-grove"),
+    Some("tropical-cove"),
+    Some("windmill-dusk"),
+    Some("aurora"),
+    Some("lakeside"),
+];
+
+thread_local! {
+    static FIXTURE_IMAGE_CACHE: std::cell::RefCell<std::collections::HashMap<&'static str, slint::Image>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+fn fixture_cover(name: &str) -> Option<slint::Image> {
+    FIXTURE_IMAGE_CACHE.with(|cache| {
+        if let Some(image) = cache.borrow().get(name) {
+            return Some(image.clone());
+        }
+        let (key, bytes) = FIXTURE_IMAGES.iter().find(|(key, _)| *key == name)?;
+        let image = slint::Image::load_from_data(bytes, Some("webp")).ok()?;
+        cache.borrow_mut().insert(key, image.clone());
+        Some(image)
+    })
+}
+
 /// Deterministic fixtures are exposed only to the screenshot harness.
 pub fn screenshot_fixture(state: &str) -> Model {
     if state == "loading" {
@@ -282,6 +343,7 @@ pub fn screenshot_fixture(state: &str) -> Model {
                 running: false,
                 installing: false,
                 broken: false,
+                fixture_cover: FIXTURE_COVERS[i],
             })
             .collect(),
         ..Model::default()

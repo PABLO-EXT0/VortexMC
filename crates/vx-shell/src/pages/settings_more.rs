@@ -1,0 +1,287 @@
+//! Settings sections past the Settings page (Launcher to Usage). A normal run reads the bridge and
+//! fills SettingsMoreState; the screenshot tour skips the bridge and fills the mockup copy instead.
+//! Search and the audit filter run here on the UI thread, over the rows loaded last.
+use super::model;
+use super::route::RouteDispatch;
+use super::tour;
+use serde_json::{json, Value};
+use slint::{ComponentHandle, ModelRc, SharedString};
+use std::cell::RefCell;
+use vx_ui_bridge::{ApiError, Bridge};
+use vx_ui_settings_more::{apply_setting, run_action, view, SettingsMoreData, StorageReport};
+use vx_ui_slint::{AppWindow, SettingsMoreState};
+
+thread_local! {
+    /// The data last applied, kept on the UI thread so search and filter need no bridge call.
+    static DATA: RefCell<SettingsMoreData> = RefCell::new(SettingsMoreData::default());
+    static AUDIT_QUERY: RefCell<String> = const { RefCell::new(String::new()) };
+}
+
+fn strings(rows: Vec<String>) -> ModelRc<SharedString> {
+    model(rows.into_iter().map(SharedString::from).collect())
+}
+
+/// "72.4 GB", "286 GB": the bridge's binary units with a trailing ".0" dropped.
+fn size(bytes: u64) -> String {
+    StorageReport::format_bytes(bytes).replace(".0 ", " ")
+}
+
+/// Every section's data, read on a worker thread. `updates` runs the update check too.
+fn load(bridge: &Bridge, updates: bool) -> SettingsMoreData {
+    let mut data = SettingsMoreData::load(bridge);
+    if updates {
+        data.updates = bridge
+            .call("check_for_updates", vec![])
+            .unwrap_or_else(|e| json!({"state": "error", "message": e.message}));
+    }
+    data
+}
+
+/// Re-read the sections, then show them. `notice` is a message for the page (an error or a result).
+fn reload(ui: &AppWindow, bridge: &Bridge, updates: bool) {
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    let spawned = std::thread::Builder::new()
+        .name("vx-settings-more".into())
+        .spawn(move || {
+            let data = load(&b, updates);
+            vx_ui_core::upgrade_in_event_loop(w, move |ui| apply(&ui, data, None));
+        });
+    if spawned.is_err() {
+        ui.global::<SettingsMoreState>()
+            .set_notice("Could not load these settings.".into());
+    }
+}
+
+/// Run one change or action off the UI thread, then re-read the sections and show the outcome.
+fn run(
+    ui: &AppWindow,
+    bridge: &Bridge,
+    updates: bool,
+    action: impl FnOnce(&Bridge) -> Result<Option<Value>, ApiError> + Send + 'static,
+) {
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    let spawned = std::thread::Builder::new()
+        .name("vx-settings-action".into())
+        .spawn(move || {
+            let notice = action(&b).err().map(|e| e.message);
+            let data = load(&b, updates);
+            vx_ui_core::upgrade_in_event_loop(w, move |ui| apply(&ui, data, notice));
+        });
+    if spawned.is_err() {
+        ui.global::<SettingsMoreState>()
+            .set_notice("Could not start that action.".into());
+    }
+}
+
+fn apply(ui: &AppWindow, mut data: SettingsMoreData, notice: Option<String>) {
+    let now = vx_core::now();
+    // A reload that did not check for updates keeps the last check's answer.
+    if data.updates.is_null() {
+        data.updates = DATA.with(|d| d.borrow().updates.clone());
+    }
+    let s = ui.global::<SettingsMoreState>();
+    let cfg = &data.config;
+    let flag = |key: &str, default: bool| {
+        data.setting(key)
+            .and_then(Value::as_bool)
+            .unwrap_or(default)
+    };
+    let text = |key: &str, default: &str| {
+        data.setting(key)
+            .and_then(Value::as_str)
+            .unwrap_or(default)
+            .to_owned()
+    };
+
+    s.set_storage_used(size(data.storage.total).into());
+    s.set_storage_free(
+        data.storage
+            .free
+            .map_or_else(|| "—".to_owned(), size)
+            .into(),
+    );
+    s.set_storage_fill(view::storage_fill_percent(&data.storage));
+    s.set_trash_days(view::trash_days_text(cfg).into());
+    s.set_trash_limit(view::trash_limit_text(cfg).into());
+
+    s.set_cfg_minimize(flag("launcher.minimize_on_launch", false));
+    s.set_cfg_prefetch(flag("launcher.prefetch", true));
+    s.set_cfg_tray(flag("launcher.tray", false));
+    s.set_cfg_close_to_tray(flag("launcher.close_to_tray", false));
+    s.set_cfg_discord_rpc(flag("launcher.discord_rpc", false));
+    s.set_cfg_check_updates(flag("launcher.check_updates", true));
+    s.set_launcher_discord_detail(text("launcher.discord_detail", "minimal").into());
+
+    s.set_downloads_parallel(view::parallel_text(cfg).into());
+    s.set_downloads_resume(text("downloads.resume", "ask").into());
+
+    let runtimes = view::java_rows(data.java_runtimes());
+    s.set_java_names(strings(runtimes.iter().map(|r| r.name.clone()).collect()));
+    s.set_java_subs(strings(
+        runtimes.iter().map(|r| r.subtitle.clone()).collect(),
+    ));
+
+    let update = view::update_view(&data.updates, now);
+    s.set_update_status(update.status.into());
+    s.set_update_ok(update.ok);
+    s.set_update_error(update.error);
+    s.set_update_last_checked(update.last_checked.into());
+    s.set_app_platform(view::platform_label().into());
+    s.set_protections_active(view::protections_active(&data.security));
+
+    fill_audit(ui, data.audit_events(), now);
+
+    let rows = view::usage_rows(&data.storage);
+    let [instances, worlds, java, backups, screenshots, trash] = &rows[..] else {
+        unreachable!("usage_rows always returns six rows")
+    };
+    s.set_usage_instances(instances.size.clone().into());
+    s.set_usage_instances_fill(instances.fill);
+    s.set_usage_worlds(worlds.size.clone().into());
+    s.set_usage_worlds_fill(worlds.fill);
+    s.set_usage_java(java.size.clone().into());
+    s.set_usage_java_fill(java.fill);
+    s.set_usage_backups(backups.size.clone().into());
+    s.set_usage_backups_fill(backups.fill);
+    s.set_usage_screenshots(screenshots.size.clone().into());
+    s.set_usage_screenshots_fill(screenshots.fill);
+    s.set_usage_trash(trash.size.clone().into());
+    s.set_usage_trash_fill(trash.fill);
+
+    // A read that failed is shown when there is no action message to show instead.
+    let read_error = data.errors.first().map(|e| format!("Could not read {e}"));
+    s.set_notice(notice.or(read_error).unwrap_or_default().into());
+
+    DATA.with(|d| *d.borrow_mut() = data);
+}
+
+/// Filter the audit rows with the search text and the chosen kind, both already on the page.
+fn fill_audit(ui: &AppWindow, events: &[Value], now: f64) {
+    let s = ui.global::<SettingsMoreState>();
+    let query = AUDIT_QUERY.with(|q| q.borrow().clone());
+    let rows = view::audit_rows(events, &query, &s.get_audit_kind(), now);
+    s.set_audit_events(strings(rows.iter().map(|r| r.event.clone()).collect()));
+    s.set_audit_times(strings(rows.iter().map(|r| r.time.clone()).collect()));
+    let mut kinds = vec!["All events".to_owned()];
+    kinds.extend(view::audit_kinds(events));
+    s.set_audit_kinds(strings(kinds));
+}
+
+fn refilter_audit(ui: &AppWindow) {
+    DATA.with(|d| fill_audit(ui, d.borrow().audit_events(), vx_core::now()));
+}
+
+/// The mockup's copy for the screenshot tour. The tour opens the section; this fills what it shows.
+pub fn fill_tour(ui: &AppWindow) {
+    let s = ui.global::<SettingsMoreState>();
+    s.set_storage_used("72.4 GB".into());
+    s.set_storage_free("286 GB".into());
+    s.set_storage_fill(20.2);
+    s.set_trash_days("30 days".into());
+    s.set_trash_limit("5 GB".into());
+    s.set_cfg_minimize(true);
+    s.set_cfg_prefetch(true);
+    s.set_cfg_tray(true);
+    s.set_cfg_close_to_tray(false);
+    s.set_cfg_discord_rpc(true);
+    s.set_cfg_check_updates(true);
+    s.set_launcher_discord_detail("full".into());
+    s.set_java_major("21".into());
+    s.set_java_names(strings(vec!["OpenJDK 21".into(), "OpenJDK 17".into()]));
+    s.set_java_subs(strings(vec![
+        "Launcher / x86_64".into(),
+        "System / x86_64".into(),
+    ]));
+    s.set_downloads_parallel("6".into());
+    s.set_downloads_resume("ask".into());
+    s.set_downloads_menu_open(true);
+    s.set_update_status("VortexMC is up to date".into());
+    s.set_update_ok(true);
+    s.set_update_error(false);
+    s.set_update_last_checked("Today, 16:42".into());
+    s.set_app_platform(view::platform_label().into());
+    s.set_protections_active(true);
+    s.set_audit_events(strings(vec![
+        "Launched Northstar".into(),
+        "Installed Sodium".into(),
+        "Signed in".into(),
+        "Changed Java path".into(),
+        "Imported Cherry Grove".into(),
+    ]));
+    s.set_audit_times(strings(vec![
+        "12 min ago".into(),
+        "Yesterday".into(),
+        "3 days ago".into(),
+        "5 days ago".into(),
+        "1 week ago".into(),
+    ]));
+    s.set_audit_kinds(strings(vec!["All events".into()]));
+    s.set_usage_instances("41 GB".into());
+    s.set_usage_worlds("13 GB".into());
+    s.set_usage_java("7 GB".into());
+    s.set_usage_backups("6 GB".into());
+    s.set_usage_screenshots("4 GB".into());
+    s.set_usage_trash("1.4 GB".into());
+    s.set_usage_instances_fill(0.56);
+    s.set_usage_worlds_fill(0.18);
+    s.set_usage_java_fill(0.09);
+    s.set_usage_backups_fill(0.08);
+    s.set_usage_screenshots_fill(0.05);
+    s.set_usage_trash_fill(0.02);
+}
+
+pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    routes.add(move |route| {
+        if route != "settings" {
+            return;
+        }
+        if let Some(ui) = w.upgrade() {
+            if tour::state_for(&ui, route).is_none() {
+                reload(&ui, &b, false);
+            }
+        }
+    });
+
+    let s = ui.global::<SettingsMoreState>();
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    s.on_section_opened(move |_name| {
+        if let Some(ui) = w.upgrade() {
+            // Settings never checks for updates on its own: only "Check now" fetches. Opening Updates
+            // shows the last answer (or "not checked yet").
+            reload(&ui, &b, false);
+        }
+    });
+
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    s.on_setting_changed(move |key, value| {
+        let Some(ui) = w.upgrade() else { return };
+        let (key, value) = (key.to_string(), value.to_string());
+        run(&ui, &b, false, move |b| {
+            apply_setting(b, &key, &value).map(|_| None)
+        });
+    });
+
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    s.on_action_requested(move |name| {
+        let Some(ui) = w.upgrade() else { return };
+        let name = name.to_string();
+        let updates = name == "check_for_updates";
+        run(&ui, &b, updates, move |b| run_action(b, &name, None));
+    });
+
+    let w = ui.as_weak();
+    s.on_audit_search(move |query| {
+        let Some(ui) = w.upgrade() else { return };
+        AUDIT_QUERY.with(|q| *q.borrow_mut() = query.to_string());
+        refilter_audit(&ui);
+    });
+
+    let w = ui.as_weak();
+    s.on_audit_kind_selected(move |kind| {
+        let Some(ui) = w.upgrade() else { return };
+        ui.global::<SettingsMoreState>()
+            .set_audit_kind(kind.clone());
+        refilter_audit(&ui);
+    });
+}

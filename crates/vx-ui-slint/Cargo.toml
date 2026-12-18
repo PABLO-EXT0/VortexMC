@@ -8,11 +8,6 @@ license-file.workspace=true
 test = false
 doctest = false
 [dependencies]
-vx-ui-core.workspace=true
-vx-ui-bridge.workspace=true
-vx-ui-skin.workspace=true
-png="0.18"
-serde_json.workspace=true
 slint = { workspace = true }
 [build-dependencies]
-slint-build="1.19"
+slint-build = { version = "1.19", default-features = false, features = ["compat-1-18"] }

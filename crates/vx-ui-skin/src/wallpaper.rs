@@ -1,9 +1,22 @@
 //! Bounded wallpaper decoding and cached backdrop blur. Call from a worker thread.
-use image::imageops::FilterType;
+use image::imageops::{self, FilterType};
 use image::{DynamicImage, RgbaImage};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
+
+/// The sharp backdrop of `load_backdrop` / `decode_backdrop` never needs more than a 1920x1080 picture.
+const SHARP_MAX: (u32, u32) = (1920, 1080);
+/// The blurred copy of `decode_backdrop` is made at quarter scale and stretched back up when Slint draws it.
+const BLUR_SCALE: u32 = 4;
+/// Sigma 18 at full size, scaled to the quarter-size copy.
+const BLUR_SIGMA: f32 = 18.0 / BLUR_SCALE as f32;
+/// Largest sharp copy kept in RAM. 2560x1440 RGBA is about 14.7 MB.
+pub const MAX_TARGET: (u32, u32) = (2560, 1440);
+/// Blurred copies are stored at 1/BLUR_DIVISOR of the sharp size: blur hides the detail anyway.
+const BLUR_DIVISOR: u32 = 4;
+/// Files above this size are refused before they are read.
+const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
 
 #[derive(Clone)]
 pub struct Pixels {
@@ -11,6 +24,16 @@ pub struct Pixels {
     pub height: u32,
     pub rgba: Vec<u8>,
 }
+
+/// A wallpaper decoded once: the sharp picture and its quarter-size blurred copy for glass panels.
+pub struct Backdrop {
+    pub sharp: Pixels,
+    pub blurred: Pixels,
+}
+
+/// Cache key: the caller's stable key, the target width and height, and the blur radius.
+type CacheKey = (PathBuf, u32, u32, u32);
+static CACHE: OnceLock<Mutex<HashMap<CacheKey, Pixels>>> = OnceLock::new();
 
 /// Pick a vivid, legible accent from the most saturated mid-tone wallpaper pixels.
 pub fn accent(pixels: &Pixels) -> (u8, u8, u8) {
@@ -29,14 +52,6 @@ pub fn accent(pixels: &Pixels) -> (u8, u8, u8) {
     }
     best.1
 }
-/// Largest sharp copy kept in RAM. 2560x1440 RGBA is about 14.7 MB.
-pub const MAX_TARGET: (u32, u32) = (2560, 1440);
-/// Blurred copies are stored at 1/BLUR_DIVISOR of the sharp size: blur hides the detail anyway.
-const BLUR_DIVISOR: u32 = 4;
-
-/// Cache key: the caller's stable key, the target width and height, and the blur radius.
-type CacheKey = (PathBuf, u32, u32, u32);
-static CACHE: OnceLock<Mutex<HashMap<CacheKey, Pixels>>> = OnceLock::new();
 
 /// Physical window size, scaled down to fit `MAX_TARGET` while keeping the aspect ratio.
 pub fn capped_target(width: u32, height: u32) -> (u32, u32) {
@@ -50,6 +65,31 @@ pub fn capped_target(width: u32, height: u32) -> (u32, u32) {
     )
 }
 
+/// Decodes image bytes with the shared size and allocation limits. `None` for oversized or unreadable input.
+fn decode_limited(bytes: &[u8]) -> Option<DynamicImage> {
+    if bytes.len() as u64 > MAX_FILE_BYTES {
+        return None;
+    }
+    let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(8192);
+    limits.max_image_height = Some(8192);
+    limits.max_alloc = Some(256 * 1024 * 1024);
+    reader.limits(limits);
+    reader.decode().ok()
+}
+
+/// Reads a wallpaper file that is a regular file and within the size limit. `None` otherwise.
+fn read_limited(path: &Path) -> Option<Vec<u8>> {
+    let metadata = std::fs::metadata(path).ok()?;
+    if !metadata.is_file() || metadata.len() > MAX_FILE_BYTES {
+        return None;
+    }
+    std::fs::read(path).ok()
+}
+
 /// Cover-fits `image` to exactly `width` x `height` (aspect kept, centre crop). Smaller sources are
 /// upscaled with the same filter: Slint's software renderer scales images with nearest-neighbour,
 /// so the copy must already be at its drawn pixel size to stay smooth.
@@ -57,14 +97,46 @@ fn cover(image: &DynamicImage, width: u32, height: u32, filter: FilterType) -> R
     image.resize_to_fill(width, height, filter).to_rgba8()
 }
 
+/// Load a wallpaper file once into a backdrop. Call from a worker thread.
+pub fn load_backdrop(path: &Path) -> Option<Backdrop> {
+    decode_backdrop(&read_limited(path)?)
+}
+
+/// Decode bundled or downloaded image bytes once into a backdrop. Call from a worker thread.
+pub fn decode_backdrop(bytes: &[u8]) -> Option<Backdrop> {
+    // Only shrink: a small picture stays at its own size instead of being inflated to 1920x1080.
+    let decoded = decode_limited(bytes)?;
+    let sharp = if decoded.width() > SHARP_MAX.0 || decoded.height() > SHARP_MAX.1 {
+        decoded.resize(SHARP_MAX.0, SHARP_MAX.1, FilterType::Triangle)
+    } else {
+        decoded
+    }
+    .to_rgba8();
+    let (width, height) = sharp.dimensions();
+    let quarter = imageops::thumbnail(
+        &sharp,
+        (width / BLUR_SCALE).max(1),
+        (height / BLUR_SCALE).max(1),
+    );
+    let blurred = imageops::blur(&quarter, BLUR_SIGMA);
+    Some(Backdrop {
+        sharp: Pixels {
+            width,
+            height,
+            rgba: sharp.into_raw(),
+        },
+        blurred: Pixels {
+            width: blurred.width(),
+            height: blurred.height(),
+            rgba: blurred.into_raw(),
+        },
+    })
+}
+
 /// Decode a wallpaper path and pre-blur it for glass panels. Call from a worker thread.
 /// `target` is the window's physical size (see `capped_target`); `radius` 0 gives the sharp copy.
 pub fn load_blurred(path: &Path, target: (u32, u32), radius: u32) -> Option<Pixels> {
-    let metadata = std::fs::metadata(path).ok()?;
-    if !metadata.is_file() || metadata.len() > 64 * 1024 * 1024 {
-        return None;
-    }
-    let bytes = std::fs::read(path).ok()?;
+    let bytes = read_limited(path)?;
     load_blurred_bytes(&path.to_string_lossy(), &bytes, target, radius)
 }
 
@@ -82,18 +154,7 @@ pub fn load_blurred_bytes(
     if let Some(pixels) = cache.lock().ok()?.get(&key).cloned() {
         return Some(pixels);
     }
-    if bytes.len() > 64 * 1024 * 1024 {
-        return None;
-    }
-    let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
-        .with_guessed_format()
-        .ok()?;
-    let mut limits = image::Limits::default();
-    limits.max_image_width = Some(8192);
-    limits.max_image_height = Some(8192);
-    limits.max_alloc = Some(256 * 1024 * 1024);
-    reader.limits(limits);
-    let decoded = reader.decode().ok()?;
+    let decoded = decode_limited(bytes)?;
     let pixels = if radius == 0 {
         let rgba = cover(&decoded, target_w, target_h, FilterType::Lanczos3);
         Pixels {
@@ -109,7 +170,7 @@ pub fn load_blurred_bytes(
             (target_h / BLUR_DIVISOR).max(1),
             FilterType::Triangle,
         );
-        let blurred = image::imageops::blur(&small, radius as f32 / BLUR_DIVISOR as f32);
+        let blurred = imageops::blur(&small, radius as f32 / BLUR_DIVISOR as f32);
         Pixels {
             width: blurred.width(),
             height: blurred.height(),
@@ -133,6 +194,18 @@ pub fn load_blurred_bytes(
 mod tests {
     use super::*;
 
+    fn png(width: u32, height: u32) -> Vec<u8> {
+        let source = image::RgbaImage::from_pixel(width, height, image::Rgba([200, 90, 40, 255]));
+        let mut bytes = Vec::new();
+        source
+            .write_to(
+                &mut std::io::Cursor::new(&mut bytes),
+                image::ImageFormat::Png,
+            )
+            .expect("encode test png");
+        bytes
+    }
+
     #[test]
     fn accent_selects_a_vivid_mid_tone() {
         let mut rgba = vec![0u8; 32 * 4];
@@ -148,5 +221,45 @@ mod tests {
             }),
             (220, 32, 46)
         );
+    }
+
+    #[test]
+    fn blurred_copy_is_quarter_scale_and_keeps_aspect() {
+        let backdrop = decode_backdrop(&png(800, 450)).expect("decodes");
+        assert_eq!((backdrop.sharp.width, backdrop.sharp.height), (800, 450));
+        assert_eq!(
+            (backdrop.blurred.width, backdrop.blurred.height),
+            (200, 112)
+        );
+        assert_eq!(backdrop.blurred.rgba.len(), 200 * 112 * 4);
+
+        let wide = decode_backdrop(&png(1000, 300)).expect("decodes");
+        assert_eq!((wide.blurred.width, wide.blurred.height), (250, 75));
+    }
+
+    #[test]
+    fn oversized_sharp_copy_is_fitted_then_quartered() {
+        let backdrop = decode_backdrop(&png(3840, 2160)).expect("decodes");
+        assert_eq!((backdrop.sharp.width, backdrop.sharp.height), (1920, 1080));
+        assert_eq!(
+            (backdrop.blurred.width, backdrop.blurred.height),
+            (480, 270)
+        );
+    }
+
+    #[test]
+    fn capped_target_keeps_aspect_within_the_limit() {
+        assert_eq!(capped_target(1920, 1080), (1920, 1080));
+        assert_eq!(capped_target(3840, 2160), (2560, 1440));
+        assert_eq!(capped_target(0, 0), (1, 1));
+    }
+
+    #[test]
+    fn blurred_bytes_match_the_target_size() {
+        let bytes = png(640, 360);
+        let sharp = load_blurred_bytes("merge-test-sharp", &bytes, (320, 180), 0).expect("sharp");
+        assert_eq!((sharp.width, sharp.height), (320, 180));
+        let blur = load_blurred_bytes("merge-test-sharp", &bytes, (320, 180), 18).expect("blur");
+        assert_eq!((blur.width, blur.height), (80, 45));
     }
 }

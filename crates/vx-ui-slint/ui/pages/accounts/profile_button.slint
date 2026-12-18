@@ -4,15 +4,14 @@ import { Tokens } from "../../tokens.slint";
 export component ProfileButton inherits Rectangle {
     in property<string> label;
     in property<bool> primary: false;
-    in property<bool> danger: false;
     in property<bool> disabled: false;
     callback clicked();
     border-radius: 9px;
-    background: root.disabled ? (root.primary ? #E5A75F59 : (root.danger ? #7D3D3559 : #22252BFF)) : (area.pressed ? (root.primary ? #E5A75FFF : (root.danger ? #6A332DFF : #202329FF)) : (area.has-hover ? (root.primary ? #FFC98CFF : (root.danger ? #934A41FF : #353941FF)) : (root.primary ? Tokens.accent : (root.danger ? #7D3D35FF : #2B2F36FF))));
+    background: root.disabled ? #22252BFF : (area.pressed ? (root.primary ? #E5A75FFF : #202329FF) : (area.has-hover ? (root.primary ? #FFC98CFF : #353941FF) : (root.primary ? Tokens.accent : #2B2F36FF)));
     animate background { duration: ControlStyle.fast; easing: ease-out; }
-    border-width: (root.primary || root.danger) ? 0px : 1px;
+    border-width: root.primary ? 0px : 1px;
     border-color: #3A3E46FF;
-    Text { text: root.label; color: root.disabled ? (root.primary ? #1A120899 : #777B84FF) : (root.primary ? #1A1208FF : (root.danger ? #FFFFFFFF : #F7F5F2FF)); font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+    Text { text: root.label; color: root.disabled ? #777B84FF : (root.primary ? #1A1208FF : Tokens.ink); font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
     area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { focus.focus(); root.clicked(); } }
     focus := FocusScope {
         focus-on-click: false;

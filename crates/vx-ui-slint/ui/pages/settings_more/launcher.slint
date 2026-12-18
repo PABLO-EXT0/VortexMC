@@ -1,32 +1,27 @@
 import { SettingRow } from "common.slint";
-// Toggles and the Discord choice update locally at once; the backend edit goes out through setting-changed.
 export component LauncherSection inherits Rectangle {
     in property<color> accent;
-    in-out property<bool> minimize: false;
-    in-out property<bool> prefetch: true;
-    in-out property<bool> tray: false;
-    in-out property<bool> close-to-tray: false;
-    in-out property<bool> discord-rpc: false;
-    in-out property<string> discord-detail: "minimal";
+    in property<bool> minimize: false;
+    in property<bool> prefetch: true;
+    in property<bool> tray: false;
+    in property<bool> close-to-tray: false;
+    in property<bool> discord-rpc: false;
+    in property<string> discord-detail: "minimal";
     in-out property<bool> detail-menu-open: false;
     callback setting-changed(string, string);
     callback action-requested(string);
-    SettingRow { y: 14px; width: parent.width; label: "Minimize while playing"; key: "launcher.minimize_on_launch"; toggle: true; checked: root.minimize; accent: root.accent;
-        changed(key, value) => { root.minimize = value == "true"; root.setting-changed(key, value); } }
-    SettingRow { y: 100px; width: parent.width; label: "Prefetch version information"; key: "launcher.prefetch"; toggle: true; checked: root.prefetch; accent: root.accent;
-        changed(key, value) => { root.prefetch = value == "true"; root.setting-changed(key, value); } }
-    SettingRow { y: 186px; width: parent.width; label: "System tray icon"; key: "launcher.tray"; toggle: true; checked: root.tray; accent: root.accent;
-        changed(key, value) => { root.tray = value == "true"; root.setting-changed(key, value); } }
-    SettingRow { y: 272px; width: parent.width; label: "Keep running on close"; key: "launcher.close_to_tray"; toggle: true; checked: root.close-to-tray; accent: root.accent;
-        changed(key, value) => { root.close-to-tray = value == "true"; root.setting-changed(key, value); } }
-    SettingRow { y: 358px; width: parent.width; label: "Discord Rich Presence"; key: "launcher.discord_rpc"; toggle: true; checked: root.discord-rpc; accent: root.accent;
-        changed(key, value) => { root.discord-rpc = value == "true"; root.setting-changed(key, value); } }
+    for label[index] in ["Minimize while playing", "Prefetch version information", "System tray icon", "Keep running on close", "Discord Rich Presence"] : SettingRow {
+        y: 14px + index * 86px; width: parent.width; label: label;
+        key: ["launcher.minimize_on_launch", "launcher.prefetch", "launcher.tray", "launcher.close_to_tray", "launcher.discord_rpc"][index];
+        toggle: true; checked: [root.minimize, root.prefetch, root.tray, root.close-to-tray, root.discord-rpc][index]; accent: root.accent; last: false;
+        changed(key, value) => { root.setting-changed(key, value); }
+    }
     SettingRow {
         y: 444px; width: parent.width; label: "Show on Discord"; control-width: 279px; value: root.discord-detail == "full" ? "Instance and version" : "Just that I am playing";
         key: "launcher.discord_detail"; action: "select:launcher.discord_detail"; dropdown: true; accent: root.accent; last: true;
         activated(key) => { root.detail-menu-open = !root.detail-menu-open; }
     }
     Rectangle { x: parent.width - 279px; y: 517px; width: 279px; height: 92px; border-radius: 10px; background: #16181cFF; border-color: #ffffff25; border-width: 1px; visible: root.detail-menu-open;
-        for choice[index] in ["Just that I am playing", "Instance and version"] : Rectangle { y: index * 46px; width: parent.width; height: 46px; background: (index == 0 && root.discord-detail == "minimal") || (index == 1 && root.discord-detail == "full") ? #ffbc7918 : transparent; Text { x: 16px; y: 13px; text: choice; color: (index == 0 && root.discord-detail == "minimal") || (index == 1 && root.discord-detail == "full") ? root.accent : #efeff1FF; font-size: 16px; } TouchArea { clicked => { root.discord-detail = index == 0 ? "minimal" : "full"; root.setting-changed("launcher.discord_detail", root.discord-detail); root.detail-menu-open = false; } } }
+        for choice[index] in ["Just that I am playing", "Instance and version"] : Rectangle { y: index * 46px; width: parent.width; height: 46px; background: (index == 0 && root.discord-detail == "minimal") || (index == 1 && root.discord-detail == "full") ? #ffbc7918 : transparent; Text { x: 16px; y: 13px; text: choice; color: (index == 0 && root.discord-detail == "minimal") || (index == 1 && root.discord-detail == "full") ? root.accent : #efeff1FF; font-size: 16px; } TouchArea { clicked => { root.setting-changed("launcher.discord_detail", index == 0 ? "minimal" : "full"); root.detail-menu-open = false; } } }
     }
 }

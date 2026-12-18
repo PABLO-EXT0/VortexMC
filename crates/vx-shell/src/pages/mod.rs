@@ -6,10 +6,14 @@ mod accounts;
 mod frame_glue;
 mod home;
 mod horizon;
+mod instance;
 mod instances;
 mod panels;
 mod route;
+mod settings;
+mod settings_more;
 mod skin;
+mod tour;
 
 use slint::{ComponentHandle, ModelRc, VecModel};
 use vx_ui_bridge::Bridge;
@@ -17,6 +21,21 @@ use vx_ui_slint::{AppWindow, Nav};
 
 pub(crate) fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
     ModelRc::new(VecModel::from(rows))
+}
+
+/// Screenshot tour only: a named Discover state stands in for the live search.
+fn discover_tour(ui: &AppWindow, routes: &mut route::RouteDispatch) {
+    let w = ui.as_weak();
+    routes.add(move |route| {
+        if route != "discover" {
+            return;
+        }
+        if let Some(ui) = w.upgrade() {
+            if let Some(state) = tour::state_for(&ui, route) {
+                vx_ui_discover::controller::tour(&ui, &state);
+            }
+        }
+    });
 }
 
 /// Runs on the UI thread before the window shows. The returned guard keeps timers alive.
@@ -33,7 +52,11 @@ pub fn attach(
     accounts::attach(ui, &bridge, &mut routes);
     horizon::attach(ui, &bridge, &mut routes);
     instances::attach(ui, &bridge, &mut routes);
-    skin::attach(ui, &bridge);
+    skin::attach(ui, &bridge, &mut routes);
+    instance::attach(ui, &bridge, &mut routes);
+    settings::attach(ui, &mut routes);
+    settings_more::attach(ui, &bridge, &mut routes);
+    discover_tour(ui, &mut routes);
     let panel_timer = panels::attach(ui, &bridge, &mut routes);
     ui.global::<Nav>()
         .on_route_changed(move |route| routes.dispatch(&route));

@@ -664,14 +664,7 @@ impl Launcher {
             .filter_map(|a| a["name"].as_str().map(String::from))
             .collect();
         let refs: Vec<&str> = names.iter().map(String::as_str).collect();
-        let text = vx_core::security::redact_text(
-            &s.lines(0)
-                .iter()
-                .map(|l| l["text"].as_str().unwrap_or(""))
-                .collect::<Vec<_>>()
-                .join("\n"),
-            &refs,
-        );
+        let text = vx_core::security::redact_text(&s.texts().join("\n"), &refs);
         std::fs::create_dir_all(&folder)
             .and_then(|_| std::fs::write(&path, text + "\n"))
             .map_err(|e| VxError::fs(format!("Could not save the log: {e}")))?;

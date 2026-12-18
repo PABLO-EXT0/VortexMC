@@ -23,7 +23,7 @@ export component Dropdown inherits Rectangle {
     Text {
         x: 10px; width: parent.width - 34px; height: parent.height;
         text: root.value; color: ControlStyle.text;
-        font-family: "Inter"; font-size: 12px; vertical-alignment: center;
+ font-size: 12px; vertical-alignment: center;
     }
     Text {
         x: parent.width - 26px; width: 18px; height: parent.height;
@@ -56,7 +56,7 @@ export component Dropdown inherits Rectangle {
             Text {
                 x: 10px; width: parent.width - 36px; height: parent.height;
                 text: item; color: item == root.value ? ControlStyle.accent : ControlStyle.text;
-                font-family: "Inter"; font-size: 12px; vertical-alignment: center;
+ font-size: 12px; vertical-alignment: center;
             }
             if item == root.value: Text {
                 x: parent.width - 22px; width: 16px; height: parent.height;
@@ -116,7 +116,7 @@ export component Tooltip inherits Rectangle {
     Text {
         x: 8px; width: parent.width - 16px; height: parent.height;
         text: root.text; color: ControlStyle.text;
-        font-family: "Inter"; font-size: 11px; vertical-alignment: center;
+ font-size: 11px; vertical-alignment: center;
     }
 }
 
@@ -143,7 +143,7 @@ export component ContextMenu inherits Rectangle {
         Text {
             x: 10px; width: parent.width - 20px; height: parent.height;
             text: item; color: index == root.disabled-index ? ControlStyle.disabled-text : ControlStyle.text;
-            font-family: "Inter"; font-size: 12px; vertical-alignment: center;
+ font-size: 12px; vertical-alignment: center;
         }
         choose := TouchArea {
             width: parent.width; height: parent.height;

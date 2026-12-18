@@ -1,17 +1,24 @@
 import { SettingRow } from "common.slint";
+
 export component DownloadsSection inherits Rectangle {
     in property<color> accent;
-    in-out property<string> parallel: "8";
-    in-out property<string> resume: "ask";
-    in-out property<bool> menu-open: true;
-    out property<string> resume-label: root.resume == "auto" ? "Resume automatically" : root.resume == "off" ? "Leave paused" : "Ask me";
+    in property<string> parallel: "—";
+    in property<string> resume: "ask";
+    in-out property<bool> menu-open: false;
     callback setting-changed(string, string);
     callback action-requested(string);
-    Text { x: 0px; y: 45px; text: "Network"; color: #f0f0f2FF; font-family: "Inter"; font-size: 22px; font-weight: 600; }
-    SettingRow { y: 85px; row-height: 94px; width: parent.width; label: "Parallel downloads"; value: root.parallel; key: "downloads.max_parallel"; stepper: true; accent: root.accent; activated(key) => { root.action-requested(key); } }
+    // "ask", "auto" or "off" as stored, shown as the menu labels; derived so Rust updates always show
+    private property <string> resume-label: root.resume == "auto" ? "Resume automatically" : root.resume == "off" ? "Leave paused" : "Ask me";
+    Text { x: 0px; y: 45px; text: "Network"; color: #f0f0f2FF; font-family: "Space Grotesk"; font-size: 22px; font-weight: 600; }
+    SettingRow { y: 85px; row-height: 94px; width: parent.width; label: "Parallel downloads"; value: root.parallel; key: "downloads.max_parallel"; action: "step:downloads.max_parallel:increment"; accent: root.accent; activated(key) => { root.action-requested(key); } }
     SettingRow { y: 179px; row-height: 94px; width: parent.width; label: "Interrupted downloads after restart"; value: root.resume-label; key: "downloads.resume"; action: "select:downloads.resume"; dropdown: true; accent: root.accent; last: true; activated(key) => { root.menu-open = !root.menu-open; } }
     Text { x: 0px; y: 307px; text: "Fewer parallel downloads can help on slower connections."; color: #b0b0b6FF; font-size: 17px; }
     Rectangle { x: parent.width - 279px; y: 256px; width: 279px; height: 157px; border-radius: 10px; background: #16181cFF; border-color: #ffffff25; border-width: 1px; visible: root.menu-open;
-        for item[index] in ["Ask me", "Resume automatically", "Leave paused"] : Rectangle { y: 8px + index * 47px; width: parent.width; height: 47px; background: (index == 0 && root.resume == "ask") || (index == 1 && root.resume == "auto") || (index == 2 && root.resume == "off") ? #ffbc7918 : transparent; Text { x: 18px; y: 0px; height: parent.height; vertical-alignment: center; text: item; color: ((index == 0 && root.resume == "ask") || (index == 1 && root.resume == "auto") || (index == 2 && root.resume == "off")) ? root.accent : #efeff1FF; font-size: 17px; } Text { x: parent.width - 34px; y: 0px; height: parent.height; vertical-alignment: center; text: "✓"; color: root.accent; visible: (index == 0 && root.resume == "ask") || (index == 1 && root.resume == "auto") || (index == 2 && root.resume == "off"); } TouchArea { clicked => { root.resume = ["ask", "auto", "off"][index]; root.setting-changed("downloads.resume", root.resume); root.menu-open = false; } } }
+        for item[index] in ["Ask me", "Resume automatically", "Leave paused"] : Rectangle {
+            y: 8px + index * 47px; width: parent.width; height: 47px;
+            Text { x: 18px; y: 0px; height: parent.height; vertical-alignment: center; text: item; color: root.resume-label == item ? root.accent : #efeff1FF; font-size: 17px; }
+            Text { x: parent.width - 34px; y: 0px; height: parent.height; vertical-alignment: center; text: "✓"; color: root.accent; visible: root.resume-label == item; }
+            TouchArea { clicked => { root.setting-changed("downloads.resume", ["ask", "auto", "off"][index]); root.menu-open = false; } }
+        }
     }
 }

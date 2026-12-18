@@ -1,6 +1,8 @@
 //! Skin page wiring: account and profile, catalog, saved skins, capes, and the live figure.
 //! Request rules and the view model live in vx_ui_skin; this file only moves them onto SkinState.
 use super::model;
+use super::route::RouteDispatch;
+use super::tour;
 use serde_json::Value;
 use slint::{ComponentHandle, SharedString, Timer, TimerMode};
 use std::cell::{Cell, RefCell};
@@ -28,6 +30,8 @@ thread_local! {
     static GENERATION: Cell<u64> = const { Cell::new(0) };
     static BUSY: Cell<bool> = const { Cell::new(false) };
     static TIMER: RefCell<Option<Timer>> = const { RefCell::new(None) };
+    /// Set when a tour fixture replaces the page; start-up replies must not overwrite it.
+    static FIXTURE: Cell<bool> = const { Cell::new(false) };
     static CLOCK: Instant = Instant::now();
 }
 
@@ -169,6 +173,9 @@ fn load_account(ui: &AppWindow, bridge: &Bridge) {
         args: vec![],
     };
     spawn_intent(bridge, ui.as_weak(), intent, move |ui, result| {
+        if FIXTURE.with(Cell::get) {
+            return;
+        }
         if let Ok(value) = result {
             MODEL.with(|m| m.borrow_mut().accept_accounts(&value));
         }
@@ -186,8 +193,14 @@ fn load_profile(ui: &AppWindow, bridge: &Bridge) {
     PROFILE.with(|p| p.set("loading"));
     show(ui);
     spawn_intent(bridge, ui.as_weak(), intent, move |ui, result| {
+        if FIXTURE.with(Cell::get) {
+            return;
+        }
         match result {
-            Ok(value) => apply_profile(&value),
+            Ok(value) => {
+                apply_profile(&value);
+                push_figure(&ui);
+            }
             Err(_) => {
                 PROFILE.with(|p| p.set("error"));
                 FIGURE.with(|f| *f.borrow_mut() = None);
@@ -211,6 +224,17 @@ fn apply_profile(value: &Value) {
     let ready = figure.is_some();
     FIGURE.with(|f| *f.borrow_mut() = figure);
     PROFILE.with(|p| p.set(if ready { "ready" } else { "none" }));
+}
+
+/// Draws the current figure pose into the preview image now, without waiting for the next clock tick.
+fn push_figure(ui: &AppWindow) {
+    let now = now_ms();
+    FIGURE.with(|f| {
+        if let Some(figure) = f.borrow_mut().as_mut() {
+            ui.global::<SkinState>()
+                .set_preview_image(figure.render(now));
+        }
+    });
 }
 
 /// Runs a write request and disables the actions until it returns.
@@ -274,6 +298,18 @@ fn card_at(index: i32) -> Option<Card> {
 
 fn apply_card(ui: &AppWindow, bridge: &Bridge, index: i32) {
     let Some(card) = card_at(index) else { return };
+    let cape = MODEL.with(|m| m.borrow().category == Some(Category::Capes));
+    if cape {
+        let intent = MODEL.with(|m| {
+            let m = m.borrow();
+            let offline = m.account_type == "offline";
+            m.cape_card_call(&card, offline)
+        });
+        if let Some(intent) = intent {
+            act(ui, bridge, intent, after_profile_change);
+        }
+        return;
+    }
     let Some(intent) = MODEL.with(|m| m.borrow().apply_card_call(&card)) else {
         return;
     };
@@ -295,6 +331,10 @@ fn apply_card(ui: &AppWindow, bridge: &Bridge, index: i32) {
 }
 
 fn toggle_saved(ui: &AppWindow, bridge: &Bridge, index: i32) {
+    // Only skins can be saved; the cape cards have no heart action.
+    if MODEL.with(|m| m.borrow().category == Some(Category::Capes)) {
+        return;
+    }
     let Some(card) = card_at(index) else { return };
     if card.saved {
         let mine = MODEL.with(|m| m.borrow().view == Some(View::Mine));
@@ -345,8 +385,34 @@ fn start_figure(ui: &AppWindow) {
     TIMER.with(|t| *t.borrow_mut() = Some(timer));
 }
 
-pub fn attach(ui: &AppWindow, bridge: &Bridge) {
+pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let s = ui.global::<SkinState>();
+    let w = ui.as_weak();
+    routes.add(move |route| {
+        if route != "skin" {
+            return;
+        }
+        if let Some(ui) = w.upgrade() {
+            // Screenshot tour only: the named catalog state replaces the fetch that attach starts.
+            if let Some(state) = tour::state_for(&ui, route) {
+                FIXTURE.with(|f| f.set(true));
+                // Drops replies from the start-up loads that are still in flight.
+                bump_generation();
+                MODEL.with(|m| *m.borrow_mut() = vx_ui_skin::page::screenshot_fixture(&state));
+                match vx_ui_skin::page::screenshot_profile(&state) {
+                    Some(profile) => {
+                        apply_profile(&profile);
+                        push_figure(&ui);
+                    }
+                    None => {
+                        PROFILE.with(|p| p.set("empty"));
+                        FIGURE.with(|f| *f.borrow_mut() = None);
+                    }
+                }
+                show(&ui);
+            }
+        }
+    });
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_change_view(move |value| {
         let Some(ui) = w.upgrade() else { return };

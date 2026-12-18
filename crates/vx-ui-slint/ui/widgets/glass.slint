@@ -1,29 +1,25 @@
-// Logical width of the window (design-canvas units). AppWindow keeps it in sync with its own width.
-export global GlassCanvas {
-    in-out property<length> width: 1920px;
-}
-
+import { Tokens } from "../tokens.slint";
 // Frosted panel: the pre-blurred wallpaper (cropped to the panel) under a translucent tint, with a hairline border.
 // Slint cannot clip children to a rounded corner, so corners of the blurred image show square under the border.
 export component Glass inherits Rectangle {
     in property<image> blurred-image;
-    in property<color> tint: #141A24D9;
-    in property<int> clip-x: 0;
-    in property<int> clip-y: 0;
-    in property<int> clip-width: 0;
-    in property<int> clip-height: 0;
+    in property<color> tint: Tokens.glass;
+    // Crop as fractions (0-1) of the blurred image, so it lines up at any blur resolution and aspect ratio.
+    // clip-width / clip-height of 0 mean the full image.
+    in property<float> clip-x: 0;
+    in property<float> clip-y: 0;
+    in property<float> clip-width: 0;
+    in property<float> clip-height: 0;
     background: transparent;
     border-width: 1px;
-    border-color: #FFFFFF18;
+    border-color: Tokens.hairline;
     clip: true;
-    // clip-* are in design-canvas units (the logical window). The blurred image covers the whole window, so its
-    // pixels per canvas unit is image width / logical window width (the window may be wider than 16:9).
-    property<float> k: root.blurred-image.width / max(1, GlassCanvas.width / 1px);
     Image {
         source: root.blurred-image; image-fit: fill;
-        source-clip-x: round(root.clip-x * root.k); source-clip-y: round(root.clip-y * root.k);
-        source-clip-width: root.clip-width > 0 ? round(root.clip-width * root.k) : root.blurred-image.width;
-        source-clip-height: root.clip-height > 0 ? round(root.clip-height * root.k) : root.blurred-image.height;
+        source-clip-x: round(root.clip-x * root.blurred-image.width);
+        source-clip-y: round(root.clip-y * root.blurred-image.height);
+        source-clip-width: root.clip-width > 0 ? round(root.clip-width * root.blurred-image.width) : root.blurred-image.width;
+        source-clip-height: root.clip-height > 0 ? round(root.clip-height * root.blurred-image.height) : root.blurred-image.height;
         width: parent.width; height: parent.height;
     }
     Rectangle { width: parent.width; height: parent.height; background: root.tint; border-radius: root.border-radius; }
