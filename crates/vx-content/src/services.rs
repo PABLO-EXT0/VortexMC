@@ -132,7 +132,7 @@ pub struct ContentServices {
     pub provenance: Arc<Provenance>,
     pub pack_scan: Arc<PackScan>,
     pub packs: Arc<Packs>,
-    pub mod_icons: ModIcons,
+    pub mod_icons: Arc<ModIcons>,
     pub modpacks: Arc<Modpacks>,
     pub pack_install: crate::packs::install::PackInstall,
     pub pack_updates: crate::packs::updates::PackUpdates,
@@ -352,9 +352,10 @@ impl ContentServices {
             packs: packs.clone(),
             horizon: Default::default(),
         };
-        let mod_icons = ModIcons::new(paths.cache_dir().join("modicons"), move |id| {
-            gd.game_dir(id)
-        });
+        let mod_icons = Arc::new(ModIcons::new(
+            paths.cache_dir().join("modicons"),
+            move |id| gd.game_dir(id),
+        ));
         wire_prefetch(
             &net.prefetch,
             ModUpdates {

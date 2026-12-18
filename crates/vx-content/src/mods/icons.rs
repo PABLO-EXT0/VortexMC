@@ -125,6 +125,18 @@ pub fn jar_icon(jar: &Path) -> Option<(Vec<u8>, &'static str, &'static str)> {
     None
 }
 
+/// A picture extracted from a file: (bytes, mime, extension).
+type Extracted = Option<(Vec<u8>, &'static str, &'static str)>;
+
+/// A Horizon package (`.hmod` and the other zip packages) keeps its picture at the root as `icon.png`.
+/// Only that one entry is read, with the same size cap and picture-signature check as a jar's icon.
+pub fn package_icon(file: &Path) -> Extracted {
+    let mut z = open_jar(file).ok()?;
+    let data = read(&mut z.archive, "icon.png", MAX_PICTURE)?;
+    let (mime, ext) = kind(&data)?;
+    Some((data, mime, ext))
+}
+
 pub struct ModIcons {
     folder: PathBuf,
     game_dir: Box<dyn Fn(&str) -> vx_core::VxResult<PathBuf> + Send + Sync>,
@@ -147,10 +159,28 @@ impl ModIcons {
             return None;
         }
         let jar = (self.game_dir)(instance_id).ok()?.join("mods").join(name);
-        let md = std::fs::metadata(&jar).ok()?;
-        if !jar.is_file() {
+        self.cached(&format!("{instance_id}|{name}"), &jar, jar_icon)
+    }
+
+    /// `mod_icons::served_file`: the cached picture of any mod package at `file` (a Horizon `.hmod`, `.hnmod`...),
+    /// read from its root `icon.png` on the first call only. Keyed by the file's path, size and time, so
+    /// a changed file is read again and a file with no picture is remembered as such. Cheap on later calls.
+    pub fn served_file(&self, file: &Path) -> Option<(PathBuf, String)> {
+        self.cached(&format!("package|{}", file.display()), file, package_icon)
+    }
+
+    /// The cached picture for `source`: its key (the owner's name, not the path alone), the file's size and time
+    /// decide the cache name. `extract` runs only when no picture or "none" marker is cached yet.
+    fn cached(
+        &self,
+        key: &str,
+        source: &Path,
+        extract: impl FnOnce(&Path) -> Extracted,
+    ) -> Option<(PathBuf, String)> {
+        if !source.is_file() {
             return None;
         }
+        let md = std::fs::metadata(source).ok()?;
         let mtime = md
             .modified()
             .ok()?
@@ -158,7 +188,7 @@ impl ModIcons {
             .ok()?
             .as_nanos();
         let stem = hex::encode(Sha256::digest(
-            format!("{instance_id}|{name}|{}|{mtime}", md.len()).as_bytes(),
+            format!("{key}|{}|{mtime}", md.len()).as_bytes(),
         ))[..32]
             .to_string();
         for (ext, mime) in [
@@ -175,7 +205,7 @@ impl ModIcons {
         if self.folder.join(format!("{stem}.none")).is_file() {
             return None;
         }
-        let found = jar_icon(&jar);
+        let found = extract(source);
         std::fs::create_dir_all(&self.folder).ok()?;
         let Some((data, mime, ext)) = found else {
             let _ = std::fs::write(self.folder.join(format!("{stem}.none")), b"");
