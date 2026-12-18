@@ -14,6 +14,9 @@ use vx_ui_skin::page::{
     slint_image_from_png_b64, spawn_intent, Card, Category, IdlePreview, Intent, Model, View,
 };
 use vx_ui_skin::upload::{self, PickedSkin};
+
+/// Tour only: the bundled skin of the tour account, used as the pending file.
+const TOUR_PENDING_SKIN: &[u8] = include_bytes!("../../vx-ui-skin/fixtures/skin-pablo.png");
 use vx_ui_slint::{AppWindow, Nav, SkinState};
 
 /// Accent used to rim-light the figure; matches Tokens.accent.
@@ -240,6 +243,7 @@ fn build_figure() -> bool {
         .with(|p| p.borrow().as_ref().map(|c| c.data.clone()))
         .or_else(|| MODEL.with(|m| m.borrow().preview_png.clone()));
     let texture = png.as_deref().and_then(decode_png_b64);
+    let texture = Some(texture.unwrap_or_else(vx_ui_home::default_texture));
     let slim = MODEL.with(|m| m.borrow().arm_model == "slim");
     let figure = texture.map(|t| IdlePreview::new(FIGURE_W, FIGURE_H, 1.0, t, slim, ACCENT, None));
     let ready = figure.is_some();
@@ -533,6 +537,10 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
                 match vx_ui_skin::page::screenshot_profile(&state) {
                     Some(profile) => {
                         apply_profile(&profile);
+                        // Tour only: a pending PNG, so the primary Apply reads enabled as in the mockups.
+                        let seed = upload::picked_from_bytes("", TOUR_PENDING_SKIN);
+                        PENDING.with(|p| *p.borrow_mut() = Some(seed));
+                        build_figure();
                         push_figure(&ui);
                     }
                     None => {

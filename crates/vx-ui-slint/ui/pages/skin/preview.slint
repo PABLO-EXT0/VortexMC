@@ -39,7 +39,7 @@ export component SkinPreview inherits Rectangle {
                 font-size: 58px; horizontal-alignment: center; vertical-alignment: center; }
             Text { x: -40px; y: 150px; width: 224px; height: 46px; text: root.profile-message;
                 color: root.profile-state == "error" ? #FF8989FF : Tokens.muted;
-                font-size: 13px; horizontal-alignment: center; vertical-alignment: center; wrap: word-wrap; }
+                font-size: 15px; horizontal-alignment: center; vertical-alignment: center; wrap: word-wrap; }
         }
         drag-area := TouchArea {
             pointer-event(event) => {
@@ -69,7 +69,7 @@ export component SkinPreview inherits Rectangle {
 
     Text { x: 331px; y: 37px; text: root.player-name == "" ? "Skin preview" : root.player-name;
         color: Tokens.ink; font-family: "Space Grotesk"; font-size: 36px; font-weight: 700; }
-    Text { x: 331px; y: 113px; width: 160px; text: root.has-custom ? root.custom-name : "Skin file"; color: Tokens.muted; font-size: 17px; overflow: elide; vertical-alignment: center; }
+    Text { x: 331px; y: 113px; width: 160px; text: root.custom-name != "" ? root.custom-name : "Skin file"; color: Tokens.muted; font-size: 17px; overflow: elide; vertical-alignment: center; }
     Text { x: 331px; y: 152px; width: 458px; visible: root.file-error != ""; text: root.file-error; color: #FF8989FF; font-size: 14px; wrap: word-wrap; }
     SkinButton {
         x: 504px; y: 99px; width: 192px; label: "Choose PNG"; enabled: root.account-ready && !root.busy;
