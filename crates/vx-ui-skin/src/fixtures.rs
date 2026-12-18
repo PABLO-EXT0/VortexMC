@@ -30,6 +30,25 @@ fn skin_texture(name: &str) -> Option<String> {
         .map(|(_, bytes)| png_b64(bytes))
 }
 
+/// The skin of a tour account by name: Pablo's own, the catalogue skin with the same name, or one picked from the
+/// catalogue by the name's bytes (stable for each name).
+pub(crate) fn account_texture(name: &str) -> Option<crate::Texture> {
+    if name.is_empty() {
+        return None;
+    }
+    let bytes = if name == "Pablo" {
+        PABLO
+    } else if let Some((_, bytes)) = SKINS.iter().find(|(n, _)| *n == name) {
+        bytes
+    } else {
+        let index = name.bytes().fold(0usize, |acc, b| {
+            acc.wrapping_mul(31).wrapping_add(b as usize)
+        });
+        SKINS[index % SKINS.len()].1
+    };
+    crate::Texture::decode_png(bytes).ok()
+}
+
 /// The page model for a tour state. Account is "Pablo"; catalog and saved cards carry their skin art.
 pub fn screenshot_fixture(state: &str) -> Model {
     let mut m = Model::new();

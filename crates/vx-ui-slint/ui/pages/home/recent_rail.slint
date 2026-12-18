@@ -1,5 +1,5 @@
 import { ControlStyle } from "../../controls/style.slint";
-import { Tokens } from "../../tokens.slint";
+import { Tokens, Type } from "../../tokens.slint";
 import { HomeStyle } from "style.slint";
 import { HomeIconAction } from "icon_action.slint";
 import { HomeInstanceCard } from "instance_card.slint";
@@ -25,7 +25,7 @@ export component RecentRail inherits Rectangle {
     width: 100%; height: 100%; background: transparent;
     Text {
         x: 0px; y: 389px; text: "Recently played";
-        color: HomeStyle.text-primary; font-size: 26px; font-weight: 700;
+        color: HomeStyle.text-primary; font-family: Type.ui-family; font-size: 26px; font-weight: Type.heading-weight;
     }
     Rectangle {
         x: max(0px, parent.width - 107px); y: 374px; width: 124px; height: 50px;

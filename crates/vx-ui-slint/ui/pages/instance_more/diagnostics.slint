@@ -1,3 +1,4 @@
+import { ItemIcon } from "../../controls/item_icon.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { MoreStyle } from "./style.slint";
@@ -135,10 +136,7 @@ export component DiagnosticsPanel inherits Rectangle {
         for row[i] in root.shown-rows: Rectangle {
             visible: root.status == "ready" && !root.show-history;
             x: 39px; y: root.row-top + i * 208px; width: parent.width - 78px; height: 208px; background: transparent;
-            Rectangle { x: 0px; y: 19px; width: 55px; height: 55px; border-radius: 12px;
-                background: root.show-ignored ? #332C46FF : #344E68FF; border-width: 1px; border-color: #FFFFFF24; }
-            Text { x: 0px; y: 19px; width: 55px; height: 55px; text: root.show-ignored ? "⚒" : "▣";
-                color: root.show-ignored ? #C1A7FFFF : Tokens.accent; font-size: 26px; horizontal-alignment: center; vertical-alignment: center; }
+            ItemIcon { x: 0px; y: 19px; size: 55px; name: row.title; }
             Text { x: 75px; y: 18px; width: parent.width - 400px; height: 30px;
                 text: row.title == "" ? "Health finding" : row.title; color: MoreStyle.text; font-size: 21px; font-weight: 600; vertical-alignment: center; }
             Text { x: 75px; y: 51px; width: parent.width - 120px; height: 48px;

@@ -1,3 +1,4 @@
+import { ItemIcon } from "../../controls/item_icon.slint";
 import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
 export component ModInformationPanel inherits Rectangle {
@@ -9,10 +10,7 @@ export component ModInformationPanel inherits Rectangle {
     callback remove-mod();
     callback open-folder();
     background: Tokens.panel; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
-    Rectangle { x: 39px; y: 46px; width: 56px; height: 56px; background: #30343DFF; border-radius: 8px;
-        Text { text: "✦"; width: 56px; height: 56px; color: Tokens.accent; font-size: 25px; horizontal-alignment: center; vertical-alignment: center; }
-        Image { x: 0px; y: 0px; width: 56px; height: 56px; source: root.mod-icon; }
-    }
+    ItemIcon { x: 39px; y: 46px; size: 56px; name: root.mod-name; has-image: root.mod-icon.width > 0; image-source: root.mod-icon; }
     Text { font-family: "Inter"; x: 115px; y: 47px; text: root.mod-name; color: #FFFFFFFF; font-size: 21px; font-weight: 600; visible: root.mod-state == "ready"; }
     Text { font-family: "Inter"; x: 115px; y: 79px; text: root.mod-loader + "  /  " + root.mod-version; color: #C9C9CFFF; font-size: 17px; visible: root.mod-state == "ready"; }
     Rectangle { x: 1300px; y: 61px; width: 48px; height: 26px; background: toggle-area.pressed ? (root.mod-enabled ? Tokens.accent.darker(0.15) : #3E414AFF) : (toggle-area.has-hover ? (root.mod-enabled ? Tokens.accent.brighter(0.12) : #5A5D66FF) : (root.mod-enabled ? Tokens.accent : #4A4D55FF)); animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 13px; visible: root.mod-state == "ready";

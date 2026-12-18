@@ -1,4 +1,5 @@
-import { ActionControl, ToggleControl } from "../settings/controls.slint";
+import { ActionControl } from "../settings/controls.slint";
+import { ToggleSwitch } from "../../controls/inputs.slint";
 import { SettingsStyle } from "../settings/style.slint";
 import { SettingsMoreStyle } from "style.slint";
 import { Tokens } from "../../tokens.slint";
@@ -28,7 +29,7 @@ export component SettingRow inherits Rectangle {
         label: root.label; value: root.value; dropdown: root.dropdown; disabled: root.disabled; accent: root.accent;
         clicked => { if root.action != "" { root.activated(root.action); } else { root.activated(root.key); } }
     }
-    if root.toggle : ToggleControl {
+    if root.toggle : ToggleSwitch {
         x: root.width - SettingsStyle.toggle-width; y: (root.height - SettingsStyle.toggle-height) / 2;
         checked <=> root.checked; disabled: root.disabled; accent: root.accent;
         changed(value) => { root.changed(root.key, value ? "true" : "false"); }

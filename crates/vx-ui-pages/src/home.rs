@@ -108,10 +108,12 @@ fn reload(ui: &AppWindow, bridge: &Bridge) {
                 if !account_id.is_empty() {
                     let c = ui.global::<Tokens>().get_accent().to_argb_u8();
                     let accent = format!("#{:02X}{:02X}{:02X}", c.red, c.green, c.blue);
+                    let dpr = f64::from(ui.window().scale_factor());
                     vx_ui_home::load_player(
                         player_bridge,
                         account_id,
                         accent,
+                        dpr,
                         ui.as_weak(),
                         |ui, img| {
                             if let Ok(Some(img)) = img {

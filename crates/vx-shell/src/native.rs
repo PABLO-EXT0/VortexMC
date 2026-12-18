@@ -103,6 +103,26 @@ pub fn claim(ctx: &AppContext, cli: &Cli) -> Claim {
     }
 }
 
+/// The file behind `appearance.wallpaper`. The config holds an id ("lakeside", a user wallpaper's id), so it is
+/// looked up in the wallpaper list. A value that is already an existing file is taken as a path.
+fn configured_wallpaper(ctx: &Arc<AppContext>) -> Option<std::path::PathBuf> {
+    let value = ctx.config.get()["appearance"]["wallpaper"]
+        .as_str()?
+        .to_string();
+    let appearance = vx_home::appearance::Appearance::new(ctx.clone());
+    let listed = appearance.list_wallpapers().ok()?;
+    let row = listed["wallpapers"]
+        .as_array()?
+        .iter()
+        .find(|row| row["id"].as_str() == Some(value.as_str()))?;
+    let path = std::path::PathBuf::from(row["path"].as_str()?);
+    if path.is_file() {
+        return Some(path);
+    }
+    let direct = std::path::PathBuf::from(&value);
+    direct.is_file().then_some(direct)
+}
+
 pub fn run(
     cli: &Cli,
     ctx: Arc<AppContext>,
@@ -218,6 +238,7 @@ pub fn run(
         splash,
         frameless,
         match_accent,
+        wallpaper: configured_wallpaper(&ctx),
         link: cli.link.clone(),
         data_dir: ctx.paths.root.clone(),
         started,

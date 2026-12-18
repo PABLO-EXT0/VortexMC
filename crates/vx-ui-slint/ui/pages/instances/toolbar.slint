@@ -16,7 +16,7 @@ export component InstancesToolbar inherits Rectangle {
     callback sort-changed(string);
     callback view-changed(bool);
     callback create-requested();
-    background: #141517E8; border-color: #FFFFFF20; border-width: 1px; border-radius: 22px;
+    background: Tokens.panel; border-color: #FFFFFF20; border-width: 1px; border-radius: 22px;
 
     Text { x: 36px; y: 25px; width: 340px; height: 48px; text: "Instances"; color: Tokens.ink; font-family: "Inter"; font-size: 34px; font-weight: 700; letter-spacing: -0.3px; vertical-alignment: center; }
 
@@ -118,7 +118,7 @@ export component InstancesToolbar inherits Rectangle {
     // Sort popup (156px tall, rows 47px, top pad 6px).
     if (root.sort-open) : Rectangle {
         x: 851px; y: 85px; width: 225px; height: 156px;
-        background: #1B1815FF; border-color: #FFFFFF30; border-width: 1px; border-radius: 10px; clip: true;
+        background: Tokens.popover; border-color: #FFFFFF30; border-width: 1px; border-radius: 10px; clip: true;
         for option[index] in ["Name", "Recently played", "Most played"] : Rectangle {
             x: 0px; y: 6px + index * 47px; width: parent.width; height: 47px;
             background: option-area.pressed ? #FFFFFF28 : option-area.has-hover ? #FFFFFF12 : transparent;

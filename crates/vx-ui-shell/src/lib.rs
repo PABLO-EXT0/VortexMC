@@ -87,10 +87,13 @@ fn start_wallpaper(
                     vx_ui_skin::wallpaper::load_blurred_bytes(&key, bytes, target, BLUR_RADIUS)?,
                 ))
             };
+            // Read the file whole: the bundled ids (and any upload) are read the same way as the built-in bytes.
             let custom = custom_wallpaper.map(|path| {
+                let bytes = std::fs::read(&path).ok()?;
+                let key = format!("file-{}", path.display());
                 Some((
-                    vx_ui_skin::wallpaper::load_blurred(&path, target, 0)?,
-                    vx_ui_skin::wallpaper::load_blurred(&path, target, BLUR_RADIUS)?,
+                    vx_ui_skin::wallpaper::load_blurred_bytes(&key, &bytes, target, 0)?,
+                    vx_ui_skin::wallpaper::load_blurred_bytes(&key, &bytes, target, BLUR_RADIUS)?,
                 ))
             });
             let Some((sharp, blurred)) = custom.flatten().or_else(bundled) else {
@@ -258,13 +261,13 @@ pub fn run(
     let NativeHost {
         bridge,
         placement,
-        ui: config,
         started,
         commands,
         on_close_request,
         on_event,
         on_ready,
         on_exit,
+        wallpaper,
         ..
     } = host;
     let ui = AppWindow::new().map_err(|e| e.to_string())?;
@@ -283,10 +286,7 @@ pub fn run(
         initial_height as f32,
     ));
     // Off: the saved accent is applied by the settings controller and must not be overwritten here.
-    let custom_wallpaper = config
-        .get("wallpaper")
-        .and_then(serde_json::Value::as_str)
-        .map(std::path::PathBuf::from);
+    let custom_wallpaper = wallpaper;
     // The wallpaper is decoded once the window exists, at its physical size (see `report` below).
     if placement.maximized {
         ui.window().set_maximized(true);
@@ -598,8 +598,14 @@ pub fn run(
                 window.global::<Chrome>().set_has_unread(true);
                 // Each mockup state shows its own wallpaper. It is decoded here, before the snapshot below,
                 // and only when it changes; a decode still running for an older state is dropped.
+                // Routes that are not mockup states (live pages) keep the configured wallpaper.
+                let mockup_state = state
+                    .split('-')
+                    .next()
+                    .and_then(|n| n.parse::<u32>().ok())
+                    .is_some();
                 let wallpaper = tour_wallpaper(state);
-                if tour_wallpaper_ptr.get() != wallpaper.as_ptr() as usize {
+                if mockup_state && tour_wallpaper_ptr.get() != wallpaper.as_ptr() as usize {
                     tour_wallpaper_ptr.set(wallpaper.as_ptr() as usize);
                     *tour_bundle.lock().unwrap_or_else(|e| e.into_inner()) = wallpaper;
                     tour_generation.fetch_add(1, Ordering::SeqCst);

@@ -1,4 +1,5 @@
 import { ControlStyle } from "../../controls/style.slint";
+import { ToggleSwitch } from "../../controls/inputs.slint";
 import { Tokens } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
 import { SettingsStyle } from "style.slint";
@@ -62,33 +63,6 @@ export component ActionControl inherits Rectangle {
                 }
             }
         }
-    }
-}
-
-export component ToggleControl inherits Rectangle {
-    in-out property<bool> checked: false;
-    in property<bool> disabled: false;
-    // Locked: shows its state at full strength but cannot be changed (Home in the tab order).
-    in property<bool> locked: false;
-    in property<color> accent: Tokens.accent;
-    callback changed(bool);
-    width: SettingsStyle.toggle-width; height: SettingsStyle.toggle-height;
-    background: root.checked ? root.accent : #3A3D44FF; border-radius: 13px;
-    opacity: root.disabled ? 0.5 : 1;
-    Rectangle { width: parent.width; height: parent.height; border-radius: 13px; background: area.pressed ? ControlStyle.pressed : (area.has-hover ? ControlStyle.hover : transparent); animate background { duration: ControlStyle.fast; easing: ease-out; } }
-    // Knob: near-black on amber when on (sampled from Linux/43), white when off.
-    Rectangle { x: root.checked ? 25px : 3px; y: 3px; width: 20px; height: 20px; border-radius: 10px;
-        background: root.checked ? #1B1A1AFF : #FAFAFAFF; animate x { duration: ControlStyle.fast; easing: ease-out; }
-    }
-    Rectangle { border-width: keys.has-focus ? 2px : 0px; border-color: root.accent; border-radius: 14px; }
-    keys := FocusScope { width: parent.width; height: parent.height;
-        key-pressed(event) => {
-            if (event.text == Key.Return || event.text == " ") { if (!root.locked) { keys.focus(); root.checked = !root.checked; root.changed(root.checked); } return accept; }
-            reject
-        }
-    }
-    area := TouchArea { enabled: !root.disabled; mouse-cursor: root.disabled || root.locked ? default : pointer;
-        clicked => { keys.focus(); if (!root.locked) { root.checked = !root.checked; root.changed(root.checked); } }
     }
 }
 
@@ -166,7 +140,7 @@ export component SettingRow inherits Rectangle {
     callback action(string);
     width: SettingsStyle.content-width; height: SettingsStyle.row-pitch; background: transparent;
     Text { x: 0px; y: 0px; width: 400px; height: root.height; text: root.label; color: #F0F0F2FF; font-size: 20px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; }
-    if root.kind == "toggle": ToggleControl { x: SettingsStyle.toggle-left; y: (root.height - SettingsStyle.toggle-height) / 2; checked <=> root.checked; disabled: root.disabled; accent: root.accent;
+    if root.kind == "toggle": ToggleSwitch { x: SettingsStyle.toggle-left; y: (root.height - SettingsStyle.toggle-height) / 2; checked <=> root.checked; disabled: root.disabled; accent: root.accent;
         changed(value) => { root.changed(root.label, value ? "true" : "false"); }
     }
     if root.kind == "range": RangeControl { x: 598px; y: (root.height - 44px) / 2; value <=> root.amount; disabled: root.disabled; accent: root.accent;

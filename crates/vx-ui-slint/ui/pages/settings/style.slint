@@ -1,7 +1,8 @@
+import { Tokens } from "../../tokens.slint";
 // Page-local sizes measured from Linux/37-53 at 1920x1080. Origin: content panel (478, 143).
 // Both settings modules (settings/ and settings_more/) read the same panel surface and control sizes from here.
 export global SettingsStyle {
-    out property<color> panel: #16181DF2;
+    out property<color> panel: Tokens.panel;
     out property<length> row-pitch: 86.4px;
     out property<length> row-pitch-tight: 80px;
     out property<length> row-pitch-presets: 97px;

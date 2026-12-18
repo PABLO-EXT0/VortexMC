@@ -1,3 +1,4 @@
+import { ItemIcon } from "../../controls/item_icon.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { InstanceStyle } from "style.slint";
@@ -95,10 +96,8 @@ export component ContentPanel inherits Rectangle {
         background: row-area.has-hover ? #FFFFFF09 : transparent;
         animate background { duration: ControlStyle.fast; easing: ease-out; }
         // The glyph stays under the thumbnail, so it shows whenever no image has loaded.
-        Rectangle { x: 0px; y: 23px; width: 56px; height: 56px; background: #30343DFF; border-radius: 8px;
-            Text { width: 56px; height: 56px; text: root.selected-content == "mods" ? "◆" : root.selected-content == "shaders" ? "✧" : "▧"; color: Tokens.accent; font-size: 23px; horizontal-alignment: center; vertical-alignment: center; }
-            if i < root.item-thumbnails.length: Image { x: 0px; y: 0px; width: 56px; height: 56px; source: root.item-thumbnails[i]; }
-        }
+        if i < root.item-thumbnails.length: ItemIcon { x: 0px; y: 23px; size: 56px; name: row; has-image: true; image-source: root.item-thumbnails[i]; }
+        if i >= root.item-thumbnails.length: ItemIcon { x: 0px; y: 23px; size: 56px; name: row; }
         Text { x: 76px; y: 24px; width: 760px; text: row; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 20px; font-weight: 600; overflow: elide; }
         Text { x: 76px; y: 57px; width: 760px; text: i < root.item-details.length ? root.item-details[i] : ""; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; overflow: elide; }
         InstanceItemToggle { x: 1017px; y: 33px; label: "Enable " + row; checked: i < root.item-enabled.length && root.item-enabled[i]; changed(value) => { if i < root.item-files.length { root.toggle-item(root.item-files[i], value); } } }

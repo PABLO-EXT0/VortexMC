@@ -1,5 +1,6 @@
 import { ControlStyle } from "../../controls/style.slint";
-import { PageTitle, ToggleControl, Rule } from "controls.slint";
+import { PageTitle, Rule } from "controls.slint";
+import { ToggleSwitch } from "../../controls/inputs.slint";
 import { SettingsState } from "state.slint";
 import { SettingsStyle } from "style.slint";
 import { Icons } from "../../icons/icons.slint";
@@ -26,7 +27,7 @@ component TabOrderRow inherits Rectangle {
         Image { x: 12px; y: 13px; width: 18px; height: 18px; source: Icons.chevron-down; colorize: #D7D8DCFF; }
         down-area := TouchArea { enabled: !root.last; mouse-cursor: root.last ? default : pointer; clicked => { root.moved("down"); } }
     }
-    ToggleControl { x: SettingsStyle.toggle-left; y: (root.height - SettingsStyle.toggle-height) / 2; checked: root.shown || root.locked; locked: root.locked; changed(value) => { root.toggled(value); } }
+    ToggleSwitch { x: SettingsStyle.toggle-left; y: (root.height - SettingsStyle.toggle-height) / 2; checked: root.shown || root.locked; locked: root.locked; changed(value) => { root.toggled(value); } }
     Rule { y: root.height - 1px; }
     hover := TouchArea { width: 600px; height: root.height; }
 }

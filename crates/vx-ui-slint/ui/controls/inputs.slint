@@ -7,11 +7,14 @@ export component ToggleSwitch inherits Rectangle {
     in-out property<bool> checked: false;
     in property<bool> disabled: false;
     in property<bool> focused: false;
+    // Shows its state but cannot be changed (Home in the tab order).
+    in property<bool> locked: false;
+    in property<color> accent: ControlStyle.accent;
     callback changed(bool);
     width: 48px;
     height: 26px;
     border-radius: 13px;
-    background: root.checked ? ControlStyle.accent : ControlStyle.track-off;
+    background: root.checked ? root.accent : ControlStyle.track-off;
     border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : 0px;
     border-color: ControlStyle.text;
     opacity: root.disabled ? 0.42 : 1;
@@ -27,13 +30,13 @@ export component ToggleSwitch inherits Rectangle {
     }
     action := TouchArea {
         enabled: !root.disabled;
-        mouse-cursor: pointer;
-        clicked => { kbd.focus(); root.checked = !root.checked; root.changed(root.checked); }
+        mouse-cursor: root.locked ? default : pointer;
+        clicked => { kbd.focus(); if (!root.locked) { root.checked = !root.checked; root.changed(root.checked); } }
     }
     kbd := FocusScope {
         focus-on-click: false;
         key-pressed(e) => {
-            if !root.disabled && (e.text == Key.Space || e.text == Key.Return) { root.checked = !root.checked; root.changed(root.checked); return accept; }
+            if !root.disabled && !root.locked && (e.text == Key.Space || e.text == Key.Return) { root.checked = !root.checked; root.changed(root.checked); return accept; }
             reject
         }
     }

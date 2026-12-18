@@ -13,6 +13,21 @@ fn initials(name: &str) -> String {
         .unwrap_or_default()
 }
 
+/// The head shown for an account before (or instead of) its own skin: the tour's fixture skin, else the default face.
+fn face(name: &str) -> slint::Image {
+    let pixels = if tour::enabled() {
+        vx_ui_skin::head::fixture_head_pixels(name, HEAD_PX)
+    } else {
+        None
+    };
+    slint::Image::from_rgba8(
+        pixels.unwrap_or_else(|| vx_ui_skin::head::default_face_pixels(HEAD_PX)),
+    )
+}
+
+/// Side of an account head in pixels: 2x the 56px slot, so it stays sharp on HiDPI.
+const HEAD_PX: u32 = 112;
+
 fn apply(ui: &AppWindow, bridge: &Bridge, m: acc::AccountsModel) {
     let state = ui.global::<AccountsState>();
     // A fresh successful load replaces any error left by an earlier failed action.
@@ -25,8 +40,8 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: acc::AccountsModel) {
             id: a.id.clone().into(),
             name: a.name.clone().into(),
             provider: a.kind.label().into(),
-            avatar: Default::default(),
-            has_avatar: false,
+            avatar: face(&a.name),
+            has_avatar: true,
             avatar_fallback: initials(&a.name).into(),
             active: false,
         })
@@ -62,30 +77,41 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: acc::AccountsModel) {
             .unwrap_or_default()
             .into(),
     );
+    if let Some(a) = active.as_ref() {
+        let img = face(&a.name);
+        state.set_active_avatar(img.clone());
+        state.set_has_active_avatar(true);
+        let chrome = ui.global::<vx_ui_slint::Chrome>();
+        chrome.set_avatar(img);
+        chrome.set_has_avatar(true);
+    }
     state.set_accounts(model(rows));
     state.set_loading(false);
-    for a in m.others() {
-        acc::load_avatar(bridge, ui.as_weak(), a.id.clone(), |ui, id, result| {
-            let Ok(Some(img)) = result else { return };
-            let state = ui.global::<AccountsState>();
-            if state.get_active_id() == id.as_str() {
-                state.set_active_avatar(img.clone());
-                state.set_has_active_avatar(true);
-                let chrome = ui.global::<vx_ui_slint::Chrome>();
-                chrome.set_avatar(img.clone());
-                chrome.set_has_avatar(true);
-            }
-            let rows: Vec<AccountRow> = slint::Model::iter(&state.get_accounts())
-                .map(|mut r| {
-                    if r.id == id.as_str() {
-                        r.avatar = img.clone();
-                        r.has_avatar = true;
-                    }
-                    r
-                })
-                .collect();
-            state.set_accounts(model(rows));
-        });
+    // Live accounts load their real skin heads; the tour has no skin bridge and keeps its fixture heads.
+    if !tour::enabled() {
+        for a in m.accounts.iter() {
+            acc::load_avatar(bridge, ui.as_weak(), a.id.clone(), |ui, id, result| {
+                let Ok(Some(img)) = result else { return };
+                let state = ui.global::<AccountsState>();
+                if state.get_active_id() == id.as_str() {
+                    state.set_active_avatar(img.clone());
+                    state.set_has_active_avatar(true);
+                    let chrome = ui.global::<vx_ui_slint::Chrome>();
+                    chrome.set_avatar(img.clone());
+                    chrome.set_has_avatar(true);
+                }
+                let rows: Vec<AccountRow> = slint::Model::iter(&state.get_accounts())
+                    .map(|mut r| {
+                        if r.id == id.as_str() {
+                            r.avatar = img.clone();
+                            r.has_avatar = true;
+                        }
+                        r
+                    })
+                    .collect();
+                state.set_accounts(model(rows));
+            });
+        }
     }
     let chrome = ui.global::<vx_ui_slint::Chrome>();
     chrome.set_signed_in(active.is_some());

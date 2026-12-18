@@ -173,6 +173,7 @@ pub fn load_player<T, F>(
     bridge: Bridge,
     account_id: String,
     accent: String,
+    dpr: f64,
     weak: slint::Weak<T>,
     apply: F,
 ) where
@@ -183,7 +184,7 @@ pub fn load_player<T, F>(
         // Only plain pixel bytes cross to the UI thread; slint::Image is built there.
         let rendered = skin
             .map_err(|error| error.message)
-            .and_then(|value| render_player(&value, &accent));
+            .and_then(|value| render_player(&value, &accent, dpr));
         vx_ui_core::upgrade_in_event_loop(weak, move |ui| {
             apply(ui, rendered.map(|pixels| pixels.map(player_image)));
         });
@@ -193,7 +194,7 @@ pub fn load_player<T, F>(
 /// RGBA bytes plus width and height of a rendered skin (Send, unlike slint::Image).
 type PlayerPixels = (Vec<u8>, u32, u32);
 
-fn render_player(value: &Value, accent: &str) -> Result<Option<PlayerPixels>, String> {
+fn render_player(value: &Value, accent: &str, dpr: f64) -> Result<Option<PlayerPixels>, String> {
     let Some(encoded) = value["data"].as_str() else {
         return Ok(None);
     };
@@ -202,7 +203,16 @@ fn render_player(value: &Value, accent: &str) -> Result<Option<PlayerPixels>, St
     };
     let slim = value["variant"].as_str() == Some("slim");
     let mut figure = vx_ui_skin::Figure::new(
-        165.0, 295.0, 1.0, texture, slim, accent, None, -0.08, 0.88, 0.0,
+        165.0,
+        295.0,
+        dpr.clamp(1.0, 4.0),
+        texture,
+        slim,
+        accent,
+        None,
+        -0.08,
+        0.88,
+        0.0,
     );
     let (rgba, width, height) = figure.render(0.0);
     Ok(Some((rgba.to_vec(), width as u32, height as u32)))

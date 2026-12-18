@@ -1,3 +1,4 @@
+import { ItemIcon } from "../../controls/item_icon.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { DiscoverStyle as Style } from "style.slint";
@@ -20,8 +21,7 @@ export component DiscoverResultCard inherits Rectangle {
     Rectangle {
         x: 6px; y: 21px; width: 52px; height: 52px; border-radius: 10px; background: #66544DFF; clip: true;
         if root.item.icon.width > 0: Image { width: parent.width; height: parent.height; source: root.item.icon; image-fit: ImageFit.cover; }
-        if root.item.icon.width == 0: Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: root.item.horizon ? #4D6855FF : (root.item.category == "Shaders" ? #4E5782FF : #547B88FF); border-radius: 10px; }
-        if root.item.icon.width == 0: Image { x: 14px; y: 14px; width: 24px; height: 24px; source: root.item.horizon ? Icons.sparkles : Icons.box; colorize: #FFFFFFD8; }
+        if root.item.icon.width == 0: ItemIcon { size: 52px; name: root.item.title; }
     }
     Text { x: 75px; y: 12px; width: 233px; height: 25px; text: root.item.title; color: #FFFFFFFF; font-size: 19px; font-weight: 700; vertical-alignment: center; overflow: elide; }
     Text { x: 75px; y: 38px; width: 233px; height: 22px; text: root.item.horizon ? "Horizon native" : (root.item.author == "" ? "Unknown author" : root.item.author); color: #BDB4A8FF; font-size: 16px; vertical-alignment: center; overflow: elide; }

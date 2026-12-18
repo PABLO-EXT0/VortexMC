@@ -64,6 +64,8 @@ pub struct NativeHost {
     pub frameless: bool,
     /// `appearance.wallpaper_match_accent`: the wallpaper's accent is applied only when this is on.
     pub match_accent: bool,
+    /// The configured wallpaper as a file (`appearance.wallpaper` resolved from its id). None: the default backdrop.
+    pub wallpaper: Option<std::path::PathBuf>,
     /// The `vortexmc://` link argument (reserved: today it only skips the splash).
     pub link: Option<String>,
     pub data_dir: PathBuf,
