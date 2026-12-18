@@ -76,11 +76,16 @@ export component Header inherits Rectangle {
     }
     Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: #FFFFFF0E; }
 
-    // Brand: the vortex app icon at x 38-82 (the owner keeps this mark, not the V tile); wordmark at x 95.
-    Image {
+    // Brand: gold tile at x 38-82, wordmark at x 95.
+    Rectangle {
         x: 38px * root.ui-scale; y: 21px * root.ui-scale;
         width: 44px * root.ui-scale; height: 44px * root.ui-scale;
-        source: @image-url("../icons/app-icon.png"); image-fit: ImageFit.contain;
+        border-radius: 12px * root.ui-scale;
+        background: @linear-gradient(135deg, #FFE9AEFF 0%, #FFD277FF 55%, #C8893AFF 100%);
+        Text {
+            text: "V"; color: #1A1408FF; font-family: "Space Grotesk"; font-weight: 700;
+            font-size: 28px * root.ui-scale; horizontal-alignment: center; vertical-alignment: center;
+        }
     }
     Text {
         x: 95px * root.ui-scale; height: root.chrome-height;

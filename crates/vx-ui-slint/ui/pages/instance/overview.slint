@@ -31,7 +31,7 @@ export component OverviewPanel inherits Rectangle {
         Text { font-family: "Space Grotesk"; x: 40px; y: 41px; text: "Details"; color: #FFFFFFFF; font-size: 26px; font-weight: 600; }
         for row[i] in (root.is-horizon ? [{label: "Minecraft", value: root.minecraft-version}, {label: "Loader", value: root.loader}, {label: "Base build", value: root.base-build}, {label: "Build profile", value: root.build-profile}, {label: "Last played", value: root.last-played}] : [{label: "Minecraft", value: root.minecraft-version}, {label: "Loader", value: root.loader}, {label: "Instance type", value: root.instance-type}, {label: "Last played", value: root.last-played}]): Rectangle {
             x: 40px; y: 100px + i * 52px; width: 630px; height: 44px; background: transparent;
-            Text { text: row.label; color: #C9C9CFFF; font-size: 16px; vertical-alignment: center; }
+            Text { x: 0px; width: 260px; text: row.label; color: #C9C9CFFF; font-size: 16px; horizontal-alignment: left; vertical-alignment: center; }
             Text { x: 300px; width: 325px; text: row.value; color: #FFFFFFFF; font-size: 16px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
         }
     }
