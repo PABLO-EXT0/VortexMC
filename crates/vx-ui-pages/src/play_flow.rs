@@ -6,8 +6,8 @@
 //! - [`attach`] subscribes once to the `"game"` event and keeps a per-instance state and crash line.
 //! - [`refresh_all`] re-draws every page's Play button from that state.
 //! - When a task ends (done, error or cancelled) after a page showed a busy instance, [`attach`] reloads the pages
-//!   so the Play button comes back.
-//! The store is thread-local on the UI thread; bridge callbacks hop there with `upgrade_in_event_loop`.
+//!   so the Play button comes back. The store is thread-local
+//!   on the UI thread; bridge callbacks hop there with `upgrade_in_event_loop`.
 
 use super::model;
 use serde_json::{json, Value};
