@@ -1,5 +1,6 @@
 //! services/instances.py: a folder holding instance.json and the game directory.
 
+pub mod cover;
 pub mod icons;
 pub mod risky;
 
@@ -313,6 +314,37 @@ impl Instances {
             icons::save(&self.dir(id)?, encoded)?;
         }
         self.update(id, json!({"icon": icons::CUSTOM}).as_object().unwrap())
+    }
+
+    /// Keep the player's picture as this instance's card cover and use it.
+    pub fn set_cover_picture(&self, id: &str, src: &Path) -> VxResult<Value> {
+        let _g = self.lock.lock().unwrap();
+        let mut data = self.get_held(id)?;
+        cover::copy_in(&self.dir(id)?, src)?;
+        data["cover"] = json!(cover::CUSTOM);
+        self.write(id, &data)?;
+        Ok(data)
+    }
+
+    /// Forget the player's card cover: the file goes and the instance falls back to its screenshot or none.
+    pub fn clear_cover_picture(&self, id: &str) -> VxResult<Value> {
+        let _g = self.lock.lock().unwrap();
+        let mut data = self.get_held(id)?;
+        cover::remove(&self.dir(id)?)?;
+        if let Some(o) = data.as_object_mut() {
+            o.remove("cover");
+        }
+        self.write(id, &data)?;
+        Ok(data)
+    }
+
+    /// The player's card cover, when the instance uses one and the file is there.
+    pub fn cover_picture_path(&self, id: &str) -> Option<PathBuf> {
+        let data = self.get(id).ok()?;
+        if data["cover"] != cover::CUSTOM {
+            return None;
+        }
+        cover::path_in(&self.dir(id).ok()?)
     }
 
     pub fn icon_picture(&self, id: &str) -> String {

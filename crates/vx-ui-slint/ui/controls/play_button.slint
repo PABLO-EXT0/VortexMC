@@ -50,7 +50,10 @@ export component PlayButton inherits Rectangle {
     border-color: (root.focused || kbd.has-focus)
         ? (root.can-play ? Tokens.ink : ControlStyle.accent)
         : (root.can-stop ? ControlStyle.accent : ControlStyle.edge);
-    animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
+    // Glow on hover while playable. States cross-fade, so Play, Launching and Stop blend into each other.
+    drop-shadow-blur: 18px;
+    drop-shadow-color: (root.can-play && root.hover-look) ? Tokens.accent.with-alpha(0.42) : #00000000;
+    animate background, border-color, drop-shadow-color { duration: ControlStyle.normal; easing: ease-in-out; }
 
     Text {
         width: parent.width; height: parent.height;
@@ -61,6 +64,10 @@ export component PlayButton inherits Rectangle {
         font-weight: 700;
         horizontal-alignment: center; vertical-alignment: center;
         overflow: elide;
+        // Label sinks 1 px while pressed.
+        y: root.pressed-look ? 1px : 0px;
+        animate y { duration: ControlStyle.fast; easing: ease-out; }
+        animate color { duration: ControlStyle.normal; easing: ease-in-out; }
     }
 
     action := TouchArea {

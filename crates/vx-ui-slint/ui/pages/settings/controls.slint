@@ -31,7 +31,7 @@ export component ActionControl inherits Rectangle {
     opacity: root.disabled ? 0.5 : 1;
     function activate() {
         keys.focus();
-        if (root.dropdown && root.options.length > 1) {
+        if (root.dropdown && root.options.length > 0) {
             popup.show();
         } else {
             root.clicked();
@@ -136,10 +136,13 @@ export component SettingRow inherits Rectangle {
     in-out property<int> amount: 50;
     in property<bool> show-rule: true;
     in property<color> accent: Tokens.accent;
+    // Optional small note under the label, e.g. "Takes effect on the next launch".
+    in property<string> hint: "";
     callback changed(string, string);
     callback action(string);
     width: SettingsStyle.content-width; height: SettingsStyle.row-pitch; background: transparent;
-    Text { x: 0px; y: 0px; width: 400px; height: root.height; text: root.label; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; horizontal-alignment: left; vertical-alignment: center; }
+    Text { x: 0px; y: root.hint == "" ? 0px : 14px; width: 400px; height: root.hint == "" ? root.height : root.height / 2 - 8px; text: root.label; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; horizontal-alignment: left; vertical-alignment: root.hint == "" ? center : bottom; }
+    if root.hint != "": Text { x: 0px; y: root.height / 2 + 4px; width: 400px; height: root.height / 2 - 18px; text: root.hint; color: Tokens.muted; font-family: Type.ui-family; font-size: 14px; horizontal-alignment: left; vertical-alignment: top; overflow: elide; }
     if root.kind == "toggle": ToggleSwitch { x: SettingsStyle.toggle-left; y: (root.height - SettingsStyle.toggle-height) / 2; checked <=> root.checked; disabled: root.disabled; accent: root.accent;
         changed(value) => { root.changed(root.label, value ? "true" : "false"); }
     }

@@ -394,11 +394,6 @@ impl Figure {
         true
     }
 
-    /// Apply a size asked for while the buffer was away (call after the frame was shown).
-    pub fn catch_up(&mut self) {
-        self.resize_buffer();
-    }
-
     /// Something is still moving (a drag, the inertia after it, the head following the pointer, a wave, the pose change).
     fn in_motion(&self) -> bool {
         self.drag.is_some()
@@ -519,9 +514,6 @@ impl Figure {
         self.held = !self.held;
         self.wake(now, 1600.0);
     }
-    pub fn holding_pose(&self) -> bool {
-        self.held
-    }
     pub fn turn(&mut self, now: f64, radians: f64) {
         self.yaw += radians;
         self.spin = 0.0;
@@ -560,12 +552,6 @@ impl Figure {
         }
     }
 
-    pub fn set_skin(&mut self, now: f64, skin: Texture, slim: bool) {
-        self.skin = skin;
-        self.slim = slim;
-        self.faces = build_faces(&self.skin, self.slim, self.cape.as_ref());
-        self.wake_default(now);
-    }
     pub fn set_cape(&mut self, now: f64, cape: Option<Texture>) {
         self.cape = cape;
         self.faces = build_faces(&self.skin, self.slim, self.cape.as_ref());

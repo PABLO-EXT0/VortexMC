@@ -1,6 +1,6 @@
 use crate::{
-    choose_version, pack_version_rows, parse_categories, parse_instances, parse_release_versions,
-    parse_search_for_target, Filters, Instance, ResultItem, SearchResults,
+    choose_version, is_installed_hit, pack_version_rows, parse_categories, parse_instances,
+    parse_release_versions, parse_search_for_target, Filters, Instance, ResultItem, SearchResults,
 };
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -135,6 +135,19 @@ fn install_hit(
     loader: &str,
     selected_version: &str,
 ) -> Result<Value, ApiError> {
+    // Last guard before anything is downloaded: the instance's own listing is read fresh, so a mod installed since the
+    // page last looked is not installed twice. A failed listing does not block the install; the backend plan still runs.
+    if kind != "modpack" {
+        if let Ok(listing) = b.call("list_installed_content", vec![json!(instance_id)]) {
+            if is_installed_hit(&listing, &hit.source, &hit.id, &hit.title) {
+                return Err(ApiError {
+                    code: "already_installed".into(),
+                    message: "Already installed in this instance.".into(),
+                    details: json!({"source": hit.source, "project_id": hit.id}),
+                });
+            }
+        }
+    }
     if hit.source == "horizon" {
         return b.call(
             "horizon_registry_install",

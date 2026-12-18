@@ -36,6 +36,8 @@ pub struct InstanceViewModel {
     pub cover: Option<String>,
     pub icon: Option<String>,
     pub icon_data: Option<String>,
+    /// The player picked this card's picture (the backend's `cover_custom`).
+    pub cover_custom: bool,
     pub state: String,
     /// An install, download or update runs on this instance: its Launch button is off.
     pub downloading: bool,
@@ -137,6 +139,7 @@ pub fn fixture(state: &str, now: f64) -> HomeViewModel {
                 cover: Some((*cover).into()),
                 icon: None,
                 icon_data: None,
+                cover_custom: false,
                 state: "stopped".into(),
                 downloading: false,
                 busy_task: None,
@@ -382,6 +385,25 @@ pub fn launch(
     );
 }
 
+/// Let the player choose the picture for an instance card: the native picker opens, and the backend answers with the
+/// updated instance view, or null when cancelled.
+pub fn pick_cover(
+    bridge: &Bridge,
+    instance_id: &str,
+    done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+) {
+    bridge.spawn("pick_instance_cover", vec![json!(instance_id)], done);
+}
+
+/// Go back to the instance's own card picture (its screenshot, or none).
+pub fn clear_cover(
+    bridge: &Bridge,
+    instance_id: &str,
+    done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+) {
+    bridge.spawn("clear_instance_cover", vec![json!(instance_id)], done);
+}
+
 /// Persist the Home card selection in the approved launcher config key.
 pub fn persist_selection(
     bridge: &Bridge,
@@ -498,6 +520,7 @@ fn instance_from_value(row: &Value, now: f64) -> InstanceViewModel {
         cover: row["cover"].as_str().map(str::to_owned),
         icon: row["icon"].as_str().map(str::to_owned),
         icon_data: row["icon_data"].as_str().map(str::to_owned),
+        cover_custom: row["cover_custom"].as_bool().unwrap_or(false),
         state: row["state"].as_str().unwrap_or("stopped").to_owned(),
         downloading: row["downloading"].as_bool().unwrap_or(false),
         busy_task: row["busy_task"]

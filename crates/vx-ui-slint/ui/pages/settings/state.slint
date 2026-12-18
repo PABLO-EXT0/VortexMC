@@ -59,5 +59,7 @@ export global SettingsState {
     callback setting-changed(string, string);
     callback action(string, string);
     callback search-changed(string);
+    // Parses "#RRGGBB" (or RRGGBB) into [hue degrees, saturation, value] for the accent picker; empty when invalid.
+    pure callback hex-to-hsv(string) -> [float];
     callback retry();
 }

@@ -16,6 +16,18 @@ pub use migrate::CONFIG_VERSION;
 /// The default accent (owner decision). The Slint `Tokens.accent` literal in `vx-ui-slint/ui/tokens.slint` must match.
 pub const DEFAULT_ACCENT: &str = "#FFBC79";
 
+/// The top-level pages `launcher.last_route` may remember ("Start on: Last page" reopens one of these).
+pub const LAST_ROUTES: &[&str] = &[
+    "home",
+    "discover",
+    "instances",
+    "skin",
+    "accounts",
+    "horizon",
+    "servers",
+    "settings",
+];
+
 /// A schema node: a rule for a value, or a nested group.
 #[derive(Debug, Clone, Copy)]
 pub enum Node {
@@ -68,7 +80,7 @@ pub const APPEARANCE: &[(&str, Node)] = &[
     ("wallpaper", V(AppearanceId)),
     (
         "wallpaper_rotate",
-        V(Enum(&["off", "hourly", "daily", "on_launch"])),
+        V(Enum(&["off", "hourly", "daily", "weekly", "on_launch"])),
     ),
     ("wallpaper_match_accent", V(Bool)),
     ("wallpaper_dimming", V(Int(0, 100))),
@@ -97,6 +109,7 @@ pub const SCHEMA: &[(&str, Node)] = &[
             ("discord_rpc", V(Bool)),
             ("discord_detail", V(Enum(&["minimal", "full"]))),
             ("start_on", V(Enum(&["last", "home"]))),
+            ("last_route", V(Enum(LAST_ROUTES))),
             ("prefetch", V(Bool)),
         ]),
     ),
@@ -163,7 +176,7 @@ pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
             "sound_enabled": true, "sound_volume": 45
         },
         "launcher": {"minimize_on_launch": false, "check_updates": true, "tray": false, "close_to_tray": false,
-                     "discord_rpc": false, "discord_detail": "minimal", "start_on": "home", "prefetch": true},
+                     "discord_rpc": false, "discord_detail": "minimal", "start_on": "home", "last_route": "home", "prefetch": true},
         "downloads": {"max_parallel": 8, "resume": "ask"},
         "trash": {"keep_days": 7, "max_mb": 2048},
         "world_trash": {"keep_days": 7, "max_gb": 50},
@@ -483,6 +496,14 @@ mod tests {
         assert_eq!(next["theme_name"], "Evening");
         assert_eq!(next["wallpaper"], "user-01234");
         assert_eq!(next["wallpaper_rotate"], "on_launch");
+        let weekly = merge(
+            defaults,
+            &json!({"wallpaper_rotate": "weekly"}),
+            APPEARANCE,
+            "appearance.",
+        )
+        .unwrap();
+        assert_eq!(weekly["wallpaper_rotate"], "weekly");
     }
 
     #[test]
@@ -493,7 +514,7 @@ mod tests {
             json!({"theme": "../preset"}),
             json!({"theme_name": "a\nb"}),
             json!({"wallpaper": "subdir/image"}),
-            json!({"wallpaper_rotate": "weekly"}),
+            json!({"wallpaper_rotate": "monthly"}),
             json!({"corner_radius": 25}),
             json!({"sound_volume": 101}),
         ] {

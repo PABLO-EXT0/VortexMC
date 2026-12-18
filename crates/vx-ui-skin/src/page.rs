@@ -238,15 +238,6 @@ impl Model {
             };
         }
     }
-    pub fn accept_head(&mut self, value: &Value) {
-        self.preview_png = value["data"].as_str().map(str::to_owned);
-        self.arm_model = if value["variant"].as_str() == Some("slim") {
-            "slim"
-        } else {
-            "classic"
-        }
-        .into();
-    }
     pub fn apply_skin(&self, card: &Card) -> Option<Intent> {
         Some(Intent {
             method: "skin_texture",
@@ -454,10 +445,6 @@ impl Model {
             }
         }
     }
-    /// Fetch remote cape art before invoking the account-specific cape setter.
-    pub fn cape_texture_call_for(&self, card: &Card) -> Option<Intent> {
-        Some(Self::cape_texture_call(card.texture_url.as_deref()?))
-    }
 }
 
 /// Dispatch an intent on a bridge worker and return its result on Slint's event loop.
@@ -498,16 +485,11 @@ pub fn format_bytes(bytes: u64) -> String {
     }
 }
 
-/// Turn a backend base64 PNG (or a saved-skin fixture) into the image property used by Slint.
+/// Turn a backend base64 PNG (or a saved-skin fixture) into the card art image used by Slint: the whole
+/// figure from the front (see `head::body_pixels`), not the raw skin sheet.
 pub fn slint_image_from_png_b64(data: &str) -> Option<slint::Image> {
     let texture = decode_png_b64(data)?;
-    Some(slint::Image::from_rgba8(
-        slint::SharedPixelBuffer::clone_from_slice(
-            &texture.data,
-            texture.w as u32,
-            texture.h as u32,
-        ),
-    ))
+    crate::head::body_pixels(&texture).map(slint::Image::from_rgba8)
 }
 
 const SCREENSHOT_STATES: &[&str] = &[

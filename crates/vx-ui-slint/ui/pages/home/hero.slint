@@ -1,5 +1,6 @@
 import { HomeStyle } from "style.slint";
 import { Icons } from "../../icons/icons.slint";
+import { SettingsState } from "../settings/state.slint";
 
 export component HomeHero inherits Rectangle {
     in property<string> account-name: "";
@@ -11,7 +12,7 @@ export component HomeHero inherits Rectangle {
     property<bool> offline: root.account-type == "" || root.account-type == "Offline";
 
     // The source is the active account's texture rendered on the CPU by vx-ui-skin, with its soft ground shadow baked in.
-    Image { source: root.player; x: -12px; y: 18px; width: 240px; height: 320px; image-fit: contain; }
+    Image { source: root.player; visible: SettingsState.player-model; x: -12px; y: 18px; width: 240px; height: 320px; image-fit: contain; }
     // No skin yet: a dim slot in the same place, so the greeting never floats over an empty hole.
     if root.player.width == 0: Rectangle {
         x: 26px; y: 29px; width: 165px; height: 295px; border-radius: 16px;

@@ -60,10 +60,10 @@ export component SkinCard inherits Rectangle {
             Rectangle { visible: root.title == "Sage"; x: 12px; y: 11px; width: 10px; height: 10px; border-radius: 5px; background: root.cape-tone; }
         }
     }
-    // The head is the top 8x9 texels of the skin's front face, drawn at 12 px per texel.
+    // The whole figure from the front: the art is a 64x128 picture (16x32 texels at 4 px each), shown 1:1.
     if !root.cape && root.has-art: Image {
-        x: 49px; y: 22px; width: 96px; height: 108px; image-fit: contain;
-        source: root.art; source-clip-x: 8; source-clip-y: 8; source-clip-width: 8; source-clip-height: 9;
+        x: 65px; y: 12px; width: 64px; height: 128px; image-fit: contain;
+        source: root.art;
         image-rendering: pixelated;
     }
     if !root.cape && !root.has-art: Text { x: 49px; y: 22px; width: 96px; height: 108px; text: "◆"; color: #8C9099FF; font-size: 40px; horizontal-alignment: center; vertical-alignment: center; }

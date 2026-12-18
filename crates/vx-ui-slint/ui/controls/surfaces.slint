@@ -8,13 +8,18 @@ export component DialogFrame inherits Rectangle {
     in property<bool> disabled: false;
     in-out property<bool> shown: true;
     callback close();
+    // False until the first frame, so the dialog fades in and rises 12 px when it opens.
+    property<bool> entered: false;
+    property<bool> lit: root.shown && root.entered;
+    init => { self.entered = true; }
     background: ControlStyle.scrim;
-    opacity: root.shown ? 1 : 0;
-    animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+    opacity: root.lit ? 1 : 0;
+    animate opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
     scrim := TouchArea { }
-    Rectangle {
+    panel := Rectangle {
         x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
+        y: (parent.height - self.height) / 2 + (root.lit ? 0px : 12px);
+        animate y { duration: ControlStyle.page; easing: ease-out-quart; }
         width: min(560px, parent.width - 40px);
         height: min(380px, parent.height - 40px);
         background: ControlStyle.surface;
@@ -56,31 +61,41 @@ export component Toast inherits Rectangle {
     in property<bool> disabled: false;
     in property<bool> hovered: false;
     callback dismissed();
+    // False until the first frame, so the toast slides in from the right when it appears.
+    property<bool> entered: false;
+    init => { self.entered = true; }
     height: 44px;
     width: 320px;
-    background: (root.hovered || toast-area.has-hover) ? #1D2630F0 : ControlStyle.surface;
-    border-width: 1px;
-    border-color: ControlStyle.edge;
-    border-radius: 10px;
-    opacity: root.disabled ? 0.5 : 1;
-    animate background, opacity { duration: ControlStyle.normal; easing: ease-out; }
-    Rectangle {
-        x: 14px; y: 18px; width: 8px; height: 8px; border-radius: 4px;
-        background: root.tone == "error" ? ControlStyle.error
-            : root.tone == "warning" ? ControlStyle.warning
-            : root.tone == "success" ? ControlStyle.success : ControlStyle.accent;
+    opacity: (root.entered ? 1 : 0) * (root.disabled ? 0.5 : 1);
+    animate opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
+    panel := Rectangle {
+        width: parent.width;
+        height: parent.height;
+        x: root.entered ? 0px : 24px;
+        animate x { duration: ControlStyle.page; easing: ease-out-quart; }
+        background: (root.hovered || toast-area.has-hover) ? #1D2630F0 : ControlStyle.surface;
+        animate background { duration: ControlStyle.normal; easing: ease-out; }
+        border-width: 1px;
+        border-color: ControlStyle.edge;
+        border-radius: 10px;
+        Rectangle {
+            x: 14px; y: 18px; width: 8px; height: 8px; border-radius: 4px;
+            background: root.tone == "error" ? ControlStyle.error
+                : root.tone == "warning" ? ControlStyle.warning
+                : root.tone == "success" ? ControlStyle.success : ControlStyle.accent;
+        }
+        Text {
+            x: 30px; width: parent.width - 66px; height: parent.height;
+            text: root.message; color: ControlStyle.text;
+     font-size: 12px; vertical-alignment: center;
+        }
+        Rectangle {
+            x: parent.width - 32px; y: 8px; width: 24px; height: 28px; border-radius: 6px;
+            background: toast-area.has-hover ? ControlStyle.hover : #00000000;
+            Text { text: "×"; color: ControlStyle.muted; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
+        }
+        toast-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.dismissed(); } }
     }
-    Text {
-        x: 30px; width: parent.width - 66px; height: parent.height;
-        text: root.message; color: ControlStyle.text;
- font-size: 12px; vertical-alignment: center;
-    }
-    Rectangle {
-        x: parent.width - 32px; y: 8px; width: 24px; height: 28px; border-radius: 6px;
-        background: toast-area.has-hover ? ControlStyle.hover : #00000000;
-        Text { text: "×"; color: ControlStyle.muted; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
-    }
-    toast-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.dismissed(); } }
 }
 
 // Glass card. clicked() fires on a click or on Return/Space when it has keyboard focus.
@@ -94,7 +109,8 @@ export component CardFrame inherits Rectangle {
     background: (root.down || card-area.pressed) ? ControlStyle.pressed
         : ((root.hovered || card-area.has-hover) ? #161E27E3 : ControlStyle.glass);
     border-width: (root.focused || card-focus.has-focus) ? 2px : 1px;
-    border-color: (root.focused || card-focus.has-focus) ? ControlStyle.accent : ControlStyle.edge;
+    border-color: (root.focused || card-focus.has-focus) ? ControlStyle.accent
+        : ((root.hovered || card-area.has-hover) ? ControlStyle.edge-strong : ControlStyle.edge);
     border-radius: ControlStyle.radius;
     opacity: root.disabled ? 0.48 : 1;
     animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-out; }
