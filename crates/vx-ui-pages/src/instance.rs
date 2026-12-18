@@ -16,6 +16,7 @@ use vx_ui_instance::{
 use vx_ui_slint::{AppWindow, InstanceState, Nav};
 
 mod confirm;
+mod modpack;
 mod more;
 mod versions;
 
@@ -224,6 +225,7 @@ fn show_live(ui: &AppWindow, bridge: &Bridge) {
                 let tab = ui.global::<InstanceState>().get_content_tab().to_string();
                 apply_model(&ui, &m, &tab, "list", false, None);
                 load_presets(&ui, &b);
+                modpack::load(&ui, &b, &requested);
             }
             Err(ViewError::Backend(message)) => {
                 let s = ui.global::<InstanceState>();
@@ -496,6 +498,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     wire_actions(ui, bridge);
     more::attach(ui, bridge);
     versions::attach(ui, bridge);
+    modpack::attach(ui, bridge);
     let (w, b) = (ui.as_weak(), bridge.clone());
     routes.add(move |route| {
         if route != "instance" {
