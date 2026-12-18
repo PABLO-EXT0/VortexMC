@@ -82,6 +82,7 @@ export component InstancePage inherits Rectangle {
     callback toggle-mod-information(bool);
     callback remove-mod-information();
     callback reveal-mod-information();
+    callback close-mod-information();
     callback reveal-item(string);
     callback retry-load();
 
@@ -186,6 +187,7 @@ export component InstancePage inherits Rectangle {
         toggle-enabled(enabled) => { root.toggle-mod-information(enabled); }
         remove-mod() => { root.remove-mod-information(); }
         open-folder() => { root.reveal-mod-information(); }
+        close() => { root.close-mod-information(); }
     }
     if (root.page-status == "ready" || root.page-status == "empty") && root.selected-tab == "content" && root.detail-mode != "mod-information": ContentPanel {
         x: 0px; y: 192px; width: 1392px; height: 676px;

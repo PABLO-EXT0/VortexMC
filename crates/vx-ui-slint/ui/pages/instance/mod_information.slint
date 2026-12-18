@@ -9,6 +9,7 @@ export component ModInformationPanel inherits Rectangle {
     callback toggle-enabled(bool);
     callback remove-mod();
     callback open-folder();
+    callback close();
     background: Tokens.panel; border-color: #292D35FF; border-width: 1px; border-radius: 22px;
     ItemIcon { x: 39px; y: 46px; size: 56px; name: root.mod-name; has-image: root.mod-icon.width > 0; image-source: root.mod-icon; }
     Text { font-family: "Inter"; x: 115px; y: 47px; text: root.mod-name; color: #FFFFFFFF; font-size: 21px; font-weight: 700; visible: root.mod-state == "ready"; }
@@ -28,6 +29,10 @@ export component ModInformationPanel inherits Rectangle {
     Rectangle { x: 39px; y: 403px; width: 184px; height: 48px; background: folder-area.pressed ? #1C2028FF : (folder-area.has-hover ? #2E333CFF : #242831FF); animate background { duration: ControlStyle.fast; easing: ease-out; } border-color: #363A43FF; border-width: 1px; border-radius: 10px; visible: root.mod-state == "ready";
         folder-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; accessible-role: button; accessible-label: "Open folder"; clicked => { root.open-folder(); } }
         Text { font-family: "Inter"; width: 184px; height: 48px; text: "Open folder"; color: Tokens.ink; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    Rectangle { x: 239px; y: 403px; width: 184px; height: 48px; background: back-area.pressed ? #1C2028FF : (back-area.has-hover ? #2E333CFF : #242831FF); animate background { duration: ControlStyle.fast; easing: ease-out; } border-color: #363A43FF; border-width: 1px; border-radius: 10px; visible: root.mod-state == "ready";
+        back-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; accessible-role: button; accessible-label: "Back to list"; clicked => { root.close(); } }
+        Text { font-family: "Inter"; width: 184px; height: 48px; text: "Back to list"; color: Tokens.ink; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
     }
     Text { font-family: "Inter"; x: 1193px; y: 403px; width: 143px; height: 48px; text: "Remove mod"; color: remove-area.pressed ? #E89590FF.darker(0.2) : (remove-area.has-hover ? #E89590FF.brighter(0.15) : #E89590FF); animate color { duration: ControlStyle.fast; easing: ease-out; } font-size: 18px; font-weight: 700; horizontal-alignment: right; vertical-alignment: center; visible: root.mod-state == "ready"; }
     remove-area := TouchArea { x: 1193px; y: 403px; width: 153px; height: 48px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Remove mod"; enabled: root.mod-state == "ready"; clicked => { root.remove-mod(); } }
