@@ -29,7 +29,7 @@ export component SettingsPage inherits Rectangle {
         Rectangle {
             x: 30px; y: 99px; width: 308px; height: 49px;
             background: #101216FF; border-color: field.has-focus ? Tokens.accent : #FFFFFF2A; border-width: field.has-focus ? 2px : 1px; border-radius: 10px;
-            Image { x: 14px; y: 13px; width: 22px; height: 22px; source: Icons.search; colorize: Tokens.muted; }
+            Image { x: 14px; y: 13px; width: 22px; height: 22px; source: Icons.search-filled; colorize: Tokens.muted; }
             field := TextInput {
                 x: 54px; y: 0px; width: 240px; height: 49px; text <=> root.search;
                 color: Tokens.ink; font-size: 17px; vertical-alignment: center;
@@ -38,15 +38,15 @@ export component SettingsPage inherits Rectangle {
             if root.search == "": Text { x: 54px; y: 0px; height: 49px; text: "Search settings"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
         }
         if SettingsState.no-search-results: Text { x: 34px; y: 190px; width: 300px; text: "No settings found"; color: Tokens.muted; font-size: 16px; }
-        if root.search == "": Text { x: 34px; y: 171px; text: "PERSONALIZATION"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
-        for item[index] in ["Appearance", "Interface", "Home & startup", "Motion & sound"]: SettingsNav { visible: root.search == ""; x: 19px; y: 200px + index * 46px; label: item; active: item == SettingsState.section || (item == "Interface" && SettingsState.section == "Tab order & visibility"); clicked => { root.select(item); } }
-        if root.search == "": Text { x: 34px; y: 400px; text: "GAME"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
-        for item[index] in ["Launcher", "Java", "Downloads"]: SettingsNav { visible: root.search == ""; x: 19px; y: 426px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
-        if root.search == "": Text { x: 34px; y: 579px; text: "DATA"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
-        for item[index] in ["Storage", "Security & privacy"]: SettingsNav { visible: root.search == ""; x: 19px; y: 605px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
-        if root.search == "": Text { x: 34px; y: 713px; text: "APPLICATION"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
-        for item[index] in ["Updates", "About"]: SettingsNav { visible: root.search == ""; x: 19px; y: 739px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
-        for item[index] in SettingsState.filtered-sections: SettingsNav { visible: root.search != "" && !SettingsState.no-search-results; x: 19px; y: 171px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
+        if root.search == "": Text { x: 34px; y: 170px; text: "PERSONALIZATION"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
+        for item[index] in ["Appearance", "Interface", "Home & startup", "Motion & sound"]: SettingsNav { visible: root.search == ""; x: 21px; y: 198px + index * 46px; label: item; active: item == SettingsState.section || (item == "Interface" && SettingsState.section == "Tab order & visibility"); clicked => { root.select(item); } }
+        if root.search == "": Text { x: 34px; y: 396px; text: "GAME"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
+        for item[index] in ["Launcher", "Java", "Downloads"]: SettingsNav { visible: root.search == ""; x: 21px; y: 424px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
+        if root.search == "": Text { x: 34px; y: 575px; text: "DATA"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
+        for item[index] in ["Storage", "Security & privacy"]: SettingsNav { visible: root.search == ""; x: 21px; y: 603px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
+        if root.search == "": Text { x: 34px; y: 710px; text: "APPLICATION"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
+        for item[index] in ["Updates", "About"]: SettingsNav { visible: root.search == ""; x: 21px; y: 737px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
+        for item[index] in SettingsState.filtered-sections: SettingsNav { visible: root.search != "" && !SettingsState.no-search-results; x: 21px; y: 171px + index * 46px; label: item; active: item == SettingsState.section; clicked => { root.select(item); } }
     }
     Rectangle {
         x: 392px; y: 0px; width: 974px; height: 850px;

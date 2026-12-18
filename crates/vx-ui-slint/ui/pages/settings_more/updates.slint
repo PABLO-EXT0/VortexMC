@@ -1,6 +1,8 @@
 import { SettingRow } from "common.slint";
 import { Icons } from "../../icons/icons.slint";
 import { ControlStyle } from "../../controls/style.slint";
+import { CheckMark } from "../../controls/glyphs.slint";
+import { Type } from "../../tokens.slint";
 
 export component UpdatesSection inherits Rectangle {
     in property<color> accent;
@@ -12,14 +14,14 @@ export component UpdatesSection inherits Rectangle {
     callback setting-changed(string, string);
     callback action-requested(string);
     // Success: a filled green circle with a dark check. Error: the outline warning icon.
-    Rectangle { x: 6px; y: 60px; width: 30px; height: 30px; border-radius: 15px; background: #5FD18AFF; visible: root.status-ok;
-        Image { x: 8px; y: 8px; width: 14px; height: 14px; source: Icons.check; colorize: #101216FF; }
+    Rectangle { x: 6px; y: 58px; width: 34px; height: 34px; border-radius: 17px; background: #5FD18AFF; visible: root.status-ok;
+        CheckMark { x: 7px; y: 7px; size: 20px; weight: 2.6; tint: #101216FF; }
     }
     Image { x: 6px; y: 58px; width: 34px; height: 34px; source: Icons.circle-x; colorize: #f08a7aFF; visible: root.status-error; }
-    Text { x: (root.status-ok || root.status-error) ? 50px : 6px; y: 66px; text: root.status; color: #f5f5f6FF; font-size: 24px; font-weight: 700; }
+    Text { x: (root.status-ok || root.status-error) ? 70px : 6px; y: 66px; text: root.status; color: #f5f5f6FF; font-family: Type.ui-family; font-size: 24px; font-weight: Type.heading-weight; }
     SettingRow { y: 152px; row-height: 98px; width: parent.width; label: "Check automatically"; key: "launcher.check_updates"; toggle: true; checked: root.check-automatically; accent: root.accent; changed(key, value) => { root.setting-changed(key, value); } }
     Rectangle { y: 250px; width: parent.width; height: 98px;
-        Text { x: 0px; y: 27px; height: 44px; text: "Last checked   /   " + root.last-checked; color: #F0F0F2FF; font-size: 18px; font-weight: 500; vertical-alignment: center; }
+        Text { x: 0px; y: 27px; height: 44px; text: "Last checked   /   " + root.last-checked; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; vertical-alignment: center; }
         Rectangle { x: parent.width - 212px; y: 27px; width: 212px; height: 44px; border-radius: 9px; background: check-area.pressed ? #34363cFF : (check-area.has-hover ? #303238FF : #25272cFF); animate background { duration: ControlStyle.fast; easing: ease-out; } border-color: #ffffff1c; border-width: 1px; Text { width: parent.width; height: parent.height; text: "Check now"; color: #f3f3f4FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } check-area := TouchArea { mouse-cursor: pointer; clicked => { root.action-requested("check_for_updates"); } } }
         Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: #ffffff14; }
     }

@@ -158,7 +158,7 @@ pub fn java_rows(runtimes: &[Value]) -> Vec<JavaRow> {
             };
             let arch = rt["arch"].as_str().filter(|a| !a.is_empty());
             let subtitle = match arch {
-                Some(a) => format!("{origin}   /   {a}"),
+                Some(a) => format!("{origin}  /  {a}"),
                 None => origin.into(),
             };
             let id = rt["id"]
@@ -414,9 +414,9 @@ mod tests {
             json!({"path": "/usr/lib/j17", "major": 17, "arch": "x86_64", "managed": false}),
         ]);
         assert_eq!(rows[0].name, "OpenJDK 21");
-        assert_eq!(rows[0].subtitle, "Launcher   /   x86_64");
+        assert_eq!(rows[0].subtitle, "Launcher  /  x86_64");
         assert_eq!(rows[0].id, "/opt/j21");
-        assert_eq!(rows[1].subtitle, "System   /   x86_64");
+        assert_eq!(rows[1].subtitle, "System  /  x86_64");
     }
 
     #[test]

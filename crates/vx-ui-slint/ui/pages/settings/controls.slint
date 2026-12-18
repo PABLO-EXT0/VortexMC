@@ -1,12 +1,12 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { ToggleSwitch } from "../../controls/inputs.slint";
-import { Tokens } from "../../tokens.slint";
-import { Icons } from "../../icons/icons.slint";
+import { Tokens, Type } from "../../tokens.slint";
+import { Chevron } from "../../controls/glyphs.slint";
 import { SettingsStyle } from "style.slint";
 
 export component PageTitle inherits Text {
     in property<string> value;
-    x: 42px; y: 40px; text: root.value; color: #F7F5F2FF; font-size: 30px; font-weight: 700; font-family: "Inter";
+    x: 42px; y: 40px; text: root.value; color: #F7F5F2FF; font-size: Type.page-title; font-weight: Type.heading-weight; font-family: Type.ui-family;
 }
 
 export component Rule inherits Rectangle {
@@ -23,7 +23,7 @@ export component ActionControl inherits Rectangle {
     callback clicked();
     callback changed(string);
     width: SettingsStyle.control-width; height: SettingsStyle.control-height;
-    background: root.disabled ? #141619FF : (area.pressed || area.has-hover ? #303238FF : #25272CFF);
+    background: root.disabled ? #141619FF : (area.pressed || area.has-hover ? #33312EFF : #282726FF);
     animate background { duration: ControlStyle.fast; easing: ease-out; }
     border-color: keys.has-focus ? root.accent : #FFFFFF30;
     border-width: keys.has-focus ? 2px : 1px;
@@ -37,8 +37,8 @@ export component ActionControl inherits Rectangle {
             root.clicked();
         }
     }
-    Text { x: root.dropdown ? 20px : 12px; width: root.dropdown ? root.width - 60px : root.width - 24px; height: 44px; text: root.value; color: #F0F0F2FF; font-size: 16px; font-weight: 500; horizontal-alignment: root.dropdown ? left : center; vertical-alignment: center; overflow: elide; }
-    if root.dropdown: Image { x: root.width - 32px; y: 15px; width: 14px; height: 14px; source: Icons.chevron-down; colorize: #E0E0E4FF; }
+    Text { x: root.dropdown ? 20px : 12px; width: root.dropdown ? root.width - 60px : root.width - 24px; height: 44px; text: root.value; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.control-value; font-weight: Type.label-weight; horizontal-alignment: root.dropdown ? left : center; vertical-alignment: center; overflow: elide; }
+    if root.dropdown: Chevron { x: root.width - 33px; y: 11px; tint: #E0E0E4FF; }
     keys := FocusScope { width: parent.width; height: parent.height;
         key-pressed(event) => {
             if (event.text == Key.Return || event.text == " ") { root.activate(); return accept; }
@@ -50,14 +50,14 @@ export component ActionControl inherits Rectangle {
     // A popup draws above the rows below it; an inline list would be covered by them.
     popup := PopupWindow {
         x: 0px; y: root.height + 4px; width: root.width; height: min(root.options.length, 8) * 38px + 2px;
-        Rectangle { background: #16181CFF; border-color: Tokens.divider; border-width: 1px; border-radius: 9px; }
+        Rectangle { background: Tokens.popover; border-color: Tokens.divider; border-width: 1px; border-radius: 9px; }
         Flickable {
             content-height: root.options.length * 38px;
             for option[index] in root.options: Rectangle {
                 y: index * 38px; width: root.width; height: 38px;
                 background: option == root.value ? #FFFFFF24 : option-area.has-hover ? #FFFFFF16 : transparent;
                 animate background { duration: ControlStyle.fast; easing: ease-out; }
-                Text { x: 14px; width: parent.width - 28px; height: 38px; text: option; color: option == root.value ? root.accent : #F0F0F2FF; font-size: 15px; font-weight: 500; vertical-alignment: center; }
+                Text { x: 14px; width: parent.width - 28px; height: 38px; text: option; color: option == root.value ? root.accent : #F0F0F2FF; font-family: Type.ui-family; font-size: Type.control-value; font-weight: Type.label-weight; vertical-alignment: center; }
                 option-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer;
                     clicked => { root.value = option; popup.close(); root.changed(option); }
                 }
@@ -139,14 +139,14 @@ export component SettingRow inherits Rectangle {
     callback changed(string, string);
     callback action(string);
     width: SettingsStyle.content-width; height: SettingsStyle.row-pitch; background: transparent;
-    Text { x: 0px; y: 0px; width: 400px; height: root.height; text: root.label; color: #F0F0F2FF; font-size: 20px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; }
+    Text { x: 0px; y: 0px; width: 400px; height: root.height; text: root.label; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; horizontal-alignment: left; vertical-alignment: center; }
     if root.kind == "toggle": ToggleSwitch { x: SettingsStyle.toggle-left; y: (root.height - SettingsStyle.toggle-height) / 2; checked <=> root.checked; disabled: root.disabled; accent: root.accent;
         changed(value) => { root.changed(root.label, value ? "true" : "false"); }
     }
     if root.kind == "range": RangeControl { x: 598px; y: (root.height - 44px) / 2; value <=> root.amount; disabled: root.disabled; accent: root.accent;
         committed(value) => { root.changed(root.label, "" + value); }
     }
-    if root.kind == "range": Text { x: 844px; y: 0px; width: 45px; height: root.height; text: "" + root.amount + "%"; color: #F0F0F2FF; font-size: 17px; horizontal-alignment: right; vertical-alignment: center; }
+    if root.kind == "range": Text { x: 844px; y: 0px; width: 45px; height: root.height; text: "" + root.amount + "%"; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.control-value; horizontal-alignment: right; vertical-alignment: center; }
     if root.kind == "select" || root.kind == "button": ActionControl { x: SettingsStyle.control-left; y: (root.height - SettingsStyle.control-height) / 2; label: root.label; value <=> root.value; options: root.options; dropdown: root.kind == "select"; disabled: root.disabled; accent: root.accent;
         changed(value) => { root.changed(root.label, value); }
         clicked => { root.action(root.label); }
@@ -160,7 +160,7 @@ export component TextFieldControl inherits Rectangle {
     in property<color> accent: Tokens.accent;
     callback edited(string);
     width: SettingsStyle.control-width; height: SettingsStyle.control-height;
-    background: #25272CFF; border-color: input.has-focus ? root.accent : #FFFFFF30; border-width: input.has-focus ? 2px : 1px; border-radius: 8px;
+    background: #282726FF; border-color: input.has-focus ? root.accent : #FFFFFF30; border-width: input.has-focus ? 2px : 1px; border-radius: 8px;
     input := TextInput { x: 10px; width: 192px; height: 42px; text <=> root.text; color: #F0F0F2FF; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; enabled: !root.disabled;
         edited => { root.edited(self.text); }
     }
@@ -170,6 +170,6 @@ export component EmptyState inherits Rectangle {
     in property<string> title: "Nothing here yet";
     in property<string> detail: "Items will appear here when available.";
     width: SettingsStyle.content-width; height: 180px; background: #101216FF; border-color: #FFFFFF20; border-width: 1px; border-radius: 12px;
-    Text { x: 24px; y: 48px; width: parent.width - 48px; text: root.title; color: #F0F0F2FF; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
-    Text { x: 24px; y: 82px; width: parent.width - 48px; text: root.detail; color: Tokens.muted; font-size: 16px; horizontal-alignment: center; }
+    Text { x: 24px; y: 48px; width: parent.width - 48px; text: root.title; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.strong-weight; horizontal-alignment: center; }
+    Text { x: 24px; y: 82px; width: parent.width - 48px; text: root.detail; color: Tokens.muted; font-family: Type.ui-family; font-size: 16px; horizontal-alignment: center; }
 }

@@ -1,0 +1,28 @@
+// Stroked glyphs drawn as paths, so their weight is set here and not by the outline icon set.
+// The mockups use a heavier chevron (about 2.2 px at 14 px) and a bolder check than the 1.5 px outline icons.
+
+// A chevron that points down (default) or up. Draws in a 14 px box; set `size` to change it.
+export component Chevron inherits Rectangle {
+    in property<string> direction: "down";
+    in property<color> tint: #E0E0E4FF;
+    in property<length> size: 14px;
+    width: root.size; height: root.size; background: transparent;
+    Path {
+        width: parent.width; height: parent.height; viewbox-width: 14; viewbox-height: 14;
+        commands: root.direction == "up" ? "M 2 9 L 7 4 L 12 9" : "M 2 5 L 7 10 L 12 5";
+        fill: transparent; stroke: root.tint; stroke-width: 2.2px;
+    }
+}
+
+// A check mark for selected rows and badges. Draws in a `size` box; the stroke is `weight` in the 14 px grid.
+export component CheckMark inherits Rectangle {
+    in property<color> tint: #FFFFFFFF;
+    in property<length> size: 16px;
+    in property<float> weight: 2.2;
+    width: root.size; height: root.size; background: transparent;
+    Path {
+        width: parent.width; height: parent.height; viewbox-width: 16; viewbox-height: 16;
+        commands: "M 3 8.5 L 6.6 12 L 13 4.5";
+        fill: transparent; stroke: root.tint; stroke-width: root.weight * 1px;
+    }
+}

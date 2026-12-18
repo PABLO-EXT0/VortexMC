@@ -1,9 +1,11 @@
+import { Type, Tokens } from "../../tokens.slint";
 component UsageLegendRow inherits Rectangle {
     in property<string> label; in property<string> value; in property<color> tint;
     height: 40px;
-    Rectangle { x: 0px; y: 14px; width: 12px; height: 12px; border-radius: 6px; background: root.tint; }
-    Text { x: 32px; y: 4px; text: root.label; color: #f0f0f2FF; font-size: 20px; font-weight: 500; }
-    Text { x: parent.width - 200px; y: 6px; width: 200px; horizontal-alignment: right; text: root.value; color: #f0f0f2FF; font-size: 16px; font-weight: 700; }
+    // Rounded square swatch, centred on the label line.
+    Rectangle { x: 0px; y: (parent.height - 14px) / 2; width: 14px; height: 14px; border-radius: 3px; background: root.tint; }
+    Text { x: 32px; y: 0px; height: parent.height; text: root.label; color: #f0f0f2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; vertical-alignment: center; }
+    Text { x: parent.width - 202px; y: 0px; width: 200px; height: parent.height; horizontal-alignment: right; vertical-alignment: center; text: root.value; color: #f0f0f2FF; font-family: Type.ui-family; font-size: 18px; font-weight: Type.heading-weight; }
 }
 
 // Six segments, left to right. Shares are normalised by their sum so the bar always fills its track;
@@ -38,7 +40,7 @@ export component UsageSection inherits Rectangle {
     in property<float> screenshots-fill: 0;
     in property<float> trash-fill: 0;
     callback action-requested(string);
-    Text { x: 0px; y: 43px; text: "Disk usage"; color: #f0f0f2FF; font-family: "Inter"; font-size: 24px; font-weight: 700; }
+    Text { x: 0px; y: 43px; text: "Disk usage"; color: #f0f0f2FF; font-family: Type.ui-family; font-size: Type.section-heading; font-weight: Type.heading-weight; }
     UsageBar { x: 0px; y: 116px; width: parent.width; instances-fill: root.instances-fill; worlds-fill: root.worlds-fill; java-fill: root.java-fill; backups-fill: root.backups-fill; screenshots-fill: root.screenshots-fill; trash-fill: root.trash-fill; accent: root.accent; }
     UsageLegendRow { y: 189px; width: parent.width; label: "Instances"; value: root.instances-size; tint: root.accent; }
     UsageLegendRow { y: 260px; width: parent.width; label: "Worlds"; value: root.worlds-size; tint: #c8a0f0FF; }

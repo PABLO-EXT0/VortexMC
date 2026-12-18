@@ -2,7 +2,7 @@ import { ActionControl } from "../settings/controls.slint";
 import { ToggleSwitch } from "../../controls/inputs.slint";
 import { SettingsStyle } from "../settings/style.slint";
 import { SettingsMoreStyle } from "style.slint";
-import { Tokens } from "../../tokens.slint";
+import { Tokens, Type } from "../../tokens.slint";
 
 // The settings_more rows use the same controls as the Appearance and Interface pages (settings/controls.slint):
 // a value button or dropdown on the right, or a toggle. Sections keep their own row API (key, action, activated).
@@ -23,7 +23,7 @@ export component SettingRow inherits Rectangle {
     callback changed(string, string);
     callback activated(string);
     height: root.row-height;
-    Text { x: 0px; y: 0px; width: 400px; height: root.height; text: root.label; color: root.disabled ? #888A90FF : #F0F0F2FF; font-size: 20px; font-weight: 500; vertical-alignment: center; }
+    Text { x: 0px; y: 0px; width: 400px; height: root.height; text: root.label; color: root.disabled ? #888A90FF : #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; vertical-alignment: center; }
     if !root.toggle : ActionControl {
         x: root.width - root.control-width; y: (root.height - SettingsStyle.control-height) / 2; width: root.control-width;
         label: root.label; value: root.value; dropdown: root.dropdown; disabled: root.disabled; accent: root.accent;

@@ -15,7 +15,7 @@ export global Tokens {
     // and flat pages alike), `popover` is the fully opaque surface of menus, pickers and header panels. Nothing
     // behind a popover may show through, so popovers never use alpha below FF.
     out property<color> panel: #16181CFA;
-    out property<color> popover: #1A1814FF;
+    out property<color> popover: #1A1B1FFF;
 
     out property<length> header-height: 86px;
     out property<length> radius-panel: 18px;
@@ -47,6 +47,9 @@ export global Type {
     out property<int> label-weight: 500;
     out property<int> strong-weight: 600;
     // Page title and section heading sizes (1920 reference canvas).
-    out property<length> page-title: 34px;
+    // Settings and the other settings-like pages share one title, one section heading and one row label size.
+    out property<length> page-title: 30px;
     out property<length> section-heading: 22px;
+    out property<length> row-label: 19px;
+    out property<length> control-value: 17px;
 }

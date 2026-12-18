@@ -1,4 +1,5 @@
 import { SettingRow } from "common.slint";
+import { Tokens } from "../../tokens.slint";
 export component LauncherSection inherits Rectangle {
     in property<color> accent;
     in property<bool> minimize: false;
@@ -21,7 +22,7 @@ export component LauncherSection inherits Rectangle {
         key: "launcher.discord_detail"; action: "select:launcher.discord_detail"; dropdown: true; accent: root.accent; last: true; disabled: !root.discord-rpc;
         activated(key) => { root.detail-menu-open = !root.detail-menu-open; }
     }
-    Rectangle { x: parent.width - 279px; y: 517px; width: 279px; height: 92px; border-radius: 10px; background: #16181cFF; border-color: #ffffff25; border-width: 1px; visible: root.detail-menu-open && root.discord-rpc;
-        for choice[index] in ["Just that I am playing", "Instance and version"] : Rectangle { y: index * 46px; width: parent.width; height: 46px; background: (index == 0 && root.discord-detail == "minimal") || (index == 1 && root.discord-detail == "full") ? #ffbc7918 : transparent; Text { x: 16px; y: 13px; text: choice; color: (index == 0 && root.discord-detail == "minimal") || (index == 1 && root.discord-detail == "full") ? root.accent : #efeff1FF; font-size: 16px; } TouchArea { clicked => { root.setting-changed("launcher.discord_detail", index == 0 ? "minimal" : "full"); root.detail-menu-open = false; } } }
+    Rectangle { x: parent.width - 279px; y: 517px; width: 279px; height: 92px; border-radius: 10px; background: Tokens.popover; border-color: #ffffff25; border-width: 1px; visible: root.detail-menu-open && root.discord-rpc;
+        for choice[index] in ["Just that I am playing", "Instance and version"] : Rectangle { y: index * 46px; width: parent.width; height: 46px; background: (index == 0 && root.discord-detail == "minimal") || (index == 1 && root.discord-detail == "full") ? #ffbc7918 : transparent; Text { x: 16px; y: 13px; text: choice; color: (index == 0 && root.discord-detail == "minimal") || (index == 1 && root.discord-detail == "full") ? root.accent : #efeff1FF; font-size: 17px; font-weight: 500; } TouchArea { clicked => { root.setting-changed("launcher.discord_detail", index == 0 ? "minimal" : "full"); root.detail-menu-open = false; } } }
     }
 }

@@ -1,6 +1,6 @@
 import { SettingsMoreStyle } from "style.slint";
 import { SettingsMoreState } from "state.slint";
-import { Tokens } from "../../tokens.slint";
+import { Tokens, Type } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { LauncherSection } from "launcher.slint";
 import { JavaSection } from "java.slint";
@@ -19,7 +19,7 @@ export component SettingsMoreContent inherits Rectangle {
     callback section-selected(string);
     border-radius: 20px;
     background: SettingsMoreStyle.panel; border-color: SettingsMoreStyle.border; border-width: 1px;
-    Text { x: 42px; y: 38px; text: root.section == "Usage" ? "Storage" : root.section == "Audit log" ? "Security & privacy" : root.section; color: #f5f5f6FF; font-family: "Inter"; font-size: 32px; font-weight: 700; }
+    Text { x: 42px; y: 38px; text: root.section == "Usage" ? "Storage" : root.section == "Audit log" ? "Security & privacy" : root.section; color: #f5f5f6FF; font-family: Type.ui-family; font-size: Type.page-title; font-weight: Type.heading-weight; }
     Rectangle { x: 42px; y: 108px; width: parent.width - 84px; height: 1px; background: SettingsMoreStyle.divider; }
     if root.section == "Launcher" : LauncherSection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: Tokens.accent; minimize: SettingsMoreState.cfg-minimize; prefetch: SettingsMoreState.cfg-prefetch; tray: SettingsMoreState.cfg-tray; close-to-tray: SettingsMoreState.cfg-close-to-tray; discord-rpc: SettingsMoreState.cfg-discord-rpc; discord-detail: SettingsMoreState.launcher-discord-detail; setting-changed(key, value) => { SettingsMoreState.setting-changed(key, value); } action-requested(name) => { SettingsMoreState.action-requested(name); } }
     if root.section == "Java" : JavaSection { x: 42px; y: 110px; width: parent.width - 84px; height: parent.height - 130px; accent: Tokens.accent; selected-major <=> SettingsMoreState.java-major; names: SettingsMoreState.java-names; subtitles: SettingsMoreState.java-subs; setting-changed(key, value) => { SettingsMoreState.setting-changed(key, value); } action-requested(name) => { SettingsMoreState.action-requested(name); } }

@@ -1,15 +1,16 @@
 import { Rule, SettingRow, TextFieldControl } from "controls.slint";
 import { SettingsState } from "state.slint";
 import { SettingsStyle } from "style.slint";
+import { Type } from "../../tokens.slint";
 
 // Linux/39: six rows at a 97 px pitch, first row top at abs y 316.
 export component PresetsPanel inherits Rectangle {
     callback changed(string, string);
     callback action(string, string);
-    x: 0px; y: 173px; width: 973px; height: 600px; background: transparent;
+    x: 0px; y: 175px; width: 973px; height: 600px; background: transparent;
     SettingRow { x: 42px; y: 0px; height: SettingsStyle.row-pitch-presets; label: "Current theme"; kind: "select"; value <=> SettingsState.theme; options: SettingsState.theme-options; changed(key, value) => { root.changed("appearance.theme", value); } }
     Rectangle { x: 42px; y: SettingsStyle.row-pitch-presets; width: 889px; height: SettingsStyle.row-pitch-presets;
-        Text { x: 0px; width: 400px; height: parent.height; text: "Theme name"; color: #F0F0F2FF; font-size: 20px; horizontal-alignment: left; vertical-alignment: center; }
+        Text { x: 0px; width: 400px; height: parent.height; text: "Theme name"; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; horizontal-alignment: left; vertical-alignment: center; }
         TextFieldControl { x: SettingsStyle.control-left; y: (parent.height - 44px) / 2; text <=> SettingsState.theme-name; edited(value) => { root.changed("appearance.theme_name", value); } }
         Rule { y: parent.height - 1px; }
     }
