@@ -1,0 +1,39 @@
+import { Tokens } from "../tokens.slint";
+import { ControlStyle } from "../controls/style.slint";
+import { FrostPanel } from "frost.slint";
+// Small frost for controls: secondary buttons, inputs, dropdowns, menus, tooltips, pill tabs.
+// A lighter tint than FrostPanel, no grain, a strong top highlight. Hover lifts it (FrostPanel does the lift),
+// pressed darkens it slightly. Children sit over the glass, as in FrostPanel.
+export component GlassControl inherits Rectangle {
+    in property<bool> hovered: false;
+    in property<bool> pressed: false;
+    in property<length> radius: ControlStyle.radius-control;
+    // Lighter than the panel tint, so a control reads as a small lit pane over the wallpaper.
+    in property<color> tint: #3A404BFF;
+    in property<float> tint-alpha: 0.30;
+    background: transparent;
+    FrostPanel {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        hovered: root.hovered;
+        grain: false;
+        edge: true;
+        tint: root.tint;
+        tint-alpha: root.tint-alpha;
+        border-radius: root.radius;
+        // Strong top highlight: the upper half of the control catches light.
+        Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: parent.height * 0.5;
+            border-radius: root.radius;
+            background: @linear-gradient(180deg, Tokens.frost-edge-top 0%, #FFFFFF00 100%);
+        }
+        // Pressed: a slight darkening over the whole control.
+        Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            border-radius: root.radius;
+            background: #00000026;
+            opacity: root.pressed ? 1 : 0;
+            animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        }
+        @children
+    }
+}
