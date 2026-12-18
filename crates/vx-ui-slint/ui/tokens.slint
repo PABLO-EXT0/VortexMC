@@ -16,6 +16,8 @@ export global Tokens {
     // behind a popover may show through, so popovers never use alpha below FF.
     out property<color> panel: #16181CFA;
     out property<color> popover: #1C1D21FF;
+    // Glass intensity multiplier (Settings > Appearance), 0..1.5. Glass surfaces scale their tint alpha by it.
+    in-out property<float> glass-strength: 1.0;
 
     out property<length> header-height: 86px;
     out property<length> radius-panel: 18px;
