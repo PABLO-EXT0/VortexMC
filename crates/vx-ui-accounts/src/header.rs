@@ -4,6 +4,7 @@
 //! bridge, `set_skin` shows a just-applied skin at once. Each update takes a token from `LATEST`, and a bridge
 //! reply is applied only while its token is still the newest, so a slow old reply cannot overwrite a newer head.
 use crate::AccountsModel;
+use serde_json::{json, Value};
 use slint::ComponentHandle;
 use std::sync::atomic::{AtomicU64, Ordering};
 use vx_ui_bridge::Bridge;
@@ -76,20 +77,25 @@ fn set_head(ui: &AppWindow, img: slint::Image) {
 }
 
 /// Loads the account's own head from the bridge (`get_account_skin`), with the default face when it has none.
+/// The skin is decoded on the worker thread into a sharp 112 px head, the same picture `set_skin` shows.
 /// The head is shown only while `token` is still the newest header update.
 pub fn load_head(bridge: &Bridge, ui: &AppWindow, id: String, name: String, token: u64) {
     if tour::enabled() {
         return;
     }
-    crate::load_avatar(bridge, ui.as_weak(), id, move |ui, _id, result| {
-        if !LATEST.is_current(token) {
-            return;
-        }
-        let img = match result {
-            Ok(Some(img)) => img,
-            _ => face(&name),
-        };
-        set_head(&ui, img);
+    let weak = ui.as_weak();
+    bridge.spawn("get_account_skin", vec![json!(id)], move |result| {
+        let pixels = result
+            .ok()
+            .and_then(|value| value.get("data").and_then(Value::as_str).map(str::to_owned))
+            .and_then(|data| head_for_skin(&data));
+        vx_ui_core::upgrade_in_event_loop(weak, move |ui| {
+            if !LATEST.is_current(token) {
+                return;
+            }
+            let img = pixels.map_or_else(|| face(&name), slint::Image::from_rgba8);
+            set_head(&ui, img);
+        });
     });
 }
 
@@ -125,6 +131,9 @@ pub fn head_for_skin(data_b64: &str) -> Option<slint::SharedPixelBuffer<slint::R
 /// Shows a just-applied skin (base64 PNG) as the header head before the bridge round-trip. It also supersedes any
 /// refresh still in flight, so an older reply cannot bring back the previous skin.
 pub fn set_skin(ui: &AppWindow, data_b64: &str) {
+    if tour::enabled() {
+        return;
+    }
     let Some(pixels) = head_for_skin(data_b64) else {
         return;
     };
@@ -132,7 +141,16 @@ pub fn set_skin(ui: &AppWindow, data_b64: &str) {
     set_head(ui, slint::Image::from_rgba8(pixels));
 }
 
-/// Base64 of a PNG, for building test skins.
+/// The one call a skin change makes: shows the applied skin at once (when there is one), then re-reads the
+/// active account so the header ends on what the server reports. Use it after upload, variant, cape, reset
+/// or a profile switch.
+pub fn skin_changed(ui: &AppWindow, bridge: &Bridge, applied_b64: Option<&str>) {
+    if let Some(data) = applied_b64 {
+        set_skin(ui, data);
+    }
+    refresh(ui, bridge);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
