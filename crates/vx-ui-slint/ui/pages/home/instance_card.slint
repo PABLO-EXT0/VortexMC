@@ -30,6 +30,9 @@ export component HomeInstanceCard inherits Rectangle {
     // Play button state and label from play_flow.rs (play_kind / play_label of the Rust PlayState).
     in property<string> play-kind: "idle";
     in property<string> play-label: "Play";
+    // Launch glow: only the selected card glows, and only while its own instance launches or downloads.
+    property<bool> glowing: root.selected && (root.play-kind == "launching" || root.play-kind == "downloading");
+    property<float> glow-breathe: ControlStyle.reduced-motion ? 0.5 : 0.5 + 0.5 * sin(mod(animation-tick() / 1ms, 2400) / 2400 * 360deg);
     callback selected-clicked(string);
     callback launch-clicked(string);
     callback stop-clicked(string);
@@ -229,5 +232,19 @@ export component HomeInstanceCard inherits Rectangle {
             Image { x: 10px; y: 10px; width: 16px; height: 16px; source: Icons.x; colorize: #FFFFFFFF; }
             reset-area := TouchArea { mouse-cursor: pointer; clicked => { root.cover-reset(root.instance-id); } }
         }
+    }
+
+    // Launch glow: the selected card's accent border breathes while its instance launches. It sits over the body
+    // (not clipped by it), so the outer shadow shows; reduced motion holds it at mid strength.
+    Rectangle {
+        x: 0px; y: root.hovered ? 0px : 4px;
+        width: parent.width; height: parent.height - 4px;
+        border-radius: HomeStyle.card-radius;
+        background: transparent;
+        border-width: 2px;
+        border-color: Tokens.accent.with-alpha(0.55 + 0.45 * root.glow-breathe);
+        drop-shadow-color: Tokens.accent.with-alpha(0.10 + 0.35 * root.glow-breathe);
+        drop-shadow-blur: 26px;
+        opacity: root.glowing ? 1 : 0;
     }
 }

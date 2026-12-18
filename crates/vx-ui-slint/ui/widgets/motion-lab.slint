@@ -4,6 +4,7 @@
 import { ControlStyle } from "../controls/style.slint";
 import { Tokens, Type } from "../tokens.slint";
 import { Pressable } from "motion.slint";
+import { PlaySpinner } from "../controls/play_button.slint";
 
 component LabCaption inherits Text {
     color: Tokens.muted;
@@ -110,4 +111,21 @@ export component MotionLab inherits Rectangle {
     LabCaption { x: 660px; y: 600px; text: "CountUp mid-count (42 of 128)"; }
     Text { x: 660px; y: 640px; text: "42"; color: Tokens.accent; font-family: Type.display-family; font-size: 54px; font-weight: 700; }
     LabCaption { x: 660px; y: 720px; text: "Subtle: press inset 1 px, card 0.5 px, rise 5 px, spring is ease-out-quart"; }
+
+    // Launch morph mid-state: the Play button easing to a pill (width about 60% through), the spinner at 35%, and the
+    // success ring at half its growth (14 px out, fading), drawn at fixed geometry.
+    LabCaption { x: 900px; y: 340px; text: "Launch morph mid-state (pill 60%, spinner 35%, success ring 50%)"; }
+    Rectangle {
+        x: 900px - 7px; y: 380px - 7px; width: 340px + 14px; height: 56px + 14px; border-radius: 34px + 7px;
+        background: transparent; border-width: 2px; border-color: Tokens.accent.with-alpha(0.45);
+    }
+    Rectangle {
+        x: 900px; y: 380px; width: 340px; height: 56px; border-radius: 28px; background: Tokens.accent.transparentize(0.45); clip: true;
+        HorizontalLayout {
+            width: parent.width; height: parent.height; alignment: center; spacing: 12px;
+            PlaySpinner { size: 18px; phase: 0.35; dot-color: ControlStyle.on-accent; y: (parent.height - self.height) / 2; }
+            Text { text: "Launching…"; color: ControlStyle.on-accent; font-size: 24px; font-weight: 700; vertical-alignment: center; overflow: elide; }
+        }
+    }
+    LabCaption { x: 900px; y: 452px; text: "Spinner at 35%: eight dots, comet tail behind the lead dot"; }
 }
