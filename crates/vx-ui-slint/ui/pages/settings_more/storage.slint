@@ -13,7 +13,7 @@ export component StorageSection inherits Rectangle {
     callback action-requested(string);
     callback section-selected(string);
     Text { x: 0px; y: 41px; text: root.used-text + " used by VortexMC"; color: #f0f0f2FF; font-family: Type.ui-family; font-size: Type.section-heading; font-weight: Type.heading-weight; }
-    Text { x: parent.width - 230px; y: 45px; width: 230px; horizontal-alignment: right; text: root.free-text + " free on disk"; color: #b0b0b6FF; font-size: 18px; }
+    Text { x: parent.width - 230px; y: 45px; width: 230px; horizontal-alignment: right; text: root.free-text + " free on disk"; color: #C1C3C9FF; font-size: 18px; }
     Rectangle { x: 0px; y: 97px; width: parent.width; height: 9px; border-radius: 4px; background: #404043FF;
         Rectangle { x: 0px; y: 0px; width: root.fill > 0 ? max(4px, parent.width * min(100, root.fill) / 100) : 0px; height: parent.height; border-radius: 4px; background: root.accent; }
     }

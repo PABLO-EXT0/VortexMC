@@ -8,7 +8,7 @@ export component AboutSection inherits Rectangle {
     Text { x: 0px; y: 55px; text: "VortexMC"; color: #f5f5f6FF; font-family: Type.ui-family; font-size: 42px; font-weight: Type.heading-weight; }
     Text { x: 0px; y: 128px; text: "Desktop launcher   /   Rust + Slint"; color: #b0b0b6FF; font-size: 20px; }
     SettingRow { y: 197px; row-height: 95px; width: parent.width; label: "Platform"; value: root.platform-text; control-width: 279px; action: "noop"; accent: root.accent; }
-    SettingRow { y: 292px; row-height: 95px; width: parent.width; label: "Application data"; value: "Open folder"; action: "open_folder:data"; accent: root.accent; activated(key) => { root.action-requested(key); } }
-    SettingRow { y: 387px; row-height: 95px; width: parent.width; label: "Diagnostics"; value: "Show log"; action: "get_log_tail"; accent: root.accent; activated(key) => { root.action-requested(key); } }
+    SettingRow { y: 288px; row-height: 99px; width: parent.width; label: "Application data"; value: "Open folder"; action: "open_folder:data"; accent: root.accent; activated(key) => { root.action-requested(key); } }
+    SettingRow { y: 383px; row-height: 99px; width: parent.width; label: "Diagnostics"; value: "Show log"; action: "get_log_tail"; accent: root.accent; activated(key) => { root.action-requested(key); } }
     SettingRow { y: 482px; row-height: 95px; width: parent.width; label: "Slint"; value: "About Slint"; action: "about_slint"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
 }

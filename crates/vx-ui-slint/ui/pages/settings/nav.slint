@@ -15,8 +15,8 @@ export component SettingsNav inherits Rectangle {
     Image { x: 23px; y: 10px; width: 20px; height: 20px; colorize: root.active ? Tokens.accent : #D6D6D9FF;
         source: root.label == "Appearance" ? Icons.palette-filled : root.label == "Interface" ? Icons.dashboard-filled : root.label == "Home & startup" ? Icons.home-filled
             : root.label == "Motion & sound" ? Icons.speaker-filled : root.label == "Launcher" ? Icons.sliders-horizontal : root.label == "Java" ? Icons.cpu
-            : root.label == "Downloads" ? Icons.download-filled : root.label == "Storage" ? Icons.server : root.label == "Security & privacy" ? Icons.shield-check-filled
-            : root.label == "Updates" ? Icons.refresh-cw : Icons.info;
+            : root.label == "Downloads" ? Icons.download-filled : root.label == "Storage" ? Icons.storage-filled : root.label == "Security & privacy" ? Icons.shield-check-bold
+            : root.label == "Updates" ? Icons.refresh-bold : Icons.info-bold;
     }
     Text { x: 64px; y: 0px; height: 46px; text: root.label; color: root.active ? Tokens.accent : #EEEEF0FF; font-family: "Inter"; font-size: 18px; font-weight: root.active ? 600 : 500; vertical-alignment: center; }
     keys := FocusScope { key-pressed(event) => { if (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; } reject } }

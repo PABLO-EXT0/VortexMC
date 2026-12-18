@@ -222,12 +222,12 @@ pub fn fill_tour(ui: &AppWindow) {
     s.set_usage_backups("6 GB".into());
     s.set_usage_screenshots("4 GB".into());
     s.set_usage_trash("1.4 GB".into());
-    s.set_usage_instances_fill(0.56);
+    s.set_usage_instances_fill(0.575);
     s.set_usage_worlds_fill(0.18);
-    s.set_usage_java_fill(0.09);
-    s.set_usage_backups_fill(0.08);
-    s.set_usage_screenshots_fill(0.05);
-    s.set_usage_trash_fill(0.02);
+    s.set_usage_java_fill(0.095);
+    s.set_usage_backups_fill(0.081);
+    s.set_usage_screenshots_fill(0.053);
+    s.set_usage_trash_fill(0.016);
 }
 
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
