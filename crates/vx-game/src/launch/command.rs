@@ -197,9 +197,10 @@ pub fn build_command(plan: &LaunchPlan, os: &OsInfo) -> VxResult<Vec<String>> {
             meta.get("id").map(st).unwrap_or("?".into())
         )));
     };
+    let heap = heap_flags(&user, plan.memory_mb);
     let mut out = vec![plan.java.clone()];
     out.extend(user);
-    out.push(format!("-Xmx{}M", plan.memory_mb));
+    out.extend(heap);
     out.extend(plan.agents.iter().cloned());
     out.extend(jvm.iter().map(|x| fill(x, &values)));
     out.push(st(main));
@@ -207,28 +208,59 @@ pub fn build_command(plan: &LaunchPlan, os: &OsInfo) -> VxResult<Vec<String>> {
     Ok(out)
 }
 
+/// The slider's heap flag. A -Xmx the user wrote in their JVM arguments wins (the last flag does), so it is not added
+/// again. The slider sets no -Xms, so a user -Xms needs no handling here.
+pub fn heap_flags(user: &[String], memory_mb: i64) -> Vec<String> {
+    let sets = |p: &str| user.iter().any(|a| a.starts_with(p));
+    if sets("-Xmx") {
+        vec![]
+    } else {
+        vec![format!("-Xmx{memory_mb}M")]
+    }
+}
+
 /// The command for the log: secrets after their flags become ***.
 pub fn redact(command: &[String]) -> String {
+    redact_with(command, &[])
+}
+
+/// As `redact`, also masking the given secret values wherever they appear (the account's access token).
+/// The pre-1.6 positional session `token:<token>:<uuid>` has its token masked by shape even when no value is given.
+pub fn redact_with(command: &[String], secrets: &[String]) -> String {
     let mut out = command.to_vec();
     for i in 0..out.len().saturating_sub(1) {
         if SECRET_FLAGS.contains(&out[i].as_str()) {
             out[i + 1] = "***".into();
         }
     }
+    for arg in out.iter_mut() {
+        for s in secrets.iter().filter(|s| !s.is_empty()) {
+            if arg.contains(s.as_str()) {
+                *arg = arg.replace(s.as_str(), "***");
+            }
+        }
+        if let Some((_, uuid)) = arg.strip_prefix("token:").and_then(|r| r.split_once(':')) {
+            *arg = format!("token:***:{uuid}");
+        }
+    }
     out.join(" ")
 }
 
-/// Shell-style words (Python's `shlex.split`, posix). Backslashes stay literal on Windows.
+/// Shell-style words (Python's `shlex.split`, posix). On Windows, backslashes are literal (paths survive), except
+/// that `\"` is a quote character, so a quote can be escaped.
 pub fn split_args(text: &str) -> VxResult<Vec<String>> {
-    let text = if cfg!(windows) {
-        text.replace('\\', "\\\\")
-    } else {
-        text.to_string()
-    };
-    shlex(&text).map_err(|e| VxError::validation(format!("JVM arguments: {e}")))
+    split_args_mode(text, cfg!(windows))
+}
+
+fn split_args_mode(text: &str, windows: bool) -> VxResult<Vec<String>> {
+    shlex_mode(text, windows).map_err(|e| VxError::validation(format!("JVM arguments: {e}")))
 }
 
 pub fn shlex(text: &str) -> Result<Vec<String>, &'static str> {
+    shlex_mode(text, false)
+}
+
+fn shlex_mode(text: &str, windows: bool) -> Result<Vec<String>, &'static str> {
     let ws = |c: char| c == ' ' || c == '\t' || c == '\r' || c == '\n';
     let mut out = Vec::new();
     let mut cur = String::new();
@@ -257,6 +289,14 @@ pub fn shlex(text: &str) -> Result<Vec<String>, &'static str> {
                 loop {
                     match chars.next() {
                         Some('"') => break,
+                        Some('\\') if windows => {
+                            if chars.peek() == Some(&'"') {
+                                chars.next();
+                                cur.push('"');
+                            } else {
+                                cur.push('\\');
+                            }
+                        }
                         Some('\\') => match chars.next() {
                             Some(x) if x == '"' || x == '\\' => cur.push(x),
                             Some(x) => {
@@ -268,6 +308,15 @@ pub fn shlex(text: &str) -> Result<Vec<String>, &'static str> {
                         Some(x) => cur.push(x),
                         None => return Err("No closing quotation"),
                     }
+                }
+            }
+            '\\' if windows => {
+                have = true;
+                if chars.peek() == Some(&'"') {
+                    chars.next();
+                    cur.push('"');
+                } else {
+                    cur.push('\\');
                 }
             }
             '\\' => {
@@ -287,4 +336,57 @@ pub fn shlex(text: &str) -> Result<Vec<String>, &'static str> {
         out.push(cur);
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn words(s: &[&str]) -> Vec<String> {
+        s.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn user_xmx_replaces_the_slider_flag() {
+        assert_eq!(
+            heap_flags(&words(&["-Xmx12G", "-Dx=1"]), 2048),
+            Vec::<String>::new()
+        );
+        assert_eq!(heap_flags(&words(&["-Xms1G"]), 2048), words(&["-Xmx2048M"]));
+        assert_eq!(heap_flags(&words(&["-Dx=1"]), 4096), words(&["-Xmx4096M"]));
+    }
+
+    #[test]
+    fn windows_backslashes_are_literal() {
+        let got = split_args_mode("-Dlog.dir='C:\\Logs\\mc' -Dp=C:\\a\\b", true).unwrap();
+        assert_eq!(got, words(&["-Dlog.dir=C:\\Logs\\mc", "-Dp=C:\\a\\b"]));
+        let got = split_args_mode("-Dx=\"C:\\Games\\\" -Xmx1G", true);
+        assert!(got.is_err(), "an escaped quote leaves the group open");
+        let got = split_args_mode("-Dhome=C:\\dir\\ -Dq=\"a\\b c\"", true).unwrap();
+        assert_eq!(got, words(&["-Dhome=C:\\dir\\", "-Dq=a\\b c"]));
+    }
+
+    #[test]
+    fn windows_escaped_quotes_are_quotes() {
+        let got = split_args_mode("-Dmsg=\"say \\\"hi\\\"\" -Dz=1", true).unwrap();
+        assert_eq!(got, words(&["-Dmsg=say \"hi\"", "-Dz=1"]));
+        let got = split_args_mode("-Da=\\\"x\\\"", true).unwrap();
+        assert_eq!(got, words(&["-Da=\"x\""]));
+    }
+
+    #[test]
+    fn posix_split_is_unchanged() {
+        let got = split_args_mode("-Da=1  -Db='x y' \"q\\\"r\" a\\ b", false).unwrap();
+        assert_eq!(got, words(&["-Da=1", "-Db=x y", "q\"r", "a b"]));
+    }
+
+    #[test]
+    fn redact_masks_positional_token_and_values() {
+        let cmd = words(&["java", "-Dx=1", "token:eyJhbGci.payload:0af1-uuid", "Steve"]);
+        let shown = redact(&cmd);
+        assert!(!shown.contains("eyJhbGci") && shown.contains("token:***:0af1-uuid"));
+        let cmd = words(&["java", "--accessToken", "abc123", "--gameDir", "abc123x"]);
+        let shown = redact_with(&cmd, &words(&["abc123"]));
+        assert!(!shown.contains("abc123") && shown.contains("--gameDir ***x"));
+    }
 }
