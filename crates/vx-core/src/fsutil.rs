@@ -220,9 +220,28 @@ mod disk_tests {
     fn missing_folder_reports_its_nearest_existing_disk() {
         let dir = tempfile::tempdir().unwrap();
         let deep = dir.path().join("not").join("yet").join("made");
+        // Other tests write to the same disk in parallel, so free space can move between calls.
+        // The total is fixed; free space only needs to agree within a tolerance.
+        const FREE_TOLERANCE: u64 = 256 * 1024 * 1024;
         let here = disk_usage(dir.path()).expect("existing folder has a disk");
-        assert_eq!(disk_usage(&deep), Some(here));
-        assert_eq!(free_bytes(&deep), Some(here.0));
+        let there = disk_usage(&deep).expect("missing folder resolves to its nearest disk");
+        assert_eq!(
+            there.1, here.1,
+            "both paths should report the same disk total"
+        );
+        assert!(
+            there.0.abs_diff(here.0) <= FREE_TOLERANCE,
+            "free space {} vs {} differs by more than the tolerance",
+            there.0,
+            here.0
+        );
+        let free = free_bytes(&deep).expect("missing folder resolves to its nearest disk");
+        assert!(
+            free.abs_diff(here.0) <= FREE_TOLERANCE,
+            "free_bytes {} vs {} differs by more than the tolerance",
+            free,
+            here.0
+        );
         assert!(here.1 >= here.0);
     }
 }
