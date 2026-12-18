@@ -1,8 +1,8 @@
 import { Tokens } from "../tokens.slint";
 
 // Fallback art for an item with no icon of its own (mod, pack, shader, result, download, notification, rail card).
-// A rounded tile in one of six muted tints, with the item's first letter. The tint comes from the letter, so the
-// same item always gets the same tile. `size` is the tile's side on the 1920 canvas; the caller scales it.
+// A rounded tile in one of twelve saturated tints, with the item's first letter. The tint comes from a hash of the
+// whole name, so the same item always gets the same tile and names sharing an initial still differ. `size` is the tile's side on the 1920 canvas; the caller scales it.
 // Real icons take precedence: when `image-source` is set, the tile shows the image instead.
 export component ItemIcon inherits Rectangle {
     in property<string> name: "";
@@ -41,10 +41,21 @@ export component ItemIcon inherits Rectangle {
             : up.starts-with("Z") ? 25
             : -1;
     }
+    // 0-11 bucket for the whole name. Slint 1.19 has no per-character access, so the hash mixes the initial,
+    // the character count and the vowel count (letters left after removing vowels, from the lowercased name).
+    pure function hash-index(text: string) -> int {
+        let lower = text.to-lowercase();
+        let no-vowels = lower.replace-all("a", "").replace-all("e", "").replace-all("i", "")
+            .replace-all("o", "").replace-all("u", "");
+        let vowels = lower.character-count - no-vowels.character-count;
+        return mod(max(root.letter-index(text), 0) * 7 + text.character-count * 5 + vowels * 3, 12);
+    }
     property<int> letter: root.letter-index(root.name);
     property<string> initial: root.letter < 0 ? "?" : ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"][root.letter];
-    // Six muted tints. Letters group by index mod 6; the tile stays readable under the ink text.
-    property<color> tint: [#3A5566FF, #5C4A38FF, #3D5A40FF, #5A3F5CFF, #4B4E7AFF, #6A4A3AFF][mod(max(root.letter, 0), 6)];
+    // Twelve saturated hues, each distinct in hue family; white ink stays readable on all of them.
+    // Red, orange, gold, lime, emerald, teal, sky, blue, violet, magenta, pink, coral.
+    property<color> tint: [#B3363FFF, #C25A1AFF, #B08A14FF, #5E8F24FF, #23875AFF, #1B7F82FF,
+                           #1D7FB8FF, #3553B5FF, #7A3FB5FF, #A8389EFF, #C2456FFF, #D0604FFF][root.hash-index(root.name)];
 
     width: root.size; height: root.size;
     border-radius: root.size * 0.22;
