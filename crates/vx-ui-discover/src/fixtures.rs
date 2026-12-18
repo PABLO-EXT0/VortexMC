@@ -24,6 +24,7 @@ pub fn screenshot_states() -> &'static [&'static str] {
         "14-discover-source",
         "15-discover-sort-by",
         "16-discover-horizon",
+        "end-of-results",
     ]
 }
 
@@ -41,7 +42,12 @@ pub fn fixture_state(name: &str) -> Option<Fixture> {
     };
     let horizon = name == "16-discover-horizon";
     let results = if state == ResultState::Ready {
-        ready_results(horizon)
+        let mut results = ready_results(horizon);
+        if name == "end-of-results" {
+            // The last cards of the loaded list sit above the fold: "Load more" and "Showing 6 of 45" follow them.
+            results.items.truncate(6);
+        }
+        results
     } else {
         SearchResults::default()
     };
@@ -155,6 +161,15 @@ mod tests {
         assert!(!fixture_state("default").unwrap().results.items.is_empty());
         assert!(fixture_data("loading").is_none());
         assert!(fixture_data("default").is_some());
+    }
+
+    #[test]
+    fn end_of_results_fixture_shows_a_short_page_with_more_to_load() {
+        let f = fixture_state("end-of-results").unwrap();
+        assert_eq!(f.state, ResultState::Ready);
+        assert_eq!(f.results.items.len(), 6);
+        assert!(f.results.has_more);
+        assert_eq!(f.results.total, 45);
     }
 
     #[test]

@@ -4,6 +4,7 @@ import { Tokens } from "../../tokens.slint";
 import { DiscoverStyle as Style } from "style.slint";
 import { DiscoverResult } from "model.slint";
 import { DiscoverButton, DiscoverFadeText } from "filter_panel.slint";
+import { DiscoverInstallButton } from "install_button.slint";
 import { Icons } from "../../icons/icons.slint";
 
 export component DiscoverResultCard inherits Rectangle {
@@ -15,17 +16,22 @@ export component DiscoverResultCard inherits Rectangle {
     in property <bool> show-incompatible: false;
     callback install-request(string);
     callback version-request(string, length, length);
-    // False until the first frame. The grid rebuilds its cards whenever results load, so each card fades and rises in
-    // as it is built, 40ms after the card before it (capped at 8 steps).
-    property <bool> entered: false;
-    init => { root.entered = true; }
+    // The first index of the newest page (the wave). Cards before it were already on screen, so they show at once.
+    in property <int> wave-start: 0;
+    // False until the first frame. Each card of the newest page rises in as it is built, staggered from its own
+    // position in that page (the first card of the page is step 0, capped at 10 steps).
+    property <bool> shown: false;
+    init => { root.shown = true; }
+    property <bool> entered: root.shown || root.index < root.wave-start;
+    // A press shrinks the card surface by the card press inset (1px at 0.98 scale).
+    property <length> press-inset: (1 - ControlStyle.card-press-scale) * 50px;
     width: 458px; height: 108px; background: transparent;
     hover := TouchArea { }
 
     enter := Rectangle {
         x: 0px; y: root.entered ? 0px : 8px; width: parent.width; height: parent.height; background: transparent;
         opacity: root.entered ? 1 : 0;
-        animate opacity, y { delay: min(root.index, 8) * 40ms; duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        animate opacity, y { delay: min(max(root.index - root.wave-start, 0), 10) * ControlStyle.stagger; duration: ControlStyle.slow; easing: ControlStyle.ease; }
 
         // Hover lift: the card's visuals rise 3px and its edge brightens. The hit area above stays put, so hover does not flicker.
         lift := Rectangle {
@@ -33,9 +39,14 @@ export component DiscoverResultCard inherits Rectangle {
             animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
 
             Rectangle {
-                x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 12px;
-                background: hover.has-hover ? #FFFFFF08 : transparent;
+                x: hover.pressed ? root.press-inset : 0px;
+                y: hover.pressed ? root.press-inset : 0px;
+                width: hover.pressed ? parent.width - 2 * root.press-inset : parent.width;
+                height: hover.pressed ? parent.height - 2 * root.press-inset : parent.height;
+                border-radius: 12px;
+                background: hover.pressed ? #FFFFFF14 : (hover.has-hover ? #FFFFFF08 : transparent);
                 border-width: 1px; border-color: hover.has-hover ? #FFFFFF1A : #FFFFFF00;
+                animate x, y, width, height { duration: hover.pressed ? ControlStyle.press : ControlStyle.release; easing: hover.pressed ? ease-out : ControlStyle.spring; }
                 animate background, border-color { duration: ControlStyle.normal; easing: ControlStyle.ease; }
             }
 
@@ -50,10 +61,10 @@ export component DiscoverResultCard inherits Rectangle {
 
             // Install-slot states fade in when they are built (see DiscoverButton and DiscoverFadeText).
             if root.item.installed: DiscoverButton { x: 316px; y: 25px; width: 105px; height: 44px; label: "Installed"; icon: Icons.check; disabled: true; }
-            if root.installing: DiscoverButton { x: 297px; y: 25px; width: 124px; height: 44px; label: "Installing…"; icon: Icons.loader-circle; disabled: true; }
             if !root.item.installed && !root.installing && !root.install-enabled: DiscoverFadeText { x: 316px; y: 25px; width: 105px; height: 44px; text: "Choose instance"; color: #AAA197FF; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
             if !root.item.installed && !root.installing && root.install-enabled && !root.item.can-install && root.show-incompatible: DiscoverFadeText { x: 316px; y: 25px; width: 105px; height: 44px; text: "Incompatible"; color: #AAA197FF; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-            if !root.item.installed && !root.installing && root.install-enabled && (root.item.can-install || !root.show-incompatible): DiscoverButton { x: 316px; y: 25px; width: 105px; height: 44px; label: "Install"; icon: Icons.plus; icon-nudge: -3px; icon-dx: 2px; clicked => { root.install-request(root.item.id); } }
+            // Install morphs into the progress state while this card's install runs (the same element, so it animates).
+            if root.installing || (!root.item.installed && root.install-enabled && (root.item.can-install || !root.show-incompatible)): DiscoverInstallButton { busy: root.installing; clicked => { root.install-request(root.item.id); } }
             // Modpacks: the build picker, under Install. Opens the page's menu anchored under this button.
             if root.item.modpack && !root.item.installed && !root.installing && root.install-enabled: Rectangle {
                 x: 316px; y: 73px; width: 105px; height: 22px; border-radius: 7px; clip: true;

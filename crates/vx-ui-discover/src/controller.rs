@@ -2,10 +2,11 @@
 //! `attach` must run on the UI thread. View-model state lives in a thread-local on that thread;
 //! worker callbacks carry only owned data and the page's weak handle.
 use crate::{
-    advance_page, category_from_label, kind_from_label, loader_from_label, mark_installed,
-    sort_from_label, source_from_label, spawn_bootstrap, spawn_categories, spawn_install,
-    spawn_installed, spawn_instances, spawn_pack_versions, spawn_search, DiscoverViewModel,
-    Instance, PackPicks, ResultItem, ResultState, SearchGate, SearchResults, DEFAULT_VERSION_LABEL,
+    advance_page, can_load_more, category_from_label, kind_from_label, loader_from_label,
+    mark_installed, more_pages, results_summary, sort_from_label, source_from_label,
+    spawn_bootstrap, spawn_categories, spawn_install, spawn_installed, spawn_instances,
+    spawn_pack_versions, spawn_search, DiscoverViewModel, Instance, PackPicks, ResultItem,
+    ResultState, SearchGate, SearchResults, DEFAULT_VERSION_LABEL,
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
@@ -28,6 +29,7 @@ struct Ctl {
     /// (label shown in the instance menu, instance id). Labels are unique, so a picked label maps to one id.
     labels: Vec<(String, String)>,
     gate: SearchGate,
+    /// True while a next page is being fetched (the page shows its spinner and a disabled Load more).
     loading_more: bool,
     failed_id: String,
     icons: Option<IconFn>,
@@ -223,6 +225,9 @@ pub fn tour(ui: &AppWindow, name: &str) -> bool {
         return false;
     };
     let horizon = name == "16-discover-horizon";
+    // A fixture can show the paging footer: the same "Load more" and "Showing N of M" as a live list.
+    let shown = f.results.items.len();
+    tour_paging(ui, &f.results, shown);
     let rows: Vec<DiscoverResult> = with(|c| {
         f.results
             .items
@@ -304,7 +309,7 @@ pub fn tour(ui: &AppWindow, name: &str) -> bool {
 
 /// Mirrors the view-model state onto the page. Called on the UI thread only.
 fn push(ui: &AppWindow) {
-    let (rows, state, source, installing, err_id, err_msg, loading_more, mc) = with(|c| {
+    let (rows, state, source, installing, err_id, err_msg, loading_more, mc, paging) = with(|c| {
         if let Some((id, listing)) = &c.installed {
             if *id == c.vm.filters.instance_id {
                 mark_installed(&mut c.vm.results, listing);
@@ -323,6 +328,11 @@ fn push(ui: &AppWindow) {
                 })
                 .collect();
         let err = c.vm.install_error.clone();
+        let paging = Paging {
+            has_more: more_pages(&c.vm.filters, &c.vm.results, &c.vm.result_state),
+            summary: results_summary(rows.len(), c.vm.results.total),
+            wave_start: c.vm.wave_start,
+        };
         (
             rows,
             state_name(&c.vm.result_state),
@@ -336,8 +346,10 @@ fn push(ui: &AppWindow) {
             err.unwrap_or_default(),
             c.loading_more,
             c.vm.filters.mc_version.clone(),
+            paging,
         )
     });
+    paging.apply(ui);
     ui.global::<DiscoverState>()
         .set_results(ModelRc::new(VecModel::from(rows)));
     ui.global::<DiscoverState>().set_result_state(state.into());
@@ -507,13 +519,42 @@ fn refresh_installed(ui: &AppWindow, bridge: &Bridge) {
     });
 }
 
+/// The paging footer's state, mirrored onto DiscoverState.
+struct Paging {
+    has_more: bool,
+    summary: String,
+    wave_start: usize,
+}
+
+impl Paging {
+    fn apply(&self, ui: &AppWindow) {
+        let s = ui.global::<DiscoverState>();
+        s.set_has_more(self.has_more);
+        s.set_results_summary(self.summary.as_str().into());
+        s.set_wave_start(self.wave_start as i32);
+    }
+}
+
+/// Screenshot tour: the footer for a fixture page, with no paging.
+fn tour_paging(ui: &AppWindow, results: &SearchResults, shown: usize) {
+    let s = ui.global::<DiscoverState>();
+    s.set_has_more(results.has_more);
+    s.set_results_summary(results_summary(shown, results.total).as_str().into());
+    s.set_wave_start(0);
+}
+
 fn load_more(ui: &AppWindow, bridge: &Bridge) {
+    // The screenshot tour shows fixed states: its footer and auto-fill never reach the bridge.
+    if vx_ui_skin::tour::enabled() {
+        return;
+    }
     let started = with(|c| {
-        if c.loading_more
-            || c.vm.filters.horizon()
-            || !c.vm.results.has_more
-            || c.vm.result_state != ResultState::Ready
-        {
+        if !can_load_more(
+            &c.vm.filters,
+            &c.vm.results,
+            &c.vm.result_state,
+            c.loading_more,
+        ) {
             return None;
         }
         advance_page(&mut c.vm.filters);
