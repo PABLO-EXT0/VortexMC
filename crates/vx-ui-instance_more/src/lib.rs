@@ -1,6 +1,8 @@
 //! Controller and view model for instance save, diagnostics, and settings tabs.
 pub mod confirm;
+pub mod horizon_controls;
 pub mod page;
+pub mod task_lines;
 use serde_json::{json, Value};
 use vx_ui_bridge::{ApiError, Bridge};
 

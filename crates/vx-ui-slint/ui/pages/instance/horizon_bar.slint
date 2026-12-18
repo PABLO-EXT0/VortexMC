@@ -1,0 +1,157 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { InstanceStyle } from "style.slint";
+import { InstanceActionButton } from "action_button.slint";
+import { InstanceDropdown } from "dropdown.slint";
+import { Nav } from "../../host/nav.slint";
+
+// One row of a popover menu: label at left, an optional muted detail, and a check mark on the current value.
+component MenuRow inherits Rectangle {
+    in property<string> label: "";
+    in property<string> detail: "";
+    in property<bool> checked: false;
+    in property<bool> active: true;
+    callback clicked();
+    height: 44px;
+    background: row-area.has-hover && root.active ? #FFFFFF0D : transparent;
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
+    Text {
+        x: 16px; y: 0px; width: root.detail == "" ? parent.width - 52px : parent.width - 170px; height: parent.height;
+        text: root.label; color: root.checked ? Tokens.accent : Tokens.ink; font-family: "Inter"; font-size: 16px; font-weight: 500;
+        vertical-alignment: center; overflow: elide;
+    }
+    Text {
+        x: parent.width - 150px; y: 0px; width: 110px; height: parent.height; visible: root.detail != "";
+        text: root.detail; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 13px;
+        horizontal-alignment: right; vertical-alignment: center; overflow: elide;
+    }
+    Text {
+        x: parent.width - 34px; y: 0px; width: 20px; height: parent.height; visible: root.checked;
+        text: "✓"; color: Tokens.accent; font-family: "Inter"; font-size: 17px; font-weight: 700;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
+    row-area := TouchArea { width: parent.width; height: parent.height; enabled: root.active; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+// Popover surface: fully opaque (Tokens.popover), 12 px corners. It rises 8 px and fades in when `open`.
+component Popover inherits Rectangle {
+    in property<bool> open: false;
+    in property<length> rest-y: 0px;
+    y: root.open ? root.rest-y : root.rest-y - 8px;
+    opacity: root.open ? 1 : 0;
+    animate y { duration: ControlStyle.normal; easing: ease-out; }
+    animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+    background: Tokens.popover;
+    border-color: #FFFFFF1F; border-width: 1px; border-radius: 12px;
+    clip: true;
+}
+
+// The Horizon controls of the Content tab: the runtime, base build and build profile menus, the Check base,
+// Prepare game and Build mods actions, and the status line under them. Rust fills the lists and runs the actions.
+// The bar covers its parent; only its controls and an open menu take clicks, so the rows below stay usable.
+export component HorizonBar inherits Rectangle {
+    in property<bool> is-horizon: true;
+    in property<string> build-profile: "Performance";
+    in property<string> base-build: "";
+    in property<string> loader: "";
+    in property<string> operation-state: "";
+    in property<string> status-text: "";
+    in property<bool> status-error: false;
+    in property<[string]> base-build-ids: [];
+    in property<[string]> base-build-names: [];
+    in property<[string]> base-build-versions: [];
+    in property<string> base-build-current: "";
+    callback load-base-builds();
+    callback select-base-build(string);
+    callback select-profile(string);
+    callback check-base();
+    callback prepare-game();
+    callback build-mods();
+
+    // Which menu is open: "", "runtime", "base" or "profile". Opening is local to this bar.
+    property<string> menu: "";
+    property<int> base-rows: root.base-build-names.length == 0 ? 2 : root.base-build-names.length;
+    function toggle(kind: string) {
+        if (root.menu == kind) {
+            root.menu = "";
+        } else {
+            root.menu = kind;
+            if (kind == "base") {
+                root.load-base-builds();
+            }
+        }
+    }
+
+    // Outside click: while a menu is open, a transparent area behind the controls closes it.
+    if root.menu != "": TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.menu = ""; } }
+
+    // Labels and the three dropdowns (mockups 27-30).
+    Text { x: 39px; y: 110px; text: "Runtime"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
+    Text { x: 294px; y: 110px; text: "Base build"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
+    Text { x: 503px; y: 110px; text: "Build profile"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
+    InstanceDropdown { x: 39px; y: 140px; width: 240px; height: 47px; value: root.is-horizon ? "Horizon native" : root.loader; visible: root.is-horizon; clicked => { root.toggle("runtime"); } }
+    InstanceDropdown { x: 294px; y: 140px; width: 192px; height: 47px; value: root.base-build == "" ? "Not set" : root.base-build; visible: root.is-horizon; clicked => { root.toggle("base"); } }
+    InstanceDropdown { x: 503px; y: 140px; width: 219px; height: 47px; value: root.build-profile; visible: root.is-horizon; clicked => { root.toggle("profile"); } }
+
+    // Actions.
+    InstanceActionButton { x: 742px; y: 140px; width: 168px; height: 47px; label: "Check base"; disabled: root.operation-state != ""; visible: root.is-horizon; clicked => { root.check-base(); } }
+    InstanceActionButton { x: 928px; y: 140px; width: 186px; height: 47px; label: "Prepare game"; disabled: root.operation-state != "" || root.base-build == ""; visible: root.is-horizon; clicked => { root.prepare-game(); } }
+    InstanceActionButton { x: 1132px; y: 140px; width: 220px; height: 47px; label: root.operation-state == "building" ? "Building…" : "Build mods"; primary: true; disabled: root.operation-state != ""; visible: root.is-horizon; clicked => { root.build-mods(); } }
+
+    // Status line under the controls: progress, the result of Check base, or the error of an action.
+    Text {
+        x: 39px; y: 196px; width: 1312px; height: 20px; visible: root.is-horizon && root.status-text != "";
+        text: root.status-text; color: root.status-error ? Tokens.error : InstanceStyle.secondary-text;
+        font-family: "Inter"; font-size: 14px; overflow: elide;
+    }
+
+    // Runtime menu: Horizon native is the only runtime. Nothing to choose, so no backend call.
+    Popover {
+        x: 39px; width: 320px; height: 90px; rest-y: 193px; open: root.menu == "runtime";
+        MenuRow { x: 0px; y: 6px; width: parent.width; label: "Horizon native"; checked: true; active: root.menu == "runtime"; clicked => { root.menu = ""; } }
+        Text {
+            x: 16px; y: 52px; width: parent.width - 32px; height: 24px;
+            text: "Horizon instances run on Horizon native"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 13px; overflow: elide;
+        }
+    }
+
+    // Base build menu: the builds this instance can use. None installed: a note and a way to Horizon.
+    Popover {
+        x: 294px; width: 300px; height: min(root.base-rows * 44px, 264px) + 12px; rest-y: 193px; open: root.menu == "base";
+        Flickable {
+            x: 0px; y: 6px; width: parent.width; height: parent.height - 12px;
+            content-width: parent.width; content-height: root.base-rows * 44px;
+            for name[i] in root.base-build-names: MenuRow {
+                x: 0px; y: i * 44px; width: parent.width;
+                label: name;
+                detail: i < root.base-build-versions.length ? root.base-build-versions[i] : "";
+                checked: i < root.base-build-ids.length && root.base-build-ids[i] == root.base-build-current;
+                active: root.menu == "base";
+                clicked => {
+                    if (i < root.base-build-ids.length) { root.select-base-build(root.base-build-ids[i]); }
+                    root.menu = "";
+                }
+            }
+            if root.base-build-names.length == 0: Text {
+                x: 16px; y: 0px; width: parent.width - 32px; height: 44px;
+                text: "No builds installed"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; vertical-alignment: center;
+            }
+            if root.base-build-names.length == 0: MenuRow {
+                x: 0px; y: 44px; width: parent.width; label: "Open Horizon"; active: root.menu == "base";
+                clicked => { root.menu = ""; Nav.go("horizon"); }
+            }
+        }
+    }
+
+    // Build profile menu: Performance, Dev and Release. The choice is sent in lower case, as the backend names it.
+    Popover {
+        x: 503px; width: 219px; height: 3 * 44px + 12px; rest-y: 193px; open: root.menu == "profile";
+        for option[i] in ["Performance", "Dev", "Release"]: MenuRow {
+            x: 0px; y: 6px + i * 44px; width: parent.width;
+            label: option;
+            checked: option.to-lowercase() == root.build-profile.to-lowercase();
+            active: root.menu == "profile";
+            clicked => { root.select-profile(option.to-lowercase()); root.menu = ""; }
+        }
+    }
+}
