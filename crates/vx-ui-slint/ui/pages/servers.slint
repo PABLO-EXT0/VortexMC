@@ -6,6 +6,7 @@ import { CreateServerDialog } from "servers/create.slint";
 import { Tokens } from "../tokens.slint";
 import { Button } from "../controls/buttons.slint";
 import { EmptyState } from "../controls/indicators.slint";
+import { Icons } from "../icons/icons.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { FrostPanel } from "../widgets/frost.slint";
 
@@ -74,7 +75,7 @@ export component ServersPage inherits Rectangle {
             border-radius: 22px;
             EmptyState {
                 x: 36px; y: 36px; width: parent.width - 72px; height: 170px;
-                icon: "!";
+                icon: Icons.triangle-exclamation-point;
                 title: "Could not load servers";
                 description: ServersState.error-message;
                 action-label: "Try again";

@@ -7,6 +7,7 @@ import { InstanceCompactRow } from "instances/compact-row.slint";
 import { InstancesPageStyle } from "instances/style.slint";
 import { ViewFade } from "instances/press.slint";
 import { EmptyState, Skeleton } from "../controls/indicators.slint";
+import { Icons } from "../icons/icons.slint";
 
 export struct InstanceRow {
     id: string,
@@ -106,7 +107,7 @@ export component InstancesPage inherits Rectangle {
             }
             if !root.loading : EmptyState {
                 x: 0px; y: 150px; width: parent.width; height: 190px;
-                icon: root.error-message != "" ? "!" : "◇";
+                icon: root.error-message != "" ? Icons.triangle-exclamation-point : Icons.box;
                 title: root.error-message != "" ? "Could not load instances" : (root.query == "" && root.filter-key == "all") ? "No instances yet" : "No instances match your search";
                 description: root.error-message != "" ? root.error-message : (root.query == "" && root.filter-key == "all") ? "Create an instance to get started." : "Try a different search or filter.";
                 action-label: root.error-message != "" ? "Try again" : "";

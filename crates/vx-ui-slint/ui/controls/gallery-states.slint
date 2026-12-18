@@ -3,6 +3,7 @@ import { ToggleSwitch, ValueSlider } from "inputs.slint";
 import { Dropdown, ContextMenu } from "menus.slint";
 import { CardFrame, Toast, DialogFrame, ScrollArea } from "surfaces.slint";
 import { EmptyState, ProgressRing } from "indicators.slint";
+import { Icons } from "../icons/icons.slint";
 import { ControlStyle } from "style.slint";
 
 // Section 4 of the gallery: rows, panels and menus. Used by ControlsGallery.
@@ -25,7 +26,7 @@ export component ControlStates inherits Rectangle {
     ProgressRing { x: 870px; y: 232px; value: 0.42; diameter: 48px; }
     Toast { x: 540px; y: 336px; message: "Settings saved"; tone: "success"; }
     Toast { x: 540px; y: 390px; message: "Download failed"; tone: "error"; hovered: true; }
-    EmptyState { x: 890px; y: 300px; width: 320px; height: 190px; title: "No downloads"; description: "Your active downloads will appear here."; icon: "↓"; action-label: "Browse"; }
+    EmptyState { x: 890px; y: 300px; width: 320px; height: 190px; title: "No downloads"; description: "Your active downloads will appear here."; icon: Icons.arrow-down-to-line; action-label: "Browse"; }
 
     Text { x: 32px; y: 260px; text: "Menus and dialogs"; color: ControlStyle.accent; font-size: 16px; font-weight: 700; }
     Dropdown { x: 32px; y: 292px; width: 300px; value: "Medium"; selected-index: 1; options: ["Low", "Medium", "High"]; open: true; highlight-index: 2; }

@@ -2,6 +2,7 @@ import { Tokens } from "../tokens.slint";
 import { AccountLine, AccountRow } from "accounts/account_line.slint";
 import { ProfileButton } from "accounts/profile_button.slint";
 import { EmptyState, Skeleton } from "../controls/indicators.slint";
+import { Icons } from "../icons/icons.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { FrostPanel } from "../widgets/frost.slint";
 import { HoverLift } from "../widgets/motion.slint";
@@ -120,7 +121,7 @@ export component AccountsPage inherits Rectangle {
         }
         if !root.loading && root.message == "" && root.accounts.length == 0 : EmptyState {
             x: 0px; y: 90px; width: parent.width; height: 180px;
-            title: "No other profiles yet"; description: "Sign in or add an offline profile →"; icon: "◇";
+            title: "No other profiles yet"; description: "Sign in or add an offline profile →"; icon: Icons.users-round;
         }
         list := Flickable {
             x: 39px; y: 79px; width: 1059px; height: root.list-h; visible: root.accounts.length > 0;
