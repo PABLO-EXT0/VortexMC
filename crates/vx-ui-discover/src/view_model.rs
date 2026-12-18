@@ -1,4 +1,6 @@
-use crate::{append_page, filter_compatible, source_name, Filters, Instance, ResultItem, SearchResults};
+use crate::{
+    append_page, filter_compatible, source_name, Filters, Instance, ResultItem, SearchResults,
+};
 
 /// UI-thread state for the Discover screen. The Slint page mirrors these values and emits intents.
 #[derive(Clone, Debug, Default)]

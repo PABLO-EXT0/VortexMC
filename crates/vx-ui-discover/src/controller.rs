@@ -2,9 +2,9 @@
 //! `attach` must run on the UI thread. View-model state lives in a thread-local on that thread;
 //! worker callbacks carry only owned data and the page's weak handle.
 use crate::{
-    advance_page, category_from_label, kind_from_label, loader_from_label, sort_from_label, source_from_label,
-    spawn_bootstrap, spawn_categories, spawn_install, spawn_search, DiscoverViewModel, Instance,
-    ResultItem, ResultState, SearchGate, SearchResults,
+    advance_page, category_from_label, kind_from_label, loader_from_label, sort_from_label,
+    source_from_label, spawn_bootstrap, spawn_categories, spawn_install, spawn_search,
+    DiscoverViewModel, Instance, ResultItem, ResultState, SearchGate, SearchResults,
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
@@ -190,7 +190,14 @@ pub fn tour(ui: &AppWindow, name: &str) -> bool {
     let s = ui.global::<DiscoverState>();
     s.set_results(ModelRc::new(VecModel::from(rows)));
     s.set_result_state(state_name(&f.state).into());
-    s.set_error_source(if f.state == ResultState::Error { "CurseForge" } else { "" }.into());
+    s.set_error_source(
+        if f.state == ResultState::Error {
+            "CurseForge"
+        } else {
+            ""
+        }
+        .into(),
+    );
     s.set_instance_name(f.instance.into());
     s.set_instance_id(
         if horizon {
