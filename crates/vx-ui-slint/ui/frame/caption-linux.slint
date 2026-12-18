@@ -1,3 +1,4 @@
+import { ControlStyle } from "../controls/style.slint";
 // Linux caption controls: three 36 px circles on a 58 px pitch, centres at x 1759/1817/1874 on the 1920 canvas
 // and centre y 43 (the Linux home mockup). Icons only, no labels. Fixed 181 x 86 so the header can place it at
 // its right edge (x = parent.width - 181px).
@@ -17,7 +18,8 @@ export component CaptionLinux inherits Rectangle {
         accessible-label: "Minimize";
         accessible-action-default => { root.minimize(); }
         clicked => { root.minimize(); }
-        Rectangle { width: parent.width; height: parent.height; border-radius: 18px; background: min-btn.has-hover ? #454A4CFF : #333636FF; }
+        Rectangle { width: parent.width; height: parent.height; border-radius: 18px; background: min-btn.has-hover ? #454A4CFF : #333636FF;
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; } }
         Path {
             x: 10px; y: 10px; width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
             commands: "M 1.5 8 L 14.5 8";
@@ -36,7 +38,8 @@ export component CaptionLinux inherits Rectangle {
         accessible-label: root.maximized ? "Restore" : "Maximize";
         accessible-action-default => { root.maximize(); }
         clicked => { root.maximize(); }
-        Rectangle { width: parent.width; height: parent.height; border-radius: 18px; background: max-btn.has-hover ? #454A4CFF : #333636FF; }
+        Rectangle { width: parent.width; height: parent.height; border-radius: 18px; background: max-btn.has-hover ? #454A4CFF : #333636FF;
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; } }
         Path {
             x: 10px; y: 10px; width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
             commands: root.maximized ? "M 4 1.5 L 14.5 1.5 L 14.5 12 M 1.5 4 L 12 4 L 12 14.5 L 1.5 14.5 Z" : "M 1.5 1.5 L 14.5 1.5 L 14.5 14.5 L 1.5 14.5 Z";
@@ -55,7 +58,8 @@ export component CaptionLinux inherits Rectangle {
         accessible-label: "Close";
         accessible-action-default => { root.close(); }
         clicked => { root.close(); }
-        Rectangle { width: parent.width; height: parent.height; border-radius: 18px; background: close-btn.has-hover ? #D34446FF : #333636FF; }
+        Rectangle { width: parent.width; height: parent.height; border-radius: 18px; background: close-btn.has-hover ? #E5534BFF : #333636FF;
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; } }
         Path {
             x: 10px; y: 10px; width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
             commands: "M 2.5 2.5 L 13.5 13.5 M 13.5 2.5 L 2.5 13.5";
