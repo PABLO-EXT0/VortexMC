@@ -2,7 +2,9 @@ import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 import { EmptyState, Skeleton } from "../../controls/indicators.slint";
+import { Icons } from "../../icons/icons.slint";
 import { GlassCard } from "./glass_card.slint";
+import { Ripple, CountUp } from "../../widgets/motion.slint";
 import { HorizonBuild } from "./types.slint";
 
 // Small text button for the build rows. tone "danger" is the red confirm; live false hides and disables it.
@@ -48,9 +50,14 @@ component BuildRow inherits Rectangle {
     init => { self.shown = true; }
     height: 60px;
     border-radius: 14px;
-    background: row-area.has-hover || pending ? #FFFFFF10 : #FFFFFF00;
+    background: row-area.pressed ? #FFFFFF1C : (row-area.has-hover || pending ? #FFFFFF10 : #FFFFFF00);
     animate background { duration: ControlStyle.fast; easing: ease-out; }
     row-area := TouchArea {}
+    // Press ripple from the pointer-down point, under the row's content.
+    Ripple {
+        width: parent.width; height: parent.height; radius: 14px;
+        pressed: row-area.pressed; origin-x: row-area.pressed-x; origin-y: row-area.pressed-y;
+    }
     body := Rectangle {
         width: parent.width; height: parent.height;
         opacity: root.shown ? 1 : 0;
@@ -104,9 +111,11 @@ export component HorizonBuildsCard inherits GlassCard {
         x: 36px; y: 22px; width: 300px; height: 34px; text: "Installed builds"; color: Tokens.ink;
         font-family: "Inter"; font-size: 22px; font-weight: 700; vertical-alignment: center;
     }
-    if root.builds.length > 0 && !root.loading: Text {
+    // The count eases up from 0 when the list appears.
+    if root.builds.length > 0 && !root.loading: CountUp {
         x: root.width - 196px; y: 22px; width: 160px; height: 34px;
-        text: "\{root.builds.length}" + (root.builds.length == 1 ? " build" : " builds");
+        value: root.builds.length;
+        suffix: root.builds.length == 1 ? " build" : " builds";
         color: Tokens.muted; font-family: "Inter"; font-size: 15px; horizontal-alignment: right; vertical-alignment: center;
     }
     for placeholder[index] in [0, 1, 2]: Skeleton {
@@ -115,7 +124,7 @@ export component HorizonBuildsCard inherits GlassCard {
     if root.builds.length == 0 && !root.loading: EmptyState {
         x: 0px; y: 96px; width: root.width; height: 220px;
         title: "No installed builds"; description: "Builds you install for Horizon will appear here.";
-        icon: "◇"; action-label: "Install build";
+        icon: Icons.cloud-download; action-label: "Install build";
         action => { root.install(); }
     }
     for build[index] in root.builds: BuildRow {

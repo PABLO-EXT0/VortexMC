@@ -272,7 +272,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
                 match tour::state_for(&ui, route) {
                     // Screenshot tour only: the Linux mockup fixture stands in for the bridge.
                     Some(state) => {
-                        let name = if state == "25-horizon" {
+                        let name = if state == "25-horizon" || state == "scrolled-bottom" {
                             "mockup-linux"
                         } else {
                             state.as_str()
@@ -280,6 +280,9 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
                         if let Some(vm) = crate::screenshot_fixture(name) {
                             apply(&ui, vm);
                         }
+                        // Horizon@scrolled-bottom: scroll the page to its end so the server card is in view.
+                        ui.global::<HorizonState>()
+                            .set_scroll_to_end(state == "scrolled-bottom");
                     }
                     None => reload(&ui, &cc),
                 }

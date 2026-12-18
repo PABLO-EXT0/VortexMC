@@ -1,0 +1,220 @@
+// Shared motion pieces. Every duration and easing comes from ControlStyle, so reduced-motion (and the
+// Motion style "Subtle" values) apply everywhere. Animate transforms and opacity only (software renderer).
+import { ControlStyle } from "../controls/style.slint";
+import { Tokens } from "../tokens.slint";
+
+// The ripple: a circle centred on the pointer-down point that covers the element while pressed.
+// It grows from 0 (width and height over ControlStyle.slow, the centre kept by x/y); on release it keeps its
+// size and fades to 0. The `resting` state sets it back to 0 once it is invisible, so the next press grows again.
+// State-driven: no timers. Clipped to the element's rounded shape through `radius`.
+export component Ripple inherits Rectangle {
+    in property<bool> pressed: false;
+    in property<length> origin-x: 0px;
+    in property<length> origin-y: 0px;
+    in property<color> fill: #FFFFFF2E;
+    in property<length> radius: ControlStyle.radius-control;
+    // Distance from the origin to the farthest corner: the circle that covers the element.
+    property<length> reach: sqrt(
+        pow(max(root.origin-x, root.width - root.origin-x) / 1px, 2)
+        + pow(max(root.origin-y, root.height - root.origin-y) / 1px, 2)
+    ) * 1px;
+    background: transparent;
+    clip: true;
+    border-radius: root.radius;
+    circle := Rectangle {
+        x: root.origin-x - self.width / 2;
+        y: root.origin-y - self.height / 2;
+        width: root.reach * 2;
+        height: root.reach * 2;
+        border-radius: self.width / 2;
+        background: root.fill;
+        opacity: root.pressed ? 1 : 0;
+        animate opacity { duration: root.pressed ? 0ms : ControlStyle.slow; easing: ease-out; }
+        animate width, height { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        states [
+            resting when !root.pressed && circle.opacity < 0.01: {
+                width: 0px;
+                height: 0px;
+            }
+        ]
+    }
+}
+
+// Press feedback for any control. The software renderer ignores transform-scale (spike, docs/motion-glass/
+// PROGRESS.md), so the press shrinks the body's geometry instead: inset by `press-inset` per side while held
+// (ControlStyle.press, ease-out), grows back on release (ControlStyle.release, spring). `press-inset` is
+// (1 - scale-down) * 50px: 2 px for the 0.96 button press, 1 px for the 0.98 card press, 1 px / 0.5 px when subtle.
+// Clicks come from the mouse or from Return/Space (FocusScope); a held key shows the same pressed look.
+// @children draw inside the body, so they must lay out with relative sizes (parent.width) to follow it.
+// The `Ripple` starts at the pointer-down point.
+// Usage: Pressable { width: 120px; height: 44px; clicked => { ... } Text { text: "Save"; } }
+export component Pressable inherits Rectangle {
+    in property<bool> enabled: true;
+    in property<float> scale-down: ControlStyle.press-scale;
+    in property<color> ripple-color: #FFFFFF2E;
+    out property<bool> pressed: ta.pressed || key-held;
+    out property<bool> has-hover: ta.has-hover;
+    out property<bool> has-focus: fs.has-focus;
+    in property<MouseCursor> cursor: pointer;
+    property<length> press-inset: (1 - root.scale-down) * 50px;
+    callback clicked();
+    property<bool> key-held: false;
+    property<length> press-x: 0px;
+    property<length> press-y: 0px;
+    background: transparent;
+    body := Rectangle {
+        x: root.pressed ? root.press-inset : 0px;
+        y: root.pressed ? root.press-inset : 0px;
+        width: root.pressed ? parent.width - 2 * root.press-inset : parent.width;
+        height: root.pressed ? parent.height - 2 * root.press-inset : parent.height;
+        background: transparent;
+        animate x, y, width, height { duration: root.pressed ? ControlStyle.press : ControlStyle.release; easing: root.pressed ? ease-out : ControlStyle.spring; }
+        @children
+        Ripple { x: 0px; y: 0px; width: parent.width; height: parent.height; pressed: root.pressed; origin-x: root.press-x; origin-y: root.press-y; fill: root.ripple-color; radius: ControlStyle.radius-control; }
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.cursor;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) { root.press-x = self.mouse-x; root.press-y = self.mouse-y; }
+        }
+        clicked => { root.clicked(); }
+    }
+    fs := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == "\n") {
+                // Keyboard presses ripple from the centre.
+                root.press-x = root.width / 2; root.press-y = root.height / 2;
+                root.key-held = true; return accept;
+            }
+            reject
+        }
+        key-released(event) => {
+            if (event.text == " " || event.text == "\n") { root.key-held = false; root.clicked(); return accept; }
+            reject
+        }
+    }
+}
+
+// Lifts a card 3 px on hover and deepens its shadow. Bind `hovered` to the card's Pressable `has-hover`.
+export component HoverLift inherits Rectangle {
+    in property<bool> hovered: false;
+    in property<length> lift: 3px;
+    background: transparent;
+    body := Rectangle {
+        width: parent.width; height: parent.height; background: transparent;
+        y: root.hovered ? -root.lift : 0px;
+        drop-shadow-blur: root.hovered ? 24px : 8px;
+        drop-shadow-offset-y: root.hovered ? 8px : 2px;
+        drop-shadow-color: #00000066;
+        animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        animate drop-shadow-blur, drop-shadow-offset-y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        @children
+    }
+}
+
+// Focus ring: the border grows from 0 to ControlStyle.ring and fades in while `active` is true.
+export component FocusRing inherits Rectangle {
+    in property<bool> active: false;
+    in property<length> radius: ControlStyle.radius-control;
+    in property<color> ring-color: Tokens.accent;
+    background: transparent;
+    border-radius: root.radius;
+    border-color: root.ring-color;
+    border-width: root.active ? ControlStyle.ring : 0px;
+    opacity: root.active ? 1 : 0;
+    animate border-width, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+}
+
+// Entrance for one list item: rises from rise * 1.2 and fades in, delayed by index * stagger (max 10 items).
+// Set `index` on each item of a list, e.g. `for row[i] in rows: Reveal { index: i; ... }`.
+export component Reveal inherits Rectangle {
+    in property<int> index: 0;
+    property<bool> shown: false;
+    init => { root.shown = true; }
+    background: transparent;
+    body := Rectangle {
+        width: parent.width; height: parent.height; background: transparent;
+        y: root.shown ? 0px : ControlStyle.rise * 1.2;
+        opacity: root.shown ? 1 : 0;
+        animate y, opacity {
+            duration: ControlStyle.slow;
+            easing: ControlStyle.ease;
+            delay: min(root.index, 10) * ControlStyle.stagger;
+        }
+        @children
+    }
+}
+
+// Section swap: the content slides 24 px in from `direction` (1: from below, -1: from above) and fades in over
+// ControlStyle.page. Slint has no re-run of init on a property change, so the caller re-creates it on each key
+// change with the for-loop pattern (see pages/skin/browser.slint): every new key is a new SectionSwap, and its
+// init runs again. Usage:
+//   for section-key in [Nav.route]: SectionSwap { direction: 1;
+//       Text { text: "..."; }   // the content of this section
+//   }
+export component SectionSwap inherits Rectangle {
+    in property<string> key;
+    in property<int> direction: 1;
+    property<bool> shown: false;
+    init => { root.shown = true; }
+    background: transparent;
+    body := Rectangle {
+        width: parent.width; height: parent.height; background: transparent;
+        y: root.shown ? 0px : root.direction * 24px;
+        opacity: root.shown ? 1 : 0;
+        animate y, opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
+        @children
+    }
+}
+
+// Menus and popovers: grow from 0.94 to 1 and fade in over ControlStyle.normal with ControlStyle.spring.
+// origin-x / origin-y are the anchor point the menu grows from (default: its centre). Like Pressable, this
+// animates geometry (the renderer ignores transform-scale), so children must lay out with relative sizes.
+export component Pop inherits Rectangle {
+    in property<length> origin-x: self.width / 2;
+    in property<length> origin-y: self.height / 2;
+    property<bool> shown: false;
+    property<float> factor: root.shown ? 1 : 0.94;
+    init => { root.shown = true; }
+    background: transparent;
+    body := Rectangle {
+        x: root.origin-x * (1 - root.factor);
+        y: root.origin-y * (1 - root.factor);
+        width: parent.width * root.factor;
+        height: parent.height * root.factor;
+        opacity: root.shown ? 1 : 0;
+        animate x, y, width, height, opacity { duration: ControlStyle.normal; easing: ControlStyle.spring; }
+        @children
+    }
+}
+
+// Skeleton block: a tinted rounded box with a soft light band sweeping left to right every 1.6 s.
+// Static (no band) when reduced-motion is on.
+export component Shimmer inherits Rectangle {
+    in property<length> radius: ControlStyle.radius-control;
+    background: #FFFFFF14;
+    border-radius: root.radius;
+    clip: true;
+    band := Rectangle {
+        y: 0px;
+        width: parent.width * 0.4;
+        height: parent.height;
+        background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF26 50%, #FFFFFF00 100%);
+        visible: !ControlStyle.reduced-motion;
+        x: (mod(animation-tick() / 1ms, 1600) / 1600) * (parent.width + self.width) - self.width;
+    }
+}
+
+// Count-up number: eases from 0 to `value` on init over ControlStyle.slow * 2, shown with `decimals` and a suffix.
+export component CountUp inherits Text {
+    in property<float> value: 0;
+    in property<string> suffix: "";
+    in property<int> decimals: 0;
+    property<bool> shown: false;
+    property<float> display: root.shown ? root.value : 0;
+    init => { root.shown = true; }
+    animate display { duration: ControlStyle.slow * 2; easing: ControlStyle.ease; }
+    text: "\{round(root.display * pow(10, root.decimals)) / pow(10, root.decimals)}\{root.suffix}";
+}

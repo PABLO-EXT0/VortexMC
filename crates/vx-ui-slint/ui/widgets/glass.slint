@@ -10,6 +10,8 @@ export component Glass inherits Rectangle {
     in property<float> clip-y: 0;
     in property<float> clip-width: 0;
     in property<float> clip-height: 0;
+    // Multiplies the tint alpha (1.0 = as passed). Lower it to lighten the glass; the header should set about 0.7.
+    in property<float> tint-scale: 1.0;
     background: transparent;
     border-width: 1px;
     border-color: Tokens.hairline;
@@ -22,6 +24,9 @@ export component Glass inherits Rectangle {
         source-clip-height: root.clip-height > 0 ? round(root.clip-height * root.blurred-image.height) : root.blurred-image.height;
         width: parent.width; height: parent.height;
     }
-    Rectangle { width: parent.width; height: parent.height; border-radius: root.border-radius; background: root.tint.with-alpha(clamp(root.tint.alpha / 255.0 * Tokens.glass-strength, 0.12, 0.98)); }
+    Rectangle { width: parent.width; height: parent.height; border-radius: root.border-radius; background: root.tint.with-alpha(clamp(root.tint.alpha / 255.0 * root.tint-scale * Tokens.glass-strength, 0.12, 0.98)); }
+    // Top sheen and 1 px inner highlight, as FrostPanel, so the bar reads as lit glass.
+    Rectangle { width: parent.width; height: parent.height; border-radius: root.border-radius; background: @linear-gradient(180deg, Tokens.frost-highlight 0%, #FFFFFF00 38%); }
     @children
+    Rectangle { x: root.border-radius; y: 1px; width: max(0px, root.width - 2 * root.border-radius); height: 1px; background: Tokens.frost-inner-highlight; }
 }

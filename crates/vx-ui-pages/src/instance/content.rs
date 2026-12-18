@@ -6,7 +6,9 @@ use crate::model;
 use slint::{ComponentHandle, Image, Model, SharedString};
 use std::cell::RefCell;
 use vx_ui_bridge::Bridge;
-use vx_ui_instance::{cache, ContentItem, InstanceIntent, InstanceViewModel, Pictures};
+use vx_ui_instance::{
+    cache, filtered_items, ContentItem, InstanceIntent, InstanceViewModel, Pictures,
+};
 use vx_ui_instance_more::confirm;
 use vx_ui_slint::{AppWindow, InstanceState, Nav};
 
@@ -196,7 +198,7 @@ pub fn opening(ui: &AppWindow, id: &str) {
 /// The scroll offset is kept inside the new list. No bridge call.
 pub fn apply_list(ui: &AppWindow, m: &InstanceViewModel, tab: &str, pictures: &Pictures) {
     let s = ui.global::<InstanceState>();
-    let list = tab_items(m, tab);
+    let list = filtered_items(tab_items(m, tab), &s.get_item_query());
     s.set_item_scroll_offset(clamp_scroll(s.get_item_scroll_offset(), list.len()));
     s.set_item_names(model(list.iter().map(|i| i.name.as_str().into()).collect()));
     s.set_item_details(model(
@@ -209,7 +211,7 @@ pub fn apply_list(ui: &AppWindow, m: &InstanceViewModel, tab: &str, pictures: &P
     s.set_item_enabled(model(list.iter().map(|i| i.enabled).collect()));
     s.set_item_switchable(model(
         list.iter()
-            .map(vx_ui_instance::can_change_version)
+            .map(|item| vx_ui_instance::can_change_version(item))
             .collect(),
     ));
     s.set_item_thumbnails(model(
@@ -367,6 +369,12 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
     });
     let w = ui.as_weak();
     s.on_scroll_items(move |offset| live(&w, |ui| scroll(&ui, offset)));
+    let w = ui.as_weak();
+    s.on_search_items(move |_text: SharedString| {
+        live(&w, |ui| {
+            navigate(&ui, &ui.global::<InstanceState>().get_content_tab())
+        })
+    });
     let (w, b2) = (ui.as_weak(), b.clone());
     s.on_toggle_mod_information(move |on| live(&w, |ui| toggle(&ui, &b2, &detail_file(&ui), on)));
     let w = ui.as_weak();

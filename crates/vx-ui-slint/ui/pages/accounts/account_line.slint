@@ -2,6 +2,7 @@ import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { ProfileButton } from "profile_button.slint";
 import { LinkHit } from "link_hit.slint";
+import { Ripple } from "../../widgets/motion.slint";
 
 export struct AccountRow {
     id: string,
@@ -14,7 +15,8 @@ export struct AccountRow {
 }
 
 // One row of the player list. Row height is 110 px; the divider sits at the bottom unless this is the last row.
-// Rows fade and rise in, staggered by `index`, and the whole row gets a soft hover fill.
+// Rows fade and rise in, staggered by `index` (ControlStyle.stagger, capped at 10). Hover lifts the row's plate
+// 2 px, a press ripples from the pointer, and the active account's avatar gets a ring that springs in.
 export component AccountLine inherits Rectangle {
     in property<AccountRow> account;
     in property<bool> last: false;
@@ -24,24 +26,46 @@ export component AccountLine inherits Rectangle {
     callback sign-out(string);
     callback remove(string);
     property<bool> shown: false;
+    property<length> press-x: 0px;
+    property<length> press-y: 0px;
     init => { root.shown = true; }
     background: transparent;
-    // Hover fill sits under everything else; the row TouchArea is declared before the buttons so they still get their clicks.
-    row-area := TouchArea { x: 0px; y: 0px; width: root.width; height: root.height; }
-    Rectangle {
-        x: 0px; y: 0px; width: root.width; height: root.height; border-radius: 12px;
-        background: row-area.has-hover ? #FFFFFF0A : #FFFFFF00;
-        animate background { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    // The row TouchArea is declared before the buttons so they still get their clicks.
+    row-area := TouchArea {
+        x: 0px; y: 0px; width: root.width; height: root.height;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) { root.press-x = self.mouse-x; root.press-y = self.mouse-y; }
+        }
     }
-    // Entrance wrapper: fade + 8 px rise, delayed by row position (capped at 8 rows).
+    // Hover plate: lifts 2 px on hover (the plate is the row's card).
+    Rectangle {
+        x: 0px; y: row-area.has-hover ? -2px : 0px; width: root.width; height: root.height; border-radius: 12px;
+        background: row-area.has-hover ? #FFFFFF0F : #FFFFFF00;
+        animate background, y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    }
+    Ripple {
+        x: 0px; y: 0px; width: root.width; height: root.height; radius: 12px;
+        pressed: row-area.pressed; origin-x: root.press-x; origin-y: root.press-y;
+    }
+    // Entrance wrapper: fade + 8 px rise, staggered by row position (capped at 10 rows).
     Rectangle {
         x: 0px; y: root.shown ? 0px : 8px; width: root.width; height: root.height;
         opacity: root.shown ? 1 : 0;
-        animate opacity, y { duration: ControlStyle.slow; delay: ControlStyle.reduced-motion ? 0ms : min(root.index, 8) * 40ms; easing: ControlStyle.ease; }
+        animate opacity, y { duration: ControlStyle.slow; delay: min(root.index, 10) * ControlStyle.stagger; easing: ControlStyle.ease; }
         Rectangle {
             x: 0px; y: 27px; width: 56px; height: 56px; border-radius: 4px; clip: true; background: #37333BFF;
             if account.has_avatar : Image { width: 56px; height: 56px; source: account.avatar; image-fit: contain; image-rendering: pixelated; }
             if !account.has_avatar : Text { text: account.avatar_fallback; color: #E5E8EEFF; font-size: 19px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+        }
+        // Active ring: sits on the avatar edge; springs from 10 px inside to the edge when this account becomes active.
+        Rectangle {
+            property<length> ring-inset: account.active ? 0px : 10px;
+            x: self.ring-inset; y: 27px + self.ring-inset;
+            width: 56px - 2 * self.ring-inset; height: 56px - 2 * self.ring-inset;
+            border-radius: 4px; border-width: 2px; border-color: #99DFB1FF; background: transparent;
+            opacity: account.active ? 1 : 0;
+            animate x, y, width, height { duration: ControlStyle.slow; easing: ControlStyle.spring; }
+            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         }
         Text { x: 77px; y: 28px; width: 300px; height: 28px; text: account.name; color: Tokens.ink; font-size: 20px; font-weight: 700; vertical-alignment: center; overflow: elide; }
         Text { x: 77px; y: 57px; width: 300px; height: 24px; text: account.provider; color: Tokens.muted; font-size: 16px; vertical-alignment: center; overflow: elide; }

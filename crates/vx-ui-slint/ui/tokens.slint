@@ -20,10 +20,21 @@ export global Tokens {
     in-out property<float> glass-strength: 1.0;
     // Frosted glass: the blurred wallpaper under a translucent tint. FrostPanel (widgets/frost.slint) uses these.
     out property<color> frost-tint: #0E121AFF;
-    out property<float> frost-alpha: 0.58;
-    out property<float> frost-alpha-strong: 0.74;
+    out property<float> frost-alpha: 0.42;
+    out property<float> frost-alpha-strong: 0.58;
     out property<color> frost-edge: #FFFFFF26;
     out property<color> frost-highlight: #FFFFFF14;
+    // Share of the current wallpaper palette colour (LogoTint) mixed into the frost tint.
+    out property<float> frost-wallpaper-mix: 0.15;
+    // Edge gradient: light at the top-left fading to faint at the bottom-right (see FrostPanel).
+    out property<color> frost-edge-top: #FFFFFF40;
+    out property<color> frost-edge-bottom: #FFFFFF0A;
+    // 1 px inner highlight along the top edge.
+    out property<color> frost-inner-highlight: #FFFFFF22;
+    // Film grain over the tint (widgets/frost.slint, assets/frost-grain.png).
+    out property<float> frost-grain-alpha: 0.03;
+    // Extra tint alpha and brightness added on hover.
+    out property<float> frost-hover-lift: 0.06;
 
     out property<length> header-height: 86px;
     out property<length> radius-panel: 18px;

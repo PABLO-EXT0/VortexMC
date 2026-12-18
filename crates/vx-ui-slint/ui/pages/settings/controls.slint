@@ -3,6 +3,7 @@ import { ToggleSwitch } from "../../controls/inputs.slint";
 import { Tokens, Type } from "../../tokens.slint";
 import { Chevron } from "../../controls/glyphs.slint";
 import { SettingsStyle } from "style.slint";
+import { BouncyScroll } from "../../widgets/scroll.slint";
 
 export component PageTitle inherits Text {
     in property<string> value;
@@ -51,7 +52,8 @@ export component ActionControl inherits Rectangle {
     popup := PopupWindow {
         x: 0px; y: root.height + 4px; width: root.width; height: min(root.options.length, 8) * 38px + 2px;
         Rectangle { background: Tokens.popover; border-color: Tokens.divider; border-width: 1px; border-radius: 9px; }
-        Flickable {
+        BouncyScroll {
+            width: parent.width; height: parent.height;
             content-height: root.options.length * 38px;
             for option[index] in root.options: Rectangle {
                 y: index * 38px; width: root.width; height: 38px;
@@ -125,19 +127,9 @@ export component NumberStep inherits Rectangle {
         clicked => { root.value = min(root.maximum, root.value + 1); root.changed(root.value); } }
 }
 
-// Fades and rises whatever section the page's `if` just created: its init runs once per section switch.
-export component SectionFade inherits Rectangle {
-    property<bool> shown: false;
-    init => { root.shown = true; }
-    width: 100%; height: 100%; background: transparent;
-    opacity: root.shown ? 1 : 0;
-    y: root.shown ? 0px : 8px;
-    animate opacity, y { duration: ControlStyle.page; easing: ControlStyle.ease; }
-    @children
-}
-
 // One settings row. Height defaults to the 86.4 px Interface pitch; set `height` on the instance for 80 or 97.
-// Rows stagger in when their section is shown: the delay follows the row's height on the page (one step per 80 px).
+// Rows stagger in when their section is shown (Reveal-style): the delay follows the row's height on the page
+// (one step per 80 px, at most 10 steps of ControlStyle.stagger).
 export component SettingRow inherits Rectangle {
     in property<string> label;
     in-out property<string> value;
@@ -159,7 +151,7 @@ export component SettingRow inherits Rectangle {
         width: parent.width; height: parent.height; background: transparent;
         opacity: root.shown ? 1 : 0;
         y: root.shown ? 0px : 6px;
-        animate opacity, y { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: ControlStyle.reduced-motion ? 0ms : min(floor(root.y / 80px), 8) * 40ms; }
+        animate opacity, y { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(floor(root.y / 80px), 10) * ControlStyle.stagger; }
         Text { x: 0px; y: root.hint == "" ? 0px : 14px; width: 400px; height: root.hint == "" ? root.height : root.height / 2 - 8px; text: root.label; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; horizontal-alignment: left; vertical-alignment: root.hint == "" ? center : bottom; }
         if root.hint != "": Text { x: 0px; y: root.height / 2 + 4px; width: 400px; height: root.height / 2 - 18px; text: root.hint; color: Tokens.muted; font-family: Type.ui-family; font-size: 14px; horizontal-alignment: left; vertical-alignment: top; overflow: elide; }
         if root.kind == "toggle": ToggleSwitch { x: SettingsStyle.toggle-left; y: (root.height - SettingsStyle.toggle-height) / 2; checked <=> root.checked; disabled: root.disabled; accent: root.accent;

@@ -1,6 +1,8 @@
 import { ControlStyle } from "style.slint";
 import { Icons } from "../icons/icons.slint";
 import { FrostPanel } from "../widgets/frost.slint";
+import { Ripple } from "../widgets/motion.slint";
+import { GlassControl } from "../widgets/glass-control.slint";
 
 // Dropdown with an open menu. Keyboard: Down/Up move the highlight, Return or Space
 // chooses it, Escape closes. selected-index is set on choice; pages may set it too.
@@ -27,12 +29,18 @@ export component Dropdown inherits Rectangle {
         text: root.value; color: ControlStyle.text;
  font-size: 12px; vertical-alignment: center;
     }
-    // Chevron turns over when the menu opens.
+    // The chevron swaps to chevron-up with a crossfade when the menu opens (no rotation: the renderer ignores it).
     Image {
         x: parent.width - 25px; y: (parent.height - self.height) / 2; width: 12px; height: 12px;
         source: Icons.chevron-down; colorize: ControlStyle.muted;
-        transform-rotation: root.open ? 180deg : 0deg;
-        animate transform-rotation { duration: ControlStyle.normal; easing: ease-in-out; }
+        opacity: root.open ? 0 : 1;
+        animate opacity { duration: ControlStyle.normal; easing: ease-in-out; }
+    }
+    Image {
+        x: parent.width - 25px; y: (parent.height - self.height) / 2; width: 12px; height: 12px;
+        source: Icons.chevron-up; colorize: ControlStyle.muted;
+        opacity: root.open ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     }
     trigger := TouchArea {
         width: parent.width; height: parent.height;
@@ -44,22 +52,36 @@ export component Dropdown inherits Rectangle {
             root.opened(root.open);
         }
     }
-    // Always built, so the menu can fade and rise in and out. visible stays on until the fade ends.
+    // Always built, so the menu can pop open and close. It grows from the trigger (0.94 to 1, spring) when it
+    // opens and shrinks back faster when it closes. visible stays on until the close ends.
+    // Pop from the trigger: the panel grows from 0.94 to 1 (top edge fixed on the trigger) with a spring when it
+    // opens, and shrinks back faster on close. The renderer ignores transform-scale, so the size is animated.
     panel := FrostPanel {
-        y: parent.height + (root.open ? 4px : 10px);
-        width: parent.width;
-        height: root.options.length * 32px + 8px;
+        property<float> factor: root.open ? 1 : 0.94;
+        x: 0px;
+        y: parent.height + 4px;
+        width: parent.width * self.factor;
+        height: (root.options.length * 32px + 8px) * self.factor;
         tint: ControlStyle.menu;
         tint-alpha: 0.9;
         border-radius: ControlStyle.radius-menu;
         z: 5;
         opacity: root.open ? 1 : 0;
         visible: root.open || self.opacity > 0.01;
-        animate y, opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
+        animate width, height { duration: root.open ? ControlStyle.normal : ControlStyle.fast; easing: root.open ? ControlStyle.spring : ControlStyle.ease; }
+        animate opacity { duration: root.open ? ControlStyle.normal : ControlStyle.fast; easing: ControlStyle.ease; }
         for item[index] in root.options: Rectangle {
             x: 4px; y: 4px + index * 32px; width: parent.width - 8px; height: 32px; border-radius: 8px;
-            background: root.highlight-index == index || choose.has-hover ? ControlStyle.hover : #00000000;
+            background: choose.pressed ? ControlStyle.pressed
+                : (root.highlight-index == index || choose.has-hover ? ControlStyle.hover : #00000000);
             animate background { duration: ControlStyle.fast; easing: ease-out; }
+            // Items fade in one after another (cap 10) when the menu opens.
+            opacity: root.open ? 1 : 0;
+            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: root.open ? min(index, 10) * ControlStyle.stagger : 0ms; }
+            Ripple {
+                width: parent.width; height: parent.height; radius: 8px;
+                pressed: choose.pressed; origin-x: choose.pressed-x; origin-y: choose.pressed-y;
+            }
             Text {
                 x: 10px; width: parent.width - 36px; height: parent.height;
                 text: item; color: item == root.value ? ControlStyle.accent : ControlStyle.text;
@@ -106,23 +128,40 @@ export component Dropdown inherits Rectangle {
     }
 }
 
-// Tooltip bubble. shown fades it in and out (named shown because visible is reserved).
+// Tooltip bubble. shown fades and pops it in after a short delay (ControlStyle.fast), and out again at once
+// (named shown because visible is reserved). The bubble sits on GlassControl.
 export component Tooltip inherits Rectangle {
     in property<string> text: "Helpful detail";
     in property<bool> shown: true;
     in property<bool> focused: false;
     height: 28px;
     width: 190px;
-    background: #202931F0;
-    border-width: 1px;
-    border-color: root.focused ? ControlStyle.accent : ControlStyle.edge;
-    border-radius: 6px;
     opacity: root.shown ? 1 : 0;
-    animate opacity, border-color { duration: ControlStyle.normal; easing: ease-out; }
-    Text {
-        x: 8px; width: parent.width - 16px; height: parent.height;
-        text: root.text; color: ControlStyle.text;
- font-size: 11px; vertical-alignment: center;
+    animate opacity { duration: root.shown ? ControlStyle.normal : ControlStyle.fast; easing: ease-out; delay: root.shown ? ControlStyle.fast : 0ms; }
+    body := Rectangle {
+        width: parent.width;
+        height: parent.height;
+        y: root.shown ? 0px : 4px;
+        background: transparent;
+        animate y { duration: root.shown ? ControlStyle.normal : ControlStyle.fast; easing: ControlStyle.spring; delay: root.shown ? ControlStyle.fast : 0ms; }
+        GlassControl {
+            width: parent.width;
+            height: parent.height;
+            radius: 6px;
+            tint: #202931FF;
+            tint-alpha: 0.92;
+        }
+        Rectangle {
+            width: parent.width; height: parent.height; border-radius: 6px;
+            background: transparent;
+            border-width: 1px;
+            border-color: root.focused ? ControlStyle.accent : ControlStyle.edge;
+        }
+        Text {
+            x: 8px; width: parent.width - 16px; height: parent.height;
+            text: root.text; color: ControlStyle.text;
+            font-size: 11px; vertical-alignment: center;
+        }
     }
 }
 

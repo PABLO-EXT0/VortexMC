@@ -2,8 +2,12 @@ import { Tokens } from "../tokens.slint";
 import { AccountLine, AccountRow } from "accounts/account_line.slint";
 import { ProfileButton } from "accounts/profile_button.slint";
 import { EmptyState, Skeleton } from "../controls/indicators.slint";
+import { Icons } from "../icons/icons.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { FrostPanel } from "../widgets/frost.slint";
+import { HoverLift } from "../widgets/motion.slint";
+import { ConfirmDialog } from "../controls/confirm-dialog.slint";
+import { BouncyScroll } from "../widgets/scroll.slint";
 export { AccountRow } from "accounts/account_line.slint";
 
 // Coordinates are on the 1920x1080 canvas, measured from mockups 23 and 24 with the page origin at (86, 161).
@@ -67,26 +71,46 @@ export component AccountsPage inherits Rectangle {
         Text { x: 39px; y: 0px; width: 500px; height: 100%; text: "Accounts"; color: #F7F5F2FF; font-size: 35px; font-family: "Inter"; font-weight: 700; vertical-alignment: center; }
         Text { x: 725px; y: 0px; width: 379px; height: 100%; text: root.total-count == 1 ? "1 player" : root.total-count + " players"; color: Tokens.muted; font-size: 20px; horizontal-alignment: right; vertical-alignment: center; }
     }
-    Rectangle {
-        x: 0px; y: 134px; width: 1144px; height: 152px; border-radius: 22px; background: Tokens.panel; border-width: 1px; border-color: #2A2D34FF;
-        // Marker bar at the card's left edge; it fades in when an account becomes active and nudges on every switch.
-        Rectangle { x: 14px; y: 35px + root.marker-dy; width: 4px; height: 81px; border-radius: 2px; background: #99DFB1FF;
-            opacity: root.has-active ? 1 : 0;
-            animate opacity, y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    head-area := TouchArea { x: 0px; y: 134px; width: 1144px; height: 152px; }
+    HoverLift { x: 0px; y: 134px; width: 1144px; height: 152px; hovered: head-area.has-hover; lift: 2px;
+        Rectangle {
+        x: 0px; y: 0px; width: 1144px; height: 152px; border-radius: 22px; background: Tokens.panel; border-width: 1px; border-color: #2A2D34FF;
+            // Marker bar at the card's left edge; it fades in when an account becomes active and nudges on every switch.
+            Rectangle { x: 14px; y: 35px + root.marker-dy; width: 4px; height: 81px; border-radius: 2px; background: #99DFB1FF;
+                opacity: root.has-active ? 1 : 0;
+                animate opacity, y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            }
+
+        // Keyed by the active id: a change re-creates the head, which fades in while its avatar ring springs on.
+        for head-key in [root.active-id]: Rectangle {
+            x: 0px; y: 0px; width: 1144px; height: 152px; background: transparent;
+            property<bool> shown: false;
+            init => { self.shown = true; }
+            opacity: self.shown ? 1 : 0;
+            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            if root.has-active : Rectangle { x: 39px; y: 35px; width: 81px; height: 81px; border-radius: 4px; clip: true; background: #37333BFF;
+                if root.has-active-avatar : Image { width: 81px; height: 81px; source: root.active-avatar; image-fit: contain; image-rendering: pixelated; }
+                if !root.has-active-avatar : Text { text: root.active-avatar-fallback; color: #E5E8EEFF; font-size: 24px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+            }
+            // Active ring around the head avatar: springs from 10 px inside to the edge.
+            if root.has-active : Rectangle {
+                property<length> ring-inset: parent.shown ? 0px : 10px;
+                x: 39px + self.ring-inset; y: 35px + self.ring-inset;
+                width: 81px - 2 * self.ring-inset; height: 81px - 2 * self.ring-inset;
+                border-radius: 4px; border-width: 2px; border-color: #99DFB1FF; background: transparent;
+                animate x, y, width, height { duration: ControlStyle.slow; easing: ControlStyle.spring; }
+            }
+            if root.has-active : Text { x: 149px; y: 38px; width: 600px; height: 38px; text: root.active-name; color: #F7F5F2FF; font-size: 28px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+            // Provider, slash and status share the mockup 23 green (#99DFB1); other players' providers stay muted.
+            // Fixed x positions (not a layout) so the slash and the status sit right after the provider, as in mockup 23.
+            if root.has-active : Text { x: 149px; y: 82px; width: 90px; height: 30px; text: root.active-provider; color: #99DFB1FF; font-size: 18px; vertical-alignment: center; overflow: elide; }
+            if root.has-active : Text { x: 248px; y: 82px; width: 12px; height: 30px; text: "/"; color: #99DFB1FF; font-size: 18px; vertical-alignment: center; }
+            if root.has-active : Text { x: 269px; y: 82px; width: 260px; height: 30px; text: "Active for launch"; color: #99DFB1FF; font-size: 18px; vertical-alignment: center; }
+            if root.has-active && root.active-provider != "Offline" : ProfileButton { x: 893px; y: 52px; width: 214px; height: 48px; label: "Change skin"; clicked => { root.change-skin(root.active-id); } }
+            if root.has-active && root.active-provider == "Offline" : Text { x: 805px; y: 52px; width: 300px; height: 48px; text: "Offline profiles use the default skin"; color: Tokens.muted; font-size: 15px; horizontal-alignment: right; vertical-alignment: center; }
+            if !root.has-active : Text { x: 39px; y: 0px; width: 1067px; height: 100%; text: "No active profile selected"; color: Tokens.muted; font-size: 22px; vertical-alignment: center; }
         }
-        if root.has-active : Rectangle { x: 39px; y: 35px; width: 81px; height: 81px; border-radius: 4px; clip: true; background: #37333BFF;
-            if root.has-active-avatar : Image { width: 81px; height: 81px; source: root.active-avatar; image-fit: contain; image-rendering: pixelated; }
-            if !root.has-active-avatar : Text { text: root.active-avatar-fallback; color: #E5E8EEFF; font-size: 24px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
         }
-        if root.has-active : Text { x: 149px; y: 38px; width: 600px; height: 38px; text: root.active-name; color: #F7F5F2FF; font-size: 28px; font-weight: 600; vertical-alignment: center; overflow: elide; }
-        // Provider, slash and status share the mockup 23 green (#99DFB1); other players' providers stay muted.
-        // Fixed x positions (not a layout) so the slash and the status sit right after the provider, as in mockup 23.
-        if root.has-active : Text { x: 149px; y: 82px; width: 90px; height: 30px; text: root.active-provider; color: #99DFB1FF; font-size: 18px; vertical-alignment: center; overflow: elide; }
-        if root.has-active : Text { x: 248px; y: 82px; width: 12px; height: 30px; text: "/"; color: #99DFB1FF; font-size: 18px; vertical-alignment: center; }
-        if root.has-active : Text { x: 269px; y: 82px; width: 260px; height: 30px; text: "Active for launch"; color: #99DFB1FF; font-size: 18px; vertical-alignment: center; }
-        if root.has-active && root.active-provider != "Offline" : ProfileButton { x: 893px; y: 52px; width: 214px; height: 48px; label: "Change skin"; clicked => { root.change-skin(root.active-id); } }
-        if root.has-active && root.active-provider == "Offline" : Text { x: 805px; y: 52px; width: 300px; height: 48px; text: "Offline profiles use the default skin"; color: Tokens.muted; font-size: 15px; horizontal-alignment: right; vertical-alignment: center; }
-        if !root.has-active : Text { x: 39px; y: 0px; width: 1067px; height: 100%; text: "No active profile selected"; color: Tokens.muted; font-size: 22px; vertical-alignment: center; }
     }
     FrostPanel {
         x: 0px; y: 305px; width: 1144px; height: root.others-card-h; border-radius: 22px; tint-alpha: Tokens.frost-alpha-strong;
@@ -98,9 +122,9 @@ export component AccountsPage inherits Rectangle {
         }
         if !root.loading && root.message == "" && root.accounts.length == 0 : EmptyState {
             x: 0px; y: 90px; width: parent.width; height: 180px;
-            title: "No other profiles yet"; description: "Sign in or add an offline profile →"; icon: "◇";
+            title: "No other profiles yet"; description: "Sign in or add an offline profile →"; icon: Icons.users-round;
         }
-        list := Flickable {
+        list := BouncyScroll {
             x: 39px; y: 79px; width: 1059px; height: root.list-h; visible: root.accounts.length > 0;
             content-height: root.content-h;
             interactive: root.content-h > root.list-h;
@@ -123,8 +147,10 @@ export component AccountsPage inherits Rectangle {
         }
         if root.message != "" : Text { x: 39px; y: 90px; width: 1059px; text: root.message; color: Tokens.error; font-size: 17px; }
     }
+    add-area := TouchArea { x: 1167px; y: 0px; width: 502px; height: 508px; }
+    HoverLift { x: 1167px; y: 0px; width: 502px; height: 508px; hovered: add-area.has-hover; lift: 2px;
     Rectangle {
-        x: 1167px; y: 0px; width: 502px; height: 508px; border-radius: 22px; background: Tokens.panel; border-width: 1px; border-color: #2A2D34FF;
+        x: 0px; y: 0px; width: 502px; height: 508px; border-radius: 22px; background: Tokens.panel; border-width: 1px; border-color: #2A2D34FF;
         Text { x: 39px; y: 36px; width: 420px; height: 42px; text: "Add a profile"; color: #F7F5F2FF; font-family: "Inter"; font-size: 28px; font-weight: 700; vertical-alignment: center; }
         ProfileButton { x: 39px; y: 110px; width: 426px; height: 57px; label: "Sign in with Microsoft"; clicked => { root.sign-in-microsoft(); } }
         ProfileButton { x: 39px; y: 184px; width: 426px; height: 58px; label: "Sign in with Ely.by"; clicked => { root.show-elyby-dialog = true; } }
@@ -135,6 +161,7 @@ export component AccountsPage inherits Rectangle {
             TextInput { x: 20px; y: 0px; width: 90%; height: 100%; text <=> root.offline-name; color: Tokens.ink; font-size: 17px; vertical-alignment: center; }
         }
         ProfileButton { x: 39px; y: 420px; width: 426px; height: 52px; label: "Use offline profile"; primary: true; label-weight: 600; clicked => { if root.offline-name != "" { root.add-offline(root.offline-name); } } }
+    }
     }
     if root.show-elyby-dialog : Rectangle {
         x: -86px; y: -161px; width: 1920px; height: 1080px; background: #000000B9;
@@ -157,16 +184,12 @@ export component AccountsPage inherits Rectangle {
             ProfileButton { x: 260px; y: 396px; width: 204px; height: 48px; label: root.elyby-busy ? "Signing in…" : "Sign in"; primary: true; disabled: root.elyby-busy || root.elyby-username == "" || root.elyby-password == ""; clicked => { root.submit-elyby(root.elyby-username, root.elyby-password, root.elyby-code); } }
         }
     }
-    if root.confirm-remove : Rectangle {
-        x: -86px; y: -161px; width: 1920px; height: 1080px; background: #000000B9;
-        TouchArea { clicked => { root.cancel-remove(); } }
-        Rectangle {
-            x: 634px; y: 274px; width: 480px; height: 210px; border-radius: 20px; background: #191B20F0; border-width: 1px; border-color: #41444CFF;
-            TouchArea { }
-            Text { x: 32px; y: 28px; width: 416px; text: "Remove this profile?"; color: Tokens.ink; font-family: "Inter"; font-size: 24px; font-weight: 700; }
-            Text { x: 32px; y: 72px; width: 416px; text: "This removes the account from the launcher."; color: Tokens.muted; font-size: 17px; }
-            ProfileButton { x: 32px; y: 128px; width: 190px; height: 48px; label: "Cancel"; clicked => { root.cancel-remove(); } }
-            ProfileButton { x: 242px; y: 128px; width: 206px; height: 48px; label: "Remove profile"; primary: true; clicked => { root.confirm-remove-account(root.pending-remove-id); } }
-        }
+    if root.confirm-remove : ConfirmDialog {
+        x: -86px; y: -161px; width: 1920px; height: 1080px;
+        title: "Remove this profile?";
+        message: "This removes the account from the launcher.";
+        confirm-label: "Remove profile";
+        confirmed => { root.confirm-remove-account(root.pending-remove-id); }
+        cancelled => { root.cancel-remove(); }
     }
 }

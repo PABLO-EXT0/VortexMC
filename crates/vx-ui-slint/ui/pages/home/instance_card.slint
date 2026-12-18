@@ -4,6 +4,7 @@ import { ControlStyle } from "../../controls/style.slint";
 import { Icons } from "../../icons/icons.slint";
 import { Tokens } from "../../tokens.slint";
 import { HomeStyle } from "style.slint";
+import { Ripple } from "../../widgets/motion.slint";
 
 export component HomeInstanceCard inherits Rectangle {
     accessible-role: button;
@@ -29,6 +30,9 @@ export component HomeInstanceCard inherits Rectangle {
     // Play button state and label from play_flow.rs (play_kind / play_label of the Rust PlayState).
     in property<string> play-kind: "idle";
     in property<string> play-label: "Play";
+    // Launch glow: only the selected card glows, and only while its own instance launches or downloads.
+    property<bool> glowing: root.selected && (root.play-kind == "launching" || root.play-kind == "downloading");
+    property<float> glow-breathe: ControlStyle.reduced-motion ? 0.5 : 0.5 + 0.5 * sin(mod(animation-tick() / 1ms, 2400) / 2400 * 360deg);
     callback selected-clicked(string);
     callback launch-clicked(string);
     callback stop-clicked(string);
@@ -42,6 +46,15 @@ export component HomeInstanceCard inherits Rectangle {
     // Any part of the card counts as hover, the edit buttons included, so the lift and the buttons do not flicker.
     property<bool> hovered: hover-area.has-hover || card-area.has-hover || edit-area.has-hover || reset-area.has-hover;
 
+    // Settles 0 to 1 after the instance changes: the card dims to dark and brightens again (see veil and settle).
+    property<bool> settled: true;
+    // Press inset for an unselected card: 1 px per side at the 0.98 card press (ControlStyle.card-press-scale).
+    property<length> press-inset: (1 - ControlStyle.card-press-scale) * 50px;
+    property<bool> card-pressed: card-area.pressed;
+
+    changed instance-id => { root.settled = false; settle-timer.restart(); }
+    settle-timer := Timer { interval: 16ms; running: false; triggered => { root.settled = true; } }
+
     height: 100%;
     background: transparent;
     animate x { duration: ControlStyle.page; easing: ControlStyle.ease; }
@@ -52,8 +65,11 @@ export component HomeInstanceCard inherits Rectangle {
 
     // The visual card. Hover lifts it 4px: it rests 4px down so the lift never clips at the top of the rail.
     body := Rectangle {
-        x: 0px; y: root.hovered ? 0px : 4px; width: parent.width; height: parent.height - 4px;
-        animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        x: root.card-pressed ? root.press-inset : 0px;
+        y: (root.hovered ? 0px : 4px) + (root.card-pressed ? root.press-inset : 0px);
+        width: parent.width - (root.card-pressed ? 2 * root.press-inset : 0px);
+        height: parent.height - 4px - (root.card-pressed ? 2 * root.press-inset : 0px);
+        animate x, y, width, height { duration: root.card-pressed ? ControlStyle.press : ControlStyle.release; easing: root.card-pressed ? ease-out : ControlStyle.spring; }
         border-radius: HomeStyle.card-radius;
         clip: true;
         background: #141A24D8;
@@ -62,9 +78,12 @@ export component HomeInstanceCard inherits Rectangle {
         animate border-color { duration: ControlStyle.fast; easing: ease-out; }
 
         // A real cover fills the card; without one, a designed placeholder: a diagonal two-tone gradient and a faint icon.
+        // Hover zooms the picture 4% over the slow duration: the image grows about its centre and the body clips it.
         if root.has-cover: Image {
             source: root.cover;
-            width: parent.width; height: parent.height; image-fit: ImageFit.cover;
+            width: parent.width * (root.hovered ? 1.04 : 1); height: parent.height * (root.hovered ? 1.04 : 1);
+            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; image-fit: ImageFit.cover;
+            animate x, y, width, height { duration: ControlStyle.slow; easing: ControlStyle.ease; }
         }
         if !root.has-cover: Rectangle {
             width: parent.width; height: parent.height;
@@ -78,6 +97,13 @@ export component HomeInstanceCard inherits Rectangle {
         Rectangle {
             width: parent.width; height: parent.height;
             background: @linear-gradient(180deg, #090B1200 35%, #090B1240 57%, #090B12F2 100%);
+        }
+        // Dark veil that dips and lifts when the card changes instance (the card's own content swaps under it).
+        Rectangle {
+            width: parent.width; height: parent.height;
+            background: #090B12FF;
+            opacity: root.settled ? 0 : 0.6;
+            animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
         }
         // Hover and keyboard focus wash over the unselected cards only.
         Rectangle {
@@ -101,7 +127,7 @@ export component HomeInstanceCard inherits Rectangle {
             background: transparent;
             Text { x: 0px; y: 0px; width: 230px; height: 56px; text: root.instance-name; overflow: elide;
                 color: HomeStyle.text-primary; font-family: "Space Grotesk"; font-size: 44px; font-weight: 700; }
-            Text { x: 244px; y: 4px; width: 20px; height: 24px; text: "⌄"; color: #FFFFFFFF; font-size: 22px; }
+            Image { x: 244px; y: 10px; width: 20px; height: 20px; source: Icons.chevron-down; colorize: #FFFFFFFF; }
             TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.picker-clicked(); } }
             picker-keys := FocusScope {
                 x: 0px; y: 0px; width: parent.width; height: parent.height; focus-on-click: false;
@@ -135,6 +161,20 @@ export component HomeInstanceCard inherits Rectangle {
             enabled: !root.selected;
             x: 0px; y: 0px; width: parent.width; height: parent.height;
             mouse-cursor: pointer; clicked => { root.selected-clicked(root.instance-id); }
+        }
+        // Selection ring: springs in to 2 px accent on the selected card.
+        Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            background: transparent; border-radius: HomeStyle.card-radius;
+            border-width: root.selected ? HomeStyle.focus-width : 0px;
+            border-color: Tokens.accent;
+            animate border-width { duration: ControlStyle.slow; easing: ControlStyle.spring; }
+        }
+        // Press ripple from the pointer-down point (unselected cards).
+        Ripple {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            pressed: root.card-pressed; origin-x: card-area.pressed-x; origin-y: card-area.pressed-y;
+            radius: HomeStyle.card-radius; fill: #FFFFFF2E;
         }
         card-keys := FocusScope {
             enabled: !root.selected;
@@ -192,5 +232,19 @@ export component HomeInstanceCard inherits Rectangle {
             Image { x: 10px; y: 10px; width: 16px; height: 16px; source: Icons.x; colorize: #FFFFFFFF; }
             reset-area := TouchArea { mouse-cursor: pointer; clicked => { root.cover-reset(root.instance-id); } }
         }
+    }
+
+    // Launch glow: the selected card's accent border breathes while its instance launches. It sits over the body
+    // (not clipped by it), so the outer shadow shows; reduced motion holds it at mid strength.
+    Rectangle {
+        x: 0px; y: root.hovered ? 0px : 4px;
+        width: parent.width; height: parent.height - 4px;
+        border-radius: HomeStyle.card-radius;
+        background: transparent;
+        border-width: 2px;
+        border-color: Tokens.accent.with-alpha(0.55 + 0.45 * root.glow-breathe);
+        drop-shadow-color: Tokens.accent.with-alpha(0.10 + 0.35 * root.glow-breathe);
+        drop-shadow-blur: 26px;
+        opacity: root.glowing ? 1 : 0;
     }
 }

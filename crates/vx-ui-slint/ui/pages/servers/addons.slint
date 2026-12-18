@@ -95,7 +95,7 @@ export component AddonsPanel inherits Rectangle {
         tint-alpha: Tokens.frost-alpha-strong;
         Flickable {
             x: 6px; y: 6px; width: parent.width - 12px; height: parent.height - 12px;
-            viewport-height: installed-column.preferred-height;
+            content-height: installed-column.preferred-height;
             installed-column := VerticalLayout {
                 width: parent.width;
                 for item in ServersState.addon-installed : AddonRowView {
@@ -137,7 +137,7 @@ export component AddonsPanel inherits Rectangle {
         tint-alpha: Tokens.frost-alpha-strong;
         Flickable {
             x: 6px; y: 6px; width: parent.width - 12px; height: parent.height - 12px;
-            viewport-height: hits-column.preferred-height;
+            content-height: hits-column.preferred-height;
             hits-column := VerticalLayout {
                 width: parent.width;
                 for hit in ServersState.addon-hits : HitRowView {
@@ -164,7 +164,7 @@ export component AddonsPanel inherits Rectangle {
         }
         Flickable {
             x: 10px; y: 56px; width: parent.width - 20px; height: parent.height - 66px;
-            viewport-height: versions-column.preferred-height;
+            content-height: versions-column.preferred-height;
             versions-column := VerticalLayout {
                 width: parent.width; spacing: 6px;
                 for version in ServersState.addon-versions : Rectangle {

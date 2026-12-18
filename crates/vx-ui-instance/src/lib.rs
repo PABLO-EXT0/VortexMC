@@ -2,11 +2,13 @@
 pub mod cache;
 mod model;
 mod screenshot;
+mod search;
 mod thumbnails;
 mod versions;
 
 pub use model::{display_label, ContentItem, Health, InstanceViewModel, PageStatus, ViewError};
 pub use screenshot::{load_fixture, screenshot_states, Fixture};
+pub use search::{filtered_items, matches_query};
 pub use thumbnails::{bundled_image, decode_source, source_image, Pictures, BUNDLED_PREFIX};
 pub use versions::{
     can_change_version, confirm_problems, fit_note, list_versions_call, switch_version_call,

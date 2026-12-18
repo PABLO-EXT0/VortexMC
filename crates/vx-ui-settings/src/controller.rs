@@ -333,7 +333,10 @@ fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs, bridge: &Bridge) {
             .into(),
     );
     s.set_track_outside(flag(&c["ui"]["track_outside"], false));
-    s.set_reduced_motion(flag(&c["ui"]["reduced_motion"], false));
+    let still = flag(&c["ui"]["reduced_motion"], false);
+    s.set_reduced_motion(still);
+    vx_ui_skin::motion_still(still);
+    s.set_motion_style(text(&c["ui"]["motion_style"], "lively"));
     s.set_lite(flag(&c["ui"]["lite"], false));
     s.set_sound_enabled(flag(&ap["sound_enabled"], true));
     s.set_sound_volume(int(&ap["sound_volume"], 45));

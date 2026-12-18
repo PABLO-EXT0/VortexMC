@@ -113,7 +113,7 @@ export component RecentRail inherits Rectangle {
             animate x { duration: ControlStyle.slow; easing: ControlStyle.ease; }
             y: self.shown ? 0px : ControlStyle.rise;
             opacity: self.shown ? 1 : 0;
-            animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(i, 8) * 40ms; }
+            animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(i, 8) * ControlStyle.stagger; }
             width: self.chosen ? 540px : root.compact-width;
             animate width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
             selected: self.chosen;

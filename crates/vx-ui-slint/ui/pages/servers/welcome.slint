@@ -1,0 +1,117 @@
+import { ServersState } from "state.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { Button } from "../../controls/buttons.slint";
+import { Icons } from "../../icons/icons.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
+import { Pressable } from "../../widgets/motion.slint";
+
+// The illustration of the empty state: a server in a glass tile, lit by a warm glow, with a box, sparkles and a
+// second box layered around it. Only icons and gradients: no bitmap.
+component Illustration inherits Rectangle {
+    width: 240px;
+    height: 170px;
+    background: transparent;
+    Rectangle {
+        x: 40px; y: 0px; width: 160px; height: 160px; border-radius: 80px;
+        background: @radial-gradient(circle, #FFBC7959 0%, #FFBC7900 70%);
+    }
+    Rectangle {
+        x: 62px; y: 22px; width: 116px; height: 116px; border-radius: 30px;
+        background: #FFFFFF14;
+        border-width: 1px; border-color: #FFFFFF38;
+        Image { x: 29px; y: 29px; width: 58px; height: 58px; source: Icons.server; colorize: Tokens.accent; }
+    }
+    Rectangle {
+        x: 8px; y: 18px; width: 50px; height: 50px; border-radius: 16px;
+        background: #FFFFFF18; border-width: 1px; border-color: #FFFFFF30;
+        Image { x: 13px; y: 13px; width: 24px; height: 24px; source: Icons.box; colorize: Tokens.accent; }
+    }
+    Rectangle {
+        x: 184px; y: 100px; width: 46px; height: 46px; border-radius: 15px;
+        background: #FFFFFF18; border-width: 1px; border-color: #FFFFFF30;
+        Image { x: 11px; y: 11px; width: 24px; height: 24px; source: Icons.boxes; colorize: Tokens.muted; }
+    }
+    Image { x: 196px; y: 6px; width: 22px; height: 22px; source: Icons.sparkles; colorize: Tokens.accent; }
+    Image { x: 16px; y: 112px; width: 16px; height: 16px; source: Icons.sparkles; colorize: Tokens.muted; }
+}
+
+// One quick-start tile: a type, what it is for, and a click that opens New server with that type preselected.
+component QuickStart inherits Pressable {
+    in property<image> icon;
+    in property<string> title;
+    in property<string> detail;
+    in property<string> preset;
+    callback chosen(string);
+    height: 118px;
+    clicked => { root.chosen(root.preset); }
+
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        border-radius: 16px;
+        background: root.has-hover ? #FFFFFF16 : #FFFFFF0A;
+        border-width: 1px;
+        border-color: root.has-hover ? #FFFFFF59 : #FFFFFF26;
+        animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
+        Image { x: 18px; y: 18px; width: 26px; height: 26px; source: root.icon; colorize: Tokens.accent; }
+        Text {
+            x: 18px; y: 56px; width: parent.width - 36px; height: 24px;
+            text: root.title; color: Tokens.ink; font-family: "Inter"; font-size: 18px; font-weight: 700; overflow: elide;
+        }
+        Text {
+            x: 18px; y: 82px; width: parent.width - 36px; height: 20px;
+            text: root.detail; color: Tokens.muted; font-family: "Inter"; font-size: 14px; overflow: elide;
+        }
+    }
+}
+
+// The empty state of My servers: a centred welcome card with the illustration, one line about how servers run, three
+// quick-start tiles (each opens New server with its type preselected) and the main New server button.
+export component ServersWelcome inherits Rectangle {
+    background: transparent;
+
+    FrostPanel {
+        x: (parent.width - self.width) / 2;
+        y: max(0px, (parent.height - self.height) / 2);
+        width: min(760px, parent.width - 56px);
+        height: 520px;
+        border-radius: 22px;
+
+        Illustration { x: (parent.width - self.width) / 2; y: 26px; }
+        Text {
+            x: 0px; y: 206px; width: parent.width; height: 40px;
+            text: "Host your own world"; color: Tokens.ink; font-family: "Inter"; font-size: 30px; font-weight: 700;
+            horizontal-alignment: center;
+        }
+        Text {
+            x: 60px; y: 252px; width: parent.width - 120px; height: 44px;
+            text: "Run a Minecraft server on this computer for friends on your network. Servers stop when VortexMC closes.";
+            color: Tokens.muted; font-family: "Inter"; font-size: 16px; wrap: word-wrap; horizontal-alignment: center;
+        }
+
+        QuickStart {
+            x: 28px; y: 318px; width: (parent.width - 72px) / 3;
+            icon: Icons.box; title: "Vanilla"; detail: "The official game";
+            preset: "Vanilla";
+            chosen(p) => { ServersState.create-preset = p; ServersState.open-create(); }
+        }
+        QuickStart {
+            x: 28px + (parent.width - 72px) / 3 + 16px; y: 318px; width: (parent.width - 72px) / 3;
+            icon: Icons.wrench; title: "Fabric"; detail: "With mods";
+            preset: "Fabric";
+            chosen(p) => { ServersState.create-preset = p; ServersState.open-create(); }
+        }
+        QuickStart {
+            x: 28px + 2 * ((parent.width - 72px) / 3 + 16px); y: 318px; width: (parent.width - 72px) / 3;
+            icon: Icons.sparkles; title: "Paper"; detail: "For plugins";
+            preset: "Paper";
+            chosen(p) => { ServersState.create-preset = p; ServersState.open-create(); }
+        }
+
+        Button {
+            x: (parent.width - self.width) / 2; y: 458px; width: 240px; height: 44px;
+            label: "New server"; kind: "primary";
+            clicked => { ServersState.create-preset = ""; ServersState.open-create(); }
+        }
+    }
+}

@@ -1,8 +1,12 @@
 import { ControlStyle } from "style.slint";
 import { Tokens } from "../tokens.slint";
+import { Pressable, Ripple, FocusRing } from "../widgets/motion.slint";
+import { GlassControl } from "../widgets/glass-control.slint";
 
 // Buttons: kind is "primary", "secondary" or "ghost". Set hovered/down/focused to preview a state;
 // real pointer and keyboard input sets the same states on its own.
+// Press: the body insets by press-scale while held and springs back on release, with a ripple from the
+// click point. Enter and Space play the same press. Secondary and ghost sit on GlassControl.
 export component Button inherits Rectangle {
     in property<string> label: "Button";
     in property<string> kind: "primary";
@@ -11,46 +15,72 @@ export component Button inherits Rectangle {
     in property<bool> hovered: false;
     in property<bool> down: false;
     callback clicked();
+    property<bool> primary: root.kind == "primary";
+    property<bool> lit: root.hovered || action.has-hover;
+    property<bool> held: root.down || action.pressed;
     height: ControlStyle.control-height;
     min-width: 96px;
-    border-radius: ControlStyle.radius-control;
-    background: root.kind == "primary"
-        ? (root.down || action.pressed ? ControlStyle.accent.darker(0.14) : (root.hovered || action.has-hover ? ControlStyle.accent.brighter(0.08) : ControlStyle.accent))
-        : (root.down || action.pressed ? ControlStyle.pressed : (root.hovered || action.has-hover ? ControlStyle.hover : (root.kind == "secondary" ? #FFFFFF16 : #00000000)));
-    border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : (root.kind == "secondary" ? 1px : 0px);
-    border-color: (root.focused || kbd.has-focus) ? (root.kind == "primary" ? ControlStyle.text : ControlStyle.accent) : ControlStyle.edge;
     opacity: root.disabled ? 0.44 : 1;
-    // Primary buttons get a soft accent glow on hover; the glow fades in and out.
-    drop-shadow-blur: 14px;
-    drop-shadow-color: (root.kind == "primary" && (root.hovered || action.has-hover) && !root.disabled) ? ControlStyle.accent.with-alpha(0.38) : #00000000;
-    animate background, border-color, border-width, opacity, drop-shadow-color { duration: ControlStyle.normal; easing: ease-out; }
-    Text {
-        width: parent.width; height: parent.height;
-        text: root.label;
-        color: root.kind == "primary" ? ControlStyle.on-accent : ControlStyle.text;
- font-size: 13px; font-weight: 600;
-        horizontal-alignment: center; vertical-alignment: center;
-        // Press feedback: the label sinks 1 px while the button is held.
-        y: (root.down || action.pressed) ? 1px : 0px;
-        animate y { duration: ControlStyle.fast; easing: ease-out; }
-        animate color { duration: ControlStyle.normal; easing: ease-out; }
-    }
-    action := TouchArea {
-        width: parent.width; height: parent.height;
+    animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+
+    action := Pressable {
         enabled: !root.disabled;
-        mouse-cursor: pointer;
-        clicked => { kbd.focus(); root.clicked(); }
-    }
-    kbd := FocusScope {
-        focus-on-click: false;
-        key-pressed(e) => {
-            if !root.disabled && (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
-            reject
+        width: parent.width;
+        height: parent.height;
+        ripple-color: root.primary ? #FFE9C9B8 : #FFFFFF2E;
+        clicked => { root.clicked(); }
+
+        // Glass for secondary and ghost: the wallpaper frost shows through, hover lifts it.
+        if !root.primary: GlassControl {
+            width: parent.width;
+            height: parent.height;
+            hovered: root.lit;
+            pressed: root.held;
+            radius: ControlStyle.radius-control;
+            tint-alpha: root.kind == "ghost" ? 0.12 : 0.30;
+        }
+        if !root.primary: Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: ControlStyle.radius-control;
+            background: ControlStyle.hover;
+            opacity: root.lit ? 1 : 0;
+            animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+        }
+        // Primary: accent fill with a soft glow on hover (the glow fades in and out).
+        if root.primary: Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: ControlStyle.radius-control;
+            background: root.held ? ControlStyle.accent.darker(0.14)
+                : (root.lit ? ControlStyle.accent.brighter(0.08) : ControlStyle.accent);
+            drop-shadow-blur: 14px;
+            drop-shadow-color: (root.lit && !root.disabled) ? ControlStyle.accent.with-alpha(0.38) : #00000000;
+            animate background, drop-shadow-color { duration: ControlStyle.normal; easing: ease-out; }
+        }
+        Text {
+            width: parent.width;
+            height: parent.height;
+            text: root.label;
+            color: root.primary ? ControlStyle.on-accent : ControlStyle.text;
+            font-size: 13px;
+            font-weight: 600;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            animate color { duration: ControlStyle.normal; easing: ease-out; }
+        }
+        FocusRing {
+            width: parent.width;
+            height: parent.height;
+            active: root.focused || action.has-focus;
+            radius: ControlStyle.radius-control;
+            ring-color: root.primary ? ControlStyle.text : ControlStyle.accent;
         }
     }
 }
 
 // Square icon-only button. danger tints the hover state red (close and remove actions).
+// Pressed like Button (inset and ripple); Enter and Space play the press.
 export component IconButton inherits Rectangle {
     in property<string> icon: "•";
     in property<bool> disabled: false;
@@ -59,40 +89,49 @@ export component IconButton inherits Rectangle {
     in property<bool> down: false;
     in property<bool> danger: false;
     callback clicked();
+    property<bool> lit: root.hovered || action.has-hover;
+    property<bool> held: root.down || action.pressed;
     width: 36px;
     height: 36px;
-    border-radius: ControlStyle.radius-control;
-    background: root.down || action.pressed ? ControlStyle.pressed
-        : (root.hovered || action.has-hover ? (root.danger ? #4B555ED9 : ControlStyle.hover) : #00000000);
-    border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : 0px;
-    border-color: ControlStyle.accent;
     opacity: root.disabled ? 0.42 : 1;
-    animate background, border-color, border-width, opacity { duration: ControlStyle.normal; easing: ease-out; }
-    Text {
-        width: parent.width; height: parent.height;
-        text: root.icon;
-        color: root.danger && (root.hovered || action.has-hover) ? Tokens.error : ControlStyle.text;
- font-size: 17px;
-        horizontal-alignment: center; vertical-alignment: center;
-        y: (root.down || action.pressed) ? 1px : 0px;
-        animate y { duration: ControlStyle.fast; easing: ease-out; }
-        animate color { duration: ControlStyle.normal; easing: ease-out; }
-    }
-    action := TouchArea {
-        width: parent.width; height: parent.height;
-        enabled: !root.disabled; mouse-cursor: pointer;
-        clicked => { kbd.focus(); root.clicked(); }
-    }
-    kbd := FocusScope {
-        focus-on-click: false;
-        key-pressed(e) => {
-            if !root.disabled && (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
-            reject
+    animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+
+    action := Pressable {
+        enabled: !root.disabled;
+        width: parent.width;
+        height: parent.height;
+        ripple-color: #FFFFFF2E;
+        clicked => { root.clicked(); }
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: ControlStyle.radius-control;
+            background: root.held ? ControlStyle.pressed
+                : (root.lit ? (root.danger ? #4B555ED9 : ControlStyle.hover) : #00000000);
+            animate background { duration: ControlStyle.normal; easing: ease-out; }
+            Text {
+                width: parent.width;
+                height: parent.height;
+                text: root.icon;
+                color: root.danger && root.lit ? Tokens.error : ControlStyle.text;
+                font-size: 17px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                animate color { duration: ControlStyle.normal; easing: ease-out; }
+            }
+            FocusRing {
+                width: parent.width;
+                height: parent.height;
+                active: root.focused || action.has-focus;
+                radius: ControlStyle.radius-control;
+                ring-color: ControlStyle.accent;
+            }
         }
     }
 }
 
 // Pill tab bar. hovered-index and pressed-index preview a segment's state (-1 = none).
+// The selection pill springs from segment to segment (ControlStyle.release, spring); a pressed segment ripples.
 export component PillTabs inherits Rectangle {
     in property<[string]> items: ["Overview", "Content", "Settings"];
     in-out property<int> selected: 0;
@@ -117,7 +156,7 @@ export component PillTabs inherits Rectangle {
         border-radius: 16px;
         background: #FFFFFF25;
         visible: root.selected >= 0 && root.items.length > 0;
-        animate x { duration: ControlStyle.normal; easing: ease-in-out; }
+        animate x { duration: ControlStyle.release; easing: ControlStyle.spring; }
     }
     for item[index] in root.items: Rectangle {
         x: index * (parent.width / max(1, root.items.length));
@@ -127,17 +166,30 @@ export component PillTabs inherits Rectangle {
         background: tab.pressed || root.pressed-index == index ? (root.selected == index ? #FFFFFF30 : #FFFFFF1C)
             : (tab.has-hover || root.hovered-index == index ? ControlStyle.hover : #00000000);
         animate background { duration: ControlStyle.fast; easing: ease-out; }
+        Ripple {
+            width: parent.width;
+            height: parent.height;
+            radius: 16px;
+            pressed: tab.pressed || root.pressed-index == index;
+            origin-x: tab.pressed-x;
+            origin-y: tab.pressed-y;
+        }
         Text {
-            width: parent.width; height: parent.height;
+            width: parent.width;
+            height: parent.height;
             text: item;
             color: root.selected == index ? ControlStyle.text : ControlStyle.muted;
- font-size: 12px; font-weight: 600;
-            horizontal-alignment: center; vertical-alignment: center;
+            font-size: 12px;
+            font-weight: 600;
+            horizontal-alignment: center;
+            vertical-alignment: center;
             animate color { duration: ControlStyle.normal; easing: ease-in-out; }
         }
         tab := TouchArea {
-            width: parent.width; height: parent.height;
-            enabled: !root.disabled; mouse-cursor: pointer;
+            width: parent.width;
+            height: parent.height;
+            enabled: !root.disabled;
+            mouse-cursor: pointer;
             clicked => { tabs-focus.focus(); root.selected = index; root.selected-changed(index); }
         }
     }
@@ -171,7 +223,7 @@ export component Segmented inherits Rectangle {
     border-color: ControlStyle.edge;
     opacity: root.disabled ? 0.45 : 1;
     animate opacity, border-color { duration: ControlStyle.normal; }
-    // The selection highlight slides from segment to segment; the segments only draw hover and press.
+    // The selection highlight springs from segment to segment; the segments only draw hover and press.
     Rectangle {
         x: root.selected * (parent.width / max(1, root.items.length));
         width: parent.width / max(1, root.items.length);
@@ -179,7 +231,7 @@ export component Segmented inherits Rectangle {
         border-radius: 7px;
         background: #FFFFFF32;
         visible: root.selected >= 0 && root.items.length > 0;
-        animate x { duration: ControlStyle.normal; easing: ease-in-out; }
+        animate x { duration: ControlStyle.release; easing: ControlStyle.spring; }
     }
     for item[index] in root.items: Rectangle {
         x: index * (parent.width / max(1, root.items.length));
@@ -189,17 +241,30 @@ export component Segmented inherits Rectangle {
         background: tab.pressed || root.pressed-index == index ? (root.selected == index ? Tokens.divider : #FFFFFF1C)
             : (tab.has-hover || root.hovered-index == index ? ControlStyle.hover : #00000000);
         animate background { duration: ControlStyle.fast; easing: ease-out; }
+        Ripple {
+            width: parent.width;
+            height: parent.height;
+            radius: 7px;
+            pressed: tab.pressed || root.pressed-index == index;
+            origin-x: tab.pressed-x;
+            origin-y: tab.pressed-y;
+        }
         Text {
-            width: parent.width; height: parent.height;
+            width: parent.width;
+            height: parent.height;
             text: item;
             color: root.selected == index ? ControlStyle.text : ControlStyle.muted;
- font-size: 12px; font-weight: 600;
-            horizontal-alignment: center; vertical-alignment: center;
+            font-size: 12px;
+            font-weight: 600;
+            horizontal-alignment: center;
+            vertical-alignment: center;
             animate color { duration: ControlStyle.normal; easing: ease-in-out; }
         }
         tab := TouchArea {
-            width: parent.width; height: parent.height;
-            enabled: !root.disabled; mouse-cursor: pointer;
+            width: parent.width;
+            height: parent.height;
+            enabled: !root.disabled;
+            mouse-cursor: pointer;
             clicked => { segment-focus.focus(); root.selected = index; root.selected-changed(index); }
         }
     }

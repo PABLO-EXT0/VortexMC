@@ -3,12 +3,15 @@ import { SkinPage } from "pages/skin.slint";
 import { SettingsPage } from "pages/settings.slint";
 import { InstanceHost, InstanceState } from "host/instance.slint";
 import { InstanceMoreHost, InstanceMoreState } from "host/instance_more.slint";
-import { SettingsMoreHost, SettingsMoreState } from "host/settings_more.slint";
+import { SettingsMoreState } from "host/settings_more.slint";
 import { DiscoverPage } from "pages/discover.slint";
 import { DiscoverState } from "pages/discover/state.slint";
 import { DiscoverResult } from "pages/discover/model.slint";
 import { SettingsState } from "pages/settings/state.slint";
 import { ControlStyle } from "controls/style.slint";
+import { MotionLab } from "widgets/motion-lab.slint";
+import { ControlsGallery } from "controls/gallery.slint";
+import { SplashOverlay } from "widgets/splash.slint";
 import { LaunchBlockedDialog, BlockedFinding } from "controls/launch_blocked_dialog.slint";
 import { ConfirmDialog } from "controls/confirm-dialog.slint";
 import { ResizeEdges } from "frame/resize-edges.slint";
@@ -22,7 +25,9 @@ import { ServersPage } from "pages/servers.slint";
 import { ServersState } from "pages/servers/state.slint";
 import { CloseState } from "host/close.slint";
 import { ActionButton } from "pages/horizon/action_button.slint";
+import { ToastStack } from "widgets/toast.slint";
 export { Tokens } from "tokens.slint";
+export { Toasts, ToastItem } from "widgets/toast.slint";
 export { HeaderTab } from "host/nav.slint";
 export { LogoTint } from "chrome/logo-tint.slint";
 export { SkinState } from "pages/skin/state.slint";
@@ -48,10 +53,13 @@ export component AppWindow inherits Window {
     in-out property<bool> window-maximized: false;
     in-out property<string> screenshot-state: "";
     in property<bool> linux: false;
+    // ui.splash (set by the shell at start-up); the start-up splash (widgets/splash.slint) shows only when on.
+    in property<bool> splash-wanted: false;
     property<float> ui-scale: min(root.width / 1920px, root.height / 1080px);
     property<length> chrome-height: Tokens.header-height * root.ui-scale;
     in-out property<image> wallpaper: @image-url("../assets/wallpaper-placeholder.png");
-    in-out property<image> blurred-wallpaper <=> Backdrop.blurred;
+    // Blurred copy the glass reads. Rust sets it with `wallpaper`; Backdrop.blurred takes it at the crossfade midpoint.
+    in-out property<image> blurred-wallpaper: @image-url("../assets/wallpaper-placeholder.png");
     // true once the real wallpaper is decoded: it fades in over the placeholder.
     in-out property<bool> wallpaper-ready: false;
     // Forces every animation off (the CI screenshot tour sets it so shots never catch a transition).
@@ -71,62 +79,127 @@ export component AppWindow inherits Window {
     callback drag-window();
     callback resize-edge(string);
     property<bool> reduce-motion: SettingsState.reduced-motion || root.still;
-    init => { ControlStyle.reduced-motion = root.reduce-motion; Backdrop.window-width = root.width; Backdrop.window-height = root.height; }
+    property<bool> subtle-motion: SettingsState.motion-style == "subtle";
+    init => { ControlStyle.reduced-motion = root.reduce-motion; ControlStyle.subtle = root.subtle-motion; Backdrop.window-width = root.width; Backdrop.window-height = root.height; Backdrop.blurred = root.blurred-wallpaper; root.apply-drift(); }
     changed reduce-motion => { ControlStyle.reduced-motion = root.reduce-motion; }
+    changed subtle-motion => { ControlStyle.subtle = root.subtle-motion; }
     changed width => { Backdrop.window-width = root.width; }
     changed height => { Backdrop.window-height = root.height; }
-    // Page switch: the incoming page fades in and rises into place. Opacity on a page only costs a full-size
-    // layer while it is below 1, so the fade is short and ends at exactly 1 for the active page.
-    // Settings sections the Settings page draws itself; the others come from SettingsMoreHost.
-    property<bool> settings-core: SettingsState.section == "Appearance" || SettingsState.section == "Interface" || SettingsState.section == "Home & startup" || SettingsState.section == "Motion & sound" || SettingsState.section == "Tab order & visibility";
-    pure function lift(active: bool) -> length { active ? 0px : ControlStyle.rise * 1.6 * root.ui-scale }
+    // Page switch: the incoming page slides in horizontally from the side it came from, and fades in. Opacity on
+    // a page only costs a full-size layer while it is below 1, so the fade ends at exactly 1 for the active page.
+    // Every page shares one `slide` offset. A route change jumps it to the travel distance (the new page is to the
+    // right of the old one when its position is larger), then settles it to 0 over ControlStyle.page. Positions:
+    // header tabs by their slot; an instance page sits just right of the Instances tab; Settings and the rest count
+    // as after the last tab. The jump and the settle run on two timer ticks so the renderer sees both states.
     pure function fade(active: bool) -> float { active ? 1.0 : 0.0 }
+    property<float> travel-pos: 0;
+    property<bool> slide-jump: false;
+    property<int> slide-phase: 0;
+    // 24 px (12 px when subtle, 0 under reduced motion), in window px.
+    property<length> slide-distance: ControlStyle.reduced-motion ? 0px : (ControlStyle.subtle ? 12px : 24px) * root.ui-scale;
+    property<length> slide: 0px;
+    animate slide { duration: root.slide-jump ? 0ms : ControlStyle.page; easing: ControlStyle.ease; }
+    function route-pos() -> float {
+        Nav.route == "instance" ? Nav.route-slot + 0.5 : (Nav.is-tab(Nav.route) ? Nav.route-slot : Nav.header-tabs.length * 1.0)
+    }
+    changed route => { root.slide-phase = 1; slide-timer.running = true; }
+    slide-timer := Timer {
+        interval: 16ms;
+        running: false;
+        triggered => {
+            if root.slide-phase == 1 {
+                // The new page comes from the side it is on: +1 is the right, -1 the left.
+                root.slide = (root.route-pos() > root.travel-pos ? 1 : (root.route-pos() < root.travel-pos ? -1 : 0)) * root.slide-distance;
+                root.travel-pos = root.route-pos();
+                root.slide-jump = true;
+                root.slide-phase = 2;
+            } else if root.slide-phase == 2 {
+                root.slide-jump = false;
+                root.slide = 0px;
+                root.slide-phase = 0;
+                slide-timer.running = false;
+            }
+        }
+    }
+    // Ken Burns drift: the wallpaper is 3% larger than the window and pans on a 40 s ping-pong, stepped every 100 ms
+    // by a Timer (not animation-tick, so the window repaints 10 times a second, not every frame). Off under reduced
+    // motion and Lite mode. Backdrop.wall-* carry the box, and the glass crops against it.
+    property<bool> drift-on: !ControlStyle.reduced-motion && !SettingsState.lite;
+    property<int> drift-step: 0;
+    function apply-drift() {
+        Backdrop.drift-zoom = root.drift-on ? 1.03 : 1.0;
+        if (!root.drift-on) { Backdrop.drift-x = 0; Backdrop.drift-y = 0; }
+    }
+    changed drift-on => { root.apply-drift(); }
+    changed drift-step => { Backdrop.drift-x = sin(root.drift-step / 400.0 * 360deg); Backdrop.drift-y = 0.6 * sin(root.drift-step / 570.0 * 360deg); }
+    drift-timer := Timer { interval: 100ms; running: root.drift-on; triggered => { root.drift-step += 1; } }
+    // Crossfade between two sharp layers. The top layer (B or A-under-B) fades over ControlStyle.slow * 2: a new image
+    // loads into the layer that is not showing, then that layer fades in on top (or the top one fades out over it).
+    property<bool> wall-b-top: false;
+    property<image> wall-a;
+    property<image> wall-b;
+    changed wallpaper => {
+        if (root.wall-b-top) { root.wall-a = root.wallpaper; root.wall-b-top = false; }
+        else { root.wall-b = root.wallpaper; root.wall-b-top = true; }
+    }
+    // The placeholder shows until the first wallpaper has faded in; it is then hidden.
     Image {
-        visible: wallpaper-image.opacity < 1;
-        source: @image-url("../assets/wallpaper-placeholder.png"); image-fit: ImageFit.cover; width: parent.width; height: parent.height;
+        visible: !root.wallpaper-ready || wall-b-layer.opacity < 1;
+        source: @image-url("../assets/wallpaper-placeholder.png"); image-fit: ImageFit.cover;
+        x: Backdrop.wall-x; y: Backdrop.wall-y; width: Backdrop.wall-w; height: Backdrop.wall-h;
     }
-    wallpaper-image := Image {
-        source: root.wallpaper; image-fit: ImageFit.cover; width: parent.width; height: parent.height;
-        opacity: root.wallpaper-ready ? 1 : 0;
-        animate opacity { duration: ControlStyle.slow; easing: ease-out; }
+    wall-a-layer := Image {
+        source: root.wall-a; image-fit: ImageFit.cover;
+        x: Backdrop.wall-x; y: Backdrop.wall-y; width: Backdrop.wall-w; height: Backdrop.wall-h;
     }
+    wall-b-layer := Image {
+        source: root.wall-b; image-fit: ImageFit.cover;
+        x: Backdrop.wall-x; y: Backdrop.wall-y; width: Backdrop.wall-w; height: Backdrop.wall-h;
+        opacity: root.wall-b-top ? 1 : 0;
+        animate opacity { duration: ControlStyle.slow * 2; easing: ControlStyle.ease; }
+    }
+    // The blurred copy switches at the midpoint of that crossfade (ControlStyle.slow in).
+    blur-swap := Timer {
+        interval: max(1ms, ControlStyle.slow);
+        running: false;
+        triggered => { Backdrop.blurred = root.blurred-wallpaper; self.running = false; }
+    }
+    changed blurred-wallpaper => { if blur-swap.running { blur-swap.restart(); } else { blur-swap.running = true; } }
     // Background dimming (Settings > Wallpapers): a black veil over the wallpaper, under every page. 35 -> 0.28.
     Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: #000000.with-alpha(SettingsState.dimming * 0.008); }
     // Pages stay alive across routes (visible, never `if`) so their state survives navigation.
     Rectangle {
         y: root.chrome-height; height: parent.height - root.chrome-height; width: parent.width;
         background: transparent;
-        HomeHost { visible: Nav.route == "home"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "home"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "home"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } width: max(0px, parent.width - 174px); height: max(0px, parent.height - 60px); ui-scale: root.ui-scale; }
-        DiscoverPage { visible: Nav.route == "discover"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "discover"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "discover"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale; y: 58px * root.ui-scale + root.lift(Nav.route == "instances"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "instances"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        ServersPage { visible: Nav.route == "servers"; x: 86px * root.ui-scale; y: 58px * root.ui-scale + root.lift(Nav.route == "servers"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "servers"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "skin"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "skin"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        AccountsHost { visible: Nav.route == "accounts"; x: 86px * root.ui-scale; y: 75px * root.ui-scale + root.lift(Nav.route == "accounts"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "accounts"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        HorizonHost { visible: Nav.route == "horizon"; x: 86px * root.ui-scale; y: 75px * root.ui-scale + root.lift(Nav.route == "horizon"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "horizon"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        SettingsPage { visible: Nav.route == "settings" && root.settings-core; x: 86px * root.ui-scale; y: 57px * root.ui-scale + root.lift(Nav.route == "settings"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(self.visible); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        SettingsMoreHost { visible: Nav.route == "settings" && !root.settings-core; x: 86px * root.ui-scale; y: 57px * root.ui-scale + root.lift(self.visible); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(self.visible); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
+        HomeHost { visible: Nav.route == "home"; x: 87px * root.ui-scale + root.slide; y: 60px * root.ui-scale; opacity: root.fade(Nav.route == "home"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } width: max(0px, parent.width - 174px); height: max(0px, parent.height - 60px); ui-scale: root.ui-scale; }
+        DiscoverPage { visible: Nav.route == "discover"; x: 87px * root.ui-scale + root.slide; y: 60px * root.ui-scale; opacity: root.fade(Nav.route == "discover"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
+        InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale + root.slide; y: 58px * root.ui-scale; opacity: root.fade(Nav.route == "instances"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
+        ServersPage { visible: Nav.route == "servers"; x: 86px * root.ui-scale + root.slide; y: 58px * root.ui-scale; opacity: root.fade(Nav.route == "servers"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
+        SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale + root.slide; y: 60px * root.ui-scale; opacity: root.fade(Nav.route == "skin"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
+        AccountsHost { visible: Nav.route == "accounts"; x: 86px * root.ui-scale + root.slide; y: 75px * root.ui-scale; opacity: root.fade(Nav.route == "accounts"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
+        HorizonHost { visible: Nav.route == "horizon"; x: 86px * root.ui-scale + root.slide; y: 75px * root.ui-scale; opacity: root.fade(Nav.route == "horizon"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
+        SettingsPage { visible: Nav.route == "settings"; x: 86px * root.ui-scale + root.slide; y: 57px * root.ui-scale; opacity: root.fade(self.visible); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         InstanceHost {
             visible: Nav.route == "instance";
-            x: 87px * root.ui-scale; selected-tab: Nav.instance-tab;
-            y: 53px * root.ui-scale + root.lift(self.visible);
-            animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+            x: 87px * root.ui-scale + root.slide; selected-tab: Nav.instance-tab;
+            y: 53px * root.ui-scale;
             opacity: root.fade(self.visible);
-            animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+            animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
             navigate-tab(tab) => { Nav.instance-tab = tab; InstanceMoreState.tab-changed(tab); }
         }
     }
     InstanceMoreHost {
         visible: Nav.route == "instance" && (Nav.instance-tab == "saves" || Nav.instance-tab == "diagnostics" || Nav.instance-tab == "settings");
-        x: 0px; instance-id: Nav.instance-id;
-        y: root.lift(self.visible);
-        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        x: root.slide; instance-id: Nav.instance-id;
+        y: 0px;
         opacity: root.fade(self.visible);
-        animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
     }
     PanelsHost { visible: Nav.active-panel != ""; x: 0px; y: 0px; width: parent.width; height: parent.height; }
+    ToastStack { x: 0px; y: 0px; width: parent.width; height: parent.height; demo: root.screenshot-state == "toasts"; }
     Header {
         x: 0px; y: 0px; width: parent.width;
-        route: Nav.route; linux: root.linux; maximized: root.window-maximized; ui-scale: root.ui-scale; chrome-height: root.chrome-height; blurred-wallpaper: root.blurred-wallpaper;
+        route: Nav.route; linux: root.linux; maximized: root.window-maximized; ui-scale: root.ui-scale; chrome-height: root.chrome-height; blurred-wallpaper: Backdrop.blurred;
         has-unread: Chrome.has-unread; account-name: Chrome.account-name; signed-in: Chrome.signed-in; has-avatar: Chrome.has-avatar; avatar: Chrome.avatar;
         navigate(name) => {
             if (name == "downloads" || name == "notifications" || name == "account") { Nav.open-panel(name); }
@@ -191,4 +264,10 @@ export component AppWindow inherits Window {
         confirmed => { InstanceMoreState.confirm-accepted(); }
         cancelled => { InstanceMoreState.confirm-cancelled(); }
     }
+    // Screenshot tour only: `Motion@lab` shows the motion primitives frozen in mid states (widgets/motion-lab.slint).
+    if root.screenshot-state == "lab": MotionLab { x: 0px; y: 0px; width: parent.width; height: parent.height; }
+    // Screenshot tour only: `Controls@gallery` shows every shared control in its states (controls/gallery.slint).
+    if root.screenshot-state == "gallery": ControlsGallery { x: 0px; y: 0px; }
+    // Start-up splash, drawn last; no input capture. Shown when splash-wanted and not reduced motion; the tour shows it at Home@splash-mid.
+    SplashOverlay { x: 0px; y: 0px; width: parent.width; height: parent.height; ui-scale: root.ui-scale; wanted: root.splash-wanted; ready: root.wallpaper-ready; frozen: root.screenshot-state == "splash-mid"; }
 }

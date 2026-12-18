@@ -25,6 +25,8 @@ export component SkinPreview inherits FrostPanel {
     callback drag-start(float, float);
     callback drag-move(float, float);
     callback drag-end();
+    // Pointer over the figure: the walk cycle plays while it is true (the parent forwards this to the renderer).
+    callback hover-changed(bool);
 
     width: 864px; height: 390px;
     tint-alpha: Tokens.frost-alpha-strong; border-radius: 22px;
@@ -67,6 +69,7 @@ export component SkinPreview inherits FrostPanel {
                 }
             }
             mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
+            changed has-hover => { root.hover-changed(self.has-hover); }
         }
     }
     SkinArrow {

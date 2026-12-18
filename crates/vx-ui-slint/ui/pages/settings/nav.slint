@@ -1,37 +1,40 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Icons } from "../../icons/icons.slint";
 import { Tokens } from "../../tokens.slint";
+import { Pressable, FocusRing } from "../../widgets/motion.slint";
 
 // One sidebar entry. The sidebar's selection is drawn by SettingsNavIndicator, which slides between entries;
 // `own-highlight` draws the entry's own selection instead (search results, which are not in a fixed slot).
-export component SettingsNav inherits Rectangle {
+// A click presses the row (Pressable: inset, ripple from the pointer) and dips its icon and label.
+export component SettingsNav inherits Pressable {
     in property<string> label;
     in property<bool> active: false;
     in property<bool> own-highlight: false;
-    callback clicked();
-    width: 330px; height: 46px; border-radius: 9px;
-    background: (root.active && root.own-highlight) ? Tokens.accent.with-alpha(0.14) : (area.has-hover ? #FFFFFF12 : transparent);
+    width: 330px; height: 46px;
+    background: (root.active && root.own-highlight) ? Tokens.accent.with-alpha(0.14) : (root.has-hover ? #FFFFFF12 : transparent);
     animate background { duration: ControlStyle.fast; easing: ease-out; }
-    border-color: keys.has-focus ? Tokens.accent : transparent; border-width: keys.has-focus ? 2px : 0px;
     Rectangle { x: 0px; y: 11px; width: 3px; height: 24px; background: (root.active && root.own-highlight) ? Tokens.accent : transparent; border-radius: 2px; }
     // Filled glyphs where the set has one (the mockup's nav), outline elsewhere. They sit 3 px above the text centre.
-    Image { x: 23px; y: 10px; width: 20px; height: 20px; colorize: root.active ? Tokens.accent : #D6D6D9FF;
+    // The icon and label dip 2 px while pressed, then spring back.
+    Image { x: 23px; y: 10px + (root.pressed ? 2px : 0px); width: 20px; height: 20px; colorize: root.active ? Tokens.accent : #D6D6D9FF;
+        animate y { duration: root.pressed ? ControlStyle.press : ControlStyle.release; easing: root.pressed ? ease-out : ControlStyle.spring; }
         source: root.label == "Appearance" ? Icons.palette-filled : root.label == "Interface" ? Icons.dashboard-filled : root.label == "Home & startup" ? Icons.home-filled
             : root.label == "Motion & sound" ? Icons.speaker-filled : root.label == "Launcher" ? Icons.sliders-horizontal : root.label == "Java" ? Icons.cpu
             : root.label == "Downloads" ? Icons.download-filled : root.label == "Storage" ? Icons.storage-filled : root.label == "Security & privacy" ? Icons.shield-check-bold
             : root.label == "Updates" ? Icons.refresh-bold : Icons.info-bold;
     }
-    Text { x: 64px; y: 0px; height: 46px; text: root.label; color: root.active ? Tokens.accent : #EEEEF0FF; font-family: "Inter"; font-size: 18px; font-weight: root.active ? 600 : 500; vertical-alignment: center; }
-    keys := FocusScope { key-pressed(event) => { if (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; } reject } }
-    area := TouchArea { mouse-cursor: pointer; clicked => { keys.focus(); root.clicked(); } }
+    Text { x: 64px; y: root.pressed ? 2px : 0px; width: 250px; height: 46px; text: root.label; color: root.active ? Tokens.accent : #EEEEF0FF; font-family: "Inter"; font-size: 18px; font-weight: root.active ? 600 : 500; vertical-alignment: center;
+        animate y { duration: root.pressed ? ControlStyle.press : ControlStyle.release; easing: root.pressed ? ease-out : ControlStyle.spring; }
+    }
+    FocusRing { x: 0px; y: 0px; width: parent.width; height: parent.height; radius: 9px; active: root.has-focus; }
 }
 
-// The sidebar's selection: a tinted row with an accent bar that slides to `target-y` (the entry for the current section).
+// The sidebar's selection: a tinted row with an accent bar that springs to `target-y` (the entry for the current section).
 // Sits at x 21 px, the sidebar entries' x, and is placed behind them so entry hover still shows.
 export component SettingsNavIndicator inherits Rectangle {
     in property<length> target-y: 198px;
     x: 21px; y: root.target-y; width: 330px; height: 46px; border-radius: 9px;
     background: Tokens.accent.with-alpha(0.14);
-    animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    animate y { duration: ControlStyle.normal; easing: ControlStyle.spring; }
     Rectangle { x: 0px; y: 11px; width: 3px; height: 24px; background: Tokens.accent; border-radius: 2px; }
 }

@@ -3,6 +3,7 @@ import { Tokens } from "../../tokens.slint";
 import { DiscoverStyle as Style } from "style.slint";
 import { Icons } from "../../icons/icons.slint";
 import { FrostPanel } from "../../widgets/frost.slint";
+import { Pop } from "../../widgets/motion.slint";
 
 // Text that fades in when it is built. Used for states that come and go (a new value, a new install state).
 export component DiscoverFadeText inherits Text {
@@ -61,8 +62,10 @@ export component DiscoverFilterControl inherits Rectangle {
     border-width: 1px;
     // The mockups keep the closed look while the menu is open (no accent border, down chevron).
     border-color: #FFFFFF1A;
-    // Keyed on the value: a new selection builds a fresh label that fades in, so chips fade rather than jump.
-    for shown-value in [root.value]: DiscoverFadeText { x: 19px; width: parent.width - 38px; height: parent.height; text: shown-value; color: root.disabled ? #968D82FF : (root.placeholder ? Tokens.muted : Style.text); font-size: 17px; font-weight: 500; vertical-alignment: center; overflow: elide; }
+    // Keyed on the value: a new selection builds a fresh label that pops in (Pop), so chips pop rather than jump.
+    for shown-value in [root.value]: Pop { x: 19px; width: parent.width - 38px; height: parent.height;
+        Text { width: parent.width; height: parent.height; text: shown-value; color: root.disabled ? #968D82FF : (root.placeholder ? Tokens.muted : Style.text); font-size: 17px; font-weight: 500; vertical-alignment: center; overflow: elide; }
+    }
     // Chevron: 35px from the right edge, centred slightly above the field's middle as in the mockups.
     Image { x: parent.width - 35px; y: parent.height / 2 - 13px; width: 18px; height: 18px; source: Icons.chevron-down; colorize: #CFC6BAFF; }
     area := TouchArea { enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer; clicked => { root.clicked(); } }

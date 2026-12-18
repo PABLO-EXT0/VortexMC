@@ -2,6 +2,7 @@ import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Skeleton } from "../../controls/indicators.slint";
 import { GlassCard } from "./glass_card.slint";
+import { CountUp } from "../../widgets/motion.slint";
 import { HorizonDiskRow } from "./types.slint";
 
 // Disk use: one usage bar (Horizon's share of disk space) and the per-part sizes. The last row is free space.
@@ -16,6 +17,14 @@ export component HorizonDiskCard inherits GlassCard {
     Text {
         x: 36px; y: 56px; width: root.width - 72px; height: 22px; text: "Space Horizon takes up on this computer";
         color: Tokens.muted; font-family: "Inter"; font-size: 15px; vertical-alignment: center;
+    }
+    // Horizon's share of the disk, counting up to its value when the card appears.
+    if !root.loading && root.rows.length > 0: CountUp {
+        x: root.width - 236px; y: 22px; width: 200px; height: 34px;
+        value: max(0, min(1, root.used-fraction)) * 100;
+        suffix: "% of disk";
+        color: Tokens.accent; font-family: "Inter"; font-size: 16px; font-weight: 600;
+        horizontal-alignment: right; vertical-alignment: center;
     }
     Rectangle {
         x: 36px; y: 90px; width: root.width - 72px; height: 10px; border-radius: 5px; background: #FFFFFF14;

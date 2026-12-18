@@ -1,5 +1,4 @@
 //! The Play button's flow, shared by Home, Instances and the Instance page.
-//!
 //! - [`play`] starts a launch and shows "Launching…" at once. A health problem that blocks the launch opens the
 //!   one "may not start" dialog at window level; its "Fix it" buttons and "Launch anyway" come back through
 //!   [`attach`]'s callbacks.
@@ -7,10 +6,8 @@
 //! - [`attach`] subscribes once to the `"game"` event and keeps a per-instance state and crash line.
 //! - [`refresh_all`] re-draws every page's Play button from that state.
 //! - When a task ends (done, error or cancelled) after a page showed a busy instance, [`attach`] reloads the pages
-//!   so the Play button comes back.
-//!
-//! The store lives on the UI thread (a thread-local). Bridge callbacks run on worker threads, so they hop to
-//! the event loop with `upgrade_in_event_loop` before they touch it.
+//!   so the Play button comes back. The store is thread-local
+//!   on the UI thread; bridge callbacks hop there with `upgrade_in_event_loop`.
 
 use super::model;
 use serde_json::{json, Value};

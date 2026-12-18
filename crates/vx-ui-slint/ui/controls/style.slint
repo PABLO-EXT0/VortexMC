@@ -32,12 +32,23 @@ export global ControlStyle {
     out property<length> ring: 2px;
     // Motion. reduced-motion (Settings > Motion, or forced still for screenshots) drops every duration to 0.
     in-out property<bool> reduced-motion: false;
+    // Motion style "Subtle" (Settings > Motion & sound): half distances, no overshoot, smaller press scale.
+    in-out property<bool> subtle: false;
     out property<duration> fast: root.reduced-motion ? 0ms : 120ms;
     out property<duration> normal: root.reduced-motion ? 0ms : 160ms;
-    out property<duration> page: root.reduced-motion ? 0ms : 200ms;
-    out property<duration> slow: root.reduced-motion ? 0ms : 260ms;
-    // How far a page or popover travels as it appears.
-    out property<length> rise: 10px;
+    out property<duration> page: root.reduced-motion ? 0ms : 220ms;
+    out property<duration> slow: root.reduced-motion ? 0ms : 280ms;
+    // Press-in (90 ms) and release with overshoot (240 ms), per-item list stagger (35 ms).
+    out property<duration> press: root.reduced-motion ? 0ms : 90ms;
+    out property<duration> release: root.reduced-motion ? 0ms : 240ms;
+    out property<duration> stagger: root.reduced-motion ? 0ms : 35ms;
+    // How far a page or popover travels as it appears: 10 px, 5 px when subtle.
+    out property<length> rise: root.subtle ? 5px : 10px;
     // Easing for every page and popover move.
     out property<easing> ease: ease-out-quart;
+    // Overshoot curve for releases, pop-ins and pills; ease-out-quart when subtle (no overshoot).
+    out property<easing> spring: root.subtle ? ease-out-quart : cubic-bezier(0.34, 1.56, 0.64, 1);
+    // Press scales: buttons 0.96 (0.98 subtle), cards 0.98 (0.99 subtle).
+    out property<float> press-scale: root.subtle ? 0.98 : 0.96;
+    out property<float> card-press-scale: root.subtle ? 0.99 : 0.98;
 }

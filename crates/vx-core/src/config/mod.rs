@@ -40,6 +40,7 @@ const UI: &[(&str, Node)] = &[
     ("tabs_order", V(TabIds)),
     ("tabs_hidden", V(HiddenTabs)),
     ("reduced_motion", V(Bool)),
+    ("motion_style", V(Enum(&["lively", "subtle"]))),
     ("language", V(Enum(&["en"]))),
     ("splash", V(Bool)),
     ("lite", V(Bool)),
@@ -159,7 +160,7 @@ pub const SCHEMA: &[(&str, Node)] = &[
 /// Defaults for a fresh data directory.
 pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
     let ui = json!({
-        "tabs_order": [], "tabs_hidden": [], "reduced_motion": false, "language": "en", "splash": true, "lite": false,
+        "tabs_order": [], "tabs_hidden": [], "reduced_motion": false, "motion_style": "lively", "language": "en", "splash": true, "lite": false,
         "title_bar": true, "palette_recent": [], "instances_view": "grid", "instances_sort": "recent",
         "track_outside": false, "community_url": "", "home": {"selected_instance": "", "java_major": 21},
         "instances": {"filter_tab": "all", "last_install_to": ""}
@@ -537,6 +538,20 @@ mod tests {
             ""
         )
         .is_ok());
+    }
+
+    #[test]
+    fn motion_style_defaults_to_lively_and_accepts_only_two_values() {
+        let ui = &DEFAULTS["ui"];
+        assert_eq!(ui["motion_style"], "lively");
+        let subtle = merge(ui, &json!({"motion_style": "subtle"}), UI, "ui.").unwrap();
+        assert_eq!(subtle["motion_style"], "subtle");
+        for bad in ["off", "Subtle", ""] {
+            assert!(
+                merge(ui, &json!({"motion_style": bad}), UI, "ui.").is_err(),
+                "{bad}"
+            );
+        }
     }
 
     #[test]

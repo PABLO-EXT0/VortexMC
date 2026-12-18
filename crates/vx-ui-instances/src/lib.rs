@@ -3,6 +3,23 @@ pub const ROUTE_ID: &str = "instances";
 pub const ROUTE_TITLE: &str = "Instances";
 use serde_json::Value;
 use vx_ui_bridge::{ApiError, Bridge};
+use vx_ui_skin::cover::{Picture, INSTANCE_CARD_COVER};
+
+/// A card cover decoded on the bridge worker at `INSTANCE_CARD_COVER`. Equal when the source path is equal.
+#[derive(Clone)]
+pub struct CoverPicture(pub Picture);
+
+impl std::fmt::Debug for CoverPicture {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("CoverPicture").field(&self.0.source).finish()
+    }
+}
+impl PartialEq for CoverPicture {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.source == other.0.source
+    }
+}
+impl Eq for CoverPicture {}
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Instance {
@@ -14,6 +31,8 @@ pub struct Instance {
     pub playtime_s: i64,
     pub last_played: String,
     pub cover: Option<String>,
+    /// The cover, decoded off the UI thread by `Model::decode_covers`. None when there is no cover file.
+    pub cover_picture: Option<CoverPicture>,
     pub world_count: usize,
     pub screenshot_count: usize,
     pub running: bool,
@@ -28,11 +47,15 @@ pub struct Instance {
 }
 
 impl Instance {
-    /// Decode the bridge's cover path for the Slint image property. The caller should keep
-    /// the returned image on the UI model and use the wallpaper behind the card when absent.
+    /// The Slint image for the card cover. A cover decoded by `Model::decode_covers` is wrapped without
+    /// any file read (its size is `INSTANCE_CARD_COVER`, so `size` only applies to the fallback decode).
+    /// None means no cover: the card draws its palette gradient and a small item icon.
     pub fn cover_image(&self, size: (u32, u32)) -> Option<slint::Image> {
         if let Some(name) = self.fixture_cover {
             return fixture_cover(name);
+        }
+        if let Some(picture) = &self.cover_picture {
+            return picture.0.clone().into_image();
         }
         self.cover
             .as_deref()
@@ -127,6 +150,7 @@ impl Model {
                         .filter(|s| !s.is_empty())
                         .map(str::to_owned),
                     broken: false,
+                    cover_picture: None,
                     fixture_cover: None,
                 }
             })
@@ -142,6 +166,17 @@ impl Model {
                 .collect(),
             loading: false,
             error: None,
+        }
+    }
+
+    /// Decodes every cover at the card's drawn size. Call on the worker thread, before the model reaches the UI.
+    /// Covers with no readable picture stay None and the card shows its gradient.
+    pub fn decode_covers(&mut self) {
+        for instance in &mut self.instances {
+            instance.cover_picture = instance
+                .cover
+                .as_deref()
+                .map(|path| CoverPicture(Picture::decode(path, INSTANCE_CARD_COVER)));
         }
     }
 
@@ -189,7 +224,11 @@ pub fn load<T: slint::ComponentHandle + 'static>(
     done: impl FnOnce(T, Result<Model, ApiError>) + Send + 'static,
 ) {
     bridge.spawn("list_instances", vec![], move |result| {
-        let model = result.map(|v| Model::from_response(&v, unix_now()));
+        let model = result.map(|v| {
+            let mut model = Model::from_response(&v, unix_now());
+            model.decode_covers();
+            model
+        });
         vx_ui_core::upgrade_in_event_loop(ui, move |component| done(component, model));
     });
 }
@@ -343,6 +382,7 @@ pub fn screenshot_fixture(state: &str) -> Model {
                 playtime_s: *played,
                 last_played: relative_time(Some(unix_now() - age), unix_now()),
                 cover: None,
+                cover_picture: None,
                 world_count: [4, 8, 12, 21, 6, 3][i],
                 screenshot_count: [2, 14, 8, 19, 11, 5][i],
                 running: false,
@@ -535,5 +575,46 @@ mod tests {
         assert!(sort.compact && sort.sort_open);
         assert_eq!(sort.sort_key, "recent");
         assert!(!screenshot_view("17-instances-cards").compact);
+    }
+
+    /// A 1x1 PNG, for the cover decode test.
+    const PNG_1X1: &[u8] = &[
+        0x89, 0x50, 0x4e, 0x47, 0xd, 0xa, 0x1a, 0xa, 0x0, 0x0, 0x0, 0xd, 0x49, 0x48, 0x44, 0x52,
+        0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x1, 0x8, 0x6, 0x0, 0x0, 0x0, 0x1f, 0x15, 0xc4, 0x89,
+        0x0, 0x0, 0x0, 0xd, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xf8, 0xdf, 0xe0, 0xf0, 0x1f,
+        0x0, 0x7, 0x0, 0x2, 0xbf, 0x2b, 0xd7, 0xc7, 0xe2, 0x0, 0x0, 0x0, 0x0, 0x49, 0x45, 0x4e,
+        0x44, 0xae, 0x42, 0x60, 0x82,
+    ];
+
+    #[test]
+    fn cover_choice_follows_the_bridge_cover_and_falls_back_to_no_cover() {
+        let dir = std::env::temp_dir().join(format!("vx-inst-cover-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let shot = dir.join("shot.png");
+        std::fs::write(&shot, PNG_1X1).unwrap();
+        let mut model = Model::from_response(
+            &json!({"instances":[
+                {"id":"a","name":"Shot","cover": shot.to_string_lossy()},
+                {"id":"b","name":"Bare","cover": null},
+                {"id":"c","name":"Empty","cover": ""},
+                {"id":"d","name":"Gone","cover": "/nonexistent/vx/none.png"}
+            ]}),
+            100,
+        );
+        model.decode_covers();
+        let [shot_row, bare, empty, gone] = &model.instances[..] else {
+            panic!("four rows expected");
+        };
+        // A readable screenshot is the cover, decoded before the UI thread asks for it.
+        assert!(shot_row
+            .cover_picture
+            .as_ref()
+            .is_some_and(|p| p.0.pixels.is_ok()));
+        assert!(shot_row.cover_image(INSTANCE_CARD_COVER).is_some());
+        // No cover, an empty path and an unreadable file all draw the card's gradient, never a broken image.
+        assert!(bare.cover_picture.is_none() && bare.cover_image(INSTANCE_CARD_COVER).is_none());
+        assert!(empty.cover.is_none() && empty.cover_image(INSTANCE_CARD_COVER).is_none());
+        assert!(gone.cover_image(INSTANCE_CARD_COVER).is_none());
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

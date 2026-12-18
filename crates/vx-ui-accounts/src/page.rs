@@ -1,3 +1,4 @@
+use crate::header::{self, face};
 use slint::ComponentHandle;
 use vx_ui_bridge::Bridge;
 use vx_ui_core::model;
@@ -11,21 +12,6 @@ fn initials(name: &str) -> String {
         .map(|c| c.to_uppercase().to_string())
         .unwrap_or_default()
 }
-
-/// The head shown for an account before (or instead of) its own skin: the tour's fixture skin, else the default face.
-fn face(name: &str) -> slint::Image {
-    let pixels = if tour::enabled() {
-        vx_ui_skin::head::fixture_head_pixels(name, HEAD_PX)
-    } else {
-        None
-    };
-    slint::Image::from_rgba8(
-        pixels.unwrap_or_else(|| vx_ui_skin::head::default_face_pixels(HEAD_PX)),
-    )
-}
-
-/// Side of an account head in pixels: 2x the 56px slot, so it stays sharp on HiDPI.
-const HEAD_PX: u32 = 112;
 
 fn apply(ui: &AppWindow, bridge: &Bridge, m: crate::AccountsModel) {
     let state = ui.global::<AccountsState>();
@@ -77,17 +63,18 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: crate::AccountsModel) {
             .into(),
     );
     if let Some(a) = active.as_ref() {
-        let img = face(&a.name);
-        state.set_active_avatar(img.clone());
+        state.set_active_avatar(face(&a.name));
         state.set_has_active_avatar(true);
-        let chrome = ui.global::<vx_ui_slint::Chrome>();
-        chrome.set_avatar(img);
-        chrome.set_has_avatar(true);
     }
     state.set_accounts(model(rows));
     state.set_loading(false);
+    let token = header::begin();
+    header::show_account(ui, &m);
     // Live accounts load their real skin heads; the tour has no skin bridge and keeps its fixture heads.
     if !tour::enabled() {
+        if let Some((id, name)) = header::head_target(&m) {
+            header::load_head(bridge, ui, id, name, token);
+        }
         for a in m.accounts.iter() {
             crate::load_avatar(bridge, ui.as_weak(), a.id.clone(), |ui, id, result| {
                 let Ok(Some(img)) = result else { return };
@@ -95,9 +82,6 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: crate::AccountsModel) {
                 if state.get_active_id() == id.as_str() {
                     state.set_active_avatar(img.clone());
                     state.set_has_active_avatar(true);
-                    let chrome = ui.global::<vx_ui_slint::Chrome>();
-                    chrome.set_avatar(img.clone());
-                    chrome.set_has_avatar(true);
                 }
                 let rows: Vec<AccountRow> = slint::Model::iter(&state.get_accounts())
                     .map(|mut r| {
@@ -112,14 +96,6 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: crate::AccountsModel) {
             });
         }
     }
-    let chrome = ui.global::<vx_ui_slint::Chrome>();
-    chrome.set_signed_in(active.is_some());
-    chrome.set_account_name(
-        active
-            .map(|a| a.name)
-            .unwrap_or_else(|| "Sign in".into())
-            .into(),
-    );
 }
 
 /// Screenshot tour only: a named accounts state stands in for the bridge.
@@ -236,6 +212,13 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
                 }
             }
         }
+    });
+    // The backend publishes `accounts` on every switch, sign in or out, add or remove, and Microsoft or Ely.by
+    // skin change. Each one refreshes the header name and head, so the header follows the active account and skin.
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    let _ = bridge.on("accounts", move |_| {
+        let (w, b) = (w.clone(), b.clone());
+        let _ = w.upgrade_in_event_loop(move |ui| header::refresh(&ui, &b));
     });
     reload(ui, bridge);
 }

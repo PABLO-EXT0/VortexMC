@@ -226,9 +226,3 @@ pub fn draw_frame(
     b.resolve();
 }
 
-// ---- look.js ------------------------------------------------------------------------------------------------------
-
-pub const MAX_YAW: f64 = 1.22; // about 70 degrees
-pub const MAX_PITCH: f64 = 0.61; // about 35 degrees
-pub const BODY_SHARE: f64 = 0.32; // how much of the turn the body takes
-const REST: f64 = 0.002;

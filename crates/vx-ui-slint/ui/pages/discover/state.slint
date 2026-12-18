@@ -18,6 +18,11 @@ export global DiscoverState {
     // Display name of the source that could not be reached ("CurseForge"). Only read in the error state.
     in-out property <string> error-source: "";
     in-out property <bool> loading-more: false;
+    // Paging footer: a next page exists (Load more shows), the "Showing N of M" line, and the first card of the
+    // newest page (its cards stagger in from there).
+    in-out property <bool> has-more: false;
+    in-out property <string> results-summary: "";
+    in-out property <int> wave-start: 0;
     in-out property <string> installing-id: "";
     in-out property <string> install-error-id: "";
     in-out property <string> install-error-message: "Install failed. Try again.";

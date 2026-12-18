@@ -5,6 +5,7 @@ import { SettingsStyle } from "style.slint";
 import { WallpaperCard } from "wallpaper-card.slint";
 import { Icons } from "../../icons/icons.slint";
 import { Tokens } from "../../tokens.slint";
+import { BouncyScroll } from "../../widgets/scroll.slint";
 
 // Linux/38: 80 px rows, library title at 538, cards at 595 (pitch 302 x 232), dimming row at 899. Origin: (520, 317).
 export component WallpapersPanel inherits Rectangle {
@@ -22,7 +23,7 @@ export component WallpapersPanel inherits Rectangle {
         add-keys := FocusScope { key-pressed(event) => { if (event.text == Key.Return || event.text == " ") { root.action("add_wallpaper", ""); return accept; } reject } }
         add-area := TouchArea { mouse-cursor: pointer; clicked => { add-keys.focus(); root.action("add_wallpaper", ""); } }
     }
-    Flickable {
+    BouncyScroll {
         // Starts 6 px higher with the cards 6 px lower, so a lifted card is not clipped; the rest layout is unchanged.
         x: 0px; y: 256px; width: 889px; height: 284px;
         content-width: 889px; content-height: max(262px, ceil(SettingsState.wallpaper-ids.length / 3) * 250px) + 6px;

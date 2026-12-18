@@ -137,7 +137,7 @@ fn mod_icons_by_name_size_loader_and_nothing_unsafe() {
         &[
             (
                 "fabric.mod.json",
-                jv(json!({"id": "b", "icon": {"16": "s.png", "128": "m.png", "512": "big.png"}})),
+                jv(json!({"id": "b", "icon": {"16": "s.png", "128": "m.png", "1024": "big.png"}})),
             ),
             ("m.png", PNG.to_vec()),
             ("s.png", b"x".to_vec()),
@@ -192,7 +192,7 @@ fn mod_icons_by_name_size_loader_and_nothing_unsafe() {
         vec![
             (
                 "fabric.mod.json",
-                jv(json!({"id": "a", "icon": "/abs.png"})),
+                jv(json!({"id": "a", "icon": "/missing-abs.png"})),
             ),
             ("abs.png", PNG.to_vec()),
         ],

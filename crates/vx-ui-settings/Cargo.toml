@@ -10,5 +10,6 @@ serde_json.workspace = true
 vx-core.workspace = true
 vx-ui-bridge.workspace = true
 vx-ui-core.workspace = true
+vx-ui-skin.workspace = true
 vx-ui-slint.workspace = true
 slint = { workspace = true }

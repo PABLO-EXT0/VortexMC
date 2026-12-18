@@ -56,6 +56,7 @@ export component DiscoverPage inherits Rectangle {
     DiscoverResultsPanel {
         x: -1px; y: 285px; width: 1428px; height: 575px;
         results: root.results; result-state: root.result-state; loading-more: root.loading-more;
+        has-more: DiscoverState.has-more; results-summary: DiscoverState.results-summary; wave-start: DiscoverState.wave-start;
         error-source: DiscoverState.error-source;
         filters-active: root.search-text != "" || root.category-value != "All categories" || root.sort-value != "Relevance" || root.show-incompatible;
         install-enabled: root.instance-id != "" && !(root.loader-value == "Horizon" && root.horizon-instances.length == 0);

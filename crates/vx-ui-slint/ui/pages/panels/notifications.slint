@@ -5,6 +5,7 @@ import { PanelIconButton, PanelState, PanelLink } from "parts.slint";
 import { PanelNotification } from "types.slint";
 import { Icons } from "../../icons/icons.slint";
 import { ControlStyle } from "../../controls/style.slint";
+import { Pressable } from "../../widgets/motion.slint";
 
 // Notifications popover (mockup 06). Row click activates; the x dismisses one row.
 export component NotificationsPanel inherits PanelFrame {
@@ -60,22 +61,22 @@ export component NotificationsPanel inherits PanelFrame {
         content-width: root.width;
         content-height: root.rows.length * 96px;
         for item[i] in root.rows: Rectangle {
-            x: 0;
             width: root.width;
             height: 96px;
             background: transparent;
             property<bool> shown: false;
             init => { self.shown = true; }
+            // Rows slide in from the right and rise a little, staggered (cap 10).
+            x: self.shown ? 0px : 16px;
             y: i * 96px + (self.shown ? 0px : 6px);
             opacity: self.shown ? 1 : 0;
-            animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: ControlStyle.reduced-motion ? 0ms : min(i, 8) * 30ms; }
-            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: ControlStyle.reduced-motion ? 0ms : min(i, 8) * 30ms; }
-            row := TouchArea {
+            animate x, y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(i, 10) * ControlStyle.stagger; }
+            row := Pressable {
                 x: 0;
                 y: 0;
                 width: parent.width;
                 height: parent.height;
-                mouse-cursor: pointer;
+                scale-down: ControlStyle.card-press-scale;
                 clicked => { root.activate(item.id); }
             }
             Rectangle {
@@ -91,6 +92,17 @@ export component NotificationsPanel inherits PanelFrame {
                 y: 19px;
                 size: 44px;
                 name: item.title;
+            }
+            // Unread dot: pops in with a spring when a row turns unread; on Mark all read it fades out, staggered by row.
+            Rectangle {
+                x: 13px + (8px - self.width) / 2;
+                y: 37px + (8px - self.height) / 2;
+                width: item.unread ? 8px : 0px;
+                height: item.unread ? 8px : 0px;
+                border-radius: 4px;
+                background: root.accent;
+                opacity: item.unread ? 1 : 0;
+                animate width, height, opacity { duration: ControlStyle.normal; easing: ControlStyle.spring; delay: min(i, 10) * ControlStyle.stagger; }
             }
             Text {
                 x: 90px;

@@ -1,8 +1,7 @@
-// One header tab: its page id, label, and left edge on the 1920 reference canvas (before ui-scale).
+// One header tab: its page id and label. The header lays the tabs out in order from their label widths.
 export struct HeaderTab {
     id: string,
     label: string,
-    x: float,
 }
 
 // Shared navigation and header state. Rust reads and sets these through `ui.global::<Nav>()` / `Chrome`.
@@ -11,14 +10,20 @@ export global Nav {
     // The visible header tabs in display order (Interface > Tab order and visibility). The default is the
     // shipped layout; the settings controller replaces it with the saved order once the config loads.
     in-out property<[HeaderTab]> header-tabs: [
-        { id: "home", label: "Home", x: 277 },
-        { id: "discover", label: "Discover", x: 383 },
-        { id: "instances", label: "Instances", x: 517 },
-        { id: "skin", label: "Skin", x: 665 },
-        { id: "accounts", label: "Accounts", x: 754 },
-        { id: "horizon", label: "Horizon", x: 893 },
-        { id: "servers", label: "My servers", x: 1010 },
+        { id: "home", label: "Home" },
+        { id: "discover", label: "Discover" },
+        { id: "instances", label: "Instances" },
+        { id: "skin", label: "Skin" },
+        { id: "accounts", label: "Accounts" },
+        { id: "horizon", label: "Horizon" },
+        { id: "servers", label: "My servers" },
     ];
+    // Position of the tab the header shows as active, in the header's order (0 = first tab). The header sets it;
+    // the page transitions read it to slide each page from the side it came from.
+    in-out property<float> route-slot: 0;
+    public pure function is-tab(id: string) -> bool {
+        id == "home" || id == "discover" || id == "instances" || id == "skin" || id == "accounts" || id == "horizon" || id == "servers"
+    }
     in-out property<string> active-panel: "";
     // The instance the instance page shows, and the tab it opens on (overview, content, saves, diagnostics, settings).
     in-out property<string> instance-id: "";
@@ -55,4 +60,10 @@ export global Chrome {
     in-out property<image> avatar;
     in-out property<string> window-title: "VortexMC";
     in-out property<string> refresh-result: "";
+    // Download ring: progress 0..1 of the running downloads, -1 when none runs (set from the downloads controller).
+    in-out property<float> download-progress: -1;
+    // Bumped by Rust when a download finishes: the header icon bounces and fills accent (re-keyed per value).
+    in-out property<int> download-done-serial: 0;
+    // Bumped by Rust when a new notification arrives: the bell wiggles and the unread dot pops.
+    in-out property<int> notify-serial: 0;
 }

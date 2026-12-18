@@ -1,5 +1,6 @@
 import { ControlStyle } from "../controls/style.slint";
 import { FrostPanel } from "../widgets/frost.slint";
+import { Pop } from "../widgets/motion.slint";
 import { Tokens } from "../tokens.slint";
 import { PanelStyle } from "panels/style.slint";
 import { PanelState } from "panels/parts.slint";
@@ -62,6 +63,21 @@ export component PanelsPage inherits Rectangle {
         : (root.active-panel == "downloads" || root.active-panel == "notifications" ? 372px
         : (root.active-panel == "settings" ? 300px : 180px));
 
+    // Popover sizes (the Pop wrappers below set them; each panel fills its Pop body).
+    property<length> downloads-h: (root.ready && root.live-downloads.length + root.stopped-groups.length == 0) ? 170px : 372px;
+    property<length> account-h: 56px + root.accounts.length * 52px + 60px;
+
+    // The popover on screen. It trails active-panel so a closing popover can fade out (closing) before it is removed.
+    in-out property<string> drawn-panel: "";
+    property<bool> closing: root.active-panel == "" && root.drawn-panel != "";
+    init => { root.drawn-panel = root.active-panel; }
+    changed active-panel => { if root.active-panel != "" { root.drawn-panel = root.active-panel; } }
+    close-timer := Timer {
+        interval: ControlStyle.reduced-motion ? 1ms : ControlStyle.fast;
+        running: root.closing;
+        triggered => { root.drawn-panel = ""; }
+    }
+
     width: 1920px;
     height: 1080px;
     background: transparent;
@@ -74,113 +90,121 @@ export component PanelsPage inherits Rectangle {
         }
     }
 
-    if root.active-panel != "": scrim := TouchArea {
+    if root.drawn-panel != "": scrim := TouchArea {
         width: parent.width;
         height: parent.height;
         clicked => { root.dismiss-panel(); }
-        // Dim layer: fades in with the first popover so the header reads as the focus.
+        // Dim layer: fades in with the first popover and out with the last.
         Rectangle {
             property<bool> shown: false;
             init => { self.shown = true; }
             width: parent.width;
             height: parent.height;
             background: ControlStyle.scrim;
-            opacity: self.shown ? 0.22 : 0;
-            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            opacity: (self.shown && !root.closing) ? 0.22 : 0;
+            animate opacity { duration: root.closing ? ControlStyle.fast : ControlStyle.normal; easing: ControlStyle.ease; }
         }
     }
 
-    if root.active-panel == "instances" && root.ready: InstancePicker {
-        x: 113px;
-        property<bool> shown: false;
-        init => { self.shown = true; }
-        y: 463px - (self.shown ? 0px : ControlStyle.rise);
-        opacity: self.shown ? 1 : 0;
-        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-        rows: root.instances;
-        selected: root.selected-instance;
-        accent: root.accent;
-        chosen(id) => { root.select-instance(id); }
+    // Each popover opens with Pop from its header anchor (top-right; the instance picker from its top-left
+    // chip) and fades out in ControlStyle.fast on close. Panels fill their Pop body, so their content scales with it.
+    if root.drawn-panel == "instances" && root.ready: Pop {
+        x: 113px; y: 463px; width: 481px; height: 298px;
+        origin-x: 0px; origin-y: 0px;
+        opacity: root.closing ? 0 : 1;
+        animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        InstancePicker {
+            width: parent.width;
+            height: parent.height;
+            rows: root.instances;
+            selected: root.selected-instance;
+            accent: root.accent;
+            chosen(id) => { root.select-instance(id); }
+        }
     }
-    if root.active-panel == "downloads": DownloadsPanel {
-        x: 990px;
-        property<bool> shown: false;
-        init => { self.shown = true; }
-        y: 96px - (self.shown ? 0px : ControlStyle.rise);
-        opacity: self.shown ? 1 : 0;
-        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-        live: root.live-downloads;
-        stopped: root.stopped-groups;
-        any-resumable: root.any-resumable;
-        failed-count: root.failed-count;
-        loading: root.loading;
-        error-message: root.error-message;
-        accent: root.accent;
-        pause-all => { root.pause-all-downloads(); }
-        resume-all => { root.resume-all-downloads(); }
-        resume-group(group) => { root.resume-download-group(group); }
-        dismiss-group(group) => { root.dismiss-download-group(group); }
-        retry-failed(group) => { root.retry-failed-downloads(group); }
-        retry => { root.retry-panel("downloads"); }
+    if root.drawn-panel == "downloads": Pop {
+        x: 990px; y: 96px; width: 494px; height: root.downloads-h;
+        origin-x: self.width; origin-y: 0px;
+        opacity: root.closing ? 0 : 1;
+        animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        DownloadsPanel {
+            width: parent.width;
+            height: parent.height;
+            live: root.live-downloads;
+            stopped: root.stopped-groups;
+            any-resumable: root.any-resumable;
+            failed-count: root.failed-count;
+            loading: root.loading;
+            error-message: root.error-message;
+            accent: root.accent;
+            pause-all => { root.pause-all-downloads(); }
+            resume-all => { root.resume-all-downloads(); }
+            resume-group(group) => { root.resume-download-group(group); }
+            dismiss-group(group) => { root.dismiss-download-group(group); }
+            retry-failed(group) => { root.retry-failed-downloads(group); }
+            retry => { root.retry-panel("downloads"); }
+        }
     }
-    if root.active-panel == "notifications": NotificationsPanel {
-        x: 1050px;
-        property<bool> shown: false;
-        init => { self.shown = true; }
-        y: 96px - (self.shown ? 0px : ControlStyle.rise);
-        opacity: self.shown ? 1 : 0;
-        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-        rows: root.notifications;
-        unread-count: root.unread-count;
-        loading: root.loading;
-        error-message: root.error-message;
-        accent: root.accent;
-        notice: root.notification-notice;
-        mark-all-read => { root.mark-all-notifications-read(); }
-        activate(id) => { root.notification-activate(id); }
-        dismiss(id) => { root.notification-dismiss(id); }
-        keep-newest(id, instance) => { root.notification-keep-newest(id, instance); }
-        retry => { root.retry-panel("notifications"); }
+    if root.drawn-panel == "notifications": Pop {
+        x: 1050px; y: 96px; width: 494px; height: 372px;
+        origin-x: self.width; origin-y: 0px;
+        opacity: root.closing ? 0 : 1;
+        animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        NotificationsPanel {
+            width: parent.width;
+            height: parent.height;
+            rows: root.notifications;
+            unread-count: root.unread-count;
+            loading: root.loading;
+            error-message: root.error-message;
+            accent: root.accent;
+            notice: root.notification-notice;
+            mark-all-read => { root.mark-all-notifications-read(); }
+            activate(id) => { root.notification-activate(id); }
+            dismiss(id) => { root.notification-dismiss(id); }
+            keep-newest(id, instance) => { root.notification-keep-newest(id, instance); }
+            retry => { root.retry-panel("notifications"); }
+        }
     }
-    if root.active-panel == "account" && root.ready: AccountMenu {
-        x: 1405px;
-        property<bool> shown: false;
-        init => { self.shown = true; }
-        y: 96px - (self.shown ? 0px : ControlStyle.rise);
-        opacity: self.shown ? 1 : 0;
-        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-        accounts: root.accounts;
-        accent: root.accent;
-        chosen(id) => { root.activate-account(id); }
-        manage => { root.open-settings("Accounts"); }
+    if root.drawn-panel == "account" && root.ready: Pop {
+        x: 1405px; y: 96px; width: 280px; height: root.account-h;
+        origin-x: self.width; origin-y: 0px;
+        opacity: root.closing ? 0 : 1;
+        animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        AccountMenu {
+            width: parent.width;
+            height: parent.height;
+            accounts: root.accounts;
+            accent: root.accent;
+            chosen(id) => { root.activate-account(id); }
+            manage => { root.open-settings("Accounts"); }
+        }
     }
-    if root.active-panel == "settings" && root.ready: SettingsMenu {
-        x: 1176px;
-        property<bool> shown: false;
-        init => { self.shown = true; }
-        y: 96px - (self.shown ? 0px : ControlStyle.rise);
-        opacity: self.shown ? 1 : 0;
-        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-        accent: root.accent;
-        open-settings(section) => { root.open-settings(section); }
+    if root.drawn-panel == "settings" && root.ready: Pop {
+        x: 1176px; y: 96px; width: 294px; height: 300px;
+        origin-x: self.width; origin-y: 0px;
+        opacity: root.closing ? 0 : 1;
+        animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        SettingsMenu {
+            width: parent.width;
+            height: parent.height;
+            accent: root.accent;
+            open-settings(section) => { root.open-settings(section); }
+        }
     }
-    if root.active-panel == "refresh" && root.ready: RefreshMenu {
-        x: 1223px;
-        property<bool> shown: false;
-        init => { self.shown = true; }
-        y: 96px - (self.shown ? 0px : ControlStyle.rise);
-        opacity: self.shown ? 1 : 0;
-        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-        accent: root.accent;
-        status: root.update-status;
-        busy: root.checking-updates;
-        refresh-now => { root.refresh-now(); }
+    if root.drawn-panel == "refresh" && root.ready: Pop {
+        x: 1223px; y: 96px; width: 320px; height: 130px;
+        origin-x: self.width; origin-y: 0px;
+        opacity: root.closing ? 0 : 1;
+        animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        RefreshMenu {
+            width: parent.width;
+            height: parent.height;
+            accent: root.accent;
+            status: root.update-status;
+            busy: root.checking-updates;
+            refresh-now => { root.refresh-now(); }
+        }
     }
 
     // Loading and error cover for the menus that do not render their own states.

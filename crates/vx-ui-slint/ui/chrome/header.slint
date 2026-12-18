@@ -4,19 +4,33 @@ import { ControlStyle } from "../controls/style.slint";
 import { CaptionWindows } from "../frame/caption-windows.slint";
 import { CaptionLinux } from "../frame/caption-linux.slint";
 import { LogoTint } from "logo-tint.slint";
-import { Nav, HeaderTab } from "../host/nav.slint";
+import { Nav, HeaderTab, Chrome } from "../host/nav.slint";
+import { Ripple } from "../widgets/motion.slint";
 
 // One round icon button in the right group. `center-x` is on the 1920 reference canvas, measured from the
 // right edge so the group stays put when the window is resized.
+// Press: the glyph shrinks by 2 px (geometry, not transform-scale) and a ripple grows from the pointer.
+// `kind` picks a one-shot motion that replays whenever `replay` changes (see the keyed holder below):
+// "bounce" drops the glyph 4 px, springs it back and fills it with the accent; "wiggle" sways it left and right.
+// Replay 0 is the startup load, so nothing moves then.
 component HeaderIcon inherits TouchArea {
     in property<image> icon;
     in property<float> ui-scale: 1;
     in property<bool> dot: false;
     // Glyph colour; the settings gear turns accent while the Settings page is open (mockup 37).
     in property<color> tint: Tokens.ink;
+    // Download ring: progress 0..1 while transfers run, -1 when none does.
+    in property<float> ring: -1;
+    in property<int> replay: 0;
+    in property<string> kind: "";
+    property<length> press-x: 0px;
+    property<length> press-y: 0px;
     width: 40px * root.ui-scale;
     height: 48px * root.ui-scale;
     mouse-cursor: pointer;
+    pointer-event(event) => {
+        if (event.kind == PointerEventKind.down) { root.press-x = self.mouse-x; root.press-y = self.mouse-y; }
+    }
     Rectangle {
         width: 40px * root.ui-scale; height: 40px * root.ui-scale;
         x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
@@ -24,28 +38,82 @@ component HeaderIcon inherits TouchArea {
         background: root.pressed ? ControlStyle.pressed : (root.has-hover ? ControlStyle.hover : #FFFFFF00);
         animate background { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     }
-    Image {
-        width: 22px * root.ui-scale; height: 22px * root.ui-scale;
+    Ripple {
+        width: 40px * root.ui-scale; height: 40px * root.ui-scale;
         x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
-        source: root.icon; colorize: root.tint;
-        // Press feedback: the glyph dips slightly while the button is held.
-        transform-scale: root.pressed ? 0.85 : 1;
-        animate transform-scale { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        radius: 20px * root.ui-scale;
+        pressed: root.pressed;
+        origin-x: root.press-x - self.x; origin-y: root.press-y - self.y;
     }
-    // Unread dot: 10 px, centre 10 px right and 11 px above the glyph centre (mockups 01-07).
-    // It pops in once when it first appears: scale and opacity ease from 0 to full.
-    if root.dot: Rectangle {
-        property<float> appear: 0;
-        init => { self.appear = 1; }
-        x: parent.width / 2 + 10px * root.ui-scale - 5px * root.ui-scale;
-        y: parent.height / 2 - 11px * root.ui-scale - 5px * root.ui-scale;
-        width: 10px * root.ui-scale; height: 10px * root.ui-scale;
-        border-radius: 5px * root.ui-scale;
-        background: Tokens.accent;
-        transform-scale: self.appear;
-        opacity: self.appear;
-        animate transform-scale { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+    // Download ring: a faint track with a 2 px accent arc that runs clockwise from the top (Path geometry).
+    Rectangle {
+        width: 36px * root.ui-scale; height: 36px * root.ui-scale;
+        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+        border-radius: self.height / 2;
+        border-width: 2px * root.ui-scale; border-color: Tokens.ink.with-alpha(0.14); background: transparent;
+        opacity: root.ring >= 0 ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    }
+    arc := Path {
+        width: 36px * root.ui-scale; height: 36px * root.ui-scale;
+        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+        property<float> sweep-p: max(0.001, min(0.999, root.ring));
+        animate sweep-p { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        // Path coordinates are plain numbers (logical px): the arc's radius sits 1 px inside the box.
+        property<float> radius: self.width / 1px / 2 - root.ui-scale;
+        stroke: Tokens.accent; stroke-width: 2px * root.ui-scale; fill: transparent;
+        opacity: root.ring >= 0 ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        MoveTo { x: arc.width / 2 / 1px; y: arc.height / 2 / 1px - arc.radius; }
+        ArcTo {
+            x: arc.width / 2 / 1px + arc.radius * sin(arc.sweep-p * 360deg);
+            y: arc.height / 2 / 1px - arc.radius * cos(arc.sweep-p * 360deg);
+            radius-x: arc.radius; radius-y: arc.radius;
+            large-arc: arc.sweep-p > 0.5; sweep: true;
+        }
+    }
+    // The glyph and the unread dot live in a keyed holder: each new `replay` value rebuilds them, so the one-shot
+    // motion plays again. The holder fills the button, so `parent` sizes below match the button.
+    for k in [root.replay]: holder := Rectangle {
+        width: parent.width; height: parent.height; background: transparent;
+        property<bool> shown: false;
+        init => { self.shown = true; }
+        property<int> step: 0;
+        // Bounce: starts 4 px low and springs to rest. Wiggle: 3, -3, 2, -2, 1, 0 px, one step every 70 ms.
+        property<length> dy: (k > 0 && root.kind == "bounce" && !self.shown) ? 4px : 0px;
+        animate dy { duration: ControlStyle.slow; easing: ControlStyle.spring; }
+        property<float> accent-mix: (k > 0 && root.kind == "bounce" && !self.shown) ? 1 : 0;
+        animate accent-mix { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        property<length> dx: (k > 0 && root.kind == "wiggle" && !ControlStyle.reduced-motion)
+            ? (step == 0 ? 3px : step == 1 ? -3px : step == 2 ? 2px : step == 3 ? -2px : step == 4 ? 1px : 0px)
+            : 0px;
+        animate dx { duration: ControlStyle.press; easing: ease-in-out; }
+        Timer {
+            interval: 70ms;
+            running: k > 0 && root.kind == "wiggle" && holder.step < 5 && !ControlStyle.reduced-motion;
+            triggered => { holder.step += 1; }
+        }
+        Image {
+            width: (root.pressed ? 20px : 22px) * root.ui-scale; height: (root.pressed ? 20px : 22px) * root.ui-scale;
+            x: (parent.width - self.width) / 2 + holder.dx; y: (parent.height - self.height) / 2 + holder.dy;
+            source: root.icon; colorize: Tokens.accent.mix(root.tint, holder.accent-mix);
+            animate width, height { duration: root.pressed ? ControlStyle.press : ControlStyle.release; easing: root.pressed ? ease-out : ControlStyle.spring; }
+        }
+        // Unread dot: 10 px, centre 10 px right and 11 px above the glyph centre (mockups 01-07).
+        // It pops in once when it first appears: its size and opacity ease from 0 to full (geometry, not scale).
+        // Rebuilt on each replay, so a new notification pops it again.
+        if root.dot: Rectangle {
+            property<float> appear: 0;
+            init => { self.appear = 1; }
+            property<length> size: 10px * root.ui-scale * self.appear;
+            x: parent.width / 2 + 10px * root.ui-scale - self.size / 2;
+            y: parent.height / 2 - 11px * root.ui-scale - self.size / 2;
+            width: self.size; height: self.size;
+            border-radius: 5px * root.ui-scale;
+            background: Tokens.accent;
+            opacity: self.appear;
+            animate appear { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        }
     }
 }
 
@@ -61,6 +129,15 @@ export component Header inherits Rectangle {
     in property<bool> signed-in: false;
     in property<bool> has-avatar: false;
     in property<image> avatar;
+    // The avatar's two crossfade layers (see the account chip below).
+    property<image> av-a;
+    property<image> av-b;
+    property<int> av-slot: 0;
+    init => { root.av-a = root.avatar; }
+    changed avatar => {
+        if root.av-slot == 0 { root.av-b = root.avatar; root.av-slot = 1; }
+        else { root.av-a = root.avatar; root.av-slot = 0; }
+    }
     callback navigate(string);
     callback window-action(string);
     callback drag-window();
@@ -83,11 +160,27 @@ export component Header inherits Rectangle {
     Glass {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         // Header tint: a neutral dark, measured on mockup 26 (43,39,43 over the wallpaper). Tokens.glass is bluer.
-        blurred-image: root.blurred-wallpaper; tint: #121216D9;
+        blurred-image: root.blurred-wallpaper; tint: #121216D9; tint-scale: 0.7;
         clip-width: 1.0; clip-height: 86.0 / 1080.0;
         border-width: 0px;
     }
     Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: Tokens.hairline; }
+    // Route change: a short accent light runs once along the bottom hairline. `sweep-n` bumps on each route change
+    // and the keyed element replays; 0 is the startup load and draws nothing.
+    property<int> sweep-n: 0;
+    changed route => { root.sweep-n += 1; }
+    for k in [root.sweep-n]: Rectangle {
+        y: root.height - 1px; width: root.width; height: 1px; clip: true; background: transparent;
+        visible: k > 0 && !ControlStyle.reduced-motion;
+        Rectangle {
+            property<bool> shown: false;
+            init => { self.shown = true; }
+            width: parent.width * 0.3; height: parent.height;
+            x: self.shown ? parent.width : -self.width;
+            background: @linear-gradient(90deg, #FFBC7300 0%, #FFBC79 50%, #FFBC7300 100%);
+            animate x { duration: ControlStyle.page; easing: ControlStyle.ease; }
+        }
+    }
 
     // Brand: the vortex swirl (a white mask) at x 38-82, centred in the 86 px header, tinted with the
     // current wallpaper's palette colour; wordmark at x 95.
@@ -96,9 +189,26 @@ export component Header inherits Rectangle {
     property<bool> logo-hover: drag-area.has-hover
         && drag-area.mouse-x >= 38px * root.ui-scale && drag-area.mouse-x <= 82px * root.ui-scale
         && drag-area.mouse-y >= 23px * root.ui-scale && drag-area.mouse-y <= 67px * root.ui-scale;
+    // Hover glow: a soft accent radial behind the logo (centre 60, 45 on the 1920 canvas), fading with the hover.
+    Rectangle {
+        x: 28px * root.ui-scale; y: 13px * root.ui-scale;
+        width: 64px * root.ui-scale; height: 64px * root.ui-scale;
+        border-radius: self.width / 2;
+        background: @radial-gradient(circle, #FFBC7366 0%, #FFBC7300 70%);
+        opacity: root.logo-hover ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    }
+    // Start: the logo fades in and springs from 70% to full size (rotation is ignored by the software renderer).
+    // The 44 px box is centred on 60, 45; the hover turn stays as it was.
     Image {
-        x: 38px * root.ui-scale; y: 23px * root.ui-scale;
-        width: 44px * root.ui-scale; height: 44px * root.ui-scale;
+        property<bool> logo-in: false;
+        init => { self.logo-in = true; }
+        width: (self.logo-in ? 44px : 30.8px) * root.ui-scale;
+        height: (self.logo-in ? 44px : 30.8px) * root.ui-scale;
+        x: 60px * root.ui-scale - self.width / 2; y: 45px * root.ui-scale - self.height / 2;
+        opacity: self.logo-in ? 1 : 0;
+        animate width, height { duration: ControlStyle.slow; easing: ControlStyle.spring; }
+        animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
         source: @image-url("vortex-swirl.png");
         colorize: LogoTint.tint;
         image-fit: ImageFit.contain;
@@ -111,8 +221,11 @@ export component Header inherits Rectangle {
         font-size: 24px * root.ui-scale; vertical-alignment: center;
     }
 
-    // Tabs: each label's left edge is at its measured reference x. Instance detail pages (route "instance")
-    // belong to the Instances tab. One shared indicator under the tabs slides to the active tab.
+    // Tabs: laid out left to right from each label's own width (no fixed slots), so a reordered or hidden tab
+    // never overlaps its neighbour. The first label starts at x 277 on the 1920 canvas; the gap between
+    // neighbouring labels is 51 px (12 px of hit-area padding plus a 39 px layout spacing), which matches the
+    // shipped default layout. Instance detail pages (route "instance") belong to the Instances tab. One shared
+    // indicator under the tabs slides to the active tab.
     property<string> tab-route: root.route == "instance" ? "instances" : root.route;
     // Where the indicator is headed: the tab whose label it underlines, and that label's x and width.
     // Each tab writes these when it is (or becomes) active, so the single indicator can animate between them.
@@ -124,62 +237,78 @@ export component Header inherits Rectangle {
         root.ind-x = x;
         root.ind-w = w;
     }
-    for tab in Nav.header-tabs: tab-area := TouchArea {
-        x: tab.x * 1px * root.ui-scale - 6px * root.ui-scale;
-        y: 0px;
-        // Sized to the label so long names such as "Instances" are not cut off.
-        width: label.preferred-width + 12px * root.ui-scale; height: root.chrome-height;
-        mouse-cursor: pointer;
-        clicked => { root.navigate(tab.id); }
-        property<bool> active: root.tab-route == tab.id;
-        // Keep the shared indicator on this label whenever this tab is active, through moves, resizes and scale changes.
-        init => { if self.active { root.show-indicator(tab.id, self.x + 6px * root.ui-scale, self.width - 12px * root.ui-scale); } }
-        changed active => { if self.active { root.show-indicator(tab.id, self.x + 6px * root.ui-scale, self.width - 12px * root.ui-scale); } }
-        changed x => { if self.active { root.show-indicator(tab.id, self.x + 6px * root.ui-scale, self.width - 12px * root.ui-scale); } }
-        changed width => { if self.active { root.show-indicator(tab.id, self.x + 6px * root.ui-scale, self.width - 12px * root.ui-scale); } }
-        // Hover background: a soft rounded pill that fades in and out behind the label.
-        Rectangle {
-            x: 2px * root.ui-scale; y: (parent.height - 40px * root.ui-scale) / 2;
-            width: parent.width - 4px * root.ui-scale; height: 40px * root.ui-scale;
-            border-radius: 8px * root.ui-scale;
-            background: tab-area.has-hover ? ControlStyle.hover : #FFFFFF00;
-            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-        }
-        // Keyboard focus: Tab reaches each tab; Return or Space activates it. The ring shows only while focused.
-        if tab-keys.has-focus: Rectangle {
-            x: 2px * root.ui-scale; y: (parent.height - 40px * root.ui-scale) / 2;
-            width: parent.width - 4px * root.ui-scale; height: 40px * root.ui-scale;
-            border-radius: 8px * root.ui-scale;
-            border-width: 2px; border-color: Tokens.accent.with-alpha(0.8); background: transparent;
-        }
-        tab-keys := FocusScope {
-            focus-on-click: false;
-            key-pressed(event) => {
-                if (event.text == Key.Return || event.text == " ") { root.navigate(tab.id); return accept; }
-                reject
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: root.chrome-height;
+        background: transparent;
+        HorizontalLayout {
+            width: parent.width; height: parent.height;
+            padding-left: 271px * root.ui-scale;
+            spacing: 39px * root.ui-scale;
+            alignment: start;
+            for tab[i] in Nav.header-tabs: tab-area := TouchArea {
+                // Sized to the label so long names such as "Instances" are not cut off. Min, preferred and max
+                // are all the label width, so the row never stretches the tabs apart.
+                min-width: label.preferred-width + 12px * root.ui-scale;
+                preferred-width: label.preferred-width + 12px * root.ui-scale;
+                max-width: label.preferred-width + 12px * root.ui-scale;
+                horizontal-stretch: 0;
+                height: root.chrome-height;
+                mouse-cursor: pointer;
+                clicked => { root.navigate(tab.id); }
+                property<bool> active: root.tab-route == tab.id;
+                // Keep the shared indicator on this label whenever this tab is active, through moves, resizes and scale changes.
+                init => { if self.active { Nav.route-slot = i; root.show-indicator(tab.id, self.x + 6px * root.ui-scale, self.width - 12px * root.ui-scale); } }
+                changed active => { if self.active { Nav.route-slot = i; root.show-indicator(tab.id, self.x + 6px * root.ui-scale, self.width - 12px * root.ui-scale); } }
+                changed x => { if self.active { root.show-indicator(tab.id, self.x + 6px * root.ui-scale, self.width - 12px * root.ui-scale); } }
+                changed width => { if self.active { root.show-indicator(tab.id, self.x + 6px * root.ui-scale, self.width - 12px * root.ui-scale); } }
+                // Hover pill: a soft rounded background that fades in and out behind the label; a press darkens it.
+                Rectangle {
+                    x: 2px * root.ui-scale; y: (parent.height - 40px * root.ui-scale) / 2;
+                    width: parent.width - 4px * root.ui-scale; height: 40px * root.ui-scale;
+                    border-radius: 8px * root.ui-scale;
+                    background: tab-area.pressed ? ControlStyle.pressed : (tab-area.has-hover ? ControlStyle.hover : #FFFFFF00);
+                    animate background { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+                }
+                // Keyboard focus: Tab reaches each tab; Return or Space activates it. The ring shows only while focused.
+                if tab-keys.has-focus: Rectangle {
+                    x: 2px * root.ui-scale; y: (parent.height - 40px * root.ui-scale) / 2;
+                    width: parent.width - 4px * root.ui-scale; height: 40px * root.ui-scale;
+                    border-radius: 8px * root.ui-scale;
+                    border-width: 2px; border-color: Tokens.accent.with-alpha(0.8); background: transparent;
+                }
+                tab-keys := FocusScope {
+                    focus-on-click: false;
+                    key-pressed(event) => {
+                        if (event.text == Key.Return || event.text == " ") { root.navigate(tab.id); return accept; }
+                        reject
+                    }
+                }
+                // The label dips 1 px while the tab is pressed.
+                label := Text {
+                    x: (6px + (tab-area.pressed ? 1px : 0px)) * root.ui-scale; y: 0px; height: parent.height;
+                    text: tab.label;
+                    color: tab-area.active ? Tokens.accent : (tab-area.has-hover ? Tokens.ink.mix(Tokens.accent, 0.7) : Tokens.ink);
+                    animate color { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+                    animate x { duration: ControlStyle.press; easing: ease-out; }
+                    font-family: "Inter"; font-size: 19.5px * root.ui-scale;
+                    font-weight: tab-area.active ? 600 : 500;
+                    vertical-alignment: center;
+                }
             }
-        }
-        label := Text {
-            x: 6px * root.ui-scale; y: 0px; height: parent.height;
-            text: tab.label;
-            color: tab-area.active ? Tokens.accent : (tab-area.has-hover ? Tokens.ink.mix(Tokens.accent, 0.7) : Tokens.ink);
-            animate color { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-            font-family: "Inter"; font-size: 19.5px * root.ui-scale;
-            font-weight: tab-area.active ? 600 : 500;
-            vertical-alignment: center;
         }
     }
 
-    // The active-tab indicator: one bar that slides and resizes between labels. It hides when no tab is
-    // active (Settings, Downloads and so on) by fading out in place.
+    // The active-tab indicator: one bar that slides and stretches between labels. It springs to the new label's
+    // x and stretches to its width a little sooner (ControlStyle.normal against ControlStyle.page), so it reads as
+    // stretch then settle. It hides when no tab is active (Settings, Downloads and so on) by fading out in place.
     Rectangle {
         x: root.ind-x; y: root.chrome-height - 3px * root.ui-scale;
         width: root.ind-w; height: 3px * root.ui-scale;
         background: Tokens.accent;
         opacity: root.tab-route == root.ind-route ? 1 : 0;
         animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-        animate x { duration: ControlStyle.page; easing: ControlStyle.ease; }
-        animate width { duration: ControlStyle.page; easing: ControlStyle.ease; }
+        animate x { duration: ControlStyle.page; easing: ControlStyle.spring; }
+        animate width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     }
 
     // Right group, positioned from the right edge by glyph centre: settings 1322, refresh 1382, downloads 1442, bell 1502 (60 px pitch, Linux home mockup).
@@ -200,12 +329,14 @@ export component Header inherits Rectangle {
         x: root.width - (1920px - 1442px) * root.ui-scale - 20px * root.ui-scale;
         y: (root.chrome-height - self.height) / 2;
         icon: @image-url("../icons/download-filled.svg"); ui-scale: root.ui-scale;
+        ring: Chrome.download-progress; replay: Chrome.download-done-serial; kind: "bounce";
         clicked => { root.navigate("downloads"); }
     }
     HeaderIcon {
         x: root.width - (1920px - 1502px) * root.ui-scale - 20px * root.ui-scale;
         y: (root.chrome-height - self.height) / 2;
         icon: @image-url("../icons/bell.svg"); ui-scale: root.ui-scale; dot: root.has-unread;
+        replay: Chrome.notify-serial; kind: "wiggle";
         clicked => { root.navigate("notifications"); }
     }
 
@@ -218,7 +349,13 @@ export component Header inherits Rectangle {
         x: root.width - (1920px - 1560px) * root.ui-scale; y: 0px;
         width: (1677px + 14px - 1560px) * root.ui-scale; height: root.chrome-height;
         mouse-cursor: pointer;
+        property<length> press-x: 0px;
+        property<length> press-y: 0px;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) { self.press-x = self.mouse-x; self.press-y = self.mouse-y; }
+        }
         clicked => { root.navigate("account"); }
+        // Hover and press background, with a ripple from the pointer. The press also insets the avatar 1 px.
         Rectangle {
             x: -8px * root.ui-scale; y: (parent.height - 48px * root.ui-scale) / 2;
             width: parent.width + 16px * root.ui-scale; height: 48px * root.ui-scale;
@@ -226,25 +363,44 @@ export component Header inherits Rectangle {
             background: account-area.pressed ? ControlStyle.pressed : (account-area.has-hover ? ControlStyle.hover : #FFFFFF00);
             animate background { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         }
-        // Avatar ring: a faint outline that brightens on hover.
+        Ripple {
+            x: -8px * root.ui-scale; y: (parent.height - 48px * root.ui-scale) / 2;
+            width: parent.width + 16px * root.ui-scale; height: 48px * root.ui-scale;
+            radius: 12px * root.ui-scale;
+            pressed: account-area.pressed;
+            origin-x: account-area.press-x - self.x; origin-y: account-area.press-y - self.y;
+        }
+        // Avatar ring: a faint outline that brightens on hover; it insets with the press.
         Rectangle {
-            x: -3px * root.ui-scale; y: (parent.height - 40px * root.ui-scale) / 2;
-            width: 40px * root.ui-scale; height: 40px * root.ui-scale;
+            x: (account-area.pressed ? -2px : -3px) * root.ui-scale; y: (parent.height - (account-area.pressed ? 38px : 40px) * root.ui-scale) / 2;
+            width: (account-area.pressed ? 38px : 40px) * root.ui-scale; height: (account-area.pressed ? 38px : 40px) * root.ui-scale;
             border-radius: 7px * root.ui-scale;
             background: #FFFFFF00;
             border-width: 1.5px * root.ui-scale;
             border-color: account-area.has-hover ? Tokens.ink.with-alpha(0.9) : Tokens.ink.with-alpha(0.18);
             animate border-color { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            animate x, y, width, height { duration: account-area.pressed ? ControlStyle.press : ControlStyle.release; easing: account-area.pressed ? ease-out : ControlStyle.spring; }
         }
         Rectangle {
-            x: 0px; y: (parent.height - 34px * root.ui-scale) / 2;
-            width: 34px * root.ui-scale; height: 34px * root.ui-scale;
+            x: (account-area.pressed ? 1px : 0px) * root.ui-scale; y: (parent.height - (account-area.pressed ? 32px : 34px) * root.ui-scale) / 2;
+            width: (account-area.pressed ? 32px : 34px) * root.ui-scale; height: (account-area.pressed ? 32px : 34px) * root.ui-scale;
             border-radius: 4px * root.ui-scale; clip: true;
             background: #2A303BFF;
+            animate x, y, width, height { duration: account-area.pressed ? ControlStyle.press : ControlStyle.release; easing: account-area.pressed ? ease-out : ControlStyle.spring; }
+            // Two layers crossfade when the avatar changes: av-slot 0 shows av-a, 1 shows av-b.
             Image {
                 width: parent.width; height: parent.height;
-                source: root.avatar; image-fit: ImageFit.cover;
+                source: root.av-a; image-fit: ImageFit.cover;
                 visible: root.has-avatar;
+                opacity: root.av-slot == 0 ? 1 : 0;
+                animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            }
+            Image {
+                width: parent.width; height: parent.height;
+                source: root.av-b; image-fit: ImageFit.cover;
+                visible: root.has-avatar;
+                opacity: root.av-slot == 1 ? 1 : 0;
+                animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
             }
             // No avatar yet (or signed out): a plain person glyph.
             Image {

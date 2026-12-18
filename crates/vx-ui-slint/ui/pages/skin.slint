@@ -22,6 +22,7 @@ export component SkinPage inherits Rectangle {
         drag-start(x, y) => { SkinState.preview-drag-start(x, y); }
         drag-move(x, y) => { SkinState.preview-drag-move(x, y); }
         drag-end => { SkinState.preview-drag-end(); }
+        hover-changed(on) => { SkinState.preview-hover(on); }
     }
     SkinBrowser {
         x: 0px; y: 408px;
@@ -29,6 +30,7 @@ export component SkinPage inherits Rectangle {
         content-state: SkinState.content-state; status: SkinState.status;
         card-names: SkinState.card-names; card-saved: SkinState.card-saved; card-images: SkinState.card-images;
         has-more: SkinState.has-more; busy: SkinState.busy; account-ready: SkinState.account-ready;
+        category-menu-open <=> SkinState.category-menu-open;
         change-view(value) => { SkinState.change-view(value); }
         change-category(value) => { SkinState.change-category(value); }
         change-source(value) => { SkinState.change-source(value); }

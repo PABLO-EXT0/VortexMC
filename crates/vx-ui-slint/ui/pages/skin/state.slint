@@ -20,6 +20,8 @@ export global SkinState {
     in property<bool> has-custom: false;
     in property<string> custom-name: "";
     in property<string> file-error: "";
+    // Category menu open state. In-out so the screenshot tour can open it (Skin@category-open).
+    in-out property<bool> category-menu-open: false;
 
     callback choose-png();
     callback apply-current();
@@ -36,4 +38,5 @@ export global SkinState {
     callback preview-drag-start(float, float);
     callback preview-drag-move(float, float);
     callback preview-drag-end();
+    callback preview-hover(bool);
 }

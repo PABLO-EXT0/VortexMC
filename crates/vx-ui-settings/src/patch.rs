@@ -142,6 +142,10 @@ pub fn config_patch(key: &str, value: &str) -> SettingPatch {
                 }
             }
         }
+        "ui.motion_style" => match value {
+            "lively" | "subtle" => nest(key, json!(value)),
+            _ => SettingPatch::Unsupported(format!("{value} is not a motion style")),
+        },
         "ui.tabs_order" => nest(
             key,
             json!(value
@@ -229,6 +233,26 @@ mod tests {
         assert_eq!(blur_radius_px("Medium"), 18);
         assert_eq!(blur_radius_px("High"), 32);
         assert_eq!(blur_radius_px("Bogus"), 18);
+    }
+
+    #[test]
+    fn motion_style_accepts_lively_and_subtle_only() {
+        assert_eq!(
+            config_patch("ui.motion_style", "subtle"),
+            SettingPatch::Supported(json!({"ui": {"motion_style": "subtle"}}))
+        );
+        assert_eq!(
+            config_patch("ui.motion_style", "lively"),
+            SettingPatch::Supported(json!({"ui": {"motion_style": "lively"}}))
+        );
+        assert!(matches!(
+            config_patch("ui.motion_style", "off"),
+            SettingPatch::Unsupported(_)
+        ));
+        assert!(matches!(
+            config_patch("ui.motion_style", "Subtle"),
+            SettingPatch::Unsupported(_)
+        ));
     }
 
     #[test]
