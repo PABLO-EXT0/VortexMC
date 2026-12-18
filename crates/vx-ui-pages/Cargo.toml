@@ -1,0 +1,26 @@
+[package]
+name = "vx-ui-pages"
+description = "VortexMC page wiring: attaches each page controller to the Slint globals"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+slint = { workspace = true }
+vx-core.workspace = true
+vx-ui-bridge.workspace = true
+vx-ui-core.workspace = true
+vx-ui-frame.workspace = true
+vx-ui-skin.workspace = true
+vx-ui-slint.workspace = true
+vx-ui-home.workspace = true
+vx-ui-discover.workspace = true
+vx-ui-instances.workspace = true
+vx-ui-accounts.workspace = true
+vx-ui-horizon.workspace = true
+vx-ui-settings.workspace = true
+vx-ui-settings_more.workspace = true
+vx-ui-panels.workspace = true
+vx-ui-instance.workspace = true
+vx-ui-instance_more.workspace = true

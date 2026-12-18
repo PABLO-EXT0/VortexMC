@@ -1,5 +1,5 @@
-use crate::frame::{self, Edge};
 use slint::ComponentHandle;
+use vx_ui_frame::{self as frame, Edge};
 use vx_ui_slint::AppWindow;
 
 /// Frame setup, edge resizing and the maximized state mirror. Returns the timer to keep alive.
