@@ -125,7 +125,7 @@ impl DownloadCenter {
             .resumable(group, include)
             .into_iter()
             .map(|r| {
-                let mut i = Item::new(r.url, r.path);
+                let mut i = Item::new(r.url, r.path).with_mirrors(r.mirrors);
                 i.size = r.size.map(|s| s as u64);
                 match r.algo.as_deref() {
                     Some("sha1") => i.sha1 = r.digest,

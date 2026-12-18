@@ -33,6 +33,8 @@ pub struct Item {
     pub sha256: Option<String>,
     /// the strongest hash given is the one checked
     pub sha512: Option<String>,
+    /// backup links for the same file, tried in order after `url` (on a server error, a timeout, or a bad checksum)
+    pub mirrors: Vec<String>,
 }
 
 impl Item {
@@ -42,6 +44,11 @@ impl Item {
             dest: dest.into(),
             ..Default::default()
         }
+    }
+
+    pub fn with_mirrors<S: Into<String>>(mut self, mirrors: impl IntoIterator<Item = S>) -> Self {
+        self.mirrors = mirrors.into_iter().map(Into::into).collect();
+        self
     }
 
     fn expected(&self) -> Option<String> {
@@ -68,8 +75,48 @@ impl Item {
             size: self.size,
             algo,
             digest,
+            mirrors: self.mirrors.clone(),
         }
     }
+}
+
+/// Every link to try, in order: the item's own URL, then each mirror that passes the trusted-site check.
+/// An untrusted mirror is dropped (logged once); the item's own URL must pass, or the download is refused.
+fn candidates(item: &Item) -> VxResult<Vec<String>> {
+    let mut urls = vec![trusted_url(&item.url)?];
+    let mut dropped = 0usize;
+    for m in &item.mirrors {
+        match trusted_url(m) {
+            Ok(u) if !urls.contains(&u) => urls.push(u),
+            Ok(_) => {}
+            Err(_) => dropped += 1,
+        }
+    }
+    if dropped > 0 {
+        tracing::warn!(
+            "Skipped {dropped} backup link(s) that are not on the list of trusted sites"
+        );
+    }
+    Ok(urls)
+}
+
+/// Just the host of a URL, for the log ("served from ...").
+fn host_name(url: &str) -> String {
+    url::Url::parse(url)
+        .ok()
+        .and_then(|u| u.host_str().map(str::to_string))
+        .unwrap_or_else(|| "an unknown site".into())
+}
+
+/// The link to try after a failure: the next one, wrapping around. A switch to another host drops the partial file,
+/// because ranges and etags belong to the host that sent them.
+fn next_url(urls: &[String], idx: usize, part: &Path, name: &str) -> usize {
+    let next = (idx + 1) % urls.len();
+    if next != idx {
+        let _ = std::fs::remove_file(part);
+        tracing::info!("Trying {name} from {}", host_name(&urls[next]));
+    }
+    next
 }
 
 pub enum Hasher {
@@ -535,15 +582,22 @@ impl Downloader {
         for dir in [item.dest.parent(), part.parent()].into_iter().flatten() {
             std::fs::create_dir_all(dir).map_err(fs_err)?;
         }
+        let urls = candidates(item)?;
+        let mut idx = 0usize;
         let mut reason = String::from("unknown error");
-        for attempt in 0..RETRIES {
+        let mut attempt = 0u32;
+        while attempt < RETRIES {
             let mut credited = 0i64;
-            let delay = match self.attempt(s, item, &part, &mut credited).await {
+            let delay = match self
+                .attempt(s, item, &urls[idx], &part, &mut credited)
+                .await
+            {
                 Ok(()) => {
                     vx_core::fsutil::replace_file(&part, &item.dest).map_err(fs_err)?;
                     if let Some(q) = &self.queue {
                         q.finish(&item.dest);
                     }
+                    tracing::info!("Downloaded {name} from {}", host_name(&urls[idx]));
                     return Ok(());
                 }
                 Err(Fail::Retry(why, delay)) => {
@@ -553,6 +607,7 @@ impl Downloader {
                         .unwrap_or_else(|e| e.into_inner())
                         .add(-credited);
                     tracing::info!("Retrying {name} ({reason})");
+                    idx = next_url(&urls, idx, &part, &name);
                     delay
                         .map(Duration::from_secs_f64)
                         .unwrap_or(self.backoff * 2u32.pow(attempt))
@@ -563,9 +618,16 @@ impl Downloader {
                         .lock()
                         .unwrap_or_else(|e| e.into_inner())
                         .add(-credited);
+                    idx = next_url(&urls, idx, &part, &name);
                     self.backoff * 2u32.pow(attempt)
                 }
                 Err(Fail::Vx(e)) => {
+                    // a permanent refusal (404, 403, ...) from this link: a backup link may still have the file
+                    if idx + 1 < urls.len() {
+                        reason = e.message.clone();
+                        idx = next_url(&urls, idx, &part, &name);
+                        continue; // not a retry: no pause, no retry used up
+                    }
                     if let Some(q) = &self.queue {
                         q.fail(&item.dest, &e.message);
                     }
@@ -573,7 +635,8 @@ impl Downloader {
                 }
                 Err(Fail::Io(e)) => return Err(fs_err(e)),
             };
-            if attempt < RETRIES - 1 {
+            attempt += 1;
+            if attempt < RETRIES {
                 tokio::time::sleep(delay).await;
             }
         }
@@ -590,6 +653,7 @@ impl Downloader {
         &self,
         s: &Shared<'_>,
         item: &Item,
+        url: &str,
         part: &Path,
         credited: &mut i64,
     ) -> Result<(), Fail> {
@@ -621,7 +685,7 @@ impl Downloader {
                 }
             }
         }
-        let mut res = stream(&s.client, &item.url, headers).await?;
+        let mut res = stream(&s.client, url, headers).await?;
         let status = res.status().as_u16();
         if status == 416 {
             let _ = std::fs::remove_file(part);
@@ -636,7 +700,7 @@ impl Downloader {
                 VxError::network(format!(
                     "Could not download {name}: server replied {status}"
                 ))
-                .with_details(serde_json::json!({"url": item.url})),
+                .with_details(serde_json::json!({"url": url})),
             ));
         }
         if status == 429 || status >= 500 {
@@ -839,5 +903,51 @@ mod disk_preflight_tests {
         assert_eq!(err.details["required"], serde_json::json!((1u64 << 62) + M));
         assert!(err.details["free"].is_u64());
         assert!(err.details["path"].as_str().unwrap().ends_with("sub"));
+    }
+}
+
+#[cfg(test)]
+mod mirror_list_tests {
+    use super::*;
+
+    #[test]
+    fn primary_comes_first_then_trusted_mirrors_without_repeats() {
+        let item = Item::new("https://cdn.modrinth.com/a.jar", "/tmp/a.jar").with_mirrors([
+            "https://cdn.modrinth.com/a.jar",
+            "http://edge.forgecdn.net/a.jar",
+            "https://edge.forgecdn.net/a.jar",
+        ]);
+        assert_eq!(
+            candidates(&item).unwrap(),
+            vec![
+                "https://cdn.modrinth.com/a.jar".to_string(),
+                "https://edge.forgecdn.net/a.jar".to_string(),
+            ]
+        );
+    }
+
+    #[test]
+    fn untrusted_mirrors_are_dropped_and_an_untrusted_primary_is_refused() {
+        let item = Item::new("https://cdn.modrinth.com/a.jar", "/tmp/a.jar")
+            .with_mirrors(["https://evil.example/a.jar"]);
+        assert_eq!(candidates(&item).unwrap().len(), 1);
+        let bad = Item::new("https://evil.example/a.jar", "/tmp/a.jar");
+        assert!(candidates(&bad).is_err());
+    }
+
+    #[test]
+    fn next_url_wraps_and_only_drops_the_partial_when_the_host_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let part = dir.path().join("a.jar.part");
+        let urls = vec![
+            "https://a.example/x".to_string(),
+            "https://b.example/x".to_string(),
+        ];
+        std::fs::write(&part, b"partial").unwrap();
+        assert_eq!(next_url(&urls, 0, &part, "a.jar"), 1);
+        assert!(!part.exists());
+        std::fs::write(&part, b"partial").unwrap();
+        assert_eq!(next_url(&urls[..1], 0, &part, "a.jar"), 0);
+        assert!(part.exists());
     }
 }

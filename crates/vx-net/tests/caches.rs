@@ -276,6 +276,7 @@ fn a_damaged_download_queue_is_rebuilt() {
             size: Some(1),
             algo: Some("sha1"),
             digest: Some("a".repeat(40)),
+            mirrors: vec![],
         }],
         "x",
         None,

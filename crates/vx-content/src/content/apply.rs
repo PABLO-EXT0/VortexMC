@@ -16,6 +16,18 @@ use vx_core::{VxError, VxResult};
 use vx_game::instances::Instances;
 use vx_net::downloader::{Downloader, Item, RunOpts};
 
+/// Backup links from a plan item that pass the download host check. Others are dropped without a message:
+/// the primary link is still the one that must pass.
+fn usable_mirrors(list: &Value, host_ok: &dyn Fn(&str) -> bool) -> Vec<String> {
+    list.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .filter(|u| host_ok(u))
+        .map(String::from)
+        .collect()
+}
+
 fn kind_label(k: &str) -> &'static str {
     match k {
         "mod" => "mods",
@@ -146,13 +158,16 @@ impl Applier {
         };
         let items: Vec<Item> = staged
             .iter()
-            .map(|(_, i, dest)| Item {
-                url: i["file"]["url"].as_str().unwrap_or("").into(),
-                dest: dest.clone(),
-                size: i["file"]["size"].as_u64(),
-                sha1: i["file"]["sha1"].as_str().map(String::from),
-                sha512: i["file"]["sha512"].as_str().map(String::from),
-                ..Default::default()
+            .map(|(_, i, dest)| {
+                Item {
+                    url: i["file"]["url"].as_str().unwrap_or("").into(),
+                    dest: dest.clone(),
+                    size: i["file"]["size"].as_u64(),
+                    sha1: i["file"]["sha1"].as_str().map(String::from),
+                    sha512: i["file"]["sha512"].as_str().map(String::from),
+                    ..Default::default()
+                }
+                .with_mirrors(usable_mirrors(&i["file"]["mirrors"], &*self.host_ok))
             })
             .collect();
         self.dl.run(

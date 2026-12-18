@@ -3,7 +3,7 @@
 //! API. A file that cannot be fetched safely is listed in `skipped` instead of being guessed at. Nothing is downloaded.
 
 use super::formats::{cf_download_host_ok, game_path, mr_download_host_ok};
-use crate::content::curseforge::pack_folder;
+use crate::content::curseforge::{cf_mirrors, pack_folder};
 use crate::content::types::{page_host_ok, safe_filename};
 use regex::Regex;
 use serde_json::{json, Value};
@@ -59,6 +59,17 @@ fn skip(title: &str, code: &str, reason: &str, page: &str, icon: &str) -> Value 
     json!({"title": title, "code": code, "reason": reason, "page": if page_host_ok(&json!(page)) { page } else { "" }, "icon": icon})
 }
 
+/// Backup links for a file: the given ones without the primary link and without repeats.
+fn unique_mirrors(primary: &str, mirrors: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for m in mirrors {
+        if m != primary && !out.contains(&m) {
+            out.push(m);
+        }
+    }
+    out
+}
+
 #[allow(clippy::too_many_arguments)]
 fn item(
     source: &str,
@@ -67,6 +78,7 @@ fn item(
     title: &str,
     path: &str,
     url: &str,
+    mirrors: &[String],
     size: &Value,
     sha1: &Value,
     sha512: &Value,
@@ -80,7 +92,7 @@ fn item(
     };
     json!({"role": "modpack", "source": source, "project_id": project_id, "title": title, "version_id": version_id, "version": "", "channel": "release",
         "name": title, "kind": kind_of(path), "path": path, "action": "install", "replaces": null, "optional": optional,
-        "file": {"name": name, "url": url, "size": size, "sha1": sha1, "sha512": sha512}})
+        "file": {"name": name, "url": url, "mirrors": mirrors, "size": size, "sha1": sha1, "sha512": sha512}})
 }
 
 fn stem(path: &str) -> String {
@@ -102,13 +114,14 @@ fn modrinth(pack: &Value, look: &dyn Lookups, host_ok: &HostOk) -> VxResult<Reso
         }
         let path = f["path"].as_str().unwrap_or("");
         let st = stem(path);
-        let url = f["urls"]
+        let trusted: Vec<&str> = f["urls"]
             .as_array()
             .into_iter()
             .flatten()
             .filter_map(Value::as_str)
-            .find(|u| host_ok("mrpack", u));
-        let Some(url) = url else {
+            .filter(|u| host_ok("mrpack", u))
+            .collect();
+        let Some(&url) = trusted.first() else {
             skipped.push(skip(
                 &st,
                 "bad_host",
@@ -119,6 +132,7 @@ fn modrinth(pack: &Value, look: &dyn Lookups, host_ok: &HostOk) -> VxResult<Reso
             continue;
         };
         let (source, pid, vid) = attribution(url);
+        let mirrors = unique_mirrors(url, trusted[1..].iter().map(|u| u.to_string()).collect());
         items.push(item(
             &source,
             &pid,
@@ -126,6 +140,7 @@ fn modrinth(pack: &Value, look: &dyn Lookups, host_ok: &HostOk) -> VxResult<Reso
             &st,
             path,
             url,
+            &mirrors,
             &f["size"],
             &f["sha1"],
             &f["sha512"],
@@ -244,6 +259,10 @@ fn curseforge(pack: &Value, look: &dyn Lookups, host_ok: &HostOk) -> VxResult<Re
             ));
             continue;
         }
+        let mirrors: Vec<String> = cf_mirrors(url)
+            .into_iter()
+            .filter(|m| host_ok("curseforge", m))
+            .collect();
         items.push(item(
             "curseforge",
             got["project_id"].as_str().unwrap_or(""),
@@ -251,6 +270,7 @@ fn curseforge(pack: &Value, look: &dyn Lookups, host_ok: &HostOk) -> VxResult<Re
             &title,
             &path,
             url,
+            &mirrors,
             &got["size"],
             &got["sha1"],
             &Value::Null,
