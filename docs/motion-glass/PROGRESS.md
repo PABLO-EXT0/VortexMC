@@ -4,9 +4,9 @@ Branch: `claude/project-thread-is4tkb`. Plan: `PLAN.md`. Rules: `../PROJECT-RULE
 
 | Stage | What | Status |
 |---|---|---|
-| 1 | Project rules in repo; Wave 0 foundation (spike, motion tokens, Motion style setting, `widgets/motion.slint`, Glass v2) | done 2026-12-18, CI gate passed; waiting for owner check-in |
-| 2 | Wave 1: workers A–M (controls, header, pages, bug fixes) | not started |
-| 3 | Wave 2: integrate, CI gate, Linux + Windows screenshots, motion strips, PR to main | not started |
+| 1 | Project rules in repo; Wave 0 foundation (spike, motion tokens, Motion style setting, `widgets/motion.slint`, Glass v2) | done 2026-12-18, owner checked in |
+| 2 | Wave 1: workers A–M (controls, header, pages, bug fixes) | done 2026-12-18 (all 13 workers + header head wiring), CI gate passed |
+| 3 | Wave 2: integrate, CI gate, Linux + Windows screenshots, motion strips, PR to main | in progress: extras done (launch sequence, wallpaper drift/crossfade, glass cursor light, toasts, BouncyScroll, splash, empty states, header ring/bell, skin wave/walk in new crate vx-ui-skin-motion); motion strips via scripts/motion-strip.sh; next: GitHub Linux+Windows screenshots, review, PR to main |
 
 ## Spike result (Wave 0a, transform-scale)
 
@@ -25,3 +25,8 @@ Branch: `claude/project-thread-is4tkb`. Plan: `PLAN.md`. Rules: `../PROJECT-RULE
 - Settings content panel uses `frost-alpha-strong` and still reads fairly dark; revisit in Stage 2 if the owner wants it lighter.
 - New config key `ui.motion_style` changes the bridge golden files in `tests/golden_bridge/`; any new config key must be added there too.
 - Tour screenshots of Settings need `VORTEXMC_UI_TOUR_MS=15000` in a debug build, and each run needs its own `VORTEXMC_HOME` (single-instance lock).
+
+## Stage 2/3 notes
+
+- Shared build dir trick: `CARGO_BUILD_BUILD_DIR=/home/user/target-shared` + per-worktree `CARGO_TARGET_DIR`. After deleting worktrees, stale build-script/test paths (CARGO_MANIFEST_DIR) can break tests: delete `build/vx-*` in the shared build dir and rebuild.
+- Known gaps: Home hero wave not wired (vx-ui-pages at the 4000-line cap); toast action buttons only close; glass cursor light grabs presses on empty panel area (can't drag-scroll a parent from there); wallpaper drift CPU cost not yet measured; some non-Inter glyphs remain in pages (see worker X8 list: instance/dropdown ⌄, content ◆☆▢, horizon_bar ✓, versions ↑↓, rows ◇).
