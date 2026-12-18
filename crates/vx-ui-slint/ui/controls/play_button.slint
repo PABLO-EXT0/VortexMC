@@ -3,6 +3,24 @@ import { Tokens } from "../tokens.slint";
 import { Icons } from "../icons/icons.slint";
 import { Pressable, FocusRing } from "../widgets/motion.slint";
 
+// Eight dots on a ring with a comet tail behind the lead dot. phase (0 to 1) comes from the animation tick;
+// a set phase (0 or more) freezes it, which the MotionLab uses for its frozen mid-state. Reduced motion holds it.
+export component PlaySpinner inherits Rectangle {
+    in property<color> dot-color: ControlStyle.on-accent;
+    in property<length> size: 18px;
+    in property<float> phase: -1;
+    property<float> spin: root.phase >= 0 ? root.phase : (ControlStyle.reduced-motion ? 0 : mod(animation-tick() / 1ms, 900) / 900);
+    width: root.size; height: root.size;
+    for a in [0.0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875]: Rectangle {
+        property<float> dist: mod(root.spin - a + 1, 1);
+        x: root.size / 2 + (root.size / 2 - 2.5px) * sin(a * 360deg) - 1.75px;
+        y: root.size / 2 - (root.size / 2 - 2.5px) * cos(a * 360deg) - 1.75px;
+        width: 3.5px; height: 3.5px; border-radius: 1.75px;
+        background: root.dot-color;
+        opacity: 1 - dist * 0.8;
+    }
+}
+
 // Play / stop button for an instance. state is "idle", "launching", "running", "stopping",
 // "downloading", "busy", "broken" or "failed". idle and failed play; running stops. The other states are
 // busy or unavailable: they show a muted style and ignore clicks and keys. broken plays too: its launch
@@ -12,6 +30,9 @@ import { Pressable, FocusRing } from "../widgets/motion.slint";
 // Click or Return/Space calls play() or stop(). hovered, focused and down preview a state.
 // Press: the body insets and ripples like Button. While launching, installing or downloading, a soft
 // accent glow breathes (animation-tick); reduced motion holds the glow still.
+// Launch morph (not compact): while launching or downloading the body eases to a 260 px pill with a spinner.
+// Success pulse: when a launch turns running, an accent ring grows out from the button and fades (320 ms).
+// Idle sheen: while idle, a soft diagonal band sweeps across once every 7 s. Off under reduced motion.
 export component PlayButton inherits Rectangle {
     in property<string> state: "idle";
     in property<string> label: "Launch";
@@ -26,6 +47,8 @@ export component PlayButton inherits Rectangle {
     property<bool> can-stop: root.state == "running";
     property<bool> busy: root.state == "launching" || root.state == "stopping" || root.state == "downloading" || root.state == "busy";
     property<bool> breathing: root.state == "launching" || root.state == "installing" || root.state == "downloading";
+    property<bool> launching: root.state == "launching" || root.state == "downloading";
+    property<bool> morph: root.launching && !root.compact;
     property<bool> actionable: root.can-play || root.can-stop;
     property<bool> pressed-look: root.down || action.pressed;
     property<bool> hover-look: root.hovered || action.has-hover;
@@ -35,6 +58,25 @@ export component PlayButton inherits Rectangle {
     property<float> breathe: ControlStyle.reduced-motion ? 0.5 : 0.5 + 0.5 * sin(mod(animation-tick() / 1ms, 2400) / 2400 * 360deg);
     property<color> label-color: root.can-stop ? ControlStyle.text
         : (root.can-play || root.busy ? ControlStyle.on-accent : ControlStyle.disabled-text);
+
+    // Idle sheen: the band crosses in the first 1.2 s of each 7 s cycle; above 1 it is off-screen.
+    property<bool> sheen-on: root.state == "idle" && !root.compact && !ControlStyle.reduced-motion;
+    property<float> sheen-t: mod(animation-tick() / 1ms, 7000) / 1200;
+    // Success pulse: pulse-ms is when the last launch finished. pulse-t runs 0 to 1 over 320 ms, then rests at 1.
+    property<float> pulse-ms: -100000;
+    property<bool> launch-seen: false;
+    property<float> pulse-t: ControlStyle.reduced-motion ? 1 : max(0, min(1, (animation-tick() / 1ms - root.pulse-ms) / 320));
+
+    changed state => {
+        if (root.launching) {
+            root.launch-seen = true;
+        } else if (root.state == "running" && root.launch-seen) {
+            root.launch-seen = false;
+            root.pulse-ms = animation-tick() / 1ms;
+        } else {
+            root.launch-seen = false;
+        }
+    }
 
     function activate() {
         if root.can-stop {
@@ -49,6 +91,16 @@ export component PlayButton inherits Rectangle {
     height: root.compact ? 36px : 68px;
     min-width: root.compact ? 36px : 120px;
 
+    // Success ring, under the button: grows 14 px past each edge while it fades out.
+    Rectangle {
+        x: -14px * root.pulse-t; y: -14px * root.pulse-t;
+        width: root.width + 28px * root.pulse-t; height: root.height + 28px * root.pulse-t;
+        border-radius: 12px + 14px * root.pulse-t;
+        background: transparent;
+        border-width: 2px;
+        border-color: Tokens.accent.with-alpha(0.9 * (1 - root.pulse-t));
+    }
+
     action := Pressable {
         enabled: root.actionable;
         width: parent.width;
@@ -56,9 +108,14 @@ export component PlayButton inherits Rectangle {
         ripple-color: root.can-play ? #FFF4DCB8 : #FFFFFF2E;
         clicked => { root.activate(); }
         Rectangle {
-            width: parent.width;
+            // The morph: a launching button eases to a 260 px pill centred in the slot.
+            x: (parent.width - self.width) / 2;
+            width: root.morph ? 260px : parent.width;
             height: parent.height;
-            border-radius: root.compact ? ControlStyle.radius-control : 10px;
+            animate x, width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            border-radius: root.compact ? ControlStyle.radius-control : (root.morph ? 34px : 10px);
+            animate border-radius { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            clip: true;
             background: root.can-play
                 ? (root.pressed-look ? #FFE0A0FF : (root.hover-look ? #FFE2A6FF : Tokens.accent))
                 : (root.can-stop
@@ -72,6 +129,20 @@ export component PlayButton inherits Rectangle {
                 : ((root.can-play && root.hover-look) ? Tokens.accent.with-alpha(0.42) : #00000000);
             animate background, border-color, drop-shadow-color { duration: ControlStyle.normal; easing: ease-in-out; }
 
+            // Idle sheen: two soft diagonal bands (outer faint, inner brighter) that sweep left to right.
+            if root.sheen-on && root.sheen-t < 1 : Path {
+                x: (parent.width + 110px) * max(0, min(1, root.sheen-t)) - 110px;
+                y: 0px; width: 110px; height: 68px;
+                commands: "M 50 0 L 110 0 L 70 68 L 10 68 Z";
+                fill: #FFFFFF14;
+            }
+            if root.sheen-on && root.sheen-t < 1 : Path {
+                x: (parent.width + 110px) * max(0, min(1, root.sheen-t)) - 110px;
+                y: 0px; width: 110px; height: 68px;
+                commands: "M 70 0 L 92 0 L 52 68 L 30 68 Z";
+                fill: #FFFFFF26;
+            }
+
             HorizontalLayout {
                 width: parent.width;
                 height: parent.height;
@@ -83,6 +154,11 @@ export component PlayButton inherits Rectangle {
                     y: (parent.height - self.height) / 2;
                     source: root.glyph-image;
                     colorize: root.label-color;
+                }
+                if root.morph: PlaySpinner {
+                    size: 18px;
+                    dot-color: root.label-color;
+                    y: (parent.height - self.height) / 2;
                 }
                 if !root.compact: Text {
                     text: root.label;
