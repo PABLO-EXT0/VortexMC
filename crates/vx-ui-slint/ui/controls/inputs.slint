@@ -1,4 +1,5 @@
 import { ControlStyle } from "style.slint";
+import { Icons } from "../icons/icons.slint";
 
 // On/off switch. Space or Return toggles it; focused previews the keyboard ring.
 // One switch for every page: 48 x 26 track, 20 px knob, 3 px inset. On: accent track, near-black knob.
@@ -218,7 +219,10 @@ export component CheckBox inherits Rectangle {
         border-width: (root.focused || kbd.has-focus) ? 2px : 1px;
         border-color: (root.focused || kbd.has-focus) ? ControlStyle.accent : ControlStyle.edge;
         animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
-        Text { text: root.checked ? "✓" : ""; color: ControlStyle.on-accent; font-size: 12px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+        if root.checked: Image {
+            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 14px; height: 14px;
+            source: Icons.check; colorize: ControlStyle.on-accent;
+        }
     }
     Text { x: 24px; height: parent.height; text: root.label; color: ControlStyle.text; font-size: 12px; vertical-alignment: center; }
     kbd := FocusScope {

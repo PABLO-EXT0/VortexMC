@@ -1,4 +1,5 @@
 import { ControlStyle } from "style.slint";
+import { Icons } from "../icons/icons.slint";
 
 // Dropdown with an open menu. Keyboard: Down/Up move the highlight, Return or Space
 // chooses it, Escape closes. selected-index is set on choice; pages may set it too.
@@ -58,10 +59,9 @@ export component Dropdown inherits Rectangle {
                 text: item; color: item == root.value ? ControlStyle.accent : ControlStyle.text;
  font-size: 12px; vertical-alignment: center;
             }
-            if item == root.value: Text {
-                x: parent.width - 22px; width: 16px; height: parent.height;
-                text: "✓"; color: ControlStyle.accent; font-size: 12px;
-                horizontal-alignment: center; vertical-alignment: center;
+            if item == root.value: Image {
+                x: parent.width - 21px; width: 14px; height: 14px; y: (parent.height - self.height) / 2;
+                source: Icons.check; colorize: ControlStyle.accent;
             }
             choose := TouchArea {
                 width: parent.width; height: parent.height; mouse-cursor: pointer;
