@@ -115,3 +115,4 @@ Each entry: what I decided, why, and how to undo it. Your answers from before yo
 - Fixed the layout test race in that PR rather than re-running CI and hoping, since it would hit main and every other PR too.
 - The sha2/md5 crates were left on 0.10, since Dependabot didn't propose bumps for them.
 7. **PR 22 (UI polish)** was hand-merged into this branch by the rework thread (a7f8fe9), so it was not merged on GitHub. Its follow-up merge (window scaling default, app-icon logo, fractional glass clips, float last-played) comes through PR 22 again. Build 50197748872 on it passed. Fresh test AppImage: appimage/VortexMC-1.3.3-x86_64-a7f8fe9.AppImage in project files.
+8. **PR 22's second round** (vortex logo restored, sharp wallpaper) merged on GitHub (2b006519) after its checks were green. Fresh test AppImage: appimage/VortexMC-1.3.3-x86_64-2b00651.AppImage in project files.
