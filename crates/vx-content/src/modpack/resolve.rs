@@ -300,7 +300,7 @@ fn curseforge(pack: &Value, look: &dyn Lookups, host_ok: &HostOk) -> VxResult<Re
             ));
             continue;
         }
-        let backups: Vec<String> = cf_mirrors(url)
+        let backups: Vec<String> = cf_mirrors(&url)
             .into_iter()
             .filter(|m| host_ok("curseforge", m))
             .collect();
