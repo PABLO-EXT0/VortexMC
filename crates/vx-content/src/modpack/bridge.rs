@@ -15,6 +15,8 @@ pub const METHODS: &[&str] = &[
     "install_modpack",
     "get_modpack_info",
     "check_modpack_update",
+    "preview_modpack_update",
+    "get_modpack_preview",
     "update_modpack",
     "preview_modpack_export",
     "export_modpack",
@@ -127,6 +129,31 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
     add!("check_modpack_update", |s, a| s
         .modpacks
         .check_update(&a.str_max(0, "instance_id", 64)?));
+    add!("preview_modpack_update", |s, a| {
+        let (iid, vid) = (
+            a.str_max(0, "instance_id", 64)?,
+            a.str_max(1, "version_id", 64)?,
+        );
+        let name = s.launch.instances.get(&iid)?["name"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
+        let m = s.modpacks.clone();
+        Ok(s.ctx
+            .tasks
+            .try_start_instance(
+                iid.clone(),
+                &name,
+                "Checking what changes",
+                true,
+                None,
+                move |t| m.preview(&iid, &vid, t),
+            )?
+            .to_value())
+    });
+    add!("get_modpack_preview", |s, a| Ok(s
+        .modpacks
+        .last_preview(&a.str_max(0, "instance_id", 64)?)));
     add!("update_modpack", |s, a| {
         let (iid, vid) = (
             a.str_max(0, "instance_id", 64)?,
