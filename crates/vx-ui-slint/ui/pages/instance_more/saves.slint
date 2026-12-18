@@ -39,7 +39,8 @@ export component SavesPanel inherits Rectangle {
     property<length> content-w: root.width - 90px;
     property<int> wcols: root.content-w >= 900px ? 3 : 2;
     property<length> wcard-w: (root.content-w - (root.wcols - 1) * 18px) / root.wcols;
-    property<length> wcard-h: 300px;
+    property<length> wthumb-h: root.wcard-w * 9 / 16;
+    property<length> wcard-h: root.wthumb-h + 124px;
     property<int> scols: root.content-w >= 900px ? 4 : 3;
     property<length> scard-w: (root.content-w - (root.scols - 1) * 16px) / root.scols;
     property<length> scard-h: root.scard-w * 9 / 16 + 46px;
@@ -128,55 +129,51 @@ export component SavesPanel inherits Rectangle {
             visible: root.status == "ready" && root.rows.length > 0;
 
             // Worlds: cards in a grid.
-            for row[i] in root.rows: Rectangle { width: 0px; height: 0px;
-                if root.section == "Worlds": WorldCard {
-                    x: root.world-x(i); y: root.world-y(i); width: root.wcard-w; height: root.wcard-h;
-                    index: i; title: row.title; detail: row.detail; thumb: row.thumb;
-                    action-label: root.action-label; menu-open: root.menu-id == row.id;
-                    action => { root.row-action(root.section, row.id); }
-                    menu => { root.toggle-menu(row.id); }
-                }
+            for row[i] in root.rows: WorldCard {
+                visible: root.section == "Worlds";
+                x: root.world-x(i); y: root.world-y(i); width: root.wcard-w; height: root.wcard-h;
+                index: i; title: row.title; detail: row.detail; thumb: row.thumb;
+                action-label: root.action-label; menu-open: root.menu-id == row.id;
+                action => { root.row-action(root.section, row.id); }
+                menu => { root.toggle-menu(row.id); }
             }
             // Screenshots: a 16:9 gallery.
-            for row[i] in root.rows: Rectangle { width: 0px; height: 0px;
-                if root.section == "Screenshots": ShotCard {
-                    x: root.shot-x(i); y: root.shot-y(i); width: root.scard-w; height: root.scard-h;
-                    index: i; title: row.title; detail: row.detail; thumb: row.thumb; menu-open: root.menu-id == row.id;
-                    action => { root.row-action(root.section, row.id); }
-                    menu => { root.toggle-menu(row.id); }
-                }
+            for row[i] in root.rows: ShotCard {
+                visible: root.section == "Screenshots";
+                x: root.shot-x(i); y: root.shot-y(i); width: root.scard-w; height: root.scard-h;
+                index: i; title: row.title; detail: row.detail; thumb: row.thumb; menu-open: root.menu-id == row.id;
+                action => { root.row-action(root.section, row.id); }
+                menu => { root.toggle-menu(row.id); }
             }
             // Servers and backups: one row each.
-            for row[i] in root.rows: Rectangle { width: 0px; height: 0px;
-                if root.section == "Servers" || root.section == "Backups": ListRow {
-                    x: 0px; y: root.list-y(i); width: root.content-w; height: 88px;
-                    index: i; title: row.title; detail: row.detail; thumb: row.thumb; badge: row.badge;
-                    auto: row.auto && root.section == "Backups"; action-label: root.action-label;
-                    primary: root.section == "Servers"; menu-open: root.menu-id == row.id;
-                    action => { root.row-action(root.section, row.id); }
-                    menu => { root.toggle-menu(row.id); }
-                    // Servers: the MOTD on one line, each run in its own colour. Clipped so long text never spills.
-                    if root.section == "Servers" && row.motd.length > 0: Rectangle { x: 92px; y: 62px; width: parent.width - 482px; height: 22px; background: transparent; clip: true;
-                        HorizontalLayout { width: parent.width; height: parent.height; alignment: start;
-                            for span in row.motd: Text { text: span.text; color: span.color; font-size: 16px; font-weight: span.bold ? 700 : 400;
-                                font-italic: span.italic; vertical-alignment: center; wrap: no-wrap; }
-                        }
+            for row[i] in root.rows: ListRow {
+                visible: root.section == "Servers" || root.section == "Backups";
+                x: 0px; y: root.list-y(i); width: root.content-w; height: 88px;
+                index: i; title: row.title; detail: row.detail; thumb: row.thumb; badge: row.badge;
+                auto: row.auto && root.section == "Backups"; action-label: root.action-label;
+                primary: root.section == "Servers"; menu-open: root.menu-id == row.id;
+                action => { root.row-action(root.section, row.id); }
+                menu => { root.toggle-menu(row.id); }
+                // Servers: the MOTD on one line, each run in its own colour. Clipped so long text never spills.
+                if root.section == "Servers" && row.motd.length > 0: Rectangle { x: 92px; y: 62px; width: parent.width - 482px; height: 22px; background: transparent; clip: true;
+                    HorizontalLayout { width: parent.width; height: parent.height; alignment: start;
+                        for span in row.motd: Text { text: span.text; color: span.color; font-size: 16px; font-weight: span.bold ? 700 : 400;
+                            font-italic: span.italic; vertical-alignment: center; wrap: no-wrap; }
                     }
                 }
             }
 
             // Menus go last so they draw over every card and row. Each one sits under its own trigger.
-            for row[i] in root.rows: Rectangle { width: 0px; height: 0px;
-                if root.menu-id == row.id: MorePopover {
+            for row[i] in root.rows: MorePopover {
+                visible: root.menu-id == row.id;
                     x: root.section == "Worlds" ? root.world-x(i) + root.wcard-w - 218px
                         : root.section == "Screenshots" ? root.shot-x(i) + root.scard-w - 208px
                         : root.content-w - 214px;
-                    y: root.section == "Worlds" ? root.world-y(i) + 244px - (root.menu-actions.length * 40px + 8px)
+                    y: root.section == "Worlds" ? root.world-y(i) + root.wthumb-h + 66px - (root.menu-actions.length * 40px + 8px)
                         : root.section == "Screenshots" ? root.shot-y(i) + 50px
                         : root.list-y(i) + 68px;
                     actions: root.menu-actions;
-                    picked(action) => { root.row-menu-action(root.section, row.id, action); root.menu-id = ""; }
-                }
+                picked(action) => { root.row-menu-action(root.section, row.id, action); root.menu-id = ""; }
             }
         }
     }
