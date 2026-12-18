@@ -10,6 +10,7 @@ import { ModTile } from "mod_tile.slint";
 import { ModMenuRow } from "mod_menu.slint";
 import { SearchField } from "../../controls/inputs.slint";
 import { SectionSwap, Pop } from "../../widgets/motion.slint";
+import { BouncyScroll } from "../../widgets/scroll.slint";
 
 // Content tab panel: sub-tabs, the Horizon controls, a search field and the installed items as a tile grid.
 // Three tiles across at full width, two when the page is narrower than 1100 px. The list is keyed on the sub-tab,
@@ -129,7 +130,7 @@ export component ContentPanel inherits Rectangle {
         direction: 1;
         x: 0px; y: root.grid-top; width: root.width; height: max(0px, root.height - root.grid-top);
 
-        grid := Flickable {
+        grid := BouncyScroll {
             x: 22px; y: 0px; width: parent.width - 44px; height: max(0px, parent.height - 8px);
             content-width: self.width;
             content-height: max(self.height, ceil(root.item-names.length * 1.0 / root.cols) * 82px + 4px);
@@ -196,19 +197,6 @@ export component ContentPanel inherits Rectangle {
                 ModMenuRow { x: 4px; y: root.item-switchable.length > root.menu-index && root.item-switchable[root.menu-index] ? 114px : 78px; width: parent.width - 8px; label: "Remove"; danger: true;
                     clicked => { root.remove-item(root.item-files[root.menu-index]); root.menu-index = -1; } }
             }
-        }
-        // Thin overlay thumb on the right of the grid. It shows only while the rows overflow.
-        Rectangle {
-            x: parent.width - 12px; y: 8px; width: 4px; height: max(0px, grid.height - 16px); border-radius: 2px;
-            background: #FFFFFF0A; opacity: grid.content-height > grid.height ? 1 : 0;
-            animate opacity { duration: ControlStyle.normal; easing: ease-out; }
-        }
-        Rectangle {
-            x: parent.width - 12px;
-            y: 8px + (max(0px, grid.height - 16px) - self.height) * clamp((-grid.content-y / 1px) / max(1, (grid.content-height - grid.height) / 1px), 0, 1);
-            width: 4px; height: max(24px, (grid.height - 16px) * min(1, grid.height / max(1px, grid.content-height))); border-radius: 2px;
-            background: #FFFFFF9E; opacity: grid.content-height > grid.height ? 1 : 0;
-            animate opacity { duration: ControlStyle.normal; easing: ease-out; }
         }
     }
 }

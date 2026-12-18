@@ -3,6 +3,7 @@ import { ToggleSwitch } from "../../controls/inputs.slint";
 import { Tokens, Type } from "../../tokens.slint";
 import { Chevron } from "../../controls/glyphs.slint";
 import { SettingsStyle } from "style.slint";
+import { BouncyScroll } from "../../widgets/scroll.slint";
 
 export component PageTitle inherits Text {
     in property<string> value;
@@ -51,7 +52,8 @@ export component ActionControl inherits Rectangle {
     popup := PopupWindow {
         x: 0px; y: root.height + 4px; width: root.width; height: min(root.options.length, 8) * 38px + 2px;
         Rectangle { background: Tokens.popover; border-color: Tokens.divider; border-width: 1px; border-radius: 9px; }
-        Flickable {
+        BouncyScroll {
+            width: parent.width; height: parent.height;
             content-height: root.options.length * 38px;
             for option[index] in root.options: Rectangle {
                 y: index * 38px; width: root.width; height: 38px;

@@ -7,6 +7,7 @@ import { InstanceCompactRow } from "instances/compact-row.slint";
 import { InstancesPageStyle } from "instances/style.slint";
 import { ViewFade } from "instances/press.slint";
 import { EmptyState, Skeleton } from "../controls/indicators.slint";
+import { BouncyScroll } from "../widgets/scroll.slint";
 
 export struct InstanceRow {
     id: string,
@@ -62,7 +63,7 @@ export component InstancesPage inherits Rectangle {
     FrostPanel {
         x: 0; y: 197px; width: InstancesPageStyle.panel-width; height: InstancesPageStyle.list-height;
         tint-alpha: Tokens.frost-alpha-strong; border-radius: 22px;
-        Flickable {
+        BouncyScroll {
             x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
             content-height: root.compact
                 ? 10px + root.instances.length * InstancesPageStyle.row-height
