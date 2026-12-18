@@ -270,10 +270,16 @@ fn row_menu_action(ui: &AppWindow, bridge: &Bridge, section: &str, row: &str, ac
 fn save_settings(ui: &AppWindow, bridge: &Bridge, fields: [String; 6]) {
     let id = open_id(ui);
     let [name, memory, java, args, width, height] = fields;
-    let patch = more::settings_patch(&name, &memory, &java, &args, &width, &height);
+    let s = ui.global::<InstanceMoreState>();
+    let patch = match more::settings_patch(&name, &memory, &java, &args, &width, &height) {
+        Ok(patch) => patch,
+        Err(message) => {
+            s.set_save_error(message.into());
+            return;
+        }
+    };
     // The user pressed Save on these values, so risky Java settings are confirmed with the save.
     let confirmed = more::settings_need_confirmation(&java, &args);
-    let s = ui.global::<InstanceMoreState>();
     s.set_saving(true);
     s.set_save_error("".into());
     run(ui, bridge, After::Reload("Settings"), move |b, done| {

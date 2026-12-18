@@ -5,6 +5,7 @@ use super::route::RouteDispatch;
 use super::tour;
 use serde_json::{json, Value};
 use slint::{ComponentHandle, SharedString};
+use std::cell::Cell;
 use vx_ui_bridge::Bridge;
 use vx_ui_instance::{
     display_label, ContentItem, Fixture, InstanceController, InstanceIntent, InstanceViewModel,
@@ -13,6 +14,11 @@ use vx_ui_instance::{
 use vx_ui_slint::{AppWindow, InstanceState, Nav};
 
 mod more;
+
+thread_local! {
+    /// Counts the overview loads started on the UI thread. Only the newest load may fill the page.
+    static OVERVIEW_LOAD: Cell<u64> = const { Cell::new(0) };
+}
 
 /// The Northstar fixture id; the tour's instance pages all show Northstar.
 const FIXTURE_ID: &str = "fixture-northstar";
@@ -133,6 +139,8 @@ fn open_instance_id(ui: &AppWindow) -> String {
 }
 
 /// Loads the open instance from the bridge and fills the overview and content tabs.
+/// A reply only fills the page if it is still the newest load and the instance is still the one
+/// open, so a slow reply for an earlier instance cannot overwrite the page.
 fn show_live(ui: &AppWindow, bridge: &Bridge) {
     let s = ui.global::<InstanceState>();
     s.set_save_error(SharedString::default());
@@ -144,11 +152,19 @@ fn show_live(ui: &AppWindow, bridge: &Bridge) {
     }
     s.set_page_status("loading".into());
     s.set_error_message(SharedString::default());
+    let load = OVERVIEW_LOAD.with(|c| {
+        let n = c.get() + 1;
+        c.set(n);
+        n
+    });
     let b = bridge.clone();
-    InstanceController::new(bridge.clone()).load(
-        ui.as_weak(),
-        id,
-        move |ui, result| match result {
+    let requested = id.clone();
+    InstanceController::new(bridge.clone()).load(ui.as_weak(), id, move |ui, result| {
+        let is_newest = OVERVIEW_LOAD.with(|c| c.get() == load);
+        if !is_newest || open_instance_id(&ui) != requested {
+            return;
+        }
+        match result {
             Ok(m) => {
                 let tab = ui.global::<InstanceState>().get_content_tab().to_string();
                 apply_model(&ui, &m, &tab, "list", false, None);
@@ -159,8 +175,8 @@ fn show_live(ui: &AppWindow, bridge: &Bridge) {
                 s.set_page_status("failed".into());
                 s.set_error_message(message.into());
             }
-        },
-    );
+        }
+    });
 }
 
 /// Fills the appearance preset choices from the bridge (`list_appearance_presets`).
