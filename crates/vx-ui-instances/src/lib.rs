@@ -98,7 +98,7 @@ impl Model {
                     loader: if loader.is_empty() || loader == "vanilla" {
                         "Vanilla".into()
                     } else {
-                        capitalize(&loader)
+                        loader_label(&loader)
                     },
                     version: text(v, "mc_version"),
                     playtime: format_duration(playtime),
@@ -328,7 +328,7 @@ pub fn screenshot_fixture(state: &str) -> Model {
             .map(|(i, (name, loader, version, played, age))| Instance {
                 id: format!("fixture-{i}"),
                 name: (*name).into(),
-                loader: capitalize(loader),
+                loader: loader_label(loader),
                 version: (*version).into(),
                 playtime: format_duration(*played),
                 playtime_s: *played,
@@ -402,6 +402,13 @@ fn relative_time(timestamp: Option<i64>, now: i64) -> String {
 }
 fn text(v: &Value, key: &str) -> String {
     v[key].as_str().unwrap_or("").to_owned()
+}
+/// Display name for a loader id; the loader names keep their official casing.
+fn loader_label(s: &str) -> String {
+    match s {
+        "neoforge" => "NeoForge".into(),
+        _ => capitalize(s),
+    }
 }
 fn capitalize(s: &str) -> String {
     let mut c = s.chars();

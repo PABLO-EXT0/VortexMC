@@ -1,5 +1,4 @@
 import { Tokens } from "../tokens.slint";
-import { ListView } from "std-widgets.slint";
 import { AccountLine, AccountRow } from "accounts/account_line.slint";
 import { ProfileButton } from "accounts/profile_button.slint";
 import { EmptyState, Skeleton } from "../controls/indicators.slint";
@@ -45,7 +44,11 @@ export component AccountsPage inherits Rectangle {
     property <int> first-row: list.content-y < 0px ? round(-list.content-y / 110px) + 1 : 1;
     property <int> others-count: root.accounts.length;
     // Mockup 23 (two rows) ends the card at 286 px; mockup 24 (four+ rows) fills to 535 px. Empty keeps the full card for its message.
-    property <length> others-card-h: root.others-count == 0 ? 535px : min(535px, 66px + root.others-count * 110px);
+    property <length> others-card-h: root.others-count == 0 ? 260px : min(535px, 66px + root.others-count * 110px);
+    property <length> list-h: min(440px, root.others-card-h - 79px);
+    property <length> content-h: root.others-count * 110px;
+    // 0 at the top of the list, 1 at the bottom; drives the scrollbar thumb.
+    property <float> scroll-frac: root.content-h > root.list-h ? clamp(-list.content-y / (root.content-h - root.list-h), 0, 1) : 0;
     property <int> last-row: min(root.first-row + 3, root.others-count);
     property <string> range-text: root.others-count > 4 ? root.first-row + "–" + root.last-row + " of " + root.others-count : "";
     changed first-visible => { list.content-y = -(root.first-visible - 1) * 110px; }
@@ -53,7 +56,7 @@ export component AccountsPage inherits Rectangle {
     width: 100%; height: 100%; background: transparent;
     Rectangle {
         x: 0px; y: 0px; width: 1144px; height: 115px; border-radius: 22px; background: #14171DD9; border-width: 1px; border-color: #2A2D34FF;
-        Text { x: 39px; y: 0px; width: 500px; height: 100%; text: "Accounts"; color: #F7F5F2FF; font-size: 36px; font-family: "Space Grotesk"; font-weight: 700; vertical-alignment: center; }
+        Text { x: 39px; y: 0px; width: 500px; height: 100%; text: "Accounts"; color: #F7F5F2FF; font-size: 36px; font-family: "Inter"; font-weight: 700; vertical-alignment: center; }
         Text { x: 725px; y: 0px; width: 379px; height: 100%; text: root.total-count == 1 ? "1 player" : root.total-count + " players"; color: Tokens.muted; font-size: 20px; horizontal-alignment: right; vertical-alignment: center; }
     }
     Rectangle {
@@ -63,13 +66,13 @@ export component AccountsPage inherits Rectangle {
             if !root.has-active-avatar : Text { text: root.active-avatar-fallback; color: #E5E8EEFF; font-size: 24px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
         }
         if root.has-active : Text { x: 149px; y: 38px; width: 600px; height: 38px; text: root.active-name; color: #F7F5F2FF; font-size: 28px; font-weight: 700; vertical-alignment: center; overflow: elide; }
-        if root.has-active : Text { x: 149px; y: 82px; width: 650px; height: 30px; text: root.active-provider + " / Active for launch"; color: #5FD6A0FF; font-size: 18px; vertical-alignment: center; }
-        if root.has-active : ProfileButton { x: 893px; y: 52px; width: 214px; height: 48px; label: "Change skin"; clicked => { root.change-skin(root.active-id); } }
+        if root.has-active : Text { x: 149px; y: 82px; width: 650px; height: 30px; text: root.active-provider + "   /   Active for launch"; color: #5FD6A0FF; font-size: 18px; vertical-alignment: center; }
+        if root.has-active && root.active-provider != "Offline" : ProfileButton { x: 893px; y: 52px; width: 214px; height: 48px; label: "Change skin"; clicked => { root.change-skin(root.active-id); } }
         if !root.has-active : Text { x: 39px; y: 0px; width: 1067px; height: 100%; text: "No active profile selected"; color: Tokens.muted; font-size: 22px; vertical-alignment: center; }
     }
     Rectangle {
         x: 0px; y: 305px; width: 1144px; height: root.others-card-h; border-radius: 22px; background: #14171DD9; border-width: 1px; border-color: #2A2D34FF;
-        Text { x: 39px; y: 30px; width: 500px; height: 35px; text: "Other players"; color: Tokens.ink; font-family: "Space Grotesk"; font-size: 24px; font-weight: 600; vertical-alignment: center; }
+        Text { x: 39px; y: 30px; width: 500px; height: 35px; text: "Other players"; color: Tokens.ink; font-family: "Inter"; font-size: 24px; font-weight: 700; vertical-alignment: center; }
         Text { x: 804px; y: 33px; width: 300px; height: 30px; text: root.range-text; color: Tokens.muted; font-size: 17px; horizontal-alignment: right; vertical-alignment: center; }
         if root.loading && root.message == "" && root.accounts.length == 0 : Rectangle {
             x: 39px; y: 90px; width: 1059px; height: 150px; background: transparent;
@@ -79,8 +82,10 @@ export component AccountsPage inherits Rectangle {
             x: 0px; y: 90px; width: parent.width; height: 180px;
             title: "No other profiles yet"; description: "Add one to get started."; icon: "◇";
         }
-        list := ListView {
-            x: 39px; y: 79px; width: 1086px; height: min(440px, root.others-card-h - 79px); visible: root.accounts.length > 0;
+        list := Flickable {
+            x: 39px; y: 79px; width: 1059px; height: root.list-h; visible: root.accounts.length > 0;
+            content-height: root.content-h;
+            interactive: root.content-h > root.list-h;
             for account[index] in root.accounts : AccountLine {
                 x: 0px; y: index * 110px; width: 1059px; height: 110px; account: account; last: index == root.accounts.length - 1;
                 make-active(id) => { root.make-active(id); }
@@ -89,11 +94,19 @@ export component AccountsPage inherits Rectangle {
                 remove(id) => { root.request-remove(id); }
             }
         }
+        // Scrollbar: drawn only when the list overflows, so short lists show none (mockup 24 has a track and thumb).
+        if root.content-h > root.list-h : Rectangle {
+            x: 1125px; y: 92px; width: 6px; height: root.list-h - 28px; border-radius: 3px; background: #22252BFF;
+            Rectangle {
+                y: (parent.height - self.height) * root.scroll-frac;
+                width: 6px; height: max(40px, parent.height * root.list-h / root.content-h); border-radius: 3px; background: #4A4E57FF;
+            }
+        }
         if root.message != "" : Text { x: 39px; y: 90px; width: 1059px; text: root.message; color: Tokens.error; font-size: 17px; }
     }
     Rectangle {
         x: 1167px; y: 0px; width: 501px; height: 508px; border-radius: 22px; background: #14171DD9; border-width: 1px; border-color: #2A2D34FF;
-        Text { x: 39px; y: 36px; width: 420px; height: 42px; text: "Add a profile"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 28px; font-weight: 700; vertical-alignment: center; }
+        Text { x: 39px; y: 36px; width: 420px; height: 42px; text: "Add a profile"; color: #F7F5F2FF; font-family: "Inter"; font-size: 28px; font-weight: 700; vertical-alignment: center; }
         ProfileButton { x: 39px; y: 110px; width: 426px; height: 57px; label: "Sign in with Microsoft"; clicked => { root.sign-in-microsoft(); } }
         ProfileButton { x: 39px; y: 184px; width: 426px; height: 58px; label: "Sign in with Ely.by"; clicked => { root.show-elyby-dialog = true; } }
         Rectangle { x: 39px; y: 278px; width: 426px; height: 1px; background: #30333AFF; }
@@ -110,7 +123,7 @@ export component AccountsPage inherits Rectangle {
         Rectangle {
             x: 623px; y: 144px; width: 502px; height: 470px; border-radius: 22px; background: #191B20F0; border-width: 1px; border-color: #41444CFF;
             TouchArea { }
-            Text { x: 38px; y: 28px; width: 426px; height: 40px; text: "Sign in with Ely.by"; color: Tokens.ink; font-family: "Space Grotesk"; font-size: 25px; font-weight: 700; vertical-alignment: center; }
+            Text { x: 38px; y: 28px; width: 426px; height: 40px; text: "Sign in with Ely.by"; color: Tokens.ink; font-family: "Inter"; font-size: 25px; font-weight: 700; vertical-alignment: center; }
             Text { x: 38px; y: 77px; width: 426px; height: 36px; text: "Username or email"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
             if root.elyby-username == "": Text { x: 38px; y: 109px; width: 426px; height: 46px; text: "Username or email"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
             TextInput { x: 38px; y: 109px; width: 426px; height: 46px; enabled: !root.elyby-busy; text <=> root.elyby-username; color: Tokens.ink; font-size: 17px; }
@@ -131,7 +144,7 @@ export component AccountsPage inherits Rectangle {
         Rectangle {
             x: 634px; y: 274px; width: 480px; height: 210px; border-radius: 20px; background: #191B20F0; border-width: 1px; border-color: #41444CFF;
             TouchArea { }
-            Text { x: 32px; y: 28px; width: 416px; text: "Remove this profile?"; color: Tokens.ink; font-family: "Space Grotesk"; font-size: 24px; font-weight: 700; }
+            Text { x: 32px; y: 28px; width: 416px; text: "Remove this profile?"; color: Tokens.ink; font-family: "Inter"; font-size: 24px; font-weight: 700; }
             Text { x: 32px; y: 72px; width: 416px; text: "This removes the account from the launcher."; color: Tokens.muted; font-size: 17px; }
             ProfileButton { x: 32px; y: 128px; width: 190px; height: 48px; label: "Cancel"; clicked => { root.cancel-remove(); } }
             ProfileButton { x: 242px; y: 128px; width: 206px; height: 48px; label: "Remove profile"; primary: true; clicked => { root.confirm-remove-account(root.pending-remove-id); } }

@@ -63,7 +63,7 @@ export component HorizonPage inherits Rectangle {
     background: transparent;
 
     GlassCard { x: 0px; y: 0px; width: 1380px; height: 115px;
-        Text { x: 39px; y: 0px; width: 400px; height: 115px; text: "Horizon"; color: #F7F5F2FF; font-family: "Space Grotesk"; font-size: 36px; font-weight: 700; vertical-alignment: center; }
+        Text { x: 39px; y: 0px; width: 400px; height: 115px; text: "Horizon"; color: #F7F5F2FF; font-family: "Inter"; font-size: 36px; font-weight: 700; vertical-alignment: center; }
         ActionButton { x: 1089px; y: 33px; width: 252px; height: 48px; label: root.update-label; primary: true; disabled: root.busy; label-size: 17px;
             clicked => { if (root.update-available) { root.install-update(); } else { root.check-update(); } }
         }
@@ -76,7 +76,7 @@ export component HorizonPage inherits Rectangle {
         for step in [0, 1, 2, 3]: Rectangle {
             x: 44px + step * 343px; y: 51px; width: 44px; height: 44px; border-radius: 22px;
             background: (step == 0 && root.player-done) || (step == 1 && root.tools-done) || (step == 2 && root.prepared-done) || (step == 3 && root.played-done) ? Tokens.accent : (root.current-step == step ? #55575CFF : #36383DFF);
-            Text { text: (step == 3 && root.current-step == 3) ? "▶" : ((step == 0 && root.player-done) || (step == 1 && root.tools-done) || (step == 2 && root.prepared-done) || (step == 3 && root.played-done) ? "✓" : "•"); color: #17191EFF; font-size: 22px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+            Text { text: (step == 0 && root.player-done) || (step == 1 && root.tools-done) || (step == 2 && root.prepared-done) || (step == 3 && root.played-done) ? "✓" : (step == 3 ? "▶" : "•"); color: (step == 0 && root.player-done) || (step == 1 && root.tools-done) || (step == 2 && root.prepared-done) || (step == 3 && root.played-done) ? #17191EFF : #F7F5F2FF; font-size: 22px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
         }
         for step in [0, 1, 2, 3]: LinkHit {
             x: 44px + step * 343px; y: 46px; width: 240px; height: 54px; radius: 10px;
@@ -84,10 +84,10 @@ export component HorizonPage inherits Rectangle {
             Text {
                 x: 62px; y: 6px; width: 170px; height: 44px;
                 text: step == 0 ? "Create player" : (step == 1 ? "Install tools" : (step == 2 ? "Prepare game" : "Play"));
-                color: Tokens.ink; font-size: 21px; font-weight: 600; vertical-alignment: center;
+                color: Tokens.ink; font-size: 21px; font-weight: 700; vertical-alignment: center;
             }
         }
-        for step in [0, 1, 2]: Rectangle { x: 278px + step * 343px; y: 72px; width: 77px; height: 2px; background: Tokens.accent; }
+        for step in [0, 1, 2]: Rectangle { x: 278px + step * 343px; y: 72px; width: 77px; height: 2px; background: #8A6A4BFF; }
         if root.busy: Rectangle {
             x: 1125px; y: 104px; width: 215px; height: 26px; background: transparent;
             Text { x: 0px; y: 0px; width: 215px; height: 20px; text: "Working…"; color: Tokens.accent; font-size: 14px; vertical-alignment: center; }
@@ -122,7 +122,7 @@ export component HorizonPage inherits Rectangle {
             if root.instances[0].has-cover: Image { source: root.instances[0].cover; width: 56px; height: 56px; image-fit: ImageFit.cover; }
             if !root.instances[0].has-cover: Text { text: "✦"; color: Tokens.accent; font-size: 24px; horizontal-alignment: center; vertical-alignment: center; }
             Text { x: 75px; y: 3px; text: root.instances[0].name; color: #F7F5F2FF; font-family: "Inter"; font-size: 20px; font-weight: 700; vertical-alignment: top; }
-            Text { x: 75px; y: 35px; text: root.instances[0].version + "   /  " + root.instances[0].build + "   /  " + (root.instances[0].ready ? "Ready" : "Setup needed"); color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; vertical-alignment: top; }
+            Text { x: 75px; y: 35px; text: root.instances[0].version + (root.instances[0].build == "" ? "" : "   /  " + root.instances[0].build) + "   /  " + (root.instances[0].ready ? "Ready" : "Setup needed"); color: #B5B8C0FF; font-family: "Inter"; font-size: 17px; vertical-alignment: top; }
         }
         if root.instances.length == 1: ActionButton { x: 1207px; y: 85px; width: 134px; height: 48px; label: "Open"; clicked => { root.open-instance(root.instances[0].id); } }
         for instance[index] in root.instances: Rectangle {
@@ -131,7 +131,7 @@ export component HorizonPage inherits Rectangle {
             if instance.has-cover: Image { x: 0px; y: 0px; width: 30px; height: 30px; source: instance.cover; image-fit: ImageFit.cover; }
             if !instance.has-cover: Rectangle { x: 0px; y: 0px; width: 30px; height: 30px; border-radius: 5px; background: #414955FF; Text { text: "✦"; color: Tokens.accent; horizontal-alignment: center; vertical-alignment: center; } }
             Text { x: 42px; y: 0px; width: 200px; height: 30px; text: instance.name; color: Tokens.ink; font-size: 17px; font-weight: 600; vertical-alignment: center; overflow: elide; }
-            Text { x: 250px; y: 0px; width: 870px; height: 30px; text: instance.version + "  /  " + instance.build + "  /  " + (instance.ready ? "Ready" : "Setup needed"); color: Tokens.muted; font-size: 15px; vertical-alignment: center; overflow: elide; }
+            Text { x: 250px; y: 0px; width: 870px; height: 30px; text: instance.version + (instance.build == "" ? "" : "  /  " + instance.build) + "  /  " + (instance.ready ? "Ready" : "Setup needed"); color: Tokens.muted; font-size: 15px; vertical-alignment: center; overflow: elide; }
             Text { x: 1190px; y: 0px; width: 110px; height: 30px; text: "Open  ›"; color: Tokens.accent; font-size: 15px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
             LinkHit { width: 100%; height: 100%; radius: 6px; clicked => { root.open-instance(instance.id); } }
         }
@@ -190,7 +190,7 @@ export component HorizonPage inherits Rectangle {
         x: 0px; y: 0px; width: 100%; height: 100%; background: #00000099;
         Rectangle {
             x: 430px; y: 354px; width: 520px; height: 210px; border-radius: 18px; background: #1B1D22FF; border-color: #3A3E46FF; border-width: 1px;
-            Text { x: 32px; y: 30px; text: "Remove this Horizon build?"; color: Tokens.ink; font-family: "Space Grotesk"; font-size: 23px; font-weight: 700; }
+            Text { x: 32px; y: 30px; text: "Remove this Horizon build?"; color: Tokens.ink; font-family: "Inter"; font-size: 23px; font-weight: 700; }
             Text { x: 32px; y: 75px; text: "Horizon instances using it may no longer be ready."; color: Tokens.muted; font-size: 15px; }
             ActionButton { x: 190px; y: 128px; width: 130px; height: 46px; label: "Cancel"; clicked => { root.pending-remove-build-id = ""; } }
             ActionButton { x: 335px; y: 128px; width: 150px; height: 46px; label: "Remove"; primary: true;

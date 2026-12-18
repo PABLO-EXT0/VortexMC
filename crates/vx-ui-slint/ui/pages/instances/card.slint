@@ -30,10 +30,14 @@ export component InstanceCard inherits Rectangle {
     card-area := TouchArea { x: 0; y: 0; width: parent.width; height: 158px; }
     // Cover is transparent when no image is set, so the wallpaper shows through.
     Image { x: 0; y: 0; width: parent.width; height: 158px; source: root.cover; image-fit: ImageFit.cover; }
+    // No cover yet: a neutral panel with the loader mark, so the tile does not read as broken.
+    if root.cover.width == 0 : Rectangle { x: 0; y: 0; width: parent.width; height: 158px; background: @linear-gradient(180deg, #2C3039FF 0%, #1C1F25FF 100%);
+        Image { width: 48px; height: 48px; x: (parent.width - 48px) / 2; y: (parent.height - 48px) / 2; source: Icons.loader-mark; colorize: #5C6370FF; }
+    }
 
     Text { font-family: "Inter"; x: 20px; y: 179px; width: parent.width - 120px; height: 29px; text: root.name; color: Tokens.ink; font-size: 21px; font-weight: 700; overflow: elide; }
-    Text { font-family: "Inter"; x: 20px; y: 213px; width: parent.width - 40px; height: 22px; text: root.loader + "  /   " + root.version; color: Tokens.muted; font-size: 17px; overflow: elide; }
-    Text { font-family: "Inter"; x: 20px; y: 250px; width: parent.width - 40px; height: 22px;
+    Text { font-family: "Inter"; x: 20px; y: 211px; width: parent.width - 40px; height: 22px; text: root.loader + "  /   " + root.version; color: Tokens.muted; font-size: 17px; overflow: elide; }
+    Text { font-family: "Inter"; x: 20px; y: 248px; width: parent.width - 40px; height: 22px;
         text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.running ? "Playing" : root.playtime + " played   ·   " + root.last-played;
         color: root.broken ? #FF7777FF : root.running ? Tokens.accent : Tokens.muted; font-size: 17px; overflow: elide; }
 
@@ -47,7 +51,7 @@ export component InstanceCard inherits Rectangle {
     // Settings button, centre x = width - 31px.
     Rectangle { x: parent.width - 54px; y: 169px; width: 42px; height: 42px; border-radius: 9px;
         background: settings-area.pressed ? #FFFFFF28 : settings-area.has-hover ? #FFFFFF14 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } }
-    Image { x: parent.width - 43px; y: 180px; width: 20px; height: 20px; colorize: Tokens.ink; source: Icons.settings-filled; }
+    Image { x: parent.width - 43px; y: 180px; width: 20px; height: 20px; colorize: Tokens.ink; source: @image-url("cog.svg"); }
 
     open-scope := FocusScope {
         x: 0; y: 158px; width: parent.width - 100px; height: 130px; focus-on-click: false;

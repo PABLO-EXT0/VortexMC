@@ -53,12 +53,17 @@ pub fn from_bridge_data(
     storage: &Value,
 ) -> HorizonViewModel {
     let next = setup["next"].as_str().unwrap_or("player").to_string();
-    let complete =
+    // Steps run in order: a step only counts as done once every step before it is done.
+    let raw =
         ["player", "tools", "prepared", "played"].map(|key| setup[key].as_bool().unwrap_or(false));
-    let steps = ["player", "tools", "prepare", "play"];
+    let mut complete = [false; 4];
+    for i in 0..4 {
+        complete[i] = raw[i] && (0..i).all(|prev| complete[prev]);
+    }
+    let current_index = complete.iter().position(|done| !done);
     let setup_steps = std::array::from_fn(|i| SetupStep {
         complete: complete[i],
-        current: next == steps[i],
+        current: current_index == Some(i),
     });
     let prepared_builds: Vec<String> = status["builds"]
         .as_array()
@@ -88,12 +93,15 @@ pub fn from_bridge_data(
                 .or_else(|| row["minecraft_version"].as_str())
                 .unwrap_or("—")
                 .to_string(),
-            build: row["horizon_subtitle"]
-                .as_str()
-                .filter(|s| !s.is_empty())
-                .or_else(|| row["horizon_build"].as_str())
-                .unwrap_or("Horizon")
-                .to_string(),
+            build: [
+                row["horizon_subtitle"].as_str(),
+                row["horizon_build"].as_str(),
+            ]
+            .into_iter()
+            .flatten()
+            .find(|s| !s.is_empty())
+            .unwrap_or("")
+            .to_string(),
             cover_path: row["cover"].as_str().unwrap_or("").to_string(),
             ready: row["state"].as_str() == Some("ready")
                 || row["horizon_build"]
@@ -139,19 +147,19 @@ pub fn from_bridge_data(
     let disk = vec![
         DiskRow {
             label: "Builds".into(),
-            value: format_bytes(parts["builds"].as_u64().unwrap_or(0)),
+            value: disk_size(parts["builds"].as_u64()),
         },
         DiskRow {
             label: "Tools".into(),
-            value: format_bytes(parts["tools"].as_u64().unwrap_or(0)),
+            value: disk_size(parts["tools"].as_u64()),
         },
         DiskRow {
             label: "Server".into(),
-            value: format_bytes(parts["server"].as_u64().unwrap_or(0)),
+            value: disk_size(parts["server"].as_u64()),
         },
         DiskRow {
             label: "Horizon instances".into(),
-            value: format_bytes(instance_bytes),
+            value: disk_size(Some(instance_bytes)),
         },
         DiskRow {
             label: "Free on disk".into(),
@@ -161,11 +169,18 @@ pub fn from_bridge_data(
                 .unwrap_or_else(|| "—".into()),
         },
     ];
+    // With no build installed the main action installs one instead of checking for updates.
+    let no_builds = builds.is_empty();
     HorizonViewModel {
         setup: setup_steps,
         next_step: next,
-        update_label: "Check for new build".into(),
-        update_available: false,
+        update_label: if no_builds {
+            "Install build"
+        } else {
+            "Check for new build"
+        }
+        .into(),
+        update_available: no_builds,
         instances,
         builds,
         disk,
@@ -176,6 +191,14 @@ pub fn from_bridge_data(
 
 fn string(value: &Value, key: &str) -> String {
     value[key].as_str().unwrap_or("").to_string()
+}
+
+/// Disk rows show a dash for an unknown or empty folder instead of "0 KB".
+fn disk_size(bytes: Option<u64>) -> String {
+    match bytes {
+        Some(0) | None => "—".into(),
+        Some(n) => format_bytes(n),
+    }
 }
 
 pub fn format_bytes(bytes: u64) -> String {
@@ -266,6 +289,8 @@ pub(crate) fn fixture(state: &str) -> Option<HorizonViewModel> {
         "empty" => Some(HorizonViewModel {
             instances: vec![],
             builds: vec![],
+            update_label: "Install build".into(),
+            update_available: true,
             ..default
         }),
         "loading" => Some(HorizonViewModel {
@@ -316,6 +341,34 @@ mod tests {
         assert!(vm.setup[0].complete);
         assert!(vm.setup[2].current);
         assert!(!vm.setup[3].current);
+    }
+
+    #[test]
+    fn a_later_step_is_not_done_while_an_earlier_one_is_pending() {
+        let setup =
+            json!({"player":true,"tools":false,"prepared":false,"played":true,"next":"tools"});
+        let vm = from_bridge_data(
+            &json!({"builds":[]}),
+            &setup,
+            &json!({"instances":[]}),
+            &json!({}),
+        );
+        assert!(vm.setup[0].complete);
+        assert!(!vm.setup[3].complete);
+        assert!(vm.setup[1].current);
+        assert_eq!(vm.update_label, "Install build");
+        assert!(vm.update_available);
+    }
+
+    #[test]
+    fn a_missing_build_name_leaves_no_empty_separator() {
+        let vm = from_bridge_data(
+            &json!({"builds":[]}),
+            &json!({"next":"done"}),
+            &json!({"instances":[{"id":"h","name":"H","type":"horizon","mc_version":"1.21.4","horizon_build":""}]}),
+            &json!({}),
+        );
+        assert_eq!(vm.instances[0].build, "");
     }
 
     #[test]
