@@ -1,6 +1,7 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { HomeStyle } from "style.slint";
+import { Ripple } from "../../widgets/motion.slint";
 
 export component HomeIconAction inherits Rectangle {
     in property<string> glyph;
@@ -36,10 +37,17 @@ export component HomeIconAction inherits Rectangle {
         }
     }
     area := TouchArea {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
         enabled: !root.disabled; mouse-cursor: self.enabled ? pointer : default;
         accessible-role: button;
         accessible-label: root.label;
         clicked => { if root.glyph == "picture" { root.spin = root.spin + 360deg; } root.clicked(); }
+    }
+    // Press ripple from the pointer-down point, clipped to the pill.
+    Ripple {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        pressed: area.pressed; origin-x: area.pressed-x; origin-y: area.pressed-y;
+        radius: 25px; fill: #FFFFFF2E;
     }
     keys := FocusScope {
         enabled: !root.disabled; focus-on-click: false;
