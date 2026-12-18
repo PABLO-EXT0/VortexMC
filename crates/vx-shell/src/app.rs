@@ -365,6 +365,12 @@ impl App {
         }
         vx_import::bridge::register(&mut reg, &app.imports);
         vx_horizon::bridge::register(&mut reg, &app.horizon);
+        let servers = vx_server::services::ServerServices::new(
+            app.ctx.clone(),
+            app.net.downloader.clone(),
+            app.launch.java.clone(),
+        );
+        vx_server::bridge::register(&mut reg, &servers);
         let content = app.content.clone();
         app.config_hooks
             .lock()

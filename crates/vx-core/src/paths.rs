@@ -27,6 +27,7 @@ sub! {
     cache_dir => "cache",
     db_file => "cache" / "vortex.sqlite",
     instances_dir => "instances",
+    servers_dir => "servers",
     runtimes_dir => "runtimes",
     shared_dir => "shared",
     backups_dir => "backups",

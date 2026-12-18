@@ -23,6 +23,7 @@ vx-health.workspace = true
 vx-import.workspace = true
 vx-horizon.workspace = true
 vx-home.workspace = true
+vx-server.workspace = true
 vx-ui-bridge = { workspace = true, optional = true }
 vx-ui-core = { workspace = true, optional = true }
 vx-ui-slint = { workspace = true, optional = true }
