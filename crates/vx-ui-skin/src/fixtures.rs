@@ -4,7 +4,7 @@ use crate::page::{Card, Category, Model, View};
 use base64::Engine;
 use serde_json::{json, Value};
 
-const PABLO: &[u8] = include_bytes!("../fixtures/skin-pablo.png");
+const PABLO: &[u8] = include_bytes!("../fixtures/skin-endman.png");
 /// Full 64x64 skins for the saved and catalog cards, in mockup order.
 const SKINS: &[(&str, &[u8])] = &[
     ("Raven", include_bytes!("../fixtures/skin-raven.png")),

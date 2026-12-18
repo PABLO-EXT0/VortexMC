@@ -276,7 +276,7 @@ impl Figure {
 
     /// Bytes held by the pixel buffers: what closing the viewer gives back.
     pub fn buffer_bytes(&self) -> usize {
-        self.buf.px.len() + self.buf.z.len() * 4
+        self.buf.bytes()
     }
 
     fn pose(&self, now: f64) -> Pose {
@@ -623,7 +623,7 @@ fn bake_shadow(b: &mut Buffer) {
     }
     let cx = (lo + hi) as f64 / 2.0 + 0.5;
     let rx = (hi - lo) as f64 * 0.5 * 1.35 + 6.0;
-    let ry = (rx * 0.17).max(3.0);
+    let ry = (rx * 0.2).max(3.0);
     let cy = last as f64 - ry * 0.25;
     for y in 0..h {
         let dy = (y as f64 + 0.5 - cy) / ry;
@@ -636,7 +636,7 @@ fn bake_shadow(b: &mut Buffer) {
             if d >= 1.0 {
                 continue;
             }
-            let a = (1.0 - d).powf(1.3) * 0.55;
+            let a = (1.0 - d).powf(1.2) * 0.75;
             let o = (y * w + x) * 4;
             // under the figure: only fills what is still empty (partly empty edge pixels are topped up)
             let have = b.px[o + 3] as f64 / 255.0;

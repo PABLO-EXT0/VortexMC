@@ -136,6 +136,8 @@ pub struct Face {
     bone: Bone,
     cape: bool,
     flip: bool,
+    /// Second layer (hat, jacket, sleeves) or cape: alpha-tested. The base layer ignores alpha.
+    overlay: bool,
     rx: usize,
     ry: usize,
     rw: usize,
@@ -201,6 +203,7 @@ pub fn build_faces_with(skin: &Texture, slim: bool, cape: Option<&Texture>, hat_
                 bone,
                 cape: is_cape,
                 flip: mirror,
+                overlay: is_cape || grow > 0.0,
                 rx: (q[0] * k) as usize,
                 ry: (q[1] * k) as usize,
                 rw: (q[2] * k) as usize,
