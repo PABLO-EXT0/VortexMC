@@ -358,6 +358,8 @@ pub fn run(
     let report_bundle = wallpaper_bundle.clone();
     let wallpaper_config = custom_wallpaper.clone();
     let winit_setup = std::rc::Rc::new(std::cell::Cell::new(false));
+    // Tour shots keep the exact requested size (mockups are 1920x1080 at scale 1): no monitor cap.
+    let tour_fixed = tour_enabled;
     let report = std::rc::Rc::new(move || {
         let Some(window) = event_weak.upgrade() else {
             return;
@@ -431,7 +433,7 @@ pub fn run(
                     MIN_OS_SIZE.0,
                     MIN_OS_SIZE.1,
                 )));
-                if let Some(monitor) = w.current_monitor() {
+                if let Some(monitor) = w.current_monitor().filter(|_| !tour_fixed) {
                     let cap = monitor.size();
                     let max_w = (cap.width as f64 * MAX_MONITOR_SHARE) as u32;
                     let max_h = (cap.height as f64 * MAX_MONITOR_SHARE) as u32;

@@ -1,10 +1,13 @@
 #!/bin/bash
-# usage: scripts/local-shots.sh <out-dir> [all | Route@state,Route,...]
+# usage: scripts/local-shots.sh <out-dir> [all | live | Route@state,Route,...]
 # Renders the new UI to PNG on this machine, the same way the CI ui-shots job does
-# (VORTEXMC_UI_TOUR under xvfb-run, 1920x1080 window).
+# (VORTEXMC_UI_TOUR under xvfb-run, a 1920x1080 window at scale 1; Xvfb is 2560x1440 so the window fits).
 #
 #   all           every mockup state in /home/user/mockups/Linux (the list below, also in .github/workflows/build.yml)
-#   Route@state   one entry; the state picks a fixture or sub-tab (see crates/vx-shell/src/pages/*.rs)
+#   live          the live (non-tour) routes against a seeded fake data home (scripts/seed-fixture-home.sh):
+#                 Home, Instances, Northstar's Overview/Content/Saves/Diagnostics/Settings, Discover, Skin,
+#                 Accounts, Horizon, Settings. Nothing is fetched: the home is offline, the account is "Pablo".
+#   Route@state   one entry; the state picks a fixture or sub-tab (see crates/vx-ui-pages and vx-ui-shell)
 #   Route         the page as a normal visit
 #   (no list)     the short CI tour
 #
@@ -37,10 +40,16 @@ Settings@43-settings-launcher,Settings@44-settings-java,Settings@45-settings-dow
 Settings@46-settings-storage,Settings@47-settings-security-privacy,Settings@48-settings-updates,\
 Settings@49-settings-about,Instance@50-northstar-ignored-warnings,Settings@51-settings-tab-order,\
 Settings@52-settings-audit-log,Settings@53-settings-usage,Instance@54-northstar-mod-information"
+# Live routes (no @state). instance=<id>/<tab> opens the seeded Northstar instance (id horizon-7f3a21).
+LIVE_STATES="Home,Instances,instance=horizon-7f3a21/overview,instance=horizon-7f3a21/content,\
+instance=horizon-7f3a21/saves,instance=horizon-7f3a21/diagnostics,instance=horizon-7f3a21/settings,\
+Discover,Skin,Accounts,Horizon,Settings"
 CI_STATES="Home,Home@dropdown-open,Discover,Instances,Skin,Accounts,Horizon,Settings,Downloads@05-downloads,Notifications@06-notifications"
 
+fixture_home=""
 case "${2:-}" in
   all) routes=$ALL_STATES ;;
+  live) routes=$LIVE_STATES ;;
   "") routes=$CI_STATES ;;
   *) routes=$2 ;;
 esac
@@ -58,13 +67,19 @@ command -v xvfb-run >/dev/null || { echo "missing xvfb-run; sudo apt-get install
 mkdir -p "$out"
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/vx-shots.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
+if [ "${2:-}" = live ]; then
+  # The live routes read the data home: a seeded fake one, never the user's real home.
+  fixture_home="$tmp/home"
+  "$root/scripts/seed-fixture-home.sh" "$fixture_home" >/dev/null
+  export VORTEXMC_HOME="$fixture_home"
+fi
 
 # The app writes <name>.png into the tour dir; the window is fixed to 1920x1080 inside the app.
 cd "$(dirname "$bin")"
 VORTEXMC_UI_TOUR="$routes" \
 VORTEXMC_UI_TOUR_DIR="$tmp" \
 VORTEXMC_UI_TOUR_MS="$tour_ms" \
-  timeout "$timeout_s" xvfb-run -a -s "-screen 0 1920x1080x24" "$bin" || true
+  timeout "$timeout_s" xvfb-run -a -s "-screen 0 2560x1440x24" "$bin" || true
 
 # Same naming rule as shot_name() in crates/vx-ui-shell/src/lib.rs.
 count=0
@@ -81,7 +96,7 @@ for name in "${list[@]}"; do
   else
     safe=$lower
   fi
-  safe=$(echo "$safe" | sed 's#[/:]#-#g')
+  safe=$(echo "$safe" | sed 's#[/:=]#-#g')
   if [ -f "$tmp/$safe.png" ]; then
     mv -f "$tmp/$safe.png" "$out/$safe.png"
     count=$((count + 1))
