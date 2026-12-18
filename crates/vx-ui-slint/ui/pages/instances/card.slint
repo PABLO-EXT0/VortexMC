@@ -1,6 +1,7 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
+import { ItemIcon } from "../../controls/item_icon.slint";
 
 // One instance tile in the grid view. Play/stop and settings are separate hit areas.
 export component InstanceCard inherits Rectangle {
@@ -30,9 +31,9 @@ export component InstanceCard inherits Rectangle {
     card-area := TouchArea { x: 0; y: 0; width: parent.width; height: 158px; }
     // Cover is transparent when no image is set, so the wallpaper shows through.
     Image { x: 0; y: 0; width: parent.width; height: 158px; source: root.cover; image-fit: ImageFit.cover; }
-    // No cover yet: a neutral panel with the loader mark, so the tile does not read as broken.
-    if root.cover.width == 0 : Rectangle { x: 0; y: 0; width: parent.width; height: 158px; background: @linear-gradient(180deg, #2C3039FF 0%, #1C1F25FF 100%);
-        Image { width: 48px; height: 48px; x: (parent.width - 48px) / 2; y: (parent.height - 48px) / 2; source: Icons.loader-mark; colorize: #5C6370FF; }
+    // No cover yet: the shared item tile (letter on a muted tint), so the same instance gets the same tile everywhere.
+    if root.cover.width == 0 : Rectangle { x: 0; y: 0; width: parent.width; height: 158px; background: transparent;
+        ItemIcon { x: (parent.width - 64px) / 2; y: (parent.height - 64px) / 2; size: 64px; name: root.name; }
     }
 
     Text { font-family: "Inter"; x: 20px; y: 179px; width: parent.width - 120px; height: 29px; text: root.name; color: Tokens.ink; font-size: 21px; font-weight: 700; overflow: elide; }
@@ -51,7 +52,8 @@ export component InstanceCard inherits Rectangle {
     // Settings button, centre x = width - 31px.
     Rectangle { x: parent.width - 54px; y: 169px; width: 42px; height: 42px; border-radius: 9px;
         background: settings-area.pressed ? #FFFFFF28 : settings-area.has-hover ? #FFFFFF14 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } }
-    Image { x: parent.width - 43px; y: 180px; width: 20px; height: 20px; colorize: Tokens.ink; source: @image-url("cog.svg"); }
+    // Gear: 25 px box, about 21 px of glyph; centred on the 42 px button.
+    Image { x: parent.width - 45.5px; y: 177.5px; width: 25px; height: 25px; colorize: Tokens.ink; source: @image-url("cog.svg"); }
 
     open-scope := FocusScope {
         x: 0; y: 158px; width: parent.width - 100px; height: 130px; focus-on-click: false;

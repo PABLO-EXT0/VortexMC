@@ -1,6 +1,7 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
+import { ItemIcon } from "../../controls/item_icon.slint";
 
 // One instance in the compact list. Row width is the panel width (1356px).
 export component InstanceCompactRow inherits Rectangle {
@@ -27,9 +28,7 @@ export component InstanceCompactRow inherits Rectangle {
     Rectangle {
         x: 35px; y: 24px; width: 56px; height: 56px; border-radius: 8px; clip: true;
         Image { width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
-        if root.cover.width == 0 : Rectangle { width: parent.width; height: parent.height; background: @linear-gradient(180deg, #2C3039FF 0%, #1C1F25FF 100%);
-            Image { width: 26px; height: 26px; x: (parent.width - 26px) / 2; y: (parent.height - 26px) / 2; source: Icons.loader-mark; colorize: #5C6370FF; }
-        }
+        if root.cover.width == 0 : ItemIcon { size: 56px; name: root.name; }
     }
     Text { font-family: "Inter"; x: 111px; y: 25px; width: 420px; height: 27px; text: root.name; color: Tokens.ink; font-size: 20px; font-weight: 700; overflow: elide; }
     Text { font-family: "Inter"; x: 111px; y: 58px; width: 420px; height: 24px; text: root.loader + "  /   " + root.version; color: Tokens.muted; font-size: 17px; overflow: elide; }
@@ -47,7 +46,8 @@ export component InstanceCompactRow inherits Rectangle {
     // Settings: hit box x = width - 81px, centre x = width - 59px (mockup 1295).
     if settings-area.has-hover || settings-area.pressed || settings-focus.has-focus: Rectangle { x: parent.width - 82px; y: 28px; width: 44px; height: 44px; border-radius: 10px;
         background: settings-area.pressed ? #FFFFFF28 : #FFFFFF14; animate background { duration: ControlStyle.fast; easing: ease-out; } }
-    Image { x: parent.width - 70px; y: 38px; width: 20px; height: 20px; colorize: Tokens.ink; source: @image-url("cog.svg"); }
+    // Gear: 25 px box, about 21 px of glyph; centred on the 44 px button.
+    Image { x: parent.width - 72.5px; y: 37.5px; width: 25px; height: 25px; colorize: Tokens.ink; source: @image-url("cog.svg"); }
 
     row-area := TouchArea { x: 16px; y: 8px; width: parent.width - 198px; height: 88px; clicked => { root.open-requested(root.instance-id); } }
     play-area := TouchArea {

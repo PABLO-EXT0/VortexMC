@@ -22,7 +22,7 @@ export component AccountLine inherits Rectangle {
     callback remove(string);
     background: transparent;
     Rectangle {
-        x: 0px; y: 27px; width: 56px; height: 56px; border-radius: 7px; background: #37333BFF;
+        x: 0px; y: 27px; width: 56px; height: 56px; border-radius: 4px; clip: true; background: #37333BFF;
         if account.has_avatar : Image { width: 56px; height: 56px; source: account.avatar; image-fit: contain; image-rendering: pixelated; }
         if !account.has_avatar : Text { text: account.avatar_fallback; color: #E5E8EEFF; font-size: 19px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
     }
