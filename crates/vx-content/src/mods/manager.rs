@@ -284,17 +284,21 @@ impl Mods {
         }
         self.store
             .put(instance_id, &serde_json::Map::new(), &[p.to_string()])?;
-        Ok(format!("{TRASH_PREFIX}{}", ids[0]))
+        Ok(format!("{TRASH_PREFIX}{}", ids.join(",")))
     }
 
     pub fn undo(&self, instance_id: &str, change_id: &str) -> VxResult<String> {
         self.instance(instance_id)?;
         self.idle(instance_id)?;
         if let Some(id) = change_id.strip_prefix(TRASH_PREFIX) {
-            return Ok(self.trash.restore(&json!(id), "ask")?["label"]
-                .as_str()
-                .unwrap_or("")
-                .to_string());
+            let mut label = String::new();
+            for id in id.split(',') {
+                label = self.trash.restore(&json!(id), "ask")?["label"]
+                    .as_str()
+                    .unwrap_or("")
+                    .to_string();
+            }
+            return Ok(label);
         }
         self.snaps.undo(instance_id, change_id)
     }

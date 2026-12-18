@@ -1,0 +1,84 @@
+import { ControlStyle } from "style.slint";
+import { Tokens } from "../tokens.slint";
+
+// List row, 56 px tall. Click the row to select it; the ⋯ button fires trailing-action().
+export component ListRow inherits Rectangle {
+    in property<string> title: "Resource name";
+    in property<string> detail: "Details and metadata";
+    in property<string> leading-icon: "◇";
+    in property<bool> selected: false;
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    in property<bool> hovered: false;
+    callback clicked();
+    callback trailing-action();
+    height: 56px;
+    border-radius: 10px;
+    background: root.selected ? #FFFFFF1E : ((root.hovered || row-area.has-hover) ? ControlStyle.hover : #00000000);
+    border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : 0px;
+    border-color: ControlStyle.accent;
+    opacity: root.disabled ? 0.45 : 1;
+    animate background, opacity { duration: ControlStyle.normal; easing: ease-out; }
+    Rectangle {
+        x: 10px; y: 5px; width: 46px; height: 46px; border-radius: 9px; background: #FFFFFF24;
+        Text { width: parent.width; height: parent.height; text: root.leading-icon; color: ControlStyle.accent; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    Text {
+        x: 68px; y: 9px; width: parent.width - 156px; height: 22px; text: root.title;
+        color: ControlStyle.text; font-size: 14px; font-weight: 600;
+    }
+    Text {
+        x: 68px; y: 31px; width: parent.width - 156px; height: 20px; text: root.detail;
+        color: ControlStyle.muted; font-size: 12px;
+    }
+    Rectangle {
+        x: parent.width - 54px; y: 10px; width: 38px; height: 36px; border-radius: 8px;
+        background: action-area.has-hover ? ControlStyle.hover : #00000000;
+        Text { width: parent.width; height: parent.height; text: "⋯"; color: ControlStyle.text; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; }
+        action-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.trailing-action(); } }
+    }
+    kbd := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if !root.disabled && (e.text == Key.Return || e.text == Key.Space) { root.clicked(); return accept; }
+            reject
+        }
+    }
+    row-area := TouchArea {
+        width: parent.width - 60px; height: parent.height;
+        enabled: !root.disabled; mouse-cursor: pointer;
+        clicked => { kbd.focus(); root.clicked(); }
+    }
+}
+
+// Settings row, 80 px pitch. Place the control (toggle, dropdown, slider) as a child;
+// it sits in the right-hand 35 percent of the row.
+export component SettingsRow inherits Rectangle {
+    in property<string> label: "Setting";
+    in property<string> description: "A short explanation of this option.";
+    in property<bool> disabled: false;
+    in property<bool> hovered: false;
+    in property<bool> focused: false;
+    height: 80px;
+    background: root.hovered ? #FFFFFF0C : #00000000;
+    opacity: root.disabled ? 0.48 : 1;
+    animate background, opacity { duration: ControlStyle.normal; }
+    Text {
+        x: 18px; y: 14px; width: parent.width * 0.55; height: 23px; text: root.label;
+        color: ControlStyle.text; font-size: 14px; font-weight: 600;
+    }
+    Text {
+        x: 18px; y: 39px; width: parent.width * 0.55; height: 28px; text: root.description;
+        color: ControlStyle.muted; font-size: 12px; wrap: word-wrap;
+    }
+    Rectangle {
+        x: parent.width * 0.62; y: 0px; width: parent.width * 0.35; height: parent.height;
+        background: #00000000;
+        @children
+    }
+    Rectangle { x: 18px; y: parent.height - 1px; width: parent.width - 36px; height: 1px; background: Tokens.hairline; }
+    if root.focused: Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        border-width: ControlStyle.ring; border-color: ControlStyle.accent; background: #00000000; border-radius: 10px;
+    }
+}

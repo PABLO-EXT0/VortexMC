@@ -1,0 +1,37 @@
+import { ListRow, SettingsRow } from "rows.slint";
+import { ToggleSwitch, ValueSlider } from "inputs.slint";
+import { Dropdown, ContextMenu } from "menus.slint";
+import { CardFrame, Toast, DialogFrame, ScrollArea } from "surfaces.slint";
+import { EmptyState, ProgressRing } from "indicators.slint";
+import { ControlStyle } from "style.slint";
+
+// Section 4 of the gallery: rows, panels and menus. Used by ControlsGallery.
+export component ControlStates inherits Rectangle {
+    width: 1440px; height: 680px;
+    Text { x: 32px; y: 0px; text: "Rows and panels"; color: ControlStyle.accent; font-size: 16px; font-weight: 700; }
+    ListRow { x: 32px; y: 32px; width: 480px; title: "Sodium"; detail: "Performance · 1.21.1 · Modrinth"; leading-icon: "⬡"; hovered: true; }
+    ListRow { x: 32px; y: 98px; width: 480px; title: "Iris Shaders"; detail: "Installed · 1.21.1 · Fabric"; leading-icon: "✦"; selected: true; focused: true; }
+    ListRow { x: 32px; y: 164px; width: 480px; title: "Disabled row"; detail: "Unavailable for this version"; leading-icon: "◌"; disabled: true; }
+    SettingsRow { x: 540px; y: 32px; width: 520px; label: "Interface sounds"; description: "Play a sound for launcher actions."; hovered: true;
+        ToggleSwitch { x: parent.width - 40px; y: 29px; checked: true; }
+    }
+    SettingsRow { x: 540px; y: 112px; width: 520px; label: "Focused setting"; description: "Keyboard focus ring on the row."; focused: true;
+        ValueSlider { x: 0px; y: 24px; width: parent.width; value: 72; }
+    }
+    CardFrame { x: 540px; y: 210px; width: 300px; height: 100px; hovered: true;
+        Text { x: 18px; y: 16px; text: "Frosted card"; color: ControlStyle.text; font-size: 15px; font-weight: 700; }
+        Text { x: 18px; y: 46px; text: "Glass fill · 1 px light edge"; color: ControlStyle.muted; font-size: 12px; }
+    }
+    ProgressRing { x: 870px; y: 232px; value: 0.42; diameter: 48px; }
+    Toast { x: 540px; y: 336px; message: "Settings saved"; tone: "success"; }
+    Toast { x: 540px; y: 390px; message: "Download failed"; tone: "error"; hovered: true; }
+    EmptyState { x: 890px; y: 300px; width: 320px; height: 190px; title: "No downloads"; description: "Your active downloads will appear here."; icon: "↓"; action-label: "Browse"; }
+
+    Text { x: 32px; y: 260px; text: "Menus and dialogs"; color: ControlStyle.accent; font-size: 16px; font-weight: 700; }
+    Dropdown { x: 32px; y: 292px; width: 300px; value: "Medium"; selected-index: 1; options: ["Low", "Medium", "High"]; open: true; highlight-index: 2; }
+    ContextMenu { x: 32px; y: 452px; items: ["Open", "Open folder", "Remove"]; selected-index: 1; disabled-index: 2; }
+    ScrollArea { x: 300px; y: 452px; width: 220px; height: 150px; content-height: 480px; hovered: true;
+        for i in 8: Text { x: 12px; y: i * 48px; text: "Scrollable item " + (i + 1); color: ControlStyle.text; font-size: 13px; }
+    }
+    DialogFrame { x: 560px; y: 452px; width: 420px; height: 210px; title: "Remove instance?"; description: "This action cannot be undone."; }
+}

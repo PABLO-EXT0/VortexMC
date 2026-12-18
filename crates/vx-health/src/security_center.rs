@@ -156,7 +156,8 @@ impl SecurityCenter {
             let Ok(md) = std::fs::symlink_metadata(&p) else {
                 continue;
             };
-            if p == staging || md.file_type().is_symlink() {
+            let importing = e.file_name().to_string_lossy().starts_with("import-");
+            if p == staging || importing || md.file_type().is_symlink() {
                 continue;
             }
             let age = md
@@ -213,13 +214,18 @@ impl SecurityCenter {
     /// Forget every stored sign-in token. The accounts stay listed and ask for a new sign-in when they are used.
     pub fn clear_tokens(&self) -> VxResult<Value> {
         let mut n = 0;
+        let mut failed = 0;
         if let (Some(s), Some(v)) = (&self.sessions, self.vault()) {
             for a in self.signed_in_accounts() {
                 let id = a["id"].as_str().unwrap_or("");
                 let held = v.get(id).ok().flatten().is_some();
-                let _ = s.sign_out(id);
-                if held {
-                    n += 1
+                match s.sign_out(id) {
+                    Ok(_) if held => n += 1,
+                    Ok(_) => {}
+                    Err(e) => {
+                        tracing::warn!("Could not sign out {id}: {e}");
+                        failed += 1
+                    }
                 }
             }
         } else {
@@ -232,6 +238,11 @@ impl SecurityCenter {
             }
         }
         self.audit.record("clear_tokens", &[("count", json!(n))]);
+        if failed > 0 {
+            return Err(VxError::validation(format!(
+                "Could not sign out {failed} account(s); {n} cleared"
+            )));
+        }
         Ok(json!({"cleared": n}))
     }
 }

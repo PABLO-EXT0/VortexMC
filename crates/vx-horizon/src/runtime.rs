@@ -21,6 +21,14 @@ use vx_game::launch::mojang::Mojang;
 use vx_net::downloader::{is_valid, Downloader, Item};
 
 pub const API_LINE: &str = "0.1.";
+/// A build id becomes a path, so reject separators and dot names (the regex alone allows "..").
+fn plain_build_id(id: &str) -> VxResult<()> {
+    if id == "." || id == ".." || !BUILD_ID.is_match(id) {
+        return Err(VxError::validation("Bad Horizon build id"));
+    }
+    Ok(())
+}
+
 static BUILD_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z0-9._-]{1,64}$").unwrap());
 static PIN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9a-f]{40}$").unwrap());
 pub const BUILD_FILE: &str = "vortexmc-build.json";
@@ -199,9 +207,7 @@ impl Horizon {
 
     // --- layout ---
     pub fn build_dir(&self, build_id: &str) -> VxResult<PathBuf> {
-        if !BUILD_ID.is_match(build_id) {
-            return Err(VxError::validation("Bad Horizon build id"));
-        }
+        plain_build_id(build_id)?;
         Ok(self.root.join("builds").join(build_id))
     }
 
@@ -239,6 +245,18 @@ impl Horizon {
                 .unwrap_or(std::cmp::Ordering::Equal)
         });
         found
+    }
+
+    /// Empty means the newest build; anything else must be a plain name of an installed build.
+    pub fn check_build_id(&self, build_id: &str) -> VxResult<()> {
+        if build_id.is_empty() {
+            return Ok(());
+        }
+        plain_build_id(build_id)?;
+        if self.builds().iter().any(|b| b["id"] == build_id) {
+            return Ok(());
+        }
+        Err(VxError::validation("That Horizon build is not installed"))
     }
 
     pub fn build(&self, build_id: &str) -> VxResult<Value> {
@@ -497,21 +515,17 @@ impl Horizon {
             Value::Null => String::new(),
             v => crate::pystr(v),
         };
-        write_json(
-            &top.join(BUILD_FILE),
-            &json!({
-                "id": release.id, "title": release.title, "installed": now(), "sha256": release.sha256,
-                "horizon": horizon, "launch_api": crate::pystr(&client["launch_api"]),
-                "minecraft": prep["minecraft"], "java_major": prep["java_major"],
-                "client": client, "prepare": prep,
-            }),
-            false,
-        )?;
+        let record = json!({
+            "id": release.id, "title": release.title, "installed": now(), "sha256": release.sha256,
+            "horizon": horizon, "launch_api": crate::pystr(&client["launch_api"]),
+            "minecraft": prep["minecraft"], "java_major": prep["java_major"],
+            "client": client, "prepare": prep,
+        });
         if let Some(p) = dest.parent() {
             std::fs::create_dir_all(p).map_err(|e| crate::fs_err(&e, p))?;
         }
         crate::rmtree(dest);
-        move_dir(&top, dest)
+        place_build(&top, dest, &record)
     }
 
     pub fn remove(&self, build_id: &str) -> VxResult<()> {
@@ -895,11 +909,22 @@ fn host_label(url: &str) -> String {
         .unwrap_or_default()
 }
 
+/// Moves a build into place and writes its record last: a build is listed only once it is whole.
+pub fn place_build(top: &Path, dest: &Path, record: &Value) -> VxResult<()> {
+    let r = move_dir(top, dest).and_then(|_| write_json(&dest.join(BUILD_FILE), record, false));
+    if r.is_err() {
+        crate::rmtree(dest);
+    }
+    r
+}
+
 /// `shutil.move` for a folder: a rename, or a copy and delete across file systems.
 pub fn move_dir(src: &Path, dst: &Path) -> VxResult<()> {
     if std::fs::rename(src, dst).is_ok() {
         return Ok(());
     }
+    // a missing source must fail here: copy_tree would quietly copy nothing
+    std::fs::read_dir(src).map_err(|e| crate::fs_err(&e, src))?;
     copy_tree(src, dst, true)?;
     crate::rmtree(src);
     Ok(())
@@ -933,6 +958,14 @@ pub fn copy_tree(src: &Path, dst: &Path, links: bool) -> VxResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn plain_build_id_rejects_paths() {
+        assert!(plain_build_id("nightly-2026.12").is_ok());
+        for bad in ["..", ".", "a/b", "a\\b", "../x", ""] {
+            assert!(plain_build_id(bad).is_err(), "{bad}");
+        }
+    }
     use base64::Engine;
     use ed25519_dalek::{Signer, SigningKey};
 
@@ -973,6 +1006,22 @@ mod tests {
         *h.keys.lock().unwrap() = vec![pub_b64];
         *h.asset.lock().unwrap() = Some("horizon-linux-x86_64.tar.gz".into());
         h
+    }
+
+    #[test]
+    fn a_build_is_listed_only_with_its_record_written_last() {
+        let dir = tempfile::tempdir().unwrap();
+        let (top, dest) = (dir.path().join("top"), dir.path().join("builds/b1"));
+        std::fs::create_dir_all(&top).unwrap();
+        std::fs::write(top.join("horizon-client"), b"x").unwrap();
+        assert!(!top.join(BUILD_FILE).exists());
+        place_build(&top, &dest, &json!({"id": "b1"})).unwrap();
+        assert_eq!(read_json(&dest.join(BUILD_FILE)).unwrap()["id"], "b1");
+        assert!(dest.join("horizon-client").is_file());
+        // a failed move leaves nothing behind to be listed
+        let dest2 = dir.path().join("builds/b2");
+        assert!(place_build(&dir.path().join("missing"), &dest2, &json!({"id": "b2"})).is_err());
+        assert!(!dest2.join(BUILD_FILE).exists());
     }
 
     #[test]

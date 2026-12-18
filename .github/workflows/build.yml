@@ -14,6 +14,19 @@ name: Build
 
 on:
   workflow_dispatch:
+    inputs:
+      appimage_only:
+        description: Build only the Linux AppImage (skip checks and Windows)
+        type: boolean
+        default: false
+      quick:
+        description: Unoptimized test AppImage, fast to build, not for release (skips checks, Windows, the 8G cap measurement and screenshots)
+        type: boolean
+        default: false
+      screenshots:
+        description: Render UI route screenshots after the build
+        type: boolean
+        default: false
   pull_request:
     paths-ignore: ["**.md", "docs/**/*.md"]
   push:
@@ -27,15 +40,25 @@ concurrency:
 env:
   RELEASES_REPO: PABLO-EXT0/VortexMC-releases
   CARGO_TERM_COLOR: always
-  # vx-ui's generated code needs more memory than a hosted runner has with debug symbols and incremental builds
+  # The native Slint UI and its backend compile with debug symbols and incremental builds disabled.
   CARGO_INCREMENTAL: "0"
   CARGO_PROFILE_DEV_DEBUG: "0"
   CARGO_PROFILE_TEST_DEBUG: "0"
 
 jobs:
+  lint-size:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check source size caps
+        # --no-default-features builds xtask without vx-shell, vx-ledger and vx-core: lint-size needs only std, so no system libs
+        run: cargo run --quiet -p xtask --no-default-features -- lint-size
+
   check:
+    needs: lint-size
     # fmt, clippy, tests and the Feature Ledger gate, split across parallel runners for speed.
     # Windows runs the platform tests only (the tray, the taskbar and the Discord named pipe exist only there).
+    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.appimage_only || inputs.quick)) }}
     strategy:
       fail-fast: false
       matrix:
@@ -44,14 +67,14 @@ jobs:
             os: ubuntu-24.04
             fmt: true
             clippy: "--workspace"
-            test: "--workspace --exclude vx-ui --exclude vx-shell"
+            test: "--workspace --exclude vx-shell"
             ledger: true
             build_jobs: "1"
           - name: linux-ui
             os: ubuntu-24.04
             fmt: false
             clippy: ""
-            test: "-p vx-ui"
+            test: "-p vx-ui-slint -p vx-ui-core -p vx-ui-bridge -p vx-ui-skin"
             ledger: false
             build_jobs: "1"
           - name: windows-core
@@ -63,35 +86,34 @@ jobs:
             build_jobs: "2"
     runs-on: ${{ matrix.os }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
       - if: runner.os == 'Linux'
-        # / already has 70-90 GB free, so the slow disk cleanup was dropped; swap is still needed: without it the runner is
-        # shut down (exit 143) while compiling vx-ui. Compiling its tests peaks near 19 GB on a 15 GB runner; zswap keeps most
-        # of the overflow compressed in RAM, so it does not thrash.
+        # / already has about 90 GB free, so the slow disk cleanup was dropped; swap is still needed: without swap the runner is shut down (exit 143) while compiling the UI crates. Compiling their
+        # tests peaks near 19 GB on a 15 GB runner; zswap keeps most of the overflow compressed in RAM, so it does not thrash.
         run: |
           sudo fallocate -l 16G /vx-swap && sudo chmod 600 /vx-swap && sudo mkswap /vx-swap && sudo swapon /vx-swap
           echo 50 | sudo tee /sys/module/zswap/parameters/max_pool_percent
           echo 1 | sudo tee /sys/module/zswap/parameters/enabled
           free -h && df -h /
-          echo CARGO_BUILD_JOBS=${{ matrix.build_jobs }} >> "$GITHUB_ENV"   # linux-ui uses 1 job so parallel vx-ui test targets never OOM
+          echo CARGO_BUILD_JOBS=${{ matrix.build_jobs }} >> "$GITHUB_ENV"   # linux-ui uses 1 job so parallel UI test targets never OOM
           echo RUSTFLAGS="-C link-arg=-fuse-ld=lld" >> "$GITHUB_ENV"   # faster link than GNU ld (lld is installed below)
       - if: runner.os == 'Windows'
-        # 8 GB of RAM is not enough to compile vx-ui (rustc-LLVM ERROR: out of memory); C: has more room than D:
+        # 8 GB of RAM is not enough to compile vx-ui-slint (rustc-LLVM ERROR: out of memory); C: has more room than D:
         uses: al-cheb/configure-pagefile-action@9b6da52fb72a3c6147c1aad2df22d8d905681adc   # v1.5
         with:
           minimum-size: 16GB
           maximum-size: 24GB
           disk-root: "C:"
-      - uses: actions/checkout@v7
-        with:
-          lfs: true   # the golden screenshots the tests compare against
       - if: runner.os == 'Linux'
         # what the Slint window (winit, software renderer) and the keychain crate need to build: no GTK, no WebKit
         run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libfontconfig1-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev liblzma-dev lld
-      # pushes and manual runs (main and every branch) save their cache, so the next run on that branch starts warm; PRs read main's
+      # every run saves its cache (PR and branch runs too), so the next run on that branch, or any branch after a main run, starts warm
       - uses: Swatinem/rust-cache@v2
         with:
+          save-if: ${{ github.event_name != 'pull_request' }}
           key: check-${{ matrix.name }}
-          save-if: ${{ github.event_name != 'pull_request' }}   # PR caches are throwaway (refs/pull scope) and evicted main's caches past GitHub's 10 GB
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
       - if: ${{ matrix.fmt }}
         run: cargo fmt --all -- --check
@@ -107,13 +129,43 @@ jobs:
       - run: cargo test ${{ matrix.test }} --locked --no-fail-fast
         if: ${{ !cancelled() && matrix.name != 'linux-core' }}
       - name: Test vx-shell without the UI crate
-        # vx-shell's tests never open the window; without `native` its ~22 test binaries do not each link vx-ui
+        # vx-shell's tests never open the window; without `native` its ~22 test binaries do not each link vx-ui-slint
         if: ${{ !cancelled() && matrix.name != 'linux-ui' }}
         env:
           RUST_TEST_THREADS: "2"
         run: cargo test -p vx-shell --no-default-features --locked --no-fail-fast
       - if: ${{ !cancelled() && matrix.ledger }}
         run: cargo xtask ledger check --upto 8
+
+  quick-check:
+    needs: [plan, lint-size]
+    # Runs on every trigger (also appimage_only) and gates nothing: release needs only plan/windows/linux, as before. It shows compile errors in minutes.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CARGO_BUILD_JOBS: "2"
+      RUSTFLAGS: -C link-arg=-fuse-ld=lld
+    steps:
+      - run: |
+          sudo fallocate -l 16G /vx-swap && sudo chmod 600 /vx-swap && sudo mkswap /vx-swap && sudo swapon /vx-swap
+          echo 50 | sudo tee /sys/module/zswap/parameters/max_pool_percent
+          echo 1 | sudo tee /sys/module/zswap/parameters/enabled
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+      - run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libfontconfig1-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev liblzma-dev lld
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.event_name != 'pull_request' }}
+          key: quick-check
+          cache-on-failure: true
+      - name: Type-check the shipping binary
+        env:
+          VORTEX_CF_PROXY_URL: ${{ vars.CURSEFORGE_PROXY_URL }}
+        run: |
+          url="$(echo "$VORTEX_CF_PROXY_URL" | xargs)"
+          [ -n "$url" ] && export VORTEX_BUILD_CF_PROXY_URL="$url"
+          cargo check --locked -p vx-shell --bin vortexmc --no-default-features --features native
 
   plan:
     # no longer waits for check: the packages build alongside the checks, and release (below) still needs every check to pass
@@ -129,8 +181,8 @@ jobs:
           lfs: true   # the golden screenshots the tests compare against
       - uses: Swatinem/rust-cache@v2
         with:
+          save-if: ${{ github.event_name != 'pull_request' }}
           key: plan
-          save-if: ${{ github.event_name != 'pull_request' }}   # PR caches are throwaway (refs/pull scope) and evicted main's caches past GitHub's 10 GB
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
       - id: plan
         name: Decide whether this push is a release
@@ -160,15 +212,15 @@ jobs:
           echo "release=true" >> "$GITHUB_OUTPUT"; echo "build=true" >> "$GITHUB_OUTPUT"
 
   windows:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.build == 'true' }}
+    needs: [plan, lint-size]
+    if: ${{ !cancelled() && needs.plan.outputs.build == 'true' && !(github.event_name == 'workflow_dispatch' && (inputs.appimage_only || inputs.quick)) }}
     runs-on: windows-latest
     env:
       # thin LTO + 4 codegen-units cuts release build time and memory without risking runner OOM
       CARGO_PROFILE_RELEASE_LTO: thin
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "4"
     steps:
-      - # 8 GB of RAM is not enough to compile vx-ui (rustc-LLVM ERROR: out of memory); C: has more room than D:
+      - # 8 GB of RAM is not enough to compile vx-ui-slint (rustc-LLVM ERROR: out of memory); C: has more room than D:
         uses: al-cheb/configure-pagefile-action@9b6da52fb72a3c6147c1aad2df22d8d905681adc   # v1.5
         with:
           minimum-size: 16GB
@@ -179,8 +231,8 @@ jobs:
           lfs: true   # the golden screenshots the tests compare against
       - uses: Swatinem/rust-cache@v2
         with:
+          save-if: ${{ github.event_name != 'pull_request' }}
           key: windows-${{ needs.plan.outputs.release }}
-          save-if: ${{ github.event_name != 'pull_request' }}   # PR caches are throwaway (refs/pull scope) and evicted main's caches past GitHub's 10 GB
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
@@ -197,23 +249,24 @@ jobs:
           if-no-files-found: error
 
   linux:
+    needs: [plan, lint-size]
     # The AppImage needs at least the glibc of the machine that built it, so build on the oldest distro you support.
-    needs: plan
     if: ${{ !cancelled() && needs.plan.outputs.build == 'true' }}
     runs-on: ubuntu-24.04
     env:
       # Keep the optimized release profile, but avoid the runner disconnects in
-      # the generated vx-ui code: one rustc at a time and no cross-crate LTO.
+      # the generated Slint code: one rustc at a time and no cross-crate LTO.
       CARGO_PROFILE_RELEASE_LTO: "off"
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
       CARGO_BUILD_JOBS: "1"
       RUSTFLAGS: -C link-arg=-fuse-ld=lld
+      PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.quick && 'quick' || 'release' }}
     steps:
       - run: |
           sudo fallocate -l 16G /vx-swap && sudo chmod 600 /vx-swap && sudo mkswap /vx-swap && sudo swapon /vx-swap
           echo 50 | sudo tee /sys/module/zswap/parameters/max_pool_percent
           echo 1 | sudo tee /sys/module/zswap/parameters/enabled
-          free -h && df -h /
+          nproc && free -h && df -h /
       - uses: actions/checkout@v7
         with:
           lfs: true   # the golden screenshots the tests compare against
@@ -221,7 +274,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y pkg-config libdbus-1-dev libfontconfig1-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev liblzma-dev libfuse2 lld
-      - uses: actions/cache@v6
+      - uses: actions/cache@v4
         with:
           path: ~/appimagetool
           key: appimagetool-continuous-x86_64   # shortcut: "continuous" is unversioned; bump the suffix to refresh
@@ -230,15 +283,53 @@ jobs:
           chmod +x ~/appimagetool && sudo install ~/appimagetool /usr/local/bin/appimagetool
       - uses: Swatinem/rust-cache@v2
         with:
-          key: linux-${{ needs.plan.outputs.release }}
-          save-if: ${{ github.event_name != 'pull_request' }}   # PR caches are throwaway (refs/pull scope) and evicted main's caches past GitHub's 10 GB
+          save-if: ${{ github.event_name != 'pull_request' }}
+          key: linux-${{ needs.plan.outputs.release }}${{ github.event_name == 'workflow_dispatch' && inputs.quick && '-quick' || '' }}
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
+      - name: Build the crates below the UI in parallel
+        env:
+          VORTEX_CF_PROXY_URL: ${{ vars.CURSEFORGE_PROXY_URL }}
+        run: |
+          # Same profile, flags and target dir as `xtask package`, so its build finds these crates fresh. vx-core bakes in the
+          # proxy URL (option_env!), so it must be set the same way xtask sets it (trimmed, skipped when empty). These
+          # crates are small; only vx-ui-slint peaks near the RAM limit, and it still builds alone with one job in the next step.
+          url="$(echo "$VORTEX_CF_PROXY_URL" | xargs)"
+          [ -n "$url" ] && export VORTEX_BUILD_CF_PROXY_URL="$url"
+          cargo build --profile "$PROFILE" --locked -j "$(nproc)" -p vx-core -p vx-net -p vx-game -p vx-content -p vx-health -p vx-import -p vx-horizon -p vx-home
+      - id: cap8
+        name: Generated UI crate under an 8 GB cap
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.quick) }}
+        continue-on-error: true   # an OOM kill (exit 137) is the measurement, not a failure
+        env:
+          VORTEX_CF_PROXY_URL: ${{ vars.CURSEFORGE_PROXY_URL }}
+        run: |
+          # Same profile, env, flags and target dir as `xtask package`, so the Build step reuses the artifact.
+          url="$(echo "$VORTEX_CF_PROXY_URL" | xargs)"
+          [ -n "$url" ] && export VORTEX_BUILD_CF_PROXY_URL="$url"
+          # sudo -E keeps the step env (CARGO_*, RUSTFLAGS, SCCACHE_*, ACTIONS_*); sudo resets PATH/HOME, so env restores them.
+          # --scope runs the command as a child of systemd-run, which inherits that env; the cgroup has 8G RAM and no swap.
+          sudo -E systemd-run --scope --quiet -p MemoryMax=8G -p MemorySwapMax=0 --uid="$(id -u)" --gid="$(id -g)" \
+            env "PATH=$PATH" "HOME=$HOME" "CARGO_HOME=${CARGO_HOME:-$HOME/.cargo}" "RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup}" \
+            /usr/bin/time -v cargo build --profile "$PROFILE" --locked -j 2 -p vx-ui-slint 2>&1 | tee cap8.log
+          exit "${PIPESTATUS[0]}"
+      - name: 8G cap result
+        if: ${{ !cancelled() && steps.cap8.outcome != 'skipped' }}
+        env:
+          CAP8_OUTCOME: ${{ steps.cap8.outcome }}
+        run: |
+          # PASS needs the build to succeed AND the peak RSS under 8 GiB (8388608 kB); the cgroup cap alone does not prove it.
+          kb="$(sed -n 's/.*Maximum resident set size (kbytes): *\([0-9]*\).*/\1/p' cap8.log | tail -n1)"
+          if [ "$CAP8_OUTCOME" != success ]; then echo "8G cap: FAIL (cap8 command $CAP8_OUTCOME)"
+          elif [ -z "$kb" ]; then echo "8G cap: FAIL (no max RSS in cap8.log)"
+          elif [ "$kb" -ge 8388608 ]; then echo "8G cap: FAIL (max RSS $kb kB is not under 8 GiB)"
+          else echo "8G cap: PASS (max RSS $kb kB)"; fi
+          grep -E "Maximum resident set size|Elapsed" cap8.log || true
+          find target -path '*vx-ui-slint*/out/*.rs' -exec ls -la {} +
       - name: Build
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
           VORTEX_CF_PROXY_URL: ${{ vars.CURSEFORGE_PROXY_URL }}
-        run: |
-          /usr/bin/time -v cargo xtask package --native
+        run: /usr/bin/time -v cargo xtask package --native --profile "$PROFILE"
       - run: du -sh dist/VortexMC dist/*.AppImage dist/*.tar.gz
       - uses: actions/upload-artifact@v7
         with:
@@ -248,10 +339,63 @@ jobs:
             dist/*-portable.tar.gz
           if-no-files-found: error
 
+  ui-shots:
+    needs: [plan, linux]
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.screenshots && !inputs.quick && needs.linux.result == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: VortexMC-linux
+          path: dist
+      - name: Install screenshot tools
+        run: sudo apt-get update && sudo apt-get install -y xvfb imagemagick libxkbcommon-x11-0 libxkbcommon0 libxcursor1 libxrandr2 libxi6 libx11-xcb1 libxcb1 libfontconfig1 libgl1 libegl1
+      - name: Render every registered UI route
+        run: |
+          tar -xzf dist/*-portable.tar.gz -C dist
+          mkdir -p ui-shots
+          cd dist/VortexMC
+          VORTEXMC_UI_TOUR='Home@01-home-bookshelf,Home@02-home-cherry-dusk,Home@03-home-aurora,Home@04-home-choose-instance,Downloads@05-downloads,Notifications@06-notifications,Home@07-home-maximized,Discover@09-discover,Discover@10-discover-content,Discover@11-discover-loader,Discover@12-discover-minecraft,Discover@13-discover-category,Discover@14-discover-source,Discover@15-discover-sort-by,Discover@16-discover-horizon,Instances@17-instances-cards,Instances@18-instances-compact,Instances@19-instances-sort,Skin@20-skin-catalog,Skin@21-skin-my-skins,Skin@22-skin-capes,Accounts@23-accounts-3-players,Accounts@24-accounts-20-players,Horizon@25-horizon,Instance@26-northstar-overview,Instance@27-northstar-mods,Instance@28-northstar-resource-packs,Instance@29-northstar-shaders,Instance@30-northstar-build-profile,Instance@31-northstar-worlds,Instance@32-northstar-screenshots,Instance@33-northstar-servers,Instance@34-northstar-backups,Instance@35-northstar-diagnostics,Instance@36-northstar-settings,Settings@37-settings-appearance,Settings@38-settings-wallpapers,Settings@39-settings-presets,Settings@40-settings-interface,Settings@41-settings-home-startup,Settings@42-settings-motion-sound,Settings@43-settings-launcher,Settings@44-settings-java,Settings@45-settings-downloads,Settings@46-settings-storage,Settings@47-settings-security-privacy,Settings@48-settings-updates,Settings@49-settings-about,Instance@50-northstar-ignored-warnings,Settings@51-settings-tab-order,Settings@52-settings-audit-log,Settings@53-settings-usage,Instance@54-northstar-mod-information' \
+          VORTEXMC_UI_TOUR_DIR="$GITHUB_WORKSPACE/ui-shots" \
+          VORTEXMC_UI_TOUR_MS=2000 \
+            xvfb-run -a ./VortexMC
+          cd "$GITHUB_WORKSPACE/ui-shots"
+          compgen -G '*.png' >/dev/null || { echo 'No UI tour screenshots were rendered' >&2; exit 1; }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ui-shots-linux
+          path: ui-shots/*.png
+          if-no-files-found: error
+
+  ui-shots-windows:
+    needs: [plan, windows]
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.screenshots && !inputs.quick && needs.plan.outputs.build == 'true' && needs.windows.result == 'success' }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: VortexMC-windows
+          path: dist
+      - name: Extract portable build and render routes
+        shell: pwsh
+        run: |
+          $archive = Get-ChildItem dist/*-portable.zip | Select-Object -First 1
+          Expand-Archive -Path $archive.FullName -DestinationPath dist
+          New-Item -ItemType Directory -Force -Path ui-shots | Out-Null
+          $env:VORTEXMC_UI_TOUR = 'Home@01-home-bookshelf,Home@02-home-cherry-dusk,Home@03-home-aurora,Home@04-home-choose-instance,Downloads@05-downloads,Notifications@06-notifications,Home@07-home-maximized,Discover@09-discover,Discover@10-discover-content,Discover@11-discover-loader,Discover@12-discover-minecraft,Discover@13-discover-category,Discover@14-discover-source,Discover@15-discover-sort-by,Discover@16-discover-horizon,Instances@17-instances-cards,Instances@18-instances-compact,Instances@19-instances-sort,Skin@20-skin-catalog,Skin@21-skin-my-skins,Skin@22-skin-capes,Accounts@23-accounts-3-players,Accounts@24-accounts-20-players,Horizon@25-horizon,Instance@26-northstar-overview,Instance@27-northstar-mods,Instance@28-northstar-resource-packs,Instance@29-northstar-shaders,Instance@30-northstar-build-profile,Instance@31-northstar-worlds,Instance@32-northstar-screenshots,Instance@33-northstar-servers,Instance@34-northstar-backups,Instance@35-northstar-diagnostics,Instance@36-northstar-settings,Settings@37-settings-appearance,Settings@38-settings-wallpapers,Settings@39-settings-presets,Settings@40-settings-interface,Settings@41-settings-home-startup,Settings@42-settings-motion-sound,Settings@43-settings-launcher,Settings@44-settings-java,Settings@45-settings-downloads,Settings@46-settings-storage,Settings@47-settings-security-privacy,Settings@48-settings-updates,Settings@49-settings-about,Instance@50-northstar-ignored-warnings,Settings@51-settings-tab-order,Settings@52-settings-audit-log,Settings@53-settings-usage,Instance@54-northstar-mod-information'
+          $env:VORTEXMC_UI_TOUR_DIR = "$env:GITHUB_WORKSPACE/ui-shots"
+          $exe = Resolve-Path dist/VortexMC/VortexMC.exe
+          Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -Wait -NoNewWindow
+          if (-not (Get-ChildItem ui-shots/*.png)) { throw 'No UI tour screenshots were rendered' }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ui-shots-windows
+          path: ui-shots/*.png
+          if-no-files-found: error
+
   release:
-    # a release still requires all checks to pass
     needs: [check, plan, windows, linux]
-    if: needs.plan.outputs.release == 'true' && needs.check.result == 'success'
+    if: ${{ needs.plan.outputs.release == 'true' && needs.check.result == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.quick) }}   # a release still requires all checks; a quick build is never released
     runs-on: ubuntu-24.04
     environment: release            # holds UPDATE_SIGNING_KEY; add a required reviewer there to approve each release
     permissions:
@@ -265,10 +409,10 @@ jobs:
           lfs: true   # the golden screenshots the tests compare against
       - uses: Swatinem/rust-cache@v2
         with:
+          save-if: ${{ github.event_name != 'pull_request' }}
           key: release
-          save-if: ${{ github.event_name != 'pull_request' }}   # PR caches are throwaway (refs/pull scope) and evicted main's caches past GitHub's 10 GB
           cache-on-failure: true   # a failed run must not cost the next one an hour of compiling again
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v7
         with:
           path: out
           merge-multiple: true

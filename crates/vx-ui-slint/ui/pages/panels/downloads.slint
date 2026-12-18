@@ -1,0 +1,213 @@
+import { PanelStyle } from "style.slint";
+import { PanelFrame } from "frame.slint";
+import { ItemIcon } from "../../controls/item_icon.slint";
+import { PanelButton, PanelIconButton, PanelTile, PanelState, PanelLink } from "parts.slint";
+import { PanelLiveDownload, PanelStoppedGroup } from "types.slint";
+import { Icons } from "../../icons/icons.slint";
+import { ControlStyle } from "../../controls/style.slint";
+
+// Downloads popover (mockup 05). Live rows show progress; stopped groups can resume or dismiss.
+export component DownloadsPanel inherits PanelFrame {
+    in property<[PanelLiveDownload]> live: [];
+    in property<[PanelStoppedGroup]> stopped: [];
+    in property<bool> any-resumable: false;
+    in property<bool> loading: false;
+    in property<string> error-message: "";
+    in property<color> accent: ControlStyle.accent;
+    callback pause-all();
+    callback resume-all();
+    callback resume-group(string);
+    callback dismiss-group(string);
+    callback retry();
+    property<bool> ready: !root.loading && root.error-message == "";
+    property<bool> has-rows: root.live.length + root.stopped.length > 0;
+    // The empty state (no rows, nothing loading or failed) shrinks the flyout to its one line.
+    property<bool> compact: root.ready && !root.has-rows;
+    width: 494px;
+    height: root.compact ? 170px : 372px;
+
+    Text {
+        x: PanelStyle.pad;
+        y: 26px;
+        height: 30px;
+        width: 260px;
+        text: "Downloads";
+        color: PanelStyle.text;
+        font-size: 25px;
+        font-weight: 700;
+        vertical-alignment: center;
+    }
+    PanelLink {
+        // The label's 4 px inset is cancelled so its text ends on the 32 px panel inset.
+        x: parent.width - 28px - self.width;
+        y: 26px;
+        label: root.live.length > 0 ? "Pause all" : "Resume all";
+        accent: root.accent;
+        // Shown only when there is something to pause or resume.
+        visible: root.live.length > 0 || root.any-resumable;
+        disabled: !root.ready;
+        clicked => {
+            if root.live.length > 0 { root.pause-all(); } else { root.resume-all(); }
+        }
+    }
+    Rectangle {
+        x: 30px;
+        y: 74px;
+        width: parent.width - 60px;
+        height: 1px;
+        background: PanelStyle.divider;
+    }
+
+    if root.ready && root.has-rows: Flickable {
+        x: 0;
+        y: 78px;
+        width: root.width;
+        height: root.height - 78px;
+        content-width: root.width;
+        content-height: (root.live.length + root.stopped.length) * 96px;
+        for item[i] in root.live: Rectangle {
+            x: 0;
+            y: i * 96px;
+            width: root.width;
+            height: 96px;
+            background: transparent;
+            ItemIcon {
+                x: 30px;
+                y: 19px;
+                size: 44px;
+                name: item.title;
+            }
+            Text {
+                x: 90px;
+                y: 19px;
+                width: 300px;
+                height: 24px;
+                text: item.title;
+                color: PanelStyle.text;
+                font-size: 19px;
+                font-weight: 600;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                x: root.width - 32px - 60px;
+                y: 19px;
+                width: 60px;
+                height: 24px;
+                text: item.percent;
+                color: root.accent;
+                font-size: 17px;
+                font-weight: 600;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+            Text {
+                x: 90px;
+                y: 45px;
+                width: 366px;
+                height: 24px;
+                text: item.detail;
+                // Lighter than PanelStyle.muted, matching mockup 05's size line.
+                color: #C1C4C9FF;
+                font-size: 16px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Rectangle {
+                x: 90px;
+                y: 78px;
+                width: 366px;
+                height: 5px;
+                border-radius: 3px;
+                background: PanelStyle.track;
+                Rectangle {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width * max(0, min(1, item.fraction));
+                    // The panel refreshes every 2 s; glide between reports instead of jumping.
+                    animate width { duration: ControlStyle.reduced-motion ? 0ms : 1800ms; easing: linear; }
+                    height: parent.height;
+                    border-radius: 3px;
+                    background: root.accent;
+                }
+            }
+            Rectangle {
+                x: 30px;
+                y: 92px;
+                width: root.width - 60px;
+                height: 1px;
+                visible: i < root.live.length - 1;
+                background: PanelStyle.divider;
+            }
+        }
+        for item[j] in root.stopped: Rectangle {
+            x: 0;
+            y: (root.live.length + j) * 96px;
+            width: root.width;
+            height: 96px;
+            background: transparent;
+            PanelTile {
+                x: 30px;
+                y: 19px;
+                name: "triangle-exclamation-point";
+                tint: PanelStyle.danger;
+            }
+            Text {
+                x: 90px;
+                y: 19px;
+                width: 230px;
+                height: 24px;
+                text: item.title;
+                color: PanelStyle.text;
+                font-size: 19px;
+                font-weight: 600;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                x: 90px;
+                y: 45px;
+                width: 230px;
+                height: 24px;
+                text: item.message;
+                color: PanelStyle.muted;
+                font-size: 17px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if item.resumable: PanelButton {
+                x: 336px;
+                y: 30px;
+                width: 80px;
+                label: "Resume";
+                accent: root.accent;
+                clicked => { root.resume-group(item.group); }
+            }
+            PanelIconButton {
+                x: root.width - 32px - 30px;
+                y: 33px;
+                icon: Icons.x;
+                tint: PanelStyle.muted;
+                clicked => { root.dismiss-group(item.group); }
+            }
+            Rectangle {
+                x: 30px;
+                y: 92px;
+                width: root.width - 60px;
+                height: 1px;
+                visible: j < root.stopped.length - 1;
+                background: PanelStyle.divider;
+            }
+        }
+    }
+    PanelState {
+        x: 0;
+        y: 78px;
+        width: root.width;
+        height: root.height - 78px;
+        view-state: root.loading ? "loading" : (root.error-message != "" ? "error" : (root.has-rows ? "ok" : "empty"));
+        empty-text: "No downloads running";
+        error-text: root.error-message;
+        retry => { root.retry(); }
+    }
+}

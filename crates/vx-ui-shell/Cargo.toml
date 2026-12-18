@@ -1,0 +1,12 @@
+[package]
+name="vx-ui-shell"
+version.workspace=true
+edition.workspace=true
+license-file.workspace=true
+[dependencies]
+vx-ui-slint.workspace=true
+vx-ui-core.workspace=true
+vx-ui-skin.workspace=true
+png="0.18"
+serde_json.workspace=true
+slint = { workspace = true }

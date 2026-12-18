@@ -1,0 +1,40 @@
+// Shared navigation and header state. Rust reads and sets these through `ui.global::<Nav>()` / `Chrome`.
+export global Nav {
+    in-out property<string> route: "home";
+    in-out property<string> active-panel: "";
+    // The instance the instance page shows, and the tab it opens on (overview, content, saves, diagnostics, settings).
+    in-out property<string> instance-id: "";
+    in-out property<string> instance-tab: "overview";
+    // Fired after the route or the open header panel changed, so a page can load fresh data.
+    callback route-changed(string);
+    callback panel-opened(string);
+    // Pages ask for another page (create instance, open settings section...).
+    // Downloads and Notifications have no page of their own: they open their header panel over Home.
+    public function go(name: string) {
+        root.route = (name == "downloads" || name == "notifications") ? "home" : name;
+        root.active-panel = "";
+        root.route-changed(root.route);
+        if (name == "downloads" || name == "notifications") {
+            root.open-panel(name);
+        }
+    }
+    public function open-instance(id: string, tab: string) {
+        root.instance-id = id;
+        root.instance-tab = tab;
+        root.go("instance");
+    }
+    public function open-panel(name: string) {
+        root.active-panel = name;
+        root.panel-opened(name);
+    }
+}
+
+export global Chrome {
+    in-out property<bool> has-unread: false;
+    in-out property<string> account-name: "Sign in";
+    in-out property<bool> signed-in: false;
+    in-out property<bool> has-avatar: false;
+    in-out property<image> avatar;
+    in-out property<string> window-title: "VortexMC";
+    in-out property<string> refresh-result: "";
+}

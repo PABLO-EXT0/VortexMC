@@ -1,0 +1,69 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { HomeStyle } from "style.slint";
+import { HomeInstance } from "types.slint";
+
+export component InstancePicker inherits Rectangle {
+    in property<[HomeInstance]> instances;
+    in property<string> selected-id;
+    // Row pitch as the mockup measures it (46.7px): the list stays on the mockup's rows down to the last one.
+    property<length> row-h: 46.7px;
+    callback close();
+    callback choose(string);
+    callback create();
+    width: 100%; height: 100%; background: transparent;
+
+    // Outside-click surface closes the menu. It stays inside this page so header clicks still reach the header.
+    TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.close(); } }
+    Rectangle {
+        // Opens under the selected title and stays inside the page: never above its top edge or past its bottom.
+        property<length> box-height: min(390px, max(298px, 16px + min(7, root.instances.length + 1) * root.row-h));
+        x: 26px; y: max(8px, min(317px, root.height - self.box-height - 8px)); width: 481px; height: self.box-height;
+        border-radius: 14px; clip: true; background: Tokens.popover;
+        border-width: 1px; border-color: #FFFFFF24;
+        Flickable {
+            x: 0px; y: 8px; width: parent.width; height: parent.height - 16px;
+            content-width: self.width; content-height: max(self.height, (root.instances.length + 1) * root.row-h);
+            interactive: true;
+            for instance[i] in root.instances: Rectangle {
+                x: 1px; y: i * root.row-h; width: parent.width - 2px; height: root.row-h;
+                background: row-area.has-hover || row-keys.has-focus ? #FFFFFF14 : #00000000;
+                animate background { duration: ControlStyle.fast; easing: ease-out; }
+                Text {
+                    x: 18px; y: 0px; width: parent.width - 72px; height: parent.height;
+                    text: instance.name; color: instance.id == root.selected-id ? Tokens.accent : Tokens.ink;
+                    font-size: 17.5px; font-weight: 500; vertical-alignment: center; overflow: elide;
+                }
+                if instance.id == root.selected-id: Text {
+                    x: parent.width - 36px; y: 0px; width: 20px; height: parent.height;
+                    text: "✓"; color: Tokens.accent; font-size: 18px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center;
+                }
+                row-area := TouchArea { mouse-cursor: pointer; clicked => { root.choose(instance.id); } }
+                row-keys := FocusScope {
+                    focus-on-click: false;
+                    key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.choose(instance.id); return accept; } reject }
+                }
+                if row-keys.has-focus: Rectangle {
+                    border-width: HomeStyle.focus-width; border-color: Tokens.accent;
+                    background: transparent;
+                }
+            }
+            Rectangle {
+                x: 1px; y: root.instances.length * root.row-h; width: parent.width - 2px; height: root.row-h;
+                background: create-area.has-hover || create-keys.has-focus ? #FFFFFF14 : #00000000;
+                animate background { duration: ControlStyle.fast; easing: ease-out; }
+                Text { x: 18px; y: 0px; width: parent.width - 40px; height: parent.height; text: "Create Workshop";
+                    color: Tokens.ink; font-size: 17.5px; font-weight: 500; vertical-alignment: center; }
+                create-area := TouchArea { mouse-cursor: pointer; clicked => { root.create(); root.close(); } }
+                create-keys := FocusScope {
+                    focus-on-click: false;
+                    key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.create(); root.close(); return accept; } reject }
+                }
+            }
+        }
+        keys := FocusScope {
+            focus-on-click: false;
+            key-pressed(e) => { if e.text == Key.Escape { root.close(); return accept; } reject }
+        }
+    }
+}

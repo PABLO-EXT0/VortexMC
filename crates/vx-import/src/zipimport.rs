@@ -510,6 +510,7 @@ impl InstanceImport {
             let game = self.instances.game_dir(&iid)?;
             let _ = std::fs::remove_dir_all(&game);
             std::fs::rename(&stage, &game)
+                .or_else(|_| crate::run::move_tree(&stage, &game))
                 .map_err(|e| VxError::fs(format!("Could not import the instance: {e}")))?;
             if let Some(a) = &self.audit {
                 a.record(

@@ -11,9 +11,8 @@ path = "src/main.rs"
 
 [features]
 default = ["native"]
-# The Slint window (crates/vx-ui). Tooling (xtask) and headless tests build vx-shell without it.
-native = ["dep:vx-ui", "vx-ui/gui"]
-uicheck = ["native", "vx-ui/uicheck"]
+# The Slint window lives in vx-ui-slint. Tooling can build vx-shell without the native feature.
+native = ["dep:vx-ui-bridge", "dep:vx-ui-core", "dep:vx-ui-slint", "dep:vx-ui-shell", "dep:vx-ui-skin", "dep:vx-ui-home", "dep:vx-ui-discover", "dep:vx-ui-instances", "dep:vx-ui-accounts", "dep:vx-ui-horizon", "dep:vx-ui-settings", "dep:vx-ui-downloads", "dep:vx-ui-notifications", "dep:vx-ui-panels", "dep:vx-ui-instance", "dep:vx-ui-instance_more", "dep:vx-ui-settings_more", "dep:vx-ui-pages"]
 
 [dependencies]
 vx-core.workspace = true
@@ -24,7 +23,25 @@ vx-health.workspace = true
 vx-import.workspace = true
 vx-horizon.workspace = true
 vx-home.workspace = true
-vx-ui = { workspace = true, optional = true }
+vx-ui-bridge = { workspace = true, optional = true }
+vx-ui-core = { workspace = true, optional = true }
+vx-ui-slint = { workspace = true, optional = true }
+vx-ui-shell = { workspace = true, optional = true }
+vx-ui-skin = { workspace = true, optional = true }
+vx-ui-home = { workspace = true, optional = true }
+vx-ui-discover = { workspace = true, optional = true }
+vx-ui-instances = { workspace = true, optional = true }
+vx-ui-accounts = { workspace = true, optional = true }
+vx-ui-horizon = { workspace = true, optional = true }
+vx-ui-settings = { workspace = true, optional = true }
+vx-ui-settings_more = { workspace = true, optional = true }
+vx-ui-pages = { workspace = true, optional = true }
+vx-ui-downloads = { workspace = true, optional = true }
+vx-ui-notifications = { workspace = true, optional = true }
+vx-ui-panels = { workspace = true, optional = true }
+vx-ui-instance = { workspace = true, optional = true }
+vx-ui-instance_more = { workspace = true, optional = true }
+slint = { workspace = true }
 serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
@@ -42,13 +59,10 @@ url = "2"
 [target.'cfg(windows)'.dependencies]
 # Common Item Dialog (IFileDialog), without a console child process.
 windows = { version = "0.62", features = ["Win32_System_Com", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"] }
-
-[dev-dependencies]
-tempfile = "3"
-sha2 = "0.10"
-sha1 = "0.11"
-hex = "0.4"
-zip = { version = "9", default-features = false, features = ["deflate"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_UI_Controls", "Win32_UI_HiDpi", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [build-dependencies]
 serde_json.workspace = true
+
+[target.'cfg(windows)'.build-dependencies]
+embed-resource = "3.0.12"

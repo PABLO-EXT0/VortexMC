@@ -1,0 +1,17 @@
+[
+ {
+  "case": "validation:picker_unavailable",
+  "args": [
+   "Missing"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "Theme exporting is not available here.",
+    "details": {}
+   }
+  },
+  "ms": 0.5
+ }
+]

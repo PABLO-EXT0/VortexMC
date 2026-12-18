@@ -763,9 +763,22 @@ impl Builder {
                 }),
                 false,
             )?;
-            crate::rmtree(&final_);
-            std::fs::rename(&partial, &final_).map_err(|e| crate::fs_err(&e, &partial))?;
-            write_bytes(&final_.join(".installed"), b"")
+            write_bytes(&partial.join(".installed"), b"")?;
+            // the old build stays until the new one is in place
+            let old = versions.join(format!(".{}.old", plan.version));
+            crate::rmtree(&old);
+            let moved = final_.exists();
+            if moved {
+                std::fs::rename(&final_, &old).map_err(|e| crate::fs_err(&e, &final_))?;
+            }
+            if let Err(e) = std::fs::rename(&partial, &final_) {
+                if moved {
+                    let _ = std::fs::rename(&old, &final_);
+                }
+                return Err(crate::fs_err(&e, &partial));
+            }
+            crate::rmtree(&old);
+            Ok(())
         })();
         crate::rmtree(&partial);
         r.map(|_| final_)

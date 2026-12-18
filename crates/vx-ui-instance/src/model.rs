@@ -1,0 +1,350 @@
+use serde_json::Value;
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct InstanceViewModel {
+    pub instance_id: String,
+    pub name: String,
+    pub subtitle: String,
+    pub cover: String,
+    pub instance_type: String,
+    pub minecraft_version: String,
+    pub loader: String,
+    pub playtime: String,
+    pub sessions: String,
+    pub worlds: String,
+    pub screenshots: String,
+    pub last_played: String,
+    pub base_build: String,
+    pub build_profile: String,
+    pub health_title: String,
+    pub health_detail: String,
+    pub health_tone: String,
+    /// Id of the first health finding, for "Open content". Empty when there is none.
+    pub health_finding_id: String,
+    pub java_options: String,
+    /// Per-instance appearance preset id; empty means the global appearance.
+    pub appearance_preset: String,
+    pub mods: Vec<ContentItem>,
+    pub resource_packs: Vec<ContentItem>,
+    pub shaders: Vec<ContentItem>,
+    pub status: PageStatus,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ContentItem {
+    pub id: String,
+    pub file: String,
+    pub name: String,
+    pub version: String,
+    pub game_version: String,
+    pub enabled: bool,
+    pub icon: String,
+    /// A picture file on disk (a mod's cached jar icon), decoded by the UI. Empty when there is none.
+    pub icon_path: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum PageStatus {
+    #[default]
+    Loading,
+    Ready,
+    Empty,
+    Failed,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum ViewError {
+    Backend(String),
+}
+
+impl InstanceViewModel {
+    pub(crate) fn from_backend(
+        instance: &Value,
+        mods: &Value,
+        packs: &Value,
+        horizon: &Value,
+        health: &Value,
+    ) -> Result<Self, ViewError> {
+        if !instance.is_object() {
+            return Err(ViewError::Backend(
+                "Instance response was not an object".into(),
+            ));
+        }
+        let mut model = Self {
+            instance_id: str_at(instance, "id"),
+            name: str_at(instance, "name"),
+            subtitle: str_at(instance, "horizon_subtitle"),
+            cover: str_at(instance, "cover"),
+            instance_type: str_at(instance, "type"),
+            minecraft_version: str_at(instance, "mc_version"),
+            loader: display_label(&str_at(instance, "loader")),
+            playtime: format_duration(instance["playtime_s"].as_f64().unwrap_or(0.0)),
+            sessions: count_or_blank(instance, "sessions"),
+            worlds: count_or_blank(instance, "world_count"),
+            screenshots: count_or_blank(instance, "screenshot_count"),
+            last_played: relative_time(instance["last_played"].as_f64()),
+            base_build: str_at(horizon, "base_title"),
+            build_profile: display_label(&str_at(horizon, "profile")),
+            health_title: health_title(health),
+            health_detail: health_detail(health),
+            health_tone: health_tone(health),
+            health_finding_id: health["findings"]
+                .as_array()
+                .and_then(|f| f.first())
+                .map(|f| str_at(f, "id"))
+                .unwrap_or_default(),
+            java_options: str_at(instance, "jvm_args"),
+            appearance_preset: str_at(instance, "appearance_preset"),
+            mods: if instance["type"] == "horizon" {
+                rows(horizon.get("mods"))
+            } else {
+                rows(mods.get("mods"))
+            },
+            resource_packs: rows(packs.get("resource")),
+            shaders: rows(packs.get("shader")),
+            status: PageStatus::Ready,
+        };
+        if model.loader.is_empty() {
+            // Vanilla and other loader-less instances: name the type instead of leaving the loader blank.
+            model.loader = match model.instance_type.as_str() {
+                "vanilla" | "" => "Vanilla".into(),
+                other => display_label(other),
+            };
+        }
+        if model.last_played.is_empty() {
+            model.last_played = "Never".into();
+        }
+        if model.subtitle.is_empty() {
+            model.subtitle = format!("{}   /   {}", model.loader, model.minecraft_version);
+        }
+        if model.mods.is_empty() && model.resource_packs.is_empty() && model.shaders.is_empty() {
+            model.status = PageStatus::Empty;
+        }
+        Ok(model)
+    }
+}
+
+fn str_at(value: &Value, key: &str) -> String {
+    value
+        .get(key)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned()
+}
+
+fn count_or_blank(value: &Value, key: &str) -> String {
+    value
+        .get(key)
+        .and_then(Value::as_u64)
+        .map(|n| n.to_string())
+        .unwrap_or_default()
+}
+
+fn rows(value: Option<&Value>) -> Vec<ContentItem> {
+    let mut result = value
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .map(|row| ContentItem {
+            id: str_at(row, "id"),
+            file: str_at(row, "path").if_empty_else(str_at(row, "file")),
+            name: str_at(row, "title").if_empty_else(str_at(row, "name")),
+            version: str_at(row, "version"),
+            game_version: str_at(row, "mc_version"),
+            enabled: row.get("enabled").and_then(Value::as_bool).unwrap_or(false)
+                || row.get("active").and_then(Value::as_bool).unwrap_or(false),
+            icon: str_at(row, "icon"),
+            icon_path: str_at(row, "icon_path"),
+        })
+        .collect::<Vec<_>>();
+    result.sort_by_key(|row| row.name.to_lowercase());
+    result
+}
+
+trait EmptyFallback {
+    fn if_empty_else(self, other: String) -> String;
+}
+
+impl EmptyFallback for String {
+    fn if_empty_else(self, other: String) -> String {
+        if self.is_empty() {
+            other
+        } else {
+            self
+        }
+    }
+}
+
+fn health_title(health: &Value) -> String {
+    if health.is_null() {
+        return "Health unavailable".into();
+    }
+    let findings = health.get("findings").and_then(Value::as_array);
+    let count = findings.map_or(0, Vec::len);
+    let counts = &health["summary"]["counts"];
+    let red = counts["red"].as_u64().unwrap_or(0);
+    let amber = counts["amber"].as_u64().unwrap_or(0);
+    let blue = counts["blue"].as_u64().unwrap_or(0);
+    if count == 0 {
+        "All good".into()
+    } else if red > 0 {
+        format!("{red} error{}", if red == 1 { "" } else { "s" })
+    } else if amber > 0 && amber == 1 {
+        "1 warning".into()
+    } else if amber > 1 {
+        format!("{amber} warnings")
+    } else if blue > 0 && blue == 1 {
+        "1 notice".into()
+    } else if blue > 1 {
+        format!("{blue} notices")
+    } else {
+        format!("{count} findings")
+    }
+}
+
+fn health_detail(health: &Value) -> String {
+    if health.is_null() {
+        return "The health check could not be loaded.".into();
+    }
+    if health["findings"].as_array().is_some_and(Vec::is_empty) {
+        return "No issues found in the last check.".into();
+    }
+    health
+        .get("findings")
+        .and_then(Value::as_array)
+        .and_then(|rows| rows.first())
+        .and_then(|row| {
+            row.get("detail")
+                .or_else(|| row.get("message"))
+                .or_else(|| row.get("title"))
+        })
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned()
+}
+
+fn health_tone(health: &Value) -> String {
+    if health.is_null() {
+        "warning".into()
+    } else if health["summary"]["counts"]["red"].as_u64().unwrap_or(0) > 0 {
+        "error".into()
+    } else if health["summary"]["counts"]["amber"].as_u64().unwrap_or(0) > 0 {
+        "warning".into()
+    } else {
+        "good".into()
+    }
+}
+
+pub fn format_duration(seconds: f64) -> String {
+    let minutes = (seconds.max(0.0) / 60.0).floor() as u64;
+    let hours = minutes / 60;
+    let remain = minutes % 60;
+    if hours > 0 {
+        format!("{hours}h {remain:02}m")
+    } else {
+        format!("{remain}m")
+    }
+}
+
+pub fn relative_time(timestamp: Option<f64>) -> String {
+    let Some(timestamp) = timestamp.filter(|v| *v > 0.0) else {
+        return String::new();
+    };
+    vx_ui_core::age::relative_age((now_epoch() - timestamp).max(0.0) as u64)
+}
+
+/// Display name for a raw loader, build profile or instance type id: "horizon" becomes "Horizon".
+pub fn display_label(raw: &str) -> String {
+    let raw = raw.trim();
+    match raw.to_ascii_lowercase().as_str() {
+        "" => String::new(),
+        "neoforge" => "NeoForge".into(),
+        _ => {
+            let mut chars = raw.chars();
+            match chars.next() {
+                Some(first) => first
+                    .to_uppercase()
+                    .chain(chars.flat_map(|c| c.to_lowercase()))
+                    .collect(),
+                None => String::new(),
+            }
+        }
+    }
+}
+
+fn now_epoch() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs_f64())
+        .unwrap_or(0.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn display_labels_capitalise_raw_ids() {
+        assert_eq!(display_label("horizon"), "Horizon");
+        assert_eq!(display_label("performance"), "Performance");
+        assert_eq!(display_label("neoforge"), "NeoForge");
+        assert_eq!(display_label(""), "");
+    }
+
+    #[test]
+    fn health_detail_says_so_when_nothing_is_found() {
+        let clean =
+            json!({"findings": [], "summary": {"counts": {"red": 0, "amber": 0, "blue": 0}}});
+        assert_eq!(health_detail(&clean), "No issues found in the last check.");
+    }
+
+    #[test]
+    fn duration_and_relative_time_are_human_readable() {
+        assert_eq!(
+            relative_time(Some(now_epoch() - 86_400.0 - 600.0)),
+            "Yesterday"
+        );
+        assert_eq!(
+            relative_time(Some(now_epoch() - 3.0 * 86_400.0)),
+            "3 days ago"
+        );
+        assert_eq!(format_duration(84.0 * 3600.0 + 12.0 * 60.0), "84h 12m");
+        assert_eq!(relative_time(None), "");
+        assert_eq!(relative_time(Some(now_epoch() - 12.0 * 60.0)), "12 min ago");
+    }
+
+    #[test]
+    fn content_rows_sort_without_losing_backend_enabled_state() {
+        let value = json!({"mods": [
+            {"title":"Zulu","path":"z.jar","enabled":false},
+            {"title":"Alpha","path":"a.jar","enabled":true}
+        ]});
+        let result = rows(value.get("mods"));
+        assert_eq!(result[0].name, "Alpha");
+        assert!(result[0].enabled);
+        assert_eq!(result[1].file, "z.jar");
+    }
+
+    #[test]
+    fn if_empty_else_prefers_the_first_non_empty_value() {
+        assert_eq!("a".to_string().if_empty_else("b".into()), "a");
+        assert_eq!(String::new().if_empty_else("b".into()), "b");
+    }
+
+    #[test]
+    fn health_title_and_tone_follow_the_worst_count() {
+        assert_eq!(health_title(&Value::Null), "Health unavailable");
+        assert_eq!(health_tone(&Value::Null), "warning");
+        let clean =
+            json!({"findings": [], "summary": {"counts": {"red": 0, "amber": 0, "blue": 0}}});
+        assert_eq!(health_title(&clean), "All good");
+        assert_eq!(health_tone(&clean), "good");
+        let red = json!({"findings": [{"detail": "x"}], "summary": {"counts": {"red": 2, "amber": 1, "blue": 0}}});
+        assert_eq!(health_title(&red), "2 errors");
+        assert_eq!(health_tone(&red), "error");
+        let amber = json!({"findings": [{"detail": "x"}], "summary": {"counts": {"red": 0, "amber": 1, "blue": 0}}});
+        assert_eq!(health_title(&amber), "1 warning");
+        assert_eq!(health_tone(&amber), "warning");
+    }
+}

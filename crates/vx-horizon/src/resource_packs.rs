@@ -47,7 +47,10 @@ impl HorizonResourcePacks {
         }
         let staged = target.with_file_name(format!(".{name}.part"));
         std::fs::copy(&path, &staged).map_err(|e| crate::fs_err(&e, &path))?;
-        replace_file(&staged, &target).map_err(|e| crate::fs_err(&e, &target))?;
+        replace_file(&staged, &target).map_err(|e| {
+            let _ = std::fs::remove_file(&staged);
+            crate::fs_err(&e, &target)
+        })?;
         let key = if vx_core::bridge::truthy(&project["key"]) {
             project["key"].clone()
         } else {
@@ -198,12 +201,19 @@ impl HorizonResourcePacks {
         }
         for r in &renames {
             if r["old"] != r["new"] {
-                self.packs.rename(
+                // the change is applied and committed: a failed rename is logged, not an error
+                if let Err(e) = self.packs.rename(
                     &instance,
                     &crate::pystr(&r["old"]),
                     &crate::pystr(&r["new"]),
                     false,
-                )?;
+                ) {
+                    tracing::warn!(
+                        "Could not carry over the settings of {}: {}",
+                        r["old"],
+                        e.message
+                    );
+                }
             }
         }
         Ok(json!({"updated": wanted.len(), "skipped": [], "change_id": change.id}))

@@ -1,0 +1,59 @@
+import { AccountsPage, AccountRow } from "../pages/accounts.slint";
+
+export global AccountsState {
+    in-out property<[AccountRow]> accounts: [];
+    in-out property<string> active-name: "";
+    in-out property<string> active-id: "";
+    in-out property<string> active-provider: "";
+    in-out property<image> active-avatar;
+    in-out property<bool> has-active-avatar: false;
+    in-out property<string> active-avatar-fallback: "";
+    in-out property<bool> has-active: false;
+    in-out property<string> message: "";
+    in-out property<int> total-count: 0;
+    in-out property<int> first-visible: 1;
+    in-out property<bool> loading: true;
+    in-out property<bool> show-elyby-dialog: false;
+    in-out property<bool> confirm-remove: false;
+    in-out property<string> pending-remove-id: "";
+    in-out property<string> elyby-error: "";
+    in-out property<bool> elyby-busy: false;
+    callback sign-in-microsoft();
+    callback submit-elyby(string, string, string);
+    callback cancel-elyby();
+    callback add-offline(string);
+    callback make-active(string);
+    callback change-skin(string);
+    callback sign-out(string);
+    callback confirm-remove-account(string);
+}
+
+export component AccountsHost inherits AccountsPage {
+    accounts: AccountsState.accounts;
+    active-name: AccountsState.active-name;
+    active-id: AccountsState.active-id;
+    active-provider: AccountsState.active-provider;
+    active-avatar: AccountsState.active-avatar;
+    has-active-avatar: AccountsState.has-active-avatar;
+    active-avatar-fallback: AccountsState.active-avatar-fallback;
+    has-active: AccountsState.has-active;
+    message: AccountsState.message;
+    total-count: AccountsState.total-count;
+    first-visible: AccountsState.first-visible;
+    loading: AccountsState.loading;
+    show-elyby-dialog <=> AccountsState.show-elyby-dialog;
+    confirm-remove: AccountsState.confirm-remove;
+    pending-remove-id: AccountsState.pending-remove-id;
+    elyby-error: AccountsState.elyby-error;
+    elyby-busy: AccountsState.elyby-busy;
+    sign-in-microsoft => { AccountsState.sign-in-microsoft(); }
+    submit-elyby(u, p, c) => { AccountsState.submit-elyby(u, p, c); }
+    cancel-elyby => { AccountsState.cancel-elyby(); }
+    add-offline(name) => { AccountsState.add-offline(name); }
+    make-active(id) => { AccountsState.make-active(id); }
+    change-skin(id) => { AccountsState.change-skin(id); }
+    sign-out(id) => { AccountsState.sign-out(id); }
+    request-remove(id) => { AccountsState.pending-remove-id = id; AccountsState.confirm-remove = true; }
+    confirm-remove-account(id) => { AccountsState.confirm-remove = false; AccountsState.confirm-remove-account(id); }
+    cancel-remove => { AccountsState.confirm-remove = false; }
+}

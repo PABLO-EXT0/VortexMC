@@ -780,6 +780,33 @@ fn conflicts_rename_skip_replace_with_backup() {
     assert_eq!(env.trash.list()[0]["reason"], "replace");
 }
 
+#[cfg(unix)]
+#[test]
+fn a_failed_replace_puts_the_old_world_back() {
+    use std::os::unix::fs::PermissionsExt;
+    // root reads through chmod 000, so the copy would not fail
+    if unsafe { libc::geteuid() } == 0 {
+        return;
+    }
+    let env = Env::new();
+    let src = env.w(&env.a, "World1");
+    let bad = src.join("region/r.1.1.mca");
+    std::fs::write(&bad, b"x").unwrap();
+    std::fs::set_permissions(&bad, std::fs::Permissions::from_mode(0o000)).unwrap();
+    env.world(&env.b, "World1", 100, "Other", "1.21.4", 4189, false);
+    let out = start(
+        &env,
+        "copy",
+        json!([Env::id(&env.b)]),
+        json!(["World1"]),
+        json!({"conflict": "replace"}),
+    )
+    .unwrap();
+    assert!(out["failed"][0]["error"].is_string());
+    assert!(env.saves(&env.b).join("World1/level.dat").is_file());
+    std::fs::set_permissions(&bad, std::fs::Permissions::from_mode(0o644)).unwrap();
+}
+
 #[test]
 fn blocks_running_open_links_space_and_versions() {
     let env = Env::new();

@@ -27,8 +27,8 @@ like Python dicts. Never write a Python-owned file with `serde_json::to_string*`
 `config::ConfigStore::new(path)`, `.load()`, `.get()` (with `version`), `.section("downloads")`, `.update(&patch)`,
 `.warnings()`. `config::DEFAULTS`, `config::SCHEMA`, `config::sanitize`, `config::merge`, `config::migrate::migrate`.
 Flags: `config::microsoft_login_enabled()`, `config::owner_gate_enabled()` (after `set_flag_dirs`).
-`config::rules::{check_values, clean_name, THEME_RULES, PRESET_EXTRA, PRESET_RULES, RETIRED, ...}` serve the
-appearance API (phase 10).
+The appearance settings (theme, colours, layout, backgrounds, saved looks, hero skin files) were removed on
+2026-12-17; old files still load, and `sanitize` drops keys the schema no longer knows on the next save.
 
 ## Context, paths, secrets
 

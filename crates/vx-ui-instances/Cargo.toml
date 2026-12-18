@@ -1,0 +1,13 @@
+[package]
+name = "vx-ui-instances"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+vx-ui-bridge.workspace = true
+vx-ui-core.workspace = true
+vx-ui-skin.workspace = true
+slint = { workspace = true, features = ["image-default-formats"] }
+

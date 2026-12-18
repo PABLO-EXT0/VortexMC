@@ -1,0 +1,43 @@
+import { HomePage } from "../pages/home.slint";
+import { HomeInstance } from "../pages/home/types.slint";
+import { Nav } from "nav.slint";
+
+export global HomeState {
+    in-out property<string> account-name: "";
+    in-out property<string> account-type: "";
+    in-out property<image> player;
+    in-out property<[HomeInstance]> recent: [];
+    in-out property<[HomeInstance]> instances: [];
+    in-out property<string> selected-id: "";
+    in-out property<string> launch-state: "idle";
+    in-out property<bool> loading: true;
+    in-out property<string> error-text: "";
+    in-out property<bool> picker-open: false;
+    callback select-instance(string);
+    callback launch-instance(string);
+    callback stop-instance(string);
+    callback page-recent(int);
+    callback next-wallpaper();
+    callback retry();
+}
+
+export component HomeHost inherits HomePage {
+    account-name: HomeState.account-name;
+    account-type: HomeState.account-type;
+    player: HomeState.player;
+    recent: HomeState.recent;
+    instances: HomeState.instances;
+    selected-id: HomeState.selected-id;
+    launch-state: HomeState.launch-state;
+    loading: HomeState.loading;
+    error-text: HomeState.error-text;
+    picker-open: HomeState.picker-open;
+    select-instance(id) => { HomeState.select-instance(id); }
+    launch-instance(id) => { HomeState.launch-instance(id); }
+    stop-instance(id) => { HomeState.stop-instance(id); }
+    page-recent(delta) => { HomeState.page-recent(delta); }
+    next-wallpaper => { HomeState.next-wallpaper(); }
+    toggle-picker => { HomeState.picker-open = !HomeState.picker-open; }
+    create-instance => { Nav.go("instances"); }
+    retry => { HomeState.retry(); }
+}

@@ -1,0 +1,396 @@
+//! Instance Saves, Diagnostics and Settings tabs (InstanceMoreState). Live tabs read the bridge;
+//! the screenshot tour shows the fixtures from vx-ui-instance_more.
+use super::super::model;
+use serde_json::{json, Value};
+use slint::{ComponentHandle, Model, ModelRc};
+use std::cell::Cell;
+use vx_ui_bridge::{ApiError, Bridge};
+use vx_ui_instance_more::{self as more, Row, Tab, TabData};
+use vx_ui_slint::{AppWindow, InstanceMoreState, MoreRow, Nav};
+
+/// Thumbnails are drawn at 193x108; decode at 2x.
+const THUMB_SIDE: u32 = 386;
+
+thread_local! {
+    /// Counts the loads started on the UI thread. Only the newest load may fill the page.
+    static LOAD: Cell<u64> = const { Cell::new(0) };
+}
+
+/// What to do once an action succeeds.
+#[derive(Clone, Copy)]
+enum After {
+    Nothing,
+    Reload(&'static str),
+    Instances,
+}
+
+/// The sub-tab a bridge-backed instance tab opens first. None for tabs without a Rust view.
+fn default_section(tab: &str) -> Option<&'static str> {
+    match tab {
+        "saves" => Some("Worlds"),
+        "diagnostics" => Some("Diagnostics"),
+        "settings" => Some("Settings"),
+        _ => None,
+    }
+}
+
+fn tab_for(section: &str) -> Option<Tab> {
+    match section {
+        "Worlds" => Some(Tab::Worlds),
+        "Screenshots" => Some(Tab::Screenshots),
+        "Servers" => Some(Tab::Servers),
+        "Backups" => Some(Tab::Backups),
+        "Diagnostics" => Some(Tab::Diagnostics),
+        "Settings" => Some(Tab::Settings),
+        _ => None,
+    }
+}
+
+fn more_rows(rows: &[Row]) -> ModelRc<MoreRow> {
+    model(
+        rows.iter()
+            .map(|r| MoreRow {
+                id: r.id.as_str().into(),
+                title: r.title.as_str().into(),
+                detail: r.detail.as_str().into(),
+                thumb: vx_ui_instance::source_image(&r.thumb, THUMB_SIDE),
+            })
+            .collect(),
+    )
+}
+
+/// Fills the part of InstanceMoreState that `section` shows and marks the page ready.
+fn apply(ui: &AppWindow, section: &str, data: &TabData) {
+    let s = ui.global::<InstanceMoreState>();
+    s.set_section(section.into());
+    s.set_status("ready".into());
+    match section {
+        "Diagnostics" => {
+            s.set_diagnostic_rows(more_rows(&data.diagnostics.findings));
+            s.set_ignored_rows(more_rows(&data.diagnostics.ignored));
+            s.set_summary(data.diagnostics.summary.as_str().into());
+            s.set_last_check(data.diagnostics.last_check.as_str().into());
+            s.set_checking(false);
+        }
+        "Settings" => {
+            let cfg = &data.settings;
+            let memory = cfg.memory_mb.to_string();
+            // 0 means the game's default size: the fields stay empty and the page shows "Default".
+            let dimension = |v: i64| if v > 0 { v.to_string() } else { String::new() };
+            let (width, height) = (dimension(cfg.width), dimension(cfg.height));
+            s.set_instance_name(cfg.name.as_str().into());
+            s.set_memory_mb(memory.as_str().into());
+            s.set_java_path(cfg.java_path.as_str().into());
+            s.set_jvm_args(cfg.jvm_args.as_str().into());
+            s.set_window_width(width.as_str().into());
+            s.set_window_height(height.as_str().into());
+            s.set_original_name(cfg.name.as_str().into());
+            s.set_original_memory_mb(memory.as_str().into());
+            s.set_original_java_path(cfg.java_path.as_str().into());
+            s.set_original_jvm_args(cfg.jvm_args.as_str().into());
+            s.set_original_window_width(width.as_str().into());
+            s.set_original_window_height(height.as_str().into());
+        }
+        _ => s.set_rows(more_rows(&data.rows)),
+    }
+}
+
+/// Screenshot tour only: shows the saves, diagnostics or settings state. False for other names.
+pub(super) fn show_fixture(ui: &AppWindow, state: &str) -> bool {
+    // (tab, section, show ignored warnings)
+    let (tab, section, ignored) = match state {
+        "31-northstar-worlds" => ("saves", "Worlds", false),
+        "32-northstar-screenshots" => ("saves", "Screenshots", false),
+        "33-northstar-servers" => ("saves", "Servers", false),
+        "34-northstar-backups" => ("saves", "Backups", false),
+        "35-northstar-diagnostics" => ("diagnostics", "Diagnostics", false),
+        "50-northstar-ignored-warnings" => ("diagnostics", "Diagnostics", true),
+        "36-northstar-settings" => ("settings", "Settings", false),
+        _ => return false,
+    };
+    let Some(data) = more::fixture(state) else {
+        return false;
+    };
+    ui.global::<Nav>().set_instance_tab(tab.into());
+    apply(ui, section, &data);
+    ui.global::<InstanceMoreState>().set_show_ignored(ignored);
+    true
+}
+
+fn next_load() -> u64 {
+    LOAD.with(|c| {
+        let n = c.get() + 1;
+        c.set(n);
+        n
+    })
+}
+
+fn is_newest(load: u64) -> bool {
+    LOAD.with(|c| c.get() == load)
+}
+
+/// Loads one sub-tab of the open instance from the bridge and fills InstanceMoreState when it arrives.
+pub(super) fn load_section(ui: &AppWindow, bridge: &Bridge, section: &str) {
+    let Some(tab) = tab_for(section) else { return };
+    let s = ui.global::<InstanceMoreState>();
+    s.set_section(section.into());
+    let id = ui.global::<Nav>().get_instance_id().to_string();
+    if id.is_empty() {
+        s.set_status("error".into());
+        return;
+    }
+    s.set_status("loading".into());
+    let load = next_load();
+    let section = section.to_owned();
+    more::load_into(bridge, &id, tab, ui.as_weak(), move |ui, result| {
+        if !is_newest(load) {
+            return;
+        }
+        match result {
+            Ok(data) => apply(&ui, &section, &data),
+            Err(_) => ui.global::<InstanceMoreState>().set_status("error".into()),
+        }
+    });
+}
+
+/// Live entry: opens the saves, diagnostics or settings tab the route named.
+pub(super) fn open_tab(ui: &AppWindow, bridge: &Bridge, tab: &str) {
+    if let Some(section) = default_section(tab) {
+        load_section(ui, bridge, section);
+    }
+}
+
+/// Runs one action on the bridge and handles its result on the UI thread.
+fn run<F>(ui: &AppWindow, bridge: &Bridge, after: After, start: F)
+where
+    F: FnOnce(&Bridge, Box<dyn FnOnce(Result<Value, ApiError>) + Send>),
+{
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    let done: Box<dyn FnOnce(Result<Value, ApiError>) + Send> = Box::new(move |result| {
+        vx_ui_core::upgrade_in_event_loop(w, move |ui| finish(&ui, &b, after, result));
+    });
+    start(bridge, done);
+}
+
+fn finish(ui: &AppWindow, bridge: &Bridge, after: After, result: Result<Value, ApiError>) {
+    let s = ui.global::<InstanceMoreState>();
+    s.set_saving(false);
+    s.set_checking(false);
+    match result {
+        Ok(_) => match after {
+            After::Nothing => {}
+            After::Reload(section) => load_section(ui, bridge, section),
+            After::Instances => ui.global::<Nav>().invoke_go("instances".into()),
+        },
+        Err(e) => s.set_save_error(e.message.into()),
+    }
+}
+
+fn open_id(ui: &AppWindow) -> String {
+    ui.global::<Nav>().get_instance_id().to_string()
+}
+
+/// The address of a server row (its detail line starts with the address).
+fn server_address(ui: &AppWindow, row_id: &str) -> Option<String> {
+    let rows = ui.global::<InstanceMoreState>().get_rows();
+    rows.iter()
+        .find(|r| r.id.as_str() == row_id)
+        .map(|r| more::server_address(r.detail.as_str()).to_owned())
+}
+
+fn header_action(ui: &AppWindow, bridge: &Bridge, section: &str) {
+    let id = open_id(ui);
+    match section {
+        "Worlds" => run(ui, bridge, After::Nothing, |b, done| {
+            b.spawn("open_instance_folder", vec![json!(id)], done)
+        }),
+        "Screenshots" => run(ui, bridge, After::Nothing, |b, done| {
+            more::open_screenshots_folder(b, &id, done)
+        }),
+        "Backups" => run(ui, bridge, After::Reload("Backups"), |b, done| {
+            more::create_instance_backup(b, &id, done)
+        }),
+        // Adding a server needs a name and address form, which the page does not have yet.
+        _ => {}
+    }
+}
+
+fn row_action(ui: &AppWindow, bridge: &Bridge, section: &str, row: &str) {
+    let id = open_id(ui);
+    let row = row.to_owned();
+    match section {
+        "Worlds" => run(ui, bridge, After::Nothing, move |b, done| {
+            more::backup_world(b, &id, &row, done)
+        }),
+        "Servers" => {
+            if let Some(address) = server_address(ui, &row) {
+                run(ui, bridge, After::Nothing, move |b, done| {
+                    more::join_server(b, &id, &address, done)
+                });
+            }
+        }
+        "Backups" => run(ui, bridge, After::Nothing, move |b, done| {
+            more::restore_backup(b, &id, &row, done)
+        }),
+        _ => {}
+    }
+}
+
+fn row_menu_action(ui: &AppWindow, bridge: &Bridge, section: &str, row: &str, action: &str) {
+    let id = open_id(ui);
+    let row = row.to_owned();
+    match (section, action) {
+        ("Worlds", "Open folder") => run(ui, bridge, After::Nothing, move |b, done| {
+            more::open_world_folder(b, &id, &row, done)
+        }),
+        ("Worlds", "Delete") => run(ui, bridge, After::Reload("Worlds"), move |b, done| {
+            more::delete_world(b, &id, &row, done)
+        }),
+        ("Screenshots", "Delete") => {
+            run(ui, bridge, After::Reload("Screenshots"), move |b, done| {
+                more::delete_screenshot(b, &id, &row, done)
+            })
+        }
+        ("Backups", "Open folder") => run(ui, bridge, After::Nothing, move |b, done| {
+            more::open_backups_folder(b, &id, done)
+        }),
+        ("Backups", "Delete") => run(ui, bridge, After::Reload("Backups"), move |b, done| {
+            more::delete_backup(b, &id, &row, done)
+        }),
+        ("Servers", "Remove") => {
+            let index = row.parse::<i64>().unwrap_or(-1);
+            run(ui, bridge, After::Reload("Servers"), move |b, done| {
+                more::remove_server(b, &id, index, done)
+            });
+        }
+        _ => {}
+    }
+}
+
+fn save_settings(ui: &AppWindow, bridge: &Bridge, fields: [String; 6]) {
+    let id = open_id(ui);
+    let [name, memory, java, args, width, height] = fields;
+    let patch = more::settings_patch(&name, &memory, &java, &args, &width, &height);
+    // The user pressed Save on these values, so risky Java settings are confirmed with the save.
+    let confirmed = more::settings_need_confirmation(&java, &args);
+    let s = ui.global::<InstanceMoreState>();
+    s.set_saving(true);
+    s.set_save_error("".into());
+    run(ui, bridge, After::Reload("Settings"), move |b, done| {
+        more::save_settings(b, &id, patch, confirmed, done)
+    });
+}
+
+/// Wires the saves, diagnostics and settings callbacks of InstanceMoreState to the bridge.
+pub(super) fn attach(ui: &AppWindow, bridge: &Bridge) {
+    let s = ui.global::<InstanceMoreState>();
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_tab_changed(move |tab| {
+        if let Some(ui) = w.upgrade() {
+            open_tab(&ui, &b, &tab);
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_section_changed(move |section| {
+        if let Some(ui) = w.upgrade() {
+            load_section(&ui, &b, &section);
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_retry(move || {
+        if let Some(ui) = w.upgrade() {
+            let section = ui.global::<InstanceMoreState>().get_section().to_string();
+            load_section(&ui, &b, &section);
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_header_action(move |section| {
+        if let Some(ui) = w.upgrade() {
+            header_action(&ui, &b, &section);
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_row_action(move |section, row| {
+        if let Some(ui) = w.upgrade() {
+            row_action(&ui, &b, &section, &row);
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_row_menu_action(move |section, row, action| {
+        if let Some(ui) = w.upgrade() {
+            row_menu_action(&ui, &b, &section, &row, &action);
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_run_check(move || {
+        if let Some(ui) = w.upgrade() {
+            ui.global::<InstanceMoreState>().set_checking(true);
+            let id = open_id(&ui);
+            run(&ui, &b, After::Reload("Diagnostics"), move |b, done| {
+                more::run_check(b, &id, done)
+            });
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_launch_safe_mode(move || {
+        if let Some(ui) = w.upgrade() {
+            let id = open_id(&ui);
+            run(&ui, &b, After::Nothing, move |b, done| {
+                more::launch_safe_mode(b, &id, done)
+            });
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_ignore_warning(move |finding| {
+        if let Some(ui) = w.upgrade() {
+            let id = open_id(&ui);
+            let finding = finding.to_string();
+            run(&ui, &b, After::Reload("Diagnostics"), move |b, done| {
+                more::ignore_warning(b, &id, &finding, "", done)
+            });
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_restore_warning(move |finding| {
+        if let Some(ui) = w.upgrade() {
+            let id = open_id(&ui);
+            let finding = finding.to_string();
+            run(&ui, &b, After::Reload("Diagnostics"), move |b, done| {
+                more::restore_warning(b, &id, &finding, done)
+            });
+        }
+    });
+    let w = ui.as_weak();
+    s.on_open_content(move |_finding| {
+        if let Some(ui) = w.upgrade() {
+            ui.global::<Nav>().set_instance_tab("content".into());
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_save_settings(
+        move |name, memory, java, args, width, height, _appearance| {
+            if let Some(ui) = w.upgrade() {
+                save_settings(
+                    &ui,
+                    &b,
+                    [name, memory, java, args, width, height].map(|v| v.to_string()),
+                );
+            }
+        },
+    );
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_cancel_settings(move || {
+        if let Some(ui) = w.upgrade() {
+            load_section(&ui, &b, "Settings");
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_delete_instance(move || {
+        if let Some(ui) = w.upgrade() {
+            let id = open_id(&ui);
+            run(&ui, &b, After::Instances, move |b, done| {
+                more::delete_instance_to_trash(b, &id, done)
+            });
+        }
+    });
+}

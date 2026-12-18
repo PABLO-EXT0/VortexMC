@@ -1,0 +1,168 @@
+import { ControlStyle } from "style.slint";
+
+// Dropdown with an open menu. Keyboard: Down/Up move the highlight, Return or Space
+// chooses it, Escape closes. selected-index is set on choice; pages may set it too.
+export component Dropdown inherits Rectangle {
+    in-out property<string> value: "Choose";
+    in property<[string]> options: ["First", "Second", "Third"];
+    in-out property<int> selected-index: -1;
+    in-out property<bool> open: false;
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    in property<bool> hovered: false;
+    in-out property<int> highlight-index: -1;
+    callback selected(string);
+    callback opened(bool);
+    height: 36px;
+    background: (root.focused || kbd.has-focus) ? ControlStyle.field-hover : ControlStyle.field;
+    border-radius: 8px;
+    border-width: (root.focused || kbd.has-focus) ? 2px : 1px;
+    border-color: (root.focused || kbd.has-focus) ? ControlStyle.accent : (root.hovered ? ControlStyle.edge-strong : ControlStyle.edge);
+    opacity: root.disabled ? 0.45 : 1;
+    animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-out; }
+    Text {
+        x: 10px; width: parent.width - 34px; height: parent.height;
+        text: root.value; color: ControlStyle.text;
+ font-size: 12px; vertical-alignment: center;
+    }
+    Text {
+        x: parent.width - 26px; width: 18px; height: parent.height;
+        text: root.open ? "⌃" : "⌄"; color: ControlStyle.muted;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
+    trigger := TouchArea {
+        width: parent.width; height: parent.height;
+        enabled: !root.disabled; mouse-cursor: pointer;
+        clicked => {
+            kbd.focus();
+            root.highlight-index = root.selected-index >= 0 ? root.selected-index : 0;
+            root.open = !root.open;
+            root.opened(root.open);
+        }
+    }
+    if root.open: Rectangle {
+        y: parent.height + 4px;
+        width: parent.width;
+        height: root.options.length * 32px + 8px;
+        background: ControlStyle.menu;
+        border-width: 1px;
+        border-color: ControlStyle.edge-strong;
+        border-radius: ControlStyle.radius-menu;
+        z: 5;
+        for item[index] in root.options: Rectangle {
+            x: 4px; y: 4px + index * 32px; width: parent.width - 8px; height: 32px; border-radius: 8px;
+            background: root.highlight-index == index || choose.has-hover ? ControlStyle.hover : #00000000;
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
+            Text {
+                x: 10px; width: parent.width - 36px; height: parent.height;
+                text: item; color: item == root.value ? ControlStyle.accent : ControlStyle.text;
+ font-size: 12px; vertical-alignment: center;
+            }
+            if item == root.value: Text {
+                x: parent.width - 22px; width: 16px; height: parent.height;
+                text: "✓"; color: ControlStyle.accent; font-size: 12px;
+                horizontal-alignment: center; vertical-alignment: center;
+            }
+            choose := TouchArea {
+                width: parent.width; height: parent.height; mouse-cursor: pointer;
+                clicked => {
+                    root.value = item; root.selected-index = index; root.highlight-index = index;
+                    root.selected(item); root.open = false; root.opened(false);
+                }
+            }
+        }
+    }
+    kbd := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if root.disabled { return reject; }
+            if e.text == Key.Return || e.text == Key.Space {
+                if root.open && root.highlight-index >= 0 && root.highlight-index < root.options.length {
+                    root.value = root.options[root.highlight-index]; root.selected-index = root.highlight-index;
+                    root.selected(root.value); root.open = false; root.opened(false);
+                } else {
+                    root.highlight-index = root.selected-index >= 0 ? root.selected-index : 0;
+                    root.open = true; root.opened(true);
+                }
+                return accept;
+            }
+            if e.text == Key.DownArrow {
+                root.highlight-index = min(root.options.length - 1, root.highlight-index < 0 ? 0 : root.highlight-index + 1);
+                root.open = true; root.opened(true); return accept;
+            }
+            if e.text == Key.UpArrow {
+                root.highlight-index = max(0, root.highlight-index < 0 ? root.options.length - 1 : root.highlight-index - 1);
+                root.open = true; root.opened(true); return accept;
+            }
+            if e.text == Key.Escape && root.open { root.open = false; root.opened(false); return accept; }
+            reject
+        }
+    }
+}
+
+// Tooltip bubble. shown fades it in and out (named shown because visible is reserved).
+export component Tooltip inherits Rectangle {
+    in property<string> text: "Helpful detail";
+    in property<bool> shown: true;
+    in property<bool> focused: false;
+    height: 28px;
+    width: 190px;
+    background: #202931F0;
+    border-width: 1px;
+    border-color: root.focused ? ControlStyle.accent : ControlStyle.edge;
+    border-radius: 6px;
+    opacity: root.shown ? 1 : 0;
+    animate opacity, border-color { duration: ControlStyle.normal; easing: ease-out; }
+    Text {
+        x: 8px; width: parent.width - 16px; height: parent.height;
+        text: root.text; color: ControlStyle.text;
+ font-size: 11px; vertical-alignment: center;
+    }
+}
+
+// Context menu. Down/Up move the highlight, Return chooses, Escape hides it.
+// Hides itself after a choice by setting shown to false.
+export component ContextMenu inherits Rectangle {
+    in property<[string]> items: ["Open", "Open folder", "Remove"];
+    in property<int> disabled-index: -1;
+    in-out property<int> selected-index: -1;
+    in-out property<bool> shown: true;
+    callback chosen(int);
+    width: 190px;
+    height: root.items.length * 32px + 8px;
+    background: ControlStyle.surface;
+    border-width: 1px;
+    border-color: ControlStyle.edge;
+    border-radius: ControlStyle.radius-menu;
+    opacity: root.shown ? 1 : 0;
+    animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+    for item[index] in root.items: Rectangle {
+        x: 4px; y: 4px + index * 32px; width: parent.width - 8px; height: 32px; border-radius: 8px;
+        background: (choose.has-hover && index != root.disabled-index) || root.selected-index == index ? ControlStyle.hover : #00000000;
+        animate background { duration: ControlStyle.fast; easing: ease-out; }
+        Text {
+            x: 10px; width: parent.width - 20px; height: parent.height;
+            text: item; color: index == root.disabled-index ? ControlStyle.disabled-text : ControlStyle.text;
+ font-size: 12px; vertical-alignment: center;
+        }
+        choose := TouchArea {
+            width: parent.width; height: parent.height;
+            enabled: root.shown && index != root.disabled-index; mouse-cursor: pointer;
+            clicked => { kbd.focus(); root.selected-index = index; root.chosen(index); root.shown = false; }
+        }
+    }
+    kbd := FocusScope {
+        focus-on-click: true;
+        init => { kbd.focus(); }
+        key-pressed(e) => {
+            if !root.shown { return reject; }
+            if e.text == Key.Escape { root.shown = false; return accept; }
+            if e.text == Key.DownArrow { root.selected-index = min(root.items.length - 1, root.selected-index + 1); return accept; }
+            if e.text == Key.UpArrow { root.selected-index = max(0, root.selected-index < 0 ? root.items.length - 1 : root.selected-index - 1); return accept; }
+            if e.text == Key.Return && root.selected-index >= 0 && root.selected-index != root.disabled-index {
+                root.chosen(root.selected-index); root.shown = false; return accept;
+            }
+            reject
+        }
+    }
+}

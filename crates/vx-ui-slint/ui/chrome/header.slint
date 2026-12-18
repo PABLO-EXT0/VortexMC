@@ -1,0 +1,240 @@
+import { Tokens } from "../tokens.slint";
+import { Glass } from "../widgets/glass.slint";
+import { ControlStyle } from "../controls/style.slint";
+import { CaptionWindows } from "../frame/caption-windows.slint";
+import { CaptionLinux } from "../frame/caption-linux.slint";
+
+// One round icon button in the right group. `center-x` is on the 1920 reference canvas, measured from the
+// right edge so the group stays put when the window is resized.
+component HeaderIcon inherits TouchArea {
+    in property<image> icon;
+    in property<float> ui-scale: 1;
+    in property<bool> dot: false;
+    // Glyph colour; the settings gear turns accent while the Settings page is open (mockup 37).
+    in property<color> tint: Tokens.ink;
+    width: 40px * root.ui-scale;
+    height: 48px * root.ui-scale;
+    mouse-cursor: pointer;
+    Rectangle {
+        width: 40px * root.ui-scale; height: 40px * root.ui-scale;
+        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+        border-radius: self.height / 2;
+        background: root.pressed ? ControlStyle.pressed : (root.has-hover ? ControlStyle.hover : #FFFFFF00);
+        animate background { duration: ControlStyle.fast; easing: ease-out; }
+    }
+    Image {
+        width: 22px * root.ui-scale; height: 22px * root.ui-scale;
+        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+        source: root.icon; colorize: root.tint;
+    }
+    // Unread dot: 10 px, centre 10 px right and 11 px above the glyph centre (mockups 01-07).
+    if root.dot: Rectangle {
+        x: parent.width / 2 + 10px * root.ui-scale - 5px * root.ui-scale;
+        y: parent.height / 2 - 11px * root.ui-scale - 5px * root.ui-scale;
+        width: 10px * root.ui-scale; height: 10px * root.ui-scale;
+        border-radius: 5px * root.ui-scale;
+        background: Tokens.accent;
+    }
+}
+
+export component Header inherits Rectangle {
+    in property<string> route: "home";
+    in property<bool> linux: false;
+    in property<bool> maximized: false;
+    in property<float> ui-scale: 1;
+    in property<length> chrome-height: 86px;
+    in property<image> blurred-wallpaper;
+    in property<bool> has-unread: false;
+    in property<string> account-name: "Sign in";
+    in property<bool> signed-in: false;
+    in property<bool> has-avatar: false;
+    in property<image> avatar;
+    callback navigate(string);
+    callback window-action(string);
+    callback drag-window();
+
+    height: root.chrome-height;
+    width: 100%;
+    background: transparent;
+
+    // Drag target sits below everything else; every control is a sibling drawn on top of it.
+    TouchArea {
+        width: parent.width; height: parent.height;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                root.drag-window();
+            }
+        }
+        double-clicked => { root.window-action("maximize"); }
+    }
+
+    Glass {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        // Header tint: a neutral dark, measured on mockup 26 (43,39,43 over the wallpaper). Tokens.glass is bluer.
+        blurred-image: root.blurred-wallpaper; tint: #121216D9;
+        clip-width: 1.0; clip-height: 86.0 / 1080.0;
+        border-width: 0px;
+    }
+    Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: Tokens.hairline; }
+
+    // Brand: the app icon at x 38-82, centred in the 86 px header; wordmark at x 95.
+    Image {
+        x: 38px * root.ui-scale; y: 23px * root.ui-scale;
+        width: 44px * root.ui-scale; height: 44px * root.ui-scale;
+        source: @image-url("../icons/app-icon.png");
+        image-fit: ImageFit.contain;
+    }
+    Text {
+        x: 95px * root.ui-scale; height: root.chrome-height;
+        text: "VortexMC"; color: Tokens.ink; font-weight: 700;
+        font-size: 24px * root.ui-scale; vertical-alignment: center;
+    }
+
+    // Tabs: each label's left edge is at its measured reference x. Instance detail pages (route "instance")
+    // belong to the Instances tab. The active tab gets its own underline, as wide as its label.
+    property<string> tab-route: root.route == "instance" ? "instances" : root.route;
+    for tab in [
+        { id: "home", label: "Home", x: 277px },
+        { id: "discover", label: "Discover", x: 383px },
+        { id: "instances", label: "Instances", x: 517px },
+        { id: "skin", label: "Skin", x: 665px },
+        { id: "accounts", label: "Accounts", x: 754px },
+        { id: "horizon", label: "Horizon", x: 893px },
+    ]: tab-area := TouchArea {
+        x: tab.x * root.ui-scale - 6px * root.ui-scale;
+        y: 0px;
+        // Sized to the label so long names such as "Instances" are not cut off.
+        width: label.preferred-width + 12px * root.ui-scale; height: root.chrome-height;
+        mouse-cursor: pointer;
+        clicked => { root.navigate(tab.id); }
+        property<bool> active: root.tab-route == tab.id;
+        // Keyboard focus: Tab reaches each tab; Return or Space activates it. The ring shows only while focused.
+        if tab-keys.has-focus: Rectangle {
+            x: 2px * root.ui-scale; y: (parent.height - 40px * root.ui-scale) / 2;
+            width: parent.width - 4px * root.ui-scale; height: 40px * root.ui-scale;
+            border-radius: 8px * root.ui-scale;
+            border-width: 2px; border-color: Tokens.accent.with-alpha(0.8); background: transparent;
+        }
+        tab-keys := FocusScope {
+            focus-on-click: false;
+            key-pressed(event) => {
+                if (event.text == Key.Return || event.text == " ") { root.navigate(tab.id); return accept; }
+                reject
+            }
+        }
+        label := Text {
+            x: 6px * root.ui-scale; y: 0px; height: parent.height;
+            text: tab.label;
+            color: tab-area.active ? Tokens.accent : (tab-area.has-hover ? Tokens.ink.mix(Tokens.accent, 0.7) : Tokens.ink);
+            animate color { duration: ControlStyle.fast; easing: ease-out; }
+            font-family: "Inter"; font-size: 19.5px * root.ui-scale;
+            font-weight: tab-area.active ? 600 : 500;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            x: label.x; y: parent.height - 3px * root.ui-scale;
+            width: label.preferred-width; height: 3px * root.ui-scale;
+            background: Tokens.accent;
+            opacity: tab-area.active ? 1 : 0;
+            animate opacity { duration: ControlStyle.fast; easing: ease-out; }
+        }
+    }
+
+    // Right group, positioned from the right edge by glyph centre: settings 1322, refresh 1382, downloads 1442, bell 1502 (60 px pitch, Linux home mockup).
+    HeaderIcon {
+        x: root.width - (1920px - 1322px) * root.ui-scale - 20px * root.ui-scale;
+        y: (root.chrome-height - self.height) / 2;
+        icon: @image-url("../icons/settings-filled.svg"); ui-scale: root.ui-scale;
+        tint: root.route == "settings" ? Tokens.accent : Tokens.ink;
+        clicked => { root.navigate("settings"); }
+    }
+    HeaderIcon {
+        x: root.width - (1920px - 1382px) * root.ui-scale - 20px * root.ui-scale;
+        y: (root.chrome-height - self.height) / 2;
+        icon: @image-url("../icons/rotate-cw.svg"); ui-scale: root.ui-scale;
+        clicked => { root.window-action("refresh"); }
+    }
+    HeaderIcon {
+        x: root.width - (1920px - 1442px) * root.ui-scale - 20px * root.ui-scale;
+        y: (root.chrome-height - self.height) / 2;
+        icon: @image-url("../icons/download-filled.svg"); ui-scale: root.ui-scale;
+        clicked => { root.navigate("downloads"); }
+    }
+    HeaderIcon {
+        x: root.width - (1920px - 1502px) * root.ui-scale - 20px * root.ui-scale;
+        y: (root.chrome-height - self.height) / 2;
+        icon: @image-url("../icons/bell.svg"); ui-scale: root.ui-scale; dot: root.has-unread;
+        clicked => { root.navigate("notifications"); }
+    }
+
+    // Divider at 1538, account group at 1560-1594 (avatar), name at 1607, chevron at 1677, separator at 1711.
+    Rectangle {
+        x: root.width - (1920px - 1538px) * root.ui-scale; y: (root.chrome-height - 40px * root.ui-scale) / 2;
+        width: 1px * root.ui-scale; height: 40px * root.ui-scale; background: Tokens.divider;
+    }
+    account-area := TouchArea {
+        x: root.width - (1920px - 1560px) * root.ui-scale; y: 0px;
+        width: (1677px + 14px - 1560px) * root.ui-scale; height: root.chrome-height;
+        mouse-cursor: pointer;
+        clicked => { root.navigate("account"); }
+        Rectangle {
+            x: -8px * root.ui-scale; y: (parent.height - 48px * root.ui-scale) / 2;
+            width: parent.width + 16px * root.ui-scale; height: 48px * root.ui-scale;
+            border-radius: 12px * root.ui-scale;
+            background: account-area.pressed ? ControlStyle.pressed : (account-area.has-hover ? ControlStyle.hover : #FFFFFF00);
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
+        }
+        Rectangle {
+            x: 0px; y: (parent.height - 34px * root.ui-scale) / 2;
+            width: 34px * root.ui-scale; height: 34px * root.ui-scale;
+            border-radius: 4px * root.ui-scale; clip: true;
+            background: #2A303BFF;
+            Image {
+                width: parent.width; height: parent.height;
+                source: root.avatar; image-fit: ImageFit.cover;
+                visible: root.has-avatar;
+            }
+            // No avatar yet (or signed out): a plain person glyph.
+            Image {
+                x: (parent.width - 18px * root.ui-scale) / 2; y: (parent.height - 18px * root.ui-scale) / 2;
+                width: 18px * root.ui-scale; height: 18px * root.ui-scale;
+                source: @image-url("../icons/user-round.svg"); colorize: Tokens.muted;
+                visible: !root.has-avatar;
+            }
+        }
+        Text {
+            x: 47px * root.ui-scale; height: parent.height; width: 66px * root.ui-scale;
+            text: root.signed-in ? root.account-name : "Sign in";
+            color: root.signed-in ? Tokens.ink : Tokens.muted;
+            font-weight: 600;
+            font-size: 19px * root.ui-scale; vertical-alignment: center; overflow: elide;
+        }
+        // Chevron centred on x 1677 of the 1920 canvas (account-area starts at 1560).
+        // The Lucide chevron fills 12 of its 24 px viewBox, so the box is 22 px for an 11 px glyph (mockup 1672-1682).
+        Image {
+            x: (1677px - 1560px - 11px) * root.ui-scale; y: (parent.height - 22px * root.ui-scale) / 2;
+            width: 22px * root.ui-scale; height: 22px * root.ui-scale;
+            source: @image-url("../icons/chevron-down.svg"); colorize: Tokens.ink;
+        }
+    }
+    Rectangle {
+        x: root.width - (1920px - 1711px) * root.ui-scale; y: (root.chrome-height - 40px * root.ui-scale) / 2;
+        width: 1px * root.ui-scale; height: 40px * root.ui-scale; background: Tokens.divider;
+    }
+
+    // Window controls: Windows glyphs flush right (x 1719-1920); Linux 36 px circles (centres 1759/1817/1874).
+    if !root.linux: CaptionWindows {
+        x: parent.width - 201px; y: 0px;
+        maximized: root.maximized;
+        minimize => { root.window-action("minimize"); }
+        maximize => { root.window-action("maximize"); }
+        close => { root.window-action("close"); }
+    }
+    if root.linux: CaptionLinux {
+        x: parent.width - 181px; y: 0px;
+        maximized: root.maximized;
+        minimize => { root.window-action("minimize"); }
+        maximize => { root.window-action("maximize"); }
+        close => { root.window-action("close"); }
+    }
+}

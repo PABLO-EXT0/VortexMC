@@ -1,0 +1,106 @@
+import { InstancePage } from "../pages/instance.slint";
+
+// Instance overview and content data. Rust fills it (vx-shell pages/instance.rs); InstanceHost binds the page to it.
+export global InstanceState {
+    in-out property<string> instance-name: "";
+    in-out property<string> subtitle: "";
+    in-out property<string> content-tab: "mods";
+    in-out property<string> detail-mode: "list";
+    in-out property<string> page-status: "loading";
+    in-out property<string> error-message: "";
+    in-out property<string> playtime: "";
+    in-out property<string> sessions: "";
+    in-out property<string> worlds: "";
+    in-out property<string> screenshots: "";
+    in-out property<string> minecraft-version: "";
+    in-out property<string> loader: "";
+    in-out property<string> instance-type: "";
+    in-out property<string> base-build: "";
+    in-out property<string> build-profile: "";
+    in-out property<string> last-played: "";
+    in-out property<string> health-title: "";
+    in-out property<string> health-detail: "";
+    in-out property<string> health-tone: "warning";
+    in-out property<string> mod-name: "";
+    in-out property<string> mod-version: "";
+    in-out property<string> mod-file: "";
+    in-out property<string> mod-game-version: "";
+    in-out property<string> mod-build: "";
+    in-out property<bool> mod-enabled: true;
+    in-out property<string> mod-state: "ready";
+    in-out property<image> mod-icon;
+    in-out property<bool> is-horizon: true;
+    in-out property<bool> profile-menu-open: false;
+    in-out property<[string]> item-names: [];
+    in-out property<[string]> item-details: [];
+    in-out property<[string]> item-files: [];
+    in-out property<[string]> item-ids: [];
+    in-out property<[bool]> item-enabled: [];
+    in-out property<[image]> item-thumbnails: [];
+    in-out property<image> cover;
+    // Action results, the Java options text, the appearance preset and the first health finding.
+    in-out property<string> save-error: "";
+    in-out property<string> java-options: "";
+    in-out property<string> appearance-preset: "";
+    in-out property<[string]> appearance-preset-names: [];
+    in-out property<[string]> appearance-preset-ids: [];
+    in-out property<string> health-finding-id: "";
+    callback launch();
+    callback retry();
+    callback toggle-item(string, bool);
+    callback open-folder();
+    callback export-content();
+    callback check-updates();
+    callback select-profile(string);
+    callback join-server(string);
+    callback launch-safe-mode();
+    callback open-finding-content(string);
+    callback set-appearance-preset(string);
+    callback save-java-options(string);
+}
+
+export component InstanceHost inherits InstancePage {
+    instance-name: InstanceState.instance-name;
+    subtitle: InstanceState.subtitle;
+    content-tab: InstanceState.content-tab;
+    detail-mode: InstanceState.detail-mode;
+    page-status: InstanceState.page-status;
+    error-message: InstanceState.error-message;
+    playtime: InstanceState.playtime;
+    sessions: InstanceState.sessions;
+    worlds: InstanceState.worlds;
+    screenshots: InstanceState.screenshots;
+    minecraft-version: InstanceState.minecraft-version;
+    loader: InstanceState.loader;
+    instance-type: InstanceState.instance-type;
+    base-build: InstanceState.base-build;
+    build-profile: InstanceState.build-profile;
+    last-played: InstanceState.last-played;
+    health-title: InstanceState.health-title;
+    health-detail: InstanceState.health-detail;
+    health-tone: InstanceState.health-tone;
+    mod-name: InstanceState.mod-name;
+    mod-version: InstanceState.mod-version;
+    mod-file: InstanceState.mod-file;
+    mod-game-version: InstanceState.mod-game-version;
+    mod-build: InstanceState.mod-build;
+    mod-enabled: InstanceState.mod-enabled;
+    mod-state: InstanceState.mod-state;
+    mod-icon: InstanceState.mod-icon;
+    is-horizon: InstanceState.is-horizon;
+    profile-menu-open: InstanceState.profile-menu-open;
+    item-names: InstanceState.item-names;
+    item-details: InstanceState.item-details;
+    item-files: InstanceState.item-files;
+    item-ids: InstanceState.item-ids;
+    item-enabled: InstanceState.item-enabled;
+    item-thumbnails: InstanceState.item-thumbnails;
+    cover: InstanceState.cover;
+    launch-instance => { InstanceState.launch(); }
+    retry-load => { InstanceState.retry(); }
+    toggle-item(path, enabled) => { InstanceState.toggle-item(path, enabled); }
+    open-folder => { InstanceState.open-folder(); }
+    export-content => { InstanceState.export-content(); }
+    check-updates => { InstanceState.check-updates(); }
+    select-profile(profile) => { InstanceState.select-profile(profile); }
+}

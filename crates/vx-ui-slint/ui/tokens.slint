@@ -1,0 +1,55 @@
+// Design tokens. Lengths are on the 1920x1080 reference canvas; scale them by the window's ui-scale.
+// Colours are #RRGGBB or #RRGGBBAA (alpha last).
+export global Tokens {
+    in-out property<color> accent: #FFBC79FF;
+    // Error and danger text and badges (the most common error red in the UI).
+    out property<color> error: #FF7777FF;
+    out property<color> ink: #F7F5F2FF;
+    out property<color> muted: #B5B8C0FF;
+    out property<color> glass: #141A24D9;
+    out property<color> hairline: #FFFFFF18;
+    out property<color> divider: #FFFFFF40;
+    out property<color> hover: #FFFFFF1A;
+    out property<color> dropdown: #1A1814EA;
+    // Surfaces. One rule for every page: `panel` is the near-opaque dark card behind page content (glass pages
+    // and flat pages alike), `popover` is the fully opaque surface of menus, pickers and header panels. Nothing
+    // behind a popover may show through, so popovers never use alpha below FF.
+    out property<color> panel: #16181CFA;
+    out property<color> popover: #1A1B1FFF;
+
+    out property<length> header-height: 86px;
+    out property<length> radius-panel: 18px;
+    out property<length> radius-control: 10px;
+
+    // Spacing scale.
+    out property<length> space-1: 4px;
+    out property<length> space-2: 8px;
+    out property<length> space-3: 12px;
+    out property<length> space-4: 16px;
+    out property<length> space-6: 24px;
+    out property<length> space-8: 32px;
+
+    // Type scale (font sizes). Inter for text, Space Grotesk Bold for display headings.
+    out property<length> type-caption: 14px;
+    out property<length> type-body: 16px;
+    out property<length> type-label: 18px;
+    out property<length> type-title: 20px;
+    out property<length> type-heading: 22px;
+    out property<length> type-display: 54px;
+}
+
+// Type rule. Titles, section headings and labels use the UI face in bold (Inter 700 for headings, 500 for
+// labels). Space Grotesk is the display face for the hero greeting only. Pages set these instead of naming faces.
+export global Type {
+    out property<string> ui-family: "Inter";
+    out property<string> display-family: "Space Grotesk";
+    out property<int> heading-weight: 700;
+    out property<int> label-weight: 500;
+    out property<int> strong-weight: 600;
+    // Page title and section heading sizes (1920 reference canvas).
+    // Settings and the other settings-like pages share one title, one section heading and one row label size.
+    out property<length> page-title: 30px;
+    out property<length> section-heading: 22px;
+    out property<length> row-label: 19px;
+    out property<length> control-value: 17px;
+}

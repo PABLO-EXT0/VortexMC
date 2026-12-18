@@ -1,0 +1,79 @@
+import { Tokens } from "../tokens.slint";
+
+// Fallback art for an item with no icon of its own (mod, pack, shader, result, download, notification, rail card).
+// A rounded tile in one of twelve saturated tints, with the item's first letter. The tint comes from a hash of the
+// whole name, so the same item always gets the same tile and names sharing an initial still differ. `size` is the tile's side on the 1920 canvas; the caller scales it.
+// Real icons take precedence: when `image-source` is set, the tile shows the image instead.
+export component ItemIcon inherits Rectangle {
+    in property<string> name: "";
+    in property<length> size: 44px;
+    in property<image> image-source;
+    in property<bool> has-image: false;
+
+    // 0-25 for A-Z (any case), -1 for anything else (digits, symbols, empty).
+    pure function letter-index(text: string) -> int {
+        let up = text.to-uppercase();
+        return up.starts-with("A") ? 0
+            : up.starts-with("B") ? 1
+            : up.starts-with("C") ? 2
+            : up.starts-with("D") ? 3
+            : up.starts-with("E") ? 4
+            : up.starts-with("F") ? 5
+            : up.starts-with("G") ? 6
+            : up.starts-with("H") ? 7
+            : up.starts-with("I") ? 8
+            : up.starts-with("J") ? 9
+            : up.starts-with("K") ? 10
+            : up.starts-with("L") ? 11
+            : up.starts-with("M") ? 12
+            : up.starts-with("N") ? 13
+            : up.starts-with("O") ? 14
+            : up.starts-with("P") ? 15
+            : up.starts-with("Q") ? 16
+            : up.starts-with("R") ? 17
+            : up.starts-with("S") ? 18
+            : up.starts-with("T") ? 19
+            : up.starts-with("U") ? 20
+            : up.starts-with("V") ? 21
+            : up.starts-with("W") ? 22
+            : up.starts-with("X") ? 23
+            : up.starts-with("Y") ? 24
+            : up.starts-with("Z") ? 25
+            : -1;
+    }
+    // 0-11 bucket for the whole name. Slint 1.19 has no per-character access, so the hash mixes the initial,
+    // the character count and the vowel count (letters left after removing vowels, from the lowercased name).
+    pure function hash-index(text: string) -> int {
+        let lower = text.to-lowercase();
+        let no-vowels = lower.replace-all("a", "").replace-all("e", "").replace-all("i", "")
+            .replace-all("o", "").replace-all("u", "");
+        let vowels = lower.character-count - no-vowels.character-count;
+        return mod(max(root.letter-index(text), 0) * 7 + text.character-count * 5 + vowels * 3, 12);
+    }
+    property<int> letter: root.letter-index(root.name);
+    property<string> initial: root.letter < 0 ? "?" : ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"][root.letter];
+    // Twelve saturated hues, each distinct in hue family; white ink stays readable on all of them.
+    // Red, orange, gold, lime, emerald, teal, sky, blue, violet, magenta, pink, coral.
+    property<color> tint: [#B3363FFF, #C25A1AFF, #B08A14FF, #5E8F24FF, #23875AFF, #1B7F82FF,
+                           #1D7FB8FF, #3553B5FF, #7A3FB5FF, #A8389EFF, #C2456FFF, #D0604FFF][root.hash-index(root.name)];
+
+    width: root.size; height: root.size;
+    border-radius: root.size * 0.22;
+    clip: true;
+    background: @linear-gradient(160deg, root.tint.brighter(0.12) 0%, root.tint.darker(0.25) 100%);
+
+    if root.has-image: Image {
+        width: parent.width; height: parent.height;
+        source: root.image-source; image-fit: ImageFit.cover;
+    }
+    if !root.has-image: Text {
+        width: parent.width; height: parent.height;
+        text: root.initial;
+        color: #FFFFFFEE;
+        font-family: "Inter";
+        font-size: root.size * 0.42;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

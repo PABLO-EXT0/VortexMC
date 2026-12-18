@@ -7,6 +7,7 @@ pub mod bridge;
 pub mod content;
 pub mod fsx;
 pub mod home_servers;
+pub mod instance_media;
 pub mod modpack;
 pub mod mods;
 pub mod notifications;

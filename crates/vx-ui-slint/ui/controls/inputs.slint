@@ -1,0 +1,272 @@
+import { ControlStyle } from "style.slint";
+
+// On/off switch. Space or Return toggles it; focused previews the keyboard ring.
+// One switch for every page: 48 x 26 track, 20 px knob, 3 px inset. On: accent track, near-black knob.
+// Off: grey track, white knob (mockups 37-53).
+export component ToggleSwitch inherits Rectangle {
+    in-out property<bool> checked: false;
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    // Shows its state but cannot be changed (Home in the tab order).
+    in property<bool> locked: false;
+    in property<color> accent: ControlStyle.accent;
+    callback changed(bool);
+    width: 48px;
+    height: 26px;
+    border-radius: 13px;
+    background: root.checked ? root.accent : ControlStyle.track-off;
+    border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : 0px;
+    border-color: ControlStyle.text;
+    opacity: root.disabled ? 0.42 : 1;
+    animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-out; }
+    Rectangle {
+        x: root.checked ? 25px : 3px;
+        y: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: root.checked ? ControlStyle.on-accent : ControlStyle.knob;
+        animate x { duration: ControlStyle.normal; easing: ease-out; }
+    }
+    action := TouchArea {
+        enabled: !root.disabled;
+        mouse-cursor: root.locked ? default : pointer;
+        clicked => { kbd.focus(); if (!root.locked) { root.checked = !root.checked; root.changed(root.checked); } }
+    }
+    kbd := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if !root.disabled && !root.locked && (e.text == Key.Space || e.text == Key.Return) { root.checked = !root.checked; root.changed(root.checked); return accept; }
+            reject
+        }
+    }
+}
+
+// Slider with a value label. Arrow keys step by `step`; Home and End jump to the ends.
+export component ValueSlider inherits Rectangle {
+    in-out property<float> value: 40;
+    in property<float> minimum: 0;
+    in property<float> maximum: 100;
+    in property<float> step: 1;
+    in property<string> suffix: "%";
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    callback changed(float);
+    property<float> fraction: min(1, max(0, (root.value - root.minimum) / max(0.001, root.maximum - root.minimum)));
+    height: 32px;
+    opacity: root.disabled ? 0.4 : 1;
+    animate opacity { duration: ControlStyle.normal; }
+    Text {
+        x: 0px; width: 48px; height: parent.height;
+        text: round(root.value) + root.suffix;
+        color: ControlStyle.text; font-size: 12px; font-weight: 600;
+        horizontal-alignment: right; vertical-alignment: center;
+    }
+    track := TouchArea {
+        x: 58px; y: 0px; width: parent.width - 66px; height: parent.height;
+        enabled: !root.disabled;
+        mouse-cursor: pointer;
+        clicked => {
+            kbd.focus();
+            root.value = root.minimum + (root.maximum - root.minimum) * min(1, max(0, self.mouse-x / max(1px, self.width)));
+            root.changed(root.value);
+        }
+        moved => {
+            if self.pressed {
+                root.value = root.minimum + (root.maximum - root.minimum) * min(1, max(0, self.mouse-x / max(1px, self.width)));
+                root.changed(root.value);
+            }
+        }
+    }
+    Rectangle {
+        x: 58px; y: 14px; width: track.width; height: 4px; border-radius: 2px; background: ControlStyle.track;
+        Rectangle {
+            width: parent.width * root.fraction; height: parent.height; border-radius: 2px; background: ControlStyle.accent;
+            animate width { duration: ControlStyle.fast; easing: ease-out; }
+        }
+        Rectangle {
+            x: parent.width * root.fraction - 8px; y: -6px; width: 16px; height: 16px; border-radius: 8px;
+            background: ControlStyle.knob; border-width: 2px; border-color: ControlStyle.accent;
+            animate x { duration: ControlStyle.fast; easing: ease-out; }
+        }
+    }
+    if root.focused || kbd.has-focus: Rectangle {
+        x: 56px; y: 4px; width: track.width + 4px; height: 24px; border-radius: 12px;
+        border-width: ControlStyle.ring; border-color: ControlStyle.accent; background: #00000000;
+    }
+    kbd := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if root.disabled { return reject; }
+            if e.text == Key.RightArrow || e.text == Key.UpArrow { root.value = min(root.maximum, root.value + root.step); root.changed(root.value); return accept; }
+            if e.text == Key.LeftArrow || e.text == Key.DownArrow { root.value = max(root.minimum, root.value - root.step); root.changed(root.value); return accept; }
+            if e.text == Key.Home { root.value = root.minimum; root.changed(root.value); return accept; }
+            if e.text == Key.End { root.value = root.maximum; root.changed(root.value); return accept; }
+            reject
+        }
+    }
+}
+
+// Single-line text field. Shows the placeholder while empty; Escape clears it.
+export component TextField inherits Rectangle {
+    in-out property<string> text: "";
+    in property<string> placeholder: "";
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    in property<bool> error: false;
+    in property<bool> hovered: false;
+    in property<bool> down: false;
+    callback edited(string);
+    callback submitted();
+    callback cleared();
+    height: 36px;
+    border-radius: 8px;
+    background: (root.focused || input.has-focus) ? ControlStyle.field-hover : ControlStyle.field;
+    border-width: (root.focused || input.has-focus) ? 2px : 1px;
+    border-color: root.error ? ControlStyle.error
+        : ((root.focused || input.has-focus) ? ControlStyle.accent : (root.hovered ? ControlStyle.edge-strong : ControlStyle.edge));
+    opacity: root.disabled ? 0.45 : 1;
+    animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-out; }
+    if root.text == "": Text {
+        x: 10px; width: parent.width - 20px; height: parent.height;
+        text: root.placeholder; color: ControlStyle.muted;
+ font-size: 12px; vertical-alignment: center;
+    }
+    input := TextInput {
+        x: 10px; y: 0px;
+        width: parent.width - (root.text == "" ? 20px : 48px);
+        height: parent.height;
+        text <=> root.text;
+ font-size: 12px; color: ControlStyle.text;
+        vertical-alignment: center;
+        single-line: true;
+        enabled: !root.disabled;
+        edited => { root.edited(root.text); }
+        accepted => { root.submitted(); }
+        key-pressed(e) => {
+            if e.text == Key.Escape && root.text != "" { root.text = ""; root.cleared(); return accept; }
+            reject
+        }
+    }
+    if root.text != "": Rectangle {
+        x: parent.width - 34px; y: 4px; width: 28px; height: parent.height - 8px; border-radius: 6px;
+        background: clear-area.has-hover ? ControlStyle.hover : #00000000;
+        Text { text: "×"; color: ControlStyle.muted; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+        clear-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.text = ""; root.cleared(); } }
+    }
+}
+
+// Search field: a TextField with a leading glyph, and Escape clears the query.
+export component SearchField inherits Rectangle {
+    in-out property<string> text: "";
+    in property<string> placeholder: "Search";
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    in property<bool> hovered: false;
+    callback edited(string);
+    callback cleared();
+    height: 36px;
+    border-radius: 8px;
+    background: (root.focused || input.has-focus) ? ControlStyle.field-hover : ControlStyle.field-filled;
+    border-width: (root.focused || input.has-focus) ? 2px : 1px;
+    border-color: (root.focused || input.has-focus) ? ControlStyle.accent : (root.hovered ? ControlStyle.edge-strong : ControlStyle.edge);
+    opacity: root.disabled ? 0.45 : 1;
+    animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-out; }
+    Text { x: 10px; width: 18px; height: parent.height; text: "⌕"; color: ControlStyle.muted; font-size: 16px; vertical-alignment: center; }
+    if root.text == "": Text {
+        x: 34px; width: parent.width - 44px; height: parent.height;
+        text: root.placeholder; color: ControlStyle.muted;
+ font-size: 12px; vertical-alignment: center;
+    }
+    input := TextInput {
+        x: 34px; y: 0px;
+        width: parent.width - (root.text == "" ? 44px : 68px);
+        height: parent.height;
+        text <=> root.text;
+ font-size: 12px; color: ControlStyle.text;
+        vertical-alignment: center;
+        single-line: true;
+        enabled: !root.disabled;
+        edited => { root.edited(root.text); }
+        key-pressed(e) => {
+            if e.text == Key.Escape && root.text != "" { root.text = ""; root.cleared(); return accept; }
+            reject
+        }
+    }
+    if root.text != "": Rectangle {
+        x: parent.width - 32px; y: 4px; width: 26px; height: parent.height - 8px; border-radius: 6px;
+        background: clear-area.has-hover ? ControlStyle.hover : #00000000;
+        Text { text: "×"; color: ControlStyle.muted; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
+        clear-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.text = ""; root.cleared(); } }
+    }
+}
+
+// Checkbox with its label. Clicking the label toggles it too.
+export component CheckBox inherits Rectangle {
+    in-out property<bool> checked: false;
+    in property<string> label: "Option";
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    callback changed(bool);
+    height: 24px;
+    width: 180px;
+    opacity: root.disabled ? 0.45 : 1;
+    animate opacity { duration: ControlStyle.normal; }
+    Rectangle {
+        x: 0px; y: 4px; width: 16px; height: 16px; border-radius: 4px;
+        background: root.checked ? ControlStyle.accent : (box-area.has-hover ? ControlStyle.hover : #121B22FF);
+        border-width: (root.focused || kbd.has-focus) ? 2px : 1px;
+        border-color: (root.focused || kbd.has-focus) ? ControlStyle.accent : ControlStyle.edge;
+        animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
+        Text { text: root.checked ? "✓" : ""; color: ControlStyle.on-accent; font-size: 12px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    Text { x: 24px; height: parent.height; text: root.label; color: ControlStyle.text; font-size: 12px; vertical-alignment: center; }
+    kbd := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if !root.disabled && (e.text == Key.Space || e.text == Key.Return) { root.checked = !root.checked; root.changed(root.checked); return accept; }
+            reject
+        }
+    }
+    box-area := TouchArea {
+        width: parent.width; height: parent.height;
+        enabled: !root.disabled; mouse-cursor: pointer;
+        clicked => { kbd.focus(); root.checked = !root.checked; root.changed(root.checked); }
+    }
+}
+
+// Radio option. Selecting it sets selected to true; the page clears the others.
+export component RadioOption inherits Rectangle {
+    in-out property<bool> selected: false;
+    in property<string> label: "Option";
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    callback selected-changed();
+    height: 24px;
+    width: 180px;
+    opacity: root.disabled ? 0.45 : 1;
+    animate opacity { duration: ControlStyle.normal; }
+    Rectangle {
+        x: 0px; y: 4px; width: 16px; height: 16px; border-radius: 8px;
+        border-width: (root.focused || kbd.has-focus) ? 2px : 1px;
+        border-color: (root.focused || kbd.has-focus) ? ControlStyle.accent : ControlStyle.edge;
+        background: radio-area.has-hover ? ControlStyle.hover : #121B22FF;
+        animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
+        if root.selected: Rectangle {
+            x: 4px; y: 4px; width: 8px; height: 8px; border-radius: 4px; background: ControlStyle.accent;
+        }
+    }
+    Text { x: 24px; height: parent.height; text: root.label; color: ControlStyle.text; font-size: 12px; vertical-alignment: center; }
+    kbd := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if !root.disabled && (e.text == Key.Space || e.text == Key.Return) { root.selected = true; root.selected-changed(); return accept; }
+            reject
+        }
+    }
+    radio-area := TouchArea {
+        width: parent.width; height: parent.height;
+        enabled: !root.disabled; mouse-cursor: pointer;
+        clicked => { kbd.focus(); root.selected = true; root.selected-changed(); }
+    }
+}

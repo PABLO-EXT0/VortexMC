@@ -1,5 +1,5 @@
 //! services/quickplay.py: start the game straight into a world or onto a server (Minecraft 1.20 and newer). The
-//! name or address comes from this instance's own saved worlds or server list, never from the page.
+//! names come from saved worlds/servers; an explicitly supplied server address is parsed and validated here.
 
 use crate::home_servers::HomeServers;
 use crate::server_ping::parse_address;
@@ -51,13 +51,21 @@ impl QuickPlay {
                 json!({"kind": "world", "singleplayer": folder})
             }
             Some("server") => {
-                let rows = self.servers.list(instance_id)?;
-                let Some(row) = rows.iter().find(|r| r["index"] == *get("index")) else {
-                    return Err(VxError::validation(
-                        "That server is no longer in this instance's list",
-                    ));
+                let target = if get("address")
+                    .as_str()
+                    .is_some_and(|s| !s.trim().is_empty())
+                {
+                    get("address").clone()
+                } else {
+                    let rows = self.servers.list(instance_id)?;
+                    let Some(row) = rows.iter().find(|r| r["index"] == *get("index")) else {
+                        return Err(VxError::validation(
+                            "That server is no longer in this instance's list",
+                        ));
+                    };
+                    row["address"].clone()
                 };
-                json!({"kind": "server", "multiplayer": address(&row["address"])?})
+                json!({"kind": "server", "multiplayer": address(&target)?})
             }
             Some("home_server") => {
                 let row = self.home_servers.get(get("id").as_str().unwrap_or(""))?;
@@ -66,5 +74,23 @@ impl QuickPlay {
             _ => return Err(VxError::validation("Quick play needs a world or a server")),
         };
         Ok(out.as_object().unwrap().clone())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::address;
+    use serde_json::json;
+
+    #[test]
+    fn direct_quick_play_address_is_normalized_and_ipv6_is_bracketed() {
+        assert_eq!(
+            address(&json!("play.example.org")).unwrap(),
+            "play.example.org:25565"
+        );
+        assert_eq!(
+            address(&json!("[2001:db8::1]:25570")).unwrap(),
+            "[2001:db8::1]:25570"
+        );
     }
 }

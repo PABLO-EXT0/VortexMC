@@ -46,7 +46,14 @@ fn exe_names() -> (&'static str, &'static str) {
 }
 
 /// The native-UI build: no `ui/` folder, no JS bundle, no WebView2 in the installer. The window icons travel as `assets/`.
-pub fn package(root: &Path, app_only: bool) -> Result<(), String> {
+pub fn package(root: &Path, app_only: bool, profile: &str) -> Result<(), String> {
+    if profile.is_empty()
+        || !profile
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    {
+        return Err(format!("bad --profile {profile:?}"));
+    }
     let version = vx_core::release_info::VERSION;
     let dist = root.join("dist");
     let app = dist.join("VortexMC");
@@ -59,7 +66,8 @@ pub fn package(root: &Path, app_only: bool) -> Result<(), String> {
     build
         .args([
             "build",
-            "--release",
+            "--profile",
+            profile,
             "--locked",
             "-p",
             "vx-shell",
@@ -83,8 +91,11 @@ pub fn package(root: &Path, app_only: bool) -> Result<(), String> {
     let _ = std::fs::remove_dir_all(&app);
     let (built, shipped) = exe_names();
     std::fs::create_dir_all(&app).map_err(|e| e.to_string())?;
-    std::fs::copy(root.join("target/release").join(built), app.join(shipped))
-        .map_err(|e| format!("release build missing: {e}"))?;
+    std::fs::copy(
+        root.join("target").join(profile).join(built),
+        app.join(shipped),
+    )
+    .map_err(|e| format!("{profile} build missing: {e}"))?;
     // the window and tray icons; the pages, scripts and styles are compiled into the executable
     for icon in ["vortexmc.png", "vortexmc.ico"] {
         std::fs::create_dir_all(app.join("assets")).map_err(|e| e.to_string())?;

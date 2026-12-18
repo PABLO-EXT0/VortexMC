@@ -1,4 +1,4 @@
-//! The window: backend, window controller, tray hooks, window state and housekeeping around the Slint window of `vx-ui`.
+//! The window: backend, window controller, tray hooks, window state and housekeeping around the Slint window of `vx-ui-slint`.
 //! The bridge is called in-process (no localhost server): `dispatch::dispatch` on plain threads, events straight from the bus.
 
 use crate::app::App;
@@ -13,8 +13,31 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use vx_core::context::AppContext;
 use vx_core::release_info::APP_NAME;
-use vx_ui::bridge::{Bridge, CallFn};
-use vx_ui::host::{NativeHost, Placement, WindowCmd, WindowEvent};
+use vx_ui_bridge::{Bridge, CallFn};
+use vx_ui_core::host::{NativeHost, Placement, WindowCmd, WindowEvent};
+
+const PAGE_ROUTES: &[(&str, &str)] = &[
+    (vx_ui_home::ROUTE_ID, vx_ui_home::ROUTE_TITLE),
+    (vx_ui_discover::ROUTE_ID, vx_ui_discover::ROUTE_TITLE),
+    (vx_ui_instances::ROUTE_ID, vx_ui_instances::ROUTE_TITLE),
+    (vx_ui_skin::ROUTE_ID, vx_ui_skin::ROUTE_TITLE),
+    (vx_ui_accounts::ROUTE_ID, vx_ui_accounts::ROUTE_TITLE),
+    (vx_ui_horizon::ROUTE_ID, vx_ui_horizon::ROUTE_TITLE),
+    ("panels", "Panels"),
+    (vx_ui_settings::ROUTE_ID, vx_ui_settings::ROUTE_TITLE),
+    (vx_ui_downloads::ROUTE_ID, vx_ui_downloads::ROUTE_TITLE),
+    (
+        vx_ui_notifications::ROUTE_ID,
+        vx_ui_notifications::ROUTE_TITLE,
+    ),
+];
+
+fn route_title(id: &str) -> &'static str {
+    PAGE_ROUTES
+        .iter()
+        .find(|(route, _)| *route == id)
+        .map_or("Home", |(_, title)| title)
+}
 
 /// `WindowOps` over a channel: the controller (any thread) asks, the Slint loop does.
 struct ChannelOps(Mutex<Sender<WindowCmd>>);
@@ -69,15 +92,35 @@ pub enum Claim {
 
 /// Before anything heavy starts: one copy per data folder (and the link argument is passed on).
 pub fn claim(ctx: &AppContext, cli: &Cli) -> Claim {
-    let port = vx_ui::single::port_for(&ctx.paths.root);
-    match vx_ui::single::claim(port, cli.link.as_deref(), std::time::Duration::from_secs(5)) {
-        Ok(vx_ui::single::Role::First(l)) => Claim::First(l),
-        Ok(vx_ui::single::Role::Second) => Claim::Second,
+    let port = vx_ui_core::single::port_for(&ctx.paths.root);
+    match vx_ui_core::single::claim(port, cli.link.as_deref(), std::time::Duration::from_secs(5)) {
+        Ok(vx_ui_core::single::Role::First(l)) => Claim::First(l),
+        Ok(vx_ui_core::single::Role::Second) => Claim::Second,
         Err(e) => {
             tracing::warn!("single-instance check failed: {e}");
             Claim::Unprotected
         }
     }
+}
+
+/// The file behind `appearance.wallpaper`. The config holds an id ("lakeside", a user wallpaper's id), so it is
+/// looked up in the wallpaper list. A value that is already an existing file is taken as a path.
+fn configured_wallpaper(ctx: &Arc<AppContext>) -> Option<std::path::PathBuf> {
+    let value = ctx.config.get()["appearance"]["wallpaper"]
+        .as_str()?
+        .to_string();
+    let appearance = vx_home::appearance::Appearance::new(ctx.clone());
+    let listed = appearance.list_wallpapers().ok()?;
+    let row = listed["wallpapers"]
+        .as_array()?
+        .iter()
+        .find(|row| row["id"].as_str() == Some(value.as_str()))?;
+    let path = std::path::PathBuf::from(row["path"].as_str()?);
+    if path.is_file() {
+        return Some(path);
+    }
+    let direct = std::path::PathBuf::from(&value);
+    direct.is_file().then_some(direct)
 }
 
 pub fn run(
@@ -93,6 +136,9 @@ pub fn run(
     let ui = cfg["ui"].clone();
     let place = boot::placement(&cfg["window"], &[], MIN_SIZE); // monitors are not known before the window exists
     let frameless = boot::frameless(&ui);
+    let match_accent = cfg["appearance"]["wallpaper_match_accent"]
+        .as_bool()
+        .unwrap_or(true);
     let splash = !(cli.no_splash || cli.link.is_some())
         && vx_core::bridge::truthy(&ui["splash"])
         && !vx_core::bridge::truthy(&ui["lite"])
@@ -191,6 +237,8 @@ pub fn run(
         },
         splash,
         frameless,
+        match_accent,
+        wallpaper: configured_wallpaper(&ctx),
         link: cli.link.clone(),
         data_dir: ctx.paths.root.clone(),
         started,
@@ -208,7 +256,16 @@ pub fn run(
         single,
     };
     let _rt = rt; // handlers that need async I/O reach the runtime through vx_net's own handle; keep it alive
-    match vx_ui::shell::run(host) {
+    tracing::debug!(
+        initial_route = route_title("home"),
+        page_count = PAGE_ROUTES.len(),
+        "registered native UI routes"
+    );
+    let page_bridge = host.bridge.clone();
+    let page_icons = host.icons.clone();
+    match vx_ui_shell::run(host, move |ui| {
+        vx_ui_pages::attach(ui, page_bridge, page_icons)
+    }) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("{APP_NAME} could not open its window: {e}");

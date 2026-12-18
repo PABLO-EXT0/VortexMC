@@ -22,14 +22,28 @@ type ExitFn = Box<dyn FnOnce(f64) + Send>;
 /// exit code -> a readable reason (Horizon sets one)
 pub type ExitHint = Box<dyn Fn(i32) -> Option<String> + Send>;
 
+/// One console line. Kept as plain fields; it becomes JSON only where it is sent to the UI or read back.
+#[derive(Clone)]
+struct ConsoleLine {
+    seq: u64,
+    level: String,
+    text: String,
+}
+
+impl ConsoleLine {
+    fn to_json(&self) -> Value {
+        json!({"seq": self.seq, "level": self.level, "text": self.text})
+    }
+}
+
 struct St {
     state: &'static str,
     exit_code: Option<i32>,
     task_id: Option<String>,
     started: f64,
     pid: Option<u32>,
-    lines: VecDeque<Value>,
-    pending: Vec<Value>,
+    lines: VecDeque<ConsoleLine>,
+    pending: Vec<ConsoleLine>,
     seq: u64,
     stop_requested: bool,
 }
@@ -111,7 +125,11 @@ impl GameSession {
         }
         let mut st = self.st.lock().unwrap();
         st.seq += 1;
-        let entry = json!({"seq": st.seq, "level": line.level, "text": text.chars().take(MAX_LINE).collect::<String>()});
+        let entry = ConsoleLine {
+            seq: st.seq,
+            level: line.level,
+            text: text.chars().take(MAX_LINE).collect(),
+        };
         if st.lines.len() == KEEP_LINES {
             st.lines.pop_front();
         }
@@ -122,6 +140,7 @@ impl GameSession {
     fn flush(&self) {
         let batch = std::mem::take(&mut self.st.lock().unwrap().pending);
         if !batch.is_empty() {
+            let batch: Vec<Value> = batch.iter().map(ConsoleLine::to_json).collect();
             self.bus.emit(
                 "console",
                 json!({"instance_id": self.instance_id, "lines": batch}),
@@ -151,15 +170,27 @@ impl GameSession {
         json!({"instance_id": self.instance_id, "state": st.state, "exit_code": st.exit_code, "task_id": st.task_id, "pid": st.pid, "started": st.started})
     }
 
+    /// Console lines after `after` (by sequence number), as the JSON the UI receives.
     pub fn lines(&self, after: u64) -> Vec<Value> {
-        self.st
-            .lock()
-            .unwrap()
-            .lines
-            .iter()
-            .filter(|e| e["seq"].as_u64().unwrap_or(0) > after)
-            .cloned()
-            .collect()
+        self.with_lines(|lines| {
+            lines
+                .filter(|e| e.seq > after)
+                .map(ConsoleLine::to_json)
+                .collect()
+        })
+    }
+
+    /// Only the text of every kept line, read under the lock without copying the buffer.
+    pub fn texts(&self) -> Vec<String> {
+        self.with_lines(|lines| lines.map(|e| e.text.clone()).collect())
+    }
+
+    fn with_lines<R>(
+        &self,
+        f: impl FnOnce(std::collections::vec_deque::Iter<'_, ConsoleLine>) -> R,
+    ) -> R {
+        let st = self.st.lock().unwrap();
+        f(st.lines.iter())
     }
 
     /// Start the process. `stdin`, when given, is written once and closed (how a secret avoids the command line).
@@ -283,14 +314,7 @@ impl GameSession {
                 f(played);
             }
             if let Some(f) = self.on_finish.lock().unwrap().take() {
-                f(
-                    code,
-                    crashed,
-                    self.lines(0)
-                        .iter()
-                        .map(|e| e["text"].as_str().unwrap_or("").to_string())
-                        .collect(),
-                );
+                f(code, crashed, self.texts());
             }
         }));
         if hooks.is_err() {

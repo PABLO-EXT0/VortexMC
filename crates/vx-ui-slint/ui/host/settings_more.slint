@@ -1,0 +1,12 @@
+import { SettingsMorePage } from "../pages/settings_more.slint";
+import { SettingsState } from "../pages/settings/state.slint";
+import { SettingsMoreState } from "../pages/settings_more/state.slint";
+
+// Hosts the Launcher to Usage sections. The page and its sections read SettingsMoreState, which Rust
+// fills (vx-shell pages/settings_more.rs). The state global is re-exported here for app.slint.
+export { SettingsMoreState } from "../pages/settings_more/state.slint";
+
+export component SettingsMoreHost inherits SettingsMorePage {
+    section <=> SettingsState.section;
+    section-selected(name) => { SettingsState.section = name; SettingsMoreState.section-opened(name); }
+}

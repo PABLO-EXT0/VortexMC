@@ -1,0 +1,21 @@
+import { HomeStyle } from "style.slint";
+
+export component HomeBackground inherits Rectangle {
+    in property<image> wallpaper;
+    x: -87px; y: -60px;
+    clip: true;
+    Image {
+        source: root.wallpaper;
+        width: parent.width; height: parent.height;
+        image-fit: ImageFit.cover;
+    }
+    // Left-side scrim behind the hero text and the first cards, measured against the mockups.
+    Rectangle {
+        width: parent.width; height: parent.height;
+        background: @linear-gradient(90deg, #090B1299 0%, #090B1287 20%, #090B1228 38%, #090B120F 100%);
+    }
+    Rectangle {
+        y: 400px; width: parent.width; height: max(0px, parent.height - 400px);
+        background: @linear-gradient(180deg, #090B1200 0%, #090B1260 30%, #090B12E8 100%);
+    }
+}

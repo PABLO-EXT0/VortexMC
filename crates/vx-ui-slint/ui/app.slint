@@ -1,0 +1,110 @@
+import { Header } from "chrome/header.slint";
+import { SkinPage } from "pages/skin.slint";
+import { SettingsPage } from "pages/settings.slint";
+import { InstanceHost, InstanceState } from "host/instance.slint";
+import { InstanceMoreHost, InstanceMoreState } from "host/instance_more.slint";
+import { SettingsMoreHost, SettingsMoreState } from "host/settings_more.slint";
+import { DiscoverPage } from "pages/discover.slint";
+import { DiscoverState } from "pages/discover/state.slint";
+import { DiscoverResult } from "pages/discover/model.slint";
+import { SettingsState } from "pages/settings/state.slint";
+import { ControlStyle } from "controls/style.slint";
+import { ResizeEdges } from "frame/resize-edges.slint";
+import { Nav, Chrome } from "host/nav.slint";
+import { HomeHost, HomeState } from "host/home.slint";
+import { AccountsHost, AccountsState } from "host/accounts.slint";
+import { HorizonHost, HorizonState } from "host/horizon.slint";
+import { PanelsHost, PanelsState } from "host/panels.slint";
+import { InstancesHost, InstancesState } from "host/instances.slint";
+export { Tokens } from "tokens.slint";
+export { SkinState } from "pages/skin/state.slint";
+export { HomeInstance } from "pages/home/types.slint";
+export { AccountRow } from "pages/accounts.slint";
+export { HorizonBuild, HorizonDiskRow, HorizonInstance } from "pages/horizon.slint";
+export { InstanceRow, BrokenRow } from "pages/instances.slint";
+export { PanelInstance, PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "pages/panels/types.slint";
+export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult, SettingsState, InstanceState, InstanceMoreState, SettingsMoreState }
+import "../assets/fonts/Inter.ttf";
+import "../assets/fonts/SpaceGrotesk.ttf";
+import { Tokens } from "tokens.slint";
+export component AppWindow inherits Window {
+    title: Chrome.window-title; default-font-family: "Inter"; no-frame: true; resize-border-width: root.resize-border; preferred-width: 1920px; preferred-height: 1080px;
+    // Grab strip for resizing, logical px. shell.rs sets it to 6 OS px for the current design scale.
+    in property<length> resize-border: 6px;
+    background: #10131AFF;
+    in-out property<string> route <=> Nav.route;
+    in-out property<string> refresh-result <=> Chrome.refresh-result;
+    in-out property<bool> window-maximized: false;
+    in-out property<string> screenshot-state: "";
+    in property<bool> linux: false;
+    property<float> ui-scale: min(root.width / 1920px, root.height / 1080px);
+    property<length> chrome-height: Tokens.header-height * root.ui-scale;
+    in-out property<image> wallpaper: @image-url("../assets/wallpaper-placeholder.png");
+    in-out property<image> blurred-wallpaper: @image-url("../assets/wallpaper-placeholder.png");
+    // true once the real wallpaper is decoded: it fades in over the placeholder.
+    in-out property<bool> wallpaper-ready: false;
+    // Forces every animation off (the CI screenshot tour sets it so shots never catch a transition).
+    in property<bool> still: false;
+    callback window-action(string);
+    callback drag-window();
+    callback resize-edge(string);
+    property<bool> reduce-motion: SettingsState.reduced-motion || root.still;
+    init => { ControlStyle.reduced-motion = root.reduce-motion; }
+    changed reduce-motion => { ControlStyle.reduced-motion = root.reduce-motion; }
+    // Page switch: the incoming page rises the last few pixels into place (y only; opacity on a whole page
+    // would cost a full-size layer in the software renderer).
+    // Settings sections the Settings page draws itself; the others come from SettingsMoreHost.
+    property<bool> settings-core: SettingsState.section == "Appearance" || SettingsState.section == "Interface" || SettingsState.section == "Home & startup" || SettingsState.section == "Motion & sound" || SettingsState.section == "Tab order & visibility";
+    pure function lift(active: bool) -> length { active ? 0px : ControlStyle.rise * root.ui-scale }
+    Image {
+        visible: wallpaper-image.opacity < 1;
+        source: @image-url("../assets/wallpaper-placeholder.png"); image-fit: ImageFit.cover; width: parent.width; height: parent.height;
+    }
+    wallpaper-image := Image {
+        source: root.wallpaper; image-fit: ImageFit.cover; width: parent.width; height: parent.height;
+        opacity: root.wallpaper-ready ? 1 : 0;
+        animate opacity { duration: ControlStyle.slow; easing: ease-out; }
+    }
+    // Pages stay alive across routes (visible, never `if`) so their state survives navigation.
+    Rectangle {
+        y: root.chrome-height; height: parent.height - root.chrome-height; width: parent.width;
+        background: transparent;
+        HomeHost { visible: Nav.route == "home"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "home"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } width: max(0px, parent.width - 174px); height: max(0px, parent.height - 60px); ui-scale: root.ui-scale; }
+        DiscoverPage { visible: Nav.route == "discover"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "discover"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
+        InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale; y: 58px * root.ui-scale + root.lift(Nav.route == "instances"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
+        SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "skin"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
+        AccountsHost { visible: Nav.route == "accounts"; x: 86px * root.ui-scale; y: 75px * root.ui-scale + root.lift(Nav.route == "accounts"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
+        HorizonHost { visible: Nav.route == "horizon"; x: 86px * root.ui-scale; y: 75px * root.ui-scale + root.lift(Nav.route == "horizon"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
+        SettingsPage { visible: Nav.route == "settings" && root.settings-core; x: 86px * root.ui-scale; y: 57px * root.ui-scale + root.lift(Nav.route == "settings"); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
+        SettingsMoreHost { visible: Nav.route == "settings" && !root.settings-core; x: 86px * root.ui-scale; y: 57px * root.ui-scale + root.lift(self.visible); animate y { duration: ControlStyle.page; easing: ease-out-quart; } }
+        InstanceHost {
+            visible: Nav.route == "instance";
+            x: 87px * root.ui-scale; selected-tab: Nav.instance-tab;
+            y: 53px * root.ui-scale + root.lift(self.visible);
+            animate y { duration: ControlStyle.page; easing: ease-out-quart; }
+            navigate-tab(tab) => { Nav.instance-tab = tab; InstanceMoreState.tab-changed(tab); }
+        }
+    }
+    InstanceMoreHost {
+        visible: Nav.route == "instance" && (Nav.instance-tab == "saves" || Nav.instance-tab == "diagnostics" || Nav.instance-tab == "settings");
+        x: 0px; instance-id: Nav.instance-id;
+        y: root.lift(self.visible);
+        animate y { duration: ControlStyle.page; easing: ease-out-quart; }
+    }
+    PanelsHost { visible: Nav.active-panel != ""; x: 0px; y: 0px; width: parent.width; height: parent.height; }
+    Header {
+        x: 0px; y: 0px; width: parent.width;
+        route: Nav.route; linux: root.linux; maximized: root.window-maximized; ui-scale: root.ui-scale; chrome-height: root.chrome-height; blurred-wallpaper: root.blurred-wallpaper;
+        has-unread: Chrome.has-unread; account-name: Chrome.account-name; signed-in: Chrome.signed-in; has-avatar: Chrome.has-avatar; avatar: Chrome.avatar;
+        navigate(name) => {
+            if (name == "downloads" || name == "notifications" || name == "account") { Nav.open-panel(name); }
+            else { Nav.go(name); }
+        }
+        window-action(action) => {
+            if (action == "refresh") { Nav.open-panel("refresh"); }
+            else { root.window-action(action); }
+        }
+        drag-window => { root.drag-window(); }
+    }
+    ResizeEdges { x: 0px; y: 0px; visible: !root.window-maximized; width: parent.width; height: parent.height; edge: root.resize-border; resize(edge) => { root.resize-edge(edge); } }
+}

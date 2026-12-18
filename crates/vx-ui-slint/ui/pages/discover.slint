@@ -1,0 +1,130 @@
+import { Tokens } from "../tokens.slint";
+import { DiscoverStyle as Style } from "discover/style.slint";
+import { DiscoverFilterPanel } from "discover/filter_panel.slint";
+import { DiscoverResultsPanel } from "discover/results_panel.slint";
+import { DiscoverFilterMenu } from "discover/filter_menu.slint";
+import { DiscoverResult } from "discover/model.slint";
+import { DiscoverState } from "discover/state.slint";
+import { Icons } from "../icons/icons.slint";
+
+export component DiscoverPage inherits Rectangle {
+    in property<float> ui-scale: 1;
+    in-out property <[DiscoverResult]> results <=> DiscoverState.results;
+    in-out property <string> search-text <=> DiscoverState.search-text;
+    in-out property <string> instance-name <=> DiscoverState.instance-name;
+    in-out property <string> instance-id <=> DiscoverState.instance-id;
+    in-out property <string> content-value <=> DiscoverState.content-value;
+    in-out property <string> loader-value <=> DiscoverState.loader-value;
+    in-out property <string> minecraft-value <=> DiscoverState.minecraft-value;
+    in-out property <string> category-value <=> DiscoverState.category-value;
+    in-out property <string> source-value <=> DiscoverState.source-value;
+    in-out property <string> sort-value <=> DiscoverState.sort-value;
+    in-out property <string> open-menu <=> DiscoverState.open-menu;
+    in-out property <bool> show-incompatible <=> DiscoverState.show-incompatible;
+    in-out property <string> result-state <=> DiscoverState.result-state;
+    in-out property <bool> loading-more <=> DiscoverState.loading-more;
+    in-out property <string> installing-id <=> DiscoverState.installing-id;
+    in-out property <string> install-error-id <=> DiscoverState.install-error-id;
+    in-out property <string> install-error-message <=> DiscoverState.install-error-message;
+    in-out property <[string]> instances <=> DiscoverState.instances;
+    in-out property <[string]> instance-ids <=> DiscoverState.instance-ids;
+    in-out property <[string]> horizon-instances <=> DiscoverState.horizon-instances;
+    in-out property <[string]> horizon-instance-ids <=> DiscoverState.horizon-instance-ids;
+    in-out property <[string]> versions <=> DiscoverState.versions;
+    in-out property <[string]> categories <=> DiscoverState.categories;
+    width: 1746px; height: 934px; background: transparent;
+
+    TouchArea { width: root.width; height: root.height; clicked => { root.open-menu = ""; } }
+    DiscoverFilterPanel {
+        x: -1px; y: 4px; width: 1428px; height: 262px;
+        search-text: root.search-text; instance-name: root.instance-name;
+        content-value: root.content-value; loader-value: root.loader-value; minecraft-value: root.minecraft-value;
+        category-value: root.category-value; source-value: root.source-value; sort-value: root.sort-value;
+        open-menu: root.open-menu; show-incompatible: root.show-incompatible;
+        instance-disabled: root.loader-value == "Horizon" && root.horizon-instances.length == 0;
+        search-edited(value) => { root.search-text = value; }
+        search-request(query) => { root.result-state = "loading"; DiscoverState.search-request(query); }
+        filter-open(menu) => { root.open-menu = root.open-menu == menu ? "" : menu; }
+        instance-open => { root.open-menu = root.open-menu == "instance" ? "" : "instance"; }
+        toggle-incompatible(value) => { root.show-incompatible = value; DiscoverState.filter-changed("show-incompatible", value ? "true" : "false"); root.result-state = "loading"; DiscoverState.search-request(root.search-text); }
+    }
+    DiscoverResultsPanel {
+        x: -1px; y: 285px; width: 1428px; height: 575px;
+        results: root.results; result-state: root.result-state; loading-more: root.loading-more;
+        error-source: DiscoverState.error-source;
+        filters-active: root.search-text != "" || root.category-value != "All categories" || root.sort-value != "Relevance" || root.show-incompatible;
+        install-enabled: root.instance-id != "" && !(root.loader-value == "Horizon" && root.horizon-instances.length == 0);
+        show-incompatible: root.show-incompatible; installing-id: root.installing-id;
+        install-error-id: root.install-error-id; install-error-message: root.install-error-message;
+        install-request(id) => { DiscoverState.install-request(id); }
+        load-more-request => { DiscoverState.load-more-request(); }
+        retry-request => { root.result-state = "loading"; DiscoverState.search-request(root.search-text); }
+        clear-filters-request => {
+            root.search-text = "";
+            root.category-value = "All categories";
+            root.sort-value = "Relevance";
+            root.show-incompatible = false;
+            DiscoverState.filter-changed("category", "All categories");
+            DiscoverState.filter-changed("sort", "Relevance");
+            DiscoverState.filter-changed("show-incompatible", "false");
+            root.result-state = "loading";
+            DiscoverState.search-request("");
+        }
+        create-horizon-request => { DiscoverState.create-horizon-request(); }
+    }
+
+    if root.open-menu != "": TouchArea {
+        x: 0px; y: 0px; width: root.width; height: root.height; clicked => { root.open-menu = ""; }
+    }
+    if root.open-menu != "": DiscoverFilterMenu {
+        anchor-x: root.open-menu == "content" ? 37px : root.open-menu == "loader" ? 277px : root.open-menu == "minecraft" ? 471px : root.open-menu == "category" ? 657px : root.open-menu == "source" ? 934px : root.open-menu == "sort" ? 1152px : 1054px;
+        anchor-y: root.open-menu == "instance" ? 87px : 186px;
+        menu-width: root.open-menu == "content" ? 223px : root.open-menu == "loader" ? 176px : root.open-menu == "minecraft" ? 168px : root.open-menu == "category" ? 259px : root.open-menu == "source" ? 200px : root.open-menu == "sort" ? 237px : 335px;
+        panel-max-height: 390px;
+        menu-kind: root.open-menu;
+        options: root.menu-options;
+        value: root.selected-value;
+        chose(option) => { root.select-option(root.open-menu, option); }
+    }
+    if root.install-error-id != "": Rectangle {
+        x: 26px; y: 830px; width: 720px; height: 38px; border-radius: 8px; background: #5B2626E8; border-width: 1px; border-color: #A29A88F0;
+        Text { x: 12px; width: parent.width - 56px; height: parent.height; text: root.install-error-message; color: #FFE2DDFF; font-size: 15px; vertical-alignment: center; overflow: elide; }
+        Image { x: parent.width - 32px; y: parent.height / 2 - 8px; width: 16px; height: 16px; source: Icons.x; colorize: #FFE2DDFF; }
+        // Dismiss. The next install clears the error on the Rust side too.
+        TouchArea { x: parent.width - 40px; y: 0px; width: 40px; height: parent.height; mouse-cursor: pointer; clicked => { root.install-error-id = ""; } }
+    }
+    changed open-menu => { if root.open-menu != "" { esc.focus(); } }
+    esc := FocusScope { focus-on-click: false; key-pressed(event) => { if event.text == Key.Escape && root.open-menu != "" { root.open-menu = ""; accept } else { reject } } }
+
+    property <[string]> menu-options: root.open-menu == "content" ? ["Mods", "Modpacks", "Shaders", "Resource packs", "Data packs", "Worlds", "Horizon mods"]
+        : root.open-menu == "loader" ? ["Fabric", "Quilt", "Forge", "NeoForge", "Horizon"]
+        : root.open-menu == "minecraft" ? root.versions
+        : root.open-menu == "category" ? root.categories
+        : root.open-menu == "source" ? (root.loader-value == "Horizon" ? ["Horizon"] : ["CurseForge", "Modrinth"])
+        : root.open-menu == "sort" ? ["Relevance", "Downloads", "Recently updated", "Newest"]
+        : root.loader-value == "Horizon" ? (root.horizon-instances.length > 0 ? root.horizon-instances : ["No Horizon instance", "Create Horizon instance"])
+        : (root.instances.length > 0 ? root.instances : ["No instances available", "Create instance"]);
+    property <string> selected-value: root.open-menu == "content" ? root.content-value : root.open-menu == "loader" ? root.loader-value : root.open-menu == "minecraft" ? root.minecraft-value : root.open-menu == "category" ? root.category-value : root.open-menu == "source" ? root.source-value : root.open-menu == "sort" ? root.sort-value : root.instance-name;
+    function select-option(menu: string, option: string) {
+        if menu == "content" { root.content-value = option; }
+        else if menu == "loader" { root.loader-value = option; }
+        else if menu == "minecraft" { root.minecraft-value = option; }
+        else if menu == "category" { root.category-value = option; }
+        else if menu == "source" { root.source-value = option; }
+        else if menu == "sort" { root.sort-value = option; }
+        else if option == "Create Horizon instance" { DiscoverState.create-horizon-request(); root.open-menu = ""; return; }
+        else if option == "Create instance" { DiscoverState.create-instance-request(); root.open-menu = ""; return; }
+        else if option != "No Horizon instance" && option != "No instances available" {
+            root.instance-name = option;
+            DiscoverState.instance-selected(option, "");
+        }
+        if menu == "loader" && option == "Horizon" { root.content-value = "Horizon mods"; root.source-value = "Horizon"; root.instance-name = root.horizon-instances.length > 0 ? root.horizon-instances[0] : "No Horizon instance"; root.instance-id = root.horizon-instance-ids.length > 0 ? root.horizon-instance-ids[0] : ""; }
+        else if menu == "content" && option == "Horizon mods" { root.loader-value = "Horizon"; root.source-value = "Horizon"; root.instance-name = root.horizon-instances.length > 0 ? root.horizon-instances[0] : "No Horizon instance"; root.instance-id = root.horizon-instance-ids.length > 0 ? root.horizon-instance-ids[0] : ""; }
+        else if menu == "content" && root.loader-value == "Horizon" { root.loader-value = "Fabric"; root.source-value = "CurseForge"; }
+        else if menu == "loader" && root.loader-value != "Horizon" && root.source-value == "Horizon" { root.content-value = "Mods"; root.source-value = "CurseForge"; }
+        root.open-menu = "";
+        DiscoverState.filter-changed(menu, option);
+        root.result-state = root.loader-value == "Horizon" && root.horizon-instances.length == 0 ? "no-horizon" : "loading";
+        if root.result-state == "loading" { DiscoverState.search-request(root.search-text); }
+    }
+}

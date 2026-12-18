@@ -10,7 +10,7 @@ use vx_core::{VxError, VxResult};
 use vx_game::loaders::meta::{check_id, LOADERS};
 
 /// Registered for the native UI only: neither the Python app nor the web UI has them.
-pub const NATIVE_ONLY: &[&str] = &["list_datapacks", "remove_datapack", "pick_appearance_file"];
+pub const NATIVE_ONLY: &[&str] = &["list_datapacks", "remove_datapack"];
 
 pub const METHODS: &[&str] = &[
     "search_content",
@@ -122,7 +122,7 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let query = text(&p, "query", "", QUERY_MAX)?;
         let mc = version(&p, "mc_version")?;
         let page = require_int(p.get("page").unwrap_or(&json!(0)), "page", 0, 200)?;
-        s.content.search(&super::SearchArgs {
+        let mut result = s.content.search(&super::SearchArgs {
             query: &query,
             kind: &kind,
             sources: &sources,
@@ -132,7 +132,33 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             sort: &sort,
             page,
             show_incompatible: p.get("show_incompatible") == Some(&json!(true)),
-        })
+        })?;
+        if let Some(instance_id) = p
+            .get("instance_id")
+            .and_then(Value::as_str)
+            .filter(|x| !x.is_empty())
+        {
+            s.launch.instances.get(instance_id)?;
+            if let Some(hits) = result["hits"].as_array_mut() {
+                let tasks = s.ctx.tasks.list();
+                for hit in hits {
+                    // owned copies: `hit` is mutated below while these are still used
+                    let source = hit["source"].as_str().unwrap_or("").to_owned();
+                    let project = hit["project_id"].as_str().unwrap_or("").to_owned();
+                    hit["installed"] = json!(s
+                        .content
+                        .store
+                        .find(instance_id, &source, &project)
+                        .is_ok_and(|found| found.is_some()));
+                    hit["installing"] = json!(tasks.iter().any(|t| t["state"] == "running"
+                        && t["public"]["discover_install"] == true
+                        && t["public"]["instance_id"] == instance_id
+                        && t["public"]["source"] == source
+                        && t["public"]["project_id"] == project));
+                }
+            }
+        }
+        Ok(result)
     });
     add!("list_content_categories", |s, a| Ok(json!(s
         .content
@@ -185,10 +211,12 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             .to_string();
         let (s2, force) = (st.clone(), a.get(6) == &json!(true));
         let anyway = a.get(7) == &json!(true);
+        let (source_tag, project_tag, instance_tag) = (src.clone(), pid.clone(), i.clone());
         Ok(st
             .ctx
             .tasks
             .start(&format!("Adding to {name}"), true, move |t| {
+                t.set_public(json!({"discover_install":true,"source":source_tag,"project_id":project_tag,"instance_id":instance_tag}));
                 s2.content
                     .install_with(&i, &src, &pid, &kind, &vid, &world, force, t, "", anyway)
             })
@@ -435,14 +463,18 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             percent_encoding::utf8_percent_encode(x, percent_encoding::NON_ALPHANUMERIC).to_string()
         };
         for row in data["mods"].as_array_mut().unwrap() {
+            // The cached picture on disk (extracted from the jar once, then reused), for the UI to decode directly.
+            let file = row["file"].as_str().unwrap_or("").to_string();
+            let icon_path = s
+                .mod_icons
+                .served(&iid, &file)
+                .map(|(path, _)| path.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            row["icon_path"] = json!(icon_path);
             row["icon"] = json!(if token.is_empty() {
                 String::new()
             } else {
-                format!(
-                    "/modicon/{token}/{}/{}",
-                    q(&iid),
-                    q(row["file"].as_str().unwrap_or(""))
-                )
+                format!("/modicon/{token}/{}/{}", q(&iid), q(&file))
             });
         }
         Ok(data)

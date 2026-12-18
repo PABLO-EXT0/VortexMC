@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="600" viewBox="0 0 1920 600">
+  <rect width="1920" height="600" fill="#10131a"/>
+  <text x="86" y="72" fill="#f7f5f2" font-family="Inter, sans-serif" font-size="28" font-weight="700">Header menu proposals</text>
+  <text x="86" y="105" fill="#b5b8c0" font-family="Inter, sans-serif" font-size="16">Alternate popovers shown side by side for review; the launcher opens one at a time.</text>
+  <g fill="#f51a1814" stroke="#ffffff1a" stroke-width="1">
+    <rect x="250" y="148" width="280" height="260" rx="16"/>
+    <rect x="680" y="148" width="294" height="300" rx="16"/>
+    <rect x="1120" y="148" width="320" height="180" rx="16"/>
+  </g>
+  <g fill="#f7f5f2" font-family="Inter, sans-serif" font-weight="600">
+    <text x="278" y="190" font-size="21">Profiles</text>
+    <text x="708" y="190" font-size="21">Settings</text>
+    <text x="1148" y="190" font-size="21">Refresh</text>
+  </g>
+  <g fill="#d4d6dc" font-family="Inter, sans-serif" font-size="17">
+    <text x="278" y="236">Pablo · Microsoft　✓</text>
+    <text x="278" y="280">Mika · Ely.by</text>
+    <text x="278" y="324">Manage accounts</text>
+    <text x="708" y="236">Appearance　›</text>
+    <text x="708" y="278">Interface　›</text>
+    <text x="708" y="320">Home &amp; startup　›</text>
+    <text x="708" y="362">Motion &amp; sound　›</text>
+    <text x="1148" y="232">Update status has not been checked</text>
+  </g>
+  <rect x="1148" y="254" width="264" height="42" rx="8" fill="#ffd277"/>
+  <text x="1280" y="281" fill="#17191e" text-anchor="middle" font-family="Inter, sans-serif" font-size="16" font-weight="700">Check for updates</text>
+  <g fill="#b5b8c0" font-family="Inter, sans-serif" font-size="15">
+    <text x="250" y="445">Below the account chip</text>
+    <text x="680" y="485">Below the gear</text>
+    <text x="1120" y="365">Below refresh</text>
+  </g>
+</svg>

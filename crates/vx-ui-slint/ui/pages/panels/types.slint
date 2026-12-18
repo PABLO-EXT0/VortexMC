@@ -1,0 +1,35 @@
+// Row models for the header panels. The page glue fills these from vx-ui-panels view rows.
+export struct PanelInstance {
+    id: string,
+    name: string,
+}
+
+export struct PanelLiveDownload {
+    id: string,
+    title: string,
+    detail: string,
+    percent: string,
+    fraction: float,
+}
+
+export struct PanelStoppedGroup {
+    group: string,
+    title: string,
+    message: string,
+    resumable: bool,
+}
+
+export struct PanelNotification {
+    id: string,
+    title: string,
+    when: string,
+    icon: string,
+    tone: string,
+    unread: bool,
+}
+
+export struct PanelAccount {
+    id: string,
+    label: string,
+    active: bool,
+}

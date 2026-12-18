@@ -1,0 +1,20 @@
+import { PageTitle, Rule, SettingRow } from "controls.slint";
+import { SettingsState } from "state.slint";
+import { SettingsStyle } from "style.slint";
+
+// Linux/41: same grid as Interface.
+export component StartupView inherits Rectangle {
+    callback changed(string, string);
+    callback action(string, string);
+    width: 973px; height: 850px; background: transparent;
+    PageTitle { value: "Home & startup"; }
+    Rule { x: 42px; y: 109px; }
+    SettingRow { x: 42px; y: 122.6px; label: "Start on"; kind: "select"; value <=> SettingsState.start-on; options: ["Home", "Last page"]; changed(key, value) => { root.changed("launcher.start_on", value); } }
+    SettingRow { x: 42px; y: 122.6px + SettingsStyle.row-pitch; label: "Show splash screen"; kind: "toggle"; checked <=> SettingsState.splash; changed(key, value) => { root.changed("ui.splash", value); } }
+    SettingRow { x: 42px; y: 122.6px + 2 * SettingsStyle.row-pitch; label: "Home scenery"; kind: "toggle"; checked <=> SettingsState.scenery; changed(key, value) => { root.changed("appearance.scenery", value); } }
+    SettingRow { x: 42px; y: 122.6px + 3 * SettingsStyle.row-pitch; label: "Player model"; kind: "toggle"; checked <=> SettingsState.player-model; changed(key, value) => { root.changed("appearance.player_model", value); } }
+    SettingRow { x: 42px; y: 122.6px + 4 * SettingsStyle.row-pitch; label: "Skin source"; kind: "select"; value <=> SettingsState.skin-source; options: ["Active account", "Microsoft account", "Offline profile"]; changed(key, value) => { root.changed("appearance.skin_source", value); } }
+    SettingRow { x: 42px; y: 122.6px + 5 * SettingsStyle.row-pitch; label: "Skin & cape"; value: "Manage skins"; action(key) => { root.action("navigate", "Skin"); } }
+    SettingRow { x: 42px; y: 122.6px + 6 * SettingsStyle.row-pitch; label: "Track cursor outside window"; kind: "toggle"; checked <=> SettingsState.track-outside; changed(key, value) => { root.changed("ui.track_outside", value); } }
+    SettingRow { x: 42px; y: 122.6px + 7 * SettingsStyle.row-pitch; label: "Community link"; value: "Edit link"; show-rule: false; action(key) => { root.action("edit_community_link", ""); } }
+}

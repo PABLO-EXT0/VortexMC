@@ -1,0 +1,27 @@
+import { SettingRow } from "common.slint";
+import { Icons } from "../../icons/icons.slint";
+import { Type, Tokens } from "../../tokens.slint";
+import { CheckMark } from "../../controls/glyphs.slint";
+
+export component DownloadsSection inherits Rectangle {
+    in property<color> accent;
+    in property<string> parallel: "—";
+    in property<string> resume: "ask";
+    in-out property<bool> menu-open: false;
+    callback setting-changed(string, string);
+    callback action-requested(string);
+    // "ask", "auto" or "off" as stored, shown as the menu labels; derived so Rust updates always show
+    private property <string> resume-label: root.resume == "auto" ? "Resume automatically" : root.resume == "off" ? "Leave paused" : "Ask me";
+    Text { x: 0px; y: 45px; text: "Network"; color: #f0f0f2FF; font-family: Type.ui-family; font-size: Type.section-heading; font-weight: Type.heading-weight; }
+    SettingRow { y: 83px; row-height: 94px; width: parent.width; label: "Parallel downloads"; value: root.parallel; key: "downloads.max_parallel"; action: "step:downloads.max_parallel:increment"; accent: root.accent; activated(key) => { root.action-requested(key); } }
+    SettingRow { y: 177px; row-height: 94px; width: parent.width; label: "Interrupted downloads after restart"; value: root.resume-label; key: "downloads.resume"; action: "select:downloads.resume"; dropdown: true; accent: root.accent; last: true; activated(key) => { root.menu-open = !root.menu-open; } }
+    Text { x: 0px; y: 305px; text: "Fewer parallel downloads can help on slower connections."; color: #A8A8AEFF; font-family: Type.ui-family; font-size: 18.5px; }
+    Rectangle { x: parent.width - 279px; y: 254px; width: 279px; height: 157px; border-radius: 10px; background: Tokens.popover; border-color: #ffffff25; border-width: 1px; visible: root.menu-open;
+        for item[index] in ["Ask me", "Resume automatically", "Leave paused"] : Rectangle {
+            y: 6px + index * 47px; width: parent.width; height: 47px;
+            Text { x: 20px; y: 0px; height: parent.height; vertical-alignment: center; text: item; color: root.resume-label == item ? root.accent : #efeff1FF; font-family: Type.ui-family; font-size: 17px; font-weight: Type.label-weight; }
+            CheckMark { x: parent.width - 36px; y: (parent.height - 16px) / 2 - 3px; size: 16px; weight: 2.5; tint: root.accent; visible: root.resume-label == item; }
+            TouchArea { clicked => { root.setting-changed("downloads.resume", ["ask", "auto", "off"][index]); root.menu-open = false; } }
+        }
+    }
+}

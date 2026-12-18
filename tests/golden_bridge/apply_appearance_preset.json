@@ -1,0 +1,49 @@
+[
+ {
+  "case": "validation:not_found",
+  "args": [
+   "Missing"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "Preset was not found.",
+    "details": {}
+   }
+  },
+  "ms": 0.5
+ },
+ {
+  "case": "happy:apply_saved",
+  "args": [
+   "Evening"
+  ],
+  "response": {
+   "ok": true,
+   "data": {
+    "theme": "evening",
+    "theme_name": "Evening",
+    "accent": "#FFBC79",
+    "glass": 72,
+    "blur": "medium",
+    "reduce_transparency": false,
+    "wallpaper": "lakeside",
+    "wallpaper_rotate": "daily",
+    "wallpaper_match_accent": true,
+    "wallpaper_dimming": 35,
+    "layout": "vortexmc",
+    "navigation": "top_tabs",
+    "density": "comfortable",
+    "font": "inter",
+    "corner_radius": 12,
+    "scenery": true,
+    "player_model": true,
+    "skin_source": "active_account",
+    "sound_enabled": true,
+    "sound_volume": 45
+   }
+  },
+  "ms": 0.5
+ }
+]

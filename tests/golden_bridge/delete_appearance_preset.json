@@ -1,0 +1,30 @@
+[
+ {
+  "case": "validation:not_found",
+  "args": [
+   "Missing"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "Preset was not found.",
+    "details": {}
+   }
+  },
+  "ms": 0.5
+ },
+ {
+  "case": "happy:delete_saved",
+  "args": [
+   "Evening"
+  ],
+  "response": {
+   "ok": true,
+   "data": {
+    "deleted": "Evening"
+   }
+  },
+  "ms": 0.5
+ }
+]

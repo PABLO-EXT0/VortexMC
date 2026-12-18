@@ -255,6 +255,44 @@
   }
  },
  {
+  "id": "event/wallpaper_blur_ready",
+  "kind": "event",
+  "source": "appearance settings mockups 37-38",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-home/src/appearance.rs",
+  "test": "crates/vx-home/src/appearance.rs",
+  "notes": "Signals wallpaper changes and background blur-cache readiness to the shell.",
+  "shape": {
+   "payload_keys": [
+    "path"
+   ],
+   "emitters": [
+    "crates/vx-home/src/appearance.rs::queue_blur"
+   ],
+   "ui_listeners": []
+  }
+ },
+ {
+  "id": "event/wallpaper_changed",
+  "kind": "event",
+  "source": "appearance settings mockups 37-38",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-home/src/appearance.rs",
+  "test": "crates/vx-home/src/appearance.rs",
+  "notes": "Signals wallpaper changes and background blur-cache readiness to the shell.",
+  "shape": {
+   "payload_keys": [
+    "wallpaper"
+   ],
+   "emitters": [
+    "crates/vx-home/src/appearance.rs::next_wallpaper"
+   ],
+   "ui_listeners": []
+  }
+ },
+ {
   "id": "event/world_trash",
   "kind": "event",
   "source": "vortexmc/services/world_trash.py:374",

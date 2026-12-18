@@ -122,6 +122,15 @@ impl Task {
         self.st.lock().unwrap().public = v;
     }
 
+    pub fn merge_public(&self, v: Value) {
+        let mut s = self.st.lock().unwrap();
+        if let (Some(dst), Some(src)) = (s.public.as_object_mut(), v.as_object()) {
+            dst.extend(src.clone());
+        } else {
+            s.public = v;
+        }
+    }
+
     pub fn result(&self) -> Option<Value> {
         self.result.lock().unwrap().clone()
     }

@@ -6,7 +6,7 @@ use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashSet};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::LazyLock;
+use std::sync::{LazyLock, Mutex};
 use vx_core::security::{open_zip, safe_join, walk_central, Zip};
 use vx_core::{VxError, VxResult};
 
@@ -25,6 +25,12 @@ pub const MAX_CONTENT_FILES: usize = 65_536;
 pub const MAX_CONTENT_ENTRY: u64 = 16 * 1024 * 1024;
 pub const MAX_CONTENT_TOTAL: u64 = 512 * 1024 * 1024;
 pub const MAX_RATIO: u64 = 500;
+const LISTING_CACHE_CAP: usize = 512;
+type ListingCache = Mutex<BTreeMap<(PathBuf, u64, u128), VxResult<Info>>>;
+static LISTING_CACHE: LazyLock<ListingCache> = LazyLock::new(|| Mutex::new(BTreeMap::new()));
+#[cfg(test)]
+static LISTING_HASHES: LazyLock<Mutex<BTreeMap<PathBuf, usize>>> =
+    LazyLock::new(|| Mutex::new(BTreeMap::new()));
 const TEXT_NAMES: &[&str] = &["README", "LICENSE", "LICENCE", "COPYING", "NOTICE"];
 const UNSUPPORTED_TABLES: &[(&str, &str)] = &[
     ("api", "a trait mod ([api])"),
@@ -68,6 +74,8 @@ pub fn stem(name: &str) -> String {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Native {
+    /// A flat SDK package (.hmod), as opposed to a legacy mixin bundle.
+    pub flat: bool,
     pub id: String,
     pub version: String,
     pub game: String,
@@ -366,6 +374,7 @@ fn read_native(z: &mut Zip, files: &[Entry]) -> VxResult<Native> {
         .map(|(_, t)| t.to_string())
         .collect();
     Ok(Native {
+        flat: false,
         id: id.into(),
         version: version.unwrap().into(),
         game: game.unwrap().into(),
@@ -374,6 +383,104 @@ fn read_native(z: &mut Zip, files: &[Entry]) -> VxResult<Native> {
         hooks,
         crates: mixin.get("crate").is_some(),
         unsupported,
+    })
+}
+
+/// Read the native pins from the flat SDK manifest. The content API is a separate field.
+fn read_flat_native(z: &mut Zip, files: &[Entry]) -> VxResult<Info> {
+    let data = manifest(z, files, CONTENT)?;
+    let (id, version) = id_version(&data, CONTENT)?;
+    let reserved = matches!(
+        id.as_str(),
+        "minecraft" | "c" | "horizon" | "con" | "prn" | "aux" | "nul"
+    ) || (id.len() == 4
+        && (id.starts_with("com") || id.starts_with("lpt"))
+        && matches!(id.as_bytes()[3], b'1'..=b'9'));
+    if reserved
+        || data["api"].as_str() != Some("0.2")
+        || !data["capabilities"].is_array()
+        || data.get("wasm").is_some()
+    {
+        return Err(bad(
+            "The native package has an invalid manifest or content API",
+        ));
+    }
+    let native = &data["native"];
+    let game = native["game"]
+        .as_str()
+        .filter(|s| !s.is_empty() && s.len() <= 16);
+    let horizon = native["horizon"].as_str().filter(|s| REVISION.is_match(s));
+    let mixins = native["mixins"].as_str().filter(|s| REVISION.is_match(s));
+    let (Some(game), Some(horizon), Some(mixins)) = (game, horizon, mixins) else {
+        return Err(bad(
+            "The native package must pin its game and exact Horizon and horizon-mixins commits",
+        ));
+    };
+    let allowed_native = [
+        "game",
+        "horizon",
+        "mixins",
+        "mixin",
+        "module",
+        "bridge",
+        "state",
+        "loop",
+        "world_control",
+    ];
+    if !native.is_object()
+        || native
+            .as_object()
+            .unwrap()
+            .keys()
+            .any(|k| !allowed_native.contains(&k.as_str()))
+    {
+        return Err(bad("The native package has unknown native fields"));
+    }
+    for key in ["mixin", "module", "bridge", "state", "loop"] {
+        if native.get(key).is_some_and(|v| !v.is_array()) {
+            return Err(bad("The native package has an invalid native declaration"));
+        }
+    }
+    if native.get("world_control").is_some_and(|v| !v.is_boolean()) {
+        return Err(bad(
+            "The native package has an invalid world_control declaration",
+        ));
+    }
+    for e in files {
+        if e.name == "mod.wasm" || !content_allowed(&e.name) {
+            return Err(bad(format!(
+                "The mod holds an unexpected file: {}",
+                short(&e.name)
+            )));
+        }
+    }
+    if !files.iter().any(|e| e.name == "Cargo.toml")
+        || !files.iter().any(|e| e.name == "src/lib.rs")
+    {
+        return Err(bad(
+            "The native package must include Cargo.toml and src/lib.rs",
+        ));
+    }
+    let name = name_of(&data, &id);
+    Ok(Info {
+        kind: "native".into(),
+        id: id.clone(),
+        name,
+        version: version.clone(),
+        sha256: String::new(),
+        size: 0,
+        native: Some(Native {
+            flat: true,
+            id,
+            version,
+            game: game.into(),
+            horizon: horizon.into(),
+            mixins: mixins.into(),
+            hooks: None,
+            crates: false,
+            unsupported: vec![],
+        }),
+        manifest: data,
     })
 }
 
@@ -405,6 +512,11 @@ pub fn read_file(path: &Path) -> VxResult<Info> {
         .len();
     if size > MAX_FILE {
         return Err(bad("Mod files can be 64 MiB at most"));
+    }
+    #[cfg(test)]
+    {
+        let canonical = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        *LISTING_HASHES.lock().unwrap().entry(canonical).or_default() += 1;
     }
     let sha256 = vx_core::security::hash_file(path, "sha256").map_err(|e| {
         bad(format!(
@@ -444,8 +556,19 @@ pub fn read_file(path: &Path) -> VxResult<Info> {
     .map_err(unreadable)?;
     if files.iter().any(|e| e.name == MANIFEST) {
         return Err(bad(
-            "A .hmod with native code is not supported yet. Use the mod's .hnmod file.",
+            "A .hmod with a legacy native manifest contains native code and must use .hnmod",
         ));
+    }
+    if kind == "content" {
+        let data = manifest(&mut z, &files, CONTENT)?;
+        if data.get("native").is_some() {
+            let native_files =
+                entries(&mut z, MAX_NATIVE_ENTRIES, MAX_FILE, MAX_FILE).map_err(unreadable)?;
+            let mut info = read_flat_native(&mut z, &native_files).map_err(unreadable)?;
+            info.sha256 = sha256;
+            info.size = size;
+            return Ok(info);
+        }
     }
     let r = match kind {
         "content" => content(&mut z, &files),
@@ -459,6 +582,48 @@ pub fn read_file(path: &Path) -> VxResult<Info> {
         size,
         ..r
     })
+}
+
+/// A bounded cache used only by the installed-mod listing. The complete archive is still
+/// validated by `read_file`; size and modification time invalidate cached results.
+pub fn read_listed(path: &Path) -> VxResult<Info> {
+    let canonical = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let metadata = std::fs::metadata(path).map_err(|e| {
+        bad(format!(
+            "Could not read {}: {}",
+            name_of_path(path),
+            vx_core::fsutil::os_error(&e, path)
+        ))
+    })?;
+    let modified = metadata
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_nanos());
+    let key = (canonical, metadata.len(), modified);
+    if let Some(info) = LISTING_CACHE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&key)
+    {
+        return info.clone();
+    }
+    let info = read_file(path);
+    let mut cache = LISTING_CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    if cache.len() >= LISTING_CACHE_CAP {
+        cache.clear();
+    }
+    // a transient IO error must be retried, so only validation results are kept
+    if info.as_ref().err().is_none_or(crate::is_validation) {
+        cache.insert(key, info.clone());
+    }
+    info
+}
+
+fn name_of_path(path: &Path) -> String {
+    path.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
 }
 
 fn manifest(z: &mut Zip, files: &[Entry], name: &str) -> VxResult<Value> {
@@ -627,6 +792,9 @@ pub fn unpack_native(path: &Path, dest: &Path) -> VxResult<Native> {
     let Some(native) = info.native else {
         return Err(bad("This is not a native mod"));
     };
+    if native.flat {
+        return Err(bad("Flat native packages require the SDK build pipeline"));
+    }
     let prefix = format!("mixins/{}/", info.id);
     let mut z = open_zip(path)?;
     for e in entries(&mut z, MAX_NATIVE_ENTRIES, MAX_FILE, MAX_FILE)? {
@@ -802,6 +970,44 @@ pub fn hooks_needed(mods: &[Native]) -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn listed_files_are_hashed_once_until_their_stamp_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let manifest = b"id = \"cache_test\"\nversion = \"1\"\n";
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        {
+            let mut writer = zip::ZipWriter::new(&mut bytes);
+            writer
+                .start_file("horizon-mod.toml", zip::write::SimpleFileOptions::default())
+                .unwrap();
+            writer.write_all(manifest).unwrap();
+            writer.finish().unwrap();
+        }
+        let archive = bytes.into_inner();
+        let game_dir = dir.path();
+        let mod_dir = game_dir.join(crate::store::CONTENT_DIR);
+        std::fs::create_dir_all(&mod_dir).unwrap();
+        let paths: Vec<_> = (0..200)
+            .map(|i| mod_dir.join(format!("mod_{i}.hmod")))
+            .collect();
+        for path in &paths {
+            std::fs::write(path, &archive).unwrap();
+        }
+        crate::store::ModStore::new(game_dir).rows();
+        crate::store::ModStore::new(game_dir).rows();
+        for path in &paths {
+            let canonical = std::fs::canonicalize(path).unwrap();
+            assert_eq!(LISTING_HASHES.lock().unwrap().get(&canonical), Some(&1));
+        }
+        let changed = &paths[0];
+        let mut changed_bytes = archive;
+        changed_bytes.extend_from_slice(b"changed");
+        std::fs::write(changed, changed_bytes).unwrap();
+        crate::store::ModStore::new(game_dir).rows();
+        let canonical = std::fs::canonicalize(changed).unwrap();
+        assert_eq!(LISTING_HASHES.lock().unwrap().get(&canonical), Some(&2));
+    }
 
     fn write_hmod(path: &Path, entries: &[(&str, &[u8])]) {
         let mut buf = std::io::Cursor::new(Vec::new());

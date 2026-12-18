@@ -1,0 +1,26 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { PageTitle } from "controls.slint";
+import { ThemePanel } from "theme.slint";
+import { WallpapersPanel } from "wallpapers.slint";
+import { PresetsPanel } from "presets.slint";
+import { SettingsState } from "state.slint";
+import { Tokens, Type } from "../../tokens.slint";
+
+export component AppearanceView inherits Rectangle {
+    callback changed(string, string);
+    callback action(string, string);
+    width: 973px; height: 850px; background: transparent;
+    PageTitle { value: "Appearance"; }
+    // Tab x and underline widths are measured from Linux/37-39: Theme 520, Wallpapers 622, Presets 766 (page x 478).
+    for tab[index] in ["Theme", "Wallpapers", "Presets"]: Rectangle {
+        x: index == 0 ? 42px : (index == 1 ? 144px : 288px);
+        y: 109px; width: index == 0 ? 65px : (index == 1 ? 106px : 70px); height: 43px;
+        background: tab-area.has-hover && SettingsState.subsection != tab ? #FFFFFF12 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 6px;
+        Text { width: parent.width; height: 38px; text: tab; color: SettingsState.subsection == tab ? Tokens.accent : #C7C7CBFF; font-family: Type.ui-family; font-size: 19px; font-weight: SettingsState.subsection == tab ? 700 : 500; vertical-alignment: center; }
+        Rectangle { y: 46px; width: parent.width; height: 3px; background: SettingsState.subsection == tab ? Tokens.accent : transparent; }
+        tab-area := TouchArea { mouse-cursor: pointer; clicked => { SettingsState.subsection = tab; } }
+    }
+    if SettingsState.subsection == "Theme": ThemePanel { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
+    if SettingsState.subsection == "Wallpapers": WallpapersPanel { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
+    if SettingsState.subsection == "Presets": PresetsPanel { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
+}

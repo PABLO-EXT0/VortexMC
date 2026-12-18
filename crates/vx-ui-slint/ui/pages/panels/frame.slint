@@ -1,0 +1,9 @@
+import { PanelStyle } from "style.slint";
+
+// Shared popover surface. Panels inherit it and set their own width and height.
+export component PanelFrame inherits Rectangle {
+    background: PanelStyle.panel-fill;
+    border-color: PanelStyle.panel-edge;
+    border-width: 1px;
+    border-radius: PanelStyle.radius;
+}

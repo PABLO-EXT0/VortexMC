@@ -1,0 +1,133 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { MoreStyle } from "./style.slint";
+import { ItemIcon } from "../../controls/item_icon.slint";
+
+export struct MoreRow { id: string, title: string, detail: string, thumb: image }
+
+export component SavesPanel inherits Rectangle {
+    in property<string> section: "Worlds";
+    in property<[MoreRow]> rows;
+    in property<string> status: "ready";
+    in-out property<string> menu-id: "";
+    in property<string> header-label: root.section == "Worlds" || root.section == "Screenshots" ? "Open folder" : root.section == "Servers" ? "Add server" : "Create backup";
+    in property<string> empty-title: root.section == "Worlds" ? "No worlds yet" : root.section == "Screenshots" ? "No screenshots yet" : root.section == "Servers" ? "No servers saved" : "No backups yet";
+    in property<string> empty-detail: root.section == "Worlds" ? "Play the instance to create a world." : root.section == "Screenshots" ? "Screenshots from this instance will appear here." : root.section == "Servers" ? "Add a server to keep it close at hand." : "Create a backup to protect this instance.";
+    in property<string> action-label: root.section == "Worlds" ? "Back up" : root.section == "Screenshots" ? "View" : root.section == "Servers" ? "Join" : "Restore";
+    in property<[string]> menu-actions: root.section == "Worlds" ? ["Open folder", "Delete"] : root.section == "Screenshots" ? ["Save as…", "Delete"] : root.section == "Servers" ? ["Edit", "Remove"] : ["Open folder", "Delete"];
+    in property<int> menu-count: 2;
+    callback section-changed(string);
+    callback header-action(string);
+    callback row-action(string, string);
+    callback row-menu(string, string);
+    callback row-menu-action(string, string, string);
+    callback retry;
+
+    background: transparent;
+    Rectangle {
+        width: parent.width; height: parent.height;
+        border-radius: MoreStyle.panel-radius; background: MoreStyle.panel;
+        border-width: 1px; border-color: MoreStyle.panel-border;
+        // Tabs flow with a 38 px gap; each underline is as wide as its label (mockup 31-34).
+        HorizontalLayout {
+            x: 39px; y: 25px; height: 54px; spacing: 38px; alignment: start;
+            for name in ["Worlds", "Screenshots", "Servers", "Backups"]: Rectangle {
+                width: tab-label.preferred-width;
+                height: parent.height;
+                tab-label := Text { x: 0px; height: parent.height; text: name;
+                    color: root.section == name ? Tokens.accent : (tab-area.has-hover ? #D7D9DFFF : MoreStyle.muted);
+                    animate color { duration: ControlStyle.fast; easing: ease-out; }
+                    font-size: 19.5px; font-weight: root.section == name ? 600 : 400; vertical-alignment: center; }
+                if root.section == name: Rectangle { x: 0px; y: 51px; width: parent.width; height: 3px; background: Tokens.accent; }
+                tab-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.section-changed(name); } }
+            }
+        }
+
+        Rectangle {
+            x: parent.width - 236px; y: 25px; width: 197px; height: 49px;
+            border-radius: MoreStyle.control-radius; border-width: 1px; border-color: #FFFFFF1F;
+            background: header-area.has-hover ? MoreStyle.control-hover : MoreStyle.control; animate background { duration: ControlStyle.fast; easing: ease-out; }
+            Text { width: parent.width; height: parent.height; text: root.header-label;
+                color: MoreStyle.text; font-size: 17px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
+            header-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.header-action(root.section); } }
+        }
+
+        if root.status == "loading": Rectangle {
+            x: 39px; y: 112px; width: parent.width - 78px; height: 430px; background: transparent;
+            Text { x: 0px; y: 140px; width: parent.width; text: "Loading collection…";
+                color: MoreStyle.muted; font-size: 18px; horizontal-alignment: center; }
+            Rectangle { x: 0px; y: 190px; width: parent.width; height: 1px; background: Tokens.hairline; }
+            Rectangle { x: 0px; y: 222px; width: parent.width; height: 1px; background: Tokens.hairline; }
+            Rectangle { x: 0px; y: 254px; width: parent.width; height: 1px; background: Tokens.hairline; }
+        }
+        if root.status == "error": Rectangle {
+            x: 39px; y: 112px; width: parent.width - 78px; height: 430px; background: transparent;
+            Text { x: 0px; y: 139px; width: parent.width; text: "Could not load this collection";
+                color: MoreStyle.danger; font-size: 18px; horizontal-alignment: center; }
+            Rectangle { x: parent.width / 2 - 72px; y: 183px; width: 144px; height: 44px;
+                border-radius: MoreStyle.control-radius; background: retry-area.has-hover ? MoreStyle.control-hover : MoreStyle.control; animate background { duration: ControlStyle.fast; easing: ease-out; }
+                Text { width: parent.width; height: parent.height; text: "Try again"; color: MoreStyle.text;
+                    font-size: 16px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
+                retry-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.retry(); } }
+            }
+        }
+        if root.status == "ready" && root.rows.length == 0: Rectangle {
+            x: 39px; y: 112px; width: parent.width - 78px; height: 430px; background: transparent;
+            Rectangle { x: parent.width / 2 - 30px; y: 104px; width: 60px; height: 60px; border-radius: 18px; background: #18212630; }
+            Text { x: parent.width / 2 - 28px; y: 104px; width: 56px; height: 60px;
+                text: root.section == "Worlds" ? "▧" : root.section == "Screenshots" ? "▣" : root.section == "Servers" ? "⌁" : "◷";
+                color: Tokens.accent; font-size: 28px; horizontal-alignment: center; vertical-alignment: center; }
+            Text { x: 0px; y: 181px; width: parent.width; text: root.empty-title;
+                color: MoreStyle.text; font-size: 21px; font-weight: 600; horizontal-alignment: center; }
+            Text { x: 0px; y: 215px; width: parent.width; text: root.empty-detail;
+                color: MoreStyle.muted; font-size: 16px; horizontal-alignment: center; }
+        }
+
+        for row[i] in root.rows: Rectangle {
+            visible: root.status == "ready" && root.rows.length > 0;
+            x: 39px; y: 96px + i * 144px; width: parent.width - 78px; height: 144px; background: transparent;
+            Rectangle { x: 0px; y: 15px; width: 193px; height: 108px; border-radius: 8px;
+                background: root.section == "Screenshots" ? #18212BFF : root.section == "Servers" ? #19232AFF : root.section == "Backups" ? #24202EFF : #202622FF;
+                border-width: 1px; border-color: #FFFFFF24; }
+            // The cover or screenshot when the backend sends one; otherwise the letter tile of the row's title, centred.
+            if row.thumb.width > 0: Rectangle { x: 0px; y: 15px; width: 193px; height: 108px; border-radius: 8px; clip: true;
+                Image { width: parent.width; height: parent.height; source: row.thumb; image-fit: ImageFit.cover; }
+            }
+            if row.thumb.width == 0: ItemIcon { x: (193px - 56px) / 2; y: 41px; size: 56px; name: row.title; }
+            Rectangle { x: 224px; y: 36px; width: 730px; height: 58px; background: transparent;
+                Text { x: 0px; y: 0px; width: parent.width; height: 30px; text: row.title == "" ? "Untitled" : row.title;
+                    color: MoreStyle.text; font-size: 22px; font-weight: 700; vertical-alignment: center; }
+                Text { x: 0px; y: 40px; width: parent.width; height: 24px; text: row.detail;
+                    color: MoreStyle.muted; font-size: 17px; vertical-alignment: center; }
+            }
+            // On Servers this button is Join; the frame launches the instance for that server index.
+            Rectangle {
+                x: parent.width - 225px; y: 45px; width: 166px; height: 49px;
+                border-radius: MoreStyle.control-radius; border-width: 1px; border-color: #FFFFFF1F; background: action-area.has-hover ? MoreStyle.control-hover : action-area.pressed ? MoreStyle.control-pressed : MoreStyle.control; animate background { duration: ControlStyle.fast; easing: ease-out; }
+                Text { width: parent.width; height: parent.height; text: root.action-label;
+                    color: MoreStyle.text; font-size: 17px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
+                action-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.row-action(root.section, row.id); } }
+            }
+            // Three 4 px dots on a 6 px pitch, as in the mockup.
+            for dot[k] in [0, 1, 2]: Rectangle {
+                x: parent.width - 25px; y: 57px + k * 6px; width: 4px; height: 4px; border-radius: 2px;
+                background: menu-area.has-hover ? Tokens.accent : MoreStyle.text;
+                animate background { duration: ControlStyle.fast; easing: ease-out; }
+            }
+            menu-area := TouchArea { x: parent.width - 39px; y: 45px; width: 36px; height: 49px;
+                clicked => { root.menu-id = root.menu-id == row.id ? "" : row.id; root.row-menu(root.section, row.id); } }
+            if root.menu-id == row.id: Rectangle {
+                x: parent.width - 238px; y: 99px; width: 230px; height: root.menu-count * 42px;
+                border-radius: 12px; background: #1A1D23F2; border-width: 1px; border-color: #38404BFF;
+                for action[j] in root.menu-actions: Rectangle {
+                    x: 4px; y: 4px + j * 42px; width: parent.width - 8px; height: 38px;
+                    border-radius: 8px; background: item-area.has-hover ? #FFFFFF22 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; }
+                    Text { x: 12px; width: parent.width - 24px; height: parent.height; text: action;
+                        color: action == "Delete" || action == "Remove" ? MoreStyle.danger : MoreStyle.text; font-size: 15px; vertical-alignment: center; }
+                    item-area := TouchArea { width: parent.width; height: parent.height;
+                        clicked => { root.row-menu-action(root.section, row.id, action); root.menu-id = ""; } }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,47 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { InstanceStyle } from "style.slint";
+
+// Page-local dropdown (shared candidate): value text at left, chevron 25 px from the right edge.
+export component InstanceDropdown inherits Rectangle {
+    in property<string> value: "";
+    in property<bool> disabled: false;
+    // True while the choice list for this field is open: the field keeps the accent border.
+    in property<bool> open: false;
+    callback clicked();
+    out property<bool> focused: fs.has-focus;
+    background: area.pressed ? #30343DFF : area.has-hover ? #30343DFF : InstanceStyle.control;
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
+    border-color: (root.focused || root.open) ? Tokens.accent : InstanceStyle.control-border;
+    border-width: (root.focused || root.open) ? 2px : 1px;
+    border-radius: 10px;
+    opacity: root.disabled ? 0.48 : 1;
+    accessible-role: button;
+    accessible-label: root.value;
+    accessible-action-default => { if (!root.disabled) { root.clicked(); } }
+    Text {
+        x: 20px; y: 0px; width: parent.width - 56px; height: parent.height;
+        text: root.value; color: Tokens.ink; font-size: 17px; font-weight: 500;
+        vertical-alignment: center; overflow: elide;
+    }
+    Text {
+        x: parent.width - 35px; y: -5px; width: 20px; height: parent.height;
+        text: "⌄"; color: #D8D8DCFF; font-size: 20px;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
+    fs := FocusScope {
+        width: parent.width; height: parent.height;
+        key-pressed(event) => {
+            if (!root.disabled && (event.text == " " || event.text == "\n")) {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+        area := TouchArea {
+            width: parent.width; height: parent.height;
+            enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer;
+            clicked => { root.clicked(); }
+        }
+    }
+}

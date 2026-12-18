@@ -1,0 +1,18 @@
+import { Tokens } from "../../tokens.slint";
+
+// Click target for link-style controls. Return or Space fires clicked(); a 2 px accent ring shows on keyboard focus.
+export component LinkHit inherits Rectangle {
+    in property<length> radius: 8px;
+    callback clicked();
+    border-radius: root.radius;
+    background: transparent;
+    area := TouchArea { mouse-cursor: pointer; clicked => { focus.focus(); root.clicked(); } }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == " " { root.clicked(); return accept; }
+            reject
+        }
+    }
+    if focus.has-focus: Rectangle { border-radius: root.radius; border-width: 2px; border-color: Tokens.accent; background: transparent; }
+}

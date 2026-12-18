@@ -103,7 +103,8 @@ impl Applier {
             &stage,
         );
         if r.is_err() && mine {
-            if let Some(c) = &own {
+            // a failed run that already replaced files rolled itself back; never delete copies it could not restore
+            if let Some(c) = own.as_ref().filter(|c| c.restore.is_empty()) {
                 c.discard()
             }
         }
@@ -182,42 +183,57 @@ impl Applier {
         };
         let (mut added, mut removed, mut entries) =
             (Vec::<String>::new(), Vec::<String>::new(), Map::new());
-        for (kind, i, src) in &staged {
-            let path = i["path"].as_str().unwrap_or("");
-            let final_path = inside(game, path)?;
-            let old = i["replaces"].as_str();
-            for gone in [old, Some(path)].into_iter().flatten() {
-                ch.save(gone)?; // keep copies before anything is overwritten or deleted
-            }
-            let mut was_off = false;
-            for p in [old, Some(path)].into_iter().flatten() {
-                was_off |= is_off(game, p)?;
-            }
-            if let Some(p) = final_path.parent() {
-                std::fs::create_dir_all(p)?
-            }
-            move_file(src, &final_path)?;
-            if let Some(old) = old {
-                let plain = inside(game, old)?;
-                let _ = std::fs::remove_file(&plain);
-                let _ = std::fs::remove_file(with_disabled(&plain));
-                removed.push(old.to_string());
-            }
-            let _ = std::fs::remove_file(with_disabled(&final_path));
-            if was_off {
-                std::fs::rename(&final_path, with_disabled(&final_path))?;
-            }
-            added.push(path.to_string());
-            let loader = if *kind == "mod" {
-                instance["loader"].as_str().unwrap_or("")
-            } else {
-                ""
-            };
-            entries.insert(path.to_string(), json!({"source": i["source"], "project_id": i["project_id"], "version_id": i["version_id"],
+        let mut touched = Vec::<String>::new();
+        let r = (|| -> VxResult<()> {
+            for (kind, i, src) in &staged {
+                let path = i["path"].as_str().unwrap_or("");
+                let final_path = inside(game, path)?;
+                let old = i["replaces"].as_str();
+                for gone in [old, Some(path)].into_iter().flatten() {
+                    ch.save(gone)?; // keep copies before anything is overwritten or deleted
+                    touched.push(gone.to_string());
+                }
+                let mut was_off = false;
+                for p in [old, Some(path)].into_iter().flatten() {
+                    was_off |= is_off(game, p)?;
+                }
+                if let Some(p) = final_path.parent() {
+                    std::fs::create_dir_all(p)?
+                }
+                move_file(src, &final_path)?;
+                if let Some(old) = old {
+                    let plain = inside(game, old)?;
+                    let _ = std::fs::remove_file(&plain);
+                    let _ = std::fs::remove_file(with_disabled(&plain));
+                    removed.push(old.to_string());
+                }
+                let _ = std::fs::remove_file(with_disabled(&final_path));
+                if was_off {
+                    std::fs::rename(&final_path, with_disabled(&final_path))?;
+                }
+                added.push(path.to_string());
+                let loader = if *kind == "mod" {
+                    instance["loader"].as_str().unwrap_or("")
+                } else {
+                    ""
+                };
+                entries.insert(path.to_string(), json!({"source": i["source"], "project_id": i["project_id"], "version_id": i["version_id"],
                 "title": i["title"], "kind": kind, "version": i["version"], "role": i["role"], "sha1": i["file"]["sha1"], "size": i["file"]["size"],
                 "loader": loader, "mc_version": instance["mc_version"]}));
+            }
+            self.store.record(instance_id, &entries, &removed)
+        })();
+        if let Err(e) = r {
+            if !given {
+                // put every replaced file back from the saved copies before they are discarded
+                let _ = ch.commit(&touched);
+                let _ = self.snaps.undo(instance_id, &ch.id);
+            } else {
+                // the caller's rollback needs to know which new files to remove
+                ch.added.extend(added);
+            }
+            return Err(e);
         }
-        self.store.record(instance_id, &entries, &removed)?;
         if let Some(a) = &self.audit {
             let join = |f: &dyn Fn(&Value) -> String| {
                 let mut v: Vec<String> = entries.values().map(f).collect();

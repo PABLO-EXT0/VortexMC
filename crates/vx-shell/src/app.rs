@@ -267,7 +267,6 @@ impl App {
         let mut reg = Registry::new();
         crate::handlers::register(&mut reg, &app);
         crate::home::register(&mut reg, &app);
-        vx_home::bridge::register(&mut reg, &app.ctx);
         vx_net::bridge::register(&mut reg, &app.net, &app.ctx);
         vx_game::accounts::bridge::register(&mut reg, &app.accounts);
         vx_game::accounts::bridge::register_catalog(

@@ -1,0 +1,9 @@
+TASK fix1: small, exact back-end fixes found in review. Make only these changes:
+1. Double notification for a modpack install: remove the `on_installed` hook entirely (the field in crates/vx-content/src/modpack/mod.rs, its initialiser, its call after the install job, and the closure in crates/vx-content/src/services.rs). The existing "Download finished" notification already covers it. Remove any import left unused.
+2. crates/vx-content/src/instance_media.rs: `entries()` calls metadata() on every entry before filtering. Change media_facts so screenshots are filtered by extension (png/jpg/jpeg, case-insensitive) BEFORE metadata, and saves entries use DirEntry::file_type() (cheap) for is_dir, calling metadata only for the mtime of the entries that pass. Keep behaviour and the existing test in crates/vx-content/tests/instance_media.rs passing.
+3. crates/vx-horizon/src/bridge.rs horizon_prepare: treat an explicit empty string the same as a missing argument (= newest build). Use the existing `opt_str(a, 0, "build_id", 64)` helper in that file instead of the null check + str_max.
+4. crates/vx-game/src/launch/bridge.rs around line 47: `let mut req` is never mutated, so drop `mut` (CI runs clippy -D warnings).
+5. crates/vx-content/src/content/bridge.rs ~147-158: in the installed/installing overlay for search hits, a `store.find(...)?` error must not fail the whole search: treat an error as installed=false.
+6. crates/vx-content/src/backups.rs ~169: world-backup thumbnails are embedded per entry up to 2 MiB each. Lower the per-thumbnail cap to 256 KiB (skip larger icons, thumbnail null) and stop adding thumbnails once 4 MiB total is reached in one listing.
+7. Run `rustfmt --edition 2021` on every file you changed and on crates/vx-net/src/center.rs.
+Rules: no cargo build/check/test/clippy. Do not touch anything else. Write NIGHT-REPORT.md listing each item done.

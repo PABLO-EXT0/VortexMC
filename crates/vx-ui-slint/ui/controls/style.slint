@@ -1,0 +1,41 @@
+import { Tokens } from "../tokens.slint";
+
+// Shared control values. Pages read these instead of hard-coding colours.
+export global ControlStyle {
+    out property<color> accent: Tokens.accent;
+    out property<color> text: Tokens.ink;
+    out property<color> muted: Tokens.muted;
+    out property<color> glass: Tokens.glass;
+    out property<color> on-accent: #17191DFF;
+    out property<color> edge: #FFFFFF24;
+    out property<color> edge-strong: #FFFFFF48;
+    out property<color> hover: #FFFFFF14;
+    out property<color> pressed: #FFFFFF24;
+    out property<color> field: #0C1118A3;
+    out property<color> field-hover: #141C25B8;
+    out property<color> field-filled: #10161D99;
+    out property<color> track: #FFFFFF58;
+    out property<color> track-off: #5A5D66FF;
+    out property<color> knob: #FFFFFFFF;
+    out property<color> menu: #151D25FF;
+    out property<color> surface: #182028FF;
+    out property<color> scrim: #000000B7;
+    out property<color> disabled-text: #6B7480FF;
+    out property<color> error: Tokens.error;
+    out property<color> success: #83D99CFF;
+    out property<color> warning: #FFC66DFF;
+    out property<color> danger: Tokens.error;
+    out property<length> radius: Tokens.radius-panel;
+    out property<length> radius-control: 10px;
+    out property<length> radius-menu: 12px;
+    out property<length> control-height: 44px;
+    out property<length> ring: 2px;
+    // Motion. reduced-motion (Settings > Motion, or forced still for screenshots) drops every duration to 0.
+    in-out property<bool> reduced-motion: false;
+    out property<duration> fast: root.reduced-motion ? 0ms : 120ms;
+    out property<duration> normal: root.reduced-motion ? 0ms : 160ms;
+    out property<duration> page: root.reduced-motion ? 0ms : 200ms;
+    out property<duration> slow: root.reduced-motion ? 0ms : 260ms;
+    // How far a page or popover travels as it appears.
+    out property<length> rise: 10px;
+}

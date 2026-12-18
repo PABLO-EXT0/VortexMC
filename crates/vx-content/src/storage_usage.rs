@@ -168,9 +168,31 @@ impl StorageUsage {
         let skip: HashSet<PathBuf> = [saves].into_iter().collect();
         let (other, other_exact) = measure(folder, self.limit, &skip);
         let w_size: u64 = worlds.iter().map(|w| w["size"].as_u64().unwrap()).sum();
-        let row = json!({"id": id, "name": name, "size": other + w_size, "worlds_size": w_size, "world_count": worlds.len(),
+        let horizon = self
+            .instances
+            .get(&id)
+            .is_ok_and(|i| i["type"] == "horizon");
+        let row = json!({"id": id, "name": name, "horizon": horizon, "size": other + w_size, "worlds_size": w_size, "world_count": worlds.len(),
             "exact": other_exact && worlds.iter().all(|w| w["exact"] == true)});
         (row, worlds)
+    }
+
+    /// Splits the Horizon folder (total `all`) into builds, tools and server jars; the rest is `other`.
+    fn horizon_parts(&self, all: u64) -> Value {
+        // Folder names follow vx-horizon: runtime.rs (builds, prepared, server-jars, server) and native.rs (native pipeline root).
+        let (h, none) = (self.folder("horizon"), HashSet::new());
+        let size = |ns: &[&str]| -> u64 {
+            ns.iter()
+                .map(|n| measure(&h.join(n), self.limit, &none).0)
+                .sum()
+        };
+        let (builds, tools, server) = (
+            size(&["builds", "prepared"]),
+            size(&["native"]),
+            size(&["server-jars", "server"]),
+        );
+        json!({"builds": builds, "tools": tools, "server": server,
+            "other": all.saturating_sub(builds + tools + server)})
     }
 
     /// The numbers behind Settings > Storage > Disk usage.
@@ -272,13 +294,14 @@ impl StorageUsage {
             .iter()
             .map(|(k, s, x)| json!({"key": k, "size": s, "exact": x}))
             .collect();
+        let horizon_parts = self.horizon_parts(parts[2].0);
         let disk = crate::disk_usage(&p.root);
         let more = worlds.len().saturating_sub(TOP_WORLDS);
         let count = worlds.len();
         worlds.truncate(TOP_WORLDS);
         json!({"total": cats.iter().map(|c| c.1).sum::<u64>(), "exact": cats.iter().all(|c| c.2),
             "free": disk.map(|d| json!(d.0)).unwrap_or(Value::Null), "disk_total": disk.map(|d| json!(d.1)).unwrap_or(Value::Null),
-            "categories": categories, "instances": rows, "worlds": worlds, "world_count": count, "more_worlds": more,
+            "categories": categories, "horizon_parts": horizon_parts, "instances": rows, "worlds": worlds, "world_count": count, "more_worlds": more,
             "seconds": (started.elapsed().as_secs_f64() * 100.0).round() / 100.0, "scanned_at": vx_core::now()})
     }
 }

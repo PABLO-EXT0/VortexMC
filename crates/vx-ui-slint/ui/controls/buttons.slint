@@ -1,0 +1,191 @@
+import { ControlStyle } from "style.slint";
+import { Tokens } from "../tokens.slint";
+
+// Buttons: kind is "primary", "secondary" or "ghost". Set hovered/down/focused to preview a state;
+// real pointer and keyboard input sets the same states on its own.
+export component Button inherits Rectangle {
+    in property<string> label: "Button";
+    in property<string> kind: "primary";
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    in property<bool> hovered: false;
+    in property<bool> down: false;
+    callback clicked();
+    height: ControlStyle.control-height;
+    min-width: 96px;
+    border-radius: ControlStyle.radius-control;
+    background: root.kind == "primary"
+        ? (root.down || action.pressed ? ControlStyle.accent.darker(0.14) : (root.hovered || action.has-hover ? ControlStyle.accent.brighter(0.08) : ControlStyle.accent))
+        : (root.down || action.pressed ? ControlStyle.pressed : (root.hovered || action.has-hover ? ControlStyle.hover : (root.kind == "secondary" ? #FFFFFF16 : #00000000)));
+    border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : (root.kind == "secondary" ? 1px : 0px);
+    border-color: (root.focused || kbd.has-focus) ? (root.kind == "primary" ? ControlStyle.text : ControlStyle.accent) : ControlStyle.edge;
+    opacity: root.disabled ? 0.44 : 1;
+    animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-out; }
+    Text {
+        width: parent.width; height: parent.height;
+        text: root.label;
+        color: root.kind == "primary" ? ControlStyle.on-accent : ControlStyle.text;
+ font-size: 13px; font-weight: 600;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
+    action := TouchArea {
+        width: parent.width; height: parent.height;
+        enabled: !root.disabled;
+        mouse-cursor: pointer;
+        clicked => { kbd.focus(); root.clicked(); }
+    }
+    kbd := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if !root.disabled && (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
+            reject
+        }
+    }
+}
+
+// Square icon-only button. danger tints the hover state red (close and remove actions).
+export component IconButton inherits Rectangle {
+    in property<string> icon: "•";
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    in property<bool> hovered: false;
+    in property<bool> down: false;
+    in property<bool> danger: false;
+    callback clicked();
+    width: 36px;
+    height: 36px;
+    border-radius: ControlStyle.radius-control;
+    background: root.down || action.pressed ? ControlStyle.pressed
+        : (root.hovered || action.has-hover ? (root.danger ? #4B555ED9 : ControlStyle.hover) : #00000000);
+    border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : 0px;
+    border-color: ControlStyle.accent;
+    opacity: root.disabled ? 0.42 : 1;
+    animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-out; }
+    Text {
+        width: parent.width; height: parent.height;
+        text: root.icon;
+        color: root.danger && (root.hovered || action.has-hover) ? Tokens.error : ControlStyle.text;
+ font-size: 17px;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
+    action := TouchArea {
+        width: parent.width; height: parent.height;
+        enabled: !root.disabled; mouse-cursor: pointer;
+        clicked => { kbd.focus(); root.clicked(); }
+    }
+    kbd := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if !root.disabled && (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
+            reject
+        }
+    }
+}
+
+// Pill tab bar. hovered-index and pressed-index preview a segment's state (-1 = none).
+export component PillTabs inherits Rectangle {
+    in property<[string]> items: ["Overview", "Content", "Settings"];
+    in-out property<int> selected: 0;
+    in property<int> hovered-index: -1;
+    in property<int> pressed-index: -1;
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    callback selected-changed(int);
+    height: 34px;
+    min-width: 120px;
+    background: #10191FFF;
+    border-radius: 17px;
+    border-width: (root.focused || tabs-focus.has-focus) ? ControlStyle.ring : 0px;
+    border-color: ControlStyle.accent;
+    opacity: root.disabled ? 0.45 : 1;
+    animate border-color, opacity { duration: ControlStyle.normal; }
+    for item[index] in root.items: Rectangle {
+        x: index * (parent.width / max(1, root.items.length));
+        width: parent.width / max(1, root.items.length);
+        height: parent.height;
+        border-radius: 16px;
+        background: root.selected == index
+            ? (tab.pressed || root.pressed-index == index ? #FFFFFF30 : #FFFFFF25)
+            : (tab.pressed || root.pressed-index == index ? #FFFFFF1C
+                : (tab.has-hover || root.hovered-index == index ? ControlStyle.hover : #00000000));
+        animate background { duration: ControlStyle.normal; easing: ease-out; }
+        Text {
+            width: parent.width; height: parent.height;
+            text: item;
+            color: root.selected == index ? ControlStyle.text : ControlStyle.muted;
+ font-size: 12px; font-weight: 600;
+            horizontal-alignment: center; vertical-alignment: center;
+        }
+        tab := TouchArea {
+            width: parent.width; height: parent.height;
+            enabled: !root.disabled; mouse-cursor: pointer;
+            clicked => { tabs-focus.focus(); root.selected = index; root.selected-changed(index); }
+        }
+    }
+    tabs-focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if root.items.length == 0 || root.disabled { return reject; }
+            if e.text == Key.RightArrow { root.selected = mod(root.selected + 1, root.items.length); root.selected-changed(root.selected); return accept; }
+            if e.text == Key.LeftArrow { root.selected = mod(root.selected + root.items.length - 1, root.items.length); root.selected-changed(root.selected); return accept; }
+            if e.text == Key.Home { root.selected = 0; root.selected-changed(0); return accept; }
+            if e.text == Key.End { root.selected = root.items.length - 1; root.selected-changed(root.selected); return accept; }
+            reject
+        }
+    }
+}
+
+// Segmented control: same behaviour as PillTabs with a square, outlined track.
+export component Segmented inherits Rectangle {
+    in property<[string]> items: ["Cards", "List"];
+    in-out property<int> selected: 0;
+    in property<int> hovered-index: -1;
+    in property<int> pressed-index: -1;
+    in property<bool> disabled: false;
+    in property<bool> focused: false;
+    callback selected-changed(int);
+    height: 32px;
+    min-width: 120px;
+    background: #10191FFF;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: ControlStyle.edge;
+    opacity: root.disabled ? 0.45 : 1;
+    animate opacity, border-color { duration: ControlStyle.normal; }
+    for item[index] in root.items: Rectangle {
+        x: index * (parent.width / max(1, root.items.length));
+        width: parent.width / max(1, root.items.length);
+        height: parent.height;
+        border-radius: 7px;
+        background: root.selected == index
+            ? (tab.pressed || root.pressed-index == index ? Tokens.divider : #FFFFFF32)
+            : (tab.pressed || root.pressed-index == index ? #FFFFFF1C
+                : (tab.has-hover || root.hovered-index == index ? ControlStyle.hover : #00000000));
+        animate background { duration: ControlStyle.normal; easing: ease-out; }
+        Text {
+            width: parent.width; height: parent.height;
+            text: item;
+            color: root.selected == index ? ControlStyle.text : ControlStyle.muted;
+ font-size: 12px; font-weight: 600;
+            horizontal-alignment: center; vertical-alignment: center;
+        }
+        tab := TouchArea {
+            width: parent.width; height: parent.height;
+            enabled: !root.disabled; mouse-cursor: pointer;
+            clicked => { segment-focus.focus(); root.selected = index; root.selected-changed(index); }
+        }
+    }
+    if root.focused || segment-focus.has-focus: Rectangle {
+        x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
+        border-radius: 7px; border-width: ControlStyle.ring; border-color: ControlStyle.accent; background: #00000000;
+    }
+    segment-focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if root.items.length == 0 || root.disabled { return reject; }
+            if e.text == Key.RightArrow { root.selected = mod(root.selected + 1, root.items.length); root.selected-changed(root.selected); return accept; }
+            if e.text == Key.LeftArrow { root.selected = mod(root.selected + root.items.length - 1, root.items.length); root.selected-changed(root.selected); return accept; }
+            reject
+        }
+    }
+}

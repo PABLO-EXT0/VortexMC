@@ -1,0 +1,139 @@
+import { PanelStyle } from "style.slint";
+import { PanelFrame } from "frame.slint";
+import { ItemIcon } from "../../controls/item_icon.slint";
+import { PanelIconButton, PanelState, PanelLink } from "parts.slint";
+import { PanelNotification } from "types.slint";
+import { Icons } from "../../icons/icons.slint";
+import { ControlStyle } from "../../controls/style.slint";
+
+// Notifications popover (mockup 06). Row click activates; the x dismisses one row.
+export component NotificationsPanel inherits PanelFrame {
+    in property<[PanelNotification]> rows: [];
+    in property<int> unread-count: 0;
+    in property<bool> loading: false;
+    in property<string> error-message: "";
+    in property<color> accent: ControlStyle.accent;
+    callback mark-all-read();
+    callback activate(string);
+    callback dismiss(string);
+    callback retry();
+    property<bool> ready: !root.loading && root.error-message == "";
+    width: 494px;
+    height: 372px;
+
+    Text {
+        x: PanelStyle.pad;
+        y: 26px;
+        height: 30px;
+        width: 280px;
+        text: "Notifications";
+        color: PanelStyle.text;
+        font-size: 25px;
+        font-weight: 700;
+        vertical-alignment: center;
+    }
+    PanelLink {
+        // The label's 4 px inset is cancelled so its text ends on the 30 px panel inset (mockup 06: 2 px right of the 32 px inset).
+        x: parent.width - 26px - self.width;
+        y: 26px;
+        label: "Mark all read";
+        accent: root.accent;
+        disabled: !root.ready || root.unread-count == 0;
+        clicked => { root.mark-all-read(); }
+    }
+    Rectangle {
+        x: 30px;
+        y: 74px;
+        width: parent.width - 60px;
+        height: 1px;
+        background: PanelStyle.divider;
+    }
+
+    if root.ready && root.rows.length > 0: Flickable {
+        x: 0;
+        y: 78px;
+        width: root.width;
+        height: root.height - 78px;
+        content-width: root.width;
+        content-height: root.rows.length * 96px;
+        for item[i] in root.rows: Rectangle {
+            x: 0;
+            y: i * 96px;
+            width: root.width;
+            height: 96px;
+            background: transparent;
+            row := TouchArea {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                mouse-cursor: pointer;
+                clicked => { root.activate(item.id); }
+            }
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                background: row.pressed ? PanelStyle.pressed : (row.has-hover ? PanelStyle.hover : transparent);
+                animate background { duration: ControlStyle.fast; easing: ease-out; }
+            }
+            ItemIcon {
+                x: 30px;
+                y: 19px;
+                size: 44px;
+                name: item.title;
+            }
+            Text {
+                x: 90px;
+                y: 19px;
+                width: root.width - 90px - 60px;
+                height: 24px;
+                text: item.title;
+                color: PanelStyle.text;
+                font-family: "Inter";
+                font-size: 18px;
+                font-weight: 600;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                x: 90px;
+                y: 45px;
+                width: root.width - 90px - 60px;
+                height: 24px;
+                text: item.when;
+                color: PanelStyle.muted;
+                font-size: 17px;
+                vertical-alignment: center;
+            }
+            PanelIconButton {
+                x: root.width - 32px - 30px;
+                y: 33px;
+                icon: Icons.x;
+                tint: PanelStyle.muted;
+                // Mockup 06 shows the rows bare; the dismiss x appears while the row is hovered.
+                visible: row.has-hover;
+                clicked => { root.dismiss(item.id); }
+            }
+            Rectangle {
+                x: 30px;
+                y: 92px;
+                width: root.width - 60px;
+                height: 1px;
+                visible: i < root.rows.length - 1;
+                background: PanelStyle.divider;
+            }
+        }
+    }
+    PanelState {
+        x: 0;
+        y: 78px;
+        width: root.width;
+        height: root.height - 78px;
+        view-state: root.loading ? "loading" : (root.error-message != "" ? "error" : (root.rows.length > 0 ? "ok" : "empty"));
+        empty-text: "You're all caught up";
+        error-text: root.error-message;
+        retry => { root.retry(); }
+    }
+}

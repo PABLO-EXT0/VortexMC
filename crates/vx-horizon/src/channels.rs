@@ -19,6 +19,30 @@ use vx_core::audit::AuditLog;
 use vx_core::{VxError, VxResult};
 use vx_game::instances::{horizon_has_mods, CreateSpec, Instances};
 
+fn build_size(root: &Path) -> u64 {
+    let mut total = 0u64;
+    let mut pending = vec![root.to_path_buf()];
+    while let Some(dir) = pending.pop() {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            if kind.is_symlink() {
+                continue;
+            }
+            if kind.is_dir() {
+                pending.push(entry.path());
+            } else if kind.is_file() {
+                total = total.saturating_add(entry.metadata().map(|m| m.len()).unwrap_or(0));
+            }
+        }
+    }
+    total
+}
+
 pub const LATEST_TTL: Duration = Duration::from_secs(900);
 pub const CHECK_FAILED: &str = "Could not check for a new build. You can try again later.";
 pub const NOT_COPIED: &[&str] = &[
@@ -203,6 +227,19 @@ impl HorizonChannels {
         } else {
             self.native.versions_for(instance_id)?
         };
+        let options: Vec<Value> = options
+            .into_iter()
+            .map(|mut row| {
+                let id = row["value"].as_str().unwrap_or("");
+                let path = if channel == "nightly" {
+                    self.horizon.build_dir(id)?
+                } else {
+                    self.native.builder.at.versions().join(id)
+                };
+                row["size"] = json!(build_size(&path));
+                Ok(row)
+            })
+            .collect::<VxResult<_>>()?;
         let newest = options
             .first()
             .map(|o| o["label"].clone())
