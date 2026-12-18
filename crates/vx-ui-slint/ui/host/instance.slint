@@ -263,12 +263,12 @@ export component InstanceHost inherits InstancePage {
             color: InstanceState.modpack-error != "" ? Tokens.error : #C9C9CFFF; font-size: 15px; vertical-alignment: center; overflow: elide;
         }
         InstanceActionButton {
-            x: parent.width - 336px; y: 8px; width: 160px; height: 36px; label: "Check for update";
+            x: parent.width - 336px; y: 6px; width: 160px; height: 40px; label: "Check for update";
             disabled: InstanceState.modpack-busy || !InstanceState.modpack-can-update;
             clicked => { InstanceState.modpack-check(); }
         }
         if InstanceState.modpack-available: InstanceActionButton {
-            x: parent.width - 168px; y: 8px; width: 150px; height: 36px; label: "Update to " + InstanceState.modpack-latest; primary: true;
+            x: parent.width - 168px; y: 6px; width: 150px; height: 40px; label: "Update to " + InstanceState.modpack-latest; primary: true;
             disabled: InstanceState.modpack-busy;
             clicked => { InstanceState.modpack-update(); }
         }

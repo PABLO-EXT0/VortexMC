@@ -68,7 +68,7 @@ export component ContentPanel inherits Rectangle {
     // Grid geometry: tiles 72 px tall with 10 px gaps; the grid starts at y 246.
     property<int> cols: root.width < 1100px ? 2 : 3;
     property<length> tile-w: (root.width - 44px - (root.cols - 1) * 12px) / root.cols;
-    property<length> grid-top: 246px;
+    property<length> grid-top: 252px;
     property<int> menu-index: -1;
     property<image> no-image;
     // The menu opens for an item of the current list. A new list (another sub-tab, a reload) closes it.
@@ -88,10 +88,10 @@ export component ContentPanel inherits Rectangle {
         x: root.sub-x; y: 42px; width: root.sub-w; height: 3px; border-radius: 1.5px; background: Tokens.accent;
         animate x, width { duration: ControlStyle.slow; easing: ControlStyle.spring; }
     }
-    InstanceActionButton { x: root.width - 372px; y: 8px; width: 150px; height: 36px; label: "Export pack"; disabled: root.list-state != "ready" || root.operation-state != ""; clicked => { root.export-content(); } }
-    InstanceActionButton { x: root.width - 214px; y: 8px; width: 192px; height: 36px; label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add resource packs"; primary: true; disabled: root.operation-state != ""; clicked => { root.add-content(); } }
+    InstanceActionButton { x: root.width - 372px; y: 5px; width: 150px; height: 40px; label: "Export pack"; disabled: root.list-state != "ready" || root.operation-state != ""; clicked => { root.export-content(); } }
+    InstanceActionButton { x: root.width - 214px; y: 5px; width: 192px; height: 40px; label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add resource packs"; primary: true; disabled: root.operation-state != ""; clicked => { root.add-content(); } }
 
-    Rectangle { x: 22px; y: 50px; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; }
+    Rectangle { x: 22px; y: 52px; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; }
     // Horizon runtime, base build, build profile and actions (horizon_bar.slint), in the band from y 60 to 140.
     HorizonBar {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
@@ -108,15 +108,15 @@ export component ContentPanel inherits Rectangle {
         build-mods => { root.build-mods(); }
     }
 
-    Rectangle { x: 22px; y: 146px; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; }
-    Text { x: 22px; y: 156px; height: 36px; text: "Installed"; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 17px; font-weight: 700; vertical-alignment: center; }
-    InstanceActionButton { x: root.width - 372px; y: 156px; width: 190px; height: 36px; label: root.operation-state == "checking" ? "Checking…" : "Check for updates"; disabled: root.operation-state != "" || root.list-state != "ready"; clicked => { root.check-updates(); } }
-    InstanceActionButton { x: root.width - 174px; y: 156px; width: 152px; height: 36px; label: "Open folder"; clicked => { root.open-folder(); } }
+    Rectangle { x: 22px; y: 148px; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; }
+    Text { x: 22px; y: 158px; height: 40px; text: "Installed"; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 17px; font-weight: 700; vertical-alignment: center; }
+    InstanceActionButton { x: root.width - 372px; y: 158px; width: 190px; height: 40px; label: root.operation-state == "checking" ? "Checking…" : "Check for updates"; disabled: root.operation-state != "" || root.list-state != "ready"; clicked => { root.check-updates(); } }
+    InstanceActionButton { x: root.width - 174px; y: 158px; width: 152px; height: 40px; label: "Open folder"; clicked => { root.open-folder(); } }
 
     // Search and the count of the rows shown. Typing filters the rows in Rust (the text lives in InstanceState).
-    SearchField { x: 22px; y: 200px; width: 300px; text <=> root.item-query; edited(t) => { root.search-items(t); } }
+    SearchField { x: 22px; y: 206px; width: 300px; text <=> root.item-query; edited(t) => { root.search-items(t); } }
     Text {
-        x: 336px; y: 200px; width: 320px; height: 36px;
+        x: 336px; y: 206px; width: 320px; height: 36px;
         text: root.item-names.length == 1 ? "1 " + (root.selected-content == "mods" ? "mod" : root.selected-content == "shaders" ? "shader" : "resource pack")
             : root.item-names.length + " " + (root.selected-content == "mods" ? "mods" : root.selected-content == "shaders" ? "shaders" : "resource packs");
         color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 14px; vertical-alignment: center;
