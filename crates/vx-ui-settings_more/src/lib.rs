@@ -279,8 +279,6 @@ pub fn run_action(
             "open_folder",
             vec![json!(action.trim_start_matches("open_folder:"))],
         )?
-    } else if action == "start_demo_task" {
-        bridge.call("start_demo_task", vec![json!(5)])?
     } else if action == "get_log_tail" {
         bridge.call("get_log_tail", vec![json!(200)])?
     } else if action == "check_for_updates" {

@@ -113,7 +113,6 @@
     "test_set_config_roundtrip_and_errors",
     "test_open_folder_validates_key",
     "test_unexpected_exception_becomes_internal_error",
-    "test_demo_task_lifecycle",
     "test_log_tail_captures_ui_errors"
    ]
   }

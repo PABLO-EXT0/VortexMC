@@ -167,30 +167,6 @@
   }
  },
  {
-  "id": "api/start_demo_task",
-  "kind": "api",
-  "source": "vortexmc/api.py:110",
-  "phase": "1",
-  "status": "done",
-  "rust_path": "crates/vx-shell/src/handlers.rs",
-  "test": "crates/vx-shell/tests/shell.rs::argument_count_errors_match_python",
-  "notes": "validation via require_int; demo loop identical",
-  "signature": {
-   "class": "Api",
-   "args": [
-    "seconds"
-   ],
-   "defaults": {
-    "seconds": "3"
-   },
-   "varargs": false
-  },
-  "shape": {
-   "return_keys": [],
-   "doc": ""
-  }
- },
- {
   "id": "api/cancel_task",
   "kind": "api",
   "source": "vortexmc/api.py:115",

@@ -10,35 +10,8 @@ fn open_folder_validates_key() {
 }
 
 #[test]
-fn demo_task_lifecycle() {
+fn cancel_unknown_task_is_not_found() {
     let t = t();
-    let task = t.call("start_demo_task", vec![json!(1)])["data"].clone();
-    assert_eq!(task["state"], "running");
-    assert_eq!(
-        t.call("cancel_task", vec![task["id"].clone()])["data"],
-        true
-    );
-    let mut state = String::new();
-    for _ in 0..150 {
-        state = t.call("list_tasks", vec![])["data"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|x| x["id"] == task["id"])
-            .unwrap()["state"]
-            .as_str()
-            .unwrap()
-            .to_string();
-        if state != "running" {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(20));
-    }
-    assert_eq!(state, "cancelled");
-    assert_eq!(
-        t.call("start_demo_task", vec![json!(0)])["error"]["code"],
-        "validation"
-    );
     assert_eq!(
         t.call("cancel_task", vec![json!("nope")])["error"]["code"],
         "not_found"
