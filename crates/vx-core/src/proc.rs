@@ -125,9 +125,14 @@ pub fn relaunch_command(argv: &[String], executable: &str) -> Vec<String> {
 /// Start a fresh copy of VortexMC (after the data folder changed). Argument lists only, never a shell.
 pub fn start_new_copy() -> crate::error::VxResult<()> {
     let argv: Vec<String> = std::env::args().collect();
-    let exe = std::env::current_exe()
-        .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_else(|_| argv[0].clone());
+    // Inside an AppImage, current_exe() points into the mount that disappears when this process exits (or the file
+    // that was replaced by an update). APPIMAGE names the AppImage file itself.
+    let exe = match std::env::var_os("APPIMAGE") {
+        Some(appimage) if !appimage.is_empty() => appimage.to_string_lossy().into_owned(),
+        _ => std::env::current_exe()
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_else(|_| argv[0].clone()),
+    };
     let cmd = relaunch_command(&argv, &exe);
     let mut c = Command::new(&cmd[0]);
     c.args(&cmd[1..])

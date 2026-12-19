@@ -91,7 +91,10 @@ pub fn check(
             if r.kind == "api" {
                 api_names.insert(r.name().to_string());
             }
-            if phase_rank(&r.phase) > limit {
+            // A misspelled phase ranks last, so the `--upto` gate would skip it. Report it, and keep it in every gate.
+            if !PHASES.contains(&r.phase.as_str()) {
+                problems.push(format!("{}: unknown phase {:?}", r.id, r.phase));
+            } else if phase_rank(&r.phase) > limit {
                 continue;
             }
             match r.status.as_str() {
@@ -241,6 +244,18 @@ mod tests {
         let all = check(&l, &["a", "b"], None);
         assert!(all.iter().any(|x| x.contains("api/c: todo")));
         assert!(all.iter().any(|x| x.contains("api/c: no Rust handler")));
+    }
+
+    #[test]
+    fn misspelled_phase_is_reported_even_under_upto() {
+        let mut l = BTreeMap::new();
+        l.insert(
+            "api".to_string(),
+            vec![r("api/x", "api", "4c", "todo", None)],
+        );
+        let p = check(&l, &["x"], Some("4b"));
+        assert!(p.iter().any(|x| x.contains("api/x: unknown phase")));
+        assert!(p.iter().any(|x| x.contains("api/x: todo")));
     }
 
     #[test]
