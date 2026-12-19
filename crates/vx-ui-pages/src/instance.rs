@@ -113,6 +113,7 @@ fn apply_model(
     s.set_health_detail(m.health_detail.as_str().into());
     s.set_health_tone(m.health_tone.as_str().into());
     s.set_is_horizon(m.instance_type == "horizon");
+    s.set_is_nightly(m.horizon_channel == "nightly");
     s.set_page_status(status_name(&m.status).into());
     s.set_error_message(match m.status {
         PageStatus::Failed => m.health_title.as_str().into(),

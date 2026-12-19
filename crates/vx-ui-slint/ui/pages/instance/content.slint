@@ -18,6 +18,7 @@ import { BouncyScroll } from "../../widgets/scroll.slint";
 export component ContentPanel inherits Rectangle {
     in property<string> selected-content: "mods";
     in property<bool> is-horizon: true;
+    in property<bool> is-nightly: false;
     in property<string> build-profile: "Performance";
     in property<string> base-build: "";
     in property<string> loader: "";
@@ -69,7 +70,9 @@ export component ContentPanel inherits Rectangle {
     // Grid geometry: tiles 72 px tall with 10 px gaps; the grid starts at y 246.
     property<int> cols: root.width < 1100px ? 2 : 3;
     property<length> tile-w: (root.width - 44px - (root.cols - 1) * 12px) / root.cols;
-    property<length> grid-top: 252px;
+    // Without the Horizon band (native instances, and Horizon ones not on this tab) the Installed row moves up 96 px.
+    property<length> band-shift: root.is-horizon ? 0px : 96px;
+    property<length> grid-top: 252px - root.band-shift;
     property<int> menu-index: -1;
     property<image> no-image;
     // The menu opens for an item of the current list. A new list (another sub-tab, a reload) closes it.
@@ -90,13 +93,13 @@ export component ContentPanel inherits Rectangle {
         animate x, width { duration: ControlStyle.slow; easing: ControlStyle.spring; }
     }
     InstanceActionButton { x: root.width - 372px; y: 5px; width: 150px; height: 40px; label: "Export pack"; disabled: root.list-state != "ready" || root.operation-state != ""; clicked => { root.export-content(); } }
-    InstanceActionButton { x: root.width - 214px; y: 5px; width: 192px; height: 40px; label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add resource packs"; primary: true; disabled: root.operation-state != ""; clicked => { root.add-content(); } }
+    InstanceActionButton { x: root.width - 214px; y: 5px; width: 192px; height: 40px; label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add resource packs"; primary: true; disabled: root.operation-state != ""; visible: !(root.is-nightly && root.selected-content == "mods"); clicked => { root.add-content(); } }
 
     Rectangle { x: 22px; y: 52px; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; }
     // Horizon runtime, base build, build profile and actions (horizon_bar.slint), in the band from y 60 to 140.
     HorizonBar {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
-        is-horizon: root.is-horizon; build-profile: root.build-profile; base-build: root.base-build; loader: root.loader;
+        is-horizon: root.is-horizon; is-nightly: root.is-nightly; build-profile: root.build-profile; base-build: root.base-build; loader: root.loader;
         operation-state: root.operation-state;
         status-text: root.horizon-status-text; status-error: root.horizon-status-error;
         base-build-ids: root.base-build-ids; base-build-names: root.base-build-names;
@@ -109,15 +112,15 @@ export component ContentPanel inherits Rectangle {
         build-mods => { root.build-mods(); }
     }
 
-    Rectangle { x: 22px; y: 148px; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; }
-    Text { x: 22px; y: 158px; height: 40px; text: "Installed"; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 17px; font-weight: 700; vertical-alignment: center; }
-    InstanceActionButton { x: root.width - 372px; y: 158px; width: 190px; height: 40px; label: root.operation-state == "checking" ? "Checking…" : "Check for updates"; disabled: root.operation-state != "" || root.list-state != "ready"; clicked => { root.check-updates(); } }
-    InstanceActionButton { x: root.width - 174px; y: 158px; width: 152px; height: 40px; label: "Open folder"; clicked => { root.open-folder(); } }
+    Rectangle { x: 22px; y: 148px - root.band-shift; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; }
+    Text { x: 22px; y: 158px - root.band-shift; height: 40px; text: "Installed"; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 17px; font-weight: 700; vertical-alignment: center; }
+    InstanceActionButton { x: root.width - 372px; y: 158px - root.band-shift; width: 190px; height: 40px; label: root.operation-state == "checking" ? "Checking…" : "Check for updates"; disabled: root.operation-state != "" || root.list-state != "ready"; clicked => { root.check-updates(); } }
+    InstanceActionButton { x: root.width - 174px; y: 158px - root.band-shift; width: 152px; height: 40px; label: "Open folder"; clicked => { root.open-folder(); } }
 
     // Search and the count of the rows shown. Typing filters the rows in Rust (the text lives in InstanceState).
-    SearchField { x: 22px; y: 206px; width: 300px; text <=> root.item-query; edited(t) => { root.search-items(t); } }
+    SearchField { x: 22px; y: 206px - root.band-shift; width: 300px; text <=> root.item-query; edited(t) => { root.search-items(t); } }
     Text {
-        x: 336px; y: 206px; width: 320px; height: 36px;
+        x: 336px; y: 206px - root.band-shift; width: 320px; height: 36px;
         text: root.item-names.length == 1 ? "1 " + (root.selected-content == "mods" ? "mod" : root.selected-content == "shaders" ? "shader" : "resource pack")
             : root.item-names.length + " " + (root.selected-content == "mods" ? "mods" : root.selected-content == "shaders" ? "shaders" : "resource packs");
         color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 14px; vertical-alignment: center;
