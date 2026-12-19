@@ -76,6 +76,18 @@ impl Controller {
         });
     }
 
+    /// Re-reads only the dedicated server's state: the cheap call the page polls (BE-HZN-08). Unlike `refresh`,
+    /// it never walks the disk or lists instances.
+    pub fn refresh_server(
+        &self,
+        done: impl FnOnce(Result<crate::ServerPanel, ApiError>) + Send + 'static,
+    ) {
+        self.bridge
+            .spawn("horizon_server_status", vec![], move |result| {
+                done(result.map(|v| crate::view_model::server_panel(&v)));
+            });
+    }
+
     pub fn server_start(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
         self.bridge.spawn("horizon_server_start", vec![], done);
     }
