@@ -125,6 +125,12 @@ export component SkinBrowser inherits FrostPanel {
     if root.category-menu-open: Pop {
         x: 769px; y: 72px; width: 157px; height: 100px;
         origin-x: 0px; origin-y: 0px;
+        // Takes focus when the menu opens, so Escape closes it.
+        category-keys := FocusScope {
+            focus-on-click: false;
+            init => { category-keys.focus(); }
+            key-pressed(e) => { if e.text == Key.Escape { root.category-menu-open = false; return accept; } reject }
+        }
         GlassControl {
             x: 0px; y: 0px; width: parent.width; height: parent.height; radius: 12px;
             tint: ControlStyle.menu; tint-alpha: 0.9;
