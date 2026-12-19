@@ -1,5 +1,6 @@
 //! Tests for the Discover controller.
 use super::*;
+use crate::cascade::category_menu;
 use crate::Filters;
 use serde_json::json;
 

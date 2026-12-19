@@ -1,6 +1,9 @@
 //! Discover controller: wires the DiscoverState global callbacks to the view model and the bridge.
 //! `attach` must run on the UI thread. View-model state lives in a thread-local on that thread;
 //! worker callbacks carry only owned data and the page's weak handle.
+use crate::cascade::{
+    cascade_horizon, kind_label, loader_label, settle_instance, show_categories, source_label,
+};
 use crate::{
     advance_page, can_load_more, category_slug, kind_from_label, loader_from_label, mark_installed,
     more_pages, results_summary, sort_from_label, source_from_label, spawn_bootstrap,
@@ -23,27 +26,27 @@ use vx_ui_slint::{AppWindow, DiscoverResult, DiscoverState, Nav};
 pub type IconFn = Arc<dyn Fn(&str) -> Option<PathBuf> + Send + Sync>;
 
 #[derive(Default)]
-struct Ctl {
-    vm: DiscoverViewModel,
-    instances: Vec<Instance>,
+pub(crate) struct Ctl {
+    pub(crate) vm: DiscoverViewModel,
+    pub(crate) instances: Vec<Instance>,
     /// (label shown in the instance menu, instance id). Labels are unique, so a picked label maps to one id.
-    labels: Vec<(String, String)>,
-    gate: SearchGate,
+    pub(crate) labels: Vec<(String, String)>,
+    pub(crate) gate: SearchGate,
     /// True while a next page is being fetched (the page shows its spinner and a disabled Load more).
-    loading_more: bool,
-    failed_id: String,
-    icons: Option<IconFn>,
+    pub(crate) loading_more: bool,
+    pub(crate) failed_id: String,
+    pub(crate) icons: Option<IconFn>,
     /// The modpack build picks for the results on screen, and the open pack picker.
-    picks: PackPicks,
+    pub(crate) picks: PackPicks,
     /// The target instance's content listing (`list_installed_content` rows), with the instance id it belongs to.
     /// Results for that instance are marked installed from it; a listing for another instance is ignored.
-    installed: Option<(String, serde_json::Value)>,
+    pub(crate) installed: Option<(String, serde_json::Value)>,
     /// Keyed by picture URL. A present key with None means requested and blank (or still loading).
     /// The picture is decoded on the icon worker, so the UI thread only wraps it.
-    icon_pictures: HashMap<String, Option<Picture>>,
+    pub(crate) icon_pictures: HashMap<String, Option<Picture>>,
     /// The raw category list (`[{slug, name, sources}]`) for the content kind on the page. The menu names and the
     /// slug sent to the search both come from it.
-    category_rows: serde_json::Value,
+    pub(crate) category_rows: serde_json::Value,
 }
 
 thread_local! {
@@ -475,152 +478,6 @@ fn apply_bootstrap(
     search(ui, bridge);
 }
 
-/// Keeps the Loader, Source and Content filters in step for the Horizon cascade. The page sends only the menu that
-/// changed, so this sets the other fields it implies. Leaving Horizon moves to Modrinth and Fabric.
-fn cascade_horizon(c: &mut Ctl, menu: &str, value: &str) {
-    let f = &mut c.vm.filters;
-    if menu == "loader" && value == "Horizon" {
-        f.kind = "horizon_mod".into();
-        f.source = "horizon".into();
-    } else if menu == "content" && value == "Horizon mods" {
-        f.loader = "horizon".into();
-        f.source = "horizon".into();
-    } else if menu == "content" && f.loader == "horizon" {
-        f.loader = "fabric".into();
-        f.source = "modrinth".into();
-    } else if (menu == "loader" && value != "Horizon") && f.source == "horizon" {
-        f.kind = "mod".into();
-        f.source = "modrinth".into();
-    }
-}
-
-/// Puts the instance that matches the Horizon mode in the Install-to field. An instance already of that kind stays.
-/// With none, the field is cleared (the page then shows its placeholder, not a stale name).
-/// `follow_loader` lets a newly picked instance set the loader filter; a switch made by a filter keeps the loader.
-fn settle_instance(ui: &AppWindow, c: &mut Ctl, follow_loader: bool) {
-    let horizon = c.vm.filters.horizon();
-    let current = c
-        .instances
-        .iter()
-        .find(|i| i.id == c.vm.filters.instance_id)
-        .cloned();
-    if let Some(instance) = current.filter(|i| i.horizon == horizon) {
-        show_instance(ui, c, &instance);
-        return;
-    }
-    match c.instances.iter().find(|i| i.horizon == horizon).cloned() {
-        Some(instance) => {
-            let keep = (
-                c.vm.filters.loader.clone(),
-                c.vm.filters.source.clone(),
-                c.vm.filters.kind.clone(),
-            );
-            c.vm.select_instance(&instance);
-            if !follow_loader {
-                (c.vm.filters.loader, c.vm.filters.source, c.vm.filters.kind) = keep;
-            }
-            show_instance(ui, c, &instance);
-        }
-        None => {
-            let state = ui.global::<DiscoverState>();
-            state.set_instance_name("".into());
-            state.set_instance_id("".into());
-            c.vm.instance_name.clear();
-            c.vm.filters.instance_id.clear();
-            c.vm.results = SearchResults::default();
-            c.vm.result_state = if horizon {
-                ResultState::NoHorizonInstance
-            } else {
-                ResultState::Loading
-            };
-        }
-    }
-}
-
-/// Writes an instance's label and id to the Install-to field.
-fn show_instance(ui: &AppWindow, c: &Ctl, instance: &Instance) {
-    let label = c
-        .labels
-        .iter()
-        .find(|(_, id)| *id == instance.id)
-        .map(|(l, _)| l.clone())
-        .unwrap_or_default();
-    let state = ui.global::<DiscoverState>();
-    state.set_instance_name(label.as_str().into());
-    state.set_instance_id(instance.id.as_str().into());
-}
-
-/// Fills the category menu with the names that the current source has, and drops a pick the source lacks.
-fn show_categories(ui: &AppWindow, c: &mut Ctl) {
-    let names = category_menu(&c.category_rows, &c.vm.filters.source);
-    let state = ui.global::<DiscoverState>();
-    let has_rows = c
-        .category_rows
-        .as_array()
-        .is_some_and(|rows| !rows.is_empty());
-    let pick = c.vm.filters.category.clone();
-    if has_rows
-        && !pick.is_empty()
-        && !names
-            .iter()
-            .any(|n| category_slug(&c.category_rows, n) == pick)
-    {
-        c.vm.filters.category.clear();
-        state.set_category_value("All categories".into());
-    }
-    state.set_categories(strings(names));
-}
-
-/// Menu names for the categories one source offers. "All categories" comes first.
-fn category_menu(rows: &serde_json::Value, source: &str) -> Vec<String> {
-    let mut names: Vec<String> = rows
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|row| {
-            // Horizon and unknown sources have no category list of their own: show every name.
-            !matches!(source, "curseforge" | "modrinth")
-                || row["sources"]
-                    .as_array()
-                    .is_some_and(|sources| sources.iter().any(|s| s.as_str() == Some(source)))
-        })
-        .filter_map(|row| row["name"].as_str().map(str::to_owned))
-        .collect();
-    names.insert(0, "All categories".into());
-    names
-}
-
-/// The page label for a view-model kind, loader and source (the inverse of the label mappers).
-fn kind_label(kind: &str) -> &'static str {
-    match kind {
-        "modpack" => "Modpacks",
-        "shader" => "Shaders",
-        "resourcepack" => "Resource packs",
-        "datapack" => "Data packs",
-        "world" => "Worlds",
-        "horizon_mod" => "Horizon mods",
-        _ => "Mods",
-    }
-}
-
-fn loader_label(loader: &str) -> &'static str {
-    match loader {
-        "quilt" => "Quilt",
-        "forge" => "Forge",
-        "neoforge" => "NeoForge",
-        "horizon" => "Horizon",
-        _ => "Fabric",
-    }
-}
-
-fn source_label(source: &str) -> &'static str {
-    match source {
-        "modrinth" => "Modrinth",
-        "horizon" => "Horizon",
-        _ => "CurseForge",
-    }
-}
-
 fn apply_instances(ui: &AppWindow, instances: Vec<Instance>) {
     let (normal, horizon): (Vec<Instance>, Vec<Instance>) =
         instances.into_iter().partition(|i| !i.horizon);
@@ -901,7 +758,7 @@ fn state_name(state: &ResultState) -> &'static str {
     }
 }
 
-fn strings<I: IntoIterator<Item = String>>(items: I) -> ModelRc<SharedString> {
+pub(crate) fn strings<I: IntoIterator<Item = String>>(items: I) -> ModelRc<SharedString> {
     ModelRc::new(VecModel::from(
         items
             .into_iter()
