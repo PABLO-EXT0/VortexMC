@@ -155,6 +155,8 @@ pub struct ServerRow {
     pub players: Vec<String>,
     /// Whole seconds since the process started; None when it is not running.
     pub uptime: Option<i64>,
+    /// eula.txt already accepts the Minecraft EULA.
+    pub eula_accepted: bool,
 }
 
 impl ServerRow {
@@ -180,6 +182,7 @@ impl ServerRow {
             state: State::Stopped,
             players: Vec::new(),
             uptime: None,
+            eula_accepted: manifest["eula_accepted"].as_bool().unwrap_or(false),
         };
         if let Some(s) = status {
             row.apply_status(s);

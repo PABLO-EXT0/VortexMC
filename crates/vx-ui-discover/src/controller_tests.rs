@@ -1,5 +1,8 @@
 //! Tests for the Discover controller.
 use super::*;
+use crate::cascade::category_menu;
+use crate::Filters;
+use serde_json::json;
 
 fn inst(id: &str, name: &str) -> Instance {
     Instance {
@@ -59,4 +62,59 @@ fn an_icon_that_is_not_an_http_url_is_never_opened_as_a_file() {
         assert_eq!(row(&item, &pictures, None).icon.size().width, 0, "{icon}");
     }
     assert!(is_url("https://cdn.modrinth.com/a.png"));
+}
+
+#[test]
+fn picking_a_forge_instance_sets_the_loader_filter() {
+    let mut filters = Filters::default();
+    let forge = Instance {
+        loader: "Forge".into(),
+        ..inst("f", "Sky Factory")
+    };
+    filters.set_instance(&forge);
+    assert_eq!(filters.loader, "forge");
+    assert_eq!(filters.source, "modrinth");
+    // Vanilla has no loader menu entry: the loader already chosen stays.
+    let vanilla = Instance {
+        loader: "Vanilla".into(),
+        ..inst("v", "Plain")
+    };
+    filters.set_instance(&vanilla);
+    assert_eq!(filters.loader, "forge");
+}
+
+#[test]
+fn leaving_horizon_moves_loader_and_source_back_to_modrinth() {
+    let mut c = Ctl::default();
+    c.vm.filters.loader = "horizon".into();
+    c.vm.filters.source = "horizon".into();
+    c.vm.filters.kind = "horizon_mod".into();
+    // Content -> Mods while in Horizon mode: the view model has already taken the new kind.
+    c.vm.filters.kind = "mod".into();
+    cascade_horizon(&mut c, "content", "Mods");
+    assert_eq!(c.vm.filters.loader, "fabric");
+    assert_eq!(c.vm.filters.source, "modrinth");
+    assert!(!c.vm.filters.horizon());
+    // Loader -> Horizon sets the Horizon content and source.
+    cascade_horizon(&mut c, "loader", "Horizon");
+    assert!(c.vm.filters.horizon());
+    assert_eq!(c.vm.filters.source, "horizon");
+}
+
+#[test]
+fn category_menu_lists_only_the_names_the_source_has() {
+    let rows = json!([
+        {"slug": "magic", "name": "Magic", "sources": ["modrinth", "curseforge"]},
+        {"slug": "library-api", "name": "API and Library", "sources": ["curseforge"]}
+    ]);
+    assert_eq!(
+        category_menu(&rows, "curseforge"),
+        ["All categories", "Magic", "API and Library"]
+    );
+    assert_eq!(
+        category_menu(&rows, "modrinth"),
+        ["All categories", "Magic"]
+    );
+    // The pick is sent as the slug the source uses, not a lowercased label.
+    assert_eq!(category_slug(&rows, "API and Library"), "library-api");
 }

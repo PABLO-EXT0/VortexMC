@@ -145,15 +145,12 @@ pub fn from_bridge_data(
             .unwrap_or("")
             .to_string(),
             cover_path: row["cover"].as_str().unwrap_or("").to_string(),
+            // the build the instance really runs: an empty pin means the newest one (BE-HZN-07)
             ready: row["state"].as_str() == Some("ready")
-                || row["horizon_build"]
+                || status["instance_builds"][&string(row, "id")]
                     .as_str()
                     .is_some_and(|id| prepared_builds.iter().any(|build| build == id)),
         })
-        .collect();
-    let used: Vec<String> = horizons
-        .iter()
-        .filter_map(|row| row["horizon_build"].as_str().map(str::to_owned))
         .collect();
     let builds: Vec<BuildRow> = status["builds"]
         .as_array()
@@ -172,7 +169,10 @@ pub fn from_bridge_data(
                     .unwrap_or(&id)
                     .to_string(),
                 version: row["minecraft"].as_str().unwrap_or("—").to_string(),
-                in_use: row["prepared"] == true && used.iter().any(|build| build == &id),
+                in_use: row["prepared"] == true
+                    && row["used_by"]
+                        .as_array()
+                        .is_some_and(|users| !users.is_empty()),
                 id,
                 size: bytes.map(format_bytes).unwrap_or_default(),
             }
