@@ -16,6 +16,7 @@ thread_local! {
 
 fn apply(ui: &AppWindow, vm: HorizonViewModel) {
     let s = ui.global::<HorizonState>();
+    crate::server_panel::remember(&vm.server);
     let rows: Vec<HorizonInstance> = vm
         .instances
         .iter()
@@ -88,13 +89,16 @@ fn apply(ui: &AppWindow, vm: HorizonViewModel) {
     s.set_server_offline(vm.server.offline);
     s.set_server_can_start(vm.server.can_start);
     s.set_server_can_stop(vm.server.can_stop);
+    s.set_server_configured(vm.server.configured);
+    s.set_server_can_setup(vm.server.can_setup);
+    s.set_server_can_console(vm.server.can_console);
     // keep reading while the server is between states, or while a start or stop request is still running
     s.set_server_polling(vm.server.transitional || s.get_server_busy());
     s.set_error_text(vm.error.into());
     s.set_loading(false);
 }
 
-fn reload(ui: &AppWindow, c: &Controller) {
+pub(crate) fn reload(ui: &AppWindow, c: &Controller) {
     ui.global::<HorizonState>().set_loading(true);
     c.refresh_in_event_loop(ui.as_weak(), |ui, result| match result {
         Ok(vm) => apply(&ui, vm),
@@ -166,6 +170,7 @@ fn follow_server(ui: &AppWindow, c: &Controller, result: Result<serde_json::Valu
 
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let c = Controller::new(bridge.clone());
+    crate::server_panel::attach(ui, &c);
     let s = ui.global::<HorizonState>();
     let (w, cc) = (ui.as_weak(), c.clone());
     s.on_server_start(move || {
@@ -272,17 +277,24 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
                 match tour::state_for(&ui, route) {
                     // Screenshot tour only: the Linux mockup fixture stands in for the bridge.
                     Some(state) => {
-                        let name = if state == "25-horizon" || state == "scrolled-bottom" {
-                            "mockup-linux"
-                        } else {
-                            state.as_str()
-                        };
+                        // The server sheets open over the Linux mockup, scrolled to the server card.
+                        let server_tour =
+                            matches!(state.as_str(), "server-setup" | "server-console");
+                        let name =
+                            if state == "25-horizon" || state == "scrolled-bottom" || server_tour {
+                                "mockup-linux"
+                            } else {
+                                state.as_str()
+                            };
                         if let Some(vm) = crate::screenshot_fixture(name) {
                             apply(&ui, vm);
                         }
                         // Horizon@scrolled-bottom: scroll the page to its end so the server card is in view.
                         ui.global::<HorizonState>()
-                            .set_scroll_to_end(state == "scrolled-bottom");
+                            .set_scroll_to_end(state == "scrolled-bottom" || server_tour);
+                        if server_tour {
+                            crate::server_panel::tour(&ui, &state);
+                        }
                     }
                     None => reload(&ui, &cc),
                 }

@@ -84,6 +84,30 @@ impl Controller {
         self.bridge.spawn("horizon_server_stop", vec![], done);
     }
 
+    /// Saves the dedicated server setup (`eula`, `world`, `port`, `offline`) and returns the status JSON.
+    pub fn server_setup(
+        &self,
+        spec: Value,
+        done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+    ) {
+        self.bridge.spawn("horizon_server_setup", vec![spec], done);
+    }
+
+    /// The last 200 server log lines.
+    pub fn server_logs(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
+        self.bridge.spawn("horizon_server_logs", vec![], done);
+    }
+
+    /// Sends one command to the running server; the reply is a string.
+    pub fn server_command(
+        &self,
+        text: String,
+        done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+    ) {
+        self.bridge
+            .spawn("horizon_server_command", vec![json!(text)], done);
+    }
+
     pub fn check_update(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
         self.bridge.spawn("horizon_check_update", vec![], done);
     }
