@@ -93,6 +93,7 @@ fn show_notifications(ui: &AppWindow, v: crate::NotificationsView) {
             when: r.when.into(),
             icon: r.icon.into(),
             tone: r.tone.into(),
+            body: r.body.into(),
             unread: r.unread,
             action_label: r.action_label.into(),
             instance_id: r.instance_id.into(),
