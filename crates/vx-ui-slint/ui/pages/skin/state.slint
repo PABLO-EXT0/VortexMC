@@ -11,12 +11,14 @@ export global SkinState {
     in property<string> status: "Loading skins…";
     in property<[string]> card-names: [];
     in property<[bool]> card-saved: [];
+    in property<[bool]> card-active: [];
     in property<[image]> card-images: [];
     in property<image> preview-image;
     in property<bool> has-preview: false;
     in property<bool> account-ready: false;
     in property<bool> busy: false;
     in property<bool> has-more: false;
+    in property<bool> has-back: false;
     in property<bool> has-custom: false;
     in property<string> custom-name: "";
     in property<string> file-error: "";
@@ -34,6 +36,7 @@ export global SkinState {
     callback apply-card(int);
     callback toggle-saved(int);
     callback load-more();
+    callback go-back();
     callback retry();
     callback preview-drag-start(float, float);
     callback preview-drag-move(float, float);

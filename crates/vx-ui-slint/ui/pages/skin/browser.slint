@@ -17,8 +17,10 @@ export component SkinBrowser inherits FrostPanel {
     in property<string> status: "Loading skins…";
     in property<[string]> card-names: [];
     in property<[bool]> card-saved: [];
+    in property<[bool]> card-active: [];
     in property<[image]> card-images: [];
     in property<bool> has-more: false;
+    in property<bool> has-back: false;
     in property<bool> busy: false;
     in property<bool> account-ready: false;
     in-out property<bool> category-menu-open: false;
@@ -28,6 +30,7 @@ export component SkinBrowser inherits FrostPanel {
     callback apply-card(int);
     callback toggle-saved(int);
     callback load-more();
+    callback go-back();
     callback retry();
 
     width: 1334px; height: 444px;
@@ -100,6 +103,7 @@ export component SkinBrowser inherits FrostPanel {
             // Read only when has-art is true, so the out-of-range default is never shown.
             art: root.card-images[i];
             saved: root.card-saved.length > i && root.card-saved[i];
+            equipped: root.card-active.length > i && root.card-active[i];
             enabled: !root.busy;
             apply-enabled: root.account-ready && !root.busy;
             save-enabled: !root.busy && root.card-images.length > i;
@@ -107,6 +111,11 @@ export component SkinBrowser inherits FrostPanel {
             toggle-saved(n) => { root.toggle-saved(n); }
         }
 
+        if root.has-back && (root.view == "Catalog" || root.view == "My Skins"): TouchArea {
+            x: 1040px; y: 104px; width: 120px; height: 32px; enabled: !root.busy;
+            clicked => { root.go-back(); }
+            Text { text: "← Back"; color: Tokens.accent; font-size: 14px; horizontal-alignment: right; }
+        }
         if root.has-more && (root.view == "Catalog" || root.view == "My Skins"): TouchArea {
             x: 1172px; y: 104px; width: 120px; height: 32px; enabled: !root.busy;
             clicked => { root.load-more(); }

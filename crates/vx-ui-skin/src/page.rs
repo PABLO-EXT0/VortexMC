@@ -188,6 +188,14 @@ impl Model {
             None
         }
     }
+    /// True when earlier cards were paged past, so "Back" can show the previous six.
+    pub fn can_go_back(&self) -> bool {
+        self.display_offset > 0
+    }
+    /// Steps back one page of six within the cards already loaded (never fetches).
+    pub fn go_back(&mut self) {
+        self.display_offset = self.display_offset.saturating_sub(6);
+    }
     pub fn saved_call() -> Intent {
         Intent {
             method: "list_saved_skins",
@@ -675,6 +683,24 @@ mod tests {
         assert_eq!(m.load_more(), None);
         assert_eq!(m.visible_cards()[0].name, "7");
         assert_eq!(m.load_more().unwrap().args[1], json!(10));
+    }
+    #[test]
+    fn back_pages_to_the_previous_six_cards() {
+        let mut m = Model::new();
+        m.accept_catalog(&json!({"skins":[
+            {"id":"1","name":"1"},{"id":"2","name":"2"},{"id":"3","name":"3"},
+            {"id":"4","name":"4"},{"id":"5","name":"5"},{"id":"6","name":"6"},
+            {"id":"7","name":"7"},{"id":"8","name":"8"}
+        ],"has_more":false}));
+        assert!(!m.can_go_back());
+        assert_eq!(m.load_more(), None);
+        assert!(m.can_go_back());
+        assert_eq!(m.visible_cards()[0].name, "7");
+        m.go_back();
+        assert!(!m.can_go_back());
+        assert_eq!(m.visible_cards()[0].name, "1");
+        m.go_back();
+        assert_eq!(m.display_offset, 0);
     }
     #[test]
     fn catalog_apply_fetches_texture_then_uploads_live_bytes() {
