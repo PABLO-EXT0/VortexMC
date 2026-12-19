@@ -7,6 +7,11 @@ use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_home::{HomeImages, HomeViewModel, InstanceViewModel};
 use vx_ui_slint::{AppWindow, Chrome, HomeInstance, HomeState, Tokens};
 
+/// Every rail change bumps the serial, so the cards can replay their entrance.
+fn bump_serial(state: &HomeState) {
+    state.set_rail_serial(state.get_rail_serial() + 1);
+}
+
 /// A launch, stop or picture error shows as a line above the rail. The rail itself stays up.
 fn play_notice(ui: &AppWindow, message: String) {
     ui.global::<HomeState>().set_notice_text(message.into());
@@ -89,6 +94,8 @@ fn apply(ui: &AppWindow, vm: HomeViewModel, images: &HomeImages) {
     state.set_account_type(vm.account_type.clone().into());
     state.set_selected_id(vm.selected_id.clone().into());
     state.set_launch_state(vm.launch_state.clone().into());
+    vx_ui_home::rail_reset(&vm.recent);
+    state.set_can_page(vm.recent.len() > 5);
     state.set_recent(model(vm.recent.iter().map(|v| row(v, images)).collect()));
     state.set_instances(model(vm.instances.iter().map(|v| row(v, images)).collect()));
     state.set_loading(false);
@@ -233,15 +240,18 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
             // The selected card always takes the 540 px slot at the front of the rail, as on first load.
             // An instance that is not in the rail (never played) comes from the picker's full list.
             let mut rows: Vec<HomeInstance> = slint::Model::iter(&state.get_recent()).collect();
-            let picked = match rows.iter().position(|r| r.id.as_str() == id.as_str()) {
-                Some(pos) => Some(rows.remove(pos)),
-                None => slint::Model::iter(&state.get_instances())
-                    .find(|r| r.id.as_str() == id.as_str()),
+            let known = rows.iter().any(|r| r.id.as_str() == id.as_str());
+            let extra = if known {
+                None
+            } else {
+                slint::Model::iter(&state.get_instances()).find(|r| r.id.as_str() == id.as_str())
             };
-            if let Some(picked) = picked {
-                rows.insert(0, picked);
-                rows.truncate(5);
+            if known || extra.is_some() {
+                rows.extend(extra);
+                let rows = vx_ui_home::rail_select(rows, |r| r.id.as_str(), id.as_str());
                 state.set_recent(model(rows));
+                state.set_can_page(state.get_recent().row_count() > 5);
+                bump_serial(&state);
             }
             // Re-apply the crash reason of the newly selected card (the notice was just cleared).
             refresh_play(&ui);
@@ -283,25 +293,12 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         if let Some(ui) = w.upgrade() {
             let state = ui.global::<HomeState>();
             let selected = state.get_selected_id().to_string();
-            let mut rows: Vec<HomeInstance> = slint::Model::iter(&state.get_recent()).collect();
-            // The selected card stays pinned in its front slot; paging only moves the others.
-            let pinned = rows
-                .iter()
-                .position(|r| !selected.is_empty() && r.id.as_str() == selected)
-                .map(|pos| rows.remove(pos));
-            if rows.is_empty() {
-                return;
+            let rows: Vec<HomeInstance> = slint::Model::iter(&state.get_recent()).collect();
+            // The selected card stays pinned in its front slot; paging moves the others, four at a time.
+            if let Some(rows) = vx_ui_home::rail_page(rows, |r| r.id.as_str(), &selected, delta) {
+                state.set_recent(model(rows));
+                bump_serial(&state);
             }
-            let by = (delta.unsigned_abs() as usize) % rows.len();
-            if delta > 0 {
-                rows.rotate_left(by);
-            } else {
-                rows.rotate_right(by);
-            }
-            if let Some(picked) = pinned {
-                rows.insert(0, picked);
-            }
-            state.set_recent(model(rows));
         }
     });
     // Reload whenever the user comes back to Home so launches and new instances show up.

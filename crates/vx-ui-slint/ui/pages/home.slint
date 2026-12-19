@@ -20,6 +20,8 @@ export component HomePage inherits Rectangle {
     in property<string> error-text: "";
     in property<string> notice-text: "";
     in property<bool> picker-open: false;
+    in property<int> rail-serial: 0;
+    in property<bool> can-page: false;
     callback select-instance(string);
     callback launch-instance(string);
     callback stop-instance(string);
@@ -41,6 +43,8 @@ export component HomePage inherits Rectangle {
     }
     RecentRail {
         recent: root.recent;
+        rail-serial: root.rail-serial;
+        can-page: root.can-page;
         wallpaper: root.wallpaper;
         selected-id: root.selected-id;
         launch-state: root.launch-state;
