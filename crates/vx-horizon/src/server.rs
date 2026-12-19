@@ -102,8 +102,15 @@ impl HorizonServer {
         self.ops.try_lock().map_err(|_| VxError::validation(BUSY))
     }
 
-    fn program(&self) -> VxResult<(PathBuf, Value)> {
-        let build = self.horizon.build("")?;
+    /// The server's binary and build for `build_id`. Empty means the newest build (used by setup only).
+    fn program_for(&self, build_id: &str) -> VxResult<(PathBuf, Value)> {
+        let build = if build_id.is_empty() {
+            self.horizon.build("")?
+        } else {
+            self.horizon.build(build_id).map_err(|_| {
+                setup_err("This server's Horizon build was removed. Set the server up again.")
+            })?
+        };
         let program = self
             .horizon
             .program(build["id"].as_str().unwrap_or(""), "horizon-server")?;
@@ -111,6 +118,19 @@ impl HorizonServer {
             return Err(setup_err("This Horizon build has no dedicated server"));
         }
         Ok((program, build))
+    }
+
+    /// The build the server was set up with. Servers set up before the record held a build use the newest build.
+    pub fn recorded_build(&self) -> Option<String> {
+        self.record()["build"]
+            .as_str()
+            .filter(|id| !id.is_empty())
+            .map(String::from)
+    }
+
+    /// The build every operation except setup runs: the one recorded at setup.
+    fn program(&self) -> VxResult<(PathBuf, Value)> {
+        self.program_for(&self.recorded_build().unwrap_or_default())
     }
 
     fn run(&self, args: &[&str], timeout: Duration) -> VxResult<Out> {
@@ -249,7 +269,7 @@ impl HorizonServer {
                 "Stop the Horizon server before changing it",
             ));
         }
-        let (_, build) = self.program()?;
+        let (_, build) = self.program_for("")?;
         if build["prepared"] != true {
             return Err(setup_err("Prepare Horizon's resources first"));
         }
@@ -268,13 +288,18 @@ impl HorizonServer {
                 .to_string_lossy()
         );
         self.must(&["config", "set", &res], QUICK)?;
-        let record = json!({"offline": offline, "port": port, "world": world});
+        let record =
+            json!({"offline": offline, "port": port, "world": world, "build": build["id"]});
         write_json(&self.folder.join(RECORD), &record, false)?;
         drop(_op);
         self.status()
     }
 
     pub fn start(&self) -> VxResult<()> {
+        let (_, build) = self.program()?;
+        if build["prepared"] != true {
+            return Err(setup_err("Prepare Horizon's resources first"));
+        }
         self.operate(Pending::Starting, &["start"], START)
     }
 

@@ -114,7 +114,7 @@ pub struct HorizonServices {
 
 impl HorizonServices {
     /// Everything that depends on a build right now: each Horizon instance and the dedicated server (which runs the
-    /// newest build).
+    /// build it was set up with, pinned; a server set up before that record runs the newest build).
     fn build_uses(&self) -> VxResult<Vec<BuildUse>> {
         let newest = self
             .horizon
@@ -156,11 +156,15 @@ impl HorizonServices {
         }
         if self.server.configured() {
             let running = self.server.status()?["running"] == true;
+            let (build, pinned) = match self.server.recorded_build() {
+                Some(id) => (id, true),
+                None => (newest, false),
+            };
             uses.push(BuildUse {
                 id: String::new(),
                 label: "The Horizon server".into(),
-                build: newest,
-                pinned: false,
+                build,
+                pinned,
                 running,
             });
         }
