@@ -462,6 +462,7 @@ fn apply_instances(ui: &AppWindow, instances: Vec<Instance>) -> Option<Instance>
     all_labels.extend(horizon_labels.iter().cloned());
     let all: Vec<Instance> = normal.into_iter().chain(horizon).collect();
     let pairs: Vec<(String, String)> = all_labels
+        .clone()
         .into_iter()
         .zip(all.iter().map(|i| i.id.clone()))
         .collect();
@@ -471,6 +472,8 @@ fn apply_instances(ui: &AppWindow, instances: Vec<Instance>) -> Option<Instance>
     state.set_instance_ids(strings(all[..normal_count].iter().map(|i| i.id.clone())));
     state.set_horizon_instances(strings(horizon_labels.iter().cloned()));
     state.set_horizon_instance_ids(strings(all[normal_count..].iter().map(|i| i.id.clone())));
+    // Resource packs and shaders list both kinds of instance (see discover.slint's menu-options).
+    state.set_all_instances(strings(all_labels));
     with(|c| {
         c.labels = pairs;
         c.instances = all;
