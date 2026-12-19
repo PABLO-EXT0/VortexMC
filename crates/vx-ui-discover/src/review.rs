@@ -3,10 +3,11 @@
 //! `controller.rs` shows it and runs the install.
 use crate::bridge::spawn_install_handle;
 use crate::controller;
+use crate::spawn_instances;
 use serde_json::{json, Value};
 use slint::ComponentHandle;
 use std::sync::Mutex;
-use vx_ui_bridge::Bridge;
+use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_slint::{AppWindow, DiscoverState};
 
 /// How many file or program names the dialog lists before "and N more".
@@ -190,7 +191,7 @@ fn confirm(ui: &AppWindow, bridge: &Bridge, ticks: Ticks) {
     drop(pending);
     let accept = accept_flags(&p.dialog, ticks);
     ui.global::<DiscoverState>().set_review_open(false);
-    controller::begin_review_install(ui, &p.card);
+    begin_review_install(ui, &p.card);
     let refresh = bridge.clone();
     let card = p.card.clone();
     spawn_install_handle(
@@ -198,7 +199,7 @@ fn confirm(ui: &AppWindow, bridge: &Bridge, ticks: Ticks) {
         ui.as_weak(),
         p.dialog.handle.clone(),
         accept,
-        move |ui, result| controller::finish_install(&ui, &refresh, &card, true, result),
+        move |ui, result| finish_install(&ui, &refresh, &card, true, result),
     );
 }
 
@@ -208,6 +209,51 @@ fn cancel(ui: &AppWindow, bridge: &Bridge) {
     if let Some(p) = taken {
         // The download is discarded; a failure here only leaves a file the backend clears later.
         bridge.spawn("discard_modpack", vec![json!(p.dialog.handle)], |_| {});
+    }
+}
+
+/// Marks a card as installing while its reviewed install runs (see `review.rs`).
+pub(crate) fn begin_review_install(ui: &AppWindow, id: &str) {
+    controller::with(|c| c.vm.begin_install(id));
+    controller::push(ui);
+}
+
+/// The end of an install for card `owned`: the card's state and error, the installed list, and the instance picker
+/// when a modpack made a new instance. Shared by a direct install and a reviewed one.
+pub(crate) fn finish_install(
+    ui: &AppWindow,
+    refresh: &Bridge,
+    owned: &str,
+    modpack: bool,
+    result: Result<serde_json::Value, ApiError>,
+) {
+    let created = result.is_ok() && modpack;
+    let installed_ok = result.is_ok();
+    let instance_name = controller::with(|c| c.vm.instance_name.clone());
+    let message = result.as_ref().err().map(|e| {
+        if e.code == "already_installed" {
+            format!("Already installed in {instance_name}")
+        } else {
+            e.to_string()
+        }
+    });
+    controller::with(|c| {
+        if !installed_ok {
+            c.failed_id = owned.to_string();
+        }
+        c.vm.finish_install(owned, installed_ok, message);
+    });
+    controller::push(ui);
+    if installed_ok && !created {
+        controller::refresh_installed(ui, refresh);
+    }
+    if created {
+        // A modpack made a new instance: the pickers must list it.
+        spawn_instances(refresh, ui.as_weak(), |ui, result| {
+            if let Ok(list) = result {
+                controller::apply_instances(&ui, list);
+            }
+        });
     }
 }
 

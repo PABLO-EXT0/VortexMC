@@ -7,16 +7,16 @@ use crate::cascade::{
 use crate::{
     advance_page, can_load_more, category_slug, kind_from_label, loader_from_label, mark_installed,
     more_pages, results_summary, review, sort_from_label, source_from_label, spawn_bootstrap,
-    spawn_categories, spawn_install, spawn_installed, spawn_instances, spawn_pack_versions,
-    spawn_search, DiscoverViewModel, Instance, PackPicks, ResultItem, ResultState, SearchGate,
-    SearchResults, DEFAULT_VERSION_LABEL,
+    spawn_categories, spawn_install, spawn_installed, spawn_pack_versions, spawn_search,
+    DiscoverViewModel, Instance, PackPicks, ResultItem, ResultState, SearchGate, SearchResults,
+    DEFAULT_VERSION_LABEL,
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
-use vx_ui_bridge::{ApiError, Bridge};
+use vx_ui_bridge::Bridge;
 use vx_ui_core::upgrade_in_event_loop;
 use vx_ui_skin::cover::Picture;
 use vx_ui_slint::{AppWindow, DiscoverResult, DiscoverState, Nav};
@@ -53,7 +53,7 @@ thread_local! {
     static CTL: RefCell<Ctl> = RefCell::new(Ctl::default());
 }
 
-fn with<R>(f: impl FnOnce(&mut Ctl) -> R) -> R {
+pub(crate) fn with<R>(f: impl FnOnce(&mut Ctl) -> R) -> R {
     CTL.with(|c| f(&mut c.borrow_mut()))
 }
 
@@ -345,7 +345,7 @@ pub fn tour(ui: &AppWindow, name: &str) -> bool {
 }
 
 /// Mirrors the view-model state onto the page. Called on the UI thread only.
-fn push(ui: &AppWindow) {
+pub(crate) fn push(ui: &AppWindow) {
     // The page shows the filter values the view model holds, so the labels follow the cascade and the instance.
     let (content, loader, source) = with(|c| {
         (
@@ -483,7 +483,7 @@ fn apply_bootstrap(
     search(ui, bridge);
 }
 
-fn apply_instances(ui: &AppWindow, instances: Vec<Instance>) {
+pub(crate) fn apply_instances(ui: &AppWindow, instances: Vec<Instance>) {
     let (normal, horizon): (Vec<Instance>, Vec<Instance>) =
         instances.into_iter().partition(|i| !i.horizon);
     let normal_labels = unique_labels(&normal);
@@ -539,7 +539,7 @@ fn search(ui: &AppWindow, bridge: &Bridge) {
 
 /// Reads the target instance's installed content, so results already in it show as Installed. Runs with each search and
 /// after an install. The reply is kept only if the target is still that instance when it arrives.
-fn refresh_installed(ui: &AppWindow, bridge: &Bridge) {
+pub(crate) fn refresh_installed(ui: &AppWindow, bridge: &Bridge) {
     let id = with(|c| c.vm.filters.instance_id.clone());
     if id.is_empty() {
         return;
@@ -699,54 +699,9 @@ fn install(ui: &AppWindow, bridge: &Bridge, id: &str) {
                     return;
                 }
             }
-            finish_install(&ui, &refresh, &owned, modpack, result);
+            review::finish_install(&ui, &refresh, &owned, modpack, result);
         },
     );
-}
-
-/// Marks a card as installing while its reviewed install runs (see `review.rs`).
-pub(crate) fn begin_review_install(ui: &AppWindow, id: &str) {
-    with(|c| c.vm.begin_install(id));
-    push(ui);
-}
-
-/// The end of an install for card `owned`: the card's state and error, the installed list, and the instance picker
-/// when a modpack made a new instance. Shared by a direct install and a reviewed one.
-pub(crate) fn finish_install(
-    ui: &AppWindow,
-    refresh: &Bridge,
-    owned: &str,
-    modpack: bool,
-    result: Result<serde_json::Value, ApiError>,
-) {
-    let created = result.is_ok() && modpack;
-    let installed_ok = result.is_ok();
-    let instance_name = with(|c| c.vm.instance_name.clone());
-    let message = result.as_ref().err().map(|e| {
-        if e.code == "already_installed" {
-            format!("Already installed in {instance_name}")
-        } else {
-            e.to_string()
-        }
-    });
-    with(|c| {
-        if !installed_ok {
-            c.failed_id = owned.to_string();
-        }
-        c.vm.finish_install(owned, installed_ok, message);
-    });
-    push(ui);
-    if installed_ok && !created {
-        refresh_installed(ui, refresh);
-    }
-    if created {
-        // A modpack made a new instance: the pickers must list it.
-        spawn_instances(refresh, ui.as_weak(), |ui, result| {
-            if let Ok(list) = result {
-                apply_instances(&ui, list);
-            }
-        });
-    }
 }
 
 /// One result card. `pack_version` is the picker label for a modpack card (None for other kinds).
