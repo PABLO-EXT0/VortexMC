@@ -13,6 +13,10 @@ pub const PHASES: &[&str] = &[
     "0", "1", "2", "3", "4a", "4b", "5", "6", "7", "8", "9", "10", "11", "12", "13",
 ];
 
+/// Known phases that sit outside the numbered gate: rows here are checked only by the full (cutover) gate, never by
+/// `--upto`. `native-ui` holds the rows that belong to the native UI.
+pub const NON_GATING_PHASES: &[&str] = &["native-ui"];
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Row {
     pub id: String,
@@ -92,7 +96,9 @@ pub fn check(
                 api_names.insert(r.name().to_string());
             }
             // A misspelled phase ranks last, so the `--upto` gate would skip it. Report it, and keep it in every gate.
-            if !PHASES.contains(&r.phase.as_str()) {
+            let known_phase =
+                PHASES.contains(&r.phase.as_str()) || NON_GATING_PHASES.contains(&r.phase.as_str());
+            if !known_phase {
                 problems.push(format!("{}: unknown phase {:?}", r.id, r.phase));
             } else if phase_rank(&r.phase) > limit {
                 continue;
@@ -256,6 +262,26 @@ mod tests {
         let p = check(&l, &["x"], Some("4b"));
         assert!(p.iter().any(|x| x.contains("api/x: unknown phase")));
         assert!(p.iter().any(|x| x.contains("api/x: todo")));
+    }
+
+    #[test]
+    fn native_ui_is_known_and_skipped_under_upto() {
+        let mut l = BTreeMap::new();
+        l.insert(
+            "api".to_string(),
+            vec![r("api/n", "api", "native-ui", "todo", None)],
+        );
+        let upto = check(&l, &["n"], Some("8"));
+        assert!(
+            !upto.iter().any(|x| x.contains("unknown phase")),
+            "native-ui is a known phase"
+        );
+        assert!(
+            !upto.iter().any(|x| x.contains("api/n")),
+            "native-ui is outside --upto 8"
+        );
+        let all = check(&l, &["n"], None);
+        assert!(all.iter().any(|x| x.contains("api/n: todo")));
     }
 
     #[test]
