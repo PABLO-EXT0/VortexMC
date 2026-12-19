@@ -412,7 +412,7 @@ pub fn persist_selection(
 ) {
     bridge.spawn(
         "set_config",
-        vec![json!({"home_selected_instance_id": instance_id})],
+        vec![json!({"ui": {"home": {"selected_instance": instance_id}}})],
         done,
     );
 }
@@ -444,12 +444,12 @@ fn combine(
             .as_array()
             .cloned()
             .unwrap_or_default(),
-        config["home_selected_instance_id"]
+        config["ui"]["home"]["selected_instance"]
             .as_str()
             .unwrap_or_default(),
         now,
     );
-    let configured = config["home_selected_instance_id"]
+    let configured = config["ui"]["home"]["selected_instance"]
         .as_str()
         .unwrap_or_default();
     if vm.recent.iter().any(|row| row.id == configured) {
@@ -472,6 +472,8 @@ pub fn from_instances(rows: Vec<Value>, selected_id: &str, now: f64) -> HomeView
         .iter()
         .map(|row| instance_from_value(row, now))
         .collect();
+    // The rail only holds played instances. A picked (or saved) instance that was never played still takes the big slot.
+    let picked = instances.iter().find(|i| i.id == selected_id).cloned();
     let mut rows: Vec<_> = rows
         .into_iter()
         .filter(|row| row["last_played"].as_f64().unwrap_or(0.0) > 0.0)
@@ -488,6 +490,10 @@ pub fn from_instances(rows: Vec<Value>, selected_id: &str, now: f64) -> HomeView
         .take(5)
         .map(|row| instance_from_value(&row, now))
         .collect();
+    if let Some(picked) = picked.filter(|p| !recent.iter().any(|i| i.id == p.id)) {
+        recent.insert(0, picked);
+        recent.truncate(5);
+    }
     let chosen = recent
         .iter()
         .find(|i| i.id == selected_id)
@@ -592,8 +598,14 @@ mod tests {
         assert_eq!(vm.recent[0].id, "i5");
         assert_eq!(vm.recent[1].id, "i7");
         assert!(!vm.recent.iter().any(|i| i.id == "i0"));
-        let stale_selection = from_instances(rows, "i2", 100.0);
+        // A saved id that no longer exists falls back to the first recent card.
+        let stale_selection = from_instances(rows.clone(), "gone", 100.0);
         assert_eq!(stale_selection.selected_id, "i7");
+        // A played instance outside the five recents takes the big slot.
+        let outside = from_instances(rows, "i2", 100.0);
+        assert_eq!(outside.selected_id, "i2");
+        assert_eq!(outside.recent[0].id, "i2");
+        assert_eq!(outside.recent.len(), 5);
     }
 
     #[test]
