@@ -2,6 +2,7 @@ import { MoreRow, SavesPanel } from "./instance_more/saves.slint";
 import { DiagnosticsPanel } from "./instance_more/diagnostics.slint";
 import { SettingsPanel } from "./instance_more/settings.slint";
 import { SectionSwap } from "../widgets/motion.slint";
+import { Backdrop } from "../widgets/frost.slint";
 
 export component InstanceMorePage inherits Rectangle {
     in property<string> instance-id;
@@ -60,7 +61,10 @@ export component InstanceMorePage inherits Rectangle {
     for group in [root.group-key]: SectionSwap {
         key: group; direction: 1;
         x: 86px; y: 332px; width: 1392px;
-        height: group == "settings" ? 432px : group == "diagnostics" ? 384px : 404px;
+        // Diagnostics fills the window below its tabs (the instance page ends 140 px above the window bottom and the
+        // body starts at y 332 px); 384 px is the floor. Settings and saves keep their fixed heights.
+        height: group == "diagnostics" ? max(384px, Backdrop.window-height - 472px)
+            : group == "settings" ? 432px : 404px;
         if root.section == "Worlds" || root.section == "Screenshots" || root.section == "Servers" || root.section == "Backups": SavesPanel {
             width: parent.width; height: parent.height;
             section: root.section; rows: root.rows; status: root.status; menu-id <=> root.open-menu-id;
