@@ -1,0 +1,78 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { DialogFrame } from "../../controls/surfaces.slint";
+import { Button } from "../../controls/buttons.slint";
+
+// One text line of the server dialog: a glass box with a placeholder. Enter calls submitted(); Escape calls cancelled().
+component ServerField inherits Rectangle {
+    in-out property<string> text: "";
+    in property<string> placeholder: "";
+    callback submitted();
+    callback cancelled();
+    height: 40px;
+    border-radius: 8px;
+    background: #FFFFFF0F;
+    border-width: 1px;
+    border-color: input.has-focus ? ControlStyle.accent : ControlStyle.edge;
+    animate border-color { duration: ControlStyle.normal; easing: ease-in-out; }
+    input := TextInput {
+        x: 12px; y: 0px; width: parent.width - 24px; height: parent.height;
+        text <=> root.text;
+        color: ControlStyle.text; font-size: 14px;
+        vertical-alignment: center;
+        single-line: true;
+        accepted => { root.submitted(); }
+        key-pressed(e) => {
+            if e.text == Key.Escape { root.cancelled(); return accept; }
+            reject
+        }
+    }
+    if root.text == "": Text {
+        x: 12px; y: 0px; width: parent.width - 24px; height: parent.height;
+        text: root.placeholder; color: ControlStyle.muted; font-size: 14px; vertical-alignment: center;
+    }
+}
+
+// Add or edit a saved server: a name and an address. Save (or Enter in a field) calls `saved(name, address)`;
+// Cancel, the × and Escape call `cancelled()`. `error` shows a line under the fields. Show it with `if`.
+export component ServerDialog inherits Rectangle {
+    in property<string> title: "Add server";
+    in property<string> name: "";
+    in property<string> address: "";
+    in property<string> error: "";
+    in property<bool> busy: false;
+    callback saved(string, string);
+    callback cancelled();
+
+    dialog := DialogFrame {
+        width: parent.width;
+        height: parent.height;
+        title: root.title;
+        close => { root.cancelled(); }
+        Text {
+            x: 22px; y: 58px; width: dialog.card-width - 44px; height: 18px;
+            text: "Name"; color: ControlStyle.muted; font-size: 13px;
+        }
+        name-field := ServerField {
+            x: 22px; y: 80px; width: dialog.card-width - 44px;
+            text: root.name; placeholder: "My server";
+            submitted => { root.saved(name-field.text, address-field.text); }
+            cancelled => { root.cancelled(); }
+        }
+        Text {
+            x: 22px; y: 132px; width: dialog.card-width - 44px; height: 18px;
+            text: "Address"; color: ControlStyle.muted; font-size: 13px;
+        }
+        address-field := ServerField {
+            x: 22px; y: 154px; width: dialog.card-width - 44px;
+            text: root.address; placeholder: "play.example.net";
+            submitted => { root.saved(name-field.text, address-field.text); }
+            cancelled => { root.cancelled(); }
+        }
+        if root.error != "": Text {
+            x: 22px; y: 204px; width: dialog.card-width - 44px; height: 20px;
+            text: root.error; color: ControlStyle.error; font-size: 13px; overflow: elide;
+        }
+        Button { x: dialog.card-width - 252px; y: dialog.card-height - 62px; width: 110px; kind: "secondary"; label: "Cancel"; clicked => { root.cancelled(); } }
+        Button { x: dialog.card-width - 132px; y: dialog.card-height - 62px; width: 110px; label: "Save"; disabled: root.busy; clicked => { root.saved(name-field.text, address-field.text); } }
+    }
+}

@@ -14,6 +14,7 @@ import { ControlsGallery } from "controls/gallery.slint";
 import { SplashOverlay } from "widgets/splash.slint";
 import { LaunchBlockedDialog, BlockedFinding } from "controls/launch_blocked_dialog.slint";
 import { ConfirmDialog } from "controls/confirm-dialog.slint";
+import { ServerDialog } from "pages/instance_more/server_dialog.slint";
 import { ResizeEdges } from "frame/resize-edges.slint";
 import { Nav, Chrome } from "host/nav.slint";
 import { HomeHost, HomeState } from "host/home.slint";
@@ -232,6 +233,14 @@ export component AppWindow inherits Window {
         title: InstanceMoreState.confirm-title; message: InstanceMoreState.confirm-message; confirm-label: InstanceMoreState.confirm-label;
         confirmed => { InstanceMoreState.confirm-accepted(); }
         cancelled => { InstanceMoreState.confirm-cancelled(); }
+    }
+    if InstanceMoreState.server-dialog-open : ServerDialog {
+        width: parent.width; height: parent.height;
+        title: InstanceMoreState.server-dialog-title;
+        name: InstanceMoreState.server-dialog-name; address: InstanceMoreState.server-dialog-address;
+        error: InstanceMoreState.server-dialog-error; busy: InstanceMoreState.server-dialog-busy;
+        saved(n, a) => { InstanceMoreState.server-saved(n, a); }
+        cancelled => { InstanceMoreState.server-cancelled(); }
     }
     // Screenshot tour only: `Motion@lab` shows the motion primitives frozen in mid states (widgets/motion-lab.slint).
     if root.screenshot-state == "lab": MotionLab { x: 0px; y: 0px; width: parent.width; height: parent.height; }

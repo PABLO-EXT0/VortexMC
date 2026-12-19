@@ -4,6 +4,7 @@ pub mod confirm;
 pub mod horizon_controls;
 pub mod page;
 pub mod saves_actions;
+pub mod server_dialog;
 pub mod task_lines;
 use serde_json::{json, Value};
 use vx_ui_bridge::{ApiError, Bridge};
