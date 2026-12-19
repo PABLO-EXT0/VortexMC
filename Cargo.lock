@@ -6917,6 +6917,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "vx-ui-new_instance"
+version = "1.3.3"
+dependencies = [
+ "serde_json",
+ "slint",
+ "vx-ui-bridge",
+ "vx-ui-core",
+ "vx-ui-slint",
+]
+
+[[package]]
 name = "vx-ui-notifications"
 version = "1.3.3"
 
@@ -6937,6 +6948,7 @@ dependencies = [
  "vx-ui-instance",
  "vx-ui-instance_more",
  "vx-ui-instances",
+ "vx-ui-new_instance",
  "vx-ui-panels",
  "vx-ui-servers-page",
  "vx-ui-settings",

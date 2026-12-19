@@ -14,6 +14,7 @@ pub const METHODS: &[&str] = &[
     "list_instances",
     "get_instance",
     "create_instance",
+    "duplicate_instance",
     "update_instance",
     "set_instance_icon",
     "upload_instance_icon",
@@ -245,6 +246,13 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             channel: "nightly",
             fast: false,
         })?;
+        Ok(instance_view(&s, &data))
+    });
+    changes!("duplicate_instance", |s, a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let name = a.get(1).clone();
+        // a copy of a running instance would catch its live files, so it waits for the game too
+        let data = s.guard_op(&iid, true, || s.launch.instances.duplicate(&iid, &name))?;
         Ok(instance_view(&s, &data))
     });
     add!("update_instance", |s, a| {

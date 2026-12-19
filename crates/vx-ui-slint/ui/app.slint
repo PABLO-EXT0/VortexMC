@@ -18,6 +18,7 @@ import { ServerDialog } from "pages/instance_more/server_dialog.slint";
 import { TransferState } from "host/transfer.slint";
 import { ImportDialog } from "pages/transfer/import.slint";
 import { WorldDialog } from "pages/transfer/world.slint";
+import { NewInstanceDialog } from "controls/new_instance_dialog.slint";
 import { ResizeEdges } from "frame/resize-edges.slint";
 import { Nav, Chrome } from "host/nav.slint";
 import { HomeHost, HomeState } from "host/home.slint";
@@ -30,6 +31,7 @@ import { ServersState } from "pages/servers/state.slint";
 import { TrashPage } from "pages/trash.slint";
 import { TrashState } from "pages/trash/state.slint";
 import { CloseState, CloseDialog } from "host/close.slint";
+import { NewInstanceState } from "host/new_instance.slint";
 import { ActionButton } from "pages/horizon/action_button.slint";
 import { ToastStack } from "widgets/toast.slint";
 import { LogViewerState } from "pages/logs/state.slint";
@@ -48,7 +50,7 @@ export { BlockedFinding, BlockedFix } from "controls/launch_blocked_dialog.slint
 export { ServerCard, ConsoleLine, AddonItem, AddonHit, AddonVersion } from "pages/servers/types.slint";
 export { TrashRow } from "pages/trash/state.slint";
 export { PanelInstance, PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "pages/panels/types.slint";
-export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult, SettingsState, InstanceState, InstanceMoreState, SettingsMoreState, ServersState, TrashState, CloseState }
+export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult, SettingsState, InstanceState, InstanceMoreState, SettingsMoreState, ServersState, TrashState, CloseState, NewInstanceState }
 export { TransferState, TransferItem } from "host/transfer.slint";
 import "../assets/fonts/Inter.ttf";
 import "../assets/fonts/SpaceGrotesk.ttf";
@@ -269,6 +271,7 @@ export component AppWindow inherits Window {
         cancelled => { TrashState.confirm-open = false; TrashState.confirm-cancelled(); }
     }
     if LogViewerState.open: LogViewerSheet { x: 0px; y: 0px; width: parent.width; height: parent.height; }
+    if NewInstanceState.open : NewInstanceDialog { x: 0px; y: 0px; width: parent.width; height: parent.height; }
     // Screenshot tour only: `Motion@lab` shows the motion primitives frozen in mid states (widgets/motion-lab.slint).
     if root.screenshot-state == "lab": MotionLab { x: 0px; y: 0px; width: parent.width; height: parent.height; }
     // Screenshot tour only: `Controls@gallery` shows every shared control in its states (controls/gallery.slint).

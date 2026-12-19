@@ -52,6 +52,7 @@ pub fn attach(
     vx_ui_accounts::page::attach(ui, &bridge, &mut routes);
     vx_ui_horizon::page::attach(ui, &bridge, &mut routes);
     instances::attach(ui, &bridge, &mut routes);
+    vx_ui_new_instance::attach(ui, &bridge);
     skin::attach(ui, &bridge, &mut routes);
     instance::attach(ui, &bridge, &mut routes);
     settings::attach(ui, &mut routes);

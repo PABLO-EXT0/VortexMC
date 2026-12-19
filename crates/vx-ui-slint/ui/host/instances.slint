@@ -1,6 +1,7 @@
 import { InstancesPage, InstanceRow, BrokenRow } from "../pages/instances.slint";
 import { Nav } from "nav.slint";
 import { TransferState } from "transfer.slint";
+import { NewInstanceState } from "new_instance.slint";
 
 export global InstancesState {
     in-out property<[InstanceRow]> instances: [];
@@ -37,7 +38,7 @@ export component InstancesHost inherits InstancesPage {
     sort-changed(value) => { InstancesState.changed("sort", value); }
     view-changed(compact) => { InstancesState.changed("view", compact ? "compact" : "cards"); }
     retry-requested => { InstancesState.retry(); }
-    create-requested => { Nav.go("discover"); }
+    create-requested => { NewInstanceState.show(0, ""); }
     import-requested => { TransferState.open-import(); }
     launch-requested(id) => { InstancesState.launch(id); }
     stop-requested(id) => { InstancesState.stop(id); }
