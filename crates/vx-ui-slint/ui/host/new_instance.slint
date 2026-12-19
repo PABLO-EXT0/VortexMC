@@ -1,0 +1,43 @@
+// State of the New instance dialog (create a fresh instance, or copy an existing one).
+// Rust (vx-ui-pages/src/new_instance.rs) fills the lists on opened() and does the work on submit().
+export global NewInstanceState {
+    in-out property<bool> open: false;
+    // 0 = new instance, 1 = copy an existing instance.
+    in-out property<int> mode: 0;
+    in-out property<string> name: "";
+    // Shown as the name field's placeholder: the name used when the field is left empty.
+    in-out property<string> name-hint: "";
+    // Minecraft versions, newest first (releases only unless show-snapshots).
+    in-out property<[string]> versions: [];
+    in-out property<int> version-index: -1;
+    in-out property<bool> show-snapshots: false;
+    // Fixed loader labels; index 0 is Vanilla. Rust maps them to vanilla/fabric/quilt/forge/neoforge.
+    in-out property<[string]> loaders: ["Vanilla", "Fabric", "Quilt", "Forge", "NeoForge"];
+    in-out property<int> loader-index: 0;
+    // Existing instances to copy (display names; Rust keeps the ids in the same order).
+    in-out property<[string]> sources: [];
+    in-out property<int> source-index: -1;
+    // The version list is loading.
+    in-out property<bool> loading: false;
+    // Create / copy is running.
+    in-out property<bool> busy: false;
+    in-out property<string> error: "";
+    // Open the dialog. mode 0 = new, 1 = copy; source-id preselects the instance to copy ("" = none).
+    public function show(mode: int, source-id: string) {
+        root.mode = mode;
+        root.name = "";
+        root.error = "";
+        root.busy = false;
+        root.open = true;
+        root.opened(source-id);
+    }
+    callback opened(string);
+    callback mode-changed(int);
+    callback snapshots-changed(bool);
+    callback version-changed(int);
+    callback source-changed(int);
+    callback submit();
+    public function close() {
+        if !root.busy { root.open = false; }
+    }
+}
