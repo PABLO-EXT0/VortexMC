@@ -9,7 +9,7 @@ import { FrostPanel } from "../widgets/frost.slint";
 import { Nav } from "../host/nav.slint";
 
 // The Trash page: the items and worlds the launcher deleted, for restore or delete for good. Items and Worlds are
-// two tabs over the same glass list. A confirm sits over the page for every delete, empty and name clash.
+// two tabs over the same glass list. The confirm for every delete, empty and name clash is a ConfirmDialog over the window (app.slint).
 export component TrashPage inherits Rectangle {
     width: 1356px;
     // The host places the page 58 px down (app.slint), so the content area is the window less that offset.
@@ -81,55 +81,6 @@ export component TrashPage inherits Rectangle {
             icon: Icons.trash;
             title: "Nothing in the trash";
             description: "Deleted items and worlds wait here until they expire.";
-        }
-    }
-
-    // The confirm: a scrim over the page, a glass card, and Cancel or the action. Escape cancels too. The card's own
-    // TouchArea comes first, so a click on the card never reaches the scrim.
-    if TrashState.confirm-open : Rectangle {
-        x: 0px; y: 0px; width: root.width; height: root.height - 58px;
-        background: ControlStyle.scrim;
-        scrim-touch := TouchArea {
-            x: 0px; y: 0px; width: parent.width; height: parent.height;
-            clicked => { TrashState.confirm-open = false; TrashState.confirm-cancelled(); }
-        }
-        keys := FocusScope {
-            x: 0px; y: 0px; width: parent.width; height: parent.height;
-            focus-on-click: false;
-            init => { self.focus(); }
-            key-pressed(event) => {
-                if (event.text == Key.Escape) {
-                    TrashState.confirm-open = false;
-                    TrashState.confirm-cancelled();
-                    return accept;
-                }
-                reject
-            }
-        }
-        FrostPanel {
-            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
-            width: min(480px, parent.width - 56px); height: 220px; border-radius: 22px;
-            TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; }
-            Text {
-                x: 28px; y: 26px; width: parent.width - 56px; height: 32px;
-                text: TrashState.confirm-title; color: Tokens.ink; font-family: "Inter"; font-size: 22px; font-weight: 700;
-                overflow: elide;
-            }
-            Text {
-                x: 28px; y: 66px; width: parent.width - 56px; height: 60px;
-                text: TrashState.confirm-message; color: Tokens.muted; font-family: "Inter"; font-size: 15px;
-                wrap: word-wrap;
-            }
-            Button {
-                x: parent.width - 336px; y: parent.height - 68px; width: 150px; height: 44px;
-                label: "Cancel"; kind: "secondary";
-                clicked => { TrashState.confirm-open = false; TrashState.confirm-cancelled(); }
-            }
-            Button {
-                x: parent.width - 176px; y: parent.height - 68px; width: 148px; height: 44px;
-                label: TrashState.confirm-label; kind: "primary";
-                clicked => { TrashState.confirm-open = false; TrashState.confirm-accepted(); }
-            }
         }
     }
 }

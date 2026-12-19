@@ -204,6 +204,11 @@ pub fn cached_fields(id: &str) -> (String, String) {
     })
 }
 
+/// The line for the last crash of an instance, if its last game event was a crash.
+pub fn crash_line_for(id: &str) -> Option<String> {
+    read(|s| s.crashes.get(id).map(|c| c.line.clone()))
+}
+
 /// Remember the data a page just showed, for the Instance page's refreshes.
 pub fn remember(id: &str, base: Base) {
     with(|s| s.remember(id, base));

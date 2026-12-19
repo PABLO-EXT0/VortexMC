@@ -18,6 +18,8 @@ export component SettingRow inherits Rectangle {
     in property<bool> disabled: false;
     in property<bool> last: false;
     in property<string> action: "";
+    // A stepped value: when set, a "−" button beside the value runs this action (one step down)
+    in property<string> step-down: "";
     in property<bool> dropdown: false;
     in property<length> row-height: 86px;
     in property<length> control-width: SettingsStyle.control-width;
@@ -37,6 +39,12 @@ export component SettingRow inherits Rectangle {
         x: root.width - root.control-width; y: (root.height - SettingsStyle.control-height) / 2; width: root.control-width;
         label: root.label; value: root.value; dropdown: root.dropdown; disabled: root.disabled; accent: root.accent;
         clicked => { if root.action != "" { root.activated(root.action); } else { root.activated(root.key); } }
+    }
+    if !root.toggle && root.step-down != "" : Rectangle {
+        x: root.width - root.control-width - 46px; y: (root.height - SettingsStyle.control-height) / 2; width: 38px; height: SettingsStyle.control-height; border-radius: 8px;
+        background: down-area.pressed ? #33312EFF : (down-area.has-hover ? #33312EFF : #282726FF); animate background { duration: ControlStyle.fast; easing: ease-out; }
+        Text { width: parent.width; height: parent.height; text: "−"; color: #F0F0F2FF; font-family: Type.ui-family; font-size: 22px; horizontal-alignment: center; vertical-alignment: center; }
+        down-area := TouchArea { mouse-cursor: pointer; clicked => { root.activated(root.step-down); } }
     }
     if root.toggle : ToggleSwitch {
         x: root.width - SettingsStyle.toggle-width; y: (root.height - SettingsStyle.toggle-height) / 2;

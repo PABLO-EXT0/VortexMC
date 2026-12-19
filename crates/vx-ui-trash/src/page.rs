@@ -339,6 +339,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     s.on_tab_selected(move |tab| {
         let Some(ui) = w.upgrade() else { return };
         with(|p| p.world_tab = tab == "worlds");
+        notice(&ui, "");
         show(&ui);
     });
     let (w, b) = (ui.as_weak(), bridge.clone());

@@ -3,7 +3,7 @@
 use crate::StorageReport;
 use serde_json::Value;
 
-/// Values a stepped setting moves through; a click moves one step and wraps at the end.
+/// Values a stepped setting moves through; a step moves one value and stops at either end.
 pub const PARALLEL_DOWNLOADS: &[i64] = &[1, 2, 3, 4, 6, 8, 12, 16, 24, 32];
 pub const TRASH_DAYS: &[i64] = &[1, 3, 7, 14, 30, 60, 90];
 pub const TRASH_MB: &[i64] = &[256, 512, 1024, 2048, 5120, 10240, 20480, 51200, 102400];
@@ -23,7 +23,8 @@ pub fn ladder_for(key: &str) -> Option<&'static [i64]> {
     }
 }
 
-/// The value after `current` on `ladder` in `direction` (1 or -1), wrapping at both ends.
+/// The value after `current` on `ladder` in `direction` (1 or -1). Stops at the first and last step:
+/// a retention or limit never jumps from its largest value to its smallest.
 /// A value that is not on the ladder moves from the closest step below it.
 pub fn next_step(ladder: &[i64], current: i64, direction: i64) -> i64 {
     let len = ladder.len() as i64;
@@ -42,7 +43,7 @@ pub fn next_step(ladder: &[i64], current: i64, direction: i64) -> i64 {
             }
         }
     };
-    ladder[target.rem_euclid(len) as usize]
+    ladder[target.clamp(0, len - 1) as usize]
 }
 
 pub fn days_label(days: i64) -> String {
@@ -268,7 +269,12 @@ pub fn update_view(status: &Value, now: f64) -> UpdateView {
     let (ok, error, text) = match state {
         "current" => (true, false, "VortexMC is up to date".to_owned()),
         "available" => (false, false, format!("VortexMC {latest} is available")),
-        "error" => (false, true, "Could not check for updates".to_owned()),
+        "error" if message.is_empty() => (false, true, "Could not check for updates".to_owned()),
+        "error" => (
+            false,
+            true,
+            format!("Could not check for updates: {message}"),
+        ),
         "loading" => (false, false, "Checking for updates…".to_owned()),
         _ if !message.is_empty() => (false, false, message),
         _ => (false, false, "Updates are not checked yet".to_owned()),
@@ -332,6 +338,57 @@ pub fn protections_active(security: &Value) -> bool {
     security["worst"].as_str() == Some("ok")
 }
 
+/// The line the Settings page shows after an action, and whether it reports a failure.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Notice {
+    pub text: String,
+    pub error: bool,
+}
+
+/// The result of a page action in words. Actions whose answer is shown elsewhere (or is not a result) give None.
+pub fn action_notice(action: &str, result: &Value) -> Option<Notice> {
+    let text = match action {
+        "get_security_status" => {
+            let items = result["items"].as_array()?;
+            let attention: Vec<&str> = items
+                .iter()
+                .filter(|item| item["state"] != "ok")
+                .filter_map(|item| item["label"].as_str())
+                .collect();
+            if attention.is_empty() {
+                format!("All {} protection checks pass.", items.len())
+            } else {
+                format!(
+                    "{} of {} checks need attention: {}.",
+                    attention.len(),
+                    items.len(),
+                    attention.join(", ")
+                )
+            }
+        }
+        "open_trash" => {
+            let items = result["items"].as_array().map_or(0, Vec::len);
+            match items {
+                0 => "The trash is empty.".to_owned(),
+                1 => "1 item is in the trash.".to_owned(),
+                n => format!("{n} items are in the trash."),
+            }
+        }
+        "export_diagnostics" => format!(
+            "Saved {} to the exports folder.",
+            result["name"].as_str().unwrap_or("the diagnostics")
+        ),
+        "get_release_notes" if result.is_null() => "No release notes for this version.".into(),
+        "get_release_notes" => format!(
+            "Release notes for {}: {} sections.",
+            result["version"].as_str().unwrap_or("this version"),
+            result["sections"].as_array().map_or(0, Vec::len)
+        ),
+        _ => return None,
+    };
+    Some(Notice { text, error: false })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -339,13 +396,13 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn automatic_backup_count_steps_through_one_to_twenty_and_wraps() {
+    fn automatic_backup_count_steps_through_one_to_twenty_and_stops_at_the_ends() {
         let ladder = ladder_for("world_backups.keep_auto").unwrap();
         assert_eq!(ladder.first(), Some(&1));
         assert_eq!(ladder.last(), Some(&20));
         assert_eq!(next_step(ladder, 3, 1), 4);
-        assert_eq!(next_step(ladder, 20, 1), 1);
-        assert_eq!(next_step(ladder, 1, -1), 20);
+        assert_eq!(next_step(ladder, 20, 1), 20);
+        assert_eq!(next_step(ladder, 1, -1), 1);
     }
 
     #[test]
@@ -370,14 +427,18 @@ mod tests {
     }
 
     #[test]
-    fn stepping_wraps_and_snaps_off_ladder_values() {
+    fn stepping_stops_at_both_ends_and_snaps_off_ladder_values() {
         assert_eq!(next_step(TRASH_DAYS, 30, 1), 60);
-        assert_eq!(next_step(TRASH_DAYS, 90, 1), 1);
-        assert_eq!(next_step(TRASH_DAYS, 1, -1), 90);
+        // one click at the top must not jump to the bottom of the ladder (BE-SHELL-06)
+        assert_eq!(next_step(TRASH_DAYS, 90, 1), 90);
+        assert_eq!(next_step(TRASH_DAYS, 1, -1), 1);
+        assert_eq!(next_step(TRASH_MB, 102400, 1), 102400);
+        assert_eq!(next_step(TRASH_MB, 256, -1), 256);
         // 20 is between 14 and 30, so the next step up is 30 and down is 14
         assert_eq!(next_step(TRASH_DAYS, 20, 1), 30);
         assert_eq!(next_step(TRASH_DAYS, 20, -1), 14);
         assert_eq!(next_step(&[], 5, 1), 5);
+        assert_eq!(next_step(TRASH_DAYS, 200, -1), 90);
     }
 
     #[test]

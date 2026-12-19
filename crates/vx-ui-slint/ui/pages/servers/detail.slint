@@ -137,11 +137,21 @@ export component ServerDetail inherits Rectangle {
     if ServersState.delete-open : Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         background: ControlStyle.scrim;
-        TouchArea { width: parent.width; height: parent.height; }
+        // Scrim: a click outside the card cancels. Escape cancels too (see delete-keys).
+        TouchArea { width: parent.width; height: parent.height; clicked => { ServersState.delete-cancel(); } }
+        delete-keys := FocusScope {
+            focus-on-click: false;
+            init => { delete-keys.focus(); }
+            key-pressed(e) => {
+                if e.text == Key.Escape { ServersState.delete-cancel(); return accept; }
+                reject
+            }
+        }
         FrostPanel {
             x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
             width: min(520px, parent.width - 40px); height: 230px;
             tint-alpha: Tokens.frost-alpha-strong; border-radius: 14px;
+            TouchArea { }
             Text {
                 x: 24px; y: 22px; width: parent.width - 48px; height: 30px;
                 text: "Delete " + ServersState.detail-name + "?"; color: Tokens.ink;
@@ -158,9 +168,13 @@ export component ServerDetail inherits Rectangle {
                 x: parent.width - 304px; y: parent.height - 64px; width: 110px; height: 40px;
                 label: "Cancel"; kind: "secondary"; clicked => { ServersState.delete-cancel(); }
             }
-            Button {
-                x: parent.width - 174px; y: parent.height - 64px; width: 150px; height: 40px;
-                label: ServersState.delete-permanent ? "Delete for good" : "Delete"; kind: "primary"; clicked => { ServersState.delete-confirm(); }
+            // Red, like the Settings confirm's Continue: deleting is a risky step.
+            Rectangle {
+                x: parent.width - 174px; y: parent.height - 64px; width: 150px; height: 40px; border-radius: ControlStyle.radius-control;
+                background: delete-area.pressed ? #6C332CFF : (delete-area.has-hover ? #8A463DFF : #7d3d35FF);
+                animate background { duration: ControlStyle.fast; easing: ease-out; }
+                Text { width: parent.width; height: parent.height; text: ServersState.delete-permanent ? "Delete for good" : "Delete"; color: #ffffffFF; font-family: "Inter"; font-size: 14px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                delete-area := TouchArea { mouse-cursor: pointer; clicked => { ServersState.delete-confirm(); } }
             }
         }
     }
