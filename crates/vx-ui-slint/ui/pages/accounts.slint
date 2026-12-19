@@ -130,12 +130,13 @@ export component AccountsPage inherits Rectangle {
             }
             if root.has-active : Text { x: 149px; y: 38px; width: 600px; height: 38px; text: root.active-name; color: #F7F5F2FF; font-size: 28px; font-weight: 600; vertical-alignment: center; overflow: elide; }
             // Provider, slash and status share the mockup 23 green (#99DFB1); other players' providers stay muted.
-            // Fixed x positions (not a layout) so the slash and the status sit right after the provider, as in mockup 23.
-            if root.has-active : Text { x: 149px; y: 82px; width: 90px; height: 30px; text: root.active-provider; color: #99DFB1FF; font-size: 18px; vertical-alignment: center; overflow: elide; }
-            if root.has-active : Text { x: 248px; y: 82px; width: 12px; height: 30px; text: "/"; color: #99DFB1FF; font-size: 18px; vertical-alignment: center; }
-            if root.has-active : Text { x: 269px; y: 82px; width: 260px; height: 30px; text: "Active for launch"; color: #99DFB1FF; font-size: 18px; vertical-alignment: center; }
-            if root.has-active && root.active-provider != "Offline" : ProfileButton { x: 893px; y: 52px; width: 214px; height: 48px; label: "Change skin"; clicked => { root.change-skin(root.active-id); } }
-            if root.has-active && root.active-provider == "Offline" : Text { x: 805px; y: 52px; width: 300px; height: 48px; text: "Offline profiles use the default skin"; color: Tokens.muted; font-size: 15px; horizontal-alignment: right; vertical-alignment: center; }
+            // Provider, slash and status sit in a row with 8 px spacing, so a short provider leaves no gap.
+            if root.has-active : HorizontalLayout { x: 149px; y: 82px; width: 400px; height: 30px; spacing: 8px; alignment: start;
+                Text { text: root.active-provider; color: #99DFB1FF; font-size: 18px; vertical-alignment: center; }
+                Text { text: "/"; color: #99DFB1FF; font-size: 18px; vertical-alignment: center; }
+                Text { text: "Active for launch"; color: #99DFB1FF; font-size: 18px; vertical-alignment: center; }
+            }
+            if root.has-active : ProfileButton { x: 893px; y: 52px; width: 214px; height: 48px; label: "Change skin"; clicked => { root.change-skin(root.active-id); } }
             if !root.has-active : Text { x: 39px; y: 0px; width: 1067px; height: 100%; text: "No active profile selected"; color: Tokens.muted; font-size: 22px; vertical-alignment: center; }
         }
         }

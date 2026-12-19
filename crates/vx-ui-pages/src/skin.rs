@@ -100,6 +100,7 @@ fn show(ui: &AppWindow) {
         s.set_account_ready(m.account_id.is_some());
         s.set_busy(BUSY.with(Cell::get));
         s.set_has_more(m.can_load_more());
+        s.set_has_back(m.can_go_back());
         s.set_content_state(m.state().into());
         s.set_status(m.status_message().unwrap_or_default().into());
         s.set_card_names(model(
@@ -109,6 +110,7 @@ fn show(ui: &AppWindow) {
                 .collect(),
         ));
         s.set_card_saved(model(visible.iter().map(|c| c.saved).collect()));
+        s.set_card_active(model(visible.iter().map(|c| c.active).collect()));
         s.set_card_images(model(
             visible
                 .iter()
@@ -376,7 +378,10 @@ fn choose_png(ui: &AppWindow) {
     PICKING.with(|p| p.set(true));
     let weak = ui.as_weak();
     std::thread::spawn(move || {
-        let picked = upload::pick_png_file().map(|path| upload::load_picked_skin(&path));
+        let picked = match upload::pick_png_file() {
+            Ok(path) => path.map(|path| upload::load_picked_skin(&path)),
+            Err(message) => Some(Err(message)),
+        };
         vx_ui_core::upgrade_in_event_loop(weak, move |ui| finish_pick(&ui, picked));
     });
 }
@@ -638,6 +643,12 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
                 fetch(&ui, &b, intent, Kind::Catalog, generation());
             }
         }
+    });
+    let w = ui.as_weak();
+    s.on_go_back(move || {
+        let Some(ui) = w.upgrade() else { return };
+        MODEL.with(|m| m.borrow_mut().go_back());
+        show(&ui);
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_retry(move || {

@@ -181,12 +181,17 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let state = ui.global::<AccountsState>();
     let (w, b) = (ui.as_weak(), bridge.clone());
     state.on_add_offline(move |name| {
-        if let Some(ui) = w.upgrade() {
-            // The field clears only once the profile exists, so a failed name stays for editing.
-            mutate_then(&ui, &b, crate::add_offline(name.as_str()), |ui| {
-                ui.global::<AccountsState>().set_offline_name("".into());
-            });
+        let Some(ui) = w.upgrade() else { return };
+        let name = name.trim();
+        if !crate::valid_offline_name(name) {
+            ui.global::<AccountsState>()
+                .set_message("Offline names are 3-16 letters, numbers or underscores.".into());
+            return;
         }
+        // The field clears only once the profile exists, so a failed name stays for editing.
+        mutate_then(&ui, &b, crate::add_offline(name), |ui| {
+            ui.global::<AccountsState>().set_offline_name("".into());
+        });
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
     state.on_make_active(move |id| {

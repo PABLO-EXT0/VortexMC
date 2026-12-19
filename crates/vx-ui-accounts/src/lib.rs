@@ -381,6 +381,12 @@ where
     });
 }
 
+/// Offline names follow the Minecraft rule: 3 to 16 ASCII letters, digits or underscores.
+pub fn valid_offline_name(name: &str) -> bool {
+    (3..=16).contains(&name.chars().count())
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
 pub fn add_offline(name: &str) -> (&'static str, Vec<Value>) {
     ("add_offline_account", vec![json!(name.trim())])
 }
@@ -519,5 +525,17 @@ mod tests {
             vec![json!("user"), json!("secret"), json!("123456"), Value::Null]
         );
         assert_eq!(add_offline(" Pablo ").1, vec![json!("Pablo")]);
+    }
+
+    #[test]
+    fn offline_name_rule_matches_minecraft() {
+        assert!(valid_offline_name("Steve_2"));
+        assert!(valid_offline_name("abc"));
+        assert!(valid_offline_name("ABCDEFGHIJKLMNOP"));
+        assert!(!valid_offline_name("ab"));
+        assert!(!valid_offline_name("ABCDEFGHIJKLMNOPQ"));
+        assert!(!valid_offline_name("Steve 2"));
+        assert!(!valid_offline_name("Éclair"));
+        assert!(!valid_offline_name("a-b-c"));
     }
 }
