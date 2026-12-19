@@ -14,6 +14,7 @@ component SettingError inherits Text {
 // The Settings tab. Every field is read only while the server runs: its properties are read at start.
 export component SettingsPanel inherits Rectangle {
     in property<bool> live: false;
+    in property<bool> eula-accepted: false;
     background: transparent;
 
     if root.live : Text {
@@ -79,7 +80,13 @@ export component SettingsPanel inherits Rectangle {
         text: "Accepting the Minecraft EULA lets this server start. Read it first at https://aka.ms/MinecraftEULA";
         color: Tokens.muted; font-family: "Inter"; font-size: 15px; wrap: word-wrap;
     }
-    Button {
+    // Once eula.txt accepts it, the button is replaced by a status line (UI-HSS-20).
+    if root.eula-accepted : Text {
+        x: parent.width - 170px; y: 374px; width: 170px; height: 40px;
+        text: "EULA accepted"; color: Tokens.muted; font-family: "Inter"; font-size: 15px;
+        horizontal-alignment: right; vertical-alignment: center;
+    }
+    if !root.eula-accepted : Button {
         x: parent.width - 170px; y: 374px; width: 170px; height: 40px;
         label: "Accept EULA"; kind: "secondary"; disabled: root.live;
         clicked => { ServersState.accept-eula(ServersState.selected-id); }

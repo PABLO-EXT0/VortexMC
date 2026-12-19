@@ -392,7 +392,7 @@ impl JavaManager {
                 None,
             );
         }
-        self.install(major, task, Some(&arch), span)
+        self.install_with(major, task, Some(&arch), span, true)
     }
 
     fn release(&self, major: i64, arch: &str) -> VxResult<Option<Value>> {
@@ -414,12 +414,26 @@ impl JavaManager {
         Ok(None)
     }
 
+    /// Installs Java `major` even when a copy exists (the explicit "Install Java" button).
     pub fn install(
         &self,
         major: i64,
         task: Option<&Task>,
         arch: Option<&str>,
         span: (f64, f64),
+    ) -> VxResult<Value> {
+        self.install_with(major, task, arch, span, false)
+    }
+
+    /// `reuse` true is the launch path: a request that waited for the lock takes the runtime an earlier request just
+    /// installed, instead of downloading it again over a runtime a game may be using.
+    fn install_with(
+        &self,
+        major: i64,
+        task: Option<&Task>,
+        arch: Option<&str>,
+        span: (f64, f64),
+        reuse: bool,
     ) -> VxResult<Value> {
         let mut arch = arch.map(String::from).unwrap_or_else(host_arch);
         let mut release = self.release(major, &arch)?;
@@ -445,9 +459,14 @@ impl JavaManager {
             .paths
             .runtimes_dir()
             .join(format!("temurin-{major}-{arch}"));
-        // One install per runtime at a time. A second request waits here, then installs over the first result.
+        // One install per runtime at a time. A second request waits here, then reuses the first result.
         let lock = runtime_lock(&target);
         let _guard = lock.lock().unwrap_or_else(PoisonError::into_inner);
+        if reuse {
+            if let Some(found) = self.find(major, &arch) {
+                return Ok(found);
+            }
+        }
         let tag = unique_tag();
         let archive = self.paths.tmp_dir().join(format!("{tag}-{name}"));
         let item = Item {

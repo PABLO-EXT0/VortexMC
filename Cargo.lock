@@ -7018,8 +7018,10 @@ dependencies = [
  "vx-ui-core",
  "vx-ui-downloads",
  "vx-ui-notifications",
+ "vx-ui-panels",
  "vx-ui-skin",
  "vx-ui-slint",
+ "windows",
 ]
 
 [[package]]

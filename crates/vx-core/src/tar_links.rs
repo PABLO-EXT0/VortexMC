@@ -46,13 +46,18 @@ impl LinkMap {
     /// False when a regular file or directory entry would replace a symlink of this archive. Such an archive is refused
     /// rather than guessed at.
     pub fn plain(&mut self, member: &str) -> bool {
+        // The archive root itself (`./`, `/`) is a directory entry that replaces nothing.
+        if member.split('/').all(|p| p.is_empty() || p == ".") {
+            return true;
+        }
         self.locate(member)
             .is_some_and(|at| !self.links.contains_key(&at))
     }
 
     /// The member's own place: its directories are followed through earlier links, its last name is not.
     fn locate(&mut self, member: &str) -> Option<Rel> {
-        let parts: Vec<&str> = member.split('/').collect();
+        // Directory entries end in `/` (GNU tar writes `jdk/`); the trailing slash names no extra component.
+        let parts: Vec<&str> = member.trim_end_matches('/').split('/').collect();
         let (name, dirs) = parts.split_last()?;
         if matches!(*name, "" | "." | "..") {
             return None;
