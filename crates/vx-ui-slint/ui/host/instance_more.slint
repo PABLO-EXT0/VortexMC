@@ -2,6 +2,7 @@ import { InstanceMorePage } from "../pages/instance_more.slint";
 import { MoreRow } from "../pages/instance_more/saves.slint";
 import { SettingsState } from "../pages/settings/state.slint";
 import { Nav } from "nav.slint";
+import { TransferState } from "transfer.slint";
 
 // Saves, diagnostics and instance settings data. Rust fills the properties and handles the callbacks
 // (vx-shell pages/instance_more.rs). Fixtures only run in tour mode.
@@ -95,7 +96,11 @@ export component InstanceMoreHost inherits InstanceMorePage {
     section-changed(tab) => { InstanceMoreState.section-changed(tab); }
     header-action(tab) => { InstanceMoreState.header-action(tab); }
     row-action(tab, id) => { InstanceMoreState.row-action(tab, id); }
-    row-menu-action(tab, id, action) => { InstanceMoreState.row-menu-action(tab, id, action); }
+    row-menu-action(tab, id, action) => {
+        if tab == "Worlds" && action == "Copy to…" { TransferState.open-world(id, "copy"); }
+        else if tab == "Worlds" && action == "Move to…" { TransferState.open-world(id, "move"); }
+        else { InstanceMoreState.row-menu-action(tab, id, action); }
+    }
     retry => { InstanceMoreState.retry(); }
     run-check => { InstanceMoreState.run-check(); }
     verify-files => { InstanceMoreState.verify-files(); }

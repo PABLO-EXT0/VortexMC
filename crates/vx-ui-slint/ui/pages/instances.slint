@@ -44,6 +44,7 @@ export component InstancesPage inherits Rectangle {
     callback sort-changed(string);
     callback view-changed(bool);
     callback create-requested();
+    callback import-requested();
     callback retry-requested();
     callback launch-requested(string);
     callback stop-requested(string);
@@ -136,5 +137,6 @@ export component InstancesPage inherits Rectangle {
         sort-changed(value) => { root.sort-open = false; root.sort-changed(value); }
         view-changed(value) => { root.sort-open = false; root.view-changed(value); }
         create-requested => { root.sort-open = false; root.create-requested(); }
+        import-requested => { root.sort-open = false; root.import-requested(); }
     }
 }
