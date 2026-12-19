@@ -6930,7 +6930,6 @@ dependencies = [
  "vx-ui-settings_more",
  "vx-ui-skin",
  "vx-ui-slint",
- "vx-ui-trash",
 ]
 
 [[package]]
@@ -6993,6 +6992,7 @@ dependencies = [
  "vx-ui-core",
  "vx-ui-skin",
  "vx-ui-slint",
+ "vx-ui-trash",
 ]
 
 [[package]]

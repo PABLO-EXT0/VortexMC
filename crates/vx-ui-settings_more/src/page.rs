@@ -262,6 +262,8 @@ pub fn fill_tour(ui: &AppWindow) {
 }
 
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
+    // The Trash page opens from Storage > Open trash; its controller lives in vx-ui-trash.
+    vx_ui_trash::attach(ui, bridge, routes);
     let (b, w) = (bridge.clone(), ui.as_weak());
     routes.add(move |route| {
         if route != "settings" {
