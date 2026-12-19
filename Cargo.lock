@@ -6748,6 +6748,7 @@ dependencies = [
  "vx-ui-shell",
  "vx-ui-skin",
  "vx-ui-slint",
+ "vx-ui-trash",
  "windows",
  "windows-sys 0.61.2",
 ]
@@ -6929,6 +6930,7 @@ dependencies = [
  "vx-ui-settings_more",
  "vx-ui-skin",
  "vx-ui-slint",
+ "vx-ui-trash",
 ]
 
 [[package]]
@@ -7038,6 +7040,18 @@ version = "1.3.3"
 dependencies = [
  "slint",
  "slint-build",
+]
+
+[[package]]
+name = "vx-ui-trash"
+version = "1.3.3"
+dependencies = [
+ "serde_json",
+ "slint",
+ "vx-core",
+ "vx-ui-bridge",
+ "vx-ui-core",
+ "vx-ui-slint",
 ]
 
 [[package]]

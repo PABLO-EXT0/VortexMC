@@ -9,7 +9,7 @@ use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_core::model;
 use vx_ui_core::route::RouteDispatch;
 use vx_ui_skin::tour;
-use vx_ui_slint::{AppWindow, SettingsMoreState};
+use vx_ui_slint::{AppWindow, Nav, SettingsMoreState};
 
 thread_local! {
     /// The data last applied, kept on the UI thread so search and filter need no bridge call.
@@ -276,6 +276,10 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     s.on_action_requested(move |name| {
         let Some(ui) = w.upgrade() else { return };
         let name = name.to_string();
+        if name == "open_trash" {
+            ui.global::<Nav>().invoke_go("trash".into());
+            return;
+        }
         let updates = name == "check_for_updates";
         run(&ui, &b, updates, move |b| run_action(b, &name, None));
     });

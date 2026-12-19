@@ -23,6 +23,8 @@ import { PanelsHost, PanelsState } from "host/panels.slint";
 import { InstancesHost, InstancesState } from "host/instances.slint";
 import { ServersPage } from "pages/servers.slint";
 import { ServersState } from "pages/servers/state.slint";
+import { TrashPage } from "pages/trash.slint";
+import { TrashState } from "pages/trash/state.slint";
 import { CloseState } from "host/close.slint";
 import { ActionButton } from "pages/horizon/action_button.slint";
 import { ToastStack } from "widgets/toast.slint";
@@ -37,8 +39,9 @@ export { HorizonBuild, HorizonDiskRow, HorizonInstance } from "pages/horizon.sli
 export { InstanceRow, BrokenRow } from "pages/instances.slint";
 export { BlockedFinding, BlockedFix } from "controls/launch_blocked_dialog.slint";
 export { ServerCard, ConsoleLine, AddonItem, AddonHit, AddonVersion } from "pages/servers/types.slint";
+export { TrashRow } from "pages/trash/state.slint";
 export { PanelInstance, PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "pages/panels/types.slint";
-export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult, SettingsState, InstanceState, InstanceMoreState, SettingsMoreState, ServersState, CloseState }
+export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult, SettingsState, InstanceState, InstanceMoreState, SettingsMoreState, ServersState, TrashState, CloseState }
 import "../assets/fonts/Inter.ttf";
 import "../assets/fonts/SpaceGrotesk.ttf";
 import { Tokens } from "tokens.slint";
@@ -175,6 +178,7 @@ export component AppWindow inherits Window {
         DiscoverPage { visible: Nav.route == "discover"; x: 87px * root.ui-scale + root.slide; y: 60px * root.ui-scale; opacity: root.fade(Nav.route == "discover"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale + root.slide; y: 58px * root.ui-scale; opacity: root.fade(Nav.route == "instances"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         ServersPage { visible: Nav.route == "servers"; x: 86px * root.ui-scale + root.slide; y: 58px * root.ui-scale; opacity: root.fade(Nav.route == "servers"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
+        TrashPage { visible: Nav.route == "trash"; x: 86px * root.ui-scale + root.slide; y: 58px * root.ui-scale; opacity: root.fade(Nav.route == "trash"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale + root.slide; y: 60px * root.ui-scale; opacity: root.fade(Nav.route == "skin"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         AccountsHost { visible: Nav.route == "accounts"; x: 86px * root.ui-scale + root.slide; y: 75px * root.ui-scale; opacity: root.fade(Nav.route == "accounts"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         HorizonHost { visible: Nav.route == "horizon"; x: 86px * root.ui-scale + root.slide; y: 75px * root.ui-scale; opacity: root.fade(Nav.route == "horizon"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
