@@ -52,6 +52,8 @@ pub struct Appearance {
     ctx: Arc<AppContext>,
     blur_jobs: Arc<Mutex<HashSet<String>>>,
     accents: Mutex<HashMap<String, (u64, String)>>,
+    /// Blur jobs that failed this session; not retried on every `current_wallpaper` call.
+    blur_failed: Arc<Mutex<HashSet<String>>>,
     wallpapers_lock: Mutex<()>,
     presets_lock: Mutex<()>,
     launch_rotation_checked: AtomicBool,
@@ -72,6 +74,7 @@ impl Appearance {
         Self {
             ctx,
             blur_jobs: Arc::default(),
+            blur_failed: Arc::default(),
             accents: Mutex::new(accents),
             wallpapers_lock: Mutex::new(()),
             presets_lock: Mutex::new(()),
@@ -112,11 +115,22 @@ impl Appearance {
         std::fs::create_dir_all(self.wallpaper_dir()).map_err(fs_error)?;
         for (id, _, bytes) in BUILTINS {
             let path = self.wallpaper_dir().join(format!("{id}.webp"));
-            if !regular_file(&path) {
+            let current =
+                regular_file(&path) && std::fs::read(&path).is_ok_and(|old| old == *bytes);
+            if !current {
                 vx_core::fsutil::write_bytes(&path, bytes)?;
+                self.remove_blur_cache(id);
             }
         }
         Ok(())
+    }
+
+    /// Blur caches are derived from the image bytes, so they go when the image is rewritten.
+    fn remove_blur_cache(&self, id: &str) {
+        for level in ["low", "medium", "high"] {
+            let _ =
+                std::fs::remove_file(self.wallpaper_dir().join(format!("blur-{id}-{level}.jpg")));
+        }
     }
 
     fn user_wallpapers(&self) -> Vec<Value> {
@@ -199,6 +213,12 @@ impl Appearance {
         })
     }
 
+    /// The file behind a wallpaper id, without decoding any image (startup uses this, not `list_wallpapers`).
+    pub fn path_for(&self, id: &str) -> Option<PathBuf> {
+        let _ = self.ensure_builtins();
+        self.file_for(id).map(|(path, _)| path)
+    }
+
     pub fn list_wallpapers(&self) -> VxResult<Value> {
         self.ensure_builtins()?;
         let mut rows = Vec::new();
@@ -228,7 +248,7 @@ impl Appearance {
         let facts = vx_core::imagecheck::image_facts(source, Some(meta.len()))
             .filter(|f| f.complete && matches!(f.kind, "png" | "jpeg"))
             .ok_or_else(|| VxError::validation("Choose a complete PNG or JPEG image."))?;
-        if facts.width > 16384 || facts.height > 16384 {
+        if facts.width > MAX_DIMENSION || facts.height > MAX_DIMENSION {
             return Err(VxError::validation("Image dimensions are too large."));
         }
         let image = decode_small(source)?;
@@ -262,7 +282,7 @@ impl Appearance {
         let mut users = self.user_wallpapers();
         users.push(json!({"id":id,"name":name,"file":file}));
         vx_core::fsutil::write_json(&self.users_file(), &Value::Array(users), false)?;
-        let accent = self.cached_accent(&path, &id)?;
+        let accent = self.accent_or_default(&path, &id);
         Ok(
             json!({"id":id,"name":name,"path":path.to_string_lossy(),"accent":accent,"builtin":false}),
         )
@@ -422,9 +442,8 @@ impl Appearance {
         if !regular_file(&path) {
             return Err(VxError::validation("Selected wallpaper was not found."));
         }
-        let image_accent = self.cached_accent(&path, &file_key)?;
         let accent = if settings["wallpaper_match_accent"] == true {
-            image_accent
+            self.accent_or_default(&path, &file_key)
         } else {
             settings["accent"]
                 .as_str()
@@ -448,12 +467,16 @@ impl Appearance {
 
     fn queue_blur(&self, source: PathBuf, target: PathBuf, level: &str) {
         let key = target.to_string_lossy().to_string();
+        if self.blur_failed.lock().unwrap().contains(&key) {
+            return;
+        }
         let mut jobs = self.blur_jobs.lock().unwrap();
         if !jobs.insert(key.clone()) {
             return;
         }
         drop(jobs);
         let jobs = self.blur_jobs.clone();
+        let failed = self.blur_failed.clone();
         let bus = self.ctx.bus.clone();
         let sigma = match level {
             "low" => 3.0,
@@ -478,7 +501,10 @@ impl Appearance {
                     "wallpaper_blur_ready",
                     json!({"path":target.to_string_lossy()}),
                 ),
-                Err(e) => tracing::warn!("Could not create blurred wallpaper: {e}"),
+                Err(e) => {
+                    tracing::warn!("Could not create blurred wallpaper: {e}");
+                    failed.lock().unwrap().insert(key.clone());
+                }
             }
             jobs.lock().unwrap().remove(&key);
         });
@@ -561,6 +587,12 @@ impl Appearance {
         let _guard = self.presets_lock.lock().unwrap();
         let path = self.preset_path(name)?;
         std::fs::remove_file(&path).map_err(fs_error)?;
+        let slug = safe_slug(&clean_name(name)?);
+        if self.ctx.config.section("appearance")["theme"] == slug {
+            self.ctx
+                .config
+                .update(&json!({"appearance":{"theme":"custom","theme_name":"Custom"}}))?;
+        }
         Ok(json!({"deleted":name}))
     }
 
@@ -740,14 +772,17 @@ fn now_seconds() -> i64 {
         .map_or(0, |d| d.as_secs() as i64)
 }
 
+/// Largest side accepted; 8192² RGBA is 256 MiB, inside the 512 MiB decode allocation cap.
+const MAX_DIMENSION: u32 = 8192;
+
 fn decode_small(path: &Path) -> VxResult<image::DynamicImage> {
     let file = std::fs::File::open(path).map_err(fs_error)?;
     let mut reader = image::ImageReader::new(std::io::BufReader::new(file))
         .with_guessed_format()
         .map_err(|e| VxError::validation(format!("Invalid image: {e}")))?;
     let mut limits = image::Limits::default();
-    limits.max_image_width = Some(16384);
-    limits.max_image_height = Some(16384);
+    limits.max_image_width = Some(MAX_DIMENSION);
+    limits.max_image_height = Some(MAX_DIMENSION);
     limits.max_alloc = Some(512 * 1024 * 1024);
     reader.limits(limits);
     let image = reader
@@ -773,59 +808,5 @@ fn drop_missing_wallpaper(appearance: &mut Value, exists: impl Fn(&str) -> bool)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn preset_with_a_missing_wallpaper_keeps_the_rest() {
-        let mut gone = json!({"wallpaper":"user-deadbeef","accent":"#FFBC79","blur":12});
-        drop_missing_wallpaper(&mut gone, |_| false);
-        assert!(gone.get("wallpaper").is_none());
-        assert_eq!(gone["blur"], json!(12));
-
-        let mut present = json!({"wallpaper":"lakeside"});
-        drop_missing_wallpaper(&mut present, |id| id == "lakeside");
-        assert_eq!(present["wallpaper"], json!("lakeside"));
-    }
-
-    #[test]
-    fn timed_rotation_modes_have_real_intervals() {
-        assert_eq!(rotation_interval_secs("hourly"), Some(3600));
-        assert_eq!(rotation_interval_secs("daily"), Some(86400));
-        assert_eq!(rotation_interval_secs("weekly"), Some(7 * 86400));
-        assert_eq!(rotation_interval_secs("on_launch"), None);
-        assert_eq!(rotation_interval_secs("off"), None);
-    }
-
-    #[test]
-    fn preset_names_do_not_escape_the_presets_folder() {
-        assert!(clean_name("../outside").is_ok());
-        assert_eq!(safe_slug("../outside"), "outside");
-        assert!(clean_name(" ").is_err());
-        assert!(clean_name(&"a".repeat(33)).is_err());
-    }
-
-    #[test]
-    fn imported_preset_values_use_the_config_validator() {
-        let valid = json!({"version":1,"name":"Evening","appearance":vx_core::config::DEFAULTS["appearance"]});
-        assert!(valid_preset(&valid));
-        let mut invalid = valid;
-        invalid["appearance"]["accent"] = json!("orange");
-        assert!(!valid_preset(&invalid));
-        assert!(!valid_id("../wallpaper"));
-        assert!(valid_id("user-0123abcd"));
-    }
-
-    #[test]
-    fn distinct_preset_names_cannot_overwrite_a_shared_slug() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("night-sky.json");
-        vx_core::fsutil::write_json(
-            &path,
-            &json!({"version":1,"name":"Night Sky","appearance":vx_core::config::DEFAULTS["appearance"]}),
-            false,
-        ).unwrap();
-        assert!(ensure_preset_target(&path, "Night Sky").is_ok());
-        assert!(ensure_preset_target(&path, "Night-Sky").is_err());
-    }
-}
+#[path = "appearance_tests.rs"]
+mod tests;
