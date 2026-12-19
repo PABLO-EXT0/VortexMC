@@ -1,7 +1,7 @@
 import { FrostPanel } from "../../widgets/frost.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { OptionList } from "../../controls/field.slint";
-import { Reveal } from "../../widgets/motion.slint";
+import { Reveal, FocusRing } from "../../widgets/motion.slint";
 import { Tokens } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
 import { MoreStyle } from "./style.slint";
@@ -20,6 +20,10 @@ component SettingsInput inherits Rectangle {
     border-color: input.has-focus ? Tokens.accent : #3A3C42FF;
     animate border-color { duration: ControlStyle.fast; easing: ease-out; }
 
+    FocusRing {
+        width: parent.width; height: parent.height; radius: MoreStyle.control-radius;
+        active: input.has-focus;
+    }
     input := TextInput {
         x: 12px; y: 0px; width: root.width - 24px; height: root.height;
         text <=> root.text;
@@ -72,6 +76,10 @@ component MemoryInput inherits Rectangle {
     measure-value := Text { opacity: 0; text: root.text; font-size: 15px; }
     measure-unit := Text { opacity: 0; text: "MB"; font-size: 15px; }
     property<length> group: measure-value.preferred-width + 4px + measure-unit.preferred-width;
+    FocusRing {
+        width: parent.width; height: parent.height; radius: MoreStyle.control-radius;
+        active: input.has-focus;
+    }
     input := TextInput {
         x: (root.width - root.group) / 2; y: 0px; width: measure-value.preferred-width + 8px; height: root.height;
         text <=> root.text;
