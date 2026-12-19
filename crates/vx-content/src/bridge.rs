@@ -3,7 +3,7 @@
 
 use crate::services::ContentServices;
 use serde_json::{json, Map, Value};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 use vx_core::bridge::{require_dict, require_int, require_str, Args, Registry};
 use vx_core::security::redact_text;
@@ -17,7 +17,6 @@ pub const METHODS: &[&str] = &[
     "update_instance",
     "set_instance_icon",
     "upload_instance_icon",
-    "set_instance_cover",
     "clear_instance_cover",
     "instance_delete_info",
     "delete_instance",
@@ -286,16 +285,6 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let mut p = Map::new();
         p.insert("icon".into(), a.get(1).clone());
         Ok(instance_view(&s, &s.launch.instances.update(&iid, &p)?))
-    });
-    add!("set_instance_cover", |s, a| {
-        let iid = a.str_max(0, "instance_id", 64)?;
-        let path = a.str_max(1, "path", 4096)?;
-        Ok(instance_view(
-            &s,
-            &s.launch
-                .instances
-                .set_cover_picture(&iid, Path::new(&path))?,
-        ))
     });
     add!("clear_instance_cover", |s, a| {
         let iid = a.str_max(0, "instance_id", 64)?;

@@ -272,7 +272,10 @@ impl Backups {
             note["kind"] = json!(kind);
             note["created"] = json!(vx_core::now());
             note["files"] = json!(entries.len());
-            write_json(&folder.join(format!("{bid}.json")), &note, false)
+            // without its note the zip is invisible in the list, so a failed note takes the zip back out
+            write_json(&folder.join(format!("{bid}.json")), &note, false).inspect_err(|_| {
+                let _ = std::fs::remove_file(folder.join(format!("{bid}.zip")));
+            })
         };
         let r = run();
         let _ = std::fs::remove_file(&part);
