@@ -136,6 +136,14 @@ impl ServerStore {
         write_json(&self.dir(&m.id)?.join(manifest::FILE), &m.to_json(), false)
     }
 
+    /// Whether the server's eula.txt already accepts the EULA (UI-HSS-20).
+    pub fn eula_accepted(&self, id: &str) -> bool {
+        self.dir(id)
+            .ok()
+            .and_then(|d| std::fs::read_to_string(d.join(eula::FILE)).ok())
+            .is_some_and(|text| eula::is_accepted(&text))
+    }
+
     /// Writes eula.txt with eula=true, for a person who has accepted the Minecraft EULA in the launcher.
     pub fn accept_eula(&self, id: &str) -> VxResult<()> {
         self.get(id)?;
