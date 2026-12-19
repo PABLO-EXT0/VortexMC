@@ -22,6 +22,8 @@ export component AccountsPage inherits Rectangle {
     in property<string> active-avatar-fallback: "";
     in property<bool> has-active: false;
     in property<string> message: "";
+    // Shown in the header bar when sign-ins are memory-only or a keychain write was refused. Empty hides it.
+    in property<string> token-warning: "";
     in property<int> total-count: 0;
     // First visible player row (1-based) of the list; the host sets it to show a scrolled state.
     in property<int> first-visible: 1;
@@ -69,6 +71,7 @@ export component AccountsPage inherits Rectangle {
     Rectangle {
         x: 0px; y: 0px; width: 1144px; height: 115px; border-radius: 22px; background: Tokens.panel; border-width: 1px; border-color: #2A2D34FF;
         Text { x: 39px; y: 0px; width: 500px; height: 100%; text: "Accounts"; color: #F7F5F2FF; font-size: 35px; font-family: "Inter"; font-weight: 700; vertical-alignment: center; }
+        if root.token-warning != "" : Text { x: 230px; y: 0px; width: 480px; height: 100%; text: root.token-warning; color: Tokens.accent; font-size: 16px; wrap: word-wrap; vertical-alignment: center; }
         Text { x: 725px; y: 0px; width: 379px; height: 100%; text: root.total-count == 1 ? "1 player" : root.total-count + " players"; color: Tokens.muted; font-size: 20px; horizontal-alignment: right; vertical-alignment: center; }
     }
     head-area := TouchArea { x: 0px; y: 134px; width: 1144px; height: 152px; }

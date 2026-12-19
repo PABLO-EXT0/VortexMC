@@ -173,7 +173,7 @@ mod tests {
     fn model(active: &str) -> AccountsModel {
         AccountsModel::from_value(&json!({
             "accounts":[{"id":"a","name":"Pablo","type":"microsoft"},{"id":"b","name":"Mika","type":"elyby"}],
-            "active":active,"token_store":"keyring","token_unsaved":false
+            "active":active,"token_store":"keychain","token_unsaved":""
         }))
     }
 
