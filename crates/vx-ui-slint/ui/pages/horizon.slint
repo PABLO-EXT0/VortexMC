@@ -40,6 +40,9 @@ export component HorizonPage inherits Rectangle {
     in property<bool> server-offline: false;
     in property<bool> server-can-start: false;
     in property<bool> server-can-stop: false;
+    in property<bool> server-configured: false;
+    in property<bool> server-can-setup: false;
+    in property<bool> server-can-console: false;
     // Header subtitle (the build in use) and the share of disk space Horizon uses, 0 to 1.
     in property<string> subtitle: "";
     in property<float> disk-used-fraction: 0;
@@ -54,6 +57,8 @@ export component HorizonPage inherits Rectangle {
     callback open-instance(string);
     callback remove-build(string);
     callback retry-step();
+    callback server-open-setup();
+    callback server-open-console();
     width: 1380px;
     // The host sets the height from its parent (it follows the window). This is the default for previews.
     height: 1035px;
@@ -126,8 +131,13 @@ export component HorizonPage inherits Rectangle {
                 server-offline: root.server-offline;
                 can-start: root.server-can-start;
                 can-stop: root.server-can-stop;
+                configured: root.server-configured;
+                can-setup: root.server-can-setup;
+                can-console: root.server-can-console;
                 start => { root.server-start(); }
                 stop => { root.server-stop(); }
+                open-setup => { root.server-open-setup(); }
+                open-console => { root.server-open-console(); }
             }
         }
     }

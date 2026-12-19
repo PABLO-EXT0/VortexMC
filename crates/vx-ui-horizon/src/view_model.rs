@@ -41,6 +41,16 @@ pub struct ServerPanel {
     pub can_stop: bool,
     /// starting or stopping: the page re-reads until the state settles
     pub transitional: bool,
+    /// Installed and set up: the setup sheet can be used to change the server settings.
+    pub configured: bool,
+    /// The setup sheet may be submitted: not running, or not set up yet.
+    pub can_setup: bool,
+    /// The console can show logs and accept commands.
+    pub can_console: bool,
+    /// World name shown in the setup sheet.
+    pub world: String,
+    /// Port shown in the setup sheet.
+    pub port: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -84,6 +94,13 @@ pub fn server_panel(server: &Value) -> ServerPanel {
         can_start: ready && matches!(state, "stopped" | "crashed"),
         can_stop: ready && state == "running",
         transitional: ready && matches!(state, "starting" | "stopping"),
+        configured: ready,
+        can_setup: available && (!configured || matches!(state, "stopped" | "crashed")),
+        can_console: ready,
+        world: server["world"].as_str().unwrap_or("world").to_string(),
+        port: server["port"]
+            .as_u64()
+            .map_or_else(|| "25565".to_string(), |port| port.to_string()),
     }
 }
 
@@ -420,6 +437,16 @@ mod tests {
         );
         assert_eq!(unset.label, "Not set up yet");
         assert!(!unset.can_start && !unset.offline);
+        assert!(unset.can_setup && !unset.can_console && !unset.configured);
+
+        let running = server_panel(
+            &json!({"available":true,"configured":true,"state":"running","world":"survival","port":25570}),
+        );
+        assert!(!running.can_setup && running.can_console && running.configured);
+        assert_eq!(
+            (running.world.as_str(), running.port.as_str()),
+            ("survival", "25570")
+        );
 
         assert_eq!(
             server_panel(&json!({"available":false})).label,
