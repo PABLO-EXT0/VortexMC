@@ -104,8 +104,11 @@ impl IconCache {
     fn fetch(&self, url: &str) -> Result<Option<(PathBuf, String)>, ()> {
         let body = if let Some(f) = &self.fetcher {
             let (status, ctype, body) = f(url)?;
+            if status != 200 {
+                return Err(()); // a non-200 answer is treated like a network error: an old copy is kept and served
+            }
             let kind = ctype.split(';').next().unwrap_or("").trim().to_lowercase();
-            (status == 200 && TYPES.iter().any(|(t, _)| *t == kind) && body.len() <= MAX_BYTES)
+            (TYPES.iter().any(|(t, _)| *t == kind) && body.len() <= MAX_BYTES)
                 .then_some((body, kind))
         } else {
             self.fetch_net(url)?
@@ -126,7 +129,10 @@ impl IconCache {
                 .unwrap_or("")
                 .trim()
                 .to_lowercase();
-            if r.status().as_u16() != 200 || !TYPES.iter().any(|(t, _)| *t == kind) {
+            if r.status().as_u16() != 200 {
+                return Err(()); // like a network error: an old copy is kept and served
+            }
+            if !TYPES.iter().any(|(t, _)| *t == kind) {
                 return Ok(None);
             }
             let mut body = Vec::new();
@@ -149,10 +155,48 @@ impl IconCache {
             return Ok(None);
         };
         std::fs::create_dir_all(&self.folder).map_err(|_| ())?;
+        let stem = Self::stem(url);
         let ext = TYPES.iter().find(|(t, _)| *t == kind).unwrap().1;
-        let path = self.folder.join(format!("{}{ext}", Self::stem(url)));
+        let path = self.folder.join(format!("{stem}{ext}"));
         // write_bytes uses a random temp name per call, so concurrent fetches of one icon cannot interleave.
         vx_core::fsutil::write_bytes(&path, &body).map_err(|_| ())?;
+        // drop older copies under other extensions, or `cached()` would serve them first
+        for (_, other) in TYPES.iter().filter(|(_, e)| *e != ext) {
+            let _ = std::fs::remove_file(self.folder.join(format!("{stem}{other}")));
+        }
         Ok(Some((path, kind)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_new_extension_replaces_the_older_copy_and_a_non_200_answer_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let url = "https://cdn.modrinth.com/a.png";
+        let cache = IconCache::new(dir.path());
+        let stem = IconCache::stem(url);
+        cache
+            .store(url, Some((vec![1, 2, 3], "image/png".into())))
+            .unwrap();
+        cache
+            .store(url, Some((vec![4, 5], "image/webp".into())))
+            .unwrap();
+        assert!(!dir.path().join(format!("{stem}.png")).exists());
+        assert_eq!(
+            cache.cached(url),
+            Some(dir.path().join(format!("{stem}.webp")))
+        );
+
+        let refused = IconCache::with_fetcher(
+            dir.path(),
+            std::sync::Arc::new(|_| Ok((404, "image/png".into(), vec![]))),
+        );
+        assert!(
+            refused.fetch(url).is_err(),
+            "a 404 must keep the old copy, not discard it"
+        );
     }
 }

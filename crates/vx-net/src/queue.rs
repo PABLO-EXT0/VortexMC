@@ -135,7 +135,10 @@ impl DownloadQueue {
             Ok(rows)
         };
         match attempt() {
-            Ok(r) => r,
+            Ok(r) => {
+                *ok = true; // a later outage is logged again
+                r
+            }
             Err(e) => {
                 if is_corrupt(&e) {
                     set_aside(&self.db);
