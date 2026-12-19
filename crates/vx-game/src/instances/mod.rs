@@ -1,6 +1,7 @@
 //! services/instances.py: a folder holding instance.json and the game directory.
 
 pub mod cover;
+mod duplicate;
 pub mod icons;
 pub mod risky;
 
@@ -24,6 +25,28 @@ fn valid_id(id: &str) -> bool {
         && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit())
         && b.iter()
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-')
+}
+
+/// A fresh instance id: a slug of the name plus six random hex digits.
+fn new_id(name: &str) -> String {
+    let lower = name.to_lowercase();
+    let mut slug = String::new();
+    let mut gap = false;
+    for c in lower.chars() {
+        if c.is_ascii_lowercase() || c.is_ascii_digit() {
+            if gap && !slug.is_empty() {
+                slug.push('-');
+            }
+            gap = false;
+            slug.push(c);
+        } else {
+            gap = true;
+        }
+    }
+    let slug: String = slug.chars().take(40).collect();
+    let slug = slug.trim_matches('-');
+    let slug = if slug.is_empty() { "instance" } else { slug };
+    format!("{slug}-{}", &uuid::Uuid::new_v4().simple().to_string()[..6])
 }
 
 fn number(v: &Value) -> f64 {
@@ -230,24 +253,7 @@ impl Instances {
     pub fn create(&self, s: CreateSpec) -> VxResult<Value> {
         let name = clean_name(s.name)?;
         let memory = clean("memory_mb", s.memory_mb)?;
-        let lower = name.to_lowercase();
-        let mut slug = String::new();
-        let mut gap = false;
-        for c in lower.chars() {
-            if c.is_ascii_lowercase() || c.is_ascii_digit() {
-                if gap && !slug.is_empty() {
-                    slug.push('-');
-                }
-                gap = false;
-                slug.push(c);
-            } else {
-                gap = true;
-            }
-        }
-        let slug: String = slug.chars().take(40).collect();
-        let slug = slug.trim_matches('-');
-        let slug = if slug.is_empty() { "instance" } else { slug };
-        let id = format!("{slug}-{}", &uuid::Uuid::new_v4().simple().to_string()[..6]);
+        let id = new_id(&name);
         let mut data = json!({"id": id, "name": name, "type": s.kind, "mc_version": s.mc_version,
             "created": vx_core::now(), "last_played": null, "playtime_s": 0, "sessions": 0, "longest_session_s": 0,
             "memory_mb": memory, "width": 0, "height": 0, "java_path": "", "jvm_args": "",
