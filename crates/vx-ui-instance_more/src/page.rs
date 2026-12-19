@@ -320,9 +320,7 @@ fn row_action(ui: &AppWindow, bridge: &Bridge, section: &str, row: &str) {
         }),
         "Servers" => {
             if let Some(address) = server_address(ui, &row) {
-                run(ui, bridge, After::Nothing, move |b, done| {
-                    crate::join_server(b, &id, &address, done)
-                });
+                join(ui, bridge, id, address, false);
             }
         }
         // Restoring swaps the current world for the backup, so it asks first.
@@ -339,6 +337,28 @@ fn row_action(ui: &AppWindow, bridge: &Bridge, section: &str, row: &str) {
         ),
         _ => {}
     }
+}
+
+/// Launches the instance to join `address`, like the Play button: a health block asks "launch anyway?" first, and any
+/// other failure shows in a dialog (this page has no notice line outside its Settings section).
+fn join(ui: &AppWindow, bridge: &Bridge, id: String, address: String, confirmed: bool) {
+    let w = ui.as_weak();
+    let (retry_id, retry_address) = (id.clone(), address.clone());
+    crate::join_server(bridge, &id, &address, confirmed, move |result| {
+        vx_ui_core::upgrade_in_event_loop(w, move |ui| match result {
+            Ok(_) => {}
+            Err(e) => match vx_ui_core::play::parse_launch_error(&e) {
+                vx_ui_core::play::LaunchFail::Blocked { title, message, .. } => {
+                    confirm::ask(&ui, &title, &message, "Launch anyway", move |ui, b| {
+                        join(ui, b, retry_id, retry_address, true)
+                    })
+                }
+                vx_ui_core::play::LaunchFail::Message(text) => {
+                    confirm::ask(&ui, "Could not join the server", &text, "OK", |_, _| {})
+                }
+            },
+        });
+    });
 }
 
 fn row_menu_action(ui: &AppWindow, bridge: &Bridge, section: &str, row: &str, action: &str) {
@@ -571,9 +591,19 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_launch_safe_mode(move || {
         if let Some(ui) = w.upgrade() {
-            let id = open_id(&ui);
-            run(&ui, &b, After::Nothing, move |b, done| {
-                crate::launch_safe_mode(b, &id, done)
+            let (id, w) = (open_id(&ui), ui.as_weak());
+            crate::launch_safe_mode(&b, &id, move |result| {
+                if let Err(e) = result {
+                    vx_ui_core::upgrade_in_event_loop(w, move |ui| {
+                        confirm::ask(
+                            &ui,
+                            "Could not start in safe mode",
+                            &e.message,
+                            "OK",
+                            |_, _| {},
+                        )
+                    });
+                }
             });
         }
     });
