@@ -3,7 +3,7 @@
 use serde_json::{json, Value};
 use slint::ComponentHandle;
 use std::cell::RefCell;
-use vx_core::events::Subscription;
+use vx_core::events::SubscriptionGuard;
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_slint::{AppWindow, InstanceMoreState};
 
@@ -30,8 +30,8 @@ type Then = Box<dyn FnOnce(&AppWindow, &Bridge, &Value)>;
 
 struct Following {
     id: String,
-    // Dropping the subscription stops the updates for this task.
-    _sub: Subscription,
+    // Dropping the guard unsubscribes, which stops the updates for this task.
+    _sub: SubscriptionGuard,
     bridge: Bridge,
     then: Then,
 }
@@ -59,7 +59,7 @@ pub fn follow(
     });
     let following = Following {
         id: id.clone(),
-        _sub: sub,
+        _sub: sub.guard(),
         bridge: bridge.clone(),
         then: Box::new(then),
     };
