@@ -81,12 +81,13 @@ enum Tok {
     Data(String),
 }
 
-/// A forgiving tokenizer: tags, comments and declarations; script and style bodies are skipped whole.
+/// Byte-wise, ASCII case-insensitive search; returns the offset of the first match.
 fn find_ascii_ci(hay: &[u8], needle: &[u8]) -> Option<usize> {
     hay.windows(needle.len())
         .position(|w| w.eq_ignore_ascii_case(needle))
 }
 
+/// A forgiving tokenizer: tags, comments and declarations; script and style bodies are skipped whole.
 fn tokens(html: &str) -> Vec<Tok> {
     let mut out = Vec::new();
     let mut i = 0;

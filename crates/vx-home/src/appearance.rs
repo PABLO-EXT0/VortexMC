@@ -1,5 +1,6 @@
 //! Minimal wallpaper and appearance preset storage. Image work is bounded and cached in the data folder.
 
+use crate::appearance_util::{decode_small, now_seconds, MAX_DIMENSION};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -14,7 +15,6 @@ use accent::accent_from_pixels;
 
 const MAX_UPLOAD: u64 = 32 * 1024 * 1024;
 const MAX_PRESET: u64 = 64 * 1024;
-const MAX_IMAGE: u32 = 2560;
 const BUILTINS: &[(&str, &str, &[u8])] = &[
     (
         "windmill-dusk",
@@ -57,6 +57,8 @@ pub struct Appearance {
     wallpapers_lock: Mutex<()>,
     presets_lock: Mutex<()>,
     launch_rotation_checked: AtomicBool,
+    /// Set once the built-in wallpapers have been byte-checked this session; later calls only fill in missing files.
+    builtins_checked: AtomicBool,
 }
 
 impl Appearance {
@@ -79,6 +81,7 @@ impl Appearance {
             wallpapers_lock: Mutex::new(()),
             presets_lock: Mutex::new(()),
             launch_rotation_checked: AtomicBool::new(false),
+            builtins_checked: AtomicBool::new(false),
         }
     }
 
@@ -113,14 +116,21 @@ impl Appearance {
 
     fn ensure_builtins(&self) -> VxResult<()> {
         std::fs::create_dir_all(self.wallpaper_dir()).map_err(fs_error)?;
+        let verify = !self.builtins_checked.load(Ordering::Relaxed);
         for (id, _, bytes) in BUILTINS {
             let path = self.wallpaper_dir().join(format!("{id}.webp"));
-            let current =
-                regular_file(&path) && std::fs::read(&path).is_ok_and(|old| old == *bytes);
+            let current = if verify {
+                regular_file(&path) && std::fs::read(&path).is_ok_and(|old| old == *bytes)
+            } else {
+                regular_file(&path)
+            };
             if !current {
                 vx_core::fsutil::write_bytes(&path, bytes)?;
                 self.remove_blur_cache(id);
             }
+        }
+        if verify {
+            self.builtins_checked.store(true, Ordering::Relaxed);
         }
         Ok(())
     }
@@ -742,7 +752,7 @@ fn valid_preset(value: &Value) -> bool {
     .is_ok()
 }
 
-fn fs_error(e: std::io::Error) -> VxError {
+pub(crate) fn fs_error(e: std::io::Error) -> VxError {
     VxError::fs(e.to_string())
 }
 
@@ -764,35 +774,6 @@ fn rotation_interval_secs(mode: &str) -> Option<i64> {
         "weekly" => Some(7 * 86400),
         _ => None,
     }
-}
-
-fn now_seconds() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs() as i64)
-}
-
-/// Largest side accepted; 8192² RGBA is 256 MiB, inside the 512 MiB decode allocation cap.
-const MAX_DIMENSION: u32 = 8192;
-
-fn decode_small(path: &Path) -> VxResult<image::DynamicImage> {
-    let file = std::fs::File::open(path).map_err(fs_error)?;
-    let mut reader = image::ImageReader::new(std::io::BufReader::new(file))
-        .with_guessed_format()
-        .map_err(|e| VxError::validation(format!("Invalid image: {e}")))?;
-    let mut limits = image::Limits::default();
-    limits.max_image_width = Some(MAX_DIMENSION);
-    limits.max_image_height = Some(MAX_DIMENSION);
-    limits.max_alloc = Some(512 * 1024 * 1024);
-    reader.limits(limits);
-    let image = reader
-        .decode()
-        .map_err(|e| VxError::validation(format!("Could not decode image: {e}")))?;
-    Ok(if image.width().max(image.height()) > MAX_IMAGE {
-        image.thumbnail(MAX_IMAGE, MAX_IMAGE)
-    } else {
-        image
-    })
 }
 
 /// Removes the preset's wallpaper when `exists` says it is gone, so the rest of the preset still applies.

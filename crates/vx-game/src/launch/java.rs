@@ -313,12 +313,26 @@ impl JavaManager {
     /// Removes the scratch folders a crash or a failed delete left in `runtimes/` (`.old-*`, `.unpack-*`). Call it at
     /// start-up, before any install runs.
     pub fn sweep_scratch(&self) {
+        // A folder changed in the last 10 minutes may belong to an install that is starting right now.
+        self.sweep_scratch_older_than(Duration::from_secs(600));
+    }
+
+    /// Removes scratch folders whose modified time is at least `min_age` old. Folders with no readable time are kept.
+    fn sweep_scratch_older_than(&self, min_age: Duration) {
         let Ok(entries) = std::fs::read_dir(self.paths.runtimes_dir()) else {
             return;
         };
         for e in entries.flatten() {
             let name = e.file_name().to_string_lossy().into_owned();
-            if name.starts_with(".old-") || name.starts_with(".unpack-") {
+            if !(name.starts_with(".old-") || name.starts_with(".unpack-")) {
+                continue;
+            }
+            let old_enough = e
+                .metadata()
+                .and_then(|m| m.modified())
+                .map(|t| t.elapsed().unwrap_or_default() >= min_age)
+                .unwrap_or(false);
+            if old_enough {
                 let _ = std::fs::remove_dir_all(e.path());
             }
         }
@@ -637,7 +651,7 @@ mod tests {
         std::fs::create_dir_all(&keep).unwrap();
         std::fs::create_dir_all(paths.runtimes_dir().join(".old-1-0")).unwrap();
         std::fs::create_dir_all(paths.runtimes_dir().join(".unpack-2-0")).unwrap();
-        free.sweep_scratch();
+        free.sweep_scratch_older_than(Duration::ZERO);
         assert!(keep.is_dir());
         assert!(!paths.runtimes_dir().join(".old-1-0").exists());
         assert!(!paths.runtimes_dir().join(".unpack-2-0").exists());
