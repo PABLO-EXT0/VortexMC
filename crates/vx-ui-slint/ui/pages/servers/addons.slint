@@ -5,32 +5,63 @@ import { Button } from "../../controls/buttons.slint";
 import { TextField, ToggleSwitch } from "../../controls/inputs.slint";
 import { FrostPanel } from "../../widgets/frost.slint";
 
+// Small text button for the inline Remove confirm. danger tints it red.
+component ConfirmChip inherits Rectangle {
+    in property<string> label;
+    in property<bool> danger: false;
+    callback clicked();
+    border-radius: 9px;
+    border-width: 1px;
+    border-color: root.danger ? Tokens.error.with-alpha(0.5) : #FFFFFF2E;
+    background: root.danger
+        ? (chip-area.has-hover ? Tokens.error.with-alpha(0.34) : Tokens.error.with-alpha(0.2))
+        : (chip-area.has-hover ? #FFFFFF22 : #FFFFFF10);
+    Text {
+        width: 100%; height: 100%; text: root.label; font-family: "Inter"; font-size: 14px; font-weight: 600;
+        color: root.danger ? Tokens.error : Tokens.ink;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
+    chip-area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+// One installed add-on. Remove asks first: the row shows "Remove? Yes Cancel" until one is chosen.
 component AddonRowView inherits Rectangle {
     in property<string> title;
     in property<string> detail;
     in property<bool> enabled;
     in property<bool> locked;
+    in property<bool> confirming;
     callback toggled(bool);
+    callback ask-remove();
     callback removed();
+    callback cancel-remove();
     height: 64px;
     border-radius: 10px;
     background: row-area.has-hover ? ControlStyle.hover : #00000000;
     animate background { duration: ControlStyle.fast; easing: ease-out; }
 
     Text {
-        x: 12px; y: 8px; width: parent.width - 220px; height: 24px;
+        x: 12px; y: 8px; width: parent.width - (root.confirming ? 250px : 220px); height: 24px;
         text: root.title; color: root.enabled ? Tokens.ink : Tokens.muted;
         font-family: "Inter"; font-size: 17px; font-weight: 600; overflow: elide;
     }
     Text {
-        x: 12px; y: 34px; width: parent.width - 220px; height: 20px;
+        x: 12px; y: 34px; width: parent.width - (root.confirming ? 250px : 220px); height: 20px;
         text: root.detail; color: Tokens.muted; font-family: "Inter"; font-size: 14px; overflow: elide;
     }
-    ToggleSwitch { x: parent.width - 196px; y: 19px; checked: root.enabled; disabled: root.locked; changed(v) => { root.toggled(v); } }
+    ToggleSwitch { visible: !root.confirming; x: parent.width - 196px; y: 19px; checked: root.enabled; disabled: root.locked; changed(v) => { root.toggled(v); } }
     Button {
+        visible: !root.confirming;
         x: parent.width - 116px; y: 12px; width: 104px; height: 40px;
         label: "Remove"; kind: "ghost"; disabled: root.locked;
-        clicked => { root.removed(); }
+        clicked => { root.ask-remove(); }
+    }
+    if root.confirming: Rectangle {
+        x: parent.width - 236px; y: 12px; width: 224px; height: 40px; border-radius: 12px;
+        background: #262A31FF; border-width: 1px; border-color: #FFFFFF2E;
+        Text { x: 14px; width: 76px; height: parent.height; text: "Remove?"; color: Tokens.ink; font-family: "Inter"; font-size: 15px; font-weight: 600; vertical-alignment: center; }
+        ConfirmChip { x: 90px; y: 4px; width: 60px; height: 32px; label: "Yes"; danger: true; clicked => { root.removed(); } }
+        ConfirmChip { x: 156px; y: 4px; width: 60px; height: 32px; label: "Cancel"; clicked => { root.cancel-remove(); } }
     }
     row-area := TouchArea { x: 0px; y: 0px; width: parent.width - 220px; height: parent.height; }
 }
@@ -100,8 +131,11 @@ export component AddonsPanel inherits Rectangle {
                 width: parent.width;
                 for item in ServersState.addon-installed : AddonRowView {
                     title: item.title; detail: item.detail; enabled: item.enabled; locked: root.live;
+                    confirming: ServersState.addon-confirm-remove == item.file-name;
                     toggled(v) => { ServersState.addon-toggle(item.file-name, v); }
-                    removed => { ServersState.addon-remove(item.file-name); }
+                    ask-remove => { ServersState.addon-confirm-remove = item.file-name; }
+                    cancel-remove => { ServersState.addon-confirm-remove = ""; }
+                    removed => { ServersState.addon-confirm-remove = ""; ServersState.addon-remove(item.file-name); }
                 }
             }
         }
