@@ -71,6 +71,15 @@ pub fn map_state(prev: ServerState, upstream: &str, pending: Option<Pending>) ->
     }
 }
 
+/// Whether a server in `state`, with `pending` running, counts as up for the page and for close.
+fn is_up(state: ServerState, pending: Option<Pending>) -> bool {
+    pending.is_some()
+        || matches!(
+            state,
+            ServerState::Running | ServerState::Starting | ServerState::Stopping
+        )
+}
+
 pub struct HorizonServer {
     pub folder: PathBuf,
     pub horizon: Arc<Horizon>,
@@ -96,6 +105,13 @@ impl HorizonServer {
             pending: Mutex::new(None),
             ops: Mutex::new(()),
         }
+    }
+
+    /// Whether the server was up the last time the launcher looked, without asking upstream (never spawns a process).
+    pub fn last_known_running(&self) -> bool {
+        let pending = *self.pending.lock().unwrap();
+        let shown = *self.state.lock().unwrap();
+        is_up(shown, pending)
     }
 
     fn operation(&self) -> VxResult<MutexGuard<'_, ()>> {
@@ -324,18 +340,12 @@ impl HorizonServer {
     }
 
     pub fn command(&self, text: &str) -> VxResult<String> {
-        let words: Vec<&str> = text
-            .trim()
-            .trim_start_matches('/')
-            .split_whitespace()
-            .collect();
-        if words.is_empty() {
+        let body = text.trim().trim_start_matches('/').trim();
+        if body.is_empty() {
             return Err(VxError::validation("Type a command"));
         }
         let _op = self.operation()?;
-        let mut args = vec!["cmd"];
-        args.extend(words);
-        self.must(&args, QUICK)
+        self.must(&["cmd", "--", body], QUICK)
     }
 }
 
@@ -374,6 +384,18 @@ mod tests {
         assert_eq!(map_state(Crashed, "stopped", None), Crashed);
         assert_eq!(map_state(Stopping, "stopped", None), Stopped);
         assert_eq!(map_state(Stopped, "stopped", None), Stopped);
+    }
+
+    #[test]
+    fn a_server_counts_as_up_only_while_running_starting_stopping_or_pending() {
+        use ServerState::*;
+        assert!(is_up(Running, None));
+        assert!(is_up(Starting, None));
+        assert!(is_up(Stopping, None));
+        assert!(is_up(Stopped, Some(Pending::Starting)));
+        assert!(is_up(Stopped, Some(Pending::Stopping)));
+        assert!(!is_up(Stopped, None));
+        assert!(!is_up(Crashed, None));
     }
 
     #[test]

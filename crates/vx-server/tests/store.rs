@@ -73,6 +73,18 @@ fn name_collisions_are_refused_before_any_file_is_written() {
 }
 
 #[test]
+fn a_reserved_folder_is_owned_by_its_first_create() {
+    let d = tempfile::tempdir().unwrap();
+    let store = ServerStore::new(d.path().join("servers"));
+    store.reserve_dir("my-world", "My World").unwrap();
+    std::fs::write(store.dir("my-world").unwrap().join("first.txt"), b"x").unwrap();
+    // a second create of the same name is refused, and the first create's folder is left alone
+    let err = store.reserve_dir("my-world", "My World").unwrap_err();
+    assert_eq!(err.code, "validation");
+    assert!(store.dir("my-world").unwrap().join("first.txt").exists());
+}
+
+#[test]
 fn settings_keep_the_properties_file_the_person_edited() {
     let d = tempfile::tempdir().unwrap();
     let store = ServerStore::new(d.path());

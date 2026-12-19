@@ -45,6 +45,7 @@ export global ServersState {
     in-out property<string> addon-versions-title: "";
     in-out property<[AddonVersion]> addon-versions: [];
     in-out property<bool> addon-busy: false;
+    in-out property<string> addon-confirm-remove: "";      // the add-on file whose Remove is waiting for Yes
 
     // Settings. A blank message of the day or player limit keeps the current value.
     in-out property<string> set-port: "";

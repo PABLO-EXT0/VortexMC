@@ -435,12 +435,8 @@ impl App {
     /// What closing now would leave running: a server this launcher hosts, and the Horizon server.
     /// Returns (a hosted server runs, the Horizon server runs).
     pub fn running_servers(&self) -> (bool, bool) {
-        let horizon = self
-            .horizon
-            .server
-            .status()
-            .map(|s| s["running"] == true)
-            .unwrap_or(false);
+        // Never asks upstream: closing the window must not spawn `horizon-server status`.
+        let horizon = self.horizon.server.last_known_running();
         (self.servers.supervisor.any_running(), horizon)
     }
 
