@@ -7,7 +7,6 @@ mod frame_glue;
 mod home;
 mod instance;
 mod instances;
-mod new_instance;
 mod play_flow;
 mod settings;
 mod skin;
@@ -53,7 +52,7 @@ pub fn attach(
     vx_ui_accounts::page::attach(ui, &bridge, &mut routes);
     vx_ui_horizon::page::attach(ui, &bridge, &mut routes);
     instances::attach(ui, &bridge, &mut routes);
-    new_instance::attach(ui, &bridge);
+    vx_ui_new_instance::attach(ui, &bridge);
     skin::attach(ui, &bridge, &mut routes);
     instance::attach(ui, &bridge, &mut routes);
     settings::attach(ui, &mut routes);

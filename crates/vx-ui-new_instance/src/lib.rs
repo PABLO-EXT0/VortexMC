@@ -1,7 +1,6 @@
-//! New instance dialog controller. On open it fills the Minecraft version list and the copy-source
+//! New instance dialog controller crate. On open it fills the Minecraft version list and the copy-source
 //! list, keeps the name hint in step with the choices, and creates (or copies) the instance on submit.
 //! The dialog's Slint state lives in `vx-ui-slint/ui/host/new_instance.slint`.
-use super::instances;
 use serde_json::{json, Value};
 use slint::{ComponentHandle, SharedString};
 use std::cell::RefCell;
@@ -243,19 +242,18 @@ fn on_submit(ui: &AppWindow, bridge: &Bridge) {
     };
     g.set_busy(true);
     g.set_error("".into());
-    let (w, b) = (ui.as_weak(), bridge.clone());
+    let w = ui.as_weak();
     bridge.spawn(call, args, move |result| {
-        upgrade_in_event_loop(w, move |ui| on_done(&ui, &b, result));
+        upgrade_in_event_loop(w, move |ui| on_done(&ui, result));
     });
 }
 
-fn on_done(ui: &AppWindow, bridge: &Bridge, result: Result<Value, ApiError>) {
+fn on_done(ui: &AppWindow, result: Result<Value, ApiError>) {
     let g = ui.global::<NewInstanceState>();
     g.set_busy(false);
     match result {
         Ok(value) => {
             g.set_open(false);
-            instances::reload(ui, bridge);
             if let Some(id) = value["id"].as_str() {
                 ui.global::<Nav>()
                     .invoke_open_instance(id.into(), "overview".into());
