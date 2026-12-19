@@ -14,6 +14,9 @@ export component DialogFrame inherits Rectangle {
     // False until the first frame, so the dialog fades in and rises 12 px when it opens.
     property<bool> entered: false;
     property<bool> lit: root.shown && root.entered;
+    // Size of the card. Children placed in the dialog sit inside the card, so lay them out against these, not parent.*.
+    out property<length> card-width: min(560px, root.width - 40px);
+    out property<length> card-height: min(380px, root.height - 40px);
     init => { self.entered = true; }
     background: ControlStyle.scrim;
     opacity: root.lit ? 1 : 0;
@@ -23,8 +26,8 @@ export component DialogFrame inherits Rectangle {
     Pop {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        width: min(560px, parent.width - 40px);
-        height: min(380px, parent.height - 40px);
+        width: root.card-width;
+        height: root.card-height;
         FrostPanel {
         width: parent.width;
         height: parent.height;

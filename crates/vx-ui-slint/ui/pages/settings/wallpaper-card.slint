@@ -23,7 +23,7 @@ export component WallpaperCard inherits Rectangle {
         : SettingsState.theme-preview;
     // Hit area and keys stay put; only the visuals lift, so a hovered card does not drop out of hover at its own edge.
     area := TouchArea { width: 280px; height: 168px; mouse-cursor: pointer; clicked => { keys.focus(); root.clicked(); } }
-    keys := FocusScope { key-pressed(event) => { if (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; } reject } }
+    keys := FocusScope { focus-on-click: false; key-pressed(event) => { if (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; } reject } }
     lift := Rectangle {
         width: 280px; height: 200px; background: transparent;
         y: area.has-hover || keys.has-focus ? -4px : 0px;

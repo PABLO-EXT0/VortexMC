@@ -60,7 +60,14 @@ export component PickGhostView inherits Rectangle {
         running: true;
         triggered => { root.go = true; self.running = false; }
     }
+    // The flight ends here: the ghost leaves the tree so the card under it takes clicks again.
+    done-timer := Timer {
+        interval: ControlStyle.slow;
+        running: root.go;
+        triggered => { PickGhost.active = false; self.running = false; }
+    }
     ghost := FrostPanel {
+        light: false;
         x: PickGhost.freeze >= 0
             ? PickGhost.from-x - root.origin-x + (root.to-x - (PickGhost.from-x - root.origin-x)) * PickGhost.freeze
             : (root.go ? root.to-x : PickGhost.from-x - root.origin-x);

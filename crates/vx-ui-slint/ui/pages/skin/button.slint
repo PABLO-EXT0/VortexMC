@@ -9,7 +9,6 @@ export component SkinButton inherits Rectangle {
     in property<string> label: "";
     in property<string> kind: "secondary";
     in property<bool> enabled: true;
-    in-out property<bool> focused: false;
     callback clicked();
 
     height: 48px;
@@ -19,7 +18,7 @@ export component SkinButton inherits Rectangle {
         width: parent.width; height: parent.height;
         enabled: root.enabled;
         ripple-color: root.kind == "primary" ? #00000026 : #FFFFFF26;
-        clicked => { root.focused = true; root.clicked(); }
+        clicked => { root.clicked(); }
 
         Rectangle {
             width: parent.width; height: parent.height;
@@ -30,8 +29,8 @@ export component SkinButton inherits Rectangle {
                 : press.has-hover ? SkinStyle.control-hover
                 : SkinStyle.control;
             animate background { duration: ControlStyle.fast; easing: ease-out; }
-            border-width: root.focused || press.has-focus ? 2px : (root.kind == "primary" ? 0px : 1px);
-            border-color: root.focused || press.has-focus ? Tokens.accent : SkinStyle.border;
+            border-width: press.has-focus ? 2px : (root.kind == "primary" ? 0px : 1px);
+            border-color: press.has-focus ? Tokens.accent : SkinStyle.border;
 
             Text {
                 width: parent.width; height: parent.height;

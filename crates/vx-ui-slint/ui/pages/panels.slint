@@ -71,7 +71,8 @@ export component PanelsPage inherits Rectangle {
     in-out property<string> drawn-panel: "";
     property<bool> closing: root.active-panel == "" && root.drawn-panel != "";
     init => { root.drawn-panel = root.active-panel; }
-    changed active-panel => { if root.active-panel != "" { root.drawn-panel = root.active-panel; } }
+    // Take focus each time a panel opens, so Escape reaches keys (its focus-on-click eats clicks otherwise).
+    changed active-panel => { if root.active-panel != "" { root.drawn-panel = root.active-panel; keys.focus(); } }
     close-timer := Timer {
         interval: ControlStyle.reduced-motion ? 1ms : ControlStyle.fast;
         running: root.closing;
