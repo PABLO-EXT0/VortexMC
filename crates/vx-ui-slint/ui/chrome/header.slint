@@ -1,6 +1,7 @@
 import { Tokens } from "../tokens.slint";
 import { Glass } from "../widgets/glass.slint";
 import { ControlStyle } from "../controls/style.slint";
+import { Tooltip } from "../controls/menus.slint";
 import { CaptionWindows } from "../frame/caption-windows.slint";
 import { CaptionLinux } from "../frame/caption-linux.slint";
 import { LogoTint } from "logo-tint.slint";
@@ -410,7 +411,7 @@ export component Header inherits Rectangle {
                 visible: !root.has-avatar;
             }
         }
-        Text {
+        name-text := Text {
             x: 47px * root.ui-scale; height: parent.height; width: 66px * root.ui-scale;
             text: root.signed-in ? root.account-name : "Sign in";
             color: root.signed-in ? Tokens.ink : Tokens.muted;
@@ -444,5 +445,13 @@ export component Header inherits Rectangle {
         minimize => { root.window-action("minimize"); }
         maximize => { root.window-action("maximize"); }
         close => { root.window-action("close"); }
+    }
+    // Full account name when the chip elides it. Last child, so it draws over the header items; it is not a
+    // TouchArea, so it takes no clicks. Right-aligned to the chip's right edge (1691 on the 1920 canvas).
+    Tooltip {
+        x: root.width - (1920px - 1691px) * root.ui-scale - self.width;
+        y: root.chrome-height / 2 + 30px * root.ui-scale;
+        text: root.account-name;
+        shown: root.signed-in && account-area.has-hover && name-text.preferred-width > name-text.width;
     }
 }
