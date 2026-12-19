@@ -32,7 +32,7 @@ export global ControlStyle {
     out property<length> ring: 2px;
     // Motion. reduced-motion (Settings > Motion, or forced still for screenshots) drops every duration to 0.
     in-out property<bool> reduced-motion: false;
-    // Motion style "Subtle" (Settings > Motion & sound): half distances, no overshoot, smaller press scale.
+    // Motion style "Subtle" (Settings > Motion): half distances, no overshoot, smaller press scale.
     in-out property<bool> subtle: false;
     out property<duration> fast: root.reduced-motion ? 0ms : 120ms;
     out property<duration> normal: root.reduced-motion ? 0ms : 160ms;

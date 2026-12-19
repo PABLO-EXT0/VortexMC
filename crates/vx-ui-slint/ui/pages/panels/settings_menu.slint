@@ -24,7 +24,7 @@ export component SettingsMenu inherits PanelFrame {
         font-weight: 600;
         vertical-alignment: center;
     }
-    for section[i] in ["Appearance", "Interface", "Home & startup", "Motion & sound"]: touch := Pressable {
+    for section[i] in ["Appearance", "Interface", "Home & startup", "Motion"]: touch := Pressable {
         property<bool> shown: false;
         init => { self.shown = true; }
         x: 8px;

@@ -19,7 +19,7 @@ export component SettingsNav inherits Pressable {
     Image { x: 23px; y: 10px + (root.pressed ? 2px : 0px); width: 20px; height: 20px; colorize: root.active ? Tokens.accent : #D6D6D9FF;
         animate y { duration: root.pressed ? ControlStyle.press : ControlStyle.release; easing: root.pressed ? ease-out : ControlStyle.spring; }
         source: root.label == "Appearance" ? Icons.palette-filled : root.label == "Interface" ? Icons.dashboard-filled : root.label == "Home & startup" ? Icons.home-filled
-            : root.label == "Motion & sound" ? Icons.speaker-filled : root.label == "Launcher" ? Icons.sliders-horizontal : root.label == "Java" ? Icons.cpu
+            : root.label == "Motion" ? Icons.sparkles : root.label == "Launcher" ? Icons.sliders-horizontal : root.label == "Java" ? Icons.cpu
             : root.label == "Downloads" ? Icons.download-filled : root.label == "Storage" ? Icons.storage-filled : root.label == "Security & privacy" ? Icons.shield-check-bold
             : root.label == "Updates" ? Icons.refresh-bold : Icons.info-bold;
     }
