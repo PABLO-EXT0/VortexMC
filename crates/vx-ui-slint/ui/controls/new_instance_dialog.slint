@@ -2,7 +2,8 @@ import { ControlStyle } from "style.slint";
 import { Tokens } from "../tokens.slint";
 import { FrostPanel } from "../widgets/frost.slint";
 import { Pop } from "../widgets/motion.slint";
-import { Dropdown } from "menus.slint";
+import { Icons } from "../icons/icons.slint";
+import { ScrollArea } from "surfaces.slint";
 import { TextField, CheckBox } from "inputs.slint";
 import { Button, Segmented } from "buttons.slint";
 import { NewInstanceState } from "../host/new_instance.slint";
@@ -10,16 +11,37 @@ import { NewInstanceState } from "../host/new_instance.slint";
 // "New instance" dialog: create a fresh instance (mode 0) or copy an existing one (mode 1).
 // All state lives in NewInstanceState; Rust fills the lists and does the work on submit().
 // Full-window scrim (clicks on it do nothing). The card is positioned from its own size, not the window's.
-// The two dropdowns sit beside the card inside the Pop body (not inside the FrostPanel, which clips),
-// so their open lists overflow the card visibly and draw above every field.
+// The version and instance lists are scrollable boxes inside the card: 5 rows show at once, the rest scroll.
 export component NewInstanceDialog inherits Rectangle {
     property<length> card-w: min(600px, root.width - 40px);
-    property<length> card-h: min(460px, root.height - 40px);
+    property<length> card-h: min(560px, root.height - 40px);
     // Create / copy is allowed: not busy, and a version (new) or an instance to copy (copy) is chosen.
     property<bool> ready: !NewInstanceState.busy && (NewInstanceState.mode == 0 ? NewInstanceState.version-index >= 0 : NewInstanceState.source-index >= 0);
 
     function try-submit() {
         if root.ready { NewInstanceState.submit(); }
+    }
+
+    // Moves the selection of the visible list by delta rows (clamped) and keeps the row in view.
+    function step(delta: int) {
+        if NewInstanceState.busy { return; }
+        if NewInstanceState.mode == 0 {
+            let n = NewInstanceState.versions.length;
+            if n == 0 { return; }
+            let cur = NewInstanceState.version-index;
+            let next = max(0, min(n - 1, cur < 0 ? 0 : cur + delta));
+            NewInstanceState.version-index = next;
+            NewInstanceState.version-changed(next);
+            ver-scroll.scroll-y = max(0px, min(n * 30px + 6px - ver-scroll.height, next * 30px - 60px));
+        } else {
+            let n = NewInstanceState.sources.length;
+            if n == 0 { return; }
+            let cur = NewInstanceState.source-index;
+            let next = max(0, min(n - 1, cur < 0 ? 0 : cur + delta));
+            NewInstanceState.source-index = next;
+            NewInstanceState.source-changed(next);
+            src-scroll.scroll-y = max(0px, min(n * 30px + 6px - src-scroll.height, next * 30px - 60px));
+        }
     }
 
     background: ControlStyle.scrim;
@@ -32,6 +54,8 @@ export component NewInstanceDialog inherits Rectangle {
         key-pressed(e) => {
             if e.text == Key.Escape { NewInstanceState.close(); return accept; }
             if e.text == Key.Return && root.ready { NewInstanceState.submit(); return accept; }
+            if e.text == Key.UpArrow { root.step(-1); return accept; }
+            if e.text == Key.DownArrow { root.step(1); return accept; }
             reject
         }
     }
@@ -82,7 +106,7 @@ export component NewInstanceDialog inherits Rectangle {
                 submitted => { root.try-submit(); }
             }
 
-            // Mode 0: loader and snapshots. (The version dropdown sits outside the card, below.)
+            // Mode 0: loader, Minecraft version list and snapshots.
             Text {
                 visible: NewInstanceState.mode == 0;
                 x: 24px; y: 184px; width: parent.width - 48px; height: 18px;
@@ -97,33 +121,114 @@ export component NewInstanceDialog inherits Rectangle {
             }
             Text {
                 visible: NewInstanceState.mode == 0;
-                x: 24px; y: 252px; width: parent.width - 48px; height: 18px;
+                x: 24px; y: 250px; width: parent.width - 48px; height: 18px;
                 text: "Minecraft version"; color: ControlStyle.muted; font-size: 12px;
+            }
+            Rectangle {
+                visible: NewInstanceState.mode == 0;
+                x: 24px; y: 270px; width: parent.width - 48px; height: 156px;
+                border-radius: 8px; background: ControlStyle.field;
+                border-width: 1px; border-color: ControlStyle.edge;
+                opacity: NewInstanceState.busy ? 0.55 : 1;
+                ver-scroll := ScrollArea {
+                    x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
+                    disabled: NewInstanceState.busy;
+                    content-height: NewInstanceState.versions.length * 30px + 6px;
+                    for item[index] in NewInstanceState.versions: Rectangle {
+                        x: 4px; y: 3px + index * 30px; width: parent.width - 8px; height: 30px; border-radius: 6px;
+                        background: index == NewInstanceState.version-index ? ControlStyle.pressed
+                            : (ver-row.has-hover ? ControlStyle.hover : #00000000);
+                        Text {
+                            x: 10px; width: parent.width - 36px; height: parent.height;
+                            text: item; font-size: 13px; vertical-alignment: center;
+                            color: index == NewInstanceState.version-index ? ControlStyle.accent : ControlStyle.text;
+                        }
+                        if index == NewInstanceState.version-index: Image {
+                            x: parent.width - 21px; y: (parent.height - self.height) / 2; width: 14px; height: 14px;
+                            source: Icons.check; colorize: ControlStyle.accent;
+                        }
+                        ver-row := TouchArea {
+                            width: parent.width; height: parent.height; mouse-cursor: pointer;
+                            enabled: !NewInstanceState.busy;
+                            clicked => {
+                                NewInstanceState.version-index = index;
+                                NewInstanceState.version-changed(index);
+                            }
+                        }
+                    }
+                    Text {
+                        visible: NewInstanceState.versions.length == 0;
+                        x: 0px; width: parent.width; height: parent.height;
+                        text: NewInstanceState.loading ? "Loading versions…" : "No versions";
+                        color: ControlStyle.muted; font-size: 13px;
+                        horizontal-alignment: center; vertical-alignment: center;
+                    }
+                }
             }
             CheckBox {
                 visible: NewInstanceState.mode == 0;
-                x: 24px; y: 318px; width: 200px; height: 24px;
+                x: 24px; y: 436px; width: 200px; height: 24px;
                 label: "Show snapshots";
                 checked <=> NewInstanceState.show-snapshots;
                 disabled: NewInstanceState.busy;
                 changed(c) => { NewInstanceState.snapshots-changed(c); }
             }
 
-            // Mode 1: copy an existing instance. (The source dropdown sits outside the card, below.)
+            // Mode 1: copy an existing instance from a list.
             Text {
                 visible: NewInstanceState.mode == 1;
-                x: 24px; y: 252px; width: parent.width - 48px; height: 18px;
+                x: 24px; y: 184px; width: parent.width - 48px; height: 18px;
                 text: "Instance to copy"; color: ControlStyle.muted; font-size: 12px;
+            }
+            Rectangle {
+                visible: NewInstanceState.mode == 1;
+                x: 24px; y: 204px; width: parent.width - 48px; height: 156px;
+                border-radius: 8px; background: ControlStyle.field;
+                border-width: 1px; border-color: ControlStyle.edge;
+                opacity: NewInstanceState.busy ? 0.55 : 1;
+                src-scroll := ScrollArea {
+                    x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
+                    disabled: NewInstanceState.busy;
+                    content-height: NewInstanceState.sources.length * 30px + 6px;
+                    for item[index] in NewInstanceState.sources: Rectangle {
+                        x: 4px; y: 3px + index * 30px; width: parent.width - 8px; height: 30px; border-radius: 6px;
+                        background: index == NewInstanceState.source-index ? ControlStyle.pressed
+                            : (src-row.has-hover ? ControlStyle.hover : #00000000);
+                        Text {
+                            x: 10px; width: parent.width - 36px; height: parent.height;
+                            text: item; font-size: 13px; vertical-alignment: center;
+                            color: index == NewInstanceState.source-index ? ControlStyle.accent : ControlStyle.text;
+                        }
+                        if index == NewInstanceState.source-index: Image {
+                            x: parent.width - 21px; y: (parent.height - self.height) / 2; width: 14px; height: 14px;
+                            source: Icons.check; colorize: ControlStyle.accent;
+                        }
+                        src-row := TouchArea {
+                            width: parent.width; height: parent.height; mouse-cursor: pointer;
+                            enabled: !NewInstanceState.busy;
+                            clicked => {
+                                NewInstanceState.source-index = index;
+                                NewInstanceState.source-changed(index);
+                            }
+                        }
+                    }
+                    Text {
+                        visible: NewInstanceState.sources.length == 0;
+                        x: 0px; width: parent.width; height: parent.height;
+                        text: "No instances yet"; color: ControlStyle.muted; font-size: 13px;
+                        horizontal-alignment: center; vertical-alignment: center;
+                    }
+                }
             }
             Text {
                 visible: NewInstanceState.mode == 1;
-                x: 24px; y: 318px; width: parent.width - 48px; height: 36px;
+                x: 24px; y: 372px; width: parent.width - 48px; height: 36px;
                 text: "Copies mods, worlds, settings and screenshots. Logs are left out.";
                 color: ControlStyle.muted; font-size: 13px; wrap: word-wrap;
             }
 
             Text {
-                x: 24px; y: 356px; width: parent.width - 48px; height: 36px;
+                x: 24px; y: parent.height - 98px; width: parent.width - 48px; height: 36px;
                 text: NewInstanceState.error; color: ControlStyle.error;
                 font-size: 12px; wrap: word-wrap;
                 visible: NewInstanceState.error != "";
@@ -142,30 +247,6 @@ export component NewInstanceDialog inherits Rectangle {
                 disabled: !root.ready;
                 clicked => { root.try-submit(); }
             }
-        }
-
-        // Dropdowns: after the card, so their open lists draw on top of every field and overflow the card.
-        version-dd := Dropdown {
-            visible: NewInstanceState.mode == 0;
-            x: 24px; y: 272px; width: root.card-w - 48px;
-            options: NewInstanceState.versions;
-            value: (NewInstanceState.version-index >= 0 && NewInstanceState.version-index < NewInstanceState.versions.length)
-                ? NewInstanceState.versions[NewInstanceState.version-index]
-                : (NewInstanceState.loading ? "Loading versions…" : "Choose a version");
-            selected-index <=> NewInstanceState.version-index;
-            disabled: NewInstanceState.busy;
-            selected(s) => { NewInstanceState.version-changed(version-dd.selected-index); }
-        }
-        source-dd := Dropdown {
-            visible: NewInstanceState.mode == 1;
-            x: 24px; y: 272px; width: root.card-w - 48px;
-            options: NewInstanceState.sources;
-            value: (NewInstanceState.source-index >= 0 && NewInstanceState.source-index < NewInstanceState.sources.length)
-                ? NewInstanceState.sources[NewInstanceState.source-index]
-                : "Choose an instance";
-            selected-index <=> NewInstanceState.source-index;
-            disabled: NewInstanceState.busy;
-            selected(s) => { NewInstanceState.source-changed(source-dd.selected-index); }
         }
     }
 }
