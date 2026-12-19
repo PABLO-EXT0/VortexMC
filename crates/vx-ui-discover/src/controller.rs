@@ -19,7 +19,7 @@ use std::sync::Arc;
 use vx_ui_bridge::Bridge;
 use vx_ui_core::upgrade_in_event_loop;
 use vx_ui_skin::cover::Picture;
-use vx_ui_slint::{AppWindow, DiscoverResult, DiscoverState, Nav};
+use vx_ui_slint::{AppWindow, DiscoverResult, DiscoverState, Nav, NewInstanceState};
 
 /// Resolves a picture URL to a cached local file (blocking). None leaves the card icon blank.
 /// Only http(s) URLs are passed in; the shell's resolver returns files from the launcher's own icon cache.
@@ -228,7 +228,8 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
     ui.global::<DiscoverState>()
         .on_create_instance_request(move || {
             let Some(ui) = w.upgrade() else { return };
-            ui.global::<Nav>().invoke_go("instances".into());
+            ui.global::<NewInstanceState>()
+                .invoke_show(0, SharedString::new());
         });
 }
 
