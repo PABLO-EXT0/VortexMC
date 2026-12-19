@@ -61,7 +61,8 @@ export component ActionControl inherits Rectangle {
                 animate background { duration: ControlStyle.fast; easing: ease-out; }
                 Text { x: 14px; width: parent.width - 28px; height: 38px; text: option; color: option == root.value ? root.accent : #F0F0F2FF; font-family: Type.ui-family; font-size: Type.control-value; font-weight: Type.label-weight; vertical-alignment: center; }
                 option-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer;
-                    clicked => { root.value = option; popup.close(); root.changed(option); }
+                    // Capture and report the value before closing: closing tears down the handler that runs after it.
+                    clicked => { root.value = option; root.changed(option); popup.close(); }
                 }
             }
         }

@@ -407,7 +407,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) -> Rc
         // Same key the Home page persists its selection in.
         b.spawn(
             "set_config",
-            vec![serde_json::json!({"home_selected_instance_id": id.as_str()})],
+            vec![serde_json::json!({"ui": {"home": {"selected_instance": id.as_str()}}})],
             |_| {},
         );
         if let Some(ui) = w.upgrade() {
