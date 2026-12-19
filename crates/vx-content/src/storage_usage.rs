@@ -165,15 +165,19 @@ impl StorageUsage {
                     "last_played": info["last_played"], "damaged": info["damaged"] == true}));
             }
         }
-        let skip: HashSet<PathBuf> = [saves].into_iter().collect();
+        // Screenshots are reported as their own category, so they are left out of the instance's other files.
+        let shots = folder.join("minecraft").join("screenshots");
+        let (shots_size, shots_exact) = measure(&shots, self.limit, &HashSet::new());
+        let skip: HashSet<PathBuf> = [saves, shots].into_iter().collect();
         let (other, other_exact) = measure(folder, self.limit, &skip);
         let w_size: u64 = worlds.iter().map(|w| w["size"].as_u64().unwrap()).sum();
         let horizon = self
             .instances
             .get(&id)
             .is_ok_and(|i| i["type"] == "horizon");
-        let row = json!({"id": id, "name": name, "horizon": horizon, "size": other + w_size, "worlds_size": w_size, "world_count": worlds.len(),
-            "exact": other_exact && worlds.iter().all(|w| w["exact"] == true)});
+        let row = json!({"id": id, "name": name, "horizon": horizon, "size": other + w_size + shots_size, "worlds_size": w_size, "world_count": worlds.len(),
+            "screenshots_size": shots_size, "screenshots_exact": shots_exact,
+            "exact": other_exact && shots_exact && worlds.iter().all(|w| w["exact"] == true)});
         (row, worlds)
     }
 
@@ -270,15 +274,22 @@ impl StorageUsage {
             .iter()
             .map(|r| r["worlds_size"].as_u64().unwrap())
             .sum();
+        let screenshots_total: u64 = rows
+            .iter()
+            .map(|r| r["screenshots_size"].as_u64().unwrap())
+            .sum();
         let instances_total = rows
             .iter()
             .map(|r| r["size"].as_u64().unwrap())
             .sum::<u64>()
-            - worlds_total;
+            - worlds_total
+            - screenshots_total;
         let rows_exact = rows.iter().all(|r| r["exact"] == true);
+        let screenshots_exact = rows.iter().all(|r| r["screenshots_exact"] == true);
         let mut cats: Vec<(String, u64, bool)> = vec![
             ("worlds".into(), worlds_total, rows_exact),
             ("instances".into(), instances_total, rows_exact),
+            ("screenshots".into(), screenshots_total, screenshots_exact),
         ];
         for (k, (s, x)) in FOLDER_KEYS.iter().zip(&parts) {
             cats.push((k.to_string(), *s, *x));
