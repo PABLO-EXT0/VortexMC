@@ -96,10 +96,22 @@ impl AccountsModel {
                 .and_then(Value::as_str)
                 .unwrap_or("unknown")
                 .to_owned(),
+            // The backend sends "" when every sign-in is in the keychain, else "full" or "refused".
             token_unsaved: value
                 .get("token_unsaved")
-                .and_then(Value::as_bool)
-                .unwrap_or(false),
+                .and_then(Value::as_str)
+                .is_some_and(|state| !state.is_empty()),
+        }
+    }
+
+    /// Warning for the Accounts page: no keychain at all, or a keychain write that was refused. Empty when all is saved.
+    pub fn token_warning(&self) -> &'static str {
+        if self.token_store == "memory" {
+            "No system keychain found. Sign-ins are kept only while VortexMC is open, so you will need to sign in again next time."
+        } else if self.token_unsaved {
+            "The system keychain refused to save a sign-in. It is kept only while VortexMC is open."
+        } else {
+            ""
         }
     }
 
@@ -214,7 +226,7 @@ pub fn screenshot_fixture(state: &str) -> Option<ScreenshotFixture> {
     }
     Some(ScreenshotFixture {
         model: AccountsModel::from_value(
-            &json!({"accounts":list,"active":if others > 0 {Some("active")} else {None},"token_store":"keyring","token_unsaved":false}),
+            &json!({"accounts":list,"active":if others > 0 {Some("active")} else {None},"token_store":"keychain","token_unsaved":""}),
         ),
         first_visible: if matches!(
             state,
@@ -412,7 +424,7 @@ mod tests {
     fn parser_preserves_order_and_identifies_provider() {
         let model = AccountsModel::from_value(&json!({
             "accounts":[{"id":"a","name":"Pablo","type":"microsoft"},{"id":"b","name":"Mika","type":"elyby"},{"id":"c","name":"Local","type":"offline"}],
-            "active":"a","token_store":"keyring","token_unsaved":true
+            "active":"a","token_store":"keychain","token_unsaved":"refused"
         }));
         assert_eq!(
             model
@@ -426,6 +438,33 @@ mod tests {
         assert_eq!(model.accounts[1].kind.label(), "Ely.by");
         assert_eq!(model.accounts[2].kind.label(), "Offline");
         assert!(model.token_unsaved);
+        assert_eq!(model.token_store, "keychain");
+    }
+
+    #[test]
+    fn token_state_is_parsed_from_backend_strings() {
+        let parse = |store: &str, unsaved: &str| {
+            AccountsModel::from_value(
+                &json!({"accounts":[], "token_store":store, "token_unsaved":unsaved}),
+            )
+        };
+        assert!(!parse("keychain", "").token_unsaved, "all saved");
+        assert!(
+            parse("keychain", "refused").token_unsaved,
+            "refused counts as unsaved"
+        );
+        assert!(
+            parse("keychain", "full").token_unsaved,
+            "full counts as unsaved"
+        );
+        assert_eq!(parse("memory", "").token_store, "memory");
+        assert_eq!(parse("keychain", "").token_warning(), "");
+        assert!(parse("memory", "")
+            .token_warning()
+            .starts_with("No system keychain found"));
+        assert!(parse("keychain", "refused")
+            .token_warning()
+            .starts_with("The system keychain refused"));
     }
 
     #[test]
