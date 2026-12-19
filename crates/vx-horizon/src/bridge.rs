@@ -447,6 +447,7 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
     });
     add!("horizon_install", |s, _a| {
         s.sessions.require_owner()?;
+        s.channels.hold_followers(None)?;
         let h = s.horizon.clone();
         Ok(s.ctx
             .tasks
