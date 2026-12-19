@@ -32,6 +32,8 @@ pub struct App {
     pub config_hooks: Arc<Mutex<Vec<Hook>>>,
     /// The window-taskbar backend on Windows/macOS, attached to the window once it exists.
     pub window_taskbar: Option<Arc<WindowTaskbar>>,
+    /// On close, leave running Minecraft games running (true by default; false once the user picks "Stop all and close").
+    pub keep_games: std::sync::atomic::AtomicBool,
 }
 
 impl App {
@@ -277,6 +279,7 @@ impl App {
             taskbar,
             config_hooks: Arc::default(),
             window_taskbar,
+            keep_games: std::sync::atomic::AtomicBool::new(true),
         };
         let mut reg = Registry::new();
         crate::handlers::register(&mut reg, &app);
@@ -422,6 +425,12 @@ impl App {
             .ok()
     }
 
+    /// Whether closing leaves running Minecraft games running (see `keep_games`).
+    pub fn set_keep_games(&self, keep: bool) {
+        self.keep_games
+            .store(keep, std::sync::atomic::Ordering::SeqCst);
+    }
+
     /// What closing now would leave running: a server this launcher hosts, and the Horizon server.
     /// Returns (a hosted server runs, the Horizon server runs).
     pub fn running_servers(&self) -> (bool, bool) {
@@ -440,7 +449,11 @@ impl App {
         self.content.stop();
         self.presence.stop();
         self.tray.stop();
-        self.launch.launcher.shutdown(); // games stop and their exit hooks (play time) run
+        // Games outlive the launcher unless the user chose to stop them when closing (keep_games = false): then they
+        // stop and their exit hooks (play time) run.
+        self.launch
+            .launcher
+            .shutdown(self.keep_games.load(std::sync::atomic::Ordering::SeqCst));
         self.servers
             .supervisor
             .stop_all(vx_server::lifecycle::STOP_GRACE); // hosted servers save and stop

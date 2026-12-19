@@ -1,5 +1,5 @@
 use crate::{Controller, HorizonViewModel};
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model};
 use std::cell::RefCell;
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_core::model;
@@ -12,6 +12,9 @@ thread_local! {
     static TASKS: RefCell<Vec<vx_core::events::Subscription>> = const { RefCell::new(Vec::new()) };
     // Re-reads the page while the dedicated server starts or stops; kept alive here.
     static SERVER_TICK: RefCell<Option<slint::Timer>> = const { RefCell::new(None) };
+    // Outcome of the last "Check for new build" (BE-HZN-04): Ok(Some(title)) = a newer build,
+    // Ok(None) = nothing new, Err = the check failed. Kept so the reload that follows does not overwrite it.
+    static LAST_CHECK: RefCell<Option<Result<Option<String>, String>>> = const { RefCell::new(None) };
 }
 
 fn apply(ui: &AppWindow, vm: HorizonViewModel) {
@@ -73,8 +76,17 @@ fn apply(ui: &AppWindow, vm: HorizonViewModel) {
             })
             .collect(),
     ));
-    s.set_update_label(vm.update_label.into());
-    s.set_update_available(vm.update_available);
+    let check = LAST_CHECK.with(|c| c.borrow().clone());
+    match &check {
+        Some(Ok(Some(title))) => {
+            s.set_update_label(format!("Install {title}").into());
+            s.set_update_available(true);
+        }
+        _ => {
+            s.set_update_label(vm.update_label.into());
+            s.set_update_available(vm.update_available);
+        }
+    }
     s.set_player_done(vm.setup[0].complete);
     s.set_tools_done(vm.setup[1].complete);
     s.set_prepared_done(vm.setup[2].complete);
@@ -94,7 +106,11 @@ fn apply(ui: &AppWindow, vm: HorizonViewModel) {
     s.set_server_can_console(vm.server.can_console);
     // keep reading while the server is between states, or while a start or stop request is still running
     s.set_server_polling(vm.server.transitional || s.get_server_busy());
-    s.set_error_text(vm.error.into());
+    let error = match check {
+        Some(Err(msg)) if vm.error.is_empty() => msg,
+        _ => vm.error,
+    };
+    s.set_error_text(error.into());
     s.set_loading(false);
 }
 
@@ -127,14 +143,11 @@ fn follow(ui: &AppWindow, c: &Controller, result: Result<serde_json::Value, ApiE
         return;
     };
     let c2 = c.clone();
-    let sub = c.on_task_in_event_loop(ui.as_weak(), id, move |ui, event| {
-        if matches!(
-            event["state"].as_str(),
-            Some("done" | "error" | "cancelled")
-        ) {
-            ui.global::<HorizonState>().set_busy(false);
-            reload(&ui, &c2);
-        }
+    let sub = c.on_task_end(ui.as_weak(), id, move |ui: AppWindow| {
+        // the build changed, so the last check is stale (BE-HZN-04)
+        LAST_CHECK.with(|c| *c.borrow_mut() = None);
+        ui.global::<HorizonState>().set_busy(false);
+        reload(&ui, &c2);
     });
     TASKS.with(|t| t.borrow_mut().push(sub));
 }
@@ -156,14 +169,9 @@ fn follow_server(ui: &AppWindow, c: &Controller, result: Result<serde_json::Valu
         return;
     };
     let c2 = c.clone();
-    let sub = c.on_task_in_event_loop(ui.as_weak(), id, move |ui, event| {
-        if matches!(
-            event["state"].as_str(),
-            Some("done" | "error" | "cancelled")
-        ) {
-            ui.global::<HorizonState>().set_server_busy(false);
-            reload(&ui, &c2);
-        }
+    let sub = c.on_task_end(ui.as_weak(), id, move |ui: AppWindow| {
+        ui.global::<HorizonState>().set_server_busy(false);
+        reload(&ui, &c2);
     });
     TASKS.with(|t| t.borrow_mut().push(sub));
 }
@@ -220,8 +228,16 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let (w, cc) = (ui.as_weak(), c.clone());
     s.on_check_update(move || {
         let (w, ctl) = (w.clone(), cc.clone());
-        cc.check_update(move |_| {
-            vx_ui_core::upgrade_in_event_loop(w, move |ui| reload(&ui, &ctl));
+        cc.check_update(move |result| {
+            let outcome = match result {
+                Ok(v) if v["installed"] == false => Ok(v["title"].as_str().map(str::to_owned)),
+                Ok(_) => Ok(None),
+                Err(e) => Err(e.message),
+            };
+            vx_ui_core::upgrade_in_event_loop(w, move |ui| {
+                LAST_CHECK.with(|c| *c.borrow_mut() = Some(outcome));
+                reload(&ui, &ctl);
+            });
         });
     });
     let (w, cc) = (ui.as_weak(), c.clone());
@@ -236,8 +252,25 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     });
     let (w, cc) = (ui.as_weak(), c.clone());
     s.on_setup_step(move |step| {
-        // Steps 0 and 1 install the player and tools; step 2 prepares the build; step 3 has no action.
-        if !(0..=2).contains(&step) {
+        // Step 0 (player) opens Accounts; step 1 installs the tools; step 2 prepares the build;
+        // step 3 (Play) opens the first Horizon instance (BE-HZN-05).
+        if step == 0 {
+            if let Some(ui) = w.upgrade() {
+                ui.global::<Nav>().invoke_go("accounts".into());
+            }
+            return;
+        }
+        if step == 3 {
+            if let Some(ui) = w.upgrade() {
+                let first = ui.global::<HorizonState>().get_instances().row_data(0);
+                if let Some(row) = first {
+                    ui.global::<Nav>()
+                        .invoke_open_instance(row.id, "overview".into());
+                }
+            }
+            return;
+        }
+        if !(1..=2).contains(&step) {
             return;
         }
         if let Some(ui) = w.upgrade() {
