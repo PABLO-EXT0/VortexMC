@@ -89,22 +89,23 @@ impl DataFolder {
         Ok(self.view())
     }
 
-    /// True when going back to the default folder has to copy the data first.
+    /// True when going back to the default folder has to copy the data first (the data is not in the default folder).
     pub fn reset_needs_copy(&self) -> VxResult<bool> {
         if Self::locked() {
             return Err(Self::refuse());
         }
-        Ok(!same(&self.root, &self.base) && !self.base.join("config.json").is_file())
+        Ok(!same(&self.root, &self.base))
     }
 
-    /// Go back to the default folder from the next start (copying the data back when it is new there).
+    /// Go back to the default folder from the next start. The current data is always copied over the default folder
+    /// (same-named files are replaced): after a move the default folder is only an old backup.
     pub fn reset(&self, progress: &mut dyn FnMut(u64, u64)) -> VxResult<Value> {
         if Self::locked() {
             return Err(Self::refuse());
         }
         if !same(&self.root, &self.base) {
             std::fs::create_dir_all(&self.base).map_err(|e| VxError::fs(e.to_string()))?;
-            self.copy_in(&self.base, progress)?;
+            paths::copy_data_tree(&self.root, &self.base, progress)?;
         }
         paths::clear_pointer(&self.base)?;
         Ok(self.view())

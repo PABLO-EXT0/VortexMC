@@ -55,7 +55,7 @@ export component ReviewDialog inherits Rectangle {
             }
             if root.needs-skipped: CheckBox {
                 width: parent.width; height: 24px;
-                label: "Install without the files VortexMC can't download (you can add them yourself later)";
+                label: "Install without these files (add them yourself later)";
                 checked <=> root.skipped-ok;
             }
             if root.needs-programs: Text {

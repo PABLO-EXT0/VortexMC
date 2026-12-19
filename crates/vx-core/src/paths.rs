@@ -6,6 +6,7 @@ use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
 pub const POINTER: &str = "location.json";
+const CONFIG_FILE: &str = "config.json";
 pub const SUBFOLDER: &str = "VortexMC";
 const MAX_PATH: usize = 1024;
 
@@ -302,7 +303,7 @@ pub fn copy_data_tree(from: &Path, to: &Path, progress: &mut dyn FnMut(u64, u64)
     }
     progress(0, total);
     let mut done = 0u64;
-    for (rel, size) in &files {
+    let copy_one = |rel: &Path, size: u64, done: &mut u64, progress: &mut dyn FnMut(u64, u64)| {
         let (src, dst) = (from.join(rel), to.join(rel));
         std::fs::copy(&src, &dst).map_err(|e| fs_err(e, &src))?;
         if let Ok(mtime) = std::fs::metadata(&src).and_then(|m| m.modified()) {
@@ -312,18 +313,84 @@ pub fn copy_data_tree(from: &Path, to: &Path, progress: &mut dyn FnMut(u64, u64)
                 .open(&dst)
                 .and_then(|f| f.set_modified(mtime));
         }
-        done += size;
-        progress(done, total);
+        *done += size;
+        progress(*done, total);
+        Ok::<(), VxError>(())
+    };
+    // config.json goes last (after every other file is copied and checked): DataFolder::copy_in skips a target that
+    // has config.json, so an interrupted copy must never leave one behind that looks like a finished folder.
+    let (others, config) = split_config(files);
+    for (rel, size) in &others {
+        copy_one(rel, *size, &mut done, progress)?;
     }
-    for (rel, size) in &files {
-        let dst = to.join(rel);
-        let got = std::fs::metadata(&dst).map_err(|e| fs_err(e, &dst))?.len();
-        if got != *size {
-            return Err(VxError::fs(format!(
-                "Could not move your data: {} is {got} bytes, expected {size}. Your data is still in the old folder.",
-                dst.display()
-            )));
-        }
+    for (rel, size) in &others {
+        check_size(to, rel, *size)?;
+    }
+    if let Some((rel, size)) = &config {
+        copy_one(rel, *size, &mut done, progress)?;
+        check_size(to, rel, *size)?;
     }
     Ok(done)
+}
+
+/// Split the files of a data move into the ones copied first and the top-level config.json, which is copied last.
+type FileEntry = (PathBuf, u64);
+
+fn split_config(mut files: Vec<FileEntry>) -> (Vec<FileEntry>, Option<FileEntry>) {
+    let at = files
+        .iter()
+        .position(|(rel, _)| rel.as_os_str() == CONFIG_FILE);
+    let config = at.map(|i| files.remove(i));
+    (files, config)
+}
+
+/// Compare the size of a copied file with the size it had in the source.
+fn check_size(to: &Path, rel: &Path, size: u64) -> VxResult<()> {
+    let dst = to.join(rel);
+    let got = std::fs::metadata(&dst)
+        .map_err(|e| {
+            VxError::fs(format!(
+                "Could not move your data: {}",
+                crate::fsutil::os_error(&e, &dst)
+            ))
+        })?
+        .len();
+    if got != size {
+        return Err(VxError::fs(format!(
+            "Could not move your data: {} is {got} bytes, expected {size}. Your data is still in the old folder.",
+            dst.display()
+        )));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn config_json_is_copied_last() {
+        let files = vec![
+            (PathBuf::from("config.json"), 2),
+            (PathBuf::from("instances/a.txt"), 5),
+            (PathBuf::from("accounts.json"), 1),
+        ];
+        let (others, config) = split_config(files);
+        assert_eq!(config, Some((PathBuf::from("config.json"), 2)));
+        assert_eq!(
+            others,
+            vec![
+                (PathBuf::from("instances/a.txt"), 5),
+                (PathBuf::from("accounts.json"), 1),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_nested_config_json_is_not_the_top_level_one() {
+        let files = vec![(PathBuf::from("instances/x/config.json"), 3)];
+        let (others, config) = split_config(files.clone());
+        assert_eq!(config, None);
+        assert_eq!(others, files);
+    }
 }

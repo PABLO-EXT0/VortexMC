@@ -225,6 +225,40 @@ fn choosing_sets_a_pending_folder_and_resetting_clears_it() {
 }
 
 #[test]
+fn going_back_replaces_the_stale_default_folder() {
+    let _g = lock();
+    let d = tempfile::tempdir().unwrap();
+    let df = folder(d.path());
+    std::fs::create_dir_all(d.path().join("root/instances")).unwrap();
+    std::fs::write(d.path().join("root/instances/a.txt"), "current").unwrap();
+    std::fs::write(d.path().join("root/config.json"), r#"{"v": "current"}"#).unwrap();
+    let base = d.path().join("base");
+    // an old default folder: it still has settings and an old instance file
+    std::fs::create_dir_all(base.join("instances")).unwrap();
+    std::fs::write(base.join("config.json"), r#"{"v": "old"}"#).unwrap();
+    std::fs::write(base.join("instances/a.txt"), "old").unwrap();
+
+    // move the data away, then the next start runs from the new folder
+    let games = df.check_pick(&d.path().join("games")).unwrap();
+    df.switch(&games, &mut |_, _| {}).unwrap();
+    let moved = DataFolder::new(&games, Some(&base));
+    assert!(moved.reset_needs_copy().unwrap());
+
+    // going back copies the current data over the stale default folder
+    let view = moved.reset(&mut |_, _| {}).unwrap();
+    assert_eq!(view["pending"], json!(null));
+    assert_eq!(
+        std::fs::read_to_string(base.join("instances/a.txt")).unwrap(),
+        "current"
+    );
+    assert_eq!(
+        std::fs::read_to_string(base.join("config.json")).unwrap(),
+        r#"{"v": "current"}"#
+    );
+    assert!(paths::read_pointer(&base).is_none());
+}
+
+#[test]
 fn the_folder_cannot_change_when_the_home_is_forced() {
     let _g = lock();
     let d = tempfile::tempdir().unwrap();
