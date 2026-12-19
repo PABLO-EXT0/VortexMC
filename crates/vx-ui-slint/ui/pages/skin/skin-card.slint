@@ -12,6 +12,7 @@ export component SkinCard inherits Rectangle {
     in property<bool> has-art: false;
     in property<bool> cape: false;
     in property<bool> saved: false;
+    in property<bool> equipped: false;
     in property<bool> enabled: true;
     in property<bool> apply-enabled: true;
     in property<bool> save-enabled: true;
@@ -59,9 +60,10 @@ export component SkinCard inherits Rectangle {
             background: card-area.pressed ? #17191EFF : card-area.has-hover ? #202329FF : SkinStyle.card;
             animate background { duration: ControlStyle.normal; easing: ControlStyle.ease; }
             // Saved tiles get a warm edge; hover brightens the neutral border.
-            border-color: root.saved ? #FFBC7999 : card-area.has-hover ? #555963FF : SkinStyle.border;
+            // The equipped tile gets an accent ring (2 px) instead of the warm saved edge.
+            border-color: root.equipped ? Tokens.accent : root.saved ? #FFBC7999 : card-area.has-hover ? #555963FF : SkinStyle.border;
             animate border-color { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-            border-width: 1px;
+            border-width: root.equipped ? 2px : 1px;
             // Ripple from the pointer-down point, under the tile's content.
             Ripple {
                 width: parent.width; height: parent.height; radius: 15px;
@@ -130,10 +132,18 @@ export component SkinCard inherits Rectangle {
                     }
                 }
             }
-            SkinButton {
+            if !root.equipped: SkinButton {
                 x: 15px; y: 196px; width: 165px; height: 42px; label: "Apply";
                 enabled: root.apply-enabled;
                 clicked => { root.apply(root.index); }
+            }
+            if root.equipped: Rectangle {
+                x: 15px; y: 196px; width: 165px; height: 42px; border-radius: 10px;
+                background: #FFBC7926;
+                Image { x: 48px; y: (parent.height - self.height) / 2; width: 14px; height: 14px;
+                    source: Icons.check; colorize: Tokens.accent; }
+                Text { x: 70px; y: 0px; width: 90px; height: parent.height; text: "Equipped"; color: Tokens.accent;
+                    font-size: 15px; font-weight: 700; vertical-alignment: center; }
             }
         }
     }
