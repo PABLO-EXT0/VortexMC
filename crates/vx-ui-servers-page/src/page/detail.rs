@@ -100,7 +100,12 @@ pub(super) fn start_or_stop(ui: &AppWindow, bridge: &Bridge, id: String, start: 
                     follow_task(&b, &ui, task_id, move |ui, event| {
                         let state = event["state"].as_str().unwrap_or("running");
                         if state == "error" || state == "cancelled" {
-                            let msg = task_error(&event, "The server did not start.");
+                            let fallback = if start {
+                                "The server did not start."
+                            } else {
+                                "The server did not stop."
+                            };
+                            let msg = task_error(&event, fallback);
                             ui.global::<ServersState>().set_notice(msg.into());
                         }
                         if state != "running" {
