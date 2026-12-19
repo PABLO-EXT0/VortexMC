@@ -17,6 +17,8 @@ export global HomeState {
     in-out property<string> error-text: "";
     in-out property<string> notice-text: "";
     in-out property<bool> picker-open: false;
+    in-out property<int> rail-serial: 0;
+    in-out property<bool> can-page: false;
     callback select-instance(string);
     callback launch-instance(string);
     callback stop-instance(string);
@@ -40,6 +42,8 @@ export component HomeHost inherits HomePage {
     notice-text: HomeState.notice-text;
     // The picker stays mounted for one pop-out after it closes (PickerMotion.exiting).
     picker-open: HomeState.picker-open || PickerMotion.exiting;
+    rail-serial: HomeState.rail-serial;
+    can-page: HomeState.can-page;
     select-instance(id) => { HomeState.select-instance(id); }
     launch-instance(id) => { HomeState.launch-instance(id); }
     stop-instance(id) => { HomeState.stop-instance(id); }

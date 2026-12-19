@@ -1,6 +1,5 @@
 import { PanelStyle } from "style.slint";
 import { PanelFrame } from "frame.slint";
-import { ItemIcon } from "../../controls/item_icon.slint";
 import { PanelIconButton, PanelState, PanelLink } from "parts.slint";
 import { PanelNotification } from "types.slint";
 import { Icons } from "../../icons/icons.slint";
@@ -22,6 +21,23 @@ export component NotificationsPanel inherits PanelFrame {
     callback keep-newest(string, string);
     callback retry();
     property<bool> ready: !root.loading && root.error-message == "";
+    // The kind icon for a notification's `icon` name (the names from vx-ui-panels `notification_icon_name`).
+    pure function kind-icon(name: string) -> image {
+        return name == "download" ? Icons.download
+            : name == "refresh-cw" ? Icons.refresh-cw
+            : name == "triangle-exclamation-point" ? Icons.triangle-exclamation-point
+            : name == "wrench" ? Icons.wrench
+            : name == "trash" ? Icons.trash
+            : name == "copy" ? Icons.copy
+            : Icons.bell;
+    }
+    // Tone colour for the kind tile: success, warning and danger; info and anything else stays neutral.
+    pure function tone-color(tone: string) -> color {
+        return tone == "success" ? ControlStyle.success
+            : tone == "warning" ? ControlStyle.warning
+            : tone == "danger" ? PanelStyle.danger
+            : PanelStyle.muted;
+    }
     width: 494px;
     height: 372px;
 
@@ -65,6 +81,9 @@ export component NotificationsPanel inherits PanelFrame {
             height: 96px;
             background: transparent;
             property<bool> shown: false;
+            // Hover covers the whole row, the dismiss x included: the x sits on top of the row's touch area,
+            // so the row alone loses hover the moment the pointer reaches the x.
+            property<bool> hot: row.has-hover || dismiss-btn.has-hover;
             init => { self.shown = true; }
             // Rows slide in from the right and rise a little, staggered (cap 10).
             x: self.shown ? 0px : 16px;
@@ -84,14 +103,25 @@ export component NotificationsPanel inherits PanelFrame {
                 y: 0;
                 width: parent.width;
                 height: parent.height;
-                background: row.pressed ? PanelStyle.pressed : (row.has-hover ? PanelStyle.hover : transparent);
+                background: row.pressed ? PanelStyle.pressed : (parent.hot ? PanelStyle.hover : transparent);
                 animate background { duration: ControlStyle.fast; easing: ease-out; }
             }
-            ItemIcon {
+            // The kind icon on a tile tinted by the notification's tone.
+            Rectangle {
                 x: 30px;
                 y: 19px;
-                size: 44px;
-                name: item.title;
+                width: 44px;
+                height: 44px;
+                border-radius: 10px;
+                background: root.tone-color(item.tone).with-alpha(0.18);
+                Image {
+                    x: 11px;
+                    y: 11px;
+                    width: 22px;
+                    height: 22px;
+                    source: root.kind-icon(item.icon);
+                    colorize: root.tone-color(item.tone);
+                }
             }
             // Unread dot: pops in with a spring when a row turns unread; on Mark all read it fades out, staggered by row.
             Rectangle {
@@ -106,8 +136,8 @@ export component NotificationsPanel inherits PanelFrame {
             }
             Text {
                 x: 90px;
-                y: 19px;
-                width: root.width - 90px - 60px;
+                y: 17px;
+                width: root.width - 90px - 170px;
                 height: 24px;
                 text: item.title;
                 color: PanelStyle.text;
@@ -118,17 +148,30 @@ export component NotificationsPanel inherits PanelFrame {
                 overflow: elide;
             }
             Text {
-                x: 90px;
-                y: 45px;
-                width: root.width - 90px - 60px;
+                x: root.width - 160px;
+                y: 17px;
+                width: 90px;
                 height: 24px;
                 text: item.when;
                 color: PanelStyle.muted;
-                font-size: 17px;
+                font-size: 16px;
+                horizontal-alignment: right;
                 vertical-alignment: center;
             }
+            // The notification's detail line (e.g. "Exited with code 1 after 42 s"), one line, elided.
+            Text {
+                x: 90px;
+                y: 42px;
+                width: root.width - 90px - 60px;
+                height: 20px;
+                text: item.body;
+                color: PanelStyle.muted;
+                font-size: 16px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
             PanelLink {
-                // Only duplicate-mod rows carry a button; it sits under the time, clear of the row click.
+                // Only duplicate-mod rows carry a button; it sits under the detail line, clear of the row click.
                 x: 90px;
                 y: 62px;
                 label: item.action-label;
@@ -136,13 +179,13 @@ export component NotificationsPanel inherits PanelFrame {
                 visible: item.action-label != "";
                 clicked => { root.keep-newest(item.id, item.instance-id); }
             }
-            PanelIconButton {
+            // Declared after the row so it sits on top and takes its own clicks. Shown while the row or the x is hovered.
+            dismiss-btn := PanelIconButton {
                 x: root.width - 32px - 30px;
                 y: 33px;
                 icon: Icons.x;
                 tint: PanelStyle.muted;
-                // Mockup 06 shows the rows bare; the dismiss x appears while the row is hovered.
-                visible: row.has-hover;
+                visible: parent.hot;
                 clicked => { root.dismiss(item.id); }
             }
             Rectangle {
