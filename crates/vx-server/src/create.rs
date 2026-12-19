@@ -117,6 +117,7 @@ fn build(
         sha1: r.sha1.clone(),
         sha256: r.sha256.clone(),
         sha512: None,
+        md5: None,
         mirrors: Vec::new(),
     };
     downloader.run(

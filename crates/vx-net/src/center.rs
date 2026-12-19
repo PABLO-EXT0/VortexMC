@@ -291,6 +291,7 @@ fn to_item(r: Row) -> Item {
         Some("sha1") => i.sha1 = r.digest,
         Some("sha256") => i.sha256 = r.digest,
         Some("sha512") => i.sha512 = r.digest,
+        Some("md5") => i.md5 = r.digest,
         _ => {}
     }
     i

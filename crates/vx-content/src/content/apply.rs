@@ -230,6 +230,7 @@ impl Applier {
                     dest: dest.clone(),
                     size: i["file"]["size"].as_u64(),
                     sha1: i["file"]["sha1"].as_str().map(String::from),
+                    md5: i["file"]["md5"].as_str().map(String::from),
                     sha512: i["file"]["sha512"].as_str().map(String::from),
                     ..Default::default()
                 }
