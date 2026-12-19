@@ -47,6 +47,7 @@ pub const METHODS: &[&str] = &[
     "save_screenshot_as",
     "export_screenshots",
     "open_screenshots_folder",
+    "open_screenshot",
     "list_servers",
     "add_server",
     "update_server",
@@ -587,11 +588,19 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         } else {
             require_int(a.get(1), "limit", 0, 5000)?
         };
+        let folder = s.screenshots.folder(&iid)?;
         Ok(json!(s
             .screenshots
             .list(&iid, limit as usize)?
             .into_iter()
-            .map(|r| shot_urls(&s, &iid, r))
+            .map(|r| {
+                let mut row = shot_urls(&s, &iid, r);
+                // The full-size file: the UI draws its thumbnail from it and opens it for View.
+                row["path"] = json!(folder
+                    .join(row["name"].as_str().unwrap_or(""))
+                    .to_string_lossy());
+                row
+            })
             .collect::<Vec<_>>()))
     });
     add!("screenshots_signature", |s, a| Ok(json!(s
@@ -641,6 +650,11 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             None => Ok(Value::Null),
             Some(t) => Ok(json!(s.screenshots.export_zip(&iid, a.get(1), &t)?)),
         }
+    });
+    add!("open_screenshot", |s, a| {
+        let path = s.screenshots.file(&wid(&s, a, 0)?, a.get(1))?;
+        vx_core::osutil::open_path(&path)?;
+        Ok(json!(path.to_string_lossy()))
     });
     add!("open_screenshots_folder", |s, a| {
         let folder = s.screenshots.folder(&wid(&s, a, 0)?)?;
