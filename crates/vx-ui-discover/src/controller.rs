@@ -53,6 +53,11 @@ thread_local! {
     static CTL: RefCell<Ctl> = RefCell::new(Ctl::default());
 }
 
+/// The instance the page is installing into (the filter's instance id).
+pub(crate) fn target_instance() -> String {
+    with(|c| c.vm.filters.instance_id.clone())
+}
+
 fn with<R>(f: impl FnOnce(&mut Ctl) -> R) -> R {
     CTL.with(|c| f(&mut c.borrow_mut()))
 }
@@ -197,10 +202,11 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
             push(&ui);
         });
 
+    crate::install_confirm::attach(ui, bridge);
     let (b, w) = (bridge.clone(), ui.as_weak());
     ui.global::<DiscoverState>().on_install_request(move |id| {
         let Some(ui) = w.upgrade() else { return };
-        install(&ui, &b, id.as_str());
+        install(&ui, &b, id.as_str(), false);
     });
 
     let (b, w) = (bridge.clone(), ui.as_weak());
@@ -340,7 +346,7 @@ pub fn tour(ui: &AppWindow, name: &str) -> bool {
 }
 
 /// Mirrors the view-model state onto the page. Called on the UI thread only.
-fn push(ui: &AppWindow) {
+pub(crate) fn push(ui: &AppWindow) {
     // The page shows the filter values the view model holds, so the labels follow the cascade and the instance.
     let (content, loader, source) = with(|c| {
         (
@@ -647,7 +653,8 @@ fn pack_versions_request(ui: &AppWindow, bridge: &Bridge, id: &str) {
     );
 }
 
-fn install(ui: &AppWindow, bridge: &Bridge, id: &str) {
+/// Starts the install of hit `id`. `force` is the confirmed install ("Install anyway") that ignores warnings.
+pub(crate) fn install(ui: &AppWindow, bridge: &Bridge, id: &str, force: bool) {
     let started = with(|c| {
         if c.vm.installing_id.is_some() {
             return None;
@@ -673,6 +680,7 @@ fn install(ui: &AppWindow, bridge: &Bridge, id: &str) {
     let refresh = bridge.clone();
     let modpack = f.kind == "modpack";
     let instance_name = with(|c| c.vm.instance_name.clone());
+    let confirm_instance = f.instance_id.clone();
     spawn_install(
         bridge,
         ui.as_weak(),
@@ -682,7 +690,17 @@ fn install(ui: &AppWindow, bridge: &Bridge, id: &str) {
         f.mc_version.clone(),
         f.loader.clone(),
         selected,
+        force,
         move |ui, result| {
+            if let Err(e) = &result {
+                if e.code == "needs_confirm" {
+                    let problems = crate::bridge::problem_messages(&e.details);
+                    crate::install_confirm::ask(&ui, &owned, &confirm_instance, &problems);
+                    with(|c| c.vm.cancel_install(&owned));
+                    push(&ui);
+                    return;
+                }
+            }
             let created = result.is_ok() && modpack;
             let installed_ok = result.is_ok();
             let message = result.as_ref().err().map(|e| {

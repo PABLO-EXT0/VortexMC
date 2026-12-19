@@ -7,6 +7,7 @@ pub mod cascade;
 pub mod controller;
 pub mod filters;
 pub mod fixtures;
+pub mod install_confirm;
 pub mod model;
 pub mod view_model;
 

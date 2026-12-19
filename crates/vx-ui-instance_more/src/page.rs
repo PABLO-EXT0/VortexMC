@@ -1,7 +1,7 @@
 //! Instance Saves, Diagnostics and Settings tabs (InstanceMoreState). Live tabs read the bridge;
 //! the screenshot tour shows the fixtures from vx-ui-instance_more.
 use crate::saves_actions::{self, Steps};
-use crate::{choices, confirm, Row, Tab, TabData};
+use crate::{choices, confirm, server_dialog, Row, Tab, TabData};
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use std::cell::Cell;
@@ -420,7 +420,7 @@ fn header_action(ui: &AppWindow, bridge: &Bridge, section: &str) {
         "Backups" => run(ui, bridge, After::Task(BACKUP_STEPS), |b, done| {
             crate::create_instance_backup(b, &id, done)
         }),
-        // Adding a server needs a name and address form, which the page does not have yet.
+        "Servers" => server_dialog::open_add(ui),
         _ => {}
     }
 }
@@ -521,6 +521,7 @@ fn row_menu_action(ui: &AppWindow, bridge: &Bridge, section: &str, row: &str, ac
                 })
             },
         ),
+        ("Servers", "Edit") => server_dialog::open_edit(ui, &row),
         ("Screenshots", "Save as…") => run(ui, bridge, After::Nothing, move |b, done| {
             crate::save_screenshot(b, &id, &row, done)
         }),
@@ -593,6 +594,7 @@ fn send_settings(ui: &AppWindow, bridge: &Bridge, id: String, patch: Value, conf
 /// instance page (its header and cached view) after a Settings save lands.
 pub fn attach(ui: &AppWindow, bridge: &Bridge, reloaded: fn(&AppWindow, &Bridge)) {
     confirm::attach(ui, bridge);
+    server_dialog::attach(ui, bridge);
     let s = ui.global::<InstanceMoreState>();
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_settings_saved(move || {

@@ -25,8 +25,7 @@ export component SavesPanel inherits Rectangle {
     in property<string> action-label: root.section == "Worlds" ? "Back up" : root.section == "Screenshots" ? "View" : root.section == "Servers" ? "Join" : "Restore";
     // Backups only: the one-line hint about automatic backups, and the link to its setting.
     in property<string> hint: "";
-    // Servers have no add or edit form yet, so only Remove is offered (and the header has no Add server button).
-    in property<[string]> menu-actions: root.section == "Worlds" ? ["Open folder", "Delete"] : root.section == "Screenshots" ? ["Save as…", "Delete"] : root.section == "Servers" ? ["Remove"] : ["Open folder", "Delete"];
+    in property<[string]> menu-actions: root.section == "Worlds" ? ["Open folder", "Delete"] : root.section == "Screenshots" ? ["Save as…", "Delete"] : root.section == "Servers" ? ["Edit", "Remove"] : ["Open folder", "Delete"];
     callback section-changed(string);
     callback header-action(string);
     callback row-action(string, string);
@@ -94,7 +93,7 @@ export component SavesPanel inherits Rectangle {
             }
         }
 
-        if root.section != "Servers": SaveButton { x: parent.width - 174px; y: 16px; button-width: 150px; button-height: 40px; label: root.header-label;
+        SaveButton { x: parent.width - 174px; y: 16px; button-width: 150px; button-height: 40px; label: root.header-label;
             clicked => { root.header-action(root.section); } }
 
         if root.section == "Backups": Text { x: 24px; y: 64px; width: parent.width - 48px - 170px; height: 20px; text: root.hint;
@@ -129,7 +128,7 @@ export component SavesPanel inherits Rectangle {
                         text: root.status == "loading" ? "Reading the files in this instance." : root.status == "error" ? "Check the instance folder and try again." : root.empty-detail;
                         color: MoreStyle.muted; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
                 }
-                if root.status != "loading" && (root.status == "error" || root.section != "Servers"): Rectangle { height: 40px; background: transparent;
+                if root.status != "loading": Rectangle { height: 40px; background: transparent;
                     SaveButton { x: (parent.width - 150px) / 2; y: 0px; button-width: 150px;
                         label: root.status == "error" ? "Try again" : root.header-label;
                         clicked => { if root.status == "error" { root.retry(); } else { root.header-action(root.section); } } }

@@ -47,6 +47,13 @@ export global InstanceMoreState {
     in-out property<[string]> appearance-ids: [""];
     in-out property<string> appearance-id: "";
     in-out property<string> original-appearance-preset: "Automatic";
+    // The add or edit dialog for a saved server (Servers tab).
+    in-out property<bool> server-dialog-open: false;
+    in-out property<string> server-dialog-title: "Add server";
+    in-out property<string> server-dialog-name: "";
+    in-out property<string> server-dialog-address: "";
+    in-out property<string> server-dialog-error: "";
+    in-out property<bool> server-dialog-busy: false;
 
     callback tab-changed(string);
     callback section-changed(string);
@@ -65,6 +72,8 @@ export global InstanceMoreState {
     callback delete-instance();
     callback confirm-accepted();
     callback confirm-cancelled();
+    callback server-saved(string, string);
+    callback server-cancelled();
     callback dismiss-notice();
     // Fired after a Settings save lands, so the instance page header and cache follow the new name and settings.
     callback settings-saved();
