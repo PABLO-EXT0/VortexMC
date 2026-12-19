@@ -8,9 +8,13 @@ use serde_json::Value;
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::any::Any;
 use std::cell::RefCell;
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::rc::Rc;
 use std::sync::Mutex;
+use vx_ui_bridge::Bridge;
+use vx_ui_panels::{
+    notification_action_label, notification_intent, NotificationIntent, PanelController,
+};
 use vx_ui_slint::{AppWindow, ToastItem, Toasts};
 
 /// Cards visible at once; the rest wait in order.
@@ -123,8 +127,8 @@ impl ToastQueue {
     }
 }
 
-/// A notification the intake found new: kind, title, body.
-pub type Fresh = (Kind, String, String);
+/// A notification the intake found new: kind, title, body, its store id and its action.
+pub type Fresh = (Kind, String, String, String, Value);
 
 /// Turns the notification store's view (`{"items": [...]}`, newest first) into toasts. An item toasts once, and
 /// only when it was added after the window started; older items are recorded as seen without a toast.
@@ -156,6 +160,8 @@ impl Intake {
                 Kind::parse(item["tone"].as_str().unwrap_or("info")),
                 item["title"].as_str().unwrap_or_default().to_owned(),
                 item["body"].as_str().unwrap_or_default().to_owned(),
+                id.to_owned(),
+                item["action"].clone(),
             ));
         }
         // Only ids still in the store are remembered, so the set stays as large as the store.
@@ -168,6 +174,11 @@ impl Intake {
 struct Stack {
     queue: ToastQueue,
     model: Option<Rc<VecModel<ToastItem>>>,
+}
+
+thread_local! {
+    // The notification behind a toast's action button: toast id -> (notification id, its action).
+    static ACTIONS: RefCell<HashMap<i32, (String, Value)>> = RefCell::new(HashMap::new());
 }
 
 thread_local! {
@@ -223,13 +234,9 @@ fn push(ui: &AppWindow, kind: Kind, title: &str, body: &str, action: &str, stick
 }
 
 fn dismiss(id: i32) {
+    ACTIONS.with(|a| a.borrow_mut().remove(&id));
     let changes = STACK.with(|s| s.borrow_mut().queue.dismiss(id));
     apply(changes);
-}
-
-/// Shows a toast on the window. `kind` is info, success, warning or error (anything else is info).
-pub fn toast(ui: &AppWindow, kind: &str, title: &str, body: &str) {
-    push(ui, Kind::parse(kind), title, body, "", false);
 }
 
 fn now_secs() -> f64 {
@@ -242,10 +249,14 @@ fn now_secs() -> f64 {
 /// returns its subscription, which must live as long as the window.
 pub fn install(
     ui: &AppWindow,
+    bridge: &Bridge,
     subscribe: impl FnOnce(&str, Box<dyn Fn(&Value) + Send + Sync>) -> Box<dyn Any>,
 ) -> Box<dyn Any> {
     model_for(ui);
     ui.global::<Toasts>().on_dismiss(dismiss);
+    let panels = PanelController::new(bridge.clone());
+    ui.global::<Toasts>()
+        .on_action(move |id| run_action(id, &panels));
     let weak = ui.as_weak();
     let intake = Mutex::new(Intake::new(now_secs()));
     subscribe(
@@ -256,12 +267,33 @@ pub fn install(
                 return;
             }
             vx_ui_core::upgrade_in_event_loop(weak.clone(), move |ui| {
-                for (kind, title, body) in fresh {
-                    toast(&ui, kind.name(), &title, &body);
+                for (kind, title, body, id, action) in fresh {
+                    let label = notification_action_label(&action);
+                    let toast_id = push(&ui, kind, &title, &body, label, false);
+                    if !label.is_empty() {
+                        ACTIONS.with(|a| a.borrow_mut().insert(toast_id, (id, action)));
+                    }
                 }
             });
         }),
     )
+}
+
+/// The toast's action button: the same route as the panel's button for the notification (Keep newest, then the
+/// notification is dismissed once the mods are kept).
+fn run_action(id: i32, panels: &PanelController) {
+    let Some((notification, action)) = ACTIONS.with(|a| a.borrow_mut().remove(&id)) else {
+        return;
+    };
+    let Some(NotificationIntent::KeepNewest(instance)) = notification_intent(&action) else {
+        return;
+    };
+    let (done, panels) = (panels.clone(), panels.clone());
+    done.keep_newest_mods(&instance, move |result| {
+        if result.is_ok() {
+            panels.dismiss_notification(&notification, |_| {});
+        }
+    });
 }
 
 #[cfg(test)]
@@ -390,7 +422,9 @@ mod tests {
             vec![(
                 Kind::Success,
                 "Download finished".to_owned(),
-                "Fabric".to_owned()
+                "Fabric".to_owned(),
+                "new1".to_owned(),
+                Value::Null,
             )]
         );
         // The same view again toasts nothing.
