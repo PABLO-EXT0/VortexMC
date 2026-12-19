@@ -10,6 +10,7 @@ export global AccountsState {
     in-out property<string> active-avatar-fallback: "";
     in-out property<bool> has-active: false;
     in-out property<string> message: "";
+    in-out property<string> token-warning: "";
     in-out property<int> total-count: 0;
     in-out property<int> first-visible: 1;
     in-out property<bool> loading: true;
@@ -45,6 +46,7 @@ export component AccountsHost inherits AccountsPage {
     active-avatar-fallback: AccountsState.active-avatar-fallback;
     has-active: AccountsState.has-active;
     message: AccountsState.message;
+    token-warning: AccountsState.token-warning;
     total-count: AccountsState.total-count;
     first-visible: AccountsState.first-visible;
     loading: AccountsState.loading;

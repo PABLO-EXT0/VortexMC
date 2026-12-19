@@ -39,6 +39,8 @@ pub struct MotdSpan {
 pub struct Diagnostics {
     pub findings: Vec<Row>,
     pub ignored: Vec<Row>,
+    // Ids of the findings whose severity is red. Ignoring one of these asks first.
+    pub red: Vec<String>,
     pub summary: String,
     pub last_check: String,
 }
@@ -162,42 +164,16 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
             })
         }
         Tab::Diagnostics => {
-            out.diagnostics.findings = value
+            out.diagnostics.red = value
                 .get("findings")
                 .and_then(Value::as_array)
-                .map(|a| {
-                    a.iter()
-                        .map(|v| Row {
-                            id: text(v, "id"),
-                            title: text(v, "title"),
-                            detail: text(v, "detail"),
-                            timestamp: 0,
-                            thumb: String::new(),
-                            auto: false,
-                            motd: Vec::new(),
-                            badge: String::new(),
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
-            out.diagnostics.ignored = value
-                .get("ignored")
-                .and_then(Value::as_array)
-                .map(|a| {
-                    a.iter()
-                        .map(|v| Row {
-                            id: text(v, "id"),
-                            title: text(v, "title"),
-                            detail: text(v, "detail"),
-                            timestamp: 0,
-                            thumb: String::new(),
-                            auto: false,
-                            motd: Vec::new(),
-                            badge: String::new(),
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
+                .into_iter()
+                .flatten()
+                .filter(|v| v["severity"] == "red")
+                .map(|v| text(v, "id"))
+                .collect();
+            out.diagnostics.findings = finding_rows(&value, "findings");
+            out.diagnostics.ignored = finding_rows(&value, "ignored");
             let summary = &value["summary"];
             let counts = &summary["counts"];
             let warnings = counts["amber"].as_u64().unwrap_or(0);
@@ -233,6 +209,28 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
         }
     }
     out
+}
+
+/// Maps the array under `key` (`findings` or `ignored`) to diagnostic rows.
+fn finding_rows(value: &Value, key: &str) -> Vec<Row> {
+    value
+        .get(key)
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .map(|v| Row {
+                    id: text(v, "id"),
+                    title: text(v, "title"),
+                    detail: text(v, "detail"),
+                    timestamp: 0,
+                    thumb: String::new(),
+                    auto: false,
+                    motd: Vec::new(),
+                    badge: String::new(),
+                })
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn list_rows(

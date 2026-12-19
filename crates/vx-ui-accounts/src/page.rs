@@ -17,6 +17,7 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: crate::AccountsModel) {
     let state = ui.global::<AccountsState>();
     // A fresh successful load replaces any error left by an earlier failed action.
     state.set_message("".into());
+    state.set_token_warning(m.token_warning().into());
     let active = m.active().cloned();
     // The list shows the other players; the active one has its own card. The header counts everyone.
     let rows: Vec<AccountRow> = m

@@ -217,3 +217,14 @@ fn task_lookup_and_end_state() {
     assert!(task_ended(&json!({"state": "error"})));
     assert!(!task_ended(&json!({"state": "running"})));
 }
+
+#[test]
+fn only_red_findings_are_listed_for_the_ignore_confirm() {
+    let value = json!({"findings": [
+        {"id": "dup-mods", "severity": "red", "title": "Duplicate mod ids", "detail": ""},
+        {"id": "low-mem", "severity": "amber", "title": "Low memory", "detail": ""}
+    ]});
+    let data = parse(Tab::Diagnostics, "inst", value);
+    assert_eq!(data.diagnostics.red, vec!["dup-mods".to_string()]);
+    assert_eq!(data.diagnostics.findings.len(), 2);
+}

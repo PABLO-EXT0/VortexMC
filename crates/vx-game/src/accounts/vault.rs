@@ -4,9 +4,9 @@
 //! `<account id>.n` holding `<generation>:<count>`, and the JSON split into `<id>.<generation>.<i>` items (written
 //! first; the pointer last, so a cut write leaves the old generation whole). See `KeyringRing` for the per-OS notes.
 //!
-//! No keychain, or one that refuses a write: the tokens stay in memory until the launcher closes. An old tokens.json
-//! keeps only the sign-ins that are not in the keychain, and it is rewritten whenever one of them changes or is
-//! removed, so a signed-out account never comes back and the others survive.
+//! No keychain, or one that refuses a write: the tokens stay in memory only and are lost when the launcher closes.
+//! They are never written to disk in plaintext. An old tokens.json is migrated into the vault by `adopt_file` and
+//! then deleted, so no plaintext copy is left behind.
 
 use serde_json::{Map, Value};
 use std::collections::HashMap;
@@ -130,19 +130,14 @@ fn hide(secrets: &Map<String, Value>) {
     }
 }
 
-/// The tokens.json kept for the sign-ins the keychain did not take. Holds only those entries.
-struct LegacyFile {
-    path: PathBuf,
-    entries: Map<String, Value>,
-}
-
 pub struct TokenVault {
     ring: Option<Box<dyn Ring>>,
     chunk: usize,
     memory: Mutex<HashMap<String, Map<String, Value>>>,
     /// Per account id: "refused" | "full" for each sign-in whose keychain write failed and that is still memory-only.
     unsaved: Mutex<HashMap<String, &'static str>>,
-    legacy: Mutex<Option<LegacyFile>>,
+    /// An old tokens.json that could not be deleted after migration. Kept only so that sign-outs still remove it.
+    legacy_path: Mutex<Option<PathBuf>>,
     lock: Mutex<()>,
 }
 
@@ -153,7 +148,7 @@ impl TokenVault {
             chunk,
             memory: Mutex::default(),
             unsaved: Mutex::default(),
-            legacy: Mutex::default(),
+            legacy_path: Mutex::default(),
             lock: Mutex::new(()),
         }
     }
@@ -312,19 +307,9 @@ impl TokenVault {
                 .unwrap()
                 .insert(id.into(), secrets.clone());
         }
-        // An old tokens.json entry follows this sign-in: dropped once the keychain has it, refreshed otherwise.
-        let mut legacy = self.legacy.lock().unwrap();
-        if let Some(f) = legacy.as_mut() {
-            if f.entries.contains_key(id) {
-                if saved {
-                    f.entries.remove(id);
-                } else {
-                    f.entries.insert(id.into(), Value::Object(secrets.clone()));
-                }
-                if write_legacy(&mut legacy).is_err() {
-                    tracing::warn!("Could not update tokens.json");
-                }
-            }
+        // Never write a token into a tokens.json; drop this id from one that could not be deleted earlier.
+        if self.drop_from_legacy(id).is_err() {
+            tracing::warn!("Could not update tokens.json");
         }
         saved
     }
@@ -351,17 +336,28 @@ impl TokenVault {
                 "The system keychain refused to remove this sign-in. Unlock it and try again.",
             ));
         }
-        let mut legacy = self.legacy.lock().unwrap();
-        if let Some(f) = legacy.as_mut() {
-            f.entries.remove(id);
-        }
-        write_legacy(&mut legacy).map_err(|_| {
+        self.drop_from_legacy(id).map_err(|_| {
             vault_error("Could not update tokens.json. Remove the file and try again.")
         })
     }
 
-    /// Move a tokens.json left by a build from before M20 into the vault. Sign-ins the keychain takes leave the file;
-    /// the rest stay in it (and in memory) until they are signed out or the keychain takes them.
+    /// Remove `id` from the leftover tokens.json, if there is one (the file is removed once it is empty).
+    fn drop_from_legacy(&self, id: &str) -> Result<(), std::io::Error> {
+        let mut path = self.legacy_path.lock().unwrap();
+        let Some(p) = path.as_ref() else {
+            return Ok(());
+        };
+        let result = remove_id_from_file(p, id);
+        // Keep scrubbing until the file is really gone: a leftover file can still hold other ids.
+        let file_gone = !p.exists();
+        if result.is_ok() && file_gone {
+            *path = None;
+        }
+        result
+    }
+
+    /// Move a tokens.json left by a build from before M20 into the vault, then delete it. Each sign-in goes to the
+    /// keychain when it takes it, else to memory only (lost when the launcher closes). An unreadable file is deleted too.
     pub fn adopt_file(&self, path: &Path) -> usize {
         if !path.is_file() {
             return 0;
@@ -374,43 +370,47 @@ impl TokenVault {
             _ => vec![],
         };
         let count = found.len();
-        let mut pending = Map::new();
+        let mut memory_only = 0;
         for (id, secrets) in found {
             if !self.put(&id, &secrets) {
-                pending.insert(id, Value::Object(secrets));
+                memory_only += 1;
             }
         }
-        let mut legacy = self.legacy.lock().unwrap();
-        *legacy = Some(LegacyFile {
-            path: path.to_path_buf(),
-            entries: pending,
-        });
-        if write_legacy(&mut legacy).is_err() {
-            tracing::warn!("Could not update tokens.json");
-        } else if legacy.is_some() {
-            tracing::warn!("Keychain refused some sign-ins, keeping them in tokens.json");
+        match std::fs::remove_file(path) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => {
+                tracing::warn!(
+                    "Could not delete the old tokens.json; it will be cleaned on sign-out"
+                );
+                *self.legacy_path.lock().unwrap() = Some(path.to_path_buf());
+            }
+        }
+        if memory_only > 0 {
+            tracing::warn!("{memory_only} sign-in(s) kept in memory only and will be lost when the launcher closes");
         }
         count
     }
 }
 
-/// Rewrite the legacy file to hold exactly its entries; no entries: remove it. On error the file is left as it was
-/// and `legacy` keeps its entries, so the next change tries again.
-fn write_legacy(legacy: &mut Option<LegacyFile>) -> Result<(), std::io::Error> {
-    let Some(f) = legacy.as_ref() else {
-        return Ok(());
-    };
-    if f.entries.is_empty() {
-        match std::fs::remove_file(&f.path) {
-            Ok(()) => {}
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => return Err(e),
-        }
-        *legacy = None;
+/// Remove `id` from a tokens.json; the file is removed when nothing is left in it. A missing file is not an error.
+fn remove_id_from_file(path: &Path, id: &str) -> Result<(), std::io::Error> {
+    if !path.exists() {
         return Ok(());
     }
-    let text = vx_core::pyjson::dumps_indent2(&Value::Object(f.entries.clone()));
-    vx_core::fsutil::write_private(&f.path, text.as_bytes())
+    let mut entries = match vx_core::fsutil::read_json(path) {
+        Some(Value::Object(m)) => m,
+        _ => Map::new(),
+    };
+    entries.remove(id);
+    if entries.is_empty() {
+        return match std::fs::remove_file(path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+            _ => Ok(()),
+        };
+    }
+    let text = vx_core::pyjson::dumps_indent2(&Value::Object(entries));
+    vx_core::fsutil::write_private(path, text.as_bytes())
         .map_err(|e| std::io::Error::other(e.to_string()))
 }
 
@@ -471,14 +471,6 @@ mod tests {
         std::fs::write(path, Value::Object(m).to_string()).unwrap();
     }
 
-    /// The account ids in tokens.json, sorted; None when the file is gone.
-    fn file_ids(path: &Path) -> Option<Vec<String>> {
-        let v = vx_core::fsutil::read_json(path)?;
-        let mut ids: Vec<String> = v.as_object()?.keys().cloned().collect();
-        ids.sort();
-        Some(ids)
-    }
-
     #[test]
     fn signed_out_account_does_not_come_back_without_keychain() {
         let t = tempfile::tempdir().unwrap();
@@ -486,56 +478,44 @@ mod tests {
         write_tokens(&path, &[("a", "t-a"), ("b", "t-b")]);
         let v = TokenVault::new(None, 10);
         assert_eq!(v.adopt_file(&path), 2);
-        assert_eq!(file_ids(&path), Some(vec!["a".into(), "b".into()]));
+        assert!(!path.exists(), "the migrated file is deleted");
+        assert_eq!(v.get("a").unwrap().unwrap(), secrets("t-a"));
         v.delete("a").unwrap();
-        assert_eq!(
-            file_ids(&path),
-            Some(vec!["b".into()]),
-            "a is gone from the file"
-        );
-        // a restart re-adopts only what is left
-        let again = TokenVault::new(None, 10);
-        assert_eq!(again.adopt_file(&path), 1);
-        assert!(again.get("a").unwrap().is_none());
-        assert_eq!(again.get("b").unwrap().unwrap(), secrets("t-b"));
+        assert!(v.get("a").unwrap().is_none());
+        assert!(!path.exists(), "a sign-out writes no file");
+        assert_eq!(v.get("b").unwrap().unwrap(), secrets("t-b"));
     }
 
     #[test]
-    fn removing_the_last_account_deletes_tokens_json() {
+    fn no_keychain_never_writes_tokens_to_disk() {
         let t = tempfile::tempdir().unwrap();
         let path = t.path().join("tokens.json");
-        write_tokens(&path, &[("a", "t-a")]);
+        write_tokens(&path, &[("b", "t-b")]);
         let v = TokenVault::new(None, 10);
         assert_eq!(v.adopt_file(&path), 1);
-        assert!(path.exists(), "kept while it holds a sign-in");
-        v.delete("a").unwrap();
-        assert!(!path.exists(), "deleted once empty");
+        assert!(!path.exists(), "adopt_file deletes the file");
+        assert!(!v.put("b", &secrets("t-b2")), "no keychain: memory only");
+        assert!(
+            !path.exists(),
+            "a refreshed token does not recreate tokens.json"
+        );
+        assert_eq!(v.get("b").unwrap().unwrap(), secrets("t-b2"));
+        // a restart finds no file, so memory-only sign-ins are gone (the policy)
         assert_eq!(TokenVault::new(None, 10).adopt_file(&path), 0);
     }
 
     #[test]
-    fn remaining_accounts_keep_their_tokens_across_restarts() {
+    fn unreadable_tokens_json_is_still_deleted() {
         let t = tempfile::tempdir().unwrap();
         let path = t.path().join("tokens.json");
-        write_tokens(&path, &[("a", "t-a"), ("b", "t-b")]);
-        assert_eq!(TokenVault::new(None, 10).adopt_file(&path), 2);
-        assert_eq!(
-            file_ids(&path),
-            Some(vec!["a".into(), "b".into()]),
-            "nothing removed"
-        );
-        // a refreshed token for b replaces the stale one in the file
+        std::fs::write(&path, "not json {").unwrap();
         let v = TokenVault::new(None, 10);
-        v.adopt_file(&path);
-        assert!(!v.put("b", &secrets("t-b2")));
-        let restarted = TokenVault::new(None, 10);
-        assert_eq!(restarted.adopt_file(&path), 2);
-        assert_eq!(restarted.get("b").unwrap().unwrap(), secrets("t-b2"));
-        assert_eq!(restarted.get("a").unwrap().unwrap(), secrets("t-a"));
+        assert_eq!(v.adopt_file(&path), 0);
+        assert!(!path.exists());
     }
 
     #[test]
-    fn keychain_takes_what_it_accepts_and_the_file_keeps_the_rest() {
+    fn keychain_takes_what_it_accepts_and_memory_keeps_the_rest() {
         let t = tempfile::tempdir().unwrap();
         let path = t.path().join("tokens.json");
         write_tokens(&path, &[("acct-a", "t-a"), ("acct-b", "t-b")]);
@@ -545,25 +525,19 @@ mod tests {
         };
         let v = TokenVault::new(Some(Box::new(ring)), 10);
         assert_eq!(v.adopt_file(&path), 2);
-        assert_eq!(
-            file_ids(&path),
-            Some(vec!["acct-a".into()]),
-            "only the refused one is left on disk"
-        );
+        assert!(!path.exists(), "no plaintext left on disk");
         assert_eq!(v.unsaved(), "refused");
         assert_eq!(v.get("acct-a").unwrap().unwrap(), secrets("t-a"));
-        // signing out the saved account leaves the file and the warning alone
+        assert_eq!(v.get("acct-b").unwrap().unwrap(), secrets("t-b"));
         v.delete("acct-b").unwrap();
-        assert_eq!(file_ids(&path), Some(vec!["acct-a".into()]));
         assert_eq!(v.unsaved(), "refused");
-        // signing out the memory-only account removes the file
         v.delete("acct-a").unwrap();
         assert!(!path.exists());
         assert_eq!(v.unsaved(), "");
     }
 
     #[test]
-    fn refused_sign_out_keeps_the_account_in_tokens_json() {
+    fn refused_sign_out_keeps_the_account_until_the_keychain_unlocks() {
         let t = tempfile::tempdir().unwrap();
         let path = t.path().join("tokens.json");
         write_tokens(&path, &[("a", "t-a"), ("b", "t-b")]);
@@ -571,16 +545,12 @@ mod tests {
         ring.lock(true);
         let v = TokenVault::new(Some(Box::new(Shared(ring.clone()))), 10);
         assert_eq!(v.adopt_file(&path), 2);
-        assert_eq!(file_ids(&path), Some(vec!["a".into(), "b".into()]));
+        assert!(!path.exists());
         assert_eq!(v.delete("a").unwrap_err().code, "keychain");
-        assert_eq!(
-            file_ids(&path),
-            Some(vec!["a".into(), "b".into()]),
-            "a sign-out that failed changes nothing"
-        );
         ring.lock(false);
         v.delete("a").unwrap();
-        assert_eq!(file_ids(&path), Some(vec!["b".into()]));
+        assert!(v.get("a").unwrap().is_none());
+        assert!(!path.exists());
     }
 
     #[test]
