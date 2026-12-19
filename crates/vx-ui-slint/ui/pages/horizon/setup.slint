@@ -19,7 +19,7 @@ component StepCell inherits Rectangle {
     width: 324px;
     height: 100px;
     opacity: shown ? 1 : 0;
-    animate opacity { duration: ControlStyle.slow; delay: min(root.slot, 8) * 60ms; easing: ease-out; }
+    animate opacity { duration: ControlStyle.slow; delay: min(root.slot, 8) * ControlStyle.stagger; easing: ease-out; }
     area := TouchArea { mouse-cursor: pointer; clicked => { focus.focus(); root.clicked(); } }
     focus := FocusScope {
         focus-on-click: false;
@@ -29,7 +29,7 @@ component StepCell inherits Rectangle {
         }
     }
     // Soft pulsing ring on the current step: the only looping motion on this card, and only while the step is open.
-    if root.current && !root.done: Rectangle {
+    if root.current && !root.done && !ControlStyle.reduced-motion: Rectangle {
         x: (parent.width - 56px) / 2; y: -6px; width: 56px; height: 56px; border-radius: 28px;
         border-width: 2px; border-color: Tokens.accent; background: transparent;
         opacity: 0.1 + 0.3 * (1 + sin(mod(animation-tick() / 1ms, 2400) / 2400 * 360deg)) / 2;
