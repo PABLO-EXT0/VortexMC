@@ -335,7 +335,7 @@ impl Content {
         }
         if kind == "modpack" {
             return Err(VxError::validation(
-                "Installing modpacks is not available yet. Open it on the website for now.",
+                "Modpacks are installed as a new instance from Discover's modpack flow.",
             ));
         }
         if kind == "mod" && instance["loader"].as_str().unwrap_or("").is_empty() {
