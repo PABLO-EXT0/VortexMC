@@ -57,6 +57,7 @@ pub fn attach(
     settings::attach(ui, &mut routes);
     vx_ui_settings_more::page::attach(ui, &bridge, &mut routes);
     let servers_timers = vx_ui_servers_page::attach(ui, &bridge, &mut |hook| routes.add(hook));
+    let log_viewer = vx_ui_logs::attach(ui, &bridge);
     discover_tour(ui, &mut routes);
     discover::attach(ui, &bridge, &mut routes);
     let panel_timer = vx_ui_panels::page::attach(ui, &bridge, &mut routes);
@@ -80,5 +81,5 @@ pub fn attach(
     }
     vx_ui_discover::attach(ui, &bridge, icons);
     vx_ui_settings::attach(ui, &bridge);
-    Box::new((frame, panel_timer, servers_timers))
+    Box::new((frame, panel_timer, servers_timers, log_viewer))
 }
