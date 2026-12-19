@@ -6,6 +6,7 @@ import { SettingsStyle } from "style.slint";
 import { Type } from "../../tokens.slint";
 import { Chevron } from "../../controls/glyphs.slint";
 import { Tokens } from "../../tokens.slint";
+import { Icons } from "../../icons/icons.slint";
 
 component TabOrderRow inherits Rectangle {
     in property<string> title;
@@ -37,8 +38,14 @@ component TabOrderRow inherits Rectangle {
 export component TabOrderView inherits Rectangle {
     callback changed(string, string);
     callback action(string, string);
+    // Back to the Interface section this view was opened from.
+    callback back();
     width: 973px; height: 850px; background: transparent;
-    PageTitle { value: "Interface"; }
+    back-area := TouchArea { x: 36px; y: 6px; width: 120px; height: 30px; mouse-cursor: pointer; clicked => { root.back(); } }
+    Rectangle { x: 36px; y: 6px; width: 120px; height: 30px; border-radius: 8px; background: back-area.pressed ? ControlStyle.pressed : (back-area.has-hover ? ControlStyle.hover : transparent); animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; } }
+    Image { x: 42px; y: 13px; width: 16px; height: 16px; source: Icons.chevron-left; colorize: Tokens.muted; }
+    Text { x: 62px; y: 6px; height: 30px; text: "Interface"; color: Tokens.muted; font-family: Type.ui-family; font-size: 16px; vertical-alignment: center; }
+    PageTitle { value: "Tab order"; }
     Rule { x: 42px; y: 109px; }
     Text { x: 42px; y: 157px; height: 30px; text: "Tab order and visibility"; color: Tokens.ink; font-family: Type.ui-family; font-size: Type.section-heading; font-weight: Type.heading-weight; vertical-alignment: center; }
     for label[index] in SettingsState.tab-labels: TabOrderRow {
