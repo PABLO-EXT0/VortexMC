@@ -7,7 +7,7 @@
 use crate::runtime::{setup_err, Horizon};
 use regex::Regex;
 use serde_json::{json, Value};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 use std::time::Duration;
 use vx_core::fsutil::{read_json, write_json};
@@ -135,6 +135,10 @@ impl HorizonServer {
 
     fn run(&self, args: &[&str], timeout: Duration) -> VxResult<Out> {
         let (program, _) = self.program()?;
+        self.run_with(&program, args, timeout)
+    }
+
+    fn run_with(&self, program: &Path, args: &[&str], timeout: Duration) -> VxResult<Out> {
         std::fs::create_dir_all(&self.folder).map_err(|e| crate::fs_err(&e, &self.folder))?;
         let mut argv = vec![
             program.to_string_lossy().into_owned(),
@@ -158,7 +162,12 @@ impl HorizonServer {
     }
 
     fn must(&self, args: &[&str], timeout: Duration) -> VxResult<String> {
-        let res = self.run(args, timeout)?;
+        let (program, _) = self.program()?;
+        self.must_with(&program, args, timeout)
+    }
+
+    fn must_with(&self, program: &Path, args: &[&str], timeout: Duration) -> VxResult<String> {
+        let res = self.run_with(program, args, timeout)?;
         if res.code != 0 {
             let text = if res.stderr.is_empty() {
                 &res.stdout
@@ -269,7 +278,7 @@ impl HorizonServer {
                 "Stop the Horizon server before changing it",
             ));
         }
-        let (_, build) = self.program_for("")?;
+        let (program, build) = self.program_for("")?;
         if build["prepared"] != true {
             return Err(setup_err("Prepare Horizon's resources first"));
         }
@@ -280,14 +289,14 @@ impl HorizonServer {
         if offline {
             args.push("--offline");
         }
-        self.must(&args, QUICK)?;
+        self.must_with(&program, &args, QUICK)?;
         let res = format!(
             "engine.resources={}",
             self.horizon
                 .prepared_dir(build["id"].as_str().unwrap_or(""))?
                 .to_string_lossy()
         );
-        self.must(&["config", "set", &res], QUICK)?;
+        self.must_with(&program, &["config", "set", &res], QUICK)?;
         let record =
             json!({"offline": offline, "port": port, "world": world, "build": build["id"]});
         write_json(&self.folder.join(RECORD), &record, false)?;
