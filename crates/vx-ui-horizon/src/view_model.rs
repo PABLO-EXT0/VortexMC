@@ -51,6 +51,8 @@ pub struct ServerPanel {
     pub world: String,
     /// Port shown in the setup sheet.
     pub port: String,
+    /// "Players join at localhost:port" with the LAN address when one is found. Empty until the server is set up.
+    pub address: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -88,6 +90,11 @@ pub fn server_panel(server: &Value) -> ServerPanel {
         }
     };
     let ready = available && configured;
+    let address = if ready {
+        join_text(&server["join"])
+    } else {
+        String::new()
+    };
     ServerPanel {
         label: label.into(),
         offline: ready && server["offline"] == true,
@@ -101,7 +108,24 @@ pub fn server_panel(server: &Value) -> ServerPanel {
         port: server["port"]
             .as_u64()
             .map_or_else(|| "25565".to_string(), |port| port.to_string()),
+        address,
     }
+}
+
+/// "Players join at localhost:25570 · LAN 192.168.1.5:25570", from the bridge's `join` (empty when it is missing).
+fn join_text(join: &Value) -> String {
+    let Some(local) = join["address"].as_str() else {
+        return String::new();
+    };
+    let mut text = format!("Players join at {local}");
+    if let Some(lan) = join["lan"]
+        .as_array()
+        .and_then(|a| a.first())
+        .and_then(Value::as_str)
+    {
+        text.push_str(&format!(" · LAN {lan}"));
+    }
+    text
 }
 
 /// Maps the exact bridge results to display data. Arrays are newest-first as supplied by the backend.
@@ -452,6 +476,25 @@ mod tests {
             server_panel(&json!({"available":false})).label,
             "Install Horizon first"
         );
+    }
+
+    #[test]
+    fn the_server_line_shows_the_join_address_once_set_up() {
+        let set_up = server_panel(&json!({
+            "available": true, "configured": true, "state": "running", "port": 25570,
+            "join": {"address": "localhost:25570", "lan": ["192.168.1.5:25570"]},
+        }));
+        assert_eq!(
+            set_up.address,
+            "Players join at localhost:25570 · LAN 192.168.1.5:25570"
+        );
+        let no_lan = server_panel(&json!({
+            "available": true, "configured": true, "state": "stopped",
+            "join": {"address": "localhost:25565", "lan": []},
+        }));
+        assert_eq!(no_lan.address, "Players join at localhost:25565");
+        let unset = server_panel(&json!({"available": true, "configured": false, "join": null}));
+        assert_eq!(unset.address, "");
     }
 
     #[test]

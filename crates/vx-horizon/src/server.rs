@@ -5,6 +5,7 @@
 //! launcher is running (`Pending`) decides what an upstream "stopped" means while a start or a stop is in flight.
 
 use crate::runtime::{setup_err, Horizon};
+use crate::server_net;
 use regex::Regex;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -69,6 +70,11 @@ pub fn map_state(prev: ServerState, upstream: &str, pending: Option<Pending>) ->
             },
         },
     }
+}
+
+/// A configured server keeps its world: `init` would create a new one, so a different name is refused.
+fn world_changed(configured: bool, recorded: Option<&str>, world: &str) -> bool {
+    configured && recorded.is_some_and(|r| r != world)
 }
 
 /// Whether a server in `state`, with `pending` running, counts as up for the page and for close.
@@ -232,7 +238,11 @@ impl HorizonServer {
             "available": false, "configured": self.configured(), "phase": "stopped", "tps": null,
             "state": ServerState::Stopped.as_str(), "running": false,
             "offline": record["offline"] == true, "port": record["port"], "world": record["world"],
+            "join": Value::Null,
         });
+        if let Some(port) = record["port"].as_u64().and_then(|p| u16::try_from(p).ok()) {
+            out["join"] = server_net::join_address(port);
+        }
         match self.program() {
             Err(e) if e.code == "horizon_setup" => return Ok(out),
             Err(e) => return Err(e),
@@ -298,14 +308,36 @@ impl HorizonServer {
         if build["prepared"] != true {
             return Err(setup_err("Prepare Horizon's resources first"));
         }
-        let port_text = port.to_string();
-        let mut args = vec![
-            "init", "--eula", "--yes", "--world", world, "--port", &port_text,
-        ];
-        if offline {
-            args.push("--offline");
+        let port_u16 = u16::try_from(port)
+            .map_err(|_| VxError::validation("The port must be between 1 and 65535"))?;
+        if !server_net::port_free(port_u16) {
+            return Err(VxError::validation(format!(
+                "Port {port} is already in use by another program"
+            )));
         }
-        self.must_with(&program, &args, QUICK)?;
+        let configured = self.configured();
+        let recorded = self.record()["world"].as_str().map(String::from);
+        if world_changed(configured, recorded.as_deref(), world) {
+            return Err(VxError::validation(
+                "The world of a configured server cannot be changed here",
+            ));
+        }
+        if configured {
+            // `init --yes` would rewrite server.toml, so a configured server only gets its port and offline setting set
+            let port_set = format!("server.port={port}");
+            self.must_with(&program, &["config", "set", &port_set], QUICK)?;
+            let offline_set = format!("server.offline={offline}");
+            self.must_with(&program, &["config", "set", &offline_set], QUICK)?;
+        } else {
+            let port_text = port.to_string();
+            let mut args = vec![
+                "init", "--eula", "--yes", "--world", world, "--port", &port_text,
+            ];
+            if offline {
+                args.push("--offline");
+            }
+            self.must_with(&program, &args, QUICK)?;
+        }
         let res = format!(
             "engine.resources={}",
             self.horizon
@@ -404,6 +436,14 @@ mod tests {
             map_state(ServerState::Crashed, "running", None),
             ServerState::Running
         );
+    }
+
+    #[test]
+    fn a_configured_server_keeps_its_world() {
+        assert!(!world_changed(false, Some("old"), "new"));
+        assert!(!world_changed(true, None, "new"));
+        assert!(!world_changed(true, Some("same"), "same"));
+        assert!(world_changed(true, Some("old"), "new"));
     }
 
     #[test]

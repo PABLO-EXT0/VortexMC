@@ -30,6 +30,7 @@ export global HorizonState {
     in-out property<string> pending-remove-build-id: "";
     in-out property<string> server-label: "";
     in-out property<bool> server-offline: false;
+    in-out property<string> server-address: "";
     in-out property<bool> server-can-start: false;
     in-out property<bool> server-can-stop: false;
     in-out property<bool> server-configured: false;
@@ -98,6 +99,7 @@ export component HorizonHost inherits HorizonPage {
     pending-remove-build-id <=> HorizonState.pending-remove-build-id;
     server-label: HorizonState.server-label;
     server-offline: HorizonState.server-offline;
+    server-address: HorizonState.server-address;
     server-can-start: HorizonState.server-can-start;
     server-can-stop: HorizonState.server-can-stop;
     server-configured: HorizonState.server-configured;

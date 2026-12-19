@@ -38,6 +38,7 @@ export component HorizonPage inherits Rectangle {
     in-out property<string> pending-remove-build-id: "";
     in property<string> server-label: "";
     in property<bool> server-offline: false;
+    in property<string> server-address: "";
     in property<bool> server-can-start: false;
     in property<bool> server-can-stop: false;
     in property<bool> server-configured: false;
@@ -129,6 +130,7 @@ export component HorizonPage inherits Rectangle {
                 x: 0px; y: 0px; width: parent.width; height: parent.height;
                 server-label: root.server-label;
                 server-offline: root.server-offline;
+                server-address: root.server-address;
                 can-start: root.server-can-start;
                 can-stop: root.server-can-stop;
                 configured: root.server-configured;

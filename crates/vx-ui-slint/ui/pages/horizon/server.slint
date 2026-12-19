@@ -9,6 +9,8 @@ import { HorizonPill } from "./pill.slint";
 export component HorizonServerCard inherits GlassCard {
     in property<string> server-label;
     in property<bool> server-offline: false;
+    /// "Players join at ..." once the server is set up; empty until then.
+    in property<string> server-address: "";
     in property<bool> can-start: false;
     in property<bool> can-stop: false;
     in property<bool> configured: false;
@@ -29,7 +31,7 @@ export component HorizonServerCard inherits GlassCard {
     }
     Text {
         x: 36px; y: 102px; width: root.width - 400px; height: 22px;
-        text: "Keeps Horizon online for players, and keeps running after the launcher closes until you stop it.";
+        text: root.server-address == "" ? "Keeps Horizon online for players, and keeps running after the launcher closes until you stop it." : root.server-address;
         color: Tokens.muted; font-family: "Inter"; font-size: 15px; overflow: elide; vertical-alignment: center;
     }
     if root.server-offline: Rectangle {

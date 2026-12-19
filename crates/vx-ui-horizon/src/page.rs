@@ -115,6 +115,7 @@ fn apply_server(ui: &AppWindow, server: ServerPanel) {
     let s = ui.global::<HorizonState>();
     s.set_server_label(server.label.into());
     s.set_server_offline(server.offline);
+    s.set_server_address(server.address.into());
     s.set_server_can_start(server.can_start);
     s.set_server_can_stop(server.can_stop);
     s.set_server_configured(server.configured);

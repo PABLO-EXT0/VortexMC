@@ -24,6 +24,7 @@ pub mod release;
 pub mod resource_packs;
 pub mod runtime;
 pub mod server;
+pub mod server_net;
 pub mod sets;
 pub mod store;
 pub mod toolchain;
