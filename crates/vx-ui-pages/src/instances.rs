@@ -2,6 +2,7 @@ use super::model;
 use super::play_flow::{self, Base};
 use super::route::RouteDispatch;
 use super::tour;
+use serde_json::json;
 use slint::{ComponentHandle, Model};
 use std::cell::RefCell;
 use vx_ui_bridge::Bridge;
@@ -107,6 +108,17 @@ fn tour_show(ui: &AppWindow, state: &str) {
     show(ui);
 }
 
+/// Repair or remove a broken folder. A failure shows in the page's banner; a success reloads the list.
+fn broken_call(ui: &AppWindow, bridge: &Bridge, method: &'static str, folder: String) {
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    bridge.spawn(method, vec![json!(folder)], move |result| {
+        vx_ui_core::upgrade_in_event_loop(w, move |ui| match result {
+            Ok(_) => reload(&ui, &b),
+            Err(e) => play_notice(&ui, e.message),
+        });
+    });
+}
+
 pub(crate) fn reload(ui: &AppWindow, bridge: &Bridge) {
     MODEL.with(|m| m.borrow_mut().loading = true);
     show(ui);
@@ -158,6 +170,20 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     s.on_stop(move |id| {
         if let Some(ui) = w.upgrade() {
             play_flow::stop(&ui, &b, id.as_str(), play_notice);
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_repair_broken(move |folder| {
+        if let Some(ui) = w.upgrade() {
+            ui.global::<InstancesState>().set_play_error("".into());
+            broken_call(&ui, &b, "repair_broken_instance", folder.to_string());
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_remove_broken(move |folder| {
+        if let Some(ui) = w.upgrade() {
+            ui.global::<InstancesState>().set_play_error("".into());
+            broken_call(&ui, &b, "remove_broken_instance", folder.to_string());
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());

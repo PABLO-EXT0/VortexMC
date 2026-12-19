@@ -111,6 +111,13 @@ impl Removal {
         Ok(json!({"mode": mode, "trash_id": item["id"]}))
     }
 
+    /// A broken instance folder (one `list_instances` reports) goes to the trash, with Undo.
+    pub fn remove_broken_instance(&self, folder: &str) -> VxResult<Value> {
+        let path = self.instances.broken_folder(folder)?;
+        let item = self.trash.put("instance", &path, folder, folder, None)?;
+        Ok(json!({"mode": "trash", "trash_id": item["id"]}))
+    }
+
     pub fn world_info(&self, instance_id: &str, world: &Value) -> VxResult<Value> {
         let folder = self.worlds.path(instance_id, world)?;
         let name = folder.file_name().unwrap().to_string_lossy().to_string();

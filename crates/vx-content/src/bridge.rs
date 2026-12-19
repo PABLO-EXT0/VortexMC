@@ -21,6 +21,8 @@ pub const METHODS: &[&str] = &[
     "clear_instance_cover",
     "instance_delete_info",
     "delete_instance",
+    "repair_broken_instance",
+    "remove_broken_instance",
     "open_instance_folder",
     "list_worlds",
     "open_world_folder",
@@ -318,6 +320,17 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         }
         let mode = require_str(a.get(1), "mode", 16, false)?;
         s.guard_op(&iid, true, || s.removal.remove_instance(&iid, &mode))
+    });
+    changes!("repair_broken_instance", |s, a| {
+        let folder = a.str_max(0, "folder", 255)?;
+        Ok(instance_view(
+            &s,
+            &s.launch.instances.repair_broken(&folder)?,
+        ))
+    });
+    changes!("remove_broken_instance", |s, a| {
+        let folder = a.str_max(0, "folder", 255)?;
+        s.removal.remove_broken_instance(&folder)
     });
     add!("open_instance_folder", |s, a| {
         let path = s

@@ -53,6 +53,8 @@ export component InstancesPage inherits Rectangle {
     callback open-requested(string);
     callback repair-requested(string);
     callback remove-requested(string);
+    // The broken row whose Remove was clicked once; a second click on it removes the folder.
+    in-out property<string> confirm-remove: "";
 
 
     background: transparent;
@@ -131,6 +133,19 @@ export component InstancesPage inherits Rectangle {
                 action => { root.retry-requested(); }
             }
         }
+<<<<<<< HEAD
+=======
+        // Broken folders. Repair repairs the folder; Remove asks once ("Sure?") and removes it on the second click.
+        for broken[index] in root.broken-instances : Rectangle {
+            x: 28px; y: root.compact ? 10px + root.instances.length * InstancesPageStyle.row-height + index * 64px : 26px + ceil(root.instances.length / 3.0) * InstancesPageStyle.card-row-pitch + index * 64px;
+            width: parent.width - 56px; height: 56px; background: #281C1012; border-color: #FF777745; border-width: 1px; border-radius: 9px;
+            Text { x: 16px; y: 0; width: parent.width - 190px; height: parent.height; text: broken.name + "  ·  Needs repair"; color: #FF9A9AFF; font-size: 15px; vertical-alignment: center; overflow: elide; }
+            Text { x: parent.width - 166px; y: 0; width: 68px; height: parent.height; text: "Repair"; color: broken.actionable ? Tokens.accent : #777777FF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
+            Text { x: parent.width - 82px; y: 0; width: 68px; height: parent.height; text: root.confirm-remove == broken.id ? "Sure?" : "Remove"; color: broken.actionable ? #FF9999FF : #777777FF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { x: parent.width - 166px; y: 4px; width: 68px; height: 48px; enabled: broken.actionable; clicked => { root.repair-requested(broken.id); } }
+            TouchArea { x: parent.width - 82px; y: 4px; width: 68px; height: 48px; enabled: broken.actionable; clicked => { if (root.confirm-remove == broken.id) { root.confirm-remove = ""; root.remove-requested(broken.id); } else { root.confirm-remove = broken.id; } } }
+        }
+>>>>>>> 226620673d6f629acb039dcfb93146eb706a9117
     }
 
     // While the sort popup is open, a full-page scrim over the list closes it on any outside click.
