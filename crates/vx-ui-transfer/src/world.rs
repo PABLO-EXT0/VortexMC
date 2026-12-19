@@ -504,12 +504,16 @@ fn blocked_text(b: &Value) -> String {
 }
 
 /// "1.4 GB to copy" (a move copies nothing extra, so its size is the world's size once).
+/// Nothing to copy yet (no size known) gives "", so the line stays hidden; under 1 KB reads "Under 1 KB".
 pub(crate) fn total_text(bytes: i64, moving: bool) -> String {
-    format!(
-        "{} to {}",
-        format_bytes(bytes.max(0) as u64),
-        if moving { "move" } else { "copy" }
-    )
+    let verb = if moving { "move" } else { "copy" };
+    if bytes <= 0 {
+        String::new()
+    } else if bytes < 1024 {
+        format!("Under 1 KB to {verb}")
+    } else {
+        format!("{} to {verb}", format_bytes(bytes as u64))
+    }
 }
 
 /// The result line after a finished transfer, from the task's public result.
@@ -620,7 +624,14 @@ mod tests {
 
     #[test]
     fn total_names_the_size_and_the_mode() {
-        assert_eq!(total_text(0, false), format!("{} to copy", format_bytes(0)));
+        assert_eq!(total_text(0, false), "");
+        assert_eq!(total_text(-5, true), "");
+        assert_eq!(total_text(1, false), "Under 1 KB to copy");
+        assert_eq!(total_text(1023, true), "Under 1 KB to move");
+        assert_eq!(
+            total_text(1024, false),
+            format!("{} to copy", format_bytes(1024))
+        );
         assert!(total_text(1024 * 1024, true).ends_with("to move"));
     }
 
