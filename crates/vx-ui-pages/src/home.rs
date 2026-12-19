@@ -3,45 +3,9 @@ use super::play_flow::{self, Base};
 use super::route::RouteDispatch;
 use serde_json::Value;
 use slint::{ComponentHandle, Model};
-use std::cell::RefCell;
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_home::{HomeImages, HomeViewModel, InstanceViewModel};
 use vx_ui_slint::{AppWindow, Chrome, HomeInstance, HomeState, Tokens};
-
-/// The rail's paging state: the played instances in last-played order, and how far the rail has paged.
-#[derive(Default)]
-struct Rail {
-    order: Vec<String>,
-    offset: usize,
-}
-
-thread_local! {
-    static RAIL: RefCell<Rail> = RefCell::new(Rail::default());
-}
-
-/// The rail shows the selected card first, then the other cards in last-played order, rotated by
-/// `offset` so that paging brings new cards in. Cards missing from `order` go last, in their own order.
-fn arrange(
-    rows: Vec<HomeInstance>,
-    selected: &str,
-    order: &[String],
-    offset: usize,
-) -> Vec<HomeInstance> {
-    let (pinned, mut others): (Vec<_>, Vec<_>) = rows
-        .into_iter()
-        .partition(|r| !selected.is_empty() && r.id.as_str() == selected);
-    others.sort_by_key(|r| {
-        order
-            .iter()
-            .position(|id| id.as_str() == r.id.as_str())
-            .unwrap_or(usize::MAX)
-    });
-    let count = others.len();
-    if count > 0 {
-        others.rotate_left(offset % count);
-    }
-    pinned.into_iter().chain(others).collect()
-}
 
 /// Every rail change bumps the serial, so the cards can replay their entrance.
 fn bump_serial(state: &HomeState) {
@@ -130,14 +94,7 @@ fn apply(ui: &AppWindow, vm: HomeViewModel, images: &HomeImages) {
     state.set_account_type(vm.account_type.clone().into());
     state.set_selected_id(vm.selected_id.clone().into());
     state.set_launch_state(vm.launch_state.clone().into());
-    // Last-played order (newest first) is what paging walks through; the selected card is pinned apart.
-    let mut by_played: Vec<&InstanceViewModel> = vm.recent.iter().collect();
-    by_played.sort_by(|a, b| b.last_played.total_cmp(&a.last_played));
-    RAIL.with(|r| {
-        let mut r = r.borrow_mut();
-        r.order = by_played.iter().map(|v| v.id.clone()).collect();
-        r.offset = 0;
-    });
+    vx_ui_home::rail_reset(&vm.recent);
     state.set_can_page(vm.recent.len() > 5);
     state.set_recent(model(vm.recent.iter().map(|v| row(v, images)).collect()));
     state.set_instances(model(vm.instances.iter().map(|v| row(v, images)).collect()));
@@ -282,7 +239,6 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
             state.set_notice_text("".into());
             // The selected card always takes the 540 px slot at the front of the rail, as on first load.
             // An instance that is not in the rail (never played) comes from the picker's full list.
-            // The others stay in last-played order (UI-HOME-09), so the paging offset starts again.
             let mut rows: Vec<HomeInstance> = slint::Model::iter(&state.get_recent()).collect();
             let known = rows.iter().any(|r| r.id.as_str() == id.as_str());
             let extra = if known {
@@ -292,13 +248,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
             };
             if known || extra.is_some() {
                 rows.extend(extra);
-                let order = RAIL.with(|r| {
-                    let mut r = r.borrow_mut();
-                    r.offset = 0;
-                    r.order.clone()
-                });
-                let mut rows = arrange(rows, id.as_str(), &order, 0);
-                rows.truncate(vx_ui_home::RECENT_MAX);
+                let rows = vx_ui_home::rail_select(rows, |r| r.id.as_str(), id.as_str());
                 state.set_recent(model(rows));
                 state.set_can_page(state.get_recent().row_count() > 5);
                 bump_serial(&state);
@@ -344,24 +294,11 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
             let state = ui.global::<HomeState>();
             let selected = state.get_selected_id().to_string();
             let rows: Vec<HomeInstance> = slint::Model::iter(&state.get_recent()).collect();
-            // The selected card stays pinned in its front slot; paging only moves the others, four at a time.
-            let pinned = usize::from(
-                rows.iter()
-                    .any(|r| !selected.is_empty() && r.id.as_str() == selected),
-            );
-            if rows.len() <= 5 {
-                return;
+            // The selected card stays pinned in its front slot; paging moves the others, four at a time.
+            if let Some(rows) = vx_ui_home::rail_page(rows, |r| r.id.as_str(), &selected, delta) {
+                state.set_recent(model(rows));
+                bump_serial(&state);
             }
-            let others = (rows.len() - pinned) as isize;
-            let offset = RAIL.with(|r| {
-                let mut r = r.borrow_mut();
-                let step = delta.signum() as isize * 4;
-                r.offset = (r.offset as isize + step).rem_euclid(others) as usize;
-                r.offset
-            });
-            let order = RAIL.with(|r| r.borrow().order.clone());
-            state.set_recent(model(arrange(rows, &selected, &order, offset)));
-            bump_serial(&state);
         }
     });
     // Reload whenever the user comes back to Home so launches and new instances show up.
@@ -374,47 +311,4 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         }
     });
     reload(ui, bridge);
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn card(id: &str) -> HomeInstance {
-        HomeInstance {
-            id: id.into(),
-            ..HomeInstance::default()
-        }
-    }
-
-    fn ids(rows: &[HomeInstance]) -> Vec<String> {
-        rows.iter().map(|r| r.id.to_string()).collect()
-    }
-
-    #[test]
-    fn arrange_pins_selected_then_last_played_order() {
-        let order: Vec<String> = ["a", "b", "c", "d", "e"].map(String::from).to_vec();
-        let rows = vec![card("c"), card("e"), card("a"), card("d"), card("b")];
-        let out = arrange(rows, "e", &order, 0);
-        assert_eq!(ids(&out), ["e", "a", "b", "c", "d"]);
-    }
-
-    #[test]
-    fn arrange_rotates_others_by_offset() {
-        let order: Vec<String> = ["a", "b", "c", "d", "e"].map(String::from).to_vec();
-        let rows = vec![card("a"), card("b"), card("c"), card("d"), card("e")];
-        let out = arrange(rows.clone(), "a", &order, 2);
-        assert_eq!(ids(&out), ["a", "d", "e", "b", "c"]);
-        // An offset past the end wraps around.
-        let wrapped = arrange(rows, "a", &order, 6);
-        assert_eq!(ids(&wrapped), ["a", "c", "d", "e", "b"]);
-    }
-
-    #[test]
-    fn arrange_puts_unknown_ids_last_and_handles_no_selection() {
-        let order: Vec<String> = ["a", "b"].map(String::from).to_vec();
-        let rows = vec![card("x"), card("b"), card("a"), card("y")];
-        let out = arrange(rows, "", &order, 0);
-        assert_eq!(ids(&out), ["a", "b", "x", "y"]);
-    }
 }

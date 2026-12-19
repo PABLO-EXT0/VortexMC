@@ -10,6 +10,9 @@ use std::collections::HashMap;
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_skin::cover::{Picture, HOME_COVER, HOME_ICON};
 
+mod rail;
+pub use rail::{arrange, page_offset, rail_page, rail_reset, rail_select};
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct HomeViewModel {
     pub account_name: String,
