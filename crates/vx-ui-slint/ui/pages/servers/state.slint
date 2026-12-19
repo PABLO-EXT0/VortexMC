@@ -11,6 +11,7 @@ export global ServersState {
     in-out property<string> selected-id: "";               // "" shows the list, an id shows that server's detail
     in-out property<bool> create-open: false;
     in-out property<bool> delete-open: false;
+    in-out property<bool> delete-permanent: false;       // true after the trash refused the server: the dialog deletes it for good
 
     // The detail header
     in-out property<string> detail-tab: "console";         // console | addons | settings | join

@@ -243,9 +243,12 @@ pub(super) fn accept_eula(ui: &AppWindow, bridge: &Bridge, id: String) {
     );
 }
 
-/// Deletes the selected server (`server_delete`) and returns to the list. Refused while it runs.
+/// Deletes the selected server (`server_delete`) and returns to the list. Refused while it runs. The server moves to
+/// the trash unless the dialog is in for-good mode; when the trash refuses it as too big (`trash_too_big`), the dialog
+/// reopens in for-good mode.
 pub(super) fn delete(ui: &AppWindow, bridge: &Bridge) {
     let s = ui.global::<ServersState>();
+    let permanent = s.get_delete_permanent();
     s.set_delete_open(false);
     let (id, name) = with(|p| {
         (
@@ -259,7 +262,7 @@ pub(super) fn delete(ui: &AppWindow, bridge: &Bridge) {
     glue::call(
         bridge,
         "server_delete",
-        vec![json!(id.clone())],
+        vec![json!(id.clone()), json!(permanent)],
         ui.as_weak(),
         move |ui, result| match result {
             Ok(_) => {
@@ -269,9 +272,19 @@ pub(super) fn delete(ui: &AppWindow, bridge: &Bridge) {
                     p.cursor.switch("");
                 });
                 let s = ui.global::<ServersState>();
-                s.set_notice(format!("Deleted {name}.").into());
+                let notice = if permanent {
+                    format!("Deleted {name} for good.")
+                } else {
+                    format!("Moved {name} to the trash.")
+                };
+                s.set_notice(notice.into());
                 show_list(&ui);
                 show_detail(&ui);
+            }
+            Err(e) if e.code == "trash_too_big" && !permanent => {
+                let s = ui.global::<ServersState>();
+                s.set_delete_permanent(true);
+                s.set_delete_open(true);
             }
             Err(e) => ui.global::<ServersState>().set_notice(e.message.into()),
         },
