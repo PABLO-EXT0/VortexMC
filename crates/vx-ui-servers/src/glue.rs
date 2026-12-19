@@ -4,7 +4,7 @@
 use crate::model::{kind_options, versions_from, KindOption, ServerRow};
 use serde_json::{json, Value};
 use slint::ComponentHandle;
-use vx_core::events::Subscription;
+use vx_core::events::SubscriptionGuard;
 use vx_ui_bridge::{ApiError, Bridge};
 
 /// Calls one bridge method and runs `done` on the UI thread (skipped when the component is gone).
@@ -74,13 +74,13 @@ pub fn load_versions<T: ComponentHandle + 'static>(
 }
 
 /// Passes every update of one task (`task` events with this id) to `on_update`, on the UI thread. Keep the returned
-/// subscription alive while the page shows the task; dropping it stops the updates.
+/// guard alive while the page shows the task; dropping it unsubscribes, which stops the updates.
 pub fn watch_task<T>(
     bridge: &Bridge,
     task_id: String,
     ui: slint::Weak<T>,
     on_update: impl Fn(T, Value) + Send + Sync + 'static,
-) -> Subscription
+) -> SubscriptionGuard
 where
     T: ComponentHandle + 'static,
 {
@@ -123,7 +123,7 @@ where
             }
         }
     });
-    sub
+    sub.guard()
 }
 
 /// True once a task has stopped (done, error or cancelled).

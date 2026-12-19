@@ -420,6 +420,177 @@ impl Instances {
         std::fs::create_dir_all(&p)?;
         Ok(p)
     }
+
+    /// The folder of a broken instance, for removal. Only a direct child folder that is not a good instance.
+    pub fn broken_folder(&self, folder: &str) -> VxResult<PathBuf> {
+        let _g = self.lock.lock().unwrap();
+        self.broken_path_held(folder)
+    }
+
+    /// Rebuild a broken instance.json from what is left in the folder, then return the instance.
+    pub fn repair_broken(&self, folder: &str) -> VxResult<Value> {
+        let _g = self.lock.lock().unwrap();
+        self.broken_path_held(folder)?;
+        if !valid_id(folder) {
+            return Err(VxError::validation(
+                "This folder's name can't be used as an instance id. Remove it, or rename the folder.",
+            ));
+        }
+        let path = self.dir(folder)?;
+        let kept = match read_json_backup(&path.join("instance.json")) {
+            Some(Value::Object(o)) => Some(o),
+            _ => None,
+        };
+        let known = kept
+            .as_ref()
+            .and_then(|o| o.get("mc_version"))
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string);
+        let mc_version = match known {
+            Some(v) => v,
+            None => guess_mc_version(&self.game_dir(folder)?).ok_or_else(|| {
+                VxError::validation("Can't tell which Minecraft version this folder used.")
+            })?,
+        };
+        let mut data = match kept {
+            Some(mut o) => {
+                o.insert("id".into(), json!(folder));
+                if o.get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .is_empty()
+                {
+                    o.insert("name".into(), json!(folder));
+                }
+                if o.get("type")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .is_empty()
+                {
+                    o.insert("type".into(), json!("vanilla"));
+                }
+                Value::Object(o)
+            }
+            None => json!({"id": folder, "name": folder, "type": "vanilla",
+                "created": vx_core::now(), "last_played": null, "playtime_s": 0, "sessions": 0,
+                "longest_session_s": 0, "memory_mb": DEFAULT_MEMORY, "width": 0, "height": 0,
+                "java_path": "", "jvm_args": "", "loader": "", "loader_version": ""}),
+        };
+        data["mc_version"] = json!(mc_version);
+        self.write(folder, &data)?;
+        self.get_held(folder)
+    }
+
+    /// The path of a broken instance folder; refuses names that are not direct children and good instances.
+    fn broken_path_held(&self, folder: &str) -> VxResult<PathBuf> {
+        if folder.is_empty() || folder.contains(['/', '\\']) || folder == "." || folder == ".." {
+            return Err(VxError::validation("That isn't an instance folder"));
+        }
+        let path = self.root.join(folder);
+        if !path.is_dir() {
+            return Err(VxError::not_found("That instance folder no longer exists"));
+        }
+        if self.get_held(folder).is_ok() {
+            return Err(VxError::validation(
+                "That instance works, so it can't be repaired or removed here",
+            ));
+        }
+        Ok(path)
+    }
+}
+
+/// The first Minecraft version folder (by name) under `<game dir>/versions`, the best guess for a lost version.
+fn guess_mc_version(game_dir: &Path) -> Option<String> {
+    let rd = std::fs::read_dir(game_dir.join("versions")).ok()?;
+    let mut names: Vec<String> = rd
+        .flatten()
+        .filter(|e| e.path().is_dir())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| n.starts_with(|c: char| c.is_ascii_digit()))
+        .collect();
+    names.sort();
+    names.into_iter().next()
+}
+
+#[cfg(test)]
+mod repair_tests {
+    use super::Instances;
+    use serde_json::json;
+    use std::fs;
+
+    fn setup() -> (tempfile::TempDir, Instances) {
+        let dir = tempfile::tempdir().unwrap();
+        let inst = Instances::new(dir.path());
+        (dir, inst)
+    }
+
+    #[test]
+    fn repair_rebuilds_garbage_json_with_version_from_folder() {
+        let (dir, inst) = setup();
+        fs::create_dir_all(dir.path().join("abc/minecraft/versions/1.20.1")).unwrap();
+        fs::write(dir.path().join("abc/instance.json"), "{ not json").unwrap();
+        let data = inst.repair_broken("abc").unwrap();
+        assert_eq!(data["id"], "abc");
+        assert_eq!(data["name"], "abc");
+        assert_eq!(data["type"], "vanilla");
+        assert_eq!(data["mc_version"], "1.20.1");
+        assert!(inst.get("abc").is_ok());
+    }
+
+    #[test]
+    fn repair_fixes_id_mismatch_and_keeps_fields() {
+        let (dir, inst) = setup();
+        fs::create_dir_all(dir.path().join("mine")).unwrap();
+        let old = json!({"id": "other", "name": "Kept", "type": "vanilla", "mc_version": "1.19.4", "memory_mb": 6000});
+        fs::write(dir.path().join("mine/instance.json"), old.to_string()).unwrap();
+        let data = inst.repair_broken("mine").unwrap();
+        assert_eq!(data["id"], "mine");
+        assert_eq!(data["name"], "Kept");
+        assert_eq!(data["mc_version"], "1.19.4");
+        assert_eq!(data["memory_mb"], 6000);
+    }
+
+    #[test]
+    fn repair_refuses_when_no_version_can_be_found() {
+        let (dir, inst) = setup();
+        fs::create_dir_all(dir.path().join("abc")).unwrap();
+        fs::write(dir.path().join("abc/instance.json"), "garbage").unwrap();
+        let err = inst.repair_broken("abc").unwrap_err();
+        assert_eq!(err.code, "validation");
+        assert!(err.message.contains("Minecraft version"));
+    }
+
+    #[test]
+    fn repair_refuses_a_folder_name_that_is_not_an_id() {
+        let (dir, inst) = setup();
+        fs::create_dir_all(dir.path().join("My Folder/minecraft/versions/1.20.1")).unwrap();
+        let err = inst.repair_broken("My Folder").unwrap_err();
+        assert_eq!(err.code, "validation");
+        assert!(err.message.contains("can't be used as an instance id"));
+        assert!(inst.broken_folder("My Folder").is_ok());
+    }
+
+    #[test]
+    fn repair_and_remove_refuse_paths_outside_the_root() {
+        let (dir, inst) = setup();
+        fs::create_dir_all(dir.path().join("a/b")).unwrap();
+        fs::create_dir_all(dir.path().join("x/minecraft/versions/1.20.1")).unwrap();
+        for bad in ["", ".", "..", "../x", "a/b", "a\\b", "/tmp"] {
+            assert!(inst.repair_broken(bad).is_err(), "repair accepted {bad:?}");
+            assert!(inst.broken_folder(bad).is_err(), "remove accepted {bad:?}");
+        }
+    }
+
+    #[test]
+    fn a_good_instance_is_not_repaired_or_removed() {
+        let (dir, inst) = setup();
+        fs::create_dir_all(dir.path().join("good")).unwrap();
+        let good = json!({"id": "good", "name": "Good", "type": "vanilla", "mc_version": "1.20.1"});
+        fs::write(dir.path().join("good/instance.json"), good.to_string()).unwrap();
+        assert!(inst.repair_broken("good").is_err());
+        assert!(inst.broken_folder("good").is_err());
+    }
 }
 
 #[cfg(test)]

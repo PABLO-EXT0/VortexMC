@@ -12,7 +12,7 @@ use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::time::Duration;
-use vx_core::events::Subscription;
+use vx_core::events::SubscriptionGuard;
 use vx_ui_bridge::Bridge;
 use vx_ui_servers::model::uptime_label;
 use vx_ui_servers::{
@@ -51,7 +51,7 @@ pub(super) struct Page {
     /// The last search's hits; an install takes its title from here.
     pub(super) hits: Vec<SearchHit>,
     /// Task watchers, by task id. Dropped when the task finishes.
-    pub(super) tasks: Vec<(String, Subscription)>,
+    pub(super) tasks: Vec<(String, SubscriptionGuard)>,
 }
 
 impl Page {
