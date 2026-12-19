@@ -26,6 +26,8 @@ import { ServersState } from "pages/servers/state.slint";
 import { CloseState } from "host/close.slint";
 import { ActionButton } from "pages/horizon/action_button.slint";
 import { ToastStack } from "widgets/toast.slint";
+import { LogViewerState } from "pages/logs/state.slint";
+import { LogViewerSheet } from "pages/logs/viewer.slint";
 export { Tokens } from "tokens.slint";
 export { Toasts, ToastItem } from "widgets/toast.slint";
 export { LogViewerState } from "pages/logs/state.slint";
@@ -265,6 +267,7 @@ export component AppWindow inherits Window {
         confirmed => { InstanceMoreState.confirm-accepted(); }
         cancelled => { InstanceMoreState.confirm-cancelled(); }
     }
+    if LogViewerState.open: LogViewerSheet { x: 0px; y: 0px; width: parent.width; height: parent.height; }
     // Screenshot tour only: `Motion@lab` shows the motion primitives frozen in mid states (widgets/motion-lab.slint).
     if root.screenshot-state == "lab": MotionLab { x: 0px; y: 0px; width: parent.width; height: parent.height; }
     // Screenshot tour only: `Controls@gallery` shows every shared control in its states (controls/gallery.slint).
