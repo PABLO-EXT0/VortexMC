@@ -348,7 +348,9 @@ impl TokenVault {
             return Ok(());
         };
         let result = remove_id_from_file(p, id);
-        if result.is_ok() {
+        // Keep scrubbing until the file is really gone: a leftover file can still hold other ids.
+        let file_gone = !p.exists();
+        if result.is_ok() && file_gone {
             *path = None;
         }
         result
