@@ -34,6 +34,7 @@ vx-ui-bridge = { path = "crates/vx-ui-bridge" }
 vx-ui-core = { path = "crates/vx-ui-core" }
 vx-ui-skin = { path = "crates/vx-ui-skin" }
 vx-ui-skin-motion = { path = "crates/vx-ui-skin-motion" }
+vx-ui-skin-file = { path = "crates/vx-ui-skin-file" }
 vx-ui-slint = { path = "crates/vx-ui-slint" }
 vx-ui-shell = { path = "crates/vx-ui-shell" }
 vx-ui-home = { path = "crates/vx-ui-home" }

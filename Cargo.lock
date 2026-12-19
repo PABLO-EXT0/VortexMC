@@ -7018,13 +7018,21 @@ dependencies = [
  "base64 0.22.1",
  "image",
  "png",
- "rfd",
  "serde_json",
  "slint",
  "vx-ui-bridge",
  "vx-ui-core",
+ "vx-ui-skin-file",
  "vx-ui-skin-motion",
  "vx-ui-slint",
+]
+
+[[package]]
+name = "vx-ui-skin-file"
+version = "1.3.3"
+dependencies = [
+ "base64 0.22.1",
+ "rfd",
 ]
 
 [[package]]

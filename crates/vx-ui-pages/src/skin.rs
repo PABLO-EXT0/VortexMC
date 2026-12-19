@@ -378,7 +378,10 @@ fn choose_png(ui: &AppWindow) {
     PICKING.with(|p| p.set(true));
     let weak = ui.as_weak();
     std::thread::spawn(move || {
-        let picked = upload::pick_png_file().map(|path| upload::load_picked_skin(&path));
+        let picked = match upload::pick_png_file() {
+            Ok(path) => path.map(|path| upload::load_picked_skin(&path)),
+            Err(message) => Some(Err(message)),
+        };
         vx_ui_core::upgrade_in_event_loop(weak, move |ui| finish_pick(&ui, picked));
     });
 }
