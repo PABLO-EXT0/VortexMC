@@ -104,6 +104,13 @@ export component ServerDetail inherits Rectangle {
         clicked => { ServersState.delete-ask(); }
     }
 
+    // The last notice: a start error or "Copied the address." (UI-HSS-05). Sits under the header buttons.
+    Text {
+        x: parent.width - 460px; y: 108px; width: 420px; height: 20px;
+        text: ServersState.notice; color: ControlStyle.warning; font-family: "Inter"; font-size: 14px;
+        horizontal-alignment: right; overflow: elide;
+    }
+
     PillTabs {
         x: 28px; y: 190px; width: 440px; height: 40px;
         items: ServersState.addon-label == "" ? ["Console", "Settings", "Join"]
@@ -126,6 +133,7 @@ export component ServerDetail inherits Rectangle {
             }
             if tab-key == "settings" : SettingsPanel {
                 x: 28px; y: 24px; width: parent.width - 56px; height: parent.height - 48px; live: ServersState.detail-live;
+                eula-accepted: ServersState.detail-eula-accepted;
             }
             if tab-key == "join" : JoinPanel {
                 x: 28px; y: 24px; width: parent.width - 56px; height: parent.height - 48px;

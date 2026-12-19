@@ -31,9 +31,14 @@ fn show_errors(ui: &AppWindow, errors: &[FieldError]) {
     s.set_create_port_error(message_for(errors, "port").into());
     s.set_create_ram_error(message_for(errors, "ram").into());
     s.set_create_eula_error(message_for(errors, "eula").into());
+    // A field with no visible input (the type list) reports at dialog level instead (BE-SRV-04).
+    let kind = message_for(errors, "kind");
+    if !kind.is_empty() {
+        s.set_create_error(kind.into());
+    }
 }
 
-/// Opens the dialog with the defaults (Vanilla, or the preset type, port 25565, 2048 MB, offline, EULA not accepted).
+/// Opens the dialog with the defaults (Vanilla, or the preset type, port 25565, 2048 MB, online mode, EULA not accepted).
 pub(super) fn open(ui: &AppWindow, bridge: &Bridge) {
     let defaults = CreateForm::default();
     let s = ui.global::<ServersState>();
@@ -53,6 +58,10 @@ pub(super) fn open(ui: &AppWindow, bridge: &Bridge) {
     s.set_create_busy(false);
     clear_errors(ui);
     s.set_create_open(true);
+    // The type list failed at startup or is still loading: ask again, the dialog cannot be filled without it (BE-SRV-04).
+    if with(|p| p.kinds.is_empty()) {
+        super::load_kinds(ui, bridge);
+    }
     load_versions(ui, bridge, index as i32);
 }
 

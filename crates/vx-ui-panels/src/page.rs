@@ -1,4 +1,7 @@
+use serde_json::Value;
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
 use vx_ui_bridge::Bridge;
 use vx_ui_core::model;
@@ -6,8 +9,41 @@ use vx_ui_core::route::RouteDispatch;
 use vx_ui_core::upgrade_in_event_loop as on_ui;
 use vx_ui_slint::{
     AppWindow, Chrome, Nav, PanelAccount, PanelInstance, PanelLiveDownload, PanelNotification,
-    PanelStoppedGroup, PanelsState,
+    PanelStoppedGroup, PanelsState, SettingsState,
 };
+
+thread_local! {
+    /// The action of each notification row on screen, by row id, so a click can run it.
+    static NOTIFICATION_ACTIONS: RefCell<HashMap<String, Value>> = RefCell::new(HashMap::new());
+}
+
+/// Runs what a notification is about: opens the instance (diagnostics for a crash or a repair), the Updates section,
+/// or Storage for a trashed world. A "Keep newest" action has its own button, so a click here does nothing for it.
+pub fn open_notification(ui: &AppWindow, action: &Value) {
+    let Some(intent) = crate::notification_intent(action) else {
+        return;
+    };
+    let nav = ui.global::<Nav>();
+    let open = |id: &str, tab: &str| {
+        if !id.is_empty() {
+            nav.invoke_open_instance(id.into(), tab.into());
+        }
+    };
+    let settings = |section: &str| {
+        nav.invoke_go("settings".into());
+        ui.global::<SettingsState>().set_section(section.into());
+    };
+    match intent {
+        crate::NotificationIntent::Analyze(id) | crate::NotificationIntent::Repair(id) => {
+            open(&id, "diagnostics")
+        }
+        crate::NotificationIntent::OpenInstance(id) => open(&id, "overview"),
+        crate::NotificationIntent::ViewUpdate => settings("Updates"),
+        crate::NotificationIntent::OpenWorldTrash => settings("Storage"),
+        crate::NotificationIntent::KeepNewest(_) => return,
+    }
+    nav.set_active_panel("".into());
+}
 
 /// Brings the model a property already holds up to date with `rows`, row by row: only changed rows are written,
 /// extra rows are pushed, surplus rows removed. Returns `None` when the existing `VecModel` was updated in place
@@ -42,6 +78,12 @@ fn show_notifications(ui: &AppWindow, v: crate::NotificationsView) {
     let s = ui.global::<PanelsState>();
     s.set_unread_count(v.unread as i32);
     ui.global::<Chrome>().set_has_unread(v.unread > 0);
+    let actions = v
+        .rows
+        .iter()
+        .map(|r| (r.id.clone(), r.action.clone()))
+        .collect();
+    NOTIFICATION_ACTIONS.with(|m| *m.borrow_mut() = actions);
     let rows = v
         .rows
         .into_iter()
@@ -372,13 +414,21 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) -> Rc
         "notifications",
         |ctl, done| ctl.mark_all_read(move |r| done(r.map(|_| ()).map_err(|e| e.message)))
     );
-    action!(
-        on_notification_activate,
-        "notifications",
-        |ctl, done, id| ctl.mark_read(id.as_str(), move |r| done(
-            r.map(|_| ()).map_err(|e| e.message)
-        ))
-    );
+    let (w, cc) = (ui.as_weak(), c.clone());
+    s.on_notification_activate(move |id| {
+        let Some(ui) = w.upgrade() else {
+            return;
+        };
+        let action = NOTIFICATION_ACTIONS
+            .with(|m| m.borrow().get(id.as_str()).cloned())
+            .unwrap_or(Value::Null);
+        open_notification(&ui, &action);
+        act(&ui, &cc, "notifications", |ctl, done| {
+            ctl.mark_read(id.as_str(), move |r| {
+                done(r.map(|_| ()).map_err(|e| e.message))
+            })
+        });
+    });
     action!(on_notification_dismiss, "notifications", |ctl, done, id| {
         ctl.dismiss_notification(id.as_str(), move |r| {
             done(r.map(|_| ()).map_err(|e| e.message))

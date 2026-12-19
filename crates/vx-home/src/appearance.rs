@@ -549,6 +549,8 @@ impl Appearance {
             return Err(VxError::validation("Preset file is invalid."));
         }
         let mut appearance = value["appearance"].clone();
+        self.ensure_builtins()?;
+        drop_missing_wallpaper(&mut appearance, |id| self.file_for(id).is_some());
         appearance["theme"] = json!(safe_slug(value["name"].as_str().unwrap_or("custom")));
         appearance["theme_name"] = value["name"].clone();
         let updated = self.apply_config_patch(json!({"appearance":appearance}))?;
@@ -758,9 +760,33 @@ fn decode_small(path: &Path) -> VxResult<image::DynamicImage> {
     })
 }
 
+/// Removes the preset's wallpaper when `exists` says it is gone, so the rest of the preset still applies.
+fn drop_missing_wallpaper(appearance: &mut Value, exists: impl Fn(&str) -> bool) {
+    let missing = appearance["wallpaper"]
+        .as_str()
+        .is_some_and(|id| !exists(id));
+    if missing {
+        if let Some(fields) = appearance.as_object_mut() {
+            fields.remove("wallpaper");
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn preset_with_a_missing_wallpaper_keeps_the_rest() {
+        let mut gone = json!({"wallpaper":"user-deadbeef","accent":"#FFBC79","blur":12});
+        drop_missing_wallpaper(&mut gone, |_| false);
+        assert!(gone.get("wallpaper").is_none());
+        assert_eq!(gone["blur"], json!(12));
+
+        let mut present = json!({"wallpaper":"lakeside"});
+        drop_missing_wallpaper(&mut present, |id| id == "lakeside");
+        assert_eq!(present["wallpaper"], json!("lakeside"));
+    }
 
     #[test]
     fn timed_rotation_modes_have_real_intervals() {

@@ -7,7 +7,7 @@ use crate::{clean_text, printable};
 use base64::Engine;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use vx_core::nbt::{self, Compound, Tag};
 use vx_core::{VxError, VxResult};
 use vx_game::instances::Instances;
@@ -123,6 +123,8 @@ fn icon(v: Option<&Tag>) -> String {
 pub struct Servers {
     instances: Arc<Instances>,
     is_active: IsActive,
+    // Each change reads the whole list and writes it back, so two changes must not overlap.
+    edit: Mutex<()>,
 }
 
 type Entries = Vec<Tag>;
@@ -132,6 +134,7 @@ impl Servers {
         Self {
             instances,
             is_active,
+            edit: Mutex::new(()),
         }
     }
 
@@ -178,6 +181,7 @@ impl Servers {
     }
 
     pub fn add(&self, id: &str, name: &Value, addr: &Value) -> VxResult<Vec<Value>> {
+        let _edit = self.edit.lock().unwrap_or_else(|e| e.into_inner());
         let (rn, root, mut entries) = self.read(id)?;
         if entries.len() >= MAX_SERVERS {
             return Err(VxError::validation(format!(
@@ -193,6 +197,7 @@ impl Servers {
     }
 
     pub fn update(&self, id: &str, index: i64, name: &Value, addr: &Value) -> VxResult<Vec<Value>> {
+        let _edit = self.edit.lock().unwrap_or_else(|e| e.into_inner());
         let (rn, root, mut entries) = self.read(id)?;
         let e = Self::entry(&mut entries, index)?;
         e.insert("name", Tag::String(clean_name(name)?));
@@ -202,6 +207,7 @@ impl Servers {
     }
 
     pub fn remove(&self, id: &str, index: i64) -> VxResult<Vec<Value>> {
+        let _edit = self.edit.lock().unwrap_or_else(|e| e.into_inner());
         let (rn, root, mut entries) = self.read(id)?;
         Self::entry(&mut entries, index)?;
         entries.remove(index as usize);
