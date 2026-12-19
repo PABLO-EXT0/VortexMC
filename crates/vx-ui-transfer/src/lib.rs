@@ -27,6 +27,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
 /// Hides the open dialog and clears its transient state.
 pub(crate) fn close(ui: &AppWindow) {
     let s = ui.global::<TransferState>();
+    import::forget_review();
     tasks::forget();
     s.set_dialog("".into());
     s.set_step("".into());
