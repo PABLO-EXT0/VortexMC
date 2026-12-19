@@ -27,8 +27,11 @@ export struct PanelNotification {
     when: string,
     icon: string,
     tone: string,
+    body: string,
     unread: bool,
     action-label: string,
+    // The action's type (analyze, repair, open_instance...) so a row click can run it; empty when none.
+    action-type: string,
     instance-id: string,
 }
 

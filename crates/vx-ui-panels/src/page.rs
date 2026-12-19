@@ -51,8 +51,10 @@ fn show_notifications(ui: &AppWindow, v: crate::NotificationsView) {
             when: r.when.into(),
             icon: r.icon.into(),
             tone: r.tone.into(),
+            body: r.body.into(),
             unread: r.unread,
             action_label: r.action_label.into(),
+            action_type: r.action["type"].as_str().unwrap_or("").into(),
             instance_id: r.instance_id.into(),
         })
         .collect();
@@ -163,6 +165,31 @@ fn keep_newest(ui: &AppWindow, c: &crate::PanelController, id: String, instance_
             });
         });
     });
+}
+
+/// Runs what a notification row is about. Only routes that exist today: analyze and repair open the instance's
+/// Diagnostics tab, open_instance its Overview. View update, world trash and keep-newest have no page to open
+/// here, so for those the row is only marked read.
+fn open_notification_target(ui: &AppWindow, intent: crate::NotificationIntent) {
+    use crate::NotificationIntent as Intent;
+    let nav = ui.global::<Nav>();
+    match intent {
+        Intent::Analyze(id) | Intent::Repair(id) if !id.is_empty() => {
+            nav.invoke_open_instance(id.into(), "diagnostics".into());
+        }
+        Intent::OpenInstance(id) if !id.is_empty() => {
+            nav.invoke_open_instance(id.into(), "overview".into());
+        }
+        _ => {}
+    }
+}
+
+/// Rebuilds a row's action from the model fields it was mapped from (type and instance).
+fn row_action(ui: &AppWindow, id: &str) -> Option<serde_json::Value> {
+    let rows = ui.global::<PanelsState>().get_notifications();
+    rows.iter().find(|r| r.id.as_str() == id).map(|r| {
+        serde_json::json!({"type": r.action_type.as_str(), "instance_id": r.instance_id.as_str()})
+    })
 }
 
 fn load_notifications(ui: &AppWindow, c: &crate::PanelController) {
@@ -372,13 +399,23 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) -> Rc
         "notifications",
         |ctl, done| ctl.mark_all_read(move |r| done(r.map(|_| ()).map_err(|e| e.message)))
     );
-    action!(
-        on_notification_activate,
-        "notifications",
-        |ctl, done, id| ctl.mark_read(id.as_str(), move |r| done(
-            r.map(|_| ()).map_err(|e| e.message)
-        ))
-    );
+    // A row click runs the row's action first, then marks the row read.
+    let (w, cc) = (ui.as_weak(), c.clone());
+    s.on_notification_activate(move |id| {
+        let Some(ui) = w.upgrade() else {
+            return;
+        };
+        if let Some(intent) =
+            row_action(&ui, id.as_str()).and_then(|a| crate::notification_intent(&a))
+        {
+            open_notification_target(&ui, intent);
+        }
+        act(&ui, &cc, "notifications", |ctl, done| {
+            ctl.mark_read(id.as_str(), move |r| {
+                done(r.map(|_| ()).map_err(|e| e.message))
+            })
+        });
+    });
     action!(on_notification_dismiss, "notifications", |ctl, done, id| {
         ctl.dismiss_notification(id.as_str(), move |r| {
             done(r.map(|_| ()).map_err(|e| e.message))
