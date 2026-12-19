@@ -3,7 +3,7 @@
 use base64::Engine;
 use serde_json::Value;
 use std::path::Path;
-use vx_core::imagecheck::{parse_head, strip_metadata, HEAD};
+use vx_core::imagecheck::{parse_head, strip_metadata, JPEG_HEAD};
 use vx_core::{VxError, VxResult};
 
 pub const CUSTOM: &str = "custom";
@@ -53,7 +53,7 @@ pub fn save(folder: &Path, encoded: &Value) -> VxResult<()> {
     let data = base64::engine::general_purpose::STANDARD
         .decode(s)
         .map_err(|_| VxError::validation("The icon data is damaged"))?;
-    let found = parse_head(&data[..data.len().min(HEAD)]);
+    let found = parse_head(&data[..data.len().min(JPEG_HEAD)]);
     match found {
         Some(("png", w, h)) if data.len() <= MAX_BYTES => {
             if w.max(h) > MAX_SIDE {

@@ -24,6 +24,7 @@ pub const NATIVE_ONLY: &[&str] = &[
     "keep_newest_mods",
     "preview_modpack_update",
     "retry_failed_downloads",
+    "open_screenshot",
 ];
 
 pub const METHODS: &[&str] = &[

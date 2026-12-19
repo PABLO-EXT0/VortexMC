@@ -8,6 +8,7 @@ export global InstancesState {
     in-out property<bool> loading: true;
     in-out property<bool> installing: false;
     in-out property<string> error-message: "";
+    in-out property<string> play-error: "";
     in-out property<string> query: "";
     in-out property<string> sort-key: "recent";
     in-out property<string> filter-key: "all";
@@ -25,6 +26,7 @@ export component InstancesHost inherits InstancesPage {
     loading: InstancesState.loading;
     installing: InstancesState.installing;
     error-message: InstancesState.error-message;
+    play-error: InstancesState.play-error;
     query <=> InstancesState.query;
     sort-key <=> InstancesState.sort-key;
     filter-key <=> InstancesState.filter-key;

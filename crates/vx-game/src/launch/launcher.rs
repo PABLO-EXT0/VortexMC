@@ -174,6 +174,15 @@ impl Launcher {
             .any(|s| ACTIVE.contains(&s.state()))
     }
 
+    /// True while a Minecraft game this launcher started is running (not just preparing).
+    pub fn any_running(&self) -> bool {
+        self.games
+            .lock()
+            .unwrap()
+            .values()
+            .any(|s| s.state() == "running")
+    }
+
     pub fn launch(
         self: &Arc<Self>,
         id: &str,
@@ -391,6 +400,7 @@ impl Launcher {
         tracing::info!("Launching {id}: {}", redact(&plan.command));
         let hint = self.horizon.get().unwrap().clone();
         *session.exit_hint.lock().unwrap() = Some(Box::new(move |c| hint.exit_hint(c)));
+        task.check_cancelled()?;
         task.update(Some(1.0), Some("Starting"), Some("start"));
         session.attach(&plan.command, &plan.cwd, plan.stdin, &plan.env)
     }
@@ -558,6 +568,8 @@ impl Launcher {
         );
         let token = account["token"].as_str().unwrap_or("").to_string();
         tracing::info!("Launching {id}: {}", redact_with(&command, &[token]));
+        // Stop pressed during the sign-in or the Ely.by setup must not start the game.
+        task.check_cancelled()?;
         task.update(Some(1.0), Some("Starting"), Some("start"));
         session.attach(&command, &game_dir, None, &[])
     }
@@ -624,9 +636,11 @@ impl Launcher {
         self.games.lock().unwrap().insert(id.to_string(), s);
     }
 
-    /// The launcher is closing: stop every game and wait for its exit hooks.
-    pub fn shutdown(&self) {
-        let running: Vec<Arc<GameSession>> = self
+    /// The launcher is closing. Cancels the launches still preparing. When `keep_running` is false, also stops
+    /// every running game and waits for its exit hooks. When true, running games are left alone: they outlive
+    /// the launcher (their own process group, see vx_core::proc::spawn_flags).
+    pub fn shutdown(&self, keep_running: bool) {
+        let all: Vec<Arc<GameSession>> = self
             .games
             .lock()
             .unwrap()
@@ -634,6 +648,18 @@ impl Launcher {
             .filter(|s| ACTIVE.contains(&s.state()))
             .cloned()
             .collect();
+        let running: Vec<Arc<GameSession>> = if keep_running {
+            let kept = all.iter().filter(|s| s.state() == "running").count();
+            if kept > 0 {
+                tracing::info!("{kept} game(s) keep running after the launcher closes");
+            }
+            all.iter()
+                .filter(|s| s.state() != "running")
+                .cloned()
+                .collect()
+        } else {
+            all
+        };
         for s in &running {
             self.stop(&s.instance_id);
         }

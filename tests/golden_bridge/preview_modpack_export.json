@@ -32,7 +32,7 @@
   "ms": 0.3
  },
  {
-  "case": "validation:options=null",
+  "case": "options=null uses defaults",
   "args": [
    "x",
    null
@@ -40,8 +40,8 @@
   "response": {
    "ok": false,
    "error": {
-    "code": "validation",
-    "message": "options must be an object",
+    "code": "not_found",
+    "message": "That instance no longer exists",
     "details": {}
    }
   },
