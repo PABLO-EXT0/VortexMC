@@ -73,6 +73,69 @@ fn run(
     }
 }
 
+/// The Data folder row while a move runs: its progress, then "Restart now" (or the error as the page notice).
+fn set_data_row(w: slint::Weak<AppWindow>, value: String, action: &'static str, notice: String) {
+    vx_ui_core::upgrade_in_event_loop(w, move |ui| {
+        let s = ui.global::<SettingsMoreState>();
+        s.set_data_folder_value(value.into());
+        s.set_data_folder_action(action.into());
+        s.set_notice(notice.into());
+    });
+}
+
+/// The entry of one background task in `list_tasks`.
+fn task_entry(bridge: &Bridge, id: &str) -> Option<Value> {
+    let list = bridge.call("list_tasks", vec![]).ok()?;
+    list.as_array()?.iter().find(|t| t["id"] == id).cloned()
+}
+
+/// Choose a folder: the data moves in a task (`choose_data_folder` starts it). The row polls the task.
+fn watch_data_move(ui: &AppWindow, bridge: &Bridge) {
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    let spawned = std::thread::Builder::new()
+        .name("vx-data-move".into())
+        .spawn(move || {
+            let started = match run_action(&b, "choose_data_folder", None) {
+                Ok(Some(v)) if v.get("task").is_some() => v,
+                Ok(_) => return, // cancelled
+                Err(e) => {
+                    return set_data_row(w, "Manage folder".into(), "choose_data_folder", e.message)
+                }
+            };
+            let id = started["task"]["id"]
+                .as_str()
+                .unwrap_or_default()
+                .to_owned();
+            loop {
+                std::thread::sleep(std::time::Duration::from_millis(400));
+                let Some(task) = task_entry(&b, &id) else {
+                    return set_data_row(
+                        w,
+                        "Manage folder".into(),
+                        "choose_data_folder",
+                        "Could not read the move's progress.".into(),
+                    );
+                };
+                if !task["finished"].is_null() {
+                    if task["state"] == "done" {
+                        return set_data_row(w, "Restart now".into(), "restart_app", String::new());
+                    }
+                    let error = task["error"]
+                        .as_str()
+                        .unwrap_or("Could not move your data.")
+                        .to_owned();
+                    return set_data_row(w, "Manage folder".into(), "choose_data_folder", error);
+                }
+                let pct = (task["progress"].as_f64().unwrap_or(0.0) * 100.0).round() as u32;
+                set_data_row(w.clone(), format!("Moving… {pct}%"), "noop", String::new());
+            }
+        });
+    if spawned.is_err() {
+        ui.global::<SettingsMoreState>()
+            .set_notice("Could not start that action.".into());
+    }
+}
+
 fn apply(ui: &AppWindow, mut data: SettingsMoreData, notice: Option<String>) {
     let now = vx_core::now();
     // A reload that did not check for updates keeps the last check's answer.
@@ -101,6 +164,24 @@ fn apply(ui: &AppWindow, mut data: SettingsMoreData, notice: Option<String>) {
             .into(),
     );
     s.set_storage_fill(view::storage_fill_percent(&data.storage));
+    // a data folder move that finished waits for a restart: the row says so until then
+    let restart_due = data.data_folder["pending"].is_string();
+    s.set_data_folder_value(
+        if restart_due {
+            "Restart now"
+        } else {
+            "Manage folder"
+        }
+        .into(),
+    );
+    s.set_data_folder_action(
+        if restart_due {
+            "restart_app"
+        } else {
+            "choose_data_folder"
+        }
+        .into(),
+    );
     s.set_trash_days(view::trash_days_text(cfg).into());
     s.set_trash_limit(view::trash_limit_text(cfg).into());
     s.set_cfg_auto_backups(view::auto_backups_on(cfg));
@@ -276,6 +357,10 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     s.on_action_requested(move |name| {
         let Some(ui) = w.upgrade() else { return };
         let name = name.to_string();
+        if name == "choose_data_folder" {
+            watch_data_move(&ui, &b);
+            return;
+        }
         let updates = name == "check_for_updates";
         run(&ui, &b, updates, move |b| run_action(b, &name, None));
     });

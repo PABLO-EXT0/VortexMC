@@ -124,6 +124,36 @@ pub fn install_update(
     })
 }
 
+/// Run a data move (copy, then switch the pointer: DataFolder::switch or reset) in the "Moving your data" task.
+/// Returns the task and the folder the data goes to.
+fn move_data<F>(
+    ctx: &Arc<vx_core::context::AppContext>,
+    df: vx_home::data_folder::DataFolder,
+    target: std::path::PathBuf,
+    step: F,
+) -> Value
+where
+    F: FnOnce(
+            &vx_home::data_folder::DataFolder,
+            &mut dyn FnMut(u64, u64),
+        ) -> vx_core::VxResult<Value>
+        + Send
+        + 'static,
+{
+    let shown = target.to_string_lossy().to_string();
+    let task = ctx.tasks.start("Moving your data", false, move |t| {
+        step(&df, &mut |done, total| {
+            let fraction = if total == 0 {
+                1.0
+            } else {
+                done as f64 / total as f64
+            };
+            t.update(Some(fraction), None, None);
+        })
+    });
+    json!({"task": task.to_value(), "target": shown})
+}
+
 pub fn register(reg: &mut Registry, app: &App) {
     let h = app.home.clone();
     reg.add("get_onboarding", move |_| h.onboarding.view());
@@ -140,19 +170,35 @@ pub fn register(reg: &mut Registry, app: &App) {
     reg.add("restart_onboarding", move |_| h.onboarding.restart());
     let h = app.home.clone();
     reg.add("get_data_folder", move |_| Ok(h.data_folder.view()));
-    let h = app.home.clone();
+    let (h, ctx) = (app.home.clone(), app.ctx.clone());
     reg.add("choose_data_folder", move |_| {
-        // ask for a folder with the system dialog and use it from the next start; null if cancelled
+        // ask for a folder with the system dialog; the data moves in a task; null if cancelled
         let pick = h.pick_folder.lock().unwrap().clone().ok_or_else(|| {
             vx_core::VxError::validation("Choosing a folder is not available here.")
         })?;
         match pick()? {
-            Some(folder) => h.data_folder.apply(&folder),
+            Some(folder) => {
+                let target = h.data_folder.check_pick(&folder)?;
+                Ok(move_data(
+                    &ctx,
+                    h.data_folder.clone(),
+                    target.clone(),
+                    move |df, p| df.switch(&target, p),
+                ))
+            }
             None => Ok(Value::Null),
         }
     });
-    let h = app.home.clone();
-    reg.add("reset_data_folder", move |_| h.data_folder.reset());
+    let (h, ctx) = (app.home.clone(), app.ctx.clone());
+    reg.add("reset_data_folder", move |_| {
+        if h.data_folder.reset_needs_copy()? {
+            let base = h.data_folder.base.clone();
+            return Ok(move_data(&ctx, h.data_folder.clone(), base, |df, p| {
+                df.reset(p)
+            }));
+        }
+        h.data_folder.reset(&mut |_, _| {})
+    });
     let (instances, store) = (
         app.launch.instances.clone(),
         app.content.content.store.clone(),
