@@ -160,18 +160,6 @@ pub fn source_from_label(label: &str) -> &'static str {
         _ => "curseforge",
     }
 }
-/// The bridge takes a category slug (lowercase, dashed) and rejects anything else; "All categories" means none.
-pub fn category_from_label(label: &str) -> String {
-    if label == "All categories" || label.trim().is_empty() {
-        return String::new();
-    }
-    label
-        .trim()
-        .to_ascii_lowercase()
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join("-")
-}
 pub fn sort_from_label(label: &str) -> &'static str {
     match label {
         "Downloads" => "downloads",
@@ -242,10 +230,19 @@ impl Filters {
             self.loader = "horizon".into();
             self.source = "horizon".into();
             self.kind = "horizon_mod".into();
-        } else if self.loader == "horizon" || self.kind == "horizon_mod" {
-            self.loader = instance.loader.to_ascii_lowercase();
-            self.source = "modrinth".into();
-            self.kind = "mod".into();
+        } else {
+            if self.loader == "horizon" || self.kind == "horizon_mod" {
+                self.source = "modrinth".into();
+                self.kind = "mod".into();
+            }
+            // The loader filter follows the instance, as the Minecraft version already does. Vanilla has no loader
+            // menu entry, so the current loader stays for it.
+            let loader = instance.loader.to_ascii_lowercase();
+            if matches!(loader.as_str(), "fabric" | "quilt" | "forge" | "neoforge") {
+                self.loader = loader;
+            } else if self.loader == "horizon" {
+                self.loader = "fabric".into();
+            }
         }
         self.page = 0;
     }

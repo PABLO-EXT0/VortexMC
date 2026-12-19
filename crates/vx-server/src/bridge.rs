@@ -53,7 +53,15 @@ pub fn register(reg: &mut Registry, s: &Arc<ServerServices>) {
     let svc = s.clone();
     reg.add("server_list", move |_a| {
         Ok(Value::Array(
-            svc.store.list().iter().map(|m| m.to_listing()).collect(),
+            svc.store
+                .list()
+                .iter()
+                .map(|m| {
+                    let mut v = m.to_listing();
+                    v["eula_accepted"] = json!(svc.store.eula_accepted(&m.id));
+                    v
+                })
+                .collect(),
         ))
     });
     let svc = s.clone();

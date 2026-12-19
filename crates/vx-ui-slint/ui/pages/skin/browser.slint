@@ -107,7 +107,7 @@ export component SkinBrowser inherits FrostPanel {
             toggle-saved(n) => { root.toggle-saved(n); }
         }
 
-        if root.category == "Skins" && root.has-more && (root.view == "Catalog" || root.view == "My Skins"): TouchArea {
+        if root.has-more && (root.view == "Catalog" || root.view == "My Skins"): TouchArea {
             x: 1172px; y: 104px; width: 120px; height: 32px; enabled: !root.busy;
             clicked => { root.load-more(); }
             Text { text: root.busy ? "Loading…" : root.view == "Catalog" ? "Load more →" : "More saved →";

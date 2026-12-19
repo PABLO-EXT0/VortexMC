@@ -3,6 +3,7 @@ pub const ROUTE_ID: &str = "discover";
 pub const ROUTE_TITLE: &str = "Discover";
 
 pub mod bridge;
+pub mod cascade;
 pub mod controller;
 pub mod filters;
 pub mod fixtures;

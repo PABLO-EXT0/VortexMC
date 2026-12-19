@@ -8,9 +8,10 @@ use serde_json::Value;
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::any::Any;
 use std::cell::RefCell;
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::rc::Rc;
 use std::sync::Mutex;
+use vx_ui_panels::{notification_intent, NotificationIntent};
 use vx_ui_slint::{AppWindow, ToastItem, Toasts};
 
 /// Cards visible at once; the rest wait in order.
@@ -123,8 +124,8 @@ impl ToastQueue {
     }
 }
 
-/// A notification the intake found new: kind, title, body.
-pub type Fresh = (Kind, String, String);
+/// A notification the intake found new: kind, title, body, and its action (`Null` when it has none).
+pub type Fresh = (Kind, String, String, Value);
 
 /// Turns the notification store's view (`{"items": [...]}`, newest first) into toasts. An item toasts once, and
 /// only when it was added after the window started; older items are recorded as seen without a toast.
@@ -156,6 +157,7 @@ impl Intake {
                 Kind::parse(item["tone"].as_str().unwrap_or("info")),
                 item["title"].as_str().unwrap_or_default().to_owned(),
                 item["body"].as_str().unwrap_or_default().to_owned(),
+                item["action"].clone(),
             ));
         }
         // Only ids still in the store are remembered, so the set stays as large as the store.
@@ -168,6 +170,8 @@ impl Intake {
 struct Stack {
     queue: ToastQueue,
     model: Option<Rc<VecModel<ToastItem>>>,
+    /// The notification action behind each toast's button, by toast id, so the button runs what the panel's row runs.
+    routes: HashMap<i32, Value>,
 }
 
 thread_local! {
@@ -223,13 +227,30 @@ fn push(ui: &AppWindow, kind: Kind, title: &str, body: &str, action: &str, stick
 }
 
 fn dismiss(id: i32) {
-    let changes = STACK.with(|s| s.borrow_mut().queue.dismiss(id));
+    let changes = STACK.with(|s| {
+        let mut s = s.borrow_mut();
+        s.routes.remove(&id);
+        s.queue.dismiss(id)
+    });
     apply(changes);
 }
 
-/// Shows a toast on the window. `kind` is info, success, warning or error (anything else is info).
-pub fn toast(ui: &AppWindow, kind: &str, title: &str, body: &str) {
-    push(ui, Kind::parse(kind), title, body, "", false);
+/// The button label for a notification's action on its toast. Keep newest has no toast button: its call needs the
+/// panel's controller, so the toast stays as it was and the bell panel keeps that action.
+pub fn toast_button_label(action: &Value) -> &'static str {
+    match notification_intent(action) {
+        Some(NotificationIntent::KeepNewest(_)) | None => "",
+        Some(_) => "Open",
+    }
+}
+
+/// A toast for a notification. Its button, when it has one, runs the same route as the bell panel's row.
+fn toast_for(ui: &AppWindow, kind: Kind, title: &str, body: &str, action: &Value) {
+    let label = toast_button_label(action);
+    let id = push(ui, kind, title, body, label, false);
+    if !label.is_empty() {
+        STACK.with(|s| s.borrow_mut().routes.insert(id, action.clone()));
+    }
 }
 
 fn now_secs() -> f64 {
@@ -247,6 +268,14 @@ pub fn install(
     model_for(ui);
     ui.global::<Toasts>().on_dismiss(dismiss);
     let weak = ui.as_weak();
+    // The card closes itself when its button is pressed (Slint), then `dismiss` frees its slot. Here the route runs.
+    let action_weak = weak.clone();
+    ui.global::<Toasts>().on_action(move |id| {
+        let route = STACK.with(|s| s.borrow_mut().routes.remove(&id));
+        if let (Some(ui), Some(route)) = (action_weak.upgrade(), route) {
+            vx_ui_panels::page::open_notification(&ui, &route);
+        }
+    });
     let intake = Mutex::new(Intake::new(now_secs()));
     subscribe(
         "notifications",
@@ -256,8 +285,8 @@ pub fn install(
                 return;
             }
             vx_ui_core::upgrade_in_event_loop(weak.clone(), move |ui| {
-                for (kind, title, body) in fresh {
-                    toast(&ui, kind.name(), &title, &body);
+                for (kind, title, body, action) in fresh {
+                    toast_for(&ui, kind, &title, &body, &action);
                 }
             });
         }),
@@ -390,7 +419,8 @@ mod tests {
             vec![(
                 Kind::Success,
                 "Download finished".to_owned(),
-                "Fabric".to_owned()
+                "Fabric".to_owned(),
+                Value::Null
             )]
         );
         // The same view again toasts nothing.
@@ -407,5 +437,24 @@ mod tests {
         assert!(intake
             .fresh(&json!({"items": [{"title": "no id"}]}))
             .is_empty());
+    }
+
+    #[test]
+    fn a_toast_carries_its_notification_action_to_its_button() {
+        let mut intake = Intake::new(0.0);
+        let view = json!({"items": [{
+            "id": "n1", "tone": "danger", "title": "Crashed", "body": "", "time": 5.0,
+            "action": {"type": "open_instance", "instance_id": "abc"}
+        }]});
+        let fresh = intake.fresh(&view);
+        assert_eq!(
+            fresh[0].3,
+            json!({"type": "open_instance", "instance_id": "abc"})
+        );
+        assert_eq!(toast_button_label(&fresh[0].3), "Open");
+        // Keep newest needs the panel's own call, so its toast gets no button.
+        let keep = json!({"type": "keep_newest", "instance_id": "abc"});
+        assert_eq!(toast_button_label(&keep), "");
+        assert_eq!(toast_button_label(&Value::Null), "");
     }
 }
