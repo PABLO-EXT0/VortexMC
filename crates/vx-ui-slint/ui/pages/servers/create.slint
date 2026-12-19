@@ -55,6 +55,8 @@ export component CreateServerDialog inherits Rectangle {
 
         FormLabel { x: 24px; y: 150px; width: parent.width - 48px; text: "Server type"; }
         kind-pick := Dropdown {
+            // Above the fields below: an open menu must not be drawn under them (UI-HSS-04).
+            z: 10;
             x: 24px; y: 172px; width: parent.width - 48px; height: 36px;
             options: ServersState.create-kinds;
             value <=> ServersState.create-kind-label;
@@ -64,6 +66,8 @@ export component CreateServerDialog inherits Rectangle {
 
         FormLabel { x: 24px; y: 218px; width: parent.width - 48px; text: "Minecraft version"; }
         version-pick := Dropdown {
+            // Above the fields below: an open menu must not be drawn under them (UI-HSS-04).
+            z: 10;
             x: 24px; y: 240px; width: parent.width - 48px; height: 36px;
             options: ServersState.create-versions;
             value <=> ServersState.create-version-label;

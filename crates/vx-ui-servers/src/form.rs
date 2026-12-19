@@ -107,7 +107,7 @@ impl Default for CreateForm {
             mc_version: String::new(),
             port: DEFAULT_PORT.to_string(),
             ram_mb: DEFAULT_RAM_MB.to_string(),
-            offline: true,
+            offline: false,
             eula: false,
         }
     }
@@ -215,6 +215,11 @@ mod tests {
     use super::*;
 
     #[test]
+    fn new_servers_default_to_online_mode() {
+        assert!(!CreateForm::default().offline);
+    }
+
+    #[test]
     fn names_follow_the_backend_rule() {
         assert_eq!(check_name("  Survival 1 ").unwrap(), "Survival 1");
         assert!(check_name("a/b").is_err());
@@ -280,7 +285,7 @@ mod tests {
                 json!("1.21.4"),
                 json!(25565),
                 json!(2048),
-                json!(true),
+                json!(false),
                 json!(true)
             ]
         );

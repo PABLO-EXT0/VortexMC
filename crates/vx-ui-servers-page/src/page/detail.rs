@@ -95,6 +95,8 @@ pub(super) fn start_or_stop(ui: &AppWindow, bridge: &Bridge, id: String, start: 
         move |ui, result| match result {
             Ok(task) => {
                 let task_id = task["id"].as_str().unwrap_or("").to_string();
+                // A start stays on Starting until its task ends: the session does not exist before then (BE-SRV-05).
+                let pending = start && !task_id.is_empty();
                 if !task_id.is_empty() {
                     let (b2, watched) = (b.clone(), id.clone());
                     follow_task(&b, &ui, task_id, move |ui, event| {
@@ -113,7 +115,9 @@ pub(super) fn start_or_stop(ui: &AppWindow, bridge: &Bridge, id: String, start: 
                         }
                     });
                 }
-                refresh_status(&ui, &b, id);
+                if !pending {
+                    refresh_status(&ui, &b, id);
+                }
             }
             Err(e) => {
                 ui.global::<ServersState>().set_notice(e.message.into());
@@ -233,6 +237,7 @@ fn prefill_errors(ui: &AppWindow, errors: &[vx_ui_servers::FieldError]) {
 /// Accepts the Minecraft EULA for a server (`server_accept_eula`), which writes eula.txt.
 pub(super) fn accept_eula(ui: &AppWindow, bridge: &Bridge, id: String) {
     let name = with(|p| p.selected_row().map(|r| r.name.clone()).unwrap_or_default());
+    let b = bridge.clone();
     glue::call(
         bridge,
         "server_accept_eula",
@@ -241,7 +246,11 @@ pub(super) fn accept_eula(ui: &AppWindow, bridge: &Bridge, id: String) {
         move |ui, result| {
             let s = ui.global::<ServersState>();
             match result {
-                Ok(_) => s.set_notice(format!("The EULA is accepted for {name}.").into()),
+                Ok(_) => {
+                    s.set_notice(format!("The EULA is accepted for {name}.").into());
+                    // re-read the list so the settings tab shows "EULA accepted" (UI-HSS-20)
+                    super::reload(&ui, &b);
+                }
                 Err(e) => s.set_notice(e.message.into()),
             }
         },

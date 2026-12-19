@@ -1,25 +1,30 @@
 use slint::winit_030::{winit, WinitWindowAccessor};
-use slint::{
-    CloseRequestResponse, ComponentHandle, Image, LogicalSize, Rgba8Pixel, SharedPixelBuffer,
-};
+use slint::{CloseRequestResponse, ComponentHandle, LogicalSize};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Instant;
 use tour_capture::{frames_from_env, save_tour_shot, schedule};
 use tour_theme::set_tour_theme;
 use vx_ui_core::host::{NativeHost, WindowCmd};
 use vx_ui_slint::{
-    AppWindow, Chrome, CloseState, DiscoverState, HomeState, LogoTint, Nav, SettingsState, Tokens,
+    AppWindow, Chrome, DiscoverState, HomeState, LogoTint, Nav, SettingsState, Tokens,
 };
 
 mod blur;
+mod close;
 mod header_feed;
 mod position;
 mod single_instance;
+mod taskbar_progress;
 mod toasts;
 mod tour_capture;
 mod tour_settings;
 mod tour_theme;
+mod wallpaper;
+
+use wallpaper::{
+    current_wallpaper_path, start_wallpaper, to_image, tour_wallpaper, DEFAULT_WALLPAPER,
+};
 
 /// The PNG name for a tour entry, shared with scripts/local-shots.sh: a mockup state
 /// (`Settings@37-settings-appearance`) is named by the state (`37-settings-appearance`); any other
@@ -32,116 +37,6 @@ pub(crate) fn shot_name(name: &str) -> String {
         Some((route, state)) => clean(&format!("{route}-{state}")),
         None => clean(&lower),
     }
-}
-
-pub(crate) fn to_image(pixels: vx_ui_skin::wallpaper::Pixels) -> Image {
-    let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(
-        &pixels.rgba,
-        pixels.width,
-        pixels.height,
-    );
-    Image::from_rgba8(buffer)
-}
-
-/// The wallpaper a window starts with (windmill dusk), used when no custom wallpaper is set.
-pub(crate) const DEFAULT_WALLPAPER: &[u8] =
-    include_bytes!("../../vx-home/assets/wallpapers/windmill-dusk.webp");
-
-/// Tour only: the wallpaper a mockup state shows. Home 02 and 03 use their own wallpapers; the Discover,
-/// Instances, Skin, Accounts, Horizon, Instance and Settings mockups (09-54) use the lakeside cottage. Home 01
-/// and the header panels (05-06) keep the default windmill.
-fn tour_wallpaper(state: &str) -> &'static [u8] {
-    match state {
-        "02-home-cherry-dusk" => include_bytes!("../../vx-home/assets/wallpapers/cherry-dusk.webp"),
-        "03-home-aurora" | "38-settings-wallpapers" => {
-            include_bytes!("../../vx-home/assets/wallpapers/aurora.webp")
-        }
-        other => {
-            // Mockup states are named `NN-...`; 09 to 54 are Discover and everything after it.
-            let number: u32 = other
-                .split('-')
-                .next()
-                .and_then(|n| n.parse().ok())
-                .unwrap_or(0);
-            if (9..=54).contains(&number) {
-                include_bytes!("../../vx-home/assets/wallpapers/lakeside.webp")
-            } else {
-                DEFAULT_WALLPAPER
-            }
-        }
-    }
-}
-
-/// Decodes the wallpaper on a worker thread for the window's physical `target` size, then hands the
-/// sharp and blurred copies to the UI thread. `generation` must still be the latest one when the
-/// decode finishes, otherwise a newer decode has superseded it and its result is dropped.
-fn start_wallpaper(
-    wallpaper_weak: slint::Weak<AppWindow>,
-    custom_wallpaper: Option<std::path::PathBuf>,
-    bundled_bytes: &'static [u8],
-    target: (u32, u32),
-    generation: u64,
-    latest: Arc<AtomicU64>,
-) {
-    std::thread::Builder::new()
-        .name("vx-wallpaper".into())
-        .spawn(move || {
-            // One cache entry per bundled image: the key is the image's address (the bytes are static).
-            let key = format!("bundled-{:x}", bundled_bytes.as_ptr() as usize);
-            let bundled = || {
-                let bytes = bundled_bytes;
-                Some((
-                    vx_ui_skin::wallpaper::load_blurred_bytes(&key, bytes, target, 0)?,
-                    vx_ui_skin::wallpaper::load_blurred_bytes(&key, bytes, target, blur::radius())?,
-                ))
-            };
-            // Read the file whole: the bundled ids (and any upload) are read the same way as the built-in bytes.
-            let custom = custom_wallpaper.map(|path| {
-                let bytes = std::fs::read(&path).ok()?;
-                let key = format!("file-{}", path.display());
-                Some((
-                    vx_ui_skin::wallpaper::load_blurred_bytes(&key, &bytes, target, 0)?,
-                    vx_ui_skin::wallpaper::load_blurred_bytes(
-                        &key,
-                        &bytes,
-                        target,
-                        blur::radius(),
-                    )?,
-                ))
-            });
-            let Some((sharp, blurred)) = custom.flatten().or_else(bundled) else {
-                return;
-            };
-            let accent = vx_ui_skin::wallpaper::accent(&sharp);
-            // Images are built on the UI thread; only the raw pixels cross over.
-            let _ = wallpaper_weak.upgrade_in_event_loop(move |ui| {
-                if latest.load(Ordering::SeqCst) != generation {
-                    return;
-                }
-                ui.set_wallpaper(to_image(sharp));
-                ui.set_blurred_wallpaper(to_image(blurred));
-                ui.set_wallpaper_ready(true);
-                // Stored for the settings side, which may load after this or be switched on later.
-                let (r, g, b) = accent;
-                let color = slint::Color::from_rgb_u8(r, g, b);
-                let settings = ui.global::<SettingsState>();
-                settings.set_wallpaper_accent(color);
-                settings.set_has_wallpaper_accent(true);
-                if settings.get_match_accent() {
-                    ui.global::<Tokens>().set_accent(color);
-                }
-                // The header swirl always follows the wallpaper, whatever the match-accent setting says.
-                ui.global::<LogoTint>().set_tint(color);
-            });
-        })
-        .ok();
-}
-
-/// The wallpaper file a decode starts from (a copy: the lock is not held across the decode).
-fn current_wallpaper_path(
-    config: &Mutex<Option<std::path::PathBuf>>,
-) -> Option<std::path::PathBuf> {
-    config.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
 /// Window size for the screenshot tour: `VORTEXMC_UI_TOUR_SIZE="WxH"`, else the 1920x1080 design canvas.
@@ -164,7 +59,7 @@ fn settings_section(id: &str) -> &str {
         "interface" => "Interface",
         "tab-order" => "Tab order & visibility",
         "startup" => "Home & startup",
-        "motion" => "Motion & sound",
+        "motion" => "Motion",
         "launcher" => "Launcher",
         "java" => "Java",
         "downloads" => "Downloads",
@@ -267,6 +162,8 @@ pub fn run(
     let closer = on_close_request;
     ui.window().on_close_requested(move || {
         if closer() {
+            // Closing for real ends the event loop. Hiding to the tray does not: the loop keeps running.
+            let _ = slint::quit_event_loop();
             CloseRequestResponse::HideWindow
         } else {
             CloseRequestResponse::KeepWindowShown
@@ -307,6 +204,7 @@ pub fn run(
                 // false: hidden to the tray, or the close prompt is up and the window must stay
                 if button_closer() {
                     let _ = window.window().hide();
+                    let _ = slint::quit_event_loop();
                 }
             }
         }
@@ -552,17 +450,16 @@ pub fn run(
                     WindowCmd::Close => {
                         if closer() {
                             let _ = window.window().hide();
+                            let _ = slint::quit_event_loop();
                         }
                     }
-                    WindowCmd::AskClose(ask) => {
-                        let state = window.global::<CloseState>();
-                        state.set_local(ask.local);
-                        state.set_horizon(ask.horizon);
-                        state.set_open(true);
-                        let _ = window.window().show();
-                    }
-                    WindowCmd::Hide | WindowCmd::Destroy => {
+                    WindowCmd::AskClose(ask) => close::show(&window, ask),
+                    WindowCmd::Hide => {
                         let _ = window.window().hide();
+                    }
+                    WindowCmd::Destroy => {
+                        let _ = window.window().hide();
+                        let _ = slint::quit_event_loop();
                     }
                     // OS units, not design-canvas units: the design scale must not change the size asked for.
                     WindowCmd::Resize(w, h) => {
@@ -575,7 +472,9 @@ pub fn run(
                     WindowCmd::Title(title) => {
                         window.global::<Chrome>().set_window_title(title.into())
                     }
-                    WindowCmd::Progress(_, _) => (),
+                    WindowCmd::Progress(state, fraction) => {
+                        taskbar_progress::show(&window, &state, fraction)
+                    }
                 });
                 if delivered.is_err() {
                     break;
@@ -713,6 +612,7 @@ pub fn run(
                             .global::<SettingsState>()
                             .set_section(settings_section(part).into()),
                         "instance" if !part.is_empty() => nav.set_instance_tab(part.into()),
+                        "close" => close::tour(&window, part),
                         // Discover has no route hook for live data: a live search reloads its results.
                         "discover" if state.is_empty() => {
                             let discover = window.global::<DiscoverState>();
@@ -743,7 +643,11 @@ pub fn run(
     if let Some(listener) = single {
         single_instance::serve(listener, leaving, weak.clone());
     }
-    ui.run().map_err(|e| e.to_string())?;
+    // Not `ui.run()`: that returns as soon as the window is hidden, which would end the launcher when it goes to the
+    // tray. The loop ends only through `quit_event_loop` (close for real, or Quit from the tray).
+    ui.show().map_err(|e| e.to_string())?;
+    slint::run_event_loop_until_quit().map_err(|e| e.to_string())?;
+    let _ = ui.hide();
     on_exit();
     Ok(())
 }

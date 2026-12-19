@@ -261,7 +261,8 @@ fn watch(w: slint::Weak<AppWindow>, bridge: &Bridge, task_id: String) {
             else {
                 break;
             };
-            if task["finished"].as_bool() == Some(true) {
+            // `finished` is a timestamp once the task has stopped, and null while it runs.
+            if task["finished"].is_number() {
                 let state = task["state"].as_str().unwrap_or("").to_owned();
                 let error = task["error"].as_str().unwrap_or("").to_owned();
                 upgrade_in_event_loop(w, move |ui| switch_finished(&ui, &b, &state, &error));

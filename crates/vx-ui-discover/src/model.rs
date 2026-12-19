@@ -172,6 +172,8 @@ pub fn parse_search_for_target(
             .and_then(Value::as_array)
             .into_iter()
             .flatten()
+            // "skipped" means the source has no such category, so it was not asked; that is not a failed source.
+            .filter(|error| error.get("code").and_then(Value::as_str) != Some("skipped"))
             .filter_map(|error| error.get("source").and_then(Value::as_str))
             .map(str::to_string)
             .collect(),
