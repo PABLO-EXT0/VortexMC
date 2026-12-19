@@ -85,8 +85,8 @@ pub enum View {
     Compact,
 }
 
-/// A broken folder the bridge reports. The bridge sends only folder names today, so
-/// `actionable` stays false and Repair/Remove stay disabled until structured ids exist.
+/// A broken folder the bridge reports. Its id is the folder name, which is what the repair and remove calls take,
+/// so Repair and Remove are actionable.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BrokenRow {
     pub id: String,
@@ -205,14 +205,14 @@ impl Model {
         rows
     }
 
-    /// Broken folders as rows. Ids equal names until the bridge returns structured ids.
+    /// Broken folders as rows. The id is the folder name, passed back to repair_broken_instance / remove_broken_instance.
     pub fn broken_rows(&self) -> Vec<BrokenRow> {
         self.broken
             .iter()
             .map(|name| BrokenRow {
                 id: name.clone(),
                 name: name.clone(),
-                actionable: false,
+                actionable: true,
             })
             .collect()
     }
@@ -558,14 +558,14 @@ mod tests {
     }
 
     #[test]
-    fn broken_folders_become_non_actionable_rows() {
+    fn broken_folders_become_actionable_rows() {
         let model = Model {
             broken: vec!["old-pack".into()],
             ..Model::default()
         };
         let rows = model.broken_rows();
         assert_eq!(rows[0].id, "old-pack");
-        assert!(!rows[0].actionable);
+        assert!(rows[0].actionable);
     }
 
     #[test]
