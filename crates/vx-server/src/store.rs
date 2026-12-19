@@ -132,6 +132,29 @@ impl ServerStore {
         Ok(id)
     }
 
+    /// Creates the server's folder now, atomically (`create_dir`, not `create_dir_all`): a folder that
+    /// already exists is refused. So two creates of one name cannot share a folder, and the create task
+    /// that later removes its folder on failure only removes its own.
+    pub fn reserve_dir(&self, id: &str, name: &str) -> VxResult<()> {
+        std::fs::create_dir_all(&self.root).map_err(|e| {
+            VxError::fs(format!(
+                "Cannot create the servers folder: {}",
+                vx_core::fsutil::os_error(&e, &self.root)
+            ))
+        })?;
+        let dir = self.dir(id)?;
+        match std::fs::create_dir(&dir) {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Err(VxError::validation(
+                format!("A server called {name} already exists"),
+            )),
+            Err(e) => Err(VxError::fs(format!(
+                "Cannot create the server folder: {}",
+                vx_core::fsutil::os_error(&e, &dir)
+            ))),
+        }
+    }
+
     pub fn save(&self, m: &ServerManifest) -> VxResult<()> {
         write_json(&self.dir(&m.id)?.join(manifest::FILE), &m.to_json(), false)
     }
