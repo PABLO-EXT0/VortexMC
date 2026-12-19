@@ -79,6 +79,11 @@ pub fn target_dir(kind: &str) -> Option<&'static str> {
     }
 }
 
+/// Which content a Horizon instance takes from Modrinth or CurseForge: the packs its folders list, no mods or loaders.
+pub fn horizon_takes(kind: &str) -> bool {
+    matches!(kind, "resourcepack" | "shader")
+}
+
 fn channel_rank(c: &str) -> usize {
     match c {
         "release" => 0,

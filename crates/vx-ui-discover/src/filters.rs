@@ -219,7 +219,14 @@ impl Filters {
     pub fn set_instance(&mut self, instance: &Instance) {
         self.instance_id = instance.id.clone();
         self.mc_version = instance.mc_version.clone();
-        if instance.horizon {
+        // Horizon instances take resource packs and shaders from the sites: keep the kind (and the site) then.
+        let packs =
+            matches!(self.kind.as_str(), "resourcepack" | "shader") && self.loader != "horizon";
+        if instance.horizon && packs {
+            if self.source == "horizon" {
+                self.source = "modrinth".into();
+            }
+        } else if instance.horizon {
             self.loader = "horizon".into();
             self.source = "horizon".into();
             self.kind = "horizon_mod".into();
@@ -494,6 +501,64 @@ mod pack_picker_tests {
         assert_eq!(
             choose_version(&versions, &none, "1.21.1").as_deref(),
             Some("f-1")
+        );
+    }
+
+    fn inst(horizon: bool) -> Instance {
+        Instance {
+            id: if horizon { "h1" } else { "n1" }.into(),
+            name: "Lake".into(),
+            loader: "fabric".into(),
+            mc_version: "1.21.1".into(),
+            horizon,
+        }
+    }
+
+    fn with_kind(kind: &str, loader: &str) -> Filters {
+        Filters {
+            kind: kind.into(),
+            loader: loader.into(),
+            source: "modrinth".into(),
+            ..Filters::default()
+        }
+    }
+
+    #[test]
+    fn packs_keep_their_kind_and_site_on_a_horizon_instance() {
+        for kind in ["resourcepack", "shader"] {
+            let mut f = with_kind(kind, "fabric");
+            f.set_instance(&inst(true));
+            assert_eq!(f.kind, kind);
+            assert_eq!(f.source, "modrinth");
+            assert_eq!(f.instance_id, "h1");
+            assert!(!f.horizon(), "{kind} must search Modrinth or CurseForge");
+        }
+    }
+
+    #[test]
+    fn mods_and_the_horizon_loader_still_switch_to_horizon_mods() {
+        let mut f = with_kind("mod", "fabric");
+        f.set_instance(&inst(true));
+        assert_eq!(
+            (f.kind.as_str(), f.loader.as_str(), f.source.as_str()),
+            ("horizon_mod", "horizon", "horizon")
+        );
+        let mut f = with_kind("resourcepack", "horizon");
+        f.set_instance(&inst(true));
+        assert_eq!(f.kind, "horizon_mod");
+        assert!(f.horizon());
+    }
+
+    #[test]
+    fn packs_go_back_to_a_normal_instance_untouched_and_horizon_mods_return_to_mods() {
+        let mut f = with_kind("shader", "fabric");
+        f.set_instance(&inst(false));
+        assert_eq!((f.kind.as_str(), f.loader.as_str()), ("shader", "fabric"));
+        let mut f = with_kind("horizon_mod", "horizon");
+        f.set_instance(&inst(false));
+        assert_eq!(
+            (f.kind.as_str(), f.loader.as_str(), f.source.as_str()),
+            ("mod", "fabric", "modrinth")
         );
     }
 }

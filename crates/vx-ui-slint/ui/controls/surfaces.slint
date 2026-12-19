@@ -10,13 +10,15 @@ export component DialogFrame inherits Rectangle {
     in property<string> description: "";
     in property<bool> disabled: false;
     in-out property<bool> shown: true;
+    // The card's height, up to the window's. Dialogs with long lists set it taller.
+    in property<length> frame-height: 380px;
     callback close();
     // False until the first frame, so the dialog fades in and rises 12 px when it opens.
     property<bool> entered: false;
     property<bool> lit: root.shown && root.entered;
     // Size of the card. Children placed in the dialog sit inside the card, so lay them out against these, not parent.*.
     out property<length> card-width: min(560px, root.width - 40px);
-    out property<length> card-height: min(380px, root.height - 40px);
+    out property<length> card-height: min(root.frame-height, root.height - 40px);
     init => { self.entered = true; }
     background: ControlStyle.scrim;
     opacity: root.lit ? 1 : 0;

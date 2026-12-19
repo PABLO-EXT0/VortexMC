@@ -35,6 +35,8 @@ pub const METHODS: &[&str] = &[
     "get_paths",
     "open_folder",
     "get_log_tail",
+    "list_tasks",
+    "restart_app",
 ];
 
 #[derive(Clone, Debug, Default, PartialEq)]
