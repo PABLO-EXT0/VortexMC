@@ -129,23 +129,48 @@ fn reload(ui: &AppWindow, bridge: &Bridge) {
 }
 
 /// Runs an account mutation, then reloads the list (or shows the error).
-fn mutate(ui: &AppWindow, bridge: &Bridge, (method, args): (&'static str, Vec<serde_json::Value>)) {
+fn mutate(ui: &AppWindow, bridge: &Bridge, cmd: (&'static str, Vec<serde_json::Value>)) {
+    mutate_then(ui, bridge, cmd, |_| {});
+}
+
+/// Like `mutate`, and runs `on_ok` first when the action succeeds.
+/// The previous error line is cleared as soon as a new action starts.
+fn mutate_then(
+    ui: &AppWindow,
+    bridge: &Bridge,
+    (method, args): (&'static str, Vec<serde_json::Value>),
+    on_ok: fn(&AppWindow),
+) {
+    ui.global::<AccountsState>().set_message("".into());
     let (w, b) = (ui.as_weak(), bridge.clone());
     crate::action(bridge, method, args, move |result| {
         vx_ui_core::upgrade_in_event_loop(w, move |ui| match result {
-            Ok(_) => reload(&ui, &b),
+            Ok(_) => {
+                on_ok(&ui);
+                reload(&ui, &b);
+            }
             Err(e) => ui.global::<AccountsState>().set_message(e.message.into()),
         });
     });
+}
+
+/// A successful add clears the offline name field.
+fn clear_offline_name(ui: &AppWindow) {
+    ui.global::<AccountsState>().set_offline_name("".into());
 }
 
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let state = ui.global::<AccountsState>();
     let (w, b) = (ui.as_weak(), bridge.clone());
     state.on_add_offline(move |name| {
-        if let Some(ui) = w.upgrade() {
-            mutate(&ui, &b, crate::add_offline(name.as_str()));
+        let Some(ui) = w.upgrade() else { return };
+        let name = name.trim();
+        if !crate::valid_offline_name(name) {
+            ui.global::<AccountsState>()
+                .set_message("Offline names are 3-16 letters, numbers or underscores.".into());
+            return;
         }
+        mutate_then(&ui, &b, crate::add_offline(name), clear_offline_name);
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
     state.on_make_active(move |id| {

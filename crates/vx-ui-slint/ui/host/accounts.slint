@@ -16,6 +16,7 @@ export global AccountsState {
     in-out property<bool> show-elyby-dialog: false;
     in-out property<bool> confirm-remove: false;
     in-out property<string> pending-remove-id: "";
+    in-out property<string> offline-name: "";
     in-out property<string> elyby-error: "";
     in-out property<bool> elyby-busy: false;
     callback sign-in-microsoft();
@@ -44,6 +45,7 @@ export component AccountsHost inherits AccountsPage {
     show-elyby-dialog <=> AccountsState.show-elyby-dialog;
     confirm-remove: AccountsState.confirm-remove;
     pending-remove-id: AccountsState.pending-remove-id;
+    offline-name <=> AccountsState.offline-name;
     elyby-error: AccountsState.elyby-error;
     elyby-busy: AccountsState.elyby-busy;
     sign-in-microsoft => { AccountsState.sign-in-microsoft(); }

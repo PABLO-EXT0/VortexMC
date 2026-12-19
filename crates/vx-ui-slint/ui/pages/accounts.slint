@@ -64,8 +64,10 @@ export component AccountsPage inherits Rectangle {
     property <int> first-row: list.content-y < 0px ? round(-list.content-y / 110px) + 1 : 1;
     property <int> others-count: root.accounts.length;
     // Mockup 23 (two rows) ends the card at 286 px; mockup 24 (four+ rows) fills to 535 px. Empty keeps the full card for its message.
-    property <length> others-card-h: root.others-count == 0 ? 260px : min(535px, 66px + root.others-count * 110px);
-    property <length> list-h: min(440px, root.others-card-h - 79px);
+    // While an error message shows, a line above the list pushes the list and the card down so the text never sits on a row.
+    property <length> msg-h: root.message != "" ? 36px : 0px;
+    property <length> others-card-h: (root.others-count == 0 ? 260px : min(535px, 66px + root.others-count * 110px)) + root.msg-h;
+    property <length> list-h: min(440px, root.others-card-h - 79px - root.msg-h);
     // The last row's 13 px bottom padding is not scrollable, so two rows fit the 286 px card without a scrollbar.
     property <length> content-h: max(0px, root.others-count * 110px - 13px);
     // 0 at the top of the list, 1 at the bottom; drives the scrollbar thumb.
@@ -116,12 +118,13 @@ export component AccountsPage inherits Rectangle {
             }
             if root.has-active : Text { x: 149px; y: 38px; width: 600px; height: 38px; text: root.active-name; color: #F7F5F2FF; font-size: 28px; font-weight: 600; vertical-alignment: center; overflow: elide; }
             // Provider, slash and status share the mockup 23 green (#99DFB1); other players' providers stay muted.
-            // Fixed x positions (not a layout) so the slash and the status sit right after the provider, as in mockup 23.
-            if root.has-active : Text { x: 149px; y: 82px; width: 90px; height: 30px; text: root.active-provider; color: #99DFB1FF; font-size: 18px; vertical-alignment: center; overflow: elide; }
-            if root.has-active : Text { x: 248px; y: 82px; width: 12px; height: 30px; text: "/"; color: #99DFB1FF; font-size: 18px; vertical-alignment: center; }
-            if root.has-active : Text { x: 269px; y: 82px; width: 260px; height: 30px; text: "Active for launch"; color: #99DFB1FF; font-size: 18px; vertical-alignment: center; }
-            if root.has-active && root.active-provider != "Offline" : ProfileButton { x: 893px; y: 52px; width: 214px; height: 48px; label: "Change skin"; clicked => { root.change-skin(root.active-id); } }
-            if root.has-active && root.active-provider == "Offline" : Text { x: 805px; y: 52px; width: 300px; height: 48px; text: "Offline profiles use the default skin"; color: Tokens.muted; font-size: 15px; horizontal-alignment: right; vertical-alignment: center; }
+            // Provider, slash and status sit in a row with 8 px spacing, so a short provider leaves no gap.
+            if root.has-active : HorizontalLayout { x: 149px; y: 82px; width: 400px; height: 30px; spacing: 8px; alignment: start;
+                Text { text: root.active-provider; color: #99DFB1FF; font-size: 18px; vertical-alignment: center; }
+                Text { text: "/"; color: #99DFB1FF; font-size: 18px; vertical-alignment: center; }
+                Text { text: "Active for launch"; color: #99DFB1FF; font-size: 18px; vertical-alignment: center; }
+            }
+            if root.has-active : ProfileButton { x: 893px; y: 52px; width: 214px; height: 48px; label: "Change skin"; clicked => { root.change-skin(root.active-id); } }
             if !root.has-active : Text { x: 39px; y: 0px; width: 1067px; height: 100%; text: "No active profile selected"; color: Tokens.muted; font-size: 22px; vertical-alignment: center; }
         }
         }
@@ -139,7 +142,7 @@ export component AccountsPage inherits Rectangle {
             title: "No other profiles yet"; description: "Sign in or add an offline profile →"; icon: Icons.users-round;
         }
         list := BouncyScroll {
-            x: 39px; y: 79px; width: 1059px; height: root.list-h; visible: root.accounts.length > 0;
+            x: 39px; y: 79px + root.msg-h; width: 1059px; height: root.list-h; visible: root.accounts.length > 0;
             content-height: root.content-h;
             interactive: root.content-h > root.list-h;
             for account[index] in root.accounts : AccountLine {
@@ -153,13 +156,13 @@ export component AccountsPage inherits Rectangle {
         }
         // Scrollbar: drawn only when the list overflows, so short lists show none (mockup 24 has a track and thumb).
         if root.content-h > root.list-h : Rectangle {
-            x: 1125px; y: 92px; width: 6px; height: root.list-h - 28px; border-radius: 3px; background: #22252BFF;
+            x: 1125px; y: 92px + root.msg-h; width: 6px; height: root.list-h - 28px; border-radius: 3px; background: #22252BFF;
             Rectangle {
                 y: (parent.height - self.height) * root.scroll-frac;
                 width: 6px; height: max(40px, parent.height * root.list-h / root.content-h); border-radius: 3px; background: #4A4E57FF;
             }
         }
-        if root.message != "" : Text { x: 39px; y: 90px; width: 1059px; text: root.message; color: Tokens.error; font-size: 17px; }
+        if root.message != "" : Text { x: 39px; y: 82px; width: 1059px; height: 30px; text: root.message; color: Tokens.error; font-size: 17px; vertical-alignment: center; overflow: elide; }
     }
     add-area := TouchArea { x: 1167px; y: 0px; width: 502px; height: 508px; }
     HoverLift { x: 1167px; y: 0px; width: 502px; height: 508px; hovered: add-area.has-hover; lift: 2px;
@@ -172,7 +175,7 @@ export component AccountsPage inherits Rectangle {
         Text { x: 39px; y: 303px; width: 420px; height: 31px; text: "Offline profile"; color: #F7F5F2FF; font-size: 20px; font-weight: 600; vertical-alignment: center; }
         Rectangle { x: 39px; y: 352px; width: 426px; height: 51px; border-radius: 10px; background: #101216FF; border-width: 1px; border-color: #363941FF;
             if root.offline-name == "": Text { x: 20px; y: 0px; width: 90%; height: 100%; text: "Offline username"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
-            TextInput { x: 20px; y: 0px; width: 90%; height: 100%; text <=> root.offline-name; color: Tokens.ink; font-size: 17px; vertical-alignment: center; }
+            TextInput { x: 20px; y: 0px; width: 90%; height: 100%; text <=> root.offline-name; color: Tokens.ink; font-size: 17px; vertical-alignment: center; accepted => { if root.offline-name != "" { root.add-offline(root.offline-name); } } }
         }
         ProfileButton { x: 39px; y: 420px; width: 426px; height: 52px; label: "Use offline profile"; primary: true; label-weight: 600; clicked => { if root.offline-name != "" { root.add-offline(root.offline-name); } } }
     }
