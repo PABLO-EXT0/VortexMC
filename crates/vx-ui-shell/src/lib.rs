@@ -165,7 +165,7 @@ fn settings_section(id: &str) -> &str {
         "interface" => "Interface",
         "tab-order" => "Tab order & visibility",
         "startup" => "Home & startup",
-        "motion" => "Motion & sound",
+        "motion" => "Motion",
         "launcher" => "Launcher",
         "java" => "Java",
         "downloads" => "Downloads",
