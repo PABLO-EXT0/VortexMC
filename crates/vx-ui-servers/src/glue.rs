@@ -84,12 +84,49 @@ pub fn watch_task<T>(
 where
     T: ComponentHandle + 'static,
 {
+    use std::sync::atomic::{AtomicBool, Ordering};
     let on_update = std::sync::Arc::new(on_update);
-    bridge.on("task", move |event| {
+    // The bus does not replay events, so a task that ended before this watcher subscribed is delivered from the
+    // task list. Only one terminal update is delivered, whichever path gets there first (BE-UI-06).
+    let finished = std::sync::Arc::new(AtomicBool::new(false));
+    let (ui_list, on_list, fin_list, id_list) = (
+        ui.clone(),
+        on_update.clone(),
+        finished.clone(),
+        task_id.clone(),
+    );
+    let sub = bridge.on("task", move |event| {
         if event["id"].as_str() != Some(task_id.as_str()) {
+            return;
+        }
+        if is_terminal(event) && finished.swap(true, Ordering::SeqCst) {
             return;
         }
         let (ui, on_update, event) = (ui.clone(), on_update.clone(), event.clone());
         vx_ui_core::upgrade_in_event_loop(ui, move |component| on_update(component, event));
-    })
+    });
+    bridge.spawn("list_tasks", vec![], move |result| {
+        let Ok(list) = result else {
+            return;
+        };
+        let task = list
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|t| t["id"].as_str() == Some(id_list.as_str()))
+            .cloned();
+        if let Some(task) = task.filter(is_terminal) {
+            if !fin_list.swap(true, Ordering::SeqCst) {
+                vx_ui_core::upgrade_in_event_loop(ui_list, move |component| {
+                    on_list(component, task)
+                });
+            }
+        }
+    });
+    sub
+}
+
+/// True once a task has stopped (done, error or cancelled).
+fn is_terminal(task: &Value) -> bool {
+    task["state"].as_str().is_some_and(|s| s != "running")
 }

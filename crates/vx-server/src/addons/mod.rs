@@ -170,11 +170,17 @@ impl Addons {
         self.check_stopped(id)?;
         let name = files::canonical(file_name)?;
         let enabled = t.folder.join(&name);
+        let mut records = record::load(&t.dir)?;
+        let tracked = records.iter().any(|r| r.file_name == name);
         if !enabled.is_file() && !files::off_path(&enabled).is_file() {
+            // a tracked jar deleted by hand is shown as missing; its record must still be removable (BE-SRV-03)
+            if tracked {
+                records.retain(|r| r.file_name != name);
+                return record::save(&t.dir, &records);
+            }
             return Err(VxError::not_found("No add-on file has that name"));
         }
         files::remove_both(&enabled)?;
-        let mut records = record::load(&t.dir)?;
         records.retain(|r| r.file_name != name);
         record::save(&t.dir, &records)
     }

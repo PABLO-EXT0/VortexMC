@@ -36,7 +36,7 @@ New tokens in `ControlStyle` (all zeroed by reduced-motion):
 | `spring` | cubic-bezier(0.34, 1.56, 0.64, 1) | release, pop-ins, pills |
 | `press-scale` | 0.96 buttons, 0.98 cards | press feedback |
 
-Motion level setting in Settings > Motion & sound: Lively (default), Subtle (half distances, no overshoot), Off (reduced motion).
+Motion level setting in Settings > Motion: Lively (default), Subtle (half distances, no overshoot), Off (reduced motion).
 
 Shared pieces in `ui/widgets/motion.slint`: Pressable (scale + darken, spring release, keyboard too), Ripple (grows from the click point while held, fades on release, clipped), HoverLift, FocusRing (grows in), Reveal/Stagger, SectionSwap (directional slide + fade of only the inner content), Pop (menus scale 0.94→1 from the anchor), Skeleton shimmer, CountUp.
 

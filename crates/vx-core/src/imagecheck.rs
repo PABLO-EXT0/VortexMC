@@ -7,6 +7,9 @@ pub const MAX_BYTES: u64 = 128 * 1024 * 1024;
 pub const MAX_SIDE: u32 = 16384;
 pub const MAX_PIXELS: u64 = 1 << 27;
 pub const HEAD: usize = 64 * 1024;
+/// How far a JPEG's frame header is searched for. Phone and camera JPEGs carry EXIF, ICC and XMP segments that can
+/// run past `HEAD`, so the walk must reach the frame header after them.
+pub const JPEG_HEAD: usize = 4 * 1024 * 1024;
 pub const PNG_MAGIC: &[u8] = b"\x89PNG\r\n\x1a\n";
 pub const PNG_END: &[u8] = b"\x00\x00\x00\x00IEND\xaeB`\x82";
 const JPEG_SOF: &[u8] = &[
@@ -80,7 +83,19 @@ pub fn image_facts(path: &Path, size: Option<u64>) -> Option<ImageFacts> {
     let mut f = std::fs::File::open(path).ok()?;
     let mut head = Vec::with_capacity(HEAD);
     (&mut f).take(HEAD as u64).read_to_end(&mut head).ok()?;
-    let (kind, w, h) = parse_head(&head)?;
+    let (kind, w, h) = match parse_head(&head) {
+        Some(found) => found,
+        None if head.starts_with(&[0xff, 0xd8, 0xff]) => {
+            f.seek(SeekFrom::Start(0)).ok()?;
+            head.clear();
+            (&mut f)
+                .take(JPEG_HEAD as u64)
+                .read_to_end(&mut head)
+                .ok()?;
+            parse_head(&head)?
+        }
+        None => return None,
+    };
     f.seek(SeekFrom::Start(size.saturating_sub(PNG_END.len() as u64)))
         .ok()?;
     let mut tail = Vec::new();
@@ -156,10 +171,50 @@ fn strip_jpeg(d: &[u8]) -> Option<Vec<u8>> {
 
 /// The same picture without text, EXIF, XMP or colour profile chunks. None if not a whole PNG or JPEG.
 pub fn strip_metadata(data: &[u8]) -> Option<Vec<u8>> {
-    let (kind, _, _) = parse_head(&data[..data.len().min(HEAD)])?;
+    let (kind, _, _) = parse_head(&data[..data.len().min(JPEG_HEAD)])?;
     if kind == "png" {
         strip_png(data)
     } else {
         strip_jpeg(data)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A JPEG whose two APP1 segments (EXIF-sized) push the frame header past the first 64 KiB.
+    fn big_metadata_jpeg() -> Vec<u8> {
+        let mut d = vec![0xff, 0xd8];
+        for _ in 0..2 {
+            d.extend([0xff, 0xe1]);
+            d.extend(0xFFFFu16.to_be_bytes());
+            d.extend(vec![0u8; 0xFFFD]);
+        }
+        // SOF0: 256 rows by 512 columns, three components.
+        d.extend([
+            0xff, 0xc0, 0x00, 0x11, 8, 0x01, 0x00, 0x02, 0x00, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11,
+            1,
+        ]);
+        // Start of scan, a little entropy-coded data, then end of image.
+        d.extend([
+            0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0x12, 0x34,
+        ]);
+        d.extend([0xff, 0xd9]);
+        d
+    }
+
+    #[test]
+    fn jpeg_with_large_metadata_is_accepted() {
+        let data = big_metadata_jpeg();
+        assert!(data.len() > HEAD);
+        assert!(parse_head(&data[..HEAD]).is_none());
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("phone.jpg");
+        std::fs::write(&path, &data).unwrap();
+        let facts = image_facts(&path, None).unwrap();
+        assert_eq!((facts.kind, facts.width, facts.height), ("jpeg", 512, 256));
+        assert!(facts.complete);
+        assert!(strip_metadata(&data).is_some());
     }
 }

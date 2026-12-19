@@ -15,7 +15,7 @@ import { FrostPanel } from "../widgets/frost.slint";
 import { SectionSwap, Reveal } from "../widgets/motion.slint";
 
 // The one Settings page. One sidebar for every section, so switching sections never redraws it. The right panel
-// swaps only its content: the core sections (Appearance to Motion & sound, Tab order) come from the views below,
+// swaps only its content: the core sections (Appearance to Motion, Tab order) come from the views below,
 // Launcher to Usage from SettingsMorePage. Sidebar order sets the swap direction.
 export component SettingsPage inherits Rectangle {
     in property<float> ui-scale: 1;
@@ -29,7 +29,7 @@ export component SettingsPage inherits Rectangle {
         name == "Appearance" ? 0
             : name == "Interface" || name == "Tab order & visibility" ? 1
             : name == "Home & startup" ? 2
-            : name == "Motion & sound" ? 3
+            : name == "Motion" ? 3
             : name == "Launcher" ? 4
             : name == "Java" ? 5
             : name == "Downloads" ? 6
@@ -82,7 +82,7 @@ export component SettingsPage inherits Rectangle {
         }
         if SettingsState.no-search-results: Text { x: 34px; y: 190px; width: 300px; text: "No settings found"; color: Tokens.muted; font-size: 16px; }
         if root.search == "": Text { x: 34px; y: 170px; text: "PERSONALIZATION"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
-        for item[index] in ["Appearance", "Interface", "Home & startup", "Motion & sound"]: SettingsNav { visible: root.search == ""; x: 21px; y: 198px + index * 46px; label: item; active: root.is-active(item); clicked => { root.select(item); } }
+        for item[index] in ["Appearance", "Interface", "Home & startup", "Motion"]: SettingsNav { visible: root.search == ""; x: 21px; y: 198px + index * 46px; label: item; active: root.is-active(item); clicked => { root.select(item); } }
         if root.search == "": Text { x: 34px; y: 396px; text: "GAME"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
         for item[index] in ["Launcher", "Java", "Downloads"]: SettingsNav { visible: root.search == ""; x: 21px; y: 424px + index * 46px; label: item; active: root.is-active(item); clicked => { root.select(item); } }
         if root.search == "": Text { x: 34px; y: 575px; text: "DATA"; color: #B4B7BEFF; font-family: "Inter"; font-size: 15px; font-weight: 600; }
@@ -106,7 +106,7 @@ export component SettingsPage inherits Rectangle {
             if sec == "Interface": InterfaceView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
             if sec == "Tab order & visibility": TabOrderView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } back => { root.select("Interface"); } }
             if sec == "Home & startup": StartupView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
-            if sec == "Motion & sound": MotionView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
+            if sec == "Motion": MotionView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
             if root.is-more(sec): SettingsMorePage { section: sec; section-selected(name) => { root.select(name); } }
         }
         if SettingsState.save-error != "": Rectangle {

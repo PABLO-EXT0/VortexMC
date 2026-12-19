@@ -65,6 +65,7 @@ fn row(
         state,
         players: players.iter().map(|p| (*p).to_string()).collect(),
         uptime,
+        eula_accepted: true,
     }
 }
 
