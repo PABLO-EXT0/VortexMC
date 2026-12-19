@@ -1,6 +1,6 @@
 use crate::{
-    choose_version, is_installed_hit, pack_version_rows, parse_categories, parse_instances,
-    parse_release_versions, parse_search_for_target, Filters, Instance, ResultItem, SearchResults,
+    choose_version, is_installed_hit, pack_version_rows, parse_instances, parse_release_versions,
+    parse_search_for_target, Filters, Instance, ResultItem, SearchResults,
 };
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -22,20 +22,25 @@ pub fn spawn_installed<T: slint::ComponentHandle + 'static>(
         },
     );
 }
+/// Loads the instance list and the Minecraft version list separately. A failed version manifest must not hide the
+/// local instances, so `versions` is None when it could not be read and the page keeps its built-in list.
 pub fn spawn_bootstrap<T: slint::ComponentHandle + 'static>(
     bridge: &Bridge,
     weak: slint::Weak<T>,
-    done: impl FnOnce(T, Result<(Vec<Instance>, Vec<String>), ApiError>) + Send + 'static,
+    done: impl FnOnce(T, Result<Vec<Instance>, ApiError>, Option<Vec<String>>) + Send + 'static,
 ) {
     let (b1, b2) = (bridge.clone(), bridge.clone());
     std::thread::Builder::new()
         .name("vx-discover-bootstrap".into())
         .spawn(move || {
-            let instances = b1.call("list_instances", vec![]);
-            let versions = b2.call("list_versions", vec![json!(false)]);
-            let result = instances
-                .and_then(|i| versions.map(|v| (parse_instances(&i), parse_release_versions(&v))));
-            upgrade_in_event_loop(weak, move |ui| done(ui, result));
+            let instances = b1
+                .call("list_instances", vec![])
+                .map(|i| parse_instances(&i));
+            let versions = b2
+                .call("list_versions", vec![json!(false)])
+                .ok()
+                .map(|v| parse_release_versions(&v));
+            upgrade_in_event_loop(weak, move |ui| done(ui, instances, versions));
         })
         .ok();
 }
@@ -44,13 +49,13 @@ pub fn spawn_categories<T: slint::ComponentHandle + 'static>(
     bridge: &Bridge,
     weak: slint::Weak<T>,
     kind: String,
-    done: impl FnOnce(T, Result<Vec<String>, ApiError>) + Send + 'static,
+    done: impl FnOnce(T, Result<Value, ApiError>) + Send + 'static,
 ) {
+    // The raw `[{slug, name, sources}]` list: the menu shows the names for one source, and a pick sends the slug.
     bridge.spawn(
         "list_content_categories",
         vec![json!(kind)],
         move |result| {
-            let result = result.map(|value| parse_categories(&value));
             upgrade_in_event_loop(weak, move |ui| done(ui, result));
         },
     );
