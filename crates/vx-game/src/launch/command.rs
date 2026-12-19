@@ -209,14 +209,28 @@ pub fn build_command(plan: &LaunchPlan, os: &OsInfo) -> VxResult<Vec<String>> {
 }
 
 /// The slider's heap flag. A -Xmx the user wrote in their JVM arguments wins (the last flag does), so it is not added
-/// again. The slider sets no -Xms, so a user -Xms needs no handling here.
+/// again. The slider sets no -Xms, so a user -Xms needs no handling, except when it is larger than the slider: the JVM
+/// then refuses to start with a -Xmx below it, so the slider's -Xmx is left out and the JVM sizes the maximum itself.
 pub fn heap_flags(user: &[String], memory_mb: i64) -> Vec<String> {
     let sets = |p: &str| user.iter().any(|a| a.starts_with(p));
-    if sets("-Xmx") {
+    if sets("-Xmx") || user_xms_mb(user).is_some_and(|ms| ms > memory_mb) {
         vec![]
     } else {
         vec![format!("-Xmx{memory_mb}M")]
     }
+}
+
+/// The user's last -Xms in whole megabytes (`512m`, `8G`, `1048576k`, or plain bytes), if it parses.
+pub fn user_xms_mb(user: &[String]) -> Option<i64> {
+    let v = user.iter().rev().find_map(|a| a.strip_prefix("-Xms"))?;
+    let (digits, mult) = match v.chars().last()? {
+        'k' | 'K' => (&v[..v.len() - 1], 1.0 / 1024.0),
+        'm' | 'M' => (&v[..v.len() - 1], 1.0),
+        'g' | 'G' => (&v[..v.len() - 1], 1024.0),
+        _ => (v, 1.0 / (1024.0 * 1024.0)),
+    };
+    let n: f64 = digits.parse().ok()?;
+    Some((n * mult).ceil() as i64)
 }
 
 /// The command for the log: secrets after their flags become ***.
@@ -354,6 +368,13 @@ mod tests {
         );
         assert_eq!(heap_flags(&words(&["-Xms1G"]), 2048), words(&["-Xmx2048M"]));
         assert_eq!(heap_flags(&words(&["-Dx=1"]), 4096), words(&["-Xmx4096M"]));
+        // a user -Xms above the slider: no generated -Xmx, so the JVM does not refuse to start
+        assert!(heap_flags(&words(&["-Xms8G"]), 4096).is_empty());
+        assert_eq!(heap_flags(&words(&["-Xms2G"]), 4096), words(&["-Xmx4096M"]));
+        assert_eq!(user_xms_mb(&words(&["-Xms512m", "-Xms8192M"])), Some(8192));
+        assert_eq!(user_xms_mb(&words(&["-Xms1048576k"])), Some(1024));
+        assert_eq!(user_xms_mb(&words(&["-Xms1g"])), Some(1024));
+        assert_eq!(user_xms_mb(&words(&["-Dx=1"])), None);
     }
 
     #[test]

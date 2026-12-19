@@ -58,6 +58,9 @@ impl LaunchServices {
             ctx.paths.clone(),
             net.downloader.clone(),
         ));
+        // Leftovers of an install or removal that did not finish: cleared in the background at start-up.
+        let sweep = java.clone();
+        std::thread::spawn(move || sweep.sweep_scratch());
         let instances = Arc::new(instances::Instances::new(ctx.paths.instances_dir()));
         let launcher = launcher::Launcher::new(
             ctx.bus.clone(),

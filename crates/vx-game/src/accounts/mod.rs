@@ -135,9 +135,7 @@ impl AccountServices {
             remote,
             ely: Some(Arc::new(ely_skins)),
         });
-        let saved = Arc::new(skins::SavedSkins {
-            folder: root.join("skins_saved"),
-        });
+        let saved = Arc::new(skins::SavedSkins::new(root.join("skins_saved")));
         let capes = Arc::new(cape_favourites::CapeFavourites::new(
             root.join("cape_favourites.json"),
         ));
