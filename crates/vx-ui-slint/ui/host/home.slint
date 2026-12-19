@@ -15,6 +15,7 @@ export global HomeState {
     in-out property<string> launch-state: "idle";
     in-out property<bool> loading: true;
     in-out property<string> error-text: "";
+    in-out property<string> notice-text: "";
     in-out property<bool> picker-open: false;
     callback select-instance(string);
     callback launch-instance(string);
@@ -36,6 +37,7 @@ export component HomeHost inherits HomePage {
     launch-state: HomeState.launch-state;
     loading: HomeState.loading;
     error-text: HomeState.error-text;
+    notice-text: HomeState.notice-text;
     // The picker stays mounted for one pop-out after it closes (PickerMotion.exiting).
     picker-open: HomeState.picker-open || PickerMotion.exiting;
     select-instance(id) => { HomeState.select-instance(id); }

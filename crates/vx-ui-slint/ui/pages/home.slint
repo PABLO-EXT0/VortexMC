@@ -18,6 +18,7 @@ export component HomePage inherits Rectangle {
     in property<string> launch-state: "idle";
     in property<bool> loading: false;
     in property<string> error-text: "";
+    in property<string> notice-text: "";
     in property<bool> picker-open: false;
     callback select-instance(string);
     callback launch-instance(string);
@@ -45,6 +46,7 @@ export component HomePage inherits Rectangle {
         launch-state: root.launch-state;
         loading: root.loading;
         error-text: root.error-text;
+        notice-text: root.notice-text;
         retry-clicked => { root.retry(); }
         create => { root.create-instance(); }
         selected(instance-id) => { root.select-instance(instance-id); }

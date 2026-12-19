@@ -9,6 +9,8 @@ export component UpdatesSection inherits Rectangle {
     in property<string> status: "Checking for updates…";
     in property<bool> status-ok: false;
     in property<bool> status-error: false;
+    // True while a check runs: the button shows "Checking…" and ignores presses
+    in property<bool> checking: false;
     in property<string> last-checked: "Never";
     in property<bool> check-automatically: false;
     callback setting-changed(string, string);
@@ -22,7 +24,7 @@ export component UpdatesSection inherits Rectangle {
     SettingRow { y: 152px; row-height: 98px; width: parent.width; label: "Check automatically"; key: "launcher.check_updates"; toggle: true; checked: root.check-automatically; accent: root.accent; changed(key, value) => { root.setting-changed(key, value); } }
     Rectangle { y: 250px; width: parent.width; height: 98px;
         Text { x: 0px; y: 27px; height: 44px; text: "Last checked   /   " + root.last-checked; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; vertical-alignment: center; }
-        Rectangle { x: parent.width - 212px; y: 25px; width: 212px; height: 44px; border-radius: 9px; background: check-area.pressed ? #34363cFF : (check-area.has-hover ? #303238FF : #25272cFF); animate background { duration: ControlStyle.fast; easing: ease-out; } border-color: #ffffff1c; border-width: 1px; Text { width: parent.width; height: parent.height; text: "Check now"; color: #f3f3f4FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } check-area := TouchArea { mouse-cursor: pointer; clicked => { root.action-requested("check_for_updates"); } } }
+        Rectangle { x: parent.width - 212px; y: 25px; width: 212px; height: 44px; border-radius: 9px; background: check-area.pressed ? #34363cFF : (check-area.has-hover ? #303238FF : #25272cFF); animate background { duration: ControlStyle.fast; easing: ease-out; } border-color: #ffffff1c; border-width: 1px; Text { width: parent.width; height: parent.height; text: root.checking ? "Checking…" : "Check now"; color: root.checking ? #b0b0b6FF : #f3f3f4FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } check-area := TouchArea { enabled: !root.checking; mouse-cursor: root.checking ? default : pointer; clicked => { root.action-requested("check_for_updates"); } } }
         Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: #ffffff14; }
     }
     SettingRow { y: 348px; row-height: 98px; width: parent.width; label: "Release notes"; value: "What changed"; action: "get_release_notes"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }

@@ -151,6 +151,12 @@ export component InstancesToolbar inherits Rectangle {
     if (root.sort-open) : Rectangle {
         x: 851px; y: 85px; width: 227px; height: 156px;
         background: Tokens.popover; border-color: #FFFFFF30; border-width: 1px; border-radius: 10px; clip: true;
+        // Takes focus when the popup opens, so Escape closes it (the trigger's focus scope loses focus on click).
+        sort-popup-keys := FocusScope {
+            focus-on-click: false;
+            init => { sort-popup-keys.focus(); }
+            key-pressed(e) => { if e.text == Key.Escape { root.sort-open = false; return accept; } reject }
+        }
         for option[index] in ["Name", "Recently played", "Most played"] : Rectangle {
             x: 0px; y: 6px + index * 47px; width: parent.width; height: 47px;
             background: option-area.pressed ? #FFFFFF28 : option-area.has-hover ? #FFFFFF12 : transparent;

@@ -7,9 +7,9 @@ use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_home::{HomeImages, HomeViewModel, InstanceViewModel};
 use vx_ui_slint::{AppWindow, Chrome, HomeInstance, HomeState, Tokens};
 
-/// A Home error from the Play flow goes to the rail's error panel, as it always has.
+/// A launch, stop or picture error shows as a line above the rail. The rail itself stays up.
 fn play_notice(ui: &AppWindow, message: String) {
-    ui.global::<HomeState>().set_error_text(message.into());
+    ui.global::<HomeState>().set_notice_text(message.into());
 }
 
 /// The Play button's kind and label for a card, from the card's own data.
@@ -34,6 +34,11 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
                 rows.set_row_data(i, row);
             }
         }
+    }
+    // A crash of the selected instance shows its reason next to the Play button.
+    let selected = state.get_selected_id();
+    if let Some(crash) = play_flow::crash_line_for(selected.as_str()) {
+        state.set_notice_text(crash.into());
     }
 }
 
@@ -224,19 +229,29 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         if let Some(ui) = w.upgrade() {
             let state = ui.global::<HomeState>();
             state.set_selected_id(id.clone());
+            state.set_notice_text("".into());
             // The selected card always takes the 540 px slot at the front of the rail, as on first load.
+            // An instance that is not in the rail (never played) comes from the picker's full list.
             let mut rows: Vec<HomeInstance> = slint::Model::iter(&state.get_recent()).collect();
-            if let Some(pos) = rows.iter().position(|r| r.id.as_str() == id.as_str()) {
-                let picked = rows.remove(pos);
+            let picked = match rows.iter().position(|r| r.id.as_str() == id.as_str()) {
+                Some(pos) => Some(rows.remove(pos)),
+                None => slint::Model::iter(&state.get_instances())
+                    .find(|r| r.id.as_str() == id.as_str()),
+            };
+            if let Some(picked) = picked {
                 rows.insert(0, picked);
+                rows.truncate(5);
                 state.set_recent(model(rows));
             }
+            // Re-apply the crash reason of the newly selected card (the notice was just cleared).
+            refresh_play(&ui);
         }
         vx_ui_home::persist_selection(&b, id.as_str(), |_| {});
     });
     let (b, w) = (bridge.clone(), ui.as_weak());
     state.on_launch_instance(move |id| {
         if let Some(ui) = w.upgrade() {
+            ui.global::<HomeState>().set_notice_text("".into());
             play_flow::play(&ui, &b, id.as_str(), play_notice);
         }
     });
@@ -253,6 +268,15 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let (b, w) = (bridge.clone(), ui.as_weak());
     state.on_reset_cover(move |id| {
         vx_ui_home::clear_cover(&b, id.as_str(), cover_done(w.clone(), b.clone()));
+    });
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    state.on_next_wallpaper(move || {
+        let w = w.clone();
+        b.spawn("next_wallpaper", vec![], move |result| {
+            if let Err(e) = result {
+                vx_ui_core::upgrade_in_event_loop(w, move |ui| play_notice(&ui, e.message));
+            }
+        });
     });
     let w = ui.as_weak();
     state.on_page_recent(move |delta| {
