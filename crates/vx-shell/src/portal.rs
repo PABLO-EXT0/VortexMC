@@ -29,10 +29,10 @@ fn filters(types: &[&str]) -> Filters {
         .collect()
 }
 
+/// The player sees one plain sentence; the portal detail (D-Bus errors, exit codes) goes to the log.
 fn unavailable(why: impl std::fmt::Display) -> VxError {
-    VxError::validation(format!(
-        "Choosing a file is not available here. (file portal: {why})"
-    ))
+    tracing::warn!("file portal: {why}");
+    VxError::validation("Choosing a file is not available here.")
 }
 
 /// One dialog on `bus`. None when the player closed it.
