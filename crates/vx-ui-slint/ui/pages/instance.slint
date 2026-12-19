@@ -72,8 +72,6 @@ export component InstancePage inherits Rectangle {
     in property<string> play-kind: "idle";
     in property<string> play-label: "Launch";
     in property<string> crash-line: "";
-    // A Play or action error, shown where the crash line is when there is no crash line.
-    in property<string> save-error: "";
     in property<bool> crash-has-fix: false;
     callback navigate-tab(string);
     callback navigate-content(string);
@@ -154,12 +152,7 @@ export component InstancePage inherits Rectangle {
             play => { root.launch-instance(); }
             stop => { root.stop-instance(); }
         }
-        // A failed action on this page (Content tab changes, checks, exports). The next reload clears it.
-        if root.save-error != "": Text {
-            x: root.width - 640px; y: 88px; width: 440px; height: 18px;
-            text: root.save-error; color: Tokens.error; font-size: 13px; horizontal-alignment: right; overflow: elide;
-        }
-        // The plain-language crash line after a crash, with "Fix it" when the game has a fix for it.
+        // The plain-language crash line after a crash (with "Fix it" when the game has a fix), else a Play or action error.
         if root.crash-line != "" || root.save-error != "": Text {
             x: root.width - 640px; y: 64px; width: 440px; height: 18px;
             text: root.crash-line != "" ? root.crash-line : root.save-error; color: Tokens.error; font-size: 13px; horizontal-alignment: right; overflow: elide;
