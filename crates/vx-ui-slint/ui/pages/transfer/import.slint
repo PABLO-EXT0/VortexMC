@@ -176,7 +176,7 @@ export component ImportDialog inherits Rectangle {
                     }
                     if TransferState.review-kind == "modpack" && TransferState.skipped-count > 0: CheckBox {
                         width: parent.width;
-                        label: "Install without the \{TransferState.skipped-count} files that can't be downloaded";
+                        label: "Install without the files that can't be downloaded";
                         checked <=> TransferState.confirmed;
                     }
                     if TransferState.blocked != "": Text {
