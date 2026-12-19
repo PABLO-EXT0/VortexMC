@@ -112,6 +112,7 @@ export component InstanceCard inherits Rectangle {
 
         card-area := TouchArea { x: 0; y: 0; width: parent.width; height: 158px;
             pointer-event(event) => { if (event.kind == PointerEventKind.down) { root.press-x = self.mouse-x; root.press-y = self.mouse-y; } }
+            clicked => { root.open-requested(root.instance-id); }
         }
 
         Text { font-family: "Inter"; x: 20px; y: 178px; width: parent.width - 120px; height: 29px; text: root.name; color: Tokens.ink; font-size: 21px; font-weight: 700; overflow: elide; }
