@@ -235,13 +235,13 @@ export component InstanceHost inherits InstancePage {
         toggle-incompatible => { InstanceState.toggle-incompatible(); }
         pick(id) => { InstanceState.pick-version(id); }
     }
-    if InstanceState.confirm-open: DialogFrame {
+    if InstanceState.confirm-open: confirm-frame := DialogFrame {
         x: 0px; y: 0px; width: root.width; height: root.height;
         title: InstanceState.confirm-title;
         description: "The install check found problems with this build. Read them before you switch.";
         close => { InstanceState.cancel-switch(); }
         for problem[i] in InstanceState.confirm-problems: Text {
-            x: 22px; y: 116px + i * 22px; width: parent.width - 44px; height: 22px;
+            x: 22px; y: 116px + i * 22px; width: confirm-frame.card-width - 44px; height: 22px;
             text: "•  " + problem; color: ControlStyle.text; font-size: 14px; overflow: elide;
         }
         InstanceActionButton { x: 292px; y: 320px; width: 112px; height: 40px; label: "Cancel"; clicked => { InstanceState.cancel-switch(); } }

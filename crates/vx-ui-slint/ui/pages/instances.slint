@@ -58,9 +58,6 @@ export component InstancesPage inherits Rectangle {
     width: InstancesPageStyle.panel-width;
     height: 100%;
 
-    // Clicking the empty page area closes the sort popup.
-    TouchArea { width: parent.width; height: parent.height; clicked => { if root.sort-open { root.sort-open = false; } } }
-
     // List panel: grid view shows cards, compact view shows rows. Both top-align at y 25 / 10.
     FrostPanel {
         x: 0; y: 197px; width: InstancesPageStyle.panel-width; height: InstancesPageStyle.list-height;
@@ -127,6 +124,10 @@ export component InstancesPage inherits Rectangle {
             TouchArea { x: parent.width - 82px; y: 4px; width: 68px; height: 48px; enabled: broken.actionable; clicked => { root.remove-requested(broken.id); } }
         }
     }
+
+    // While the sort popup is open, a full-page scrim over the list closes it on any outside click.
+    // It sits under the toolbar (declared after), so the sort trigger and the popup still get their own clicks.
+    if root.sort-open: TouchArea { width: parent.width; height: parent.height; clicked => { root.sort-open = false; } }
 
     InstancesToolbar {
         x: 0px; y: 7px; width: InstancesPageStyle.panel-width; height: InstancesPageStyle.header-height;
