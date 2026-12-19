@@ -99,7 +99,8 @@ impl Controller {
     ) {
         self.bridge.spawn(
             "horizon_prepare",
-            vec![build_id.map(Value::String).unwrap_or(Value::Null)],
+            // "" means the newest build; the bridge rejects null (UI-HSS-02)
+            vec![Value::String(build_id.unwrap_or_default())],
             done,
         );
     }

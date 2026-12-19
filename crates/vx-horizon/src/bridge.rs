@@ -188,7 +188,12 @@ impl HorizonServices {
         let (backups, worlds) = (content.backups.clone(), content.worlds.clone());
         let _ = horizon.world_backup.set(Arc::new(move |instance_id: &str| {
             for world in worlds.list(instance_id)? {
-                backups.create_world(instance_id, &world, &vx_content::progress::Quiet)?;
+                // create_world takes the folder name (a string), not the whole list entry (UI-HSS-01)
+                backups.create_world(
+                    instance_id,
+                    &world["folder"],
+                    &vx_content::progress::Quiet,
+                )?;
             }
             Ok(())
         }));
