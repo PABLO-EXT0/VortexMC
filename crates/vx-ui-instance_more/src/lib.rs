@@ -36,6 +36,8 @@ pub struct MotdSpan {
 pub struct Diagnostics {
     pub findings: Vec<Row>,
     pub ignored: Vec<Row>,
+    // Ids of the findings whose severity is red. Ignoring one of these asks first.
+    pub red: Vec<String>,
     pub summary: String,
     pub last_check: String,
 }
@@ -157,6 +159,14 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
             })
         }
         Tab::Diagnostics => {
+            out.diagnostics.red = value
+                .get("findings")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter(|v| v["severity"] == "red")
+                .map(|v| text(v, "id"))
+                .collect();
             out.diagnostics.findings = value
                 .get("findings")
                 .and_then(Value::as_array)

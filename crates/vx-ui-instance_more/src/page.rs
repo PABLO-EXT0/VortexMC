@@ -13,6 +13,13 @@ use vx_ui_slint::{AppWindow, InstanceMoreState, MoreRow, MotdSpan, Nav};
 /// Thumbnails are drawn at 193x108; decode at 2x.
 const THUMB_SIDE: u32 = 386;
 
+const IGNORE_RED_MESSAGE: &str = "This problem normally stops the game from launching. If you ignore it, VortexMC will launch anyway, and the game may crash or damage your worlds. You can undo this under Ignored warnings.";
+
+thread_local! {
+    /// Ids of the red findings on the Diagnostics page, as the last load reported them.
+    static RED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+
 const DELETE_FOR_GOOD: &str = "The file is removed from disk for good. This cannot be undone.";
 
 thread_local! {
@@ -73,6 +80,7 @@ fn apply(ui: &AppWindow, section: &str, data: &TabData) {
     s.set_status("ready".into());
     match section {
         "Diagnostics" => {
+            RED.with(|r| *r.borrow_mut() = data.diagnostics.red.clone());
             s.set_diagnostic_rows(more_rows(&data.diagnostics.findings));
             s.set_ignored_rows(more_rows(&data.diagnostics.ignored));
             s.set_summary(data.diagnostics.summary.as_str().into());
@@ -582,9 +590,23 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
         if let Some(ui) = w.upgrade() {
             let id = open_id(&ui);
             let finding = finding.to_string();
-            run(&ui, &b, After::Reload("Diagnostics"), move |b, done| {
-                crate::ignore_warning(b, &id, &finding, "", done)
-            });
+            let red = RED.with(|r| r.borrow().contains(&finding));
+            let action = move |ui: &AppWindow, b: &Bridge| {
+                run(ui, b, After::Reload("Diagnostics"), move |b, done| {
+                    crate::ignore_warning(b, &id, &finding, "", done)
+                })
+            };
+            if red {
+                confirm::ask(
+                    &ui,
+                    "Ignore this problem?",
+                    IGNORE_RED_MESSAGE,
+                    "Ignore anyway",
+                    action,
+                );
+            } else {
+                action(&ui, &b);
+            }
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
