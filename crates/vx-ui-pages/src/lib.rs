@@ -57,6 +57,7 @@ pub fn attach(
     settings::attach(ui, &mut routes);
     vx_ui_settings_more::page::attach(ui, &bridge, &mut routes);
     let servers_timers = vx_ui_servers_page::attach(ui, &bridge, &mut |hook| routes.add(hook));
+    vx_ui_trash::attach(ui, &bridge, &mut routes);
     discover_tour(ui, &mut routes);
     discover::attach(ui, &bridge, &mut routes);
     let panel_timer = vx_ui_panels::page::attach(ui, &bridge, &mut routes);

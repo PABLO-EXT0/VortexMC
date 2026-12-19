@@ -1,0 +1,135 @@
+import { TrashState } from "trash/state.slint";
+import { TrashRowView } from "trash/row.slint";
+import { Tokens } from "../tokens.slint";
+import { Button, PillTabs } from "../controls/buttons.slint";
+import { EmptyState } from "../controls/indicators.slint";
+import { Icons } from "../icons/icons.slint";
+import { ControlStyle } from "../controls/style.slint";
+import { FrostPanel } from "../widgets/frost.slint";
+import { Nav } from "../host/nav.slint";
+
+// The Trash page: the items and worlds the launcher deleted, for restore or delete for good. Items and Worlds are
+// two tabs over the same glass list. A confirm sits over the page for every delete, empty and name clash.
+export component TrashPage inherits Rectangle {
+    width: 1356px;
+    // The host places the page 58 px down (app.slint), so the content area is the window less that offset.
+    height: 100%;
+    background: transparent;
+
+    property<int> count: TrashState.tab == "worlds" ? TrashState.worlds.length : TrashState.items.length;
+
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: root.height - 58px; background: transparent;
+
+        // The header: title, the summary and notice lines, and Empty trash and Back to Settings.
+        FrostPanel {
+            x: 28px; y: 0px; width: parent.width - 56px; height: 104px; border-radius: 22px;
+            Text {
+                x: 28px; y: 14px; width: parent.width - 470px; height: 40px;
+                text: "Trash"; color: Tokens.ink; font-family: "Inter"; font-size: 30px; font-weight: 700;
+            }
+            Text {
+                x: 28px; y: 52px; width: parent.width - 470px; height: 22px;
+                text: TrashState.summary; color: Tokens.muted; font-family: "Inter"; font-size: 16px; overflow: elide;
+            }
+            Text {
+                x: 28px; y: 76px; width: parent.width - 470px; height: 18px;
+                text: TrashState.notice; color: ControlStyle.warning; font-family: "Inter"; font-size: 14px; overflow: elide;
+            }
+            Button {
+                x: parent.width - 428px; y: 30px; width: 180px; height: 44px;
+                label: "Empty trash"; kind: "secondary";
+                disabled: TrashState.busy || root.count == 0;
+                clicked => { TrashState.empty(); }
+            }
+            Button {
+                x: parent.width - 232px; y: 30px; width: 204px; height: 44px;
+                label: "Back to Settings"; kind: "secondary";
+                clicked => { Nav.go("settings"); }
+            }
+        }
+
+        // The tabs: the same list, items or worlds.
+        PillTabs {
+            x: 28px; y: 124px; width: 260px;
+            items: ["Items", "Worlds"];
+            selected: TrashState.tab == "worlds" ? 1 : 0;
+            selected-changed(index) => { TrashState.tab-selected(index == 1 ? "worlds" : "items"); }
+        }
+
+        // The rows: one list per tab; the other tab's rows stay hidden and take no room.
+        Flickable {
+            x: 0px; y: 180px; width: parent.width; height: parent.height - 180px;
+            content-height: max(self.height, 8px + root.count * 88px);
+            for item[index] in TrashState.items : TrashRowView {
+                x: 28px; y: 8px + index * 88px; width: root.width - 56px;
+                visible: TrashState.tab == "items";
+                entry: item;
+            }
+            for item[index] in TrashState.worlds : TrashRowView {
+                x: 28px; y: 8px + index * 88px; width: root.width - 56px;
+                visible: TrashState.tab == "worlds";
+                entry: item;
+            }
+        }
+        if !TrashState.loaded : Text {
+            x: 0px; y: 180px + (parent.height - 180px) / 2 - 14px; width: parent.width; height: 28px;
+            text: "Loading trash…"; color: Tokens.muted; font-family: "Inter"; font-size: 17px; horizontal-alignment: center;
+        }
+        if TrashState.loaded && root.count == 0 : EmptyState {
+            x: (parent.width - self.width) / 2; y: 180px + 40px; width: min(640px, parent.width - 56px); height: 170px;
+            icon: Icons.trash;
+            title: "Nothing in the trash";
+            description: "Deleted items and worlds wait here until they expire.";
+        }
+    }
+
+    // The confirm: a scrim over the page, a glass card, and Cancel or the action. Escape cancels too. The card's own
+    // TouchArea comes first, so a click on the card never reaches the scrim.
+    if TrashState.confirm-open : Rectangle {
+        x: 0px; y: 0px; width: root.width; height: root.height - 58px;
+        background: ControlStyle.scrim;
+        scrim-touch := TouchArea {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            clicked => { TrashState.confirm-open = false; TrashState.confirm-cancelled(); }
+        }
+        keys := FocusScope {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            focus-on-click: false;
+            init => { self.focus(); }
+            key-pressed(event) => {
+                if (event.text == Key.Escape) {
+                    TrashState.confirm-open = false;
+                    TrashState.confirm-cancelled();
+                    return accept;
+                }
+                reject
+            }
+        }
+        FrostPanel {
+            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+            width: min(480px, parent.width - 56px); height: 220px; border-radius: 22px;
+            TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; }
+            Text {
+                x: 28px; y: 26px; width: parent.width - 56px; height: 32px;
+                text: TrashState.confirm-title; color: Tokens.ink; font-family: "Inter"; font-size: 22px; font-weight: 700;
+                overflow: elide;
+            }
+            Text {
+                x: 28px; y: 66px; width: parent.width - 56px; height: 60px;
+                text: TrashState.confirm-message; color: Tokens.muted; font-family: "Inter"; font-size: 15px;
+                wrap: word-wrap;
+            }
+            Button {
+                x: parent.width - 336px; y: parent.height - 68px; width: 150px; height: 44px;
+                label: "Cancel"; kind: "secondary";
+                clicked => { TrashState.confirm-open = false; TrashState.confirm-cancelled(); }
+            }
+            Button {
+                x: parent.width - 176px; y: parent.height - 68px; width: 148px; height: 44px;
+                label: TrashState.confirm-label; kind: "primary";
+                clicked => { TrashState.confirm-open = false; TrashState.confirm-accepted(); }
+            }
+        }
+    }
+}

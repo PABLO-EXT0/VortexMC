@@ -12,7 +12,7 @@ path = "src/main.rs"
 [features]
 default = ["native"]
 # The Slint window lives in vx-ui-slint. Tooling can build vx-shell without the native feature.
-native = ["dep:vx-ui-bridge", "dep:vx-ui-core", "dep:vx-ui-slint", "dep:vx-ui-shell", "dep:vx-ui-skin", "dep:vx-ui-home", "dep:vx-ui-discover", "dep:vx-ui-instances", "dep:vx-ui-accounts", "dep:vx-ui-horizon", "dep:vx-ui-settings", "dep:vx-ui-downloads", "dep:vx-ui-notifications", "dep:vx-ui-panels", "dep:vx-ui-instance", "dep:vx-ui-instance_more", "dep:vx-ui-settings_more", "dep:vx-ui-pages"]
+native = ["dep:vx-ui-bridge", "dep:vx-ui-core", "dep:vx-ui-slint", "dep:vx-ui-shell", "dep:vx-ui-skin", "dep:vx-ui-home", "dep:vx-ui-discover", "dep:vx-ui-instances", "dep:vx-ui-accounts", "dep:vx-ui-horizon", "dep:vx-ui-settings", "dep:vx-ui-downloads", "dep:vx-ui-notifications", "dep:vx-ui-panels", "dep:vx-ui-instance", "dep:vx-ui-instance_more", "dep:vx-ui-settings_more", "dep:vx-ui-pages", "dep:vx-ui-trash"]
 
 [dependencies]
 vx-core.workspace = true
@@ -38,6 +38,7 @@ vx-ui-horizon = { workspace = true, optional = true }
 vx-ui-settings = { workspace = true, optional = true }
 vx-ui-settings_more = { workspace = true, optional = true }
 vx-ui-pages = { workspace = true, optional = true }
+vx-ui-trash = { workspace = true, optional = true }
 vx-ui-downloads = { workspace = true, optional = true }
 vx-ui-notifications = { workspace = true, optional = true }
 vx-ui-panels = { workspace = true, optional = true }
