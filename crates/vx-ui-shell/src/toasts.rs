@@ -235,11 +235,6 @@ fn dismiss(id: i32) {
     apply(changes);
 }
 
-/// Shows a toast on the window. `kind` is info, success, warning or error (anything else is info).
-pub fn toast(ui: &AppWindow, kind: &str, title: &str, body: &str) {
-    push(ui, Kind::parse(kind), title, body, "", false);
-}
-
 /// The button label for a notification's action on its toast. Keep newest has no toast button: its call needs the
 /// panel's controller, so the toast stays as it was and the bell panel keeps that action.
 pub fn toast_button_label(action: &Value) -> &'static str {
