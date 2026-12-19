@@ -1,12 +1,15 @@
 //! Discover controller: wires the DiscoverState global callbacks to the view model and the bridge.
 //! `attach` must run on the UI thread. View-model state lives in a thread-local on that thread;
 //! worker callbacks carry only owned data and the page's weak handle.
+use crate::cascade::{
+    cascade_horizon, kind_label, loader_label, settle_instance, show_categories, source_label,
+};
 use crate::{
-    advance_page, can_load_more, category_from_label, kind_from_label, loader_from_label,
-    mark_installed, more_pages, results_summary, sort_from_label, source_from_label,
-    spawn_bootstrap, spawn_categories, spawn_install, spawn_installed, spawn_instances,
-    spawn_pack_versions, spawn_search, DiscoverViewModel, Instance, PackPicks, ResultItem,
-    ResultState, SearchGate, SearchResults, DEFAULT_VERSION_LABEL,
+    advance_page, can_load_more, category_slug, kind_from_label, loader_from_label, mark_installed,
+    more_pages, results_summary, sort_from_label, source_from_label, spawn_bootstrap,
+    spawn_categories, spawn_install, spawn_installed, spawn_instances, spawn_pack_versions,
+    spawn_search, DiscoverViewModel, Instance, PackPicks, ResultItem, ResultState, SearchGate,
+    SearchResults, DEFAULT_VERSION_LABEL,
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
@@ -23,24 +26,27 @@ use vx_ui_slint::{AppWindow, DiscoverResult, DiscoverState, Nav};
 pub type IconFn = Arc<dyn Fn(&str) -> Option<PathBuf> + Send + Sync>;
 
 #[derive(Default)]
-struct Ctl {
-    vm: DiscoverViewModel,
-    instances: Vec<Instance>,
+pub(crate) struct Ctl {
+    pub(crate) vm: DiscoverViewModel,
+    pub(crate) instances: Vec<Instance>,
     /// (label shown in the instance menu, instance id). Labels are unique, so a picked label maps to one id.
-    labels: Vec<(String, String)>,
-    gate: SearchGate,
+    pub(crate) labels: Vec<(String, String)>,
+    pub(crate) gate: SearchGate,
     /// True while a next page is being fetched (the page shows its spinner and a disabled Load more).
-    loading_more: bool,
-    failed_id: String,
-    icons: Option<IconFn>,
+    pub(crate) loading_more: bool,
+    pub(crate) failed_id: String,
+    pub(crate) icons: Option<IconFn>,
     /// The modpack build picks for the results on screen, and the open pack picker.
-    picks: PackPicks,
+    pub(crate) picks: PackPicks,
     /// The target instance's content listing (`list_installed_content` rows), with the instance id it belongs to.
     /// Results for that instance are marked installed from it; a listing for another instance is ignored.
-    installed: Option<(String, serde_json::Value)>,
+    pub(crate) installed: Option<(String, serde_json::Value)>,
     /// Keyed by picture URL. A present key with None means requested and blank (or still loading).
     /// The picture is decoded on the icon worker, so the UI thread only wraps it.
-    icon_pictures: HashMap<String, Option<Picture>>,
+    pub(crate) icon_pictures: HashMap<String, Option<Picture>>,
+    /// The raw category list (`[{slug, name, sources}]`) for the content kind on the page. The menu names and the
+    /// slug sent to the search both come from it.
+    pub(crate) category_rows: serde_json::Value,
 }
 
 thread_local! {
@@ -95,36 +101,55 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
     ui.global::<DiscoverState>()
         .on_filter_changed(move |menu, value| {
             let Some(ui) = w.upgrade() else { return };
-            let (key, mapped) = match menu.as_str() {
-                "content" => ("kind", kind_from_label(&value).to_string()),
-                "loader" => ("loader", loader_from_label(&value).to_string()),
-                "minecraft" => ("mc_version", value.to_string()),
-                "category" => ("category", category_from_label(&value)),
-                "source" => ("source", source_from_label(&value).to_string()),
-                "sort" => ("sort", sort_from_label(&value).to_string()),
-                "show-incompatible" => ("show_incompatible", value.to_string()),
-                _ => return,
-            };
+            let menu = menu.as_str();
+            if !matches!(
+                menu,
+                "content"
+                    | "loader"
+                    | "minecraft"
+                    | "category"
+                    | "source"
+                    | "sort"
+                    | "show-incompatible"
+            ) {
+                return;
+            }
+            let refetch = menu == "content";
+            // Rust owns the filter cascade: the page sends only the picked menu and value, and `push` writes the
+            // labels that go with it back.
             with(|c| {
+                let (key, mapped) = match menu {
+                    "content" => ("kind", kind_from_label(&value).to_string()),
+                    "loader" => ("loader", loader_from_label(&value).to_string()),
+                    "minecraft" => ("mc_version", value.to_string()),
+                    "category" => ("category", category_slug(&c.category_rows, &value)),
+                    "source" => ("source", source_from_label(&value).to_string()),
+                    "sort" => ("sort", sort_from_label(&value).to_string()),
+                    _ => ("show_incompatible", value.to_string()),
+                };
                 c.vm.update_filter(key, &mapped);
                 c.loading_more = false;
-                if menu.as_str() == "loader" || menu.as_str() == "content" {
-                    let label = ui.global::<DiscoverState>().get_instance_name();
-                    if let Some(instance) = instance_for_label(c, label.as_str()) {
-                        ui.global::<DiscoverState>()
-                            .set_instance_id(instance.id.as_str().into());
-                        c.vm.select_instance(&instance);
-                    }
+                cascade_horizon(c, menu, &value);
+                if refetch {
+                    // Categories are per kind: drop the old pick and list until the new kind's list arrives.
+                    c.vm.filters.category.clear();
+                    c.category_rows = serde_json::Value::Null;
+                    ui.global::<DiscoverState>()
+                        .set_category_value("All categories".into());
                 }
-                if c.vm.filters.horizon() && c.vm.filters.instance_id.is_empty() {
-                    c.vm.result_state = ResultState::NoHorizonInstance;
+                if menu == "content" || menu == "source" {
+                    show_categories(&ui, c);
                 }
+                settle_instance(&ui, c, false);
             });
-            if menu.as_str() == "content" {
-                let kind = kind_from_label(&value).to_string();
+            if refetch {
+                let kind = with(|c| c.vm.filters.kind.clone());
                 spawn_categories(&b, ui.as_weak(), kind, |ui, result| {
-                    if let Ok(list) = result {
-                        ui.global::<DiscoverState>().set_categories(strings(list));
+                    if let Ok(rows) = result {
+                        with(|c| {
+                            c.category_rows = rows;
+                            show_categories(&ui, c);
+                        });
                     }
                 });
             }
@@ -203,17 +228,24 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
 /// visit to Discover, so instances and categories created since the last visit show up.
 pub fn load(ui: &AppWindow, bridge: &Bridge) {
     let b = bridge.clone();
-    spawn_bootstrap(bridge, ui.as_weak(), move |ui, result| match result {
-        Ok((instances, versions)) => apply_bootstrap(&ui, &b, instances, versions),
-        Err(_) => {
-            with(|c| c.vm.mark_unreachable());
-            push(&ui);
-        }
-    });
+    spawn_bootstrap(
+        bridge,
+        ui.as_weak(),
+        move |ui, instances, versions| match instances {
+            Ok(instances) => apply_bootstrap(&ui, &b, instances, versions),
+            Err(_) => {
+                with(|c| c.vm.mark_unreachable());
+                push(&ui);
+            }
+        },
+    );
     let kind = with(|c| c.vm.filters.kind.clone());
     spawn_categories(bridge, ui.as_weak(), kind, |ui, result| {
-        if let Ok(list) = result {
-            ui.global::<DiscoverState>().set_categories(strings(list));
+        if let Ok(rows) = result {
+            with(|c| {
+                c.category_rows = rows;
+                show_categories(&ui, c);
+            });
         }
     });
 }
@@ -309,6 +341,20 @@ pub fn tour(ui: &AppWindow, name: &str) -> bool {
 
 /// Mirrors the view-model state onto the page. Called on the UI thread only.
 fn push(ui: &AppWindow) {
+    // The page shows the filter values the view model holds, so the labels follow the cascade and the instance.
+    let (content, loader, source) = with(|c| {
+        (
+            kind_label(&c.vm.filters.kind),
+            loader_label(&c.vm.filters.loader),
+            source_label(&c.vm.filters.source),
+        )
+    });
+    {
+        let state = ui.global::<DiscoverState>();
+        state.set_content_value(content.into());
+        state.set_loader_value(loader.into());
+        state.set_source_value(source.into());
+    }
     let (rows, state, source, installing, err_id, err_msg, loading_more, mc, paging) = with(|c| {
         if let Some((id, listing)) = &c.installed {
             if *id == c.vm.filters.instance_id {
@@ -421,35 +467,20 @@ fn apply_bootstrap(
     ui: &AppWindow,
     bridge: &Bridge,
     instances: Vec<Instance>,
-    versions: Vec<String>,
+    versions: Option<Vec<String>>,
 ) {
-    let default_instance = apply_instances(ui, instances);
-    ui.global::<DiscoverState>().set_versions(strings(versions));
-    // Mockup 09 opens with an instance selected, so Install is live from the first search.
-    if let Some(first) = default_instance {
-        let state = ui.global::<DiscoverState>();
-        if state.get_instance_name().is_empty() {
-            let label = with(|c| {
-                c.labels
-                    .iter()
-                    .find(|(_, id)| *id == first.id)
-                    .map(|(l, _)| l.clone())
-            })
-            .unwrap_or_default();
-            state.set_instance_name(label.as_str().into());
-            state.set_instance_id(first.id.as_str().into());
-            with(|c| c.vm.select_instance(&first));
-        }
+    apply_instances(ui, instances);
+    if let Some(versions) = versions {
+        ui.global::<DiscoverState>().set_versions(strings(versions));
     }
+    // Mockup 09 opens with an instance selected, so Install is live from the first search.
+    with(|c| settle_instance(ui, c, true));
     search(ui, bridge);
 }
 
-/// Sets the instance pickers from `instances` (normal first, then Horizon), by unique menu label, and keeps
-/// the label-to-id map used by the pickers. Returns the first normal instance.
-fn apply_instances(ui: &AppWindow, instances: Vec<Instance>) -> Option<Instance> {
+fn apply_instances(ui: &AppWindow, instances: Vec<Instance>) {
     let (normal, horizon): (Vec<Instance>, Vec<Instance>) =
         instances.into_iter().partition(|i| !i.horizon);
-    let default_instance = normal.first().cloned();
     let normal_labels = unique_labels(&normal);
     let horizon_labels = unique_labels(&horizon);
     // Labels are unique across both lists, so a label picked in either menu maps to one id.
@@ -470,7 +501,6 @@ fn apply_instances(ui: &AppWindow, instances: Vec<Instance>) -> Option<Instance>
         c.labels = pairs;
         c.instances = all;
     });
-    default_instance
 }
 
 /// Starts a fresh search for the current filters. Older replies are dropped by the gate.
@@ -728,7 +758,7 @@ fn state_name(state: &ResultState) -> &'static str {
     }
 }
 
-fn strings<I: IntoIterator<Item = String>>(items: I) -> ModelRc<SharedString> {
+pub(crate) fn strings<I: IntoIterator<Item = String>>(items: I) -> ModelRc<SharedString> {
     ModelRc::new(VecModel::from(
         items
             .into_iter()

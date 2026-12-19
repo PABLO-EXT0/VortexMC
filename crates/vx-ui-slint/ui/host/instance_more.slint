@@ -41,6 +41,13 @@ export global InstanceMoreState {
     in-out property<string> confirm-message: "";
     in-out property<string> confirm-label: "";
     in-out property<string> backup-hint: "";
+    // A progress line for a running task, and the appearance presets the Settings dropdown offers (ids are
+    // aligned with the labels; index 0 is the global appearance, saved as "").
+    in-out property<string> notice: "";
+    in-out property<[string]> appearance-options: ["Automatic"];
+    in-out property<[string]> appearance-ids: [""];
+    in-out property<string> appearance-id: "";
+    in-out property<string> original-appearance-preset: "Automatic";
 
     callback tab-changed(string);
     callback section-changed(string);
@@ -59,6 +66,9 @@ export global InstanceMoreState {
     callback delete-instance();
     callback confirm-accepted();
     callback confirm-cancelled();
+    callback dismiss-notice();
+    // Fired after a Settings save lands, so the instance page header and cache follow the new name and settings.
+    callback settings-saved();
 }
 
 export component InstanceMoreHost inherits InstanceMorePage {
@@ -69,6 +79,9 @@ export component InstanceMoreHost inherits InstanceMorePage {
     findings: InstanceMoreState.findings;
     status: InstanceMoreState.status;
     backup-hint: InstanceMoreState.backup-hint;
+    notice: InstanceMoreState.notice;
+    appearance-options: InstanceMoreState.appearance-options;
+    original-appearance-preset: InstanceMoreState.original-appearance-preset;
     summary: InstanceMoreState.summary;
     last-check: InstanceMoreState.last-check;
     checking: InstanceMoreState.checking;
@@ -94,6 +107,7 @@ export component InstanceMoreHost inherits InstanceMorePage {
     original-window-height: InstanceMoreState.original-window-height;
 
     section-changed(tab) => { InstanceMoreState.section-changed(tab); }
+    dismiss-notice => { InstanceMoreState.dismiss-notice(); }
     header-action(tab) => { InstanceMoreState.header-action(tab); }
     row-action(tab, id) => { InstanceMoreState.row-action(tab, id); }
     row-menu-action(tab, id, action) => {

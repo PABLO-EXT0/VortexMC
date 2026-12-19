@@ -11,7 +11,8 @@ use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_skin::content::Kind;
 use vx_ui_skin::decode_png_b64;
 use vx_ui_skin::page::{
-    slint_image_from_png_b64, spawn_intent, Card, Category, IdlePreview, Intent, Model, View,
+    slint_image_from_png_b64, spawn_intent, tidy_error, Card, Category, IdlePreview, Intent, Model,
+    View,
 };
 use vx_ui_skin::upload::{self, PickedSkin};
 
@@ -278,6 +279,8 @@ where
     F: FnOnce(&AppWindow, &Bridge, Result<Value, ApiError>) + Send + 'static,
 {
     BUSY.with(|busy| busy.set(true));
+    // A new action starts with a clean error line; a failure sets it again.
+    FILE_ERROR.with(|e| e.borrow_mut().clear());
     show(ui);
     let b = bridge.clone();
     spawn_intent(bridge, ui.as_weak(), intent, move |ui, result| {
@@ -287,13 +290,14 @@ where
     });
 }
 
-/// Shows a failed write in the browser area.
+/// Shows a failed write as a red line by the preview. The card grid is for loads only, so it stays as it is.
 fn fail(e: ApiError) {
     fail_with(e.message);
 }
 
 fn fail_with(message: impl Into<String>) {
-    MODEL.with(|m| m.borrow_mut().accept_error(message));
+    let message: String = message.into();
+    set_file_error(tidy_error(&message));
 }
 
 /// After a skin, variant or reset change: reload the profile and figure.
@@ -656,9 +660,16 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_choose_model(move |variant| {
         let Some(ui) = w.upgrade() else { return };
+        let previous = MODEL.with(|m| m.borrow().arm_model.clone());
         MODEL.with(|m| m.borrow_mut().set_arm_model(variant.as_str()));
         if let Some(intent) = MODEL.with(|m| m.borrow().variant_call()) {
-            act(&ui, &b, intent, after_profile_change);
+            // A failed change puts the previous model back, so the toggle matches the saved skin.
+            act(&ui, &b, intent, move |ui, bridge, result| {
+                if result.is_err() {
+                    MODEL.with(|m| m.borrow_mut().set_arm_model(&previous));
+                }
+                after_profile_change(ui, bridge, result);
+            });
         }
         show(&ui);
     });

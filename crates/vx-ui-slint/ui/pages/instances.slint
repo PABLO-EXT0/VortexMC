@@ -39,6 +39,7 @@ export component InstancesPage inherits Rectangle {
     in property<bool> loading: false;
     in property<bool> installing: false;
     in property<string> error-message: "";
+    in property<string> play-error: "";
     callback search-changed(string);
     callback filter-changed(string);
     callback sort-changed(string);
@@ -58,6 +59,11 @@ export component InstancesPage inherits Rectangle {
     width: InstancesPageStyle.panel-width;
     height: 100%;
 
+    // A Play or Stop error, above the list.
+    if root.play-error != "" : Text {
+        x: 36px; y: 176px; width: InstancesPageStyle.panel-width - 72px; height: 18px;
+        text: root.play-error; color: Tokens.error; font-size: 13px; overflow: elide;
+    }
     // List panel: grid view shows cards, compact view shows rows. Both top-align at y 25 / 10.
     FrostPanel {
         x: 0; y: 197px; width: InstancesPageStyle.panel-width; height: InstancesPageStyle.list-height;

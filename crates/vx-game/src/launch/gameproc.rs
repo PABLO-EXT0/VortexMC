@@ -344,6 +344,8 @@ impl GameSession {
     /// Preparation failed before a process existed.
     pub fn fail(&self, message: &str) {
         self.note(message, "ERROR");
+        // The message is the reason the play screen shows on its crash line, not only the console's.
+        self.st.lock().unwrap().reason = Some(json!({"line": message, "kind": "launch"}));
         self.set_state("crashed");
     }
 

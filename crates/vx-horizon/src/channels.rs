@@ -360,6 +360,7 @@ impl HorizonChannels {
             ));
         }
         let before = self.effective_id(&instance);
+        self.hold_followers(Some(instance_id))?;
         let build = self.horizon.setup(task)?;
         self.guard_change(instance_id, before.as_deref(), &crate::pystr(&build["id"]))?;
         let mut patch = Map::new();
@@ -411,6 +412,33 @@ impl HorizonChannels {
             .map(|b| crate::pystr(&b["id"]))
     }
 
+    /// Before a new build is installed, every other Nightly instance that follows the newest build is pinned to the
+    /// build it plays now. They stay put until their player updates them, which backs up their worlds first.
+    pub fn hold_followers(&self, except: Option<&str>) -> VxResult<()> {
+        let (all, _) = self.instances.list();
+        for instance in all {
+            let id = crate::pystr(&instance["id"]);
+            if instance["type"] != "horizon"
+                || instance["horizon_channel"] != "nightly"
+                || vx_core::bridge::truthy(&instance["horizon_build"])
+                || except == Some(id.as_str())
+            {
+                continue;
+            }
+            let Some(build) = self.effective_id(&instance) else {
+                continue;
+            };
+            let mut patch = Map::new();
+            patch.insert("horizon_build".into(), json!(build));
+            self.instances.update(&id, &patch)?;
+            self.audit.record(
+                "horizon_hold",
+                &[("instance", json!(id)), ("build", json!(build))],
+            );
+        }
+        Ok(())
+    }
+
     /// Backs up the instance's worlds when its build is about to change. A change to the same build needs no backup.
     fn guard_change(&self, instance_id: &str, before: Option<&str>, after: &str) -> VxResult<()> {
         if before == Some(after) {
@@ -436,6 +464,7 @@ impl HorizonChannels {
             .base_of(instance_id)
             .ok()
             .map(|b| crate::pystr(&b["id"]));
+        self.hold_followers(Some(instance_id))?;
         let build = self.horizon.setup(task)?;
         self.guard_change(instance_id, before.as_deref(), &crate::pystr(&build["id"]))?;
         self.native
