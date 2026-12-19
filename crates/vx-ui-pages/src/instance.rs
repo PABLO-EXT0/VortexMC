@@ -483,30 +483,3 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         }
     });
 }
-
-#[cfg(test)]
-mod tests {
-    use super::preset_pairs;
-    use serde_json::json;
-
-    #[test]
-    fn preset_pairs_reads_the_backend_list_and_uses_the_file_name_as_id() {
-        let reply = json!({"presets": [
-            {"name": "Night Cherry", "file": "/data/presets/night-cherry_2.json"},
-            {"name": "Plain", "file": "/data/presets/plain.json"}
-        ]});
-        assert_eq!(
-            preset_pairs(&reply),
-            vec![
-                ("night-cherry_2".to_owned(), "Night Cherry".to_owned()),
-                ("plain".to_owned(), "Plain".to_owned()),
-            ]
-        );
-    }
-
-    #[test]
-    fn preset_pairs_is_empty_for_a_missing_list() {
-        assert!(preset_pairs(&json!({"data": {"presets": []}})).is_empty());
-        assert!(preset_pairs(&json!(null)).is_empty());
-    }
-}

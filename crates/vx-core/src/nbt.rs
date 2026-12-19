@@ -276,42 +276,6 @@ pub fn mutf8_decode(b: &[u8]) -> String {
     String::from_utf16_lossy(&units)
 }
 
-#[cfg(test)]
-mod mutf8_tests {
-    use super::*;
-
-    #[test]
-    fn emoji_and_nul_use_the_java_forms() {
-        // U+1F3AE is written as the CESU surrogate pair, NUL as C0 80.
-        assert_eq!(
-            mutf8_encode("\u{1F3AE}"),
-            [0xED, 0xA0, 0xBC, 0xED, 0xBE, 0xAE]
-        );
-        assert_eq!(mutf8_encode("\0"), [0xC0, 0x80]);
-        assert_eq!(mutf8_encode("\u{e9}"), [0xC3, 0xA9]);
-    }
-
-    #[test]
-    fn strings_round_trip_through_a_compound() {
-        let text = "Friends \u{1F3AE} \0 \u{e9}";
-        let mut root = Compound::default();
-        root.insert("name", Tag::String(text.into()));
-        let bytes = dumps("", &root).unwrap();
-        let (_, back) = loads(&bytes).unwrap();
-        assert_eq!(back.get("name"), Some(&Tag::String(text.into())));
-    }
-
-    #[test]
-    fn minecraft_written_surrogates_decode() {
-        assert_eq!(
-            mutf8_decode(&[0xED, 0xA0, 0xBC, 0xED, 0xBE, 0xAE]),
-            "\u{1F3AE}"
-        );
-        // Standard 4-byte UTF-8 from older launcher versions still reads.
-        assert_eq!(mutf8_decode("\u{1F3AE}".as_bytes()), "\u{1F3AE}");
-    }
-}
-
 fn payload(out: &mut Vec<u8>, v: &Tag) -> VxResult<()> {
     match v {
         Tag::Byte(x) => out.extend_from_slice(&x.to_be_bytes()),
@@ -365,4 +329,40 @@ pub fn dumps(name: &str, root: &Compound) -> VxResult<Vec<u8>> {
     text(&mut out, name)?;
     payload(&mut out, &Tag::Compound(root.clone()))?;
     Ok(out)
+}
+
+#[cfg(test)]
+mod mutf8_tests {
+    use super::*;
+
+    #[test]
+    fn emoji_and_nul_use_the_java_forms() {
+        // U+1F3AE is written as the CESU surrogate pair, NUL as C0 80.
+        assert_eq!(
+            mutf8_encode("\u{1F3AE}"),
+            [0xED, 0xA0, 0xBC, 0xED, 0xBE, 0xAE]
+        );
+        assert_eq!(mutf8_encode("\0"), [0xC0, 0x80]);
+        assert_eq!(mutf8_encode("\u{e9}"), [0xC3, 0xA9]);
+    }
+
+    #[test]
+    fn strings_round_trip_through_a_compound() {
+        let text = "Friends \u{1F3AE} \0 \u{e9}";
+        let mut root = Compound::default();
+        root.insert("name", Tag::String(text.into()));
+        let bytes = dumps("", &root).unwrap();
+        let (_, back) = loads(&bytes).unwrap();
+        assert_eq!(back.get("name"), Some(&Tag::String(text.into())));
+    }
+
+    #[test]
+    fn minecraft_written_surrogates_decode() {
+        assert_eq!(
+            mutf8_decode(&[0xED, 0xA0, 0xBC, 0xED, 0xBE, 0xAE]),
+            "\u{1F3AE}"
+        );
+        // Standard 4-byte UTF-8 from older launcher versions still reads.
+        assert_eq!(mutf8_decode("\u{1F3AE}".as_bytes()), "\u{1F3AE}");
+    }
 }
