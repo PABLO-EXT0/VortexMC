@@ -5,7 +5,7 @@ use super::tour;
 use slint::{ComponentHandle, Model};
 use std::cell::RefCell;
 use vx_ui_bridge::Bridge;
-use vx_ui_instances::{self as inst, Filter, Sort};
+use vx_ui_instances as inst;
 use vx_ui_slint::{AppWindow, BrokenRow, InstanceRow, InstancesState};
 
 thread_local! {
@@ -51,17 +51,8 @@ fn play_notice(ui: &AppWindow, message: String) {
 /// Rebuilds the visible rows from the stored model and the toolbar state.
 fn show(ui: &AppWindow) {
     let s = ui.global::<InstancesState>();
-    let filter = match s.get_filter_key().to_ascii_lowercase().as_str() {
-        "modded" => Filter::Modded,
-        "vanilla" => Filter::Vanilla,
-        "horizon" => Filter::Horizon,
-        _ => Filter::All,
-    };
-    let sort = match s.get_sort_key().as_str() {
-        "name" => Sort::Name,
-        "played" => Sort::MostPlayed,
-        _ => Sort::RecentlyPlayed,
-    };
+    let filter = inst::filter_from_key(&s.get_filter_key());
+    let sort = inst::sort_from_key(&s.get_sort_key());
     MODEL.with(|m| {
         let m = m.borrow();
         let rows: Vec<InstanceRow> = m
@@ -135,12 +126,21 @@ pub(crate) fn reload(ui: &AppWindow, bridge: &Bridge) {
 
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let s = ui.global::<InstancesState>();
-    let w = ui.as_weak();
-    s.on_changed(move |_, _| {
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_changed(move |kind, value| {
+        inst::save_toolbar(&b, kind.as_str(), value.as_str());
         if let Some(ui) = w.upgrade() {
             show(&ui);
         }
     });
+    if !tour::enabled() {
+        inst::load_saved_toolbar(bridge, ui.as_weak(), |ui, (compact, sort, filter)| {
+            ui.global::<InstancesState>().set_compact(compact);
+            ui.global::<InstancesState>().set_sort_key(sort.into());
+            ui.global::<InstancesState>().set_filter_key(filter.into());
+            show(&ui);
+        });
+    }
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_retry(move || {
         if let Some(ui) = w.upgrade() {

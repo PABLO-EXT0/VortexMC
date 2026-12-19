@@ -7,6 +7,8 @@ pub struct InstanceViewModel {
     pub subtitle: String,
     pub cover: String,
     pub instance_type: String,
+    /// A Horizon instance's build channel: "nightly" or "native". Empty for other instances.
+    pub horizon_channel: String,
     pub minecraft_version: String,
     pub loader: String,
     /// The raw loader id ("fabric", "neoforge"), for the bridge calls.
@@ -129,6 +131,7 @@ impl InstanceViewModel {
             subtitle: str_at(instance, "horizon_subtitle"),
             cover: str_at(instance, "cover"),
             instance_type: str_at(instance, "type"),
+            horizon_channel: str_at(instance, "horizon_channel"),
             minecraft_version: str_at(instance, "mc_version"),
             loader: display_label(&str_at(instance, "loader")),
             loader_id: str_at(instance, "loader"),

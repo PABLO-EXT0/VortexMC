@@ -82,6 +82,32 @@ pub fn walk(root: &Path, arc: &str, skip_dirs: &[&str]) -> VxResult<Vec<Entry>> 
     Ok(out)
 }
 
+/// A readable backup label: "<name> - <kind> - <local date and time>", with the name shortened so the whole
+/// label fits the 80-character cap that `list` applies. Automatic backups say "(auto)" after the kind.
+fn labelled(name: &str, kind: &str, auto: bool) -> String {
+    let t = time::OffsetDateTime::now_local().unwrap_or_else(|_| time::OffsetDateTime::now_utc());
+    let when = format!(
+        "{:04}-{:02}-{:02} {:02}:{:02}",
+        t.year(),
+        u8::from(t.month()),
+        t.day(),
+        t.hour(),
+        t.minute()
+    );
+    let kind = if auto {
+        format!("{kind} (auto)")
+    } else {
+        kind.to_string()
+    };
+    let tail = format!(" - {kind} - {when}");
+    let room = 80usize.saturating_sub(tail.chars().count());
+    let head: String = name.chars().take(room).collect();
+    if head.trim().is_empty() {
+        return format!("{kind} - {when}");
+    }
+    format!("{head}{tail}")
+}
+
 fn unreadable(path: &Path, e: &std::io::Error) -> VxError {
     VxError::fs(format!(
         "Could not read {} for the backup ({e}). No backup was saved.",
@@ -300,7 +326,7 @@ impl Backups {
             instance_id,
             "world",
             &entries,
-            json!({"world": name, "label": name, "mc_version": mc}),
+            json!({"world": name, "label": labelled(&name, "world", false), "mc_version": mc}),
             task,
         )
     }
@@ -330,8 +356,7 @@ impl Backups {
             .iter()
             .map(|k| (k.to_string(), inst.get(*k).cloned().unwrap_or(json!(""))))
             .collect();
-        let meta =
-            json!({"label": inst["name"], "mc_version": inst["mc_version"], "instance": note});
+        let meta = json!({"label": labelled(inst["name"].as_str().unwrap_or("Instance"), "instance", false), "mc_version": inst["mc_version"], "instance": note});
         self.write(instance_id, "instance", &entries, meta, task)
     }
 
@@ -593,7 +618,7 @@ impl Backups {
             instance_id,
             "world",
             &entries,
-            json!({"world": name, "label": name, "mc_version": mc, "auto": true}),
+            json!({"world": name, "label": labelled(&name, "world", true), "mc_version": mc, "auto": true}),
             task,
         )
     }

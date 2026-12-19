@@ -47,8 +47,8 @@ component DiagTab inherits Rectangle {
     area := TouchArea { width: root.width; height: root.height; clicked => { root.clicked(); } }
 }
 
-// Diagnostics: a summary card (hidden on the Ignored view), then one list card with the Warnings, Ignored and
-// Check history tabs. Switching between the lists slides the new list in (SectionSwap); findings stagger in (Reveal).
+// Diagnostics: a summary card (hidden on the Ignored view), then one list card with the Warnings and Ignored tabs.
+// Switching between the lists slides the new list in (SectionSwap); findings stagger in (Reveal).
 export component DiagnosticsPanel inherits Rectangle {
     in property<[MoreRow]> findings;
     in property<[MoreRow]> ignored;
@@ -61,13 +61,12 @@ export component DiagnosticsPanel inherits Rectangle {
     in property<bool> verify-failed: false;
     in property<string> status: "ready";
     in-out property<bool> show-ignored: false;
-    // Check history has no data source yet; the tab shows an empty list.
-    in-out property<bool> show-history: false;
     property<[MoreRow]> shown-rows: root.show-ignored ? root.ignored : root.findings;
-    property<string> list-key: root.show-history ? "history" : root.show-ignored ? "ignored" : "warnings";
+    property<string> list-key: root.show-ignored ? "ignored" : "warnings";
     // The Ignored view drops the summary card and moves the list up to the top (mockup 50).
+    // The list card fills the panel below its top edge, so it follows the window height.
     property<length> list-top: root.show-ignored ? 0px : 124px;
-    property<length> list-h: root.show-ignored ? 384px : 260px;
+    property<length> list-h: root.height - root.list-top;
     property<length> row-top: 70px;
     callback run-check;
     callback verify-files;
@@ -120,16 +119,12 @@ export component DiagnosticsPanel inherits Rectangle {
         HorizontalLayout {
             x: 24px; y: root.show-ignored ? 18px : 18px; height: 40px; spacing: 28px; alignment: start;
             DiagTab {
-                label: "Warnings"; count: "" + root.findings.length; active: !root.show-ignored && !root.show-history;
-                clicked => { root.show-ignored = false; root.show-history = false; }
+                label: "Warnings"; count: "" + root.findings.length; active: !root.show-ignored;
+                clicked => { root.show-ignored = false; }
             }
             DiagTab {
                 label: "Ignored"; count: "" + root.ignored.length; active: root.show-ignored;
-                clicked => { root.show-ignored = true; root.show-history = false; }
-            }
-            DiagTab {
-                label: "Check history"; active: root.show-history;
-                clicked => { root.show-ignored = false; root.show-history = true; }
+                clicked => { root.show-ignored = true; }
             }
         }
 
@@ -142,11 +137,7 @@ export component DiagnosticsPanel inherits Rectangle {
             SaveButton { x: (parent.width - 140px) / 2; y: 44px; button-width: 140px; label: "Try again";
                 clicked => { root.retry(); } }
         }
-        if root.status == "ready" && root.show-history: DiagEmpty {
-            x: 24px; y: root.row-top + 8px; width: parent.width - 48px;
-            icon: Icons.clock; title: "No checks recorded yet"; detail: "Each health check you run is listed here.";
-        }
-        if root.status == "ready" && !root.show-history && root.shown-rows.length == 0: DiagEmpty {
+        if root.status == "ready" && root.shown-rows.length == 0: DiagEmpty {
             x: 24px; y: root.row-top + 8px; width: parent.width - 48px;
             icon: root.show-ignored ? Icons.eye-off : Icons.circle-check;
             icon-color: root.show-ignored ? Tokens.accent : #8FD5A7FF;
@@ -157,10 +148,12 @@ export component DiagnosticsPanel inherits Rectangle {
         for list-key in [root.list-key]: SectionSwap {
             key: list-key;
             x: 24px; y: root.row-top; width: parent.width - 48px; height: root.list-h - root.row-top - 12px;
-            visible: root.status == "ready" && !root.show-history && root.shown-rows.length > 0;
+            visible: root.status == "ready" && root.shown-rows.length > 0;
             ScrollArea {
                 x: 0px; y: 0px; width: parent.width; height: parent.height;
                 content-height: root.shown-rows.length * 84px + 4px;
+                // Rows shrinking (Ignore) must pull the view back inside the shorter list.
+                changed content-height => { self.scroll-y = min(self.scroll-y, max(0px, self.content-height - self.height)); }
                 for row[i] in root.shown-rows: Reveal {
                     x: 0px; y: i * 84px; width: parent.width; height: 76px; index: i;
                     Rectangle {

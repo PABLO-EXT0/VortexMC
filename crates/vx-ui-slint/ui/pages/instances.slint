@@ -70,9 +70,10 @@ export component InstancesPage inherits Rectangle {
         tint-alpha: Tokens.frost-alpha-strong; border-radius: 22px;
         BouncyScroll {
             x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
+            // Broken-folder rows sit below the instances, so each one adds 64 px to the scroll height.
             content-height: root.compact
-                ? 10px + root.instances.length * InstancesPageStyle.row-height
-                : max(InstancesPageStyle.list-height, 51px + ceil(root.instances.length / 3.0) * InstancesPageStyle.card-row-pitch);
+                ? 10px + root.instances.length * InstancesPageStyle.row-height + root.broken-instances.length * 64px
+                : max(InstancesPageStyle.list-height, 51px + ceil(root.instances.length / 3.0) * InstancesPageStyle.card-row-pitch + root.broken-instances.length * 64px);
             // One ViewFade per view, sort and filter: a change makes a new one, so the view fades in and the items
             // stagger again (cards: Reveal wave; rows: row stagger). Search keystrokes keep the same key.
             for view-key in [(root.compact ? "compact" : "cards") + root.sort-key + root.filter-key] : ViewFade {
@@ -102,6 +103,17 @@ export component InstancesPage inherits Rectangle {
                     open-requested(id) => { root.sort-open = false; root.open-requested(id); }
                 }
             }
+            // Broken folders, inside the scroll content below the instances. Repair and Remove stay disabled until the
+            // bridge returns structured ids (today the id is only the folder name, so nothing is wired).
+            for broken[index] in root.broken-instances : Rectangle {
+                x: 28px; y: root.compact ? 10px + root.instances.length * InstancesPageStyle.row-height + index * 64px : 26px + ceil(root.instances.length / 3.0) * InstancesPageStyle.card-row-pitch + index * 64px;
+                width: parent.width - 56px; height: 56px; background: #281C1012; border-color: #FF777745; border-width: 1px; border-radius: 9px;
+                Text { x: 16px; y: 0; width: parent.width - 190px; height: parent.height; text: broken.name + "  ·  Needs repair"; color: #FF9A9AFF; font-size: 15px; vertical-alignment: center; overflow: elide; }
+                Text { x: parent.width - 166px; y: 0; width: 68px; height: parent.height; text: "Repair"; color: broken.actionable ? Tokens.accent : #777777FF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
+                Text { x: parent.width - 82px; y: 0; width: 68px; height: parent.height; text: "Remove"; color: broken.actionable ? #FF9999FF : #777777FF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
+                TouchArea { x: parent.width - 166px; y: 4px; width: 68px; height: 48px; enabled: broken.actionable; clicked => { root.repair-requested(broken.id); } }
+                TouchArea { x: parent.width - 82px; y: 4px; width: 68px; height: 48px; enabled: broken.actionable; clicked => { root.remove-requested(broken.id); } }
+            }
         }
         // Loading shows skeleton cards; empty and error states use EmptyState. The copy depends on whether a search or filter is active.
         if root.instances.length == 0 && root.broken-instances.length == 0 : Rectangle {
@@ -118,16 +130,6 @@ export component InstancesPage inherits Rectangle {
                 action-label: root.error-message != "" ? "Try again" : "";
                 action => { root.retry-requested(); }
             }
-        }
-        // Broken folders. Repair and Remove stay disabled until the bridge returns structured ids.
-        for broken[index] in root.broken-instances : Rectangle {
-            x: 28px; y: root.compact ? 10px + root.instances.length * InstancesPageStyle.row-height + index * 64px : 26px + ceil(root.instances.length / 3.0) * InstancesPageStyle.card-row-pitch + index * 64px;
-            width: parent.width - 56px; height: 56px; background: #281C1012; border-color: #FF777745; border-width: 1px; border-radius: 9px;
-            Text { x: 16px; y: 0; width: parent.width - 190px; height: parent.height; text: broken.name + "  ·  Needs repair"; color: #FF9A9AFF; font-size: 15px; vertical-alignment: center; overflow: elide; }
-            Text { x: parent.width - 166px; y: 0; width: 68px; height: parent.height; text: "Repair"; color: broken.actionable ? Tokens.accent : #777777FF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
-            Text { x: parent.width - 82px; y: 0; width: 68px; height: parent.height; text: "Remove"; color: broken.actionable ? #FF9999FF : #777777FF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
-            TouchArea { x: parent.width - 166px; y: 4px; width: 68px; height: 48px; enabled: broken.actionable; clicked => { root.repair-requested(broken.id); } }
-            TouchArea { x: parent.width - 82px; y: 4px; width: 68px; height: 48px; enabled: broken.actionable; clicked => { root.remove-requested(broken.id); } }
         }
     }
 

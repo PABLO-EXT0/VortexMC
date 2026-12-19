@@ -51,6 +51,8 @@ component Popover inherits Rectangle {
 // The bar covers its parent; only its controls and an open menu take clicks, so the rows below stay usable.
 export component HorizonBar inherits Rectangle {
     in property<bool> is-horizon: true;
+    // A Nightly instance plays unmodified Horizon: no build profile, no build mods, and the runtime says so.
+    in property<bool> is-nightly: false;
     in property<string> build-profile: "Performance";
     in property<string> base-build: "";
     in property<string> loader: "";
@@ -70,6 +72,7 @@ export component HorizonBar inherits Rectangle {
 
     // Which menu is open: "", "runtime", "base" or "profile". Opening is local to this bar.
     property<string> menu: "";
+    property<string> runtime-name: root.is-nightly ? "Horizon nightly" : "Horizon native";
     property<int> base-rows: root.base-build-names.length == 0 ? 2 : root.base-build-names.length;
     function toggle(kind: string) {
         if (root.menu == kind) {
@@ -88,15 +91,15 @@ export component HorizonBar inherits Rectangle {
     // Labels and the three dropdowns (mockups 27-30).
     Text { x: 22px; y: 62px; text: "Runtime"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
     Text { x: 236px; y: 62px; text: "Base build"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
-    Text { x: 420px; y: 62px; text: "Build profile"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
-    InstanceDropdown { x: 22px; y: 80px; width: 200px; height: 40px; value: root.is-horizon ? "Horizon native" : root.loader; visible: root.is-horizon; clicked => { root.toggle("runtime"); } }
+    Text { x: 420px; y: 62px; text: "Build profile"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon && !root.is-nightly; }
+    InstanceDropdown { x: 22px; y: 80px; width: 200px; height: 40px; value: root.is-horizon ? root.runtime-name : root.loader; visible: root.is-horizon; clicked => { root.toggle("runtime"); } }
     InstanceDropdown { x: 236px; y: 80px; width: 170px; height: 40px; value: root.base-build == "" ? "Not set" : root.base-build; visible: root.is-horizon; clicked => { root.toggle("base"); } }
-    InstanceDropdown { x: 420px; y: 80px; width: 180px; height: 40px; value: root.build-profile; visible: root.is-horizon; clicked => { root.toggle("profile"); } }
+    InstanceDropdown { x: 420px; y: 80px; width: 180px; height: 40px; value: root.build-profile; visible: root.is-horizon && !root.is-nightly; clicked => { root.toggle("profile"); } }
 
     // Actions.
     InstanceActionButton { x: 616px; y: 80px; width: 140px; height: 40px; label: "Check base"; disabled: root.operation-state != ""; visible: root.is-horizon; clicked => { root.check-base(); } }
     InstanceActionButton { x: 768px; y: 80px; width: 160px; height: 40px; label: "Prepare game"; disabled: root.operation-state != "" || root.base-build == ""; visible: root.is-horizon; clicked => { root.prepare-game(); } }
-    InstanceActionButton { x: parent.width - 182px; y: 80px; width: 160px; height: 40px; label: root.operation-state == "building" ? "Building…" : "Build mods"; primary: true; disabled: root.operation-state != ""; visible: root.is-horizon; clicked => { root.build-mods(); } }
+    InstanceActionButton { x: parent.width - 182px; y: 80px; width: 160px; height: 40px; label: root.operation-state == "building" ? "Building…" : "Build mods"; primary: true; disabled: root.operation-state != ""; visible: root.is-horizon && !root.is-nightly; clicked => { root.build-mods(); } }
 
     // Status line under the controls: progress, the result of Check base, or the error of an action.
     Text {
@@ -108,10 +111,10 @@ export component HorizonBar inherits Rectangle {
     // Runtime menu: Horizon native is the only runtime. Nothing to choose, so no backend call.
     Popover {
         x: 22px; width: 300px; height: 84px; rest-y: 122px; open: root.menu == "runtime";
-        MenuRow { x: 0px; y: 6px; width: parent.width; label: "Horizon native"; checked: true; active: root.menu == "runtime"; clicked => { root.menu = ""; } }
+        MenuRow { x: 0px; y: 6px; width: parent.width; label: root.runtime-name; checked: true; active: root.menu == "runtime"; clicked => { root.menu = ""; } }
         Text {
             x: 16px; y: 46px; width: parent.width - 32px; height: 22px;
-            text: "Horizon instances run on Horizon native"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 13px; overflow: elide;
+            text: root.is-nightly ? "Nightly plays unmodified Horizon and updates in place." : "Horizon instances run on Horizon native"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 13px; overflow: elide;
         }
     }
 
