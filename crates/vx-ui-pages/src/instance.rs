@@ -324,6 +324,7 @@ fn wire_actions(ui: &AppWindow, bridge: &Bridge) {
     s.on_launch(move || {
         if let Some(ui) = w.upgrade() {
             let instance_id = open_instance_id(&ui);
+            ui.global::<InstanceState>().set_save_error("".into());
             play_flow::play(&ui, &b, &instance_id, page_notice);
         }
     });
