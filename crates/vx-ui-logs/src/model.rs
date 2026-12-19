@@ -39,6 +39,10 @@ impl LogStore {
 
     /// Adds game console lines (`{seq, level, text}`), skipping any whose seq was already taken in.
     pub fn push_game(&mut self, lines: &[Value]) {
+        // A batch that starts at seq 1 after seqs were taken in is a new game session: start over.
+        if self.last_seq > 0 && lines.first().and_then(|v| v["seq"].as_u64()) == Some(1) {
+            self.clear();
+        }
         for v in lines {
             let seq = v["seq"].as_u64().unwrap_or(0);
             if seq <= self.last_seq {
@@ -52,12 +56,23 @@ impl LogStore {
     }
 
     /// Replaces every line with the launcher log, oldest first. The level comes from each line's text.
-    pub fn set_launcher(&mut self, lines: Vec<String>) {
+    /// Returns false, and changes nothing, when the lines are the same as the ones held.
+    pub fn set_launcher(&mut self, lines: Vec<String>) -> bool {
+        let same = self.lines.len() == lines.len()
+            && self
+                .lines
+                .iter()
+                .zip(&lines)
+                .all(|((_, text), line)| text == line);
+        if same {
+            return false;
+        }
         self.lines.clear();
         for line in lines {
             let level = level_of(&line);
             self.push(level.to_string(), line);
         }
+        true
     }
 
     pub fn clear(&mut self) {
@@ -120,7 +135,7 @@ mod tests {
         s.push_game(&[game(2, "b"), game(3, "c")]);
         assert_eq!(s.total(), 3);
         assert_eq!(s.last_seq, 3);
-        s.push_game(&[game(1, "a")]);
+        s.push_game(&[game(2, "b"), game(3, "c")]);
         assert_eq!(s.total(), 3);
     }
 
@@ -138,6 +153,26 @@ mod tests {
         assert_eq!(rows[0].0, "warn");
         assert_eq!(rows[1].0, "info");
         assert_eq!(s.total(), 2);
+    }
+
+    #[test]
+    fn set_launcher_reports_whether_lines_changed() {
+        let mut s = LogStore::default();
+        assert!(s.set_launcher(vec!["a".into(), "b".into()]));
+        assert!(!s.set_launcher(vec!["a".into(), "b".into()]));
+        assert!(s.set_launcher(vec!["a".into(), "c".into()]));
+        assert!(s.set_launcher(vec!["a".into()]));
+        assert_eq!(s.total(), 1);
+    }
+
+    #[test]
+    fn new_game_session_restarts_at_seq_one() {
+        let mut s = LogStore::default();
+        s.push_game(&[game(1, "old 1"), game(2, "old 2"), game(3, "old 3")]);
+        s.push_game(&[game(1, "new 1"), game(2, "new 2")]);
+        assert_eq!(s.total(), 2);
+        assert_eq!(s.last_seq, 2);
+        assert_eq!(s.filtered("")[0].1, "new 1");
     }
 
     #[test]

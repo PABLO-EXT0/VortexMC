@@ -107,8 +107,9 @@ fn load_launcher(w: slint::Weak<AppWindow>, bridge: &Bridge, gen: u64) {
                         .flatten()
                         .filter_map(|l| l.as_str().map(str::to_string))
                         .collect();
-                    STORE.with(|s| s.borrow_mut().set_launcher(lines));
-                    show(&ui);
+                    if STORE.with(|s| s.borrow_mut().set_launcher(lines)) {
+                        show(&ui);
+                    }
                 }
                 Err(e) => set_status(&ui, e.message, true),
             }
@@ -264,6 +265,13 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) -> Box<dyn std::any::Any> {
         vx_ui_core::upgrade_in_event_loop(w, move |ui| {
             let g = ui.global::<LogViewerState>();
             if g.get_instance_id().as_str() == id {
+                // A new launch starts a new console session, so its seqs begin again at 1.
+                if state == "launching" {
+                    STORE.with(|s| s.borrow_mut().clear());
+                    if g.get_open() && g.get_source().as_str() == "game" {
+                        show(&ui);
+                    }
+                }
                 g.set_game_state(state.into());
             }
         });

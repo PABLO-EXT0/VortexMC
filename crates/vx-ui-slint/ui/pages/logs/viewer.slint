@@ -133,19 +133,19 @@ export component LogViewerSheet inherits Rectangle {
             HorizontalLayout {
                 x: 28px; y: 104px; width: parent.width - 56px; height: 36px; spacing: 8px; alignment: end;
                 if !LogViewerState.follow: Button {
-                    label: "Follow"; kind: "secondary"; height: 36px;
+                    label: "Follow"; kind: "secondary"; width: 96px; height: 36px;
                     clicked => { LogViewerState.follow = true; }
                 }
                 Button {
-                    label: "Refresh"; kind: "secondary"; height: 36px;
+                    label: "Refresh"; kind: "secondary"; width: 104px; height: 36px;
                     clicked => { LogViewerState.refresh(); }
                 }
                 Button {
-                    label: root.game ? "Export" : "Open logs folder"; kind: "secondary"; height: 36px;
+                    label: root.game ? "Export" : "Open logs folder"; kind: "secondary"; width: root.game ? 104px : 164px; height: 36px;
                     clicked => { LogViewerState.export(); }
                 }
                 if root.game: Button {
-                    label: "Open folder"; kind: "secondary"; height: 36px;
+                    label: "Open folder"; kind: "secondary"; width: 128px; height: 36px;
                     clicked => { LogViewerState.open-folder(); }
                 }
             }
