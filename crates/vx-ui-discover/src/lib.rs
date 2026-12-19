@@ -7,6 +7,7 @@ pub mod controller;
 pub mod filters;
 pub mod fixtures;
 pub mod model;
+pub mod review;
 pub mod view_model;
 
 pub use bridge::*;

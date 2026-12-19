@@ -9,6 +9,8 @@ export component DialogFrame inherits Rectangle {
     in property<string> title: "Dialog";
     in property<string> description: "";
     in property<bool> disabled: false;
+    // The card's height, up to the window's. Dialogs with long lists set it taller.
+    in property<length> frame-height: 380px;
     in-out property<bool> shown: true;
     callback close();
     // False until the first frame, so the dialog fades in and rises 12 px when it opens.
@@ -24,7 +26,7 @@ export component DialogFrame inherits Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         width: min(560px, parent.width - 40px);
-        height: min(380px, parent.height - 40px);
+        height: min(root.frame-height, parent.height - 40px);
         FrostPanel {
         width: parent.width;
         height: parent.height;

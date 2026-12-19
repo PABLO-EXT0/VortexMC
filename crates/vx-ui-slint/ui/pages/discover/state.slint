@@ -44,4 +44,15 @@ export global DiscoverState {
     callback load-more-request;
     callback create-horizon-request;
     callback create-instance-request;
+    // The modpack review dialog (review_dialog.slint): shown after an install needs the person's confirmation.
+    in-out property <bool> review-open: false;
+    in-out property <string> review-pack-name: "";
+    in-out property <bool> review-needs-skipped: false;
+    in-out property <[string]> review-skipped: [];
+    in-out property <string> review-skipped-more: "";
+    in-out property <bool> review-needs-programs: false;
+    in-out property <[string]> review-programs: [];
+    in-out property <string> review-programs-more: "";
+    callback review-install(bool, bool);
+    callback review-cancelled();
 }
