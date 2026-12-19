@@ -115,6 +115,7 @@ export component DiscoverPage inherits Rectangle {
         : root.open-menu == "source" ? (root.loader-value == "Horizon" ? ["Horizon"] : ["CurseForge", "Modrinth"])
         : root.open-menu == "sort" ? ["Relevance", "Downloads", "Recently updated", "Newest"]
         : root.loader-value == "Horizon" ? (root.horizon-instances.length > 0 ? root.horizon-instances : ["No Horizon instance", "Create Horizon instance"])
+        : (root.content-value == "Shaders" || root.content-value == "Resource packs") ? (DiscoverState.all-instances.length > 0 ? DiscoverState.all-instances : ["No instances available", "Create instance"])
         : (root.instances.length > 0 ? root.instances : ["No instances available", "Create instance"]);
     property <string> selected-value: root.open-menu == "pack-version" ? root.pack-version-value : root.open-menu == "content" ? root.content-value : root.open-menu == "loader" ? root.loader-value : root.open-menu == "minecraft" ? root.minecraft-value : root.open-menu == "category" ? root.category-value : root.open-menu == "source" ? root.source-value : root.open-menu == "sort" ? root.sort-value : root.instance-name;
     function select-option(menu: string, option: string) {
