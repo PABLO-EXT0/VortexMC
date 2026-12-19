@@ -421,7 +421,17 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let (kind, name, new_id) = (plan.kind.clone(), plan.name.clone(), plan.new_id.clone());
         let s2 = st.clone();
         let game = |i: &str| st.is_active(i);
-        let task = st.ctx.tasks.try_start_instance(iid.clone(), &name, &format!("Restoring {name}"), true, Some(&game), move |t| { let r = s2.backups.run_restore(&plan, t); s2.storage_usage.invalidate(); r?; Ok(Value::Null) })?;
+        let started = st.ctx.tasks.try_start_instance(iid.clone(), &name, &format!("Restoring {name}"), true, Some(&game), move |t| { let r = s2.backups.run_restore(&plan, t); s2.storage_usage.invalidate(); r?; Ok(Value::Null) });
+        let task = match started {
+            Ok(task) => task,
+            Err(e) => {
+                // The restore never started, so the copy prepared for it must not stay behind as an empty instance.
+                if !new_id.is_empty() {
+                    let _ = st.launch.instances.delete(&new_id);
+                }
+                return Err(e);
+            }
+        };
         Ok(json!({"kind": kind, "name": name, "new_instance_id": if new_id.is_empty() { Value::Null } else { json!(new_id) }, "task": task.to_value()}))
     });
     changes!("delete_backup", |s, a| {

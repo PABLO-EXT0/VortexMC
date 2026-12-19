@@ -480,16 +480,18 @@ pub fn settings_need_confirmation(java_path: &str, jvm_args: &str) -> bool {
 pub fn list_java(bridge: &Bridge, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
     bridge.spawn("list_java", vec![], done);
 }
-/// Launch the instance and connect to `address` (launch_instance takes it as its fourth argument).
+/// Launch the instance and connect to `address` (launch_instance takes it as its fourth argument). `confirmed` is
+/// true only after the person accepted a "launch anyway" prompt.
 pub fn join_server(
     bridge: &Bridge,
     id: &str,
     address: &str,
+    confirmed: bool,
     done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
 ) {
     bridge.spawn(
         "launch_instance",
-        vec![json!(id), json!(false), Value::Null, json!(address)],
+        vec![json!(id), json!(confirmed), Value::Null, json!(address)],
         done,
     );
 }

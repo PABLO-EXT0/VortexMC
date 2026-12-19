@@ -119,8 +119,6 @@ export global InstanceState {
     callback check-base();
     callback prepare-game();
     callback build-mods();
-    callback join-server(string);
-    callback launch-safe-mode();
     callback open-finding-content(string);
     callback set-appearance-preset(string);
     callback save-java-options(string);
@@ -188,6 +186,7 @@ export component InstanceHost inherits InstancePage {
     play-kind: InstanceState.play-kind;
     play-label: InstanceState.play-label;
     crash-line: InstanceState.crash-line;
+    save-error: InstanceState.save-error;
     crash-has-fix: InstanceState.crash-has-fix;
     launch-instance => { InstanceState.launch(); }
     stop-instance => { InstanceState.stop(); }

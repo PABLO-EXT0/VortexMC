@@ -43,10 +43,9 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
     });
 }
 
-/// A Play error from this list shows in its error line.
-fn list_notice(ui: &AppWindow, message: String) {
-    ui.global::<InstancesState>()
-        .set_error_message(message.into());
+/// A Play or Stop error from this list shows as a line above the cards. It is not the load error.
+fn play_notice(ui: &AppWindow, message: String) {
+    ui.global::<InstancesState>().set_play_error(message.into());
 }
 
 /// Rebuilds the visible rows from the stored model and the toolbar state.
@@ -151,13 +150,14 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_launch(move |id| {
         if let Some(ui) = w.upgrade() {
-            play_flow::play(&ui, &b, id.as_str(), list_notice);
+            ui.global::<InstancesState>().set_play_error("".into());
+            play_flow::play(&ui, &b, id.as_str(), play_notice);
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_stop(move |id| {
         if let Some(ui) = w.upgrade() {
-            play_flow::stop(&ui, &b, id.as_str(), list_notice);
+            play_flow::stop(&ui, &b, id.as_str(), play_notice);
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());

@@ -305,6 +305,7 @@ fn wire_actions(ui: &AppWindow, bridge: &Bridge) {
     s.on_launch(move || {
         if let Some(ui) = w.upgrade() {
             let instance_id = open_instance_id(&ui);
+            ui.global::<InstanceState>().set_save_error("".into());
             play_flow::play(&ui, &b, &instance_id, page_notice);
         }
     });
@@ -383,26 +384,6 @@ fn wire_actions(ui: &AppWindow, bridge: &Bridge) {
                 },
                 true,
             );
-        }
-    });
-    let (w, b) = (ui.as_weak(), bridge.clone());
-    s.on_join_server(move |address| {
-        if let Some(ui) = w.upgrade() {
-            let id = open_instance_id(&ui);
-            let args = vec![
-                json!(id),
-                json!(false),
-                Value::Null,
-                json!(address.as_str()),
-            ];
-            call(&ui, &b, "launch_instance", args, false);
-        }
-    });
-    let (w, b) = (ui.as_weak(), bridge.clone());
-    s.on_launch_safe_mode(move || {
-        if let Some(ui) = w.upgrade() {
-            let id = open_instance_id(&ui);
-            call(&ui, &b, "launch_safe_mode", vec![json!(id)], false);
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());

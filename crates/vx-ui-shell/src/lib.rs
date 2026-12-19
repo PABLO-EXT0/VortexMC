@@ -16,6 +16,7 @@ mod blur;
 mod header_feed;
 mod position;
 mod single_instance;
+mod taskbar_progress;
 mod toasts;
 mod tour_capture;
 mod tour_settings;
@@ -267,6 +268,8 @@ pub fn run(
     let closer = on_close_request;
     ui.window().on_close_requested(move || {
         if closer() {
+            // Closing for real ends the event loop. Hiding to the tray does not: the loop keeps running.
+            let _ = slint::quit_event_loop();
             CloseRequestResponse::HideWindow
         } else {
             CloseRequestResponse::KeepWindowShown
@@ -307,6 +310,7 @@ pub fn run(
                 // false: hidden to the tray, or the close prompt is up and the window must stay
                 if button_closer() {
                     let _ = window.window().hide();
+                    let _ = slint::quit_event_loop();
                 }
             }
         }
@@ -552,6 +556,7 @@ pub fn run(
                     WindowCmd::Close => {
                         if closer() {
                             let _ = window.window().hide();
+                            let _ = slint::quit_event_loop();
                         }
                     }
                     WindowCmd::AskClose(ask) => {
@@ -561,8 +566,12 @@ pub fn run(
                         state.set_open(true);
                         let _ = window.window().show();
                     }
-                    WindowCmd::Hide | WindowCmd::Destroy => {
+                    WindowCmd::Hide => {
                         let _ = window.window().hide();
+                    }
+                    WindowCmd::Destroy => {
+                        let _ = window.window().hide();
+                        let _ = slint::quit_event_loop();
                     }
                     // OS units, not design-canvas units: the design scale must not change the size asked for.
                     WindowCmd::Resize(w, h) => {
@@ -575,7 +584,9 @@ pub fn run(
                     WindowCmd::Title(title) => {
                         window.global::<Chrome>().set_window_title(title.into())
                     }
-                    WindowCmd::Progress(_, _) => (),
+                    WindowCmd::Progress(state, fraction) => {
+                        taskbar_progress::show(&window, &state, fraction)
+                    }
                 });
                 if delivered.is_err() {
                     break;
@@ -743,7 +754,11 @@ pub fn run(
     if let Some(listener) = single {
         single_instance::serve(listener, leaving, weak.clone());
     }
-    ui.run().map_err(|e| e.to_string())?;
+    // Not `ui.run()`: that returns as soon as the window is hidden, which would end the launcher when it goes to the
+    // tray. The loop ends only through `quit_event_loop` (close for real, or Quit from the tray).
+    ui.show().map_err(|e| e.to_string())?;
+    slint::run_event_loop_until_quit().map_err(|e| e.to_string())?;
+    let _ = ui.hide();
     on_exit();
     Ok(())
 }

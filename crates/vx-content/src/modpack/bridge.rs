@@ -34,7 +34,9 @@ fn text(d: &Map<String, Value>, key: &str, n: usize) -> VxResult<String> {
 }
 
 fn export_options(options: &Value) -> VxResult<Value> {
-    let o = require_dict(options, "options")?;
+    // The page sends null when it has no options to set: export with the defaults.
+    let empty = json!({});
+    let o = require_dict(if options.is_null() { &empty } else { options }, "options")?;
     Ok(
         json!({"format": o.get("format").cloned().unwrap_or(json!("mrpack")), "name": text(&o, "name", 64)?, "version": text(&o, "version", 32)?,
         "summary": text(&o, "summary", 300)?, "author": text(&o, "author", 64)?,
@@ -199,4 +201,17 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             )?
             .to_value())
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn export_without_options_uses_the_defaults() {
+        let o = export_options(&Value::Null).unwrap();
+        assert_eq!(o["format"], json!("mrpack"));
+        assert_eq!(o["include_configs"], json!(true));
+        assert!(export_options(&json!("nope")).is_err());
+    }
 }

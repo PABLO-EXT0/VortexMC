@@ -391,6 +391,7 @@ impl Launcher {
         tracing::info!("Launching {id}: {}", redact(&plan.command));
         let hint = self.horizon.get().unwrap().clone();
         *session.exit_hint.lock().unwrap() = Some(Box::new(move |c| hint.exit_hint(c)));
+        task.check_cancelled()?;
         task.update(Some(1.0), Some("Starting"), Some("start"));
         session.attach(&plan.command, &plan.cwd, plan.stdin, &plan.env)
     }
@@ -558,6 +559,8 @@ impl Launcher {
         );
         let token = account["token"].as_str().unwrap_or("").to_string();
         tracing::info!("Launching {id}: {}", redact_with(&command, &[token]));
+        // Stop pressed during the sign-in or the Ely.by setup must not start the game.
+        task.check_cancelled()?;
         task.update(Some(1.0), Some("Starting"), Some("start"));
         session.attach(&command, &game_dir, None, &[])
     }
