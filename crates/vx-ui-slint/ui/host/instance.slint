@@ -40,6 +40,7 @@ export global InstanceState {
     in-out property<string> mod-state: "ready";
     in-out property<image> mod-icon;
     in-out property<bool> is-horizon: true;
+    in-out property<bool> is-nightly: false;
     in-out property<bool> downloading: false;
     in-out property<bool> profile-menu-open: false;
     in-out property<[string]> item-names: [];
@@ -172,6 +173,7 @@ export component InstanceHost inherits InstancePage {
     mod-state: InstanceState.mod-state;
     mod-icon: InstanceState.mod-icon;
     is-horizon: InstanceState.is-horizon;
+    is-nightly: InstanceState.is-nightly;
     downloading: InstanceState.downloading;
     profile-menu-open: InstanceState.profile-menu-open;
     item-names: InstanceState.item-names;

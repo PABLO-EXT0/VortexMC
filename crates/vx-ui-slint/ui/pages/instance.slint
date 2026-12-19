@@ -46,6 +46,7 @@ export component InstancePage inherits Rectangle {
     in property<image> mod-icon;
     in property<string> mod-state: "ready";
     in property<bool> is-horizon: true;
+    in property<bool> is-nightly: false;
     in property<bool> profile-menu-open: false;
     in property<int> item-scroll-offset: 0;
     in property<[string]> item-names: [];
@@ -231,7 +232,7 @@ export component InstancePage inherits Rectangle {
             x: 0px; y: 0px; width: parent.width; height: parent.height;
             item-query <=> root.item-query;
             selected-content: root.content-tab;
-            is-horizon: root.is-horizon;
+            is-horizon: root.is-horizon; is-nightly: root.is-nightly;
             build-profile: root.build-profile; profile-menu-open: root.profile-menu-open; base-build: root.base-build; loader: root.loader;
             item-scroll-offset: root.item-scroll-offset;
             list-state: root.page-status; operation-state: root.operation-state; error-message: root.error-message;
