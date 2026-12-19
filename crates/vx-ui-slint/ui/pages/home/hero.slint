@@ -24,14 +24,17 @@ export component HomeHero inherits Rectangle {
         animate x, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
     }
     // No skin yet: a dim slot in the same place, so the greeting never floats over an empty hole.
-    if root.player.width == 0: Rectangle {
+    if root.player.width == 0 && SettingsState.player-model: Rectangle {
         x: 26px; y: 29px; width: 165px; height: 295px; border-radius: 16px;
         background: #FFFFFF08; border-width: 1px; border-color: #FFFFFF1A;
         Image { x: parent.width / 2 - 30px; y: parent.height / 2 - 30px; width: 60px; height: 60px; source: Icons.user-round; colorize: #FFFFFF4D; }
     }
-    // Greeting enters from the left (16px out, then home) and rises 10px into place. The text itself is unchanged.
+    // Left edge of the greeting block (greeting, status dot and status text). With the player model hidden it moves to
+    // the left edge where the model would start, so no empty gap is left. The text itself is unchanged.
+    property<length> block-x: SettingsState.player-model ? 245px : 26px;
+    // Greeting enters from the left (16px out, then home) and rises 10px into place.
     Text {
-        x: root.shown ? 245px : 229px; y: root.shown ? 115px : 115px + ControlStyle.rise; width: min(660px, parent.width - 270px); height: 70px;
+        x: root.shown ? root.block-x : root.block-x - 16px; y: root.shown ? 115px : 115px + ControlStyle.rise; width: min(660px, parent.width - 270px); height: 70px;
         text: "Hello, " + (root.account-name == "" ? "Player" : root.account-name);
         color: HomeStyle.text-primary; font-family: "Space Grotesk"; font-size: 56px; font-weight: 600;
         opacity: root.shown ? 1 : 0;
@@ -42,14 +45,17 @@ export component HomeHero inherits Rectangle {
     property<float> pulse: mod(animation-tick() / 1ms, 2400) / 2400;
     Rectangle {
         property<length> halo: 8px + 12px * root.pulse;
-        x: 251px - self.width / 2; y: 214px - self.height / 2; width: self.halo; height: self.halo; border-radius: self.halo / 2;
+        x: root.block-x + 6px - self.width / 2; y: 214px - self.height / 2; width: self.halo; height: self.halo; border-radius: self.halo / 2;
         background: #99DFB1FF;
         opacity: (1 - root.pulse) * 0.45;
         visible: !root.offline && !ControlStyle.reduced-motion;
     }
-    Rectangle { x: 247px; y: 210px; width: 8px; height: 8px; border-radius: 4px; background: root.offline ? #8A9099FF : #99DFB1FF; }
+    Rectangle { x: root.block-x + 2px; y: 210px; width: 8px; height: 8px; border-radius: 4px; background: root.offline ? #8A9099FF : #99DFB1FF;
+        animate x { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+    }
     Text {
-        x: 268px; y: 200px; width: 240px; height: 26px;
+        x: root.block-x + 23px; y: 200px; width: 240px; height: 26px;
+        animate x { duration: ControlStyle.slow; easing: ControlStyle.ease; }
         text: root.account-type == "" ? "Offline" : root.account-type;
         color: root.offline ? #FFFFFFB0 : #FFFFFFE8; font-size: 16px; font-weight: 500; vertical-alignment: center;
     }

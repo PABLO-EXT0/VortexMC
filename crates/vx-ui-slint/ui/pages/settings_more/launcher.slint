@@ -15,6 +15,9 @@ export component LauncherSection inherits Rectangle {
         y: 12px + index * 86.5px; row-height: 86.5px; width: parent.width; label: label;
         key: ["launcher.minimize_on_launch", "launcher.prefetch", "launcher.tray", "launcher.close_to_tray", "launcher.discord_rpc"][index];
         toggle: true; checked: [root.minimize, root.prefetch, root.tray, root.close-to-tray, root.discord-rpc][index]; accent: root.accent; last: false;
+        // "Keep running on close" only works with the tray icon on (window_ctl on_closing needs both).
+        disabled: index == 3 && !root.tray;
+        hint: index == 3 && !root.tray ? "Needs the system tray icon" : "";
         changed(key, value) => { root.setting-changed(key, value); }
     }
     SettingRow {

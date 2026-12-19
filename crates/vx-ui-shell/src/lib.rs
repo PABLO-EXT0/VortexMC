@@ -10,6 +10,7 @@ use vx_ui_slint::{
     AppWindow, Chrome, DiscoverState, HomeState, LogoTint, Nav, SettingsState, Tokens,
 };
 
+mod accent;
 mod blur;
 mod close;
 mod header_feed;

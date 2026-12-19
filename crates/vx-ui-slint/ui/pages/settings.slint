@@ -104,7 +104,7 @@ export component SettingsPage inherits Rectangle {
             key: sec; direction: root.index-of(sec) >= root.from-index ? 1 : -1; width: 100%; height: 100%;
             if sec == "Appearance": AppearanceView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
             if sec == "Interface": InterfaceView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
-            if sec == "Tab order & visibility": TabOrderView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
+            if sec == "Tab order & visibility": TabOrderView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } back => { root.select("Interface"); } }
             if sec == "Home & startup": StartupView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
             if sec == "Motion": MotionView { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
             if root.is-more(sec): SettingsMorePage { section: sec; section-selected(name) => { root.select(name); } }

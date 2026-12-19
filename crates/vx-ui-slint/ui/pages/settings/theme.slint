@@ -1,3 +1,4 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { Rule, SettingRow, RangeControl } from "controls.slint";
 import { AccentColorControl } from "color-picker.slint";
 import { SettingsState } from "state.slint";
@@ -9,6 +10,7 @@ import { Icons } from "../../icons/icons.slint";
 export component ThemePanel inherits Rectangle {
     callback changed(string, string);
     callback action(string, string);
+    in-out property<bool> confirm-reset: false;
     x: 42px; y: 185px; width: 890px; height: 630px; background: transparent;
     Rectangle {
         x: 0px; y: 0px; width: 889px; height: 176px; background: #28282AFF; border-width: 0px; border-radius: 14px; clip: true;
@@ -32,5 +34,22 @@ export component ThemePanel inherits Rectangle {
     }
     SettingRow { y: 190.6px + 2 * SettingsStyle.row-pitch; label: "Glass intensity"; kind: "range"; amount <=> SettingsState.glass; changed(key, value) => { root.changed("appearance.glass", value); } }
     SettingRow { y: 190.6px + 3 * SettingsStyle.row-pitch; label: "Backdrop blur"; kind: "select"; value <=> SettingsState.blur; options: ["Off", "Low", "Medium", "High"]; changed(key, value) => { root.changed("appearance.blur", value); } }
-    SettingRow { y: 190.6px + 4 * SettingsStyle.row-pitch; label: "Restore appearance"; value: "Reset"; kind: "button"; show-rule: false; action(key) => { root.action("reset_appearance", ""); } }
+    SettingRow { y: 190.6px + 4 * SettingsStyle.row-pitch; label: "Restore appearance"; value: "Reset"; kind: "button"; show-rule: false; action(key) => { root.confirm-reset = true; } }
+    // Modal confirm for the reset: the scrim cancels on click, Escape cancels, Reset is the only way to run it.
+    if root.confirm-reset : Rectangle {
+        width: parent.width; height: parent.height; background: #00000078;
+        reset-scrim := TouchArea { clicked => { root.confirm-reset = false; } }
+        reset-keys := FocusScope {
+            focus-on-click: false;
+            init => { reset-keys.focus(); }
+            key-pressed(e) => { if e.text == Key.Escape { root.confirm-reset = false; return accept; } reject }
+        }
+        Rectangle { x: (parent.width - 440px) / 2; y: (parent.height - 180px) / 2; width: 440px; height: 180px; border-radius: 16px; background: #1b1d22FF; border-color: #ffffff30; border-width: 1px;
+            TouchArea { }
+            Text { x: 26px; y: 26px; width: 388px; height: 64px; wrap: word-wrap; text: "Reset accent, blur, glass and theme to defaults?"; color: #f5f5f6FF; font-size: 21px; font-weight: 600; }
+            Text { x: 26px; y: 96px; width: 388px; height: 24px; text: "Your current choices are replaced."; color: #b0b0b6FF; font-size: 16px; }
+            Rectangle { x: 200px; y: 128px; width: 96px; height: 40px; border-radius: 8px; background: reset-cancel.pressed ? #34363cFF : (reset-cancel.has-hover ? #303238FF : #25272cFF); animate background { duration: ControlStyle.fast; easing: ease-out; } Text { width: parent.width; y: 10px; text: "Cancel"; color: #f3f3f4FF; font-size: 16px; horizontal-alignment: center; } reset-cancel := TouchArea { mouse-cursor: pointer; clicked => { root.confirm-reset = false; } } }
+            Rectangle { x: 306px; y: 128px; width: 108px; height: 40px; border-radius: 8px; background: reset-go.pressed ? #6C332CFF : (reset-go.has-hover ? #8A463DFF : #7d3d35FF); animate background { duration: ControlStyle.fast; easing: ease-out; } Text { width: parent.width; y: 10px; text: "Reset"; color: #ffffffFF; font-size: 16px; horizontal-alignment: center; } reset-go := TouchArea { mouse-cursor: pointer; clicked => { root.confirm-reset = false; root.action("reset_appearance", ""); } } }
+        }
+    }
 }

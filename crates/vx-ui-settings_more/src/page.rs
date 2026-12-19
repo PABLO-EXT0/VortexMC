@@ -4,7 +4,7 @@
 use crate::{apply_setting, run_action, view, SettingsMoreData, StorageReport};
 use serde_json::{json, Value};
 use slint::{ComponentHandle, ModelRc, SharedString};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use view::Notice;
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_core::model;
@@ -16,6 +16,17 @@ thread_local! {
     /// The data last applied, kept on the UI thread so search and filter need no bridge call.
     static DATA: RefCell<SettingsMoreData> = RefCell::new(SettingsMoreData::default());
     static AUDIT_QUERY: RefCell<String> = const { RefCell::new(String::new()) };
+    /// Bumped by every reload or action. A result is applied only when no newer one started (BE-SHELL-10).
+    static GENERATION: Cell<u64> = const { Cell::new(0) };
+}
+
+/// Start a new reload or action and return its generation.
+fn next_generation() -> u64 {
+    GENERATION.with(|g| {
+        let next = g.get().wrapping_add(1);
+        g.set(next);
+        next
+    })
 }
 
 fn strings(rows: Vec<String>) -> ModelRc<SharedString> {
@@ -30,11 +41,14 @@ fn size(bytes: u64) -> String {
 /// Re-read the sections, then show them.
 fn reload(ui: &AppWindow, bridge: &Bridge) {
     let (b, w) = (bridge.clone(), ui.as_weak());
+    let generation = next_generation();
     let spawned = std::thread::Builder::new()
         .name("vx-settings-more".into())
         .spawn(move || {
             let data = SettingsMoreData::load(&b);
-            vx_ui_core::upgrade_in_event_loop(w, move |ui| apply(&ui, data, None, false));
+            vx_ui_core::upgrade_in_event_loop(w, move |ui| {
+                apply(&ui, generation, data, None, false);
+            });
         });
     if spawned.is_err() {
         ui.global::<SettingsMoreState>()
@@ -52,6 +66,7 @@ fn run(
 ) {
     let (b, w) = (bridge.clone(), ui.as_weak());
     let checking = name == "check_for_updates";
+    let generation = next_generation();
     let spawned = std::thread::Builder::new()
         .name("vx-settings-action".into())
         .spawn(move || {
@@ -72,7 +87,9 @@ fn run(
                     }),
                 }
             };
-            vx_ui_core::upgrade_in_event_loop(w, move |ui| apply(&ui, data, notice, checking));
+            vx_ui_core::upgrade_in_event_loop(w, move |ui| {
+                apply(&ui, generation, data, notice, checking);
+            });
         });
     if spawned.is_err() {
         let s = ui.global::<SettingsMoreState>();
@@ -148,7 +165,23 @@ fn watch_data_move(ui: &AppWindow, bridge: &Bridge) {
 }
 
 /// Show the sections. `checked` is true when an update check just finished, which ends its busy state.
-fn apply(ui: &AppWindow, mut data: SettingsMoreData, notice: Option<Notice>, checked: bool) {
+/// A result from an older generation is dropped: the newest reload or action wins.
+fn apply(
+    ui: &AppWindow,
+    generation: u64,
+    mut data: SettingsMoreData,
+    notice: Option<Notice>,
+    checked: bool,
+) {
+    if generation != GENERATION.with(Cell::get) {
+        if checked {
+            // The check's answer is still kept, and its busy state ends.
+            DATA.with(|d| d.borrow_mut().updates = data.updates.clone());
+            show_update(ui, &data.updates, vx_core::now());
+            ui.global::<SettingsMoreState>().set_update_checking(false);
+        }
+        return;
+    }
     let now = vx_core::now();
     // A reload that did not check for updates keeps the last check's answer.
     if data.updates.is_null() {
@@ -222,11 +255,7 @@ fn apply(ui: &AppWindow, mut data: SettingsMoreData, notice: Option<Notice>, che
         runtimes.iter().map(|r| r.subtitle.clone()).collect(),
     ));
 
-    let update = view::update_view(&data.updates, now);
-    s.set_update_status(update.status.into());
-    s.set_update_ok(update.ok);
-    s.set_update_error(update.error);
-    s.set_update_last_checked(update.last_checked.into());
+    show_update(ui, &data.updates, now);
     s.set_app_platform(view::platform_label().into());
     s.set_app_version(data.app["version"].as_str().unwrap_or("—").into());
     s.set_protections_active(view::protections_active(&data.security));
@@ -263,6 +292,16 @@ fn apply(ui: &AppWindow, mut data: SettingsMoreData, notice: Option<Notice>, che
     }
 
     DATA.with(|d| *d.borrow_mut() = data);
+}
+
+/// The Updates status line, from the last check's answer.
+fn show_update(ui: &AppWindow, updates: &Value, now: f64) {
+    let s = ui.global::<SettingsMoreState>();
+    let update = view::update_view(updates, now);
+    s.set_update_status(update.status.into());
+    s.set_update_ok(update.ok);
+    s.set_update_error(update.error);
+    s.set_update_last_checked(update.last_checked.into());
 }
 
 /// Filter the audit rows with the search text and the chosen kind, both already on the page.
@@ -359,8 +398,15 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
 
     let s = ui.global::<SettingsMoreState>();
     let (b, w) = (bridge.clone(), ui.as_weak());
-    s.on_section_opened(move |_name| {
+    s.on_section_opened(move |name| {
         if let Some(ui) = w.upgrade() {
+            // The audit search box starts empty when the section opens, so the filter starts clear too (UI-HSS-15).
+            if name.as_str() == "Audit log" {
+                AUDIT_QUERY.with(|q| q.borrow_mut().clear());
+                ui.global::<SettingsMoreState>()
+                    .set_audit_kind("All events".into());
+                refilter_audit(&ui);
+            }
             // Settings never checks for updates on its own: only "Check now" fetches. Opening Updates
             // shows the last answer (or "not checked yet").
             reload(&ui, &b);

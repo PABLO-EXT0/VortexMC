@@ -95,7 +95,9 @@ pub(crate) fn start_wallpaper(
                 ui.set_wallpaper_ready(true);
                 // Stored for the settings side, which may load after this or be switched on later.
                 let (r, g, b) = accent;
-                let color = slint::Color::from_rgb_u8(r, g, b);
+                // The app accent and settings swatch get the readable form; the header swirl keeps the raw pick.
+                let (ar, ag, ab) = crate::accent::readable_accent(accent);
+                let color = slint::Color::from_rgb_u8(ar, ag, ab);
                 let settings = ui.global::<SettingsState>();
                 settings.set_wallpaper_accent(color);
                 settings.set_has_wallpaper_accent(true);
@@ -103,7 +105,8 @@ pub(crate) fn start_wallpaper(
                     ui.global::<Tokens>().set_accent(color);
                 }
                 // The header swirl always follows the wallpaper, whatever the match-accent setting says.
-                ui.global::<LogoTint>().set_tint(color);
+                ui.global::<LogoTint>()
+                    .set_tint(slint::Color::from_rgb_u8(r, g, b));
             });
         })
         .ok();
