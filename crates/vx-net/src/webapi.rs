@@ -165,13 +165,21 @@ impl WebApi {
             .is_some_and(|t| t > Instant::now())
     }
 
-    fn wait_turn(&self) {
+    /// Waits out a short pause. A longer one is refused here, so no request is sent that the site would answer with 429.
+    fn wait_turn(&self) -> VxResult<()> {
         if let Some(t) = *self.pause_until.lock().unwrap() {
             let delay = t.saturating_duration_since(Instant::now());
-            if !delay.is_zero() && delay.as_secs_f64() <= MAX_WAIT {
+            if delay.as_secs_f64() > MAX_WAIT {
+                return Err(VxError::rate_limited(format!(
+                    "{} is rate limiting requests. Wait a minute and try again.",
+                    self.name
+                )));
+            }
+            if !delay.is_zero() {
                 std::thread::sleep(delay);
             }
         }
+        Ok(())
     }
 
     fn request(
@@ -190,7 +198,7 @@ impl WebApi {
         };
         let mut res = None;
         for attempt in 0..2 {
-            self.wait_turn();
+            self.wait_turn()?;
             let mut req = self
                 .http
                 .request(method.clone(), &url)
@@ -305,5 +313,27 @@ mod reset_tests {
         assert_eq!(reset_delay(Some(1e300)), Duration::from_secs(3600));
         assert_eq!(reset_delay(Some(f64::NAN)), Duration::from_secs(1));
         assert_eq!(reset_delay(None), Duration::from_secs(1));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_pause_is_refused_before_any_request_is_sent() {
+        let api = WebApi::new(
+            "Test",
+            "https://example.invalid",
+            Arc::new(ApiCache::new(
+                std::env::temp_dir().join("vx-net-webapi-test.db"),
+            )),
+            None,
+        );
+        *api.pause_until.lock().unwrap() = Some(Instant::now() + Duration::from_secs(120));
+        let e = api.wait_turn().unwrap_err();
+        assert_eq!(e.code, "rate_limited");
+        *api.pause_until.lock().unwrap() = Some(Instant::now() + Duration::from_millis(1));
+        assert!(api.wait_turn().is_ok());
     }
 }

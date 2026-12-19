@@ -18,6 +18,7 @@
     $release = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest" -Headers @{ 'User-Agent' = 'VortexMC-installer' }
     $asset = $release.assets | Where-Object { $_.name -like '*-setup.exe' } | Select-Object -First 1
     if (-not $asset) { throw "No installer found in the latest release of $repo." }
+    if ($asset.digest -notlike 'sha256:*') { throw "The latest release has no sha256 checksum for $($asset.name), so the download can't be verified." }
 
     $dir = Join-Path ([IO.Path]::GetTempPath()) ('vortexmc-' + [Guid]::NewGuid())
     New-Item -ItemType Directory -Path $dir | Out-Null
@@ -26,11 +27,9 @@
         Write-Host "==> Downloading $($asset.name)..."
         Invoke-WebRequest $asset.browser_download_url -OutFile $file -UseBasicParsing
 
-        # GitHub publishes each file's checksum as "sha256:<hex>".
-        if ($asset.digest -like 'sha256:*') {
-            $got = (Get-FileHash $file -Algorithm SHA256).Hash
-            if ($got -ne $asset.digest.Substring(7)) { throw 'The download does not match its checksum. Try again.' }
-        }
+        # GitHub publishes each file's checksum as "sha256:<hex>". Fail closed without it (as install.sh does).
+        $got = (Get-FileHash $file -Algorithm SHA256).Hash
+        if ($got -ne $asset.digest.Substring(7)) { throw 'The download does not match its checksum. Try again.' }
 
         Write-Host '==> Starting the installer...'
         $setup = Start-Process $file -Wait -PassThru

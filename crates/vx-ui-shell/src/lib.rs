@@ -444,9 +444,7 @@ pub fn run(
                     WindowCmd::Minimize => window.window().set_minimized(true),
                     WindowCmd::Maximize => window.window().set_maximized(true),
                     WindowCmd::Restore => window.window().set_maximized(false),
-                    WindowCmd::Show => {
-                        let _ = window.window().show();
-                    }
+                    WindowCmd::Show => single_instance::bring_to_front(window),
                     WindowCmd::Close => {
                         if closer() {
                             let _ = window.window().hide();
@@ -641,13 +639,16 @@ pub fn run(
     let _attached = attach(&ui);
     on_ready();
     if let Some(listener) = single {
-        single_instance::serve(listener, leaving, weak.clone());
+        single_instance::serve(listener, leaving.clone(), weak.clone());
     }
     // Not `ui.run()`: that returns as soon as the window is hidden, which would end the launcher when it goes to the
     // tray. The loop ends only through `quit_event_loop` (close for real, or Quit from the tray).
     ui.show().map_err(|e| e.to_string())?;
     slint::run_event_loop_until_quit().map_err(|e| e.to_string())?;
     let _ = ui.hide();
+    // The window is gone and shutdown may take a while (games, servers). A second launch now gets "leaving" and
+    // waits for the port, instead of being told "ok" while nothing opens.
+    leaving.store(true, std::sync::atomic::Ordering::SeqCst);
     on_exit();
     Ok(())
 }

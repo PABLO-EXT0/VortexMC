@@ -48,7 +48,7 @@ export component InstanceCompactRow inherits Rectangle {
         // Status dot, pulsing only while the instance is busy; the text steps right to make room for it.
         Rectangle {
             x: 606px; y: 48px; width: 8px; height: 8px; border-radius: 4px; background: Tokens.accent;
-            opacity: root.busy ? 0.4 + 0.6 * (1 + sin(mod(animation-tick() / 1ms, 1600) / 1600 * 360deg)) / 2 : 0;
+            opacity: root.busy ? (ControlStyle.reduced-motion ? 1 : 0.4 + 0.6 * (1 + sin(mod(animation-tick() / 1ms, 1600) / 1600 * 360deg)) / 2) : 0;
             animate opacity { duration: ControlStyle.normal; easing: ease-out; }
         }
         Text { font-family: "Inter"; x: root.busy ? 620px : 606px; y: 0; width: 256px; height: 104px;

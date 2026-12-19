@@ -41,8 +41,8 @@ export component SkinCard inherits Rectangle {
         width: parent.width; height: parent.height; background: transparent;
         opacity: root.shown ? 1 : 0;
         y: root.shown ? 0px : 8px;
-        animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(root.index, 8) * 40ms; }
-        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(root.index, 8) * 40ms; }
+        animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(root.index, 8) * ControlStyle.stagger; }
+        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(root.index, 8) * ControlStyle.stagger; }
 
         // The hit area stays put, so lifting the tile cannot flicker its own hover state.
         card-area := TouchArea { width: parent.width; height: parent.height; enabled: root.enabled; }

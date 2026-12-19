@@ -11,7 +11,7 @@ use reqwest::Method;
 use serde_json::{json, Map, Value};
 use sha1::Digest;
 use std::path::PathBuf;
-use std::sync::{Arc, LazyLock};
+use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use vx_core::fsutil::{read_json, write_bytes, write_json};
 use vx_core::security::safe_join;
 use vx_core::{VxError, VxResult};
@@ -616,9 +616,18 @@ impl SkinRouter {
 // --- saved skins -----------------------------------------------------------------------------------------------------
 pub struct SavedSkins {
     pub folder: PathBuf,
+    /// Held around every read-modify-write of `index.json`, so two saves (or a save and a delete) cannot drop a row.
+    lock: Mutex<()>,
 }
 
 impl SavedSkins {
+    pub fn new(folder: impl Into<PathBuf>) -> Self {
+        Self {
+            folder: folder.into(),
+            lock: Mutex::new(()),
+        }
+    }
+
     fn index(&self) -> Vec<Value> {
         match read_json(&self.folder.join("index.json")) {
             Some(Value::Array(rows)) => rows
@@ -665,6 +674,7 @@ impl SavedSkins {
         if name.is_empty() {
             return Err(VxError::validation("Give the skin a name"));
         }
+        let _g = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
         let mut rows = self.index();
         if rows.len() >= MAX_SAVED {
             return Err(VxError::validation(format!(
@@ -686,6 +696,7 @@ impl SavedSkins {
     }
 
     pub fn delete(&self, id: &str) -> VxResult<()> {
+        let _g = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
         let rows = self.index();
         if !SAVED_ID.is_match(id) || !rows.iter().any(|r| r["id"] == id) {
             return Err(VxError::not_found("That saved skin does not exist"));

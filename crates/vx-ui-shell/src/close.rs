@@ -11,7 +11,8 @@ pub(crate) fn show(window: &AppWindow, ask: CloseAsk) {
     state.set_horizon(ask.horizon);
     state.set_games(ask.games);
     state.set_open(true);
-    let _ = window.window().show();
+    // Un-minimize too, keeping a maximized window maximized (BE-SHELL-20).
+    crate::single_instance::bring_to_front(window.clone_strong());
 }
 
 /// Screenshot tour (`close/<part>`): `game` shows a running game, `local` a hosted server, `horizon` the Horizon

@@ -181,14 +181,21 @@ impl Accounts {
             .ok_or_else(|| VxError::not_found("That account no longer exists"))
     }
 
+    /// The selected account. If `active` is null or names a removed account, the first account is chosen and saved as
+    /// the new active one, so Play does not claim there are no profiles.
     pub fn active(&self) -> Option<Value> {
-        let data = self.list();
-        data["accounts"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|a| a["id"] == data["active"])
-            .cloned()
+        let _g = self.lock.lock().unwrap();
+        let mut data = self.load();
+        let rows = data["accounts"].as_array()?.clone();
+        if let Some(a) = rows.iter().find(|a| a["id"] == data["active"]) {
+            return Some(a.clone());
+        }
+        let first = rows.first()?.clone();
+        data.insert("active".into(), first["id"].clone());
+        if let Err(e) = self.save(&data) {
+            tracing::warn!("Could not save the active account: {}", e.message);
+        }
+        Some(first)
     }
 }
 

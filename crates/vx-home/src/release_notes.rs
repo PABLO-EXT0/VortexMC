@@ -81,6 +81,12 @@ enum Tok {
     Data(String),
 }
 
+/// Byte-wise, ASCII case-insensitive search; returns the offset of the first match.
+fn find_ascii_ci(hay: &[u8], needle: &[u8]) -> Option<usize> {
+    hay.windows(needle.len())
+        .position(|w| w.eq_ignore_ascii_case(needle))
+}
+
 /// A forgiving tokenizer: tags, comments and declarations; script and style bodies are skipped whole.
 fn tokens(html: &str) -> Vec<Tok> {
     let mut out = Vec::new();
@@ -132,8 +138,9 @@ fn tokens(html: &str) -> Vec<Tok> {
                 out.push(Tok::End(name));
             } else if name == "script" || name == "style" {
                 out.push(Tok::Start(name.clone()));
-                let lower = html[i..].to_lowercase();
-                let at = lower.find(&format!("</{name}")).map_or(b.len(), |e| i + e);
+                // ASCII-only, case-insensitive search: keeps byte offsets valid in `html`.
+                let close = format!("</{name}");
+                let at = find_ascii_ci(&b[i..], close.as_bytes()).map_or(b.len(), |e| i + e);
                 i = at;
             } else {
                 out.push(Tok::Start(name));
@@ -431,5 +438,21 @@ impl ReleaseNotes {
             tracing::warn!("Could not save the release notes");
         }
         data
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn script_body_with_non_ascii_uppercase_does_not_panic() {
+        // "İ" lowercases to a longer byte sequence, which used to shift offsets.
+        let html = "<h2>Fixed</h2><ul><li>One</li></ul><script>İİİİ</SCRIPT><p>After</p>";
+        let notes = notes_from_html(html);
+        assert!(!notes.is_empty());
+        assert!(serde_json::to_string(&notes).unwrap().contains("One"));
+        let text = serde_json::to_string(&notes).unwrap();
+        assert!(!text.contains("SCRIPT") && !text.contains('İ'));
     }
 }

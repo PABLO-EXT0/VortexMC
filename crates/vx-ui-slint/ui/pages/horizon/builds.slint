@@ -62,7 +62,7 @@ component BuildRow inherits Rectangle {
         width: parent.width; height: parent.height;
         opacity: root.shown ? 1 : 0;
         x: root.shown ? 0px : 10px;
-        animate opacity, x { duration: ControlStyle.normal; delay: min(root.slot, 8) * 25ms; easing: ease-out; }
+        animate opacity, x { duration: ControlStyle.normal; delay: min(root.slot, 8) * ControlStyle.stagger; easing: ease-out; }
         ItemIcon { x: 12px; y: 10px; size: 40px; name: root.build.name; }
         Text {
             x: 64px; y: 10px; width: parent.width - 320px; height: 22px; text: root.build.name;
