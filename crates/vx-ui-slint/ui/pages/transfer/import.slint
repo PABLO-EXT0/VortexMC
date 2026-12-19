@@ -11,6 +11,9 @@ import { TransferFrame } from "frame.slint";
 // Driven only by TransferState (ui/host/transfer.slint). Steps: "sources", "review", "running", "done".
 // Layout: body from y 64 px to (card height - 108 px); a red error line at card height - 100 px; footer at card height - 68 px.
 export component ImportDialog inherits Rectangle {
+    // The card's size (TransferFrame: min(card size, window - 40px)). Inside TransferFrame, `parent` is the whole window.
+    property<length> cw: min(780px, root.width - 40px);
+    property<length> chh: min(640px, root.height - 40px);
     TransferFrame {
         width: parent.width; height: parent.height;
         title: "Import an instance";
@@ -20,7 +23,7 @@ export component ImportDialog inherits Rectangle {
 
         // --- step "sources" (also the default before a step is set) ---
         if TransferState.step == "sources" || TransferState.step == "": Rectangle {
-            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            x: 0px; y: 0px; width: root.cw; height: root.chh;
             Text {
                 x: 24px; y: 64px; width: parent.width - 48px; height: 22px;
                 text: "Bring an instance over from another launcher, or from a zip file.";
@@ -92,7 +95,7 @@ export component ImportDialog inherits Rectangle {
 
         // --- step "review" (a launcher source or a zip) ---
         if TransferState.step == "review": Rectangle {
-            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            x: 0px; y: 0px; width: root.cw; height: root.chh;
             ScrollArea {
                 x: 24px; y: 64px; width: parent.width - 48px; height: parent.height - 172px;
                 content-height: review-list.preferred-height;
@@ -195,7 +198,7 @@ export component ImportDialog inherits Rectangle {
 
         // --- step "running" ---
         if TransferState.step == "running": Rectangle {
-            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            x: 0px; y: 0px; width: root.cw; height: root.chh;
             Text {
                 x: 24px; y: 64px; width: parent.width - 48px; height: 48px;
                 text: TransferState.status;
@@ -221,7 +224,7 @@ export component ImportDialog inherits Rectangle {
 
         // --- step "done" ---
         if TransferState.step == "done": Rectangle {
-            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            x: 0px; y: 0px; width: root.cw; height: root.chh;
             Text {
                 x: 24px; y: 64px; width: parent.width - 48px; height: 48px;
                 text: TransferState.status;
