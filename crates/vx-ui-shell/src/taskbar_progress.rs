@@ -1,7 +1,6 @@
 //! The Windows taskbar button's progress bar and error flash (`ITaskbarList3`). Other platforms show progress
 //! elsewhere (Linux through the Unity launcher entry), so there this does nothing.
 
-use slint::ComponentHandle;
 use vx_ui_slint::AppWindow;
 
 /// Shows `state` (normal, indeterminate, paused, error or none) with `fraction` (0 to 1) on the window's taskbar button.
@@ -11,6 +10,7 @@ pub fn show(window: &AppWindow, state: &str, fraction: f64) {
         winit::raw_window_handle::{HasWindowHandle, RawWindowHandle},
         WinitWindowAccessor,
     };
+    use slint::ComponentHandle;
     let hwnd = window
         .window()
         .with_winit_window(|win| match win.window_handle().ok()?.as_raw() {
