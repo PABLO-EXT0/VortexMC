@@ -123,11 +123,12 @@ export component HomeInstanceCard inherits Rectangle {
             if !root.has-icon: ItemIcon { size: 50px; name: root.instance-name; }
         }
         if root.selected: Rectangle {
-            x: 29px; y: parent.height - 223px; width: 270px; height: 58px;
+            // The title takes the card's width; the chevron sits after the title's natural width, or at the far edge.
+            x: 29px; y: parent.height - 223px; width: parent.width - 58px; height: 58px;
             background: transparent;
-            Text { x: 0px; y: 0px; width: 230px; height: 56px; text: root.instance-name; overflow: elide;
+            title-text := Text { x: 0px; y: 0px; width: parent.width - 36px; height: 56px; text: root.instance-name; overflow: elide;
                 color: HomeStyle.text-primary; font-family: "Space Grotesk"; font-size: 44px; font-weight: 700; }
-            Image { x: 244px; y: 10px; width: 20px; height: 20px; source: Icons.chevron-down; colorize: #FFFFFFFF; }
+            Image { x: min(title-text.preferred-width, parent.width - 36px) + 14px; y: 10px; width: 20px; height: 20px; source: Icons.chevron-down; colorize: #FFFFFFFF; }
             TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.picker-clicked(); } }
             picker-keys := FocusScope {
                 x: 0px; y: 0px; width: parent.width; height: parent.height; focus-on-click: false;
