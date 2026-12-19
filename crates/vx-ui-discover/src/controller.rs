@@ -6,10 +6,10 @@ use crate::cascade::{
 };
 use crate::{
     advance_page, can_load_more, category_slug, kind_from_label, loader_from_label, mark_installed,
-    more_pages, results_summary, sort_from_label, source_from_label, spawn_bootstrap,
-    spawn_categories, spawn_install, spawn_installed, spawn_instances, spawn_pack_versions,
-    spawn_search, DiscoverViewModel, Instance, PackPicks, ResultItem, ResultState, SearchGate,
-    SearchResults, DEFAULT_VERSION_LABEL,
+    more_pages, results_summary, review, sort_from_label, source_from_label, spawn_bootstrap,
+    spawn_categories, spawn_install, spawn_installed, spawn_pack_versions, spawn_search,
+    DiscoverViewModel, Instance, PackPicks, ResultItem, ResultState, SearchGate, SearchResults,
+    DEFAULT_VERSION_LABEL,
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
@@ -58,7 +58,7 @@ pub(crate) fn target_instance() -> String {
     with(|c| c.vm.filters.instance_id.clone())
 }
 
-fn with<R>(f: impl FnOnce(&mut Ctl) -> R) -> R {
+pub(crate) fn with<R>(f: impl FnOnce(&mut Ctl) -> R) -> R {
     CTL.with(|c| f(&mut c.borrow_mut()))
 }
 
@@ -216,6 +216,8 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
     });
 
     // Owner decision: both create actions navigate through the shared Nav global.
+    review::attach(ui, bridge);
+
     let w = ui.as_weak();
     ui.global::<DiscoverState>()
         .on_create_horizon_request(move || {
@@ -263,6 +265,9 @@ pub fn tour(ui: &AppWindow, name: &str) -> bool {
         return false;
     };
     let horizon = name == "16-discover-horizon";
+    if name == review::TOUR_STATE {
+        review::show(ui, &review::sample_dialog());
+    }
     // A fixture can show the paging footer: the same "Load more" and "Showing N of M" as a live list.
     let shown = f.results.items.len();
     tour_paging(ui, &f.results, shown);
@@ -484,7 +489,7 @@ fn apply_bootstrap(
     search(ui, bridge);
 }
 
-fn apply_instances(ui: &AppWindow, instances: Vec<Instance>) {
+pub(crate) fn apply_instances(ui: &AppWindow, instances: Vec<Instance>) {
     let (normal, horizon): (Vec<Instance>, Vec<Instance>) =
         instances.into_iter().partition(|i| !i.horizon);
     let normal_labels = unique_labels(&normal);
@@ -494,6 +499,7 @@ fn apply_instances(ui: &AppWindow, instances: Vec<Instance>) {
     all_labels.extend(horizon_labels.iter().cloned());
     let all: Vec<Instance> = normal.into_iter().chain(horizon).collect();
     let pairs: Vec<(String, String)> = all_labels
+        .clone()
         .into_iter()
         .zip(all.iter().map(|i| i.id.clone()))
         .collect();
@@ -503,6 +509,8 @@ fn apply_instances(ui: &AppWindow, instances: Vec<Instance>) {
     state.set_instance_ids(strings(all[..normal_count].iter().map(|i| i.id.clone())));
     state.set_horizon_instances(strings(horizon_labels.iter().cloned()));
     state.set_horizon_instance_ids(strings(all[normal_count..].iter().map(|i| i.id.clone())));
+    // Resource packs and shaders list both kinds of instance (see discover.slint's menu-options).
+    state.set_all_instances(strings(all_labels));
     with(|c| {
         c.labels = pairs;
         c.instances = all;
@@ -537,7 +545,7 @@ fn search(ui: &AppWindow, bridge: &Bridge) {
 
 /// Reads the target instance's installed content, so results already in it show as Installed. Runs with each search and
 /// after an install. The reply is kept only if the target is still that instance when it arrives.
-fn refresh_installed(ui: &AppWindow, bridge: &Bridge) {
+pub(crate) fn refresh_installed(ui: &AppWindow, bridge: &Bridge) {
     let id = with(|c| c.vm.filters.instance_id.clone());
     if id.is_empty() {
         return;
@@ -679,7 +687,6 @@ pub(crate) fn install(ui: &AppWindow, bridge: &Bridge, id: &str, force: bool) {
     let owned = id.to_string();
     let refresh = bridge.clone();
     let modpack = f.kind == "modpack";
-    let instance_name = with(|c| c.vm.instance_name.clone());
     let confirm_instance = f.instance_id.clone();
     spawn_install(
         bridge,
@@ -700,34 +707,15 @@ pub(crate) fn install(ui: &AppWindow, bridge: &Bridge, id: &str, force: bool) {
                     push(&ui);
                     return;
                 }
-            }
-            let created = result.is_ok() && modpack;
-            let installed_ok = result.is_ok();
-            let message = result.as_ref().err().map(|e| {
-                if e.code == "already_installed" {
-                    format!("Already installed in {instance_name}")
-                } else {
-                    e.to_string()
+                if e.code == "needs_review" {
+                    // Not an error: the install waits for the person's answer in the review dialog.
+                    with(|c| c.vm.review_pending(&owned));
+                    push(&ui);
+                    review::open(&ui, &owned, &e.details);
+                    return;
                 }
-            });
-            with(|c| {
-                if !installed_ok {
-                    c.failed_id = owned.clone();
-                }
-                c.vm.finish_install(&owned, installed_ok, message);
-            });
-            push(&ui);
-            if installed_ok && !created {
-                refresh_installed(&ui, &refresh);
             }
-            if created {
-                // A modpack made a new instance: the pickers must list it.
-                spawn_instances(&refresh, ui.as_weak(), |ui, result| {
-                    if let Ok(list) = result {
-                        apply_instances(&ui, list);
-                    }
-                });
-            }
+            review::finish_install(&ui, &refresh, &owned, modpack, result);
         },
     );
 }

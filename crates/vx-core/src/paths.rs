@@ -6,6 +6,7 @@ use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
 pub const POINTER: &str = "location.json";
+const CONFIG_FILE: &str = "config.json";
 pub const SUBFOLDER: &str = "VortexMC";
 const MAX_PATH: usize = 1024;
 
@@ -237,4 +238,159 @@ pub fn carry_config(current: &Path, target: &Path) -> VxResult<()> {
         })?;
     }
     Ok(())
+}
+
+/// Files that are never part of a data move: the pointer at the top level and any lock file.
+fn skipped_in_move(rel: &Path) -> bool {
+    rel.as_os_str() == POINTER || rel.extension().is_some_and(|e| e == "lock")
+}
+
+/// Walk `dir` (not following symlinks) and collect the folders to create and the files to copy.
+fn collect_tree(
+    from: &Path,
+    dir: &Path,
+    dirs: &mut Vec<PathBuf>,
+    files: &mut Vec<(PathBuf, u64)>,
+) -> VxResult<()> {
+    let entries = std::fs::read_dir(dir).map_err(|e| {
+        VxError::fs(format!(
+            "Could not read {}: {}",
+            dir.display(),
+            crate::fsutil::os_error(&e, dir)
+        ))
+    })?;
+    for entry in entries {
+        let entry = entry.map_err(|e| VxError::fs(e.to_string()))?;
+        let path = entry.path();
+        let rel = path.strip_prefix(from).unwrap_or(&path).to_path_buf();
+        let kind = entry.file_type().map_err(|e| VxError::fs(e.to_string()))?;
+        if kind.is_symlink() || skipped_in_move(&rel) {
+            continue;
+        }
+        if kind.is_dir() {
+            dirs.push(rel);
+            collect_tree(from, &path, dirs, files)?;
+        } else if kind.is_file() {
+            let size = entry.metadata().map(|m| m.len()).unwrap_or(0);
+            files.push((rel, size));
+        }
+    }
+    Ok(())
+}
+
+/// Copy the data folder `from` into `to` for a data move. Nothing in `from` is changed or deleted; symlinks, the
+/// pointer file and `*.lock` files are left out. `progress` gets (copied bytes, total bytes). Afterwards every copied
+/// file is checked against its size in `to`, and a mismatch is an error. Returns the bytes copied.
+pub fn copy_data_tree(from: &Path, to: &Path, progress: &mut dyn FnMut(u64, u64)) -> VxResult<u64> {
+    if to.starts_with(from) {
+        return Err(VxError::validation(
+            "The new data folder is inside the current one.",
+        ));
+    }
+    let (mut dirs, mut files) = (Vec::new(), Vec::new());
+    collect_tree(from, from, &mut dirs, &mut files)?;
+    let total: u64 = files.iter().map(|(_, size)| size).sum();
+    let fs_err = |e: std::io::Error, p: &Path| {
+        VxError::fs(format!(
+            "Could not move your data: {}",
+            crate::fsutil::os_error(&e, p)
+        ))
+    };
+    std::fs::create_dir_all(to).map_err(|e| fs_err(e, to))?;
+    for rel in &dirs {
+        let dst = to.join(rel);
+        std::fs::create_dir_all(&dst).map_err(|e| fs_err(e, &dst))?;
+    }
+    progress(0, total);
+    let mut done = 0u64;
+    let copy_one = |rel: &Path, size: u64, done: &mut u64, progress: &mut dyn FnMut(u64, u64)| {
+        let (src, dst) = (from.join(rel), to.join(rel));
+        std::fs::copy(&src, &dst).map_err(|e| fs_err(e, &src))?;
+        if let Ok(mtime) = std::fs::metadata(&src).and_then(|m| m.modified()) {
+            // keeping the modification time is nice to have; a failure here does not stop the move
+            let _ = std::fs::OpenOptions::new()
+                .write(true)
+                .open(&dst)
+                .and_then(|f| f.set_modified(mtime));
+        }
+        *done += size;
+        progress(*done, total);
+        Ok::<(), VxError>(())
+    };
+    // config.json goes last (after every other file is copied and checked): DataFolder::copy_in skips a target that
+    // has config.json, so an interrupted copy must never leave one behind that looks like a finished folder.
+    let (others, config) = split_config(files);
+    for (rel, size) in &others {
+        copy_one(rel, *size, &mut done, progress)?;
+    }
+    for (rel, size) in &others {
+        check_size(to, rel, *size)?;
+    }
+    if let Some((rel, size)) = &config {
+        copy_one(rel, *size, &mut done, progress)?;
+        check_size(to, rel, *size)?;
+    }
+    Ok(done)
+}
+
+/// Split the files of a data move into the ones copied first and the top-level config.json, which is copied last.
+type FileEntry = (PathBuf, u64);
+
+fn split_config(mut files: Vec<FileEntry>) -> (Vec<FileEntry>, Option<FileEntry>) {
+    let at = files
+        .iter()
+        .position(|(rel, _)| rel.as_os_str() == CONFIG_FILE);
+    let config = at.map(|i| files.remove(i));
+    (files, config)
+}
+
+/// Compare the size of a copied file with the size it had in the source.
+fn check_size(to: &Path, rel: &Path, size: u64) -> VxResult<()> {
+    let dst = to.join(rel);
+    let got = std::fs::metadata(&dst)
+        .map_err(|e| {
+            VxError::fs(format!(
+                "Could not move your data: {}",
+                crate::fsutil::os_error(&e, &dst)
+            ))
+        })?
+        .len();
+    if got != size {
+        return Err(VxError::fs(format!(
+            "Could not move your data: {} is {got} bytes, expected {size}. Your data is still in the old folder.",
+            dst.display()
+        )));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn config_json_is_copied_last() {
+        let files = vec![
+            (PathBuf::from("config.json"), 2),
+            (PathBuf::from("instances/a.txt"), 5),
+            (PathBuf::from("accounts.json"), 1),
+        ];
+        let (others, config) = split_config(files);
+        assert_eq!(config, Some((PathBuf::from("config.json"), 2)));
+        assert_eq!(
+            others,
+            vec![
+                (PathBuf::from("instances/a.txt"), 5),
+                (PathBuf::from("accounts.json"), 1),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_nested_config_json_is_not_the_top_level_one() {
+        let files = vec![(PathBuf::from("instances/x/config.json"), 3)];
+        let (others, config) = split_config(files.clone());
+        assert_eq!(config, None);
+        assert_eq!(others, files);
+    }
 }

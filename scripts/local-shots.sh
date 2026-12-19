@@ -30,7 +30,7 @@ out=$1
 ALL_STATES="Home@01-home-bookshelf,Home@02-home-cherry-dusk,Home@03-home-aurora,Home@04-home-choose-instance,\
 Downloads@05-downloads,Notifications@06-notifications,Home@07-home-maximized,\
 Discover@09-discover,Discover@10-discover-content,Discover@11-discover-loader,Discover@12-discover-minecraft,\
-Discover@13-discover-category,Discover@14-discover-source,Discover@15-discover-sort-by,Discover@16-discover-horizon,Discover@end-of-results,\
+Discover@13-discover-category,Discover@14-discover-source,Discover@15-discover-sort-by,Discover@16-discover-horizon,Discover@55-discover-modpack-review,Discover@end-of-results,\
 Instances@17-instances-cards,Instances@18-instances-compact,Instances@19-instances-sort,\
 Skin@20-skin-catalog,Skin@21-skin-my-skins,Skin@22-skin-capes,\
 Accounts@23-accounts-3-players,Accounts@24-accounts-20-players,Horizon@25-horizon,Horizon@scrolled-bottom,\

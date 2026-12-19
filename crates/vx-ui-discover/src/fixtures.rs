@@ -24,6 +24,7 @@ pub fn screenshot_states() -> &'static [&'static str] {
         "14-discover-source",
         "15-discover-sort-by",
         "16-discover-horizon",
+        "55-discover-modpack-review",
         "end-of-results",
     ]
 }

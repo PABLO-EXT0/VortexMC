@@ -1,0 +1,80 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { DialogFrame } from "../../controls/surfaces.slint";
+import { Button } from "../../controls/buttons.slint";
+import { CheckBox } from "../../controls/inputs.slint";
+
+// Review step for a modpack that needs the person's confirmation before it installs: the files VortexMC cannot
+// download, and the programs or scripts the pack ships. Each shown opt-in must be ticked before Install runs.
+// Install calls `install(skipped-ok, programs-ok)`; Cancel, the × and Escape call `cancelled()`. The host closes it.
+export component ReviewDialog inherits Rectangle {
+    in property<string> pack-name: "This modpack";
+    in property<bool> needs-skipped: false;
+    in property<[string]> skipped-lines: [];
+    in property<string> skipped-more: "";
+    in property<bool> needs-programs: false;
+    in property<[string]> program-lines: [];
+    in property<string> program-more: "";
+    property<bool> skipped-ok: false;
+    property<bool> programs-ok: false;
+    property<bool> can-install: (!root.needs-skipped || root.skipped-ok) && (!root.needs-programs || root.programs-ok);
+    callback install(bool, bool);
+    callback cancelled();
+
+    // Covers the page behind the dialog, so clicks there do nothing while it is up.
+    TouchArea { x: 0px; y: 0px; width: root.width; height: root.height; }
+
+    // Escape cancels whichever child has focus (the ticks take focus when clicked).
+    esc := FocusScope {
+        focus-on-click: false;
+        init => { esc.focus(); }
+        key-pressed(e) => {
+            if e.text == Key.Escape { root.cancelled(); return accept; }
+            reject
+        }
+    }
+
+    dialog := DialogFrame {
+        width: parent.width;
+        height: parent.height;
+        frame-height: 600px;
+        title: "Review " + root.pack-name;
+        description: "Check what this pack ships before it installs.";
+        close => { root.cancelled(); }
+
+        VerticalLayout {
+            x: 22px; y: 110px; width: dialog.card-width - 44px; spacing: 4px;
+            if root.needs-skipped: Text {
+                text: "Files VortexMC cannot download for you";
+                color: ControlStyle.text; font-size: 13px; font-weight: 700; height: 20px;
+            }
+            for line in root.skipped-lines: Text {
+                text: line; color: ControlStyle.muted; font-size: 12px; height: 16px; overflow: elide;
+            }
+            if root.skipped-more != "": Text {
+                text: root.skipped-more; color: ControlStyle.muted; font-size: 12px; height: 16px;
+            }
+            if root.needs-skipped: CheckBox {
+                width: parent.width; height: 24px;
+                label: "Install without these files (add them yourself later)";
+                checked <=> root.skipped-ok;
+            }
+            if root.needs-programs: Text {
+                text: "Programs and scripts that run outside the game";
+                color: ControlStyle.text; font-size: 13px; font-weight: 700; height: 20px;
+            }
+            for line in root.program-lines: Text {
+                text: line; color: ControlStyle.muted; font-size: 12px; height: 16px; overflow: elide;
+            }
+            if root.program-more != "": Text {
+                text: root.program-more; color: ControlStyle.muted; font-size: 12px; height: 16px;
+            }
+            if root.needs-programs: CheckBox {
+                width: parent.width; height: 24px;
+                label: "I trust this pack's programs and scripts";
+                checked <=> root.programs-ok;
+            }
+        }
+        Button { x: dialog.card-width - 252px; y: dialog.card-height - 62px; width: 110px; kind: "secondary"; label: "Cancel"; clicked => { root.cancelled(); } }
+        Button { x: dialog.card-width - 132px; y: dialog.card-height - 62px; width: 110px; label: "Install"; disabled: !root.can-install; clicked => { root.install(root.skipped-ok, root.programs-ok); } }
+    }
+}

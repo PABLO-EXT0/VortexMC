@@ -156,6 +156,12 @@ impl DiscoverViewModel {
 
     /// Ends an install that waits for a confirmation: the card goes back to idle with no error.
     pub fn cancel_install(&mut self, id: &str) {
+        self.review_pending(id);
+    }
+
+    /// The install of `id` now waits for the person's answer in the review dialog: it stops showing as installing,
+    /// with no error.
+    pub fn review_pending(&mut self, id: &str) {
         if self.installing_id.as_deref() == Some(id) {
             self.installing_id = None;
         }

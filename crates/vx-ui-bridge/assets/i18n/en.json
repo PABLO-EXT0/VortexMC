@@ -410,7 +410,7 @@
  "discover.try_different_words_or_filters": "Try different words or filters.",
  "discover.versions": "Versions",
  "discover.view_online": "View online",
- "discover.you_can_browse_now_to_install": "You can browse now. To install, add a Vanilla, Fabric, Quilt, Forge or NeoForge instance first. Horizon instances do not use Modrinth or CurseForge content.",
+ "discover.you_can_browse_now_to_install": "You can browse now. To install, add a Vanilla, Fabric, Quilt, Forge or NeoForge instance first. Horizon instances take resource packs and shaders from here.",
  "discover_filters.all": "All",
  "discover_filters.all_categories": "All categories",
  "discover_filters.any_loader": "Any loader",

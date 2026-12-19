@@ -8,6 +8,8 @@ export component StorageSection inherits Rectangle {
     in property<string> free-text: "—";
     // Share of the disk VortexMC uses, 0 to 100
     in property<float> fill: 0;
+    in property<string> data-folder-value: "Manage folder";
+    in property<string> data-folder-action: "choose_data_folder";
     in property<string> trash-days: "—";
     in property<string> trash-limit: "—";
     in property<bool> auto-backups: true;
@@ -22,7 +24,7 @@ export component StorageSection inherits Rectangle {
     }
     // The rows scroll inside the panel, so every row is reachable at the default window size.
     BouncyScroll { x: 0px; y: 133px; width: parent.width; height: parent.height - 173px; content-height: 910px;
-        SettingRow { y: 0px; row-height: 91px; width: parent.width; label: "Data folder"; value: "Manage folder"; action: "choose_data_folder"; accent: root.accent; activated(key) => { root.action-requested(key); } }
+        SettingRow { y: 0px; row-height: 91px; width: parent.width; label: "Data folder"; value: root.data-folder-value; action: root.data-folder-action; accent: root.accent; activated(key) => { root.action-requested(key); } }
         SettingRow { y: 91px; row-height: 91px; width: parent.width; label: "Disk usage"; value: "View breakdown"; action: "navigate:Usage"; accent: root.accent; activated(key) => { root.section-selected("Usage"); } }
         SettingRow { y: 182px; row-height: 91px; width: parent.width; label: "Trash retention"; value: root.trash-days; key: "trash.keep_days"; action: "step:trash.keep_days:increment"; step-down: "step:trash.keep_days:decrement"; accent: root.accent; activated(key) => { root.action-requested(key); } }
         SettingRow { y: 273px; row-height: 91px; width: parent.width; label: "Trash size limit"; value: root.trash-limit; key: "trash.max_mb"; action: "step:trash.max_mb:increment"; step-down: "step:trash.max_mb:decrement"; accent: root.accent; activated(key) => { root.action-requested(key); } }

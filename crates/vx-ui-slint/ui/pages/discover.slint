@@ -3,6 +3,7 @@ import { DiscoverStyle as Style } from "discover/style.slint";
 import { DiscoverFilterPanel } from "discover/filter_panel.slint";
 import { DiscoverResultsPanel } from "discover/results_panel.slint";
 import { DiscoverFilterMenu } from "discover/filter_menu.slint";
+import { ReviewDialog } from "discover/review_dialog.slint";
 import { DiscoverResult } from "discover/model.slint";
 import { DiscoverState } from "discover/state.slint";
 import { Icons } from "../icons/icons.slint";
@@ -104,6 +105,19 @@ export component DiscoverPage inherits Rectangle {
         // Dismiss. The next install clears the error on the Rust side too.
         TouchArea { x: parent.width - 40px; y: 0px; width: 40px; height: parent.height; mouse-cursor: pointer; clicked => { root.install-error-id = ""; } }
     }
+    // The modpack review dialog: last, so it sits over everything and takes the clicks.
+    if DiscoverState.review-open: ReviewDialog {
+        x: 0px; y: 0px; width: root.width; height: root.height;
+        pack-name: DiscoverState.review-pack-name;
+        needs-skipped: DiscoverState.review-needs-skipped;
+        skipped-lines: DiscoverState.review-skipped;
+        skipped-more: DiscoverState.review-skipped-more;
+        needs-programs: DiscoverState.review-needs-programs;
+        program-lines: DiscoverState.review-programs;
+        program-more: DiscoverState.review-programs-more;
+        install(skipped, programs) => { DiscoverState.review-install(skipped, programs); }
+        cancelled => { DiscoverState.review-cancelled(); }
+    }
     changed open-menu => { if root.open-menu != "" { esc.focus(); } }
     esc := FocusScope { focus-on-click: false; key-pressed(event) => { if event.text == Key.Escape && root.open-menu != "" { root.open-menu = ""; accept } else { reject } } }
 
@@ -115,6 +129,7 @@ export component DiscoverPage inherits Rectangle {
         : root.open-menu == "source" ? (root.loader-value == "Horizon" ? ["Horizon"] : ["CurseForge", "Modrinth"])
         : root.open-menu == "sort" ? ["Relevance", "Downloads", "Recently updated", "Newest"]
         : root.loader-value == "Horizon" ? (root.horizon-instances.length > 0 ? root.horizon-instances : ["No Horizon instance", "Create Horizon instance"])
+        : (root.content-value == "Shaders" || root.content-value == "Resource packs") ? (DiscoverState.all-instances.length > 0 ? DiscoverState.all-instances : ["No instances available", "Create instance"])
         : (root.instances.length > 0 ? root.instances : ["No instances available", "Create instance"]);
     property <string> selected-value: root.open-menu == "pack-version" ? root.pack-version-value : root.open-menu == "content" ? root.content-value : root.open-menu == "loader" ? root.loader-value : root.open-menu == "minecraft" ? root.minecraft-value : root.open-menu == "category" ? root.category-value : root.open-menu == "source" ? root.source-value : root.open-menu == "sort" ? root.sort-value : root.instance-name;
     function select-option(menu: string, option: string) {
