@@ -4,7 +4,7 @@ use crate::saves_actions::{self, Steps};
 use crate::{choices, confirm, Row, Tab, TabData};
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model, ModelRc, SharedString};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_core::model;
 use vx_ui_slint::{AppWindow, InstanceMoreState, MoreRow, MotdSpan, Nav};
