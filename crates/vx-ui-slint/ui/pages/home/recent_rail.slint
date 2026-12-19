@@ -13,6 +13,8 @@ export component RecentRail inherits Rectangle {
     in property<string> launch-state: "idle";
     in property<bool> loading: false;
     in property<string> error-text: "";
+    // A launch, stop or picture error, or a crash reason of the selected card. Shown above the cards.
+    in property<string> notice-text: "";
     callback selected(string);
     callback launch(string);
     callback stop(string);
@@ -63,6 +65,10 @@ export component RecentRail inherits Rectangle {
         Rectangle { x: 32px; y: 108px; width: parent.width * 0.64; height: 10px; border-radius: 5px; background: #FFFFFF12; opacity: root.pulse-on ? 0.6 : 1; animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
         Rectangle { x: 32px; y: 136px; width: parent.width * 0.48; height: 10px; border-radius: 5px; background: #FFFFFF12; opacity: root.pulse-on ? 1 : 0.5; animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
         Rectangle { x: 32px; y: 300px; width: parent.width * 0.82; height: 46px; border-radius: 9px; background: #FFFFFF14; opacity: root.pulse-on ? 0.5 : 1; animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
+    }
+    if root.notice-text != "": Text {
+        x: 0px; y: 426px; width: parent.width; height: 26px;
+        text: root.notice-text; color: #FFD0D0FF; font-size: 16px; overflow: elide;
     }
     if !root.loading && root.error-text != "": FrostPanel {
         x: 0px; y: 457px; width: parent.width; height: 398px;
