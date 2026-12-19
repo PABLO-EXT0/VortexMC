@@ -154,7 +154,7 @@ export component SettingRow inherits Rectangle {
         y: root.shown ? 0px : 6px;
         animate opacity, y { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(floor(root.y / 80px), 10) * ControlStyle.stagger; }
         Text { x: 0px; y: root.hint == "" ? 0px : 14px; width: 400px; height: root.hint == "" ? root.height : root.height / 2 - 8px; text: root.label; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; horizontal-alignment: left; vertical-alignment: root.hint == "" ? center : bottom; }
-        if root.hint != "": Text { x: 0px; y: root.height / 2 + 4px; width: 400px; height: root.height / 2 - 18px; text: root.hint; color: Tokens.muted; font-family: Type.ui-family; font-size: 14px; horizontal-alignment: left; vertical-alignment: top; overflow: elide; }
+        if root.hint != "": Text { x: 0px; y: root.height / 2 + 4px; width: 400px; height: root.height / 2 - 18px; text: root.hint; color: Tokens.muted; font-family: Type.ui-family; font-size: Type.hint; horizontal-alignment: left; vertical-alignment: top; overflow: elide; }
         if root.kind == "toggle": ToggleSwitch { x: SettingsStyle.toggle-left; y: (root.height - SettingsStyle.toggle-height) / 2; checked <=> root.checked; disabled: root.disabled; accent: root.accent;
             changed(value) => { root.changed(root.label, value ? "true" : "false"); }
         }
