@@ -13,8 +13,16 @@ use vx_core::paths::Paths;
 use vx_core::security::{safe_join, safe_relative};
 use vx_core::{VxError, VxResult};
 
-pub const KINDS: [&str; 6] = ["mod", "pack", "screenshot", "world", "instance", "file"];
-pub const RESTORE_BASES: [&str; 1] = ["instances"];
+pub const KINDS: [&str; 7] = [
+    "mod",
+    "pack",
+    "screenshot",
+    "world",
+    "instance",
+    "file",
+    "server",
+];
+pub const RESTORE_BASES: [&str; 2] = ["instances", "servers"];
 pub const MAX_EXTRA: usize = 8_000;
 pub const RESERVED: [&str; 1] = ["worlds"];
 
@@ -22,6 +30,10 @@ pub type Restorer = Box<dyn Fn(&Value, &Path, bool) + Send + Sync>;
 
 fn conflict(msg: impl Into<String>) -> VxError {
     VxError::new("trash_conflict", msg)
+}
+
+fn server_exists() -> VxError {
+    conflict("A server with this folder already exists")
 }
 
 /// A turned-off mod is `x.jar.disabled`: its suffix is the whole `.jar.disabled`, whatever the case.
@@ -272,6 +284,9 @@ impl Trash {
             return Err(VxError::validation("Stop the game first"));
         }
         if t.exists() || std::fs::symlink_metadata(&t).is_ok() {
+            if m["kind"] == "server" {
+                return Err(server_exists());
+            }
             let n = t.file_name().unwrap().to_string_lossy().to_string();
             return Err(
                 conflict(format!("{n} already exists. Restore it under a new name?"))
@@ -300,7 +315,8 @@ impl Trash {
             if !inst.is_empty() && (self.active)(&inst) {
                 return Err(VxError::validation("Stop the game first"));
             }
-            if m["kind"] != "instance" {
+            let is_server = m["kind"] == "server";
+            if m["kind"] != "instance" && !is_server {
                 let home = rel.split('/').take(2).collect::<Vec<_>>().join("/");
                 if !safe_join(&self.paths.root, &home)?.is_dir() {
                     return Err(VxError::not_found(
@@ -310,6 +326,10 @@ impl Trash {
             }
             let mut ren = false;
             if t.exists() || std::fs::symlink_metadata(&t).is_ok() {
+                // a server folder is named by its id, so it is never renamed
+                if is_server {
+                    return Err(server_exists());
+                }
                 if on_conflict == "ask" {
                     let n = t.file_name().unwrap().to_string_lossy().to_string();
                     return Err(conflict(format!(

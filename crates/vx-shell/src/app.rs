@@ -256,6 +256,7 @@ impl App {
             ctx.clone(),
             net.downloader.clone(),
             launch.java.clone(),
+            content.trash.clone(),
         );
         let mut app = App {
             ctx,
