@@ -311,7 +311,10 @@ pub fn run(
     let page_bridge = host.bridge.clone();
     let page_icons = host.icons.clone();
     match vx_ui_shell::run(host, move |ui| {
-        vx_ui_pages::attach(ui, page_bridge, page_icons)
+        // The log viewer sheet is window-wide, so it is wired here beside the pages.
+        let logs = vx_ui_logs::attach(ui, &page_bridge);
+        let pages = vx_ui_pages::attach(ui, page_bridge, page_icons);
+        Box::new((pages, logs)) as Box<dyn std::any::Any>
     }) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {

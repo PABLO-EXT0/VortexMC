@@ -32,8 +32,11 @@ import { TrashState } from "pages/trash/state.slint";
 import { CloseState, CloseDialog } from "host/close.slint";
 import { ActionButton } from "pages/horizon/action_button.slint";
 import { ToastStack } from "widgets/toast.slint";
+import { LogViewerState } from "pages/logs/state.slint";
+import { LogViewerSheet } from "pages/logs/viewer.slint";
 export { Tokens } from "tokens.slint";
 export { Toasts, ToastItem } from "widgets/toast.slint";
+export { LogViewerState } from "pages/logs/state.slint";
 export { HeaderTab } from "host/nav.slint";
 export { LogoTint } from "chrome/logo-tint.slint";
 export { SkinState } from "pages/skin/state.slint";
@@ -265,6 +268,7 @@ export component AppWindow inherits Window {
         confirmed => { TrashState.confirm-open = false; TrashState.confirm-accepted(); }
         cancelled => { TrashState.confirm-open = false; TrashState.confirm-cancelled(); }
     }
+    if LogViewerState.open: LogViewerSheet { x: 0px; y: 0px; width: parent.width; height: parent.height; }
     // Screenshot tour only: `Motion@lab` shows the motion primitives frozen in mid states (widgets/motion-lab.slint).
     if root.screenshot-state == "lab": MotionLab { x: 0px; y: 0px; width: parent.width; height: parent.height; }
     // Screenshot tour only: `Controls@gallery` shows every shared control in its states (controls/gallery.slint).

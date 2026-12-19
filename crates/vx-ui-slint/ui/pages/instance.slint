@@ -78,6 +78,7 @@ export component InstancePage inherits Rectangle {
     callback launch-instance();
     callback stop-instance();
     callback fix-crash();
+    callback open-log();
     callback back();
     callback toggle-item(string, bool);
     callback show-information(string);
@@ -144,13 +145,21 @@ export component InstancePage inherits Rectangle {
             if root.cover.width > 0: Image { width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
             if root.cover.width == 0: ItemIcon { x: 0px; y: 0px; size: 44px; name: root.instance-name; }
         }
-        Text { font-family: "Inter"; x: 124px; y: 16px; width: root.width - 330px; height: 22px; text: root.instance-name; color: #FFFFFFFF; font-size: 17px; font-weight: 700; overflow: elide; }
-        Text { font-family: "Inter"; x: 124px; y: 40px; width: root.width - 330px; height: 18px; text: root.subtitle; color: #C9C9CFFF; font-size: 13px; overflow: elide; }
+        Text { font-family: "Inter"; x: 124px; y: 16px; width: root.width - 434px; height: 22px; text: root.instance-name; color: #FFFFFFFF; font-size: 17px; font-weight: 700; overflow: elide; }
+        Text { font-family: "Inter"; x: 124px; y: 40px; width: root.width - 434px; height: 18px; text: root.subtitle; color: #C9C9CFFF; font-size: 13px; overflow: elide; }
         PlayButton {
             x: root.width - 186px; y: 16px; width: 166px; height: 40px;
             state: root.play-kind; label: root.play-label;
             play => { root.launch-instance(); }
             stop => { root.stop-instance(); }
+        }
+        // Opens the log viewer sheet for this instance's game log.
+        Rectangle {
+            x: root.width - 294px; y: 16px; width: 96px; height: 40px; border-radius: 7px;
+            background: logs-area.pressed ? #FFFFFF28 : logs-area.has-hover ? #FFFFFF20 : #FFFFFF14;
+            border-width: 1px; border-color: #FFFFFF30;
+            Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "Logs"; color: #FFFFFFFF; font-family: "Inter"; font-size: 14px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            logs-area := TouchArea { mouse-cursor: pointer; clicked => { root.open-log(); } }
         }
         // The plain-language crash line after a crash (with "Fix it" when the game has a fix), else a Play or action error.
         if root.crash-line != "" || root.save-error != "": Text {
@@ -163,6 +172,13 @@ export component InstancePage inherits Rectangle {
             border-width: 1px; border-color: Tokens.accent;
             Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "Fix it"; color: Tokens.ink; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
             crash-fix-area := TouchArea { mouse-cursor: pointer; clicked => { root.fix-crash(); } }
+        }
+        if root.crash-line != "" && !root.crash-has-fix: Rectangle {
+            x: root.width - 186px; y: 62px; width: 166px; height: 26px; border-radius: 7px;
+            background: crash-log-area.pressed ? #FFFFFF28 : crash-log-area.has-hover ? #FFFFFF20 : #FFFFFF14;
+            border-width: 1px; border-color: Tokens.accent;
+            Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "View log"; color: Tokens.ink; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            crash-log-area := TouchArea { mouse-cursor: pointer; clicked => { root.open-log(); } }
         }
         // Tabs are placed 18 px apart, each sized to its text. One underline springs under the selected tab.
         tab-overview := SlidingTab {

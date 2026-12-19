@@ -7,6 +7,7 @@ import { DialogFrame } from "../controls/surfaces.slint";
 import { ConfirmDialog } from "../controls/confirm-dialog.slint";
 import { Tokens } from "../tokens.slint";
 import { Nav } from "nav.slint";
+import { LogViewerState } from "../pages/logs/state.slint";
 
 // Instance overview and content data. Rust fills it (vx-shell pages/instance.rs); InstanceHost binds the page to it.
 export global InstanceState {
@@ -190,6 +191,7 @@ export component InstanceHost inherits InstancePage {
     launch-instance => { InstanceState.launch(); }
     stop-instance => { InstanceState.stop(); }
     fix-crash => { InstanceState.fix-crash(); }
+    open-log => { LogViewerState.open-game(Nav.instance-id, InstanceState.instance-name); }
     retry-load => { InstanceState.retry(); }
     toggle-item(path, enabled) => { InstanceState.toggle-item(path, enabled); }
     open-folder => { InstanceState.open-folder(); }

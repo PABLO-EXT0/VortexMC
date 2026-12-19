@@ -6740,6 +6740,7 @@ dependencies = [
  "vx-ui-instance",
  "vx-ui-instance_more",
  "vx-ui-instances",
+ "vx-ui-logs",
  "vx-ui-notifications",
  "vx-ui-pages",
  "vx-ui-panels",
@@ -6901,6 +6902,18 @@ dependencies = [
  "vx-ui-bridge",
  "vx-ui-core",
  "vx-ui-skin",
+]
+
+[[package]]
+name = "vx-ui-logs"
+version = "1.3.3"
+dependencies = [
+ "serde_json",
+ "slint",
+ "vx-core",
+ "vx-ui-bridge",
+ "vx-ui-core",
+ "vx-ui-slint",
 ]
 
 [[package]]

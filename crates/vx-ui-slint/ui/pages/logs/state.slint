@@ -1,0 +1,40 @@
+import { ConsoleLine } from "../servers/types.slint";
+
+// The log viewer: one window-level sheet that shows either a game's console (live) or the launcher's own log.
+// Rust glue lives in crates/vx-ui-logs; it fills these properties and answers the callbacks.
+export global LogViewerState {
+    // True while the sheet is shown.
+    in-out property<bool> open: false;
+    // "game" (an instance's console) or "launcher" (the launcher's log).
+    in-out property<string> source: "game";
+    // The instance whose console the Game view shows. Empty: no Game view (opened from Settings with no instance).
+    in-out property<string> instance-id: "";
+    in-out property<string> instance-name: "";
+    // The game's state from the "game" event: "", "launching", "running", "stopped" or "crashed".
+    in-out property<string> game-state: "";
+    // The lines shown, oldest first, already filtered. level is "info", "warn", "error" or "debug".
+    in-out property<[ConsoleLine]> lines: [];
+    // How many lines there are before the filter (for "12 of 340 lines").
+    in-out property<int> total-lines: 0;
+    in-out property<string> filter: "";
+    // Keep the newest line in view. Turned off when the user scrolls up; back on with the "Follow" button.
+    in-out property<bool> follow: true;
+    // One-line result of Export or Open folder ("Saved to …") or an error. status-error colours it red.
+    in-out property<string> status: "";
+    in-out property<bool> status-error: false;
+
+    // Open the Game view for an instance (id, display name).
+    callback open-game(string, string);
+    // Open the Launcher view.
+    callback open-launcher();
+    // Switch view: "game" or "launcher".
+    callback set-source(string);
+    callback filter-changed(string);
+    // Game: export_console (writes a redacted .log in the instance's logs folder). Launcher: opens the logs folder.
+    callback export();
+    // Game: the instance folder. Launcher: the launcher's logs folder.
+    callback open-folder();
+    // Reload the current view now.
+    callback refresh();
+    callback close();
+}
