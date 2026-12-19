@@ -126,3 +126,20 @@ fn ordinary_links_inside_the_archive_still_extract() {
     #[cfg(not(unix))]
     let _ = out;
 }
+
+#[test]
+fn directory_entries_with_trailing_slashes_extract() {
+    // GNU tar and Adoptium JDK archives store directories as `jdk/` and the root as `./`.
+    let dir = tempfile::tempdir().unwrap();
+    let (out, ok) = extract(
+        dir.path(),
+        &[
+            ("./", E::Dir),
+            ("jdk/", E::Dir),
+            ("jdk/bin/", E::Dir),
+            ("jdk/bin/java", E::File(b"x")),
+        ],
+    );
+    assert!(ok);
+    assert!(out.join("jdk/bin/java").is_file());
+}
