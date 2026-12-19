@@ -10,7 +10,7 @@ use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_core::model;
 use vx_ui_core::route::RouteDispatch;
 use vx_ui_skin::tour;
-use vx_ui_slint::{AppWindow, SettingsMoreState};
+use vx_ui_slint::{AppWindow, Nav, SettingsMoreState};
 
 thread_local! {
     /// The data last applied, kept on the UI thread so search and filter need no bridge call.
@@ -262,6 +262,8 @@ pub fn fill_tour(ui: &AppWindow) {
 }
 
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
+    // The Trash page opens from Storage > Open trash; its controller lives in vx-ui-trash.
+    vx_ui_trash::attach(ui, bridge, routes);
     let (b, w) = (bridge.clone(), ui.as_weak());
     routes.add(move |route| {
         if route != "settings" {
@@ -297,6 +299,10 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     s.on_action_requested(move |name| {
         let Some(ui) = w.upgrade() else { return };
         let name = name.to_string();
+        if name == "open_trash" {
+            ui.global::<Nav>().invoke_go("trash".into());
+            return;
+        }
         if name == "check_for_updates" {
             // One check at a time: a second press while one runs does nothing.
             let s = ui.global::<SettingsMoreState>();

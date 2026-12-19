@@ -8,6 +8,13 @@
 #     minecraft/screenshots/ bundled wallpapers, resized to 640x360 PNG (Pillow first; else ImageMagick `magick`/`convert`; else a plain .webp copy)
 #     minecraft/servers.dat  server list (uncompressed NBT)
 #   backups/<id>/            backup pairs (<stamp>.json + <stamp>.zip), one instance has a world, a full instance, and none
+#   icon-bearing mods/packs  under instances/better-adventures-44e0a7/minecraft (Content and Packs pages)
+#   trash/<id>/              general trash, trashed 1-4 days ago: an instance, a hosted server and a mod
+#     meta.json              kind, label, rel, is_dir, size, trashed_at (unix seconds), instance_id
+#     item                   the trashed instance folder, server folder, or mod jar
+#   trash/worlds/<id>/       world trash: two worlds (one from Northstar, one from an instance that no longer exists)
+#     meta.json              instance_id, instance_name, world_name, folder, rel, size, deleted_at, purge_at, reason, state
+#     world/level.dat        the trashed world folder
 # The dir is replaced if it exists. Only the layout matters; the content is invented.
 set -eu
 if [ $# -lt 1 ] || [ -z "$1" ]; then echo "usage: $0 <dir>" >&2; exit 2; fi
@@ -226,5 +233,67 @@ zip_at(os.path.join(ba, "shaderpacks", "Evening Mist.zip"), [
 zip_at(os.path.join(ba, "shaderpacks", "Alpine Sky.zip"), [
     ("shaders/composite.fsh", "void main() {}"),
 ])
+# --- trash: items trashed 1-4 days ago, so the Trash page has rows to show -----------------------
+# General trash (trash/<id>/) needs meta.json with id == folder name, an `item`, and a rel. The restore code only
+# accepts rels under instances/ (RESTORE_BASES), so the "Friends SMP" server row, whose rel is servers/..., shows in
+# the list but restore refuses it.
+# World trash (trash/worlds/<id>/) needs meta.json and a `world` folder; its id is 12 lowercase hex digits.
+def tree_bytes(path):
+    if os.path.isdir(path):
+        return sum(os.path.getsize(os.path.join(d, f)) for d, _, names in os.walk(path) for f in names)
+    return os.path.getsize(path)
+
+TRASH = os.path.join(root, "trash")
+
+def trash_entry(tid, days_ago, kind, label, rel, instance_id, is_dir):
+    home = os.path.join(TRASH, tid)
+    meta = {"id": tid, "kind": kind, "label": label, "rel": rel, "is_dir": is_dir,
+            "size": tree_bytes(os.path.join(home, "item")), "trashed_at": now - days_ago * DAY,
+            "instance_id": instance_id}
+    w(os.path.join(home, "meta.json"), json.dumps(meta, indent=2))
+
+# general: an instance that was deleted
+OLD_SURVIVAL = "old-survival-4a8e21"
+w(os.path.join(TRASH, "q7m2x9kp4r1d", "item", "instance.json"), json.dumps({
+    "id": OLD_SURVIVAL, "name": "Old Survival", "type": "vanilla", "mc_version": "1.20.4",
+    "created": now - 400 * DAY, "last_played": now - 30 * DAY, "playtime_s": 40 * 3600, "sessions": 9,
+    "longest_session_s": 5400, "memory_mb": 4096, "width": 0, "height": 0, "java_path": "", "jvm_args": "",
+    "loader": "vanilla", "loader_version": "",
+}, indent=2))
+trash_entry("q7m2x9kp4r1d", 3.5, "instance", "Old Survival", "instances/" + OLD_SURVIVAL, "", True)
+
+# general: a hosted server folder with a valid server.json (validate::id, ServerManifest::from_json)
+w(os.path.join(TRASH, "h8t3v6ns2c0e", "item", "server.json"), json.dumps({
+    "format": 1, "name": "Friends SMP", "kind": "paper", "mc_version": "1.21.4", "build": "129",
+    "port": 25565, "ram_mb": 4096, "offline": False, "created": now - 90 * DAY, "java_major": 21,
+}, indent=2))
+trash_entry("h8t3v6ns2c0e", 1.5, "server", "Friends SMP", "servers/friends-smp", "", True)
+
+# general: a mod jar taken out of Northstar (a small fabric jar, so the file is a real zip)
+zip_at(os.path.join(TRASH, "z4b1k7wf9m3j", "item"), [("fabric.mod.json", fabric_json("sodium", "Sodium"))])
+trash_entry("z4b1k7wf9m3j", 2, "mod", "sodium-0.5.8.jar", "instances/horizon-7f3a21/minecraft/mods/sodium-0.5.8.jar",
+            "horizon-7f3a21", False)
+
+# world trash: a level.dat for a trashed world, same NBT layout as the saves above
+def trashed_world(wid, days_ago, instance_id, instance_name, world, version, dv, folder):
+    home = os.path.join(TRASH, "worlds", wid)
+    level = {"Data": (10, {
+        "LevelName": (8, world), "DataVersion": (3, dv),
+        "LastPlayed": (4, int((now - days_ago * DAY) * 1000)),
+        "Version": (10, {"Name": (8, version), "Id": (3, dv), "Snapshot": (1, 0)}),
+        "GameType": (3, 0), "Difficulty": (1, 2), "allowCommands": (1, 0),
+    })}
+    w(os.path.join(home, "world", "level.dat"), gzip.compress(nbt_root(level)), "wb")
+    deleted = now - days_ago * DAY
+    meta = {"id": wid, "instance_id": instance_id, "instance_name": instance_name, "world_name": world,
+            "folder": folder, "rel": f"instances/{instance_id}/minecraft/saves/{folder}",
+            "size": tree_bytes(os.path.join(home, "world")), "data_version": dv, "version": version,
+            "deleted_at": deleted, "purge_at": deleted + 7 * DAY, "reason": "delete", "state": "ready",
+            "notified_soon": False}
+    w(os.path.join(home, "meta.json"), json.dumps(meta, indent=2))
+
+# a world from Northstar (exists) and one from an instance that was deleted (does not exist)
+trashed_world("3e9a07c5d2b1", 2.5, "horizon-7f3a21", "Northstar", "Skyblock", "1.21.4", 4189, "Skyblock")
+trashed_world("c01f8e4a6d97", 4, "retired-lab-9f2d6c", "Retired Lab", "Creative Test", "1.20.1", 3465, "Creative Test")
 PY
 echo "seeded fixture home: $dir"

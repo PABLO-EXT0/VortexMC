@@ -27,6 +27,8 @@ import { PanelsHost, PanelsState } from "host/panels.slint";
 import { InstancesHost, InstancesState } from "host/instances.slint";
 import { ServersPage } from "pages/servers.slint";
 import { ServersState } from "pages/servers/state.slint";
+import { TrashPage } from "pages/trash.slint";
+import { TrashState } from "pages/trash/state.slint";
 import { CloseState, CloseDialog } from "host/close.slint";
 import { ActionButton } from "pages/horizon/action_button.slint";
 import { ToastStack } from "widgets/toast.slint";
@@ -41,8 +43,9 @@ export { HorizonBuild, HorizonDiskRow, HorizonInstance } from "pages/horizon.sli
 export { InstanceRow, BrokenRow } from "pages/instances.slint";
 export { BlockedFinding, BlockedFix } from "controls/launch_blocked_dialog.slint";
 export { ServerCard, ConsoleLine, AddonItem, AddonHit, AddonVersion } from "pages/servers/types.slint";
+export { TrashRow } from "pages/trash/state.slint";
 export { PanelInstance, PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "pages/panels/types.slint";
-export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult, SettingsState, InstanceState, InstanceMoreState, SettingsMoreState, ServersState, CloseState }
+export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult, SettingsState, InstanceState, InstanceMoreState, SettingsMoreState, ServersState, TrashState, CloseState }
 export { TransferState, TransferItem } from "host/transfer.slint";
 import "../assets/fonts/Inter.ttf";
 import "../assets/fonts/SpaceGrotesk.ttf";
@@ -180,6 +183,7 @@ export component AppWindow inherits Window {
         DiscoverPage { visible: Nav.route == "discover"; x: 87px * root.ui-scale + root.slide; y: 60px * root.ui-scale; opacity: root.fade(Nav.route == "discover"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale + root.slide; y: 58px * root.ui-scale; opacity: root.fade(Nav.route == "instances"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         ServersPage { visible: Nav.route == "servers"; x: 86px * root.ui-scale + root.slide; y: 58px * root.ui-scale; opacity: root.fade(Nav.route == "servers"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
+        TrashPage { visible: Nav.route == "trash"; x: 86px * root.ui-scale + root.slide; y: 58px * root.ui-scale; opacity: root.fade(Nav.route == "trash"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale + root.slide; y: 60px * root.ui-scale; opacity: root.fade(Nav.route == "skin"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         AccountsHost { visible: Nav.route == "accounts"; x: 86px * root.ui-scale + root.slide; y: 75px * root.ui-scale; opacity: root.fade(Nav.route == "accounts"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         HorizonHost { visible: Nav.route == "horizon"; x: 86px * root.ui-scale + root.slide; y: 75px * root.ui-scale; opacity: root.fade(Nav.route == "horizon"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
@@ -254,6 +258,12 @@ export component AppWindow inherits Window {
         error: InstanceMoreState.server-dialog-error; busy: InstanceMoreState.server-dialog-busy;
         saved(n, a) => { InstanceMoreState.server-saved(n, a); }
         cancelled => { InstanceMoreState.server-cancelled(); }
+    }
+    if TrashState.confirm-open : ConfirmDialog {
+        width: parent.width; height: parent.height;
+        title: TrashState.confirm-title; message: TrashState.confirm-message; confirm-label: TrashState.confirm-label;
+        confirmed => { TrashState.confirm-open = false; TrashState.confirm-accepted(); }
+        cancelled => { TrashState.confirm-open = false; TrashState.confirm-cancelled(); }
     }
     // Screenshot tour only: `Motion@lab` shows the motion primitives frozen in mid states (widgets/motion-lab.slint).
     if root.screenshot-state == "lab": MotionLab { x: 0px; y: 0px; width: parent.width; height: parent.height; }

@@ -30,6 +30,7 @@ const PAGE_ROUTES: &[(&str, &str)] = &[
         vx_ui_notifications::ROUTE_ID,
         vx_ui_notifications::ROUTE_TITLE,
     ),
+    (vx_ui_trash::ROUTE_ID, vx_ui_trash::ROUTE_TITLE),
 ];
 
 fn route_title(id: &str) -> &'static str {

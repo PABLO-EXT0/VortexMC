@@ -1,0 +1,42 @@
+import { TrashRow, TrashState } from "state.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { Button } from "../../controls/buttons.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
+
+// One trashed entry: a glass row with its name, where it came from, its size and when it is deleted for good, and
+// the Restore and Delete for good buttons. Restore is off for a world whose instance is gone.
+export component TrashRowView inherits Rectangle {
+    in property<TrashRow> entry;
+    height: 76px;
+    background: transparent;
+
+    FrostPanel {
+        x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 18px;
+        Text {
+            x: 24px; y: 12px; width: parent.width - 384px; height: 24px;
+            text: root.entry.title; color: Tokens.ink; font-family: "Inter"; font-size: 17px; font-weight: 700; overflow: elide;
+        }
+        Text {
+            x: 24px; y: 36px; width: parent.width - 384px; height: 18px;
+            text: root.entry.subtitle; color: Tokens.muted; font-family: "Inter"; font-size: 14px; overflow: elide;
+        }
+        Text {
+            x: 24px; y: 54px; width: parent.width - 384px; height: 18px;
+            text: root.entry.size-text + ", " + root.entry.left-text; color: Tokens.muted; font-family: "Inter"; font-size: 13px;
+            overflow: elide;
+        }
+        Button {
+            x: parent.width - 344px; y: 16px; width: 150px; height: 44px;
+            label: "Restore"; kind: "primary";
+            disabled: !root.entry.can-restore || TrashState.busy;
+            clicked => { TrashState.restore(root.entry.id); }
+        }
+        Button {
+            x: parent.width - 184px; y: 16px; width: 160px; height: 44px;
+            label: "Delete for good"; kind: "secondary";
+            disabled: TrashState.busy;
+            clicked => { TrashState.purge(root.entry.id); }
+        }
+    }
+}

@@ -95,9 +95,9 @@ pub fn register(reg: &mut Registry, s: &Arc<ServerServices>) {
             .to_value())
     });
     let svc = s.clone();
-    reg.add("server_delete", move |a| {
-        svc.store.delete(&a.str_max(0, "server_id", 48)?)?;
-        Ok(json!(true))
+    reg.add("server_delete", move |a| -> VxResult<Value> {
+        let id = a.str_max(0, "server_id", 48)?;
+        svc.store.delete(&id, a.truthy(1), &svc.trash)
     });
     let svc = s.clone();
     reg.add("server_update_settings", move |a| -> VxResult<Value> {

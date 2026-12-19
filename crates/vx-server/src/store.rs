@@ -6,8 +6,9 @@ use crate::lifecycle;
 use crate::manifest::{self, ServerManifest};
 use crate::props;
 use crate::validate;
-use serde_json::{Map, Value};
+use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
+use vx_content::trash::Trash;
 use vx_core::fsutil::{read_json, write_bytes, write_json};
 use vx_core::{VxError, VxResult};
 
@@ -151,19 +152,24 @@ impl ServerStore {
         write_bytes(&path, eula::text(true).as_bytes())
     }
 
-    /// Removes the whole folder. A running server is refused.
-    pub fn delete(&self, id: &str) -> VxResult<()> {
+    /// Deletes a server. A running server is refused. By default the folder moves to the trash (the trash
+    /// view JSON comes back); `permanent` removes it for good and returns `true`.
+    pub fn delete(&self, id: &str, permanent: bool, trash: &Trash) -> VxResult<Value> {
         let dir = self.dir(id)?;
-        self.get(id)?;
+        let m = self.get(id)?;
         if lifecycle::is_running(id) {
             return Err(VxError::error("Stop the server before deleting it"));
+        }
+        if !permanent {
+            return trash.put("server", &dir, &m.name, "", None);
         }
         std::fs::remove_dir_all(&dir).map_err(|e| {
             VxError::fs(format!(
                 "Could not remove the server folder: {}",
                 vx_core::fsutil::os_error(&e, &dir)
             ))
-        })
+        })?;
+        Ok(json!(true))
     }
 
     /// Applies `s` to the manifest and to server.properties, keeping every other line of the properties file.
