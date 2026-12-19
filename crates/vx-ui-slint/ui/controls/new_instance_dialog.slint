@@ -49,6 +49,7 @@ export component NewInstanceDialog inherits Rectangle {
     scrim := TouchArea { }
 
     key-focus := FocusScope {
+        x: 0px; y: 0px; width: root.width; height: root.height;
         focus-on-click: false;
         init => { key-focus.focus(); }
         key-pressed(e) => {
@@ -58,194 +59,194 @@ export component NewInstanceDialog inherits Rectangle {
             if e.text == Key.DownArrow { root.step(1); return accept; }
             reject
         }
-    }
 
-    Pop {
-        x: (root.width - root.card-w) / 2;
-        y: (root.height - root.card-h) / 2;
-        width: root.card-w;
-        height: root.card-h;
-        FrostPanel {
-            width: parent.width;
-            height: parent.height;
-            tint: ControlStyle.surface;
-            tint-alpha: Tokens.frost-alpha-strong;
-            border-radius: 12px;
-            edge: false;
-            Text {
-                x: 24px; y: 20px; width: parent.width - 72px; height: 30px;
-                text: "New instance"; color: ControlStyle.text;
-                font-size: 19px; font-weight: 700;
-            }
-            Rectangle {
-                x: parent.width - 46px; y: 14px; width: 28px; height: 28px; border-radius: 6px;
-                background: close-area.has-hover ? ControlStyle.hover : #00000000;
-                Text { text: "×"; color: ControlStyle.muted; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
-                close-area := TouchArea { enabled: !NewInstanceState.busy; mouse-cursor: pointer; clicked => { NewInstanceState.close(); } }
-            }
-            // Border drawn over the frosted fill, so it stays visible.
-            Rectangle {
-                width: parent.width; height: parent.height; border-radius: 12px;
-                background: #00000000; border-width: 1px; border-color: ControlStyle.edge-strong;
-            }
-            Segmented {
-                x: 24px; y: 64px; width: parent.width - 48px; height: 32px;
-                items: ["New", "Copy existing"];
-                selected <=> NewInstanceState.mode;
-                selected-changed(i) => { NewInstanceState.mode-changed(i); }
-            }
-            Text {
-                x: 24px; y: 110px; width: parent.width - 48px; height: 18px;
-                text: "Name"; color: ControlStyle.muted; font-size: 12px;
-            }
-            TextField {
-                x: 24px; y: 130px; width: parent.width - 48px; height: 36px;
-                text <=> NewInstanceState.name;
-                placeholder: NewInstanceState.name-hint;
-                disabled: NewInstanceState.busy;
-                submitted => { root.try-submit(); }
-            }
-
-            // Mode 0: loader, Minecraft version list and snapshots.
-            Text {
-                visible: NewInstanceState.mode == 0;
-                x: 24px; y: 184px; width: parent.width - 48px; height: 18px;
-                text: "Loader"; color: ControlStyle.muted; font-size: 12px;
-            }
-            Segmented {
-                visible: NewInstanceState.mode == 0;
-                x: 24px; y: 204px; width: parent.width - 48px; height: 32px;
-                items: NewInstanceState.loaders;
-                selected <=> NewInstanceState.loader-index;
-                disabled: NewInstanceState.busy;
-            }
-            Text {
-                visible: NewInstanceState.mode == 0;
-                x: 24px; y: 250px; width: parent.width - 48px; height: 18px;
-                text: "Minecraft version"; color: ControlStyle.muted; font-size: 12px;
-            }
-            Rectangle {
-                visible: NewInstanceState.mode == 0;
-                x: 24px; y: 270px; width: parent.width - 48px; height: 156px;
-                border-radius: 8px; background: ControlStyle.field;
-                border-width: 1px; border-color: ControlStyle.edge;
-                opacity: NewInstanceState.busy ? 0.55 : 1;
-                ver-scroll := ScrollArea {
-                    x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
+        Pop {
+            x: (root.width - root.card-w) / 2;
+            y: (root.height - root.card-h) / 2;
+            width: root.card-w;
+            height: root.card-h;
+            FrostPanel {
+                width: parent.width;
+                height: parent.height;
+                tint: ControlStyle.surface;
+                tint-alpha: Tokens.frost-alpha-strong;
+                border-radius: 12px;
+                edge: false;
+                Text {
+                    x: 24px; y: 20px; width: parent.width - 72px; height: 30px;
+                    text: "New instance"; color: ControlStyle.text;
+                    font-size: 19px; font-weight: 700;
+                }
+                Rectangle {
+                    x: parent.width - 46px; y: 14px; width: 28px; height: 28px; border-radius: 6px;
+                    background: close-area.has-hover ? ControlStyle.hover : #00000000;
+                    Text { text: "×"; color: ControlStyle.muted; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+                    close-area := TouchArea { enabled: !NewInstanceState.busy; mouse-cursor: pointer; clicked => { NewInstanceState.close(); } }
+                }
+                // Border drawn over the frosted fill, so it stays visible.
+                Rectangle {
+                    width: parent.width; height: parent.height; border-radius: 12px;
+                    background: #00000000; border-width: 1px; border-color: ControlStyle.edge-strong;
+                }
+                Segmented {
+                    x: 24px; y: 64px; width: parent.width - 48px; height: 32px;
+                    items: ["New", "Copy existing"];
+                    selected <=> NewInstanceState.mode;
+                    selected-changed(i) => { NewInstanceState.mode-changed(i); }
+                }
+                Text {
+                    x: 24px; y: 110px; width: parent.width - 48px; height: 18px;
+                    text: "Name"; color: ControlStyle.muted; font-size: 12px;
+                }
+                TextField {
+                    x: 24px; y: 130px; width: parent.width - 48px; height: 36px;
+                    text <=> NewInstanceState.name;
+                    placeholder: NewInstanceState.name-hint;
                     disabled: NewInstanceState.busy;
-                    content-height: NewInstanceState.versions.length * 30px + 6px;
-                    for item[index] in NewInstanceState.versions: Rectangle {
-                        x: 4px; y: 3px + index * 30px; width: parent.width - 8px; height: 30px; border-radius: 6px;
-                        background: index == NewInstanceState.version-index ? ControlStyle.pressed
-                            : (ver-row.has-hover ? ControlStyle.hover : #00000000);
-                        Text {
-                            x: 10px; width: parent.width - 36px; height: parent.height;
-                            text: item; font-size: 13px; vertical-alignment: center;
-                            color: index == NewInstanceState.version-index ? ControlStyle.accent : ControlStyle.text;
-                        }
-                        if index == NewInstanceState.version-index: Image {
-                            x: parent.width - 21px; y: (parent.height - self.height) / 2; width: 14px; height: 14px;
-                            source: Icons.check; colorize: ControlStyle.accent;
-                        }
-                        ver-row := TouchArea {
-                            width: parent.width; height: parent.height; mouse-cursor: pointer;
-                            enabled: !NewInstanceState.busy;
-                            clicked => {
-                                NewInstanceState.version-index = index;
-                                NewInstanceState.version-changed(index);
+                    submitted => { root.try-submit(); }
+                }
+
+                // Mode 0: loader, Minecraft version list and snapshots.
+                Text {
+                    visible: NewInstanceState.mode == 0;
+                    x: 24px; y: 184px; width: parent.width - 48px; height: 18px;
+                    text: "Loader"; color: ControlStyle.muted; font-size: 12px;
+                }
+                Segmented {
+                    visible: NewInstanceState.mode == 0;
+                    x: 24px; y: 204px; width: parent.width - 48px; height: 32px;
+                    items: NewInstanceState.loaders;
+                    selected <=> NewInstanceState.loader-index;
+                    disabled: NewInstanceState.busy;
+                }
+                Text {
+                    visible: NewInstanceState.mode == 0;
+                    x: 24px; y: 250px; width: parent.width - 48px; height: 18px;
+                    text: "Minecraft version"; color: ControlStyle.muted; font-size: 12px;
+                }
+                Rectangle {
+                    visible: NewInstanceState.mode == 0;
+                    x: 24px; y: 270px; width: parent.width - 48px; height: 156px;
+                    border-radius: 8px; background: ControlStyle.field;
+                    border-width: 1px; border-color: ControlStyle.edge;
+                    opacity: NewInstanceState.busy ? 0.55 : 1;
+                    ver-scroll := ScrollArea {
+                        x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
+                        disabled: NewInstanceState.busy;
+                        content-height: NewInstanceState.versions.length * 30px + 6px;
+                        for item[index] in NewInstanceState.versions: Rectangle {
+                            x: 4px; y: 3px + index * 30px; width: parent.width - 8px; height: 30px; border-radius: 6px;
+                            background: index == NewInstanceState.version-index ? ControlStyle.pressed
+                                : (ver-row.has-hover ? ControlStyle.hover : #00000000);
+                            Text {
+                                x: 10px; width: parent.width - 36px; height: parent.height;
+                                text: item; font-size: 13px; vertical-alignment: center;
+                                color: index == NewInstanceState.version-index ? ControlStyle.accent : ControlStyle.text;
+                            }
+                            if index == NewInstanceState.version-index: Image {
+                                x: parent.width - 21px; y: (parent.height - self.height) / 2; width: 14px; height: 14px;
+                                source: Icons.check; colorize: ControlStyle.accent;
+                            }
+                            ver-row := TouchArea {
+                                width: parent.width; height: parent.height; mouse-cursor: pointer;
+                                enabled: !NewInstanceState.busy;
+                                clicked => {
+                                    NewInstanceState.version-index = index;
+                                    NewInstanceState.version-changed(index);
+                                }
                             }
                         }
-                    }
-                    Text {
-                        visible: NewInstanceState.versions.length == 0;
-                        x: 0px; width: parent.width; height: parent.height;
-                        text: NewInstanceState.loading ? "Loading versions…" : "No versions";
-                        color: ControlStyle.muted; font-size: 13px;
-                        horizontal-alignment: center; vertical-alignment: center;
+                        Text {
+                            visible: NewInstanceState.versions.length == 0;
+                            x: 0px; width: parent.width; height: parent.height;
+                            text: NewInstanceState.loading ? "Loading versions…" : "No versions";
+                            color: ControlStyle.muted; font-size: 13px;
+                            horizontal-alignment: center; vertical-alignment: center;
+                        }
                     }
                 }
-            }
-            CheckBox {
-                visible: NewInstanceState.mode == 0;
-                x: 24px; y: 436px; width: 200px; height: 24px;
-                label: "Show snapshots";
-                checked <=> NewInstanceState.show-snapshots;
-                disabled: NewInstanceState.busy;
-                changed(c) => { NewInstanceState.snapshots-changed(c); }
-            }
-
-            // Mode 1: copy an existing instance from a list.
-            Text {
-                visible: NewInstanceState.mode == 1;
-                x: 24px; y: 184px; width: parent.width - 48px; height: 18px;
-                text: "Instance to copy"; color: ControlStyle.muted; font-size: 12px;
-            }
-            Rectangle {
-                visible: NewInstanceState.mode == 1;
-                x: 24px; y: 204px; width: parent.width - 48px; height: 156px;
-                border-radius: 8px; background: ControlStyle.field;
-                border-width: 1px; border-color: ControlStyle.edge;
-                opacity: NewInstanceState.busy ? 0.55 : 1;
-                src-scroll := ScrollArea {
-                    x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
+                CheckBox {
+                    visible: NewInstanceState.mode == 0;
+                    x: 24px; y: 436px; width: 200px; height: 24px;
+                    label: "Show snapshots";
+                    checked <=> NewInstanceState.show-snapshots;
                     disabled: NewInstanceState.busy;
-                    content-height: NewInstanceState.sources.length * 30px + 6px;
-                    for item[index] in NewInstanceState.sources: Rectangle {
-                        x: 4px; y: 3px + index * 30px; width: parent.width - 8px; height: 30px; border-radius: 6px;
-                        background: index == NewInstanceState.source-index ? ControlStyle.pressed
-                            : (src-row.has-hover ? ControlStyle.hover : #00000000);
-                        Text {
-                            x: 10px; width: parent.width - 36px; height: parent.height;
-                            text: item; font-size: 13px; vertical-alignment: center;
-                            color: index == NewInstanceState.source-index ? ControlStyle.accent : ControlStyle.text;
-                        }
-                        if index == NewInstanceState.source-index: Image {
-                            x: parent.width - 21px; y: (parent.height - self.height) / 2; width: 14px; height: 14px;
-                            source: Icons.check; colorize: ControlStyle.accent;
-                        }
-                        src-row := TouchArea {
-                            width: parent.width; height: parent.height; mouse-cursor: pointer;
-                            enabled: !NewInstanceState.busy;
-                            clicked => {
-                                NewInstanceState.source-index = index;
-                                NewInstanceState.source-changed(index);
+                    changed(c) => { NewInstanceState.snapshots-changed(c); }
+                }
+
+                // Mode 1: copy an existing instance from a list.
+                Text {
+                    visible: NewInstanceState.mode == 1;
+                    x: 24px; y: 184px; width: parent.width - 48px; height: 18px;
+                    text: "Instance to copy"; color: ControlStyle.muted; font-size: 12px;
+                }
+                Rectangle {
+                    visible: NewInstanceState.mode == 1;
+                    x: 24px; y: 204px; width: parent.width - 48px; height: 156px;
+                    border-radius: 8px; background: ControlStyle.field;
+                    border-width: 1px; border-color: ControlStyle.edge;
+                    opacity: NewInstanceState.busy ? 0.55 : 1;
+                    src-scroll := ScrollArea {
+                        x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
+                        disabled: NewInstanceState.busy;
+                        content-height: NewInstanceState.sources.length * 30px + 6px;
+                        for item[index] in NewInstanceState.sources: Rectangle {
+                            x: 4px; y: 3px + index * 30px; width: parent.width - 8px; height: 30px; border-radius: 6px;
+                            background: index == NewInstanceState.source-index ? ControlStyle.pressed
+                                : (src-row.has-hover ? ControlStyle.hover : #00000000);
+                            Text {
+                                x: 10px; width: parent.width - 36px; height: parent.height;
+                                text: item; font-size: 13px; vertical-alignment: center;
+                                color: index == NewInstanceState.source-index ? ControlStyle.accent : ControlStyle.text;
+                            }
+                            if index == NewInstanceState.source-index: Image {
+                                x: parent.width - 21px; y: (parent.height - self.height) / 2; width: 14px; height: 14px;
+                                source: Icons.check; colorize: ControlStyle.accent;
+                            }
+                            src-row := TouchArea {
+                                width: parent.width; height: parent.height; mouse-cursor: pointer;
+                                enabled: !NewInstanceState.busy;
+                                clicked => {
+                                    NewInstanceState.source-index = index;
+                                    NewInstanceState.source-changed(index);
+                                }
                             }
                         }
-                    }
-                    Text {
-                        visible: NewInstanceState.sources.length == 0;
-                        x: 0px; width: parent.width; height: parent.height;
-                        text: "No instances yet"; color: ControlStyle.muted; font-size: 13px;
-                        horizontal-alignment: center; vertical-alignment: center;
+                        Text {
+                            visible: NewInstanceState.sources.length == 0;
+                            x: 0px; width: parent.width; height: parent.height;
+                            text: "No instances yet"; color: ControlStyle.muted; font-size: 13px;
+                            horizontal-alignment: center; vertical-alignment: center;
+                        }
                     }
                 }
-            }
-            Text {
-                visible: NewInstanceState.mode == 1;
-                x: 24px; y: 372px; width: parent.width - 48px; height: 36px;
-                text: "Copies mods, worlds, settings and screenshots. Logs are left out.";
-                color: ControlStyle.muted; font-size: 13px; wrap: word-wrap;
-            }
+                Text {
+                    visible: NewInstanceState.mode == 1;
+                    x: 24px; y: 372px; width: parent.width - 48px; height: 36px;
+                    text: "Copies mods, worlds, settings and screenshots. Logs are left out.";
+                    color: ControlStyle.muted; font-size: 13px; wrap: word-wrap;
+                }
 
-            Text {
-                x: 24px; y: parent.height - 98px; width: parent.width - 48px; height: 36px;
-                text: NewInstanceState.error; color: ControlStyle.error;
-                font-size: 12px; wrap: word-wrap;
-                visible: NewInstanceState.error != "";
-            }
+                Text {
+                    x: 24px; y: parent.height - 98px; width: parent.width - 48px; height: 36px;
+                    text: NewInstanceState.error; color: ControlStyle.error;
+                    font-size: 12px; wrap: word-wrap;
+                    visible: NewInstanceState.error != "";
+                }
 
-            Button {
-                x: parent.width - 268px; y: parent.height - 60px; width: 120px;
-                kind: "secondary"; label: "Cancel";
-                disabled: NewInstanceState.busy;
-                clicked => { NewInstanceState.close(); }
-            }
-            Button {
-                x: parent.width - 136px; y: parent.height - 60px; width: 112px;
-                label: NewInstanceState.busy ? (NewInstanceState.mode == 0 ? "Creating…" : "Copying…")
-                    : (NewInstanceState.mode == 0 ? "Create" : "Copy");
-                disabled: !root.ready;
-                clicked => { root.try-submit(); }
+                Button {
+                    x: parent.width - 268px; y: parent.height - 60px; width: 120px;
+                    kind: "secondary"; label: "Cancel";
+                    disabled: NewInstanceState.busy;
+                    clicked => { NewInstanceState.close(); }
+                }
+                Button {
+                    x: parent.width - 136px; y: parent.height - 60px; width: 112px;
+                    label: NewInstanceState.busy ? (NewInstanceState.mode == 0 ? "Creating…" : "Copying…")
+                        : (NewInstanceState.mode == 0 ? "Create" : "Copy");
+                    disabled: !root.ready;
+                    clicked => { root.try-submit(); }
+                }
             }
         }
     }
