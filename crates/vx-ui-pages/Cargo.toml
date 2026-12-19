@@ -25,3 +25,4 @@ vx-ui-servers-page.workspace = true
 vx-ui-panels.workspace = true
 vx-ui-instance.workspace = true
 vx-ui-instance_more.workspace = true
+vx-ui-transfer.workspace = true

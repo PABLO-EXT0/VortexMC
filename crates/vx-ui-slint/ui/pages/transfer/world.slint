@@ -1,0 +1,11 @@
+import { TransferState } from "../../host/transfer.slint";
+import { TransferFrame } from "frame.slint";
+
+// Copy or move one world to other instances. STUB: worker S2 fills it.
+export component WorldDialog inherits Rectangle {
+    TransferFrame {
+        width: parent.width; height: parent.height;
+        title: TransferState.world-mode == "move" ? "Move world" : "Copy world";
+        close => { TransferState.close(); }
+    }
+}

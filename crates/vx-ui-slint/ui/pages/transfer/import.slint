@@ -1,0 +1,11 @@
+import { TransferState } from "../../host/transfer.slint";
+import { TransferFrame } from "frame.slint";
+
+// Import an instance: pick a source from another launcher (or a zip), review its risks, install. STUB: worker S1 fills it.
+export component ImportDialog inherits Rectangle {
+    TransferFrame {
+        width: parent.width; height: parent.height;
+        title: "Import an instance";
+        close => { TransferState.close(); }
+    }
+}
