@@ -1,11 +1,193 @@
 import { TransferState } from "../../host/transfer.slint";
 import { TransferFrame } from "frame.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Button } from "../../controls/buttons.slint";
+import { CheckBox, RadioOption } from "../../controls/inputs.slint";
+import { Badge, ProgressBar } from "../../controls/indicators.slint";
+import { ScrollArea } from "../../controls/surfaces.slint";
+import { Icons } from "../../icons/icons.slint";
 
-// Copy or move one world to other instances. STUB: worker S2 fills it.
+// Copy or move one world to other instances. Three steps: "pick" (targets, flags, conflict), "running", "done".
+// The Rust side (crates/vx-ui-transfer) fills TransferState; the buttons only call its callbacks.
 export component WorldDialog inherits Rectangle {
+    // The card's width (TransferFrame: min(card-width, window - 40px)), for the body children.
+    property<length> cw: min(720px, root.width - 40px);
     TransferFrame {
         width: parent.width; height: parent.height;
-        title: TransferState.world-mode == "move" ? "Move world" : "Copy world";
+        card-width: 720px; card-height: 600px;
+        title: TransferState.world-title == ""
+            ? (TransferState.world-mode == "move" ? "Move world" : "Copy world")
+            : (TransferState.world-mode == "move" ? "Move " : "Copy ") + "“" + TransferState.world-title + "”";
         close => { TransferState.close(); }
+
+        // --- step "pick" ---
+        if TransferState.step == "pick" : Text {
+            x: 24px; y: 68px; width: root.cw - 48px; height: 20px;
+            text: TransferState.world-mode == "move"
+                ? "Pick the instance to move this world to. It leaves this instance."
+                : "Pick one or more instances to copy this world to.";
+            color: ControlStyle.muted; font-size: 12px; vertical-alignment: center;
+        }
+        if TransferState.step == "pick" : RadioOption {
+            x: 24px; y: 96px; width: 120px; label: "Copy";
+            selected: TransferState.world-mode == "copy";
+            disabled: TransferState.busy;
+            selected-changed => { TransferState.set-world-mode("copy"); }
+        }
+        if TransferState.step == "pick" : RadioOption {
+            x: 150px; y: 96px; width: 120px; label: "Move";
+            selected: TransferState.world-mode == "move";
+            disabled: TransferState.busy;
+            selected-changed => { TransferState.set-world-mode("move"); }
+        }
+        if TransferState.step == "pick" : ScrollArea {
+            x: 24px; y: 132px; width: root.cw - 48px; height: 168px;
+            content-height: TransferState.targets.length * 56px + 4px;
+            for t[i] in TransferState.targets : Rectangle {
+                x: 0px; y: i * 56px; width: parent.width; height: 52px; border-radius: 10px;
+                background: t.checked ? ControlStyle.hover : #00000000;
+                opacity: t.enabled ? 1 : 0.45;
+                Rectangle {
+                    x: 12px; y: 18px; width: 16px; height: 16px; border-radius: 4px;
+                    background: t.checked ? ControlStyle.accent : #121B22FF;
+                    border-width: 1px; border-color: ControlStyle.edge;
+                    Image {
+                        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+                        width: t.checked ? 14px : 0px; height: t.checked ? 14px : 0px;
+                        source: Icons.check; colorize: ControlStyle.on-accent;
+                    }
+                }
+                Text {
+                    x: 40px; y: 8px; width: parent.width - 180px; height: 18px;
+                    text: t.title; color: ControlStyle.text; font-size: 13px; font-weight: 600; overflow: elide;
+                }
+                Text {
+                    x: 40px; y: 28px; width: parent.width - 180px; height: 16px;
+                    text: t.detail; color: ControlStyle.muted; font-size: 11px; overflow: elide;
+                }
+                if t.badge != "" : Badge {
+                    x: parent.width - 136px; y: 15px; width: 120px;
+                    label: t.badge;
+                    tone: t.tone == "red" ? "danger" : t.tone == "warn" ? "warning" : "";
+                }
+                TouchArea {
+                    width: parent.width; height: parent.height;
+                    enabled: t.enabled; mouse-cursor: pointer;
+                    clicked => { TransferState.toggle-target(t.id); }
+                }
+            }
+        }
+        // Flags for the chosen targets: first three lines, then a count.
+        for f[i] in TransferState.flags : Text {
+            visible: TransferState.step == "pick" && i < 3;
+            x: 24px; y: 312px + i * 18px; width: root.cw - 48px; height: 18px;
+            text: f.title;
+            color: f.tone == "red" ? ControlStyle.danger : f.tone == "warn" ? ControlStyle.warning : ControlStyle.muted;
+            font-size: 12px; vertical-alignment: center; overflow: elide;
+        }
+        if TransferState.step == "pick" && TransferState.flags.length > 3 : Text {
+            x: 24px; y: 366px; width: root.cw - 48px; height: 18px;
+            text: "and " + (TransferState.flags.length - 3) + " more";
+            color: ControlStyle.muted; font-size: 12px; vertical-alignment: center;
+        }
+        if TransferState.step == "pick" : Text {
+            x: 24px; y: 392px; width: root.cw - 48px; height: 18px;
+            text: "If a world with the same name exists:";
+            color: ControlStyle.text; font-size: 12px; vertical-alignment: center;
+        }
+        if TransferState.step == "pick" : RadioOption {
+            x: 24px; y: 414px; width: 170px; label: "Keep both (rename)";
+            selected: TransferState.conflict == "rename";
+            disabled: TransferState.busy;
+            selected-changed => { TransferState.conflict = "rename"; }
+        }
+        if TransferState.step == "pick" : RadioOption {
+            x: 200px; y: 414px; width: 120px; label: "Replace it";
+            selected: TransferState.conflict == "replace";
+            disabled: TransferState.busy;
+            selected-changed => { TransferState.conflict = "replace"; }
+        }
+        if TransferState.step == "pick" : RadioOption {
+            x: 326px; y: 414px; width: 120px; label: "Skip it";
+            selected: TransferState.conflict == "skip";
+            disabled: TransferState.busy;
+            selected-changed => { TransferState.conflict = "skip"; }
+        }
+        if TransferState.step == "pick" : CheckBox {
+            x: 24px; y: 446px; width: 200px; label: "Back up first";
+            checked: TransferState.backup-first;
+            disabled: TransferState.busy;
+            changed(v) => { TransferState.backup-first = v; }
+        }
+        if TransferState.step == "pick" && TransferState.needs-risk : CheckBox {
+            x: 24px; y: 476px; width: root.cw - 48px;
+            label: "Transfer anyway (the world is newer than the target's version and may break)";
+            checked: TransferState.accept-risk;
+            disabled: TransferState.busy;
+            changed(v) => { TransferState.accept-risk = v; }
+        }
+        if TransferState.step == "pick" : Text {
+            x: 24px; y: 540px; width: 260px; height: 24px;
+            text: TransferState.total;
+            color: ControlStyle.muted; font-size: 12px; vertical-alignment: center; overflow: elide;
+        }
+
+        // --- step "running" ---
+        if TransferState.step == "running" : Text {
+            x: 24px; y: 80px; width: root.cw - 48px; height: 24px;
+            text: TransferState.status;
+            color: ControlStyle.text; font-size: 14px; vertical-alignment: center; overflow: elide;
+        }
+        if TransferState.step == "running" : ProgressBar {
+            x: 24px; y: 120px; width: root.cw - 48px;
+            value: TransferState.progress;
+            indeterminate: TransferState.progress < 0;
+            active: true;
+        }
+
+        // --- step "done" ---
+        if TransferState.step == "done" : Text {
+            x: 24px; y: 80px; width: root.cw - 48px; height: 24px;
+            text: TransferState.status;
+            color: ControlStyle.text; font-size: 14px; vertical-alignment: center; overflow: elide;
+        }
+
+        // Error line, above the footer.
+        if TransferState.error != "" : Text {
+            x: 24px; y: 504px; width: root.cw - 48px; height: 18px;
+            text: TransferState.error;
+            color: ControlStyle.error; font-size: 12px; vertical-alignment: center; overflow: elide;
+        }
+
+        // --- footer ---
+        if TransferState.step == "pick" : Button {
+            x: root.cw - 236px; y: 530px; width: 100px;
+            label: "Cancel"; kind: "secondary";
+            disabled: TransferState.busy;
+            clicked => { TransferState.close(); }
+        }
+        if TransferState.step == "pick" : Button {
+            x: root.cw - 124px; y: 530px; width: 100px;
+            label: TransferState.world-mode == "move" ? "Move" : "Copy";
+            kind: "primary";
+            disabled: !(TransferState.can-start && !TransferState.busy && (!TransferState.needs-risk || TransferState.accept-risk));
+            clicked => { TransferState.start-world(); }
+        }
+        if TransferState.step == "running" : Button {
+            x: root.cw - 124px; y: 530px; width: 100px;
+            label: "Close"; kind: "secondary";
+            clicked => { TransferState.close(); }
+        }
+        if TransferState.step == "done" && TransferState.undo-id != "" : Button {
+            x: root.cw - 236px; y: 530px; width: 100px;
+            label: "Undo"; kind: "secondary";
+            disabled: TransferState.busy;
+            clicked => { TransferState.undo-world(); }
+        }
+        if TransferState.step == "done" : Button {
+            x: root.cw - 124px; y: 530px; width: 100px;
+            label: "Close"; kind: "primary";
+            clicked => { TransferState.close(); }
+        }
     }
 }
