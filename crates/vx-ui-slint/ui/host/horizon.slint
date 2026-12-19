@@ -2,6 +2,8 @@ import { HorizonPage, HorizonBuild, HorizonDiskRow, HorizonInstance } from "../p
 import { Nav } from "nav.slint";
 import { Backdrop } from "../widgets/frost.slint";
 import { Tokens } from "../tokens.slint";
+import { HorizonServerSetupSheet } from "../pages/horizon/server_setup.slint";
+import { HorizonServerConsoleSheet } from "../pages/horizon/server_console.slint";
 
 export global HorizonState {
     in-out property<string> update-label: "Check for new build";
@@ -30,6 +32,20 @@ export global HorizonState {
     in-out property<bool> server-offline: false;
     in-out property<bool> server-can-start: false;
     in-out property<bool> server-can-stop: false;
+    in-out property<bool> server-configured: false;
+    in-out property<bool> server-can-setup: false;
+    in-out property<bool> server-can-console: false;
+    in-out property<bool> server-setup-open: false;
+    in-out property<bool> server-setup-eula: false;
+    in-out property<string> server-setup-world: "world";
+    in-out property<string> server-setup-port: "25565";
+    in-out property<bool> server-setup-offline: false;
+    in-out property<string> server-setup-error: "";
+    in-out property<bool> server-setup-busy: false;
+    in-out property<bool> server-console-open: false;
+    in-out property<[string]> server-log-lines: [];
+    in-out property<string> server-console-error: "";
+    in-out property<bool> server-console-busy: false;
     in-out property<string> subtitle: "";
     in-out property<float> disk-used-fraction: 0;
     in-out property<bool> server-busy: false;
@@ -43,6 +59,13 @@ export global HorizonState {
     callback open-instance(string);
     callback remove-build(string);
     callback retry-step();
+    callback server-open-setup();
+    callback server-submit-setup();
+    callback server-open-console();
+    callback server-close-console();
+    callback server-send-command(string);
+    callback server-refresh-logs();
+    callback open-eula();
 }
 
 export component HorizonHost inherits HorizonPage {
@@ -77,6 +100,9 @@ export component HorizonHost inherits HorizonPage {
     server-offline: HorizonState.server-offline;
     server-can-start: HorizonState.server-can-start;
     server-can-stop: HorizonState.server-can-stop;
+    server-configured: HorizonState.server-configured;
+    server-can-setup: HorizonState.server-can-setup;
+    server-can-console: HorizonState.server-can-console;
     subtitle: HorizonState.subtitle;
     disk-used-fraction: HorizonState.disk-used-fraction;
     server-start => { HorizonState.server-start(); }
@@ -88,4 +114,31 @@ export component HorizonHost inherits HorizonPage {
     open-instance(id) => { HorizonState.open-instance(id); }
     remove-build(id) => { HorizonState.remove-build(id); }
     retry-step => { HorizonState.retry-step(); }
+    server-open-setup => { HorizonState.server-open-setup(); }
+    server-open-console => { HorizonState.server-open-console(); }
+
+    // Sheets sit on top of the page (last child), and only exist while open.
+    if HorizonState.server-setup-open: HorizonServerSetupSheet {
+        width: root.width; height: root.height;
+        configured: HorizonState.server-configured;
+        busy: HorizonState.server-setup-busy;
+        error-text: HorizonState.server-setup-error;
+        eula <=> HorizonState.server-setup-eula;
+        offline <=> HorizonState.server-setup-offline;
+        world <=> HorizonState.server-setup-world;
+        port <=> HorizonState.server-setup-port;
+        submit => { HorizonState.server-submit-setup(); }
+        cancel => { HorizonState.server-setup-open = false; }
+        open-eula => { HorizonState.open-eula(); }
+    }
+    if HorizonState.server-console-open: HorizonServerConsoleSheet {
+        width: root.width; height: root.height;
+        lines: HorizonState.server-log-lines;
+        error-text: HorizonState.server-console-error;
+        busy: HorizonState.server-console-busy;
+        running: HorizonState.server-can-stop;
+        send(text) => { HorizonState.server-send-command(text); }
+        refresh => { HorizonState.server-refresh-logs(); }
+        close => { HorizonState.server-close-console(); }
+    }
 }
