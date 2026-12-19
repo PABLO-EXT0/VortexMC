@@ -500,7 +500,7 @@ impl Instances {
     }
 }
 
-/// The newest-sorted Minecraft version folder under `<game dir>/versions`, the best guess for a lost version.
+/// The first Minecraft version folder (by name) under `<game dir>/versions`, the best guess for a lost version.
 fn guess_mc_version(game_dir: &Path) -> Option<String> {
     let rd = std::fs::read_dir(game_dir.join("versions")).ok()?;
     let mut names: Vec<String> = rd
