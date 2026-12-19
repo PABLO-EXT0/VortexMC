@@ -7,10 +7,11 @@ use tour_capture::{frames_from_env, save_tour_shot, schedule};
 use tour_theme::set_tour_theme;
 use vx_ui_core::host::{NativeHost, WindowCmd};
 use vx_ui_slint::{
-    AppWindow, Chrome, CloseState, DiscoverState, HomeState, LogoTint, Nav, SettingsState, Tokens,
+    AppWindow, Chrome, DiscoverState, HomeState, LogoTint, Nav, SettingsState, Tokens,
 };
 
 mod blur;
+mod close;
 mod header_feed;
 mod position;
 mod single_instance;
@@ -58,7 +59,7 @@ fn settings_section(id: &str) -> &str {
         "interface" => "Interface",
         "tab-order" => "Tab order & visibility",
         "startup" => "Home & startup",
-        "motion" => "Motion & sound",
+        "motion" => "Motion",
         "launcher" => "Launcher",
         "java" => "Java",
         "downloads" => "Downloads",
@@ -452,13 +453,7 @@ pub fn run(
                             let _ = slint::quit_event_loop();
                         }
                     }
-                    WindowCmd::AskClose(ask) => {
-                        let state = window.global::<CloseState>();
-                        state.set_local(ask.local);
-                        state.set_horizon(ask.horizon);
-                        state.set_open(true);
-                        let _ = window.window().show();
-                    }
+                    WindowCmd::AskClose(ask) => close::show(&window, ask),
                     WindowCmd::Hide => {
                         let _ = window.window().hide();
                     }
@@ -617,6 +612,7 @@ pub fn run(
                             .global::<SettingsState>()
                             .set_section(settings_section(part).into()),
                         "instance" if !part.is_empty() => nav.set_instance_tab(part.into()),
+                        "close" => close::tour(&window, part),
                         // Discover has no route hook for live data: a live search reloads its results.
                         "discover" if state.is_empty() => {
                             let discover = window.global::<DiscoverState>();
