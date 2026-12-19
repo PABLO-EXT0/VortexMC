@@ -144,4 +144,40 @@ impl Controller {
             vx_ui_core::upgrade_in_event_loop(weak, move |ui| callback(ui, event));
         })
     }
+
+    /// Runs `on_end` once when the task stops. The bus does not replay events, so a task that stopped before the
+    /// subscription existed is caught by checking `list_tasks` once as well (BE-UI-06).
+    pub fn on_task_end<T>(
+        &self,
+        weak: slint::Weak<T>,
+        task_id: String,
+        on_end: impl Fn(T) + Send + Sync + 'static,
+    ) -> Subscription
+    where
+        T: slint::ComponentHandle + 'static,
+    {
+        let on_end: Arc<dyn Fn(T) + Send + Sync> = Arc::new(on_end);
+        let fired = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let ended = |state: Option<&str>| matches!(state, Some("done" | "error" | "cancelled"));
+        let (end_sub, fired_sub) = (on_end.clone(), fired.clone());
+        let sub = self.on_task_in_event_loop(weak.clone(), task_id.clone(), move |ui, event| {
+            if ended(event["state"].as_str())
+                && !fired_sub.swap(true, std::sync::atomic::Ordering::SeqCst)
+            {
+                end_sub(ui);
+            }
+        });
+        let (w_list, end_list) = (weak, on_end);
+        self.bridge.spawn("list_tasks", vec![], move |result| {
+            let Ok(list) = result else { return };
+            let stopped =
+                list.as_array().into_iter().flatten().any(|t| {
+                    t["id"].as_str() == Some(task_id.as_str()) && ended(t["state"].as_str())
+                });
+            if stopped && !fired.swap(true, std::sync::atomic::Ordering::SeqCst) {
+                vx_ui_core::upgrade_in_event_loop(w_list, move |ui| end_list(ui));
+            }
+        });
+        sub
+    }
 }

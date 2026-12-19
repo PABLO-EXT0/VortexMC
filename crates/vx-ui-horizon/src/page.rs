@@ -139,16 +139,11 @@ fn follow(ui: &AppWindow, c: &Controller, result: Result<serde_json::Value, ApiE
         return;
     };
     let c2 = c.clone();
-    let sub = c.on_task_in_event_loop(ui.as_weak(), id, move |ui, event| {
-        if matches!(
-            event["state"].as_str(),
-            Some("done" | "error" | "cancelled")
-        ) {
-            // the build changed, so the last check is stale (BE-HZN-04)
-            LAST_CHECK.with(|c| *c.borrow_mut() = None);
-            ui.global::<HorizonState>().set_busy(false);
-            reload(&ui, &c2);
-        }
+    let sub = c.on_task_end(ui.as_weak(), id, move |ui: AppWindow| {
+        // the build changed, so the last check is stale (BE-HZN-04)
+        LAST_CHECK.with(|c| *c.borrow_mut() = None);
+        ui.global::<HorizonState>().set_busy(false);
+        reload(&ui, &c2);
     });
     TASKS.with(|t| t.borrow_mut().push(sub));
 }
@@ -170,14 +165,9 @@ fn follow_server(ui: &AppWindow, c: &Controller, result: Result<serde_json::Valu
         return;
     };
     let c2 = c.clone();
-    let sub = c.on_task_in_event_loop(ui.as_weak(), id, move |ui, event| {
-        if matches!(
-            event["state"].as_str(),
-            Some("done" | "error" | "cancelled")
-        ) {
-            ui.global::<HorizonState>().set_server_busy(false);
-            reload(&ui, &c2);
-        }
+    let sub = c.on_task_end(ui.as_weak(), id, move |ui: AppWindow| {
+        ui.global::<HorizonState>().set_server_busy(false);
+        reload(&ui, &c2);
     });
     TASKS.with(|t| t.borrow_mut().push(sub));
 }
