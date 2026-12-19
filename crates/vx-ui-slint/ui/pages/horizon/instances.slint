@@ -16,7 +16,7 @@ component InstanceCard inherits Rectangle {
     property<bool> shown: false;
     init => { self.shown = true; }
     opacity: shown ? 1 : 0;
-    animate opacity { duration: ControlStyle.normal; delay: min(root.slot, 8) * 25ms; easing: ease-out; }
+    animate opacity { duration: ControlStyle.normal; delay: min(root.slot, 8) * ControlStyle.stagger; easing: ease-out; }
     area := TouchArea { mouse-cursor: pointer; clicked => { focus.focus(); root.clicked(); } }
     focus := FocusScope {
         focus-on-click: false;
@@ -29,7 +29,7 @@ component InstanceCard inherits Rectangle {
         width: parent.width; height: parent.height; border-radius: 16px;
         // Hover lifts the card 3 px; the entrance rises 6 px.
         y: (root.shown ? 0px : 6px) - (area.has-hover ? 3px : 0px);
-        animate y { duration: ControlStyle.normal; delay: min(root.slot, 8) * 25ms; easing: ease-out; }
+        animate y { duration: ControlStyle.normal; delay: min(root.slot, 8) * ControlStyle.stagger; easing: ease-out; }
         background: area.has-hover ? #FFFFFF16 : #FFFFFF0C;
         border-width: 1px;
         border-color: area.has-hover ? Tokens.accent.with-alpha(0.55) : #FFFFFF1F;

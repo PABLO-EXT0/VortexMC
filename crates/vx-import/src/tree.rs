@@ -86,14 +86,23 @@ pub fn is_credential_name(name: &str) -> bool {
         || CREDENTIAL_EXTS.iter().any(|e| low.ends_with(e))
 }
 
-/// A regular file at `rel` (a '/'-separated path under the source root) that must not be copied. Substring hints
-/// apply only to files directly in the root or under config/; everything else is matched by exact name.
+/// A regular file at `rel` (a '/'-separated path under the source root) that must not be copied.
+/// Keys and launcher-specific names are skipped at any depth. Generic names (`tokens.json`, `accounts.json`, ...)
+/// only count directly in the source root, since a mod's or a world's own file may share them. Substring hints
+/// apply only to files directly in the root or under config/.
 pub fn is_credential_file(rel: &str, name: &str) -> bool {
-    if is_credential_name(name) {
+    let low = name.to_lowercase();
+    if CREDENTIAL_EXTS.iter().any(|e| low.ends_with(e))
+        || low.starts_with("launcher_msa_")
+        || low.starts_with("launcher_accounts")
+    {
         return true;
     }
-    let low = name.to_lowercase();
-    let hint_place = !rel.contains('/') || rel.starts_with("config/");
+    let root_file = !rel.contains('/');
+    if root_file && CREDENTIAL_NAMES.contains(&low.as_str()) {
+        return true;
+    }
+    let hint_place = root_file || rel.starts_with("config/");
     hint_place && SECRET_HINTS.iter().any(|h| low.contains(h))
 }
 
@@ -544,6 +553,9 @@ mod tests {
             ),
             ("mods/TokenEnchant-1.0.jar", "TokenEnchant-1.0.jar"),
             ("mods/tokens/data/tokens.dat", "tokens.dat"),
+            ("saves/W/tokens.json", "tokens.json"),
+            ("config/somemod/accounts.json", "accounts.json"),
+            ("mods/data/session.json", "session.json"),
             ("mods/some-token-mod.cfg", "some-token-mod.cfg"),
             (
                 "saves/W/datapacks/x/data/x/functions/secret.mcfunction",
@@ -612,9 +624,10 @@ mod tests {
                 "mods/tokens/TokenEnchant.jar",
                 "saves/Password Puzzle/region/r.0.0.mca",
                 "saves/Secret Base/level.dat",
+                "saves/W/tokens.json",
             ]
         );
-        // saves/W/tokens.json and the root accounts.json are the only skipped files
-        assert_eq!(w.secrets, 2);
+        // only the root accounts.json is skipped: a world's own tokens.json is data
+        assert_eq!(w.secrets, 1);
     }
 }

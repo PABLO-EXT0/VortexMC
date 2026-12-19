@@ -155,8 +155,8 @@ impl WindowController {
 
     pub fn show(&self) {
         if let Some(w) = self.window() {
+            // Un-minimizing and focusing is the window's job (`WindowCmd::Show`); a restore here would drop a maximized window's state.
             w.show();
-            w.restore();
         }
     }
 

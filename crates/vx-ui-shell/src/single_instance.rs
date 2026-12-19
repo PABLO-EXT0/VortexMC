@@ -7,8 +7,9 @@ use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use vx_ui_slint::AppWindow;
 
-/// Shows the window and brings it up from the taskbar (a second launch asked for it).
-fn bring_to_front(window: AppWindow) {
+/// Shows the window and brings it up from the taskbar (a second launch asked for it, or the tray and the game
+/// returning it). The window keeps its maximized state: only the minimized flag is cleared.
+pub(crate) fn bring_to_front(window: AppWindow) {
     let _ = window.window().show();
     let _ = window.window().with_winit_window(|w| {
         w.set_minimized(false);
