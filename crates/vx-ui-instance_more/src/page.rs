@@ -1,9 +1,9 @@
 //! Instance Saves, Diagnostics and Settings tabs (InstanceMoreState). Live tabs read the bridge;
 //! the screenshot tour shows the fixtures from vx-ui-instance_more.
-use crate::confirm;
-use crate::{Row, Tab, TabData};
+use crate::saves_actions::{self, Steps};
+use crate::{choices, confirm, Row, Tab, TabData};
 use serde_json::{json, Value};
-use slint::{ComponentHandle, Model, ModelRc};
+use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use std::cell::{Cell, RefCell};
 use vx_core::events::Subscription;
 use vx_ui_bridge::{ApiError, Bridge};
@@ -14,6 +14,22 @@ use vx_ui_slint::{AppWindow, InstanceMoreState, MoreRow, MotdSpan, Nav};
 const THUMB_SIDE: u32 = 386;
 
 const DELETE_FOR_GOOD: &str = "The file is removed from disk for good. This cannot be undone.";
+
+const BACKUP_STEPS: Steps = Steps {
+    busy: "Backing up…",
+    done: "Backup saved. It is listed under Backups.",
+    reload: "Backups",
+};
+const WORLD_BACKUP_STEPS: Steps = Steps {
+    busy: "Backing up the world…",
+    done: "Backup saved. It is listed under Backups.",
+    reload: "",
+};
+const RESTORE_STEPS: Steps = Steps {
+    busy: "Restoring…",
+    done: "Restored. The copy is in Worlds, or in the instance list for a whole instance.",
+    reload: "",
+};
 
 thread_local! {
     /// Counts the loads started on the UI thread. Only the newest load may fill the page.
@@ -26,6 +42,8 @@ enum After {
     Nothing,
     Reload(&'static str),
     Instances,
+    /// The action starts a backend task: its result is followed (see saves_actions) and the list reloads at the end.
+    Task(Steps),
 }
 
 /// The sub-tab a bridge-backed instance tab opens first. None for tabs without a Rust view.
@@ -95,11 +113,99 @@ fn apply(ui: &AppWindow, section: &str, data: &TabData) {
             s.set_original_memory_mb(memory.as_str().into());
             s.set_original_java_path(cfg.java_path.as_str().into());
             s.set_original_jvm_args(cfg.jvm_args.as_str().into());
+            s.set_appearance_id(cfg.appearance_preset.as_str().into());
+            let label = appearance_label(&s, &cfg.appearance_preset);
+            s.set_appearance_preset(label.as_str().into());
+            s.set_original_appearance_preset(label.into());
             s.set_original_window_width(width.as_str().into());
             s.set_original_window_height(height.as_str().into());
         }
         _ => s.set_rows(more_rows(&data.rows)),
     }
+}
+
+/// The Settings dropdown label for a saved appearance preset id ("Automatic" for "" and unknown ids).
+fn appearance_label(s: &InstanceMoreState, id: &str) -> String {
+    let at = s.get_appearance_ids().iter().position(|v| v.as_str() == id);
+    at.and_then(|i| s.get_appearance_options().row_data(i))
+        .map_or_else(|| choices::AUTOMATIC.to_owned(), |label| label.to_string())
+}
+
+/// The preset id for a Settings dropdown label ("" for "Automatic").
+fn appearance_id(s: &InstanceMoreState, label: &str) -> String {
+    let at = s
+        .get_appearance_options()
+        .iter()
+        .position(|v| v.as_str() == label);
+    at.and_then(|i| s.get_appearance_ids().row_data(i))
+        .map_or_else(String::new, |id| id.to_string())
+}
+
+fn strings(items: Vec<String>) -> ModelRc<SharedString> {
+    model(items.into_iter().map(SharedString::from).collect())
+}
+
+/// Fills the Settings dropdowns: the appearance presets (ids and labels) and the Java paths.
+fn load_setting_choices(ui: &AppWindow, bridge: &Bridge) {
+    let w = ui.as_weak();
+    choices::list_appearance_presets(bridge, move |result| {
+        let pairs = result
+            .map(|reply| choices::preset_pairs(&reply))
+            .unwrap_or_default();
+        vx_ui_core::upgrade_in_event_loop(w, move |ui| set_appearance_choices(&ui, &pairs));
+    });
+    let w = ui.as_weak();
+    crate::list_java(bridge, move |result| {
+        let options = result
+            .map(|value| crate::java_options(&value))
+            .unwrap_or_else(|_| vec![choices::AUTOMATIC.to_owned()]);
+        vx_ui_core::upgrade_in_event_loop(w, move |ui| {
+            ui.global::<InstanceMoreState>()
+                .set_java_options(strings(options));
+        });
+    });
+}
+
+/// Puts the presets into the appearance dropdown. The saved preset is shown against them.
+fn set_appearance_choices(ui: &AppWindow, pairs: &[(String, String)]) {
+    let s = ui.global::<InstanceMoreState>();
+    let ids = std::iter::once(String::new())
+        .chain(pairs.iter().map(|p| p.0.clone()))
+        .collect();
+    s.set_appearance_ids(strings(ids));
+    s.set_appearance_options(strings(choices::appearance_labels(pairs)));
+    let label = appearance_label(&s, s.get_appearance_id().as_str());
+    s.set_appearance_preset(label.as_str().into());
+    s.set_original_appearance_preset(label.into());
+}
+
+/// The error text of a task that did not finish.
+fn task_error(ended: &Value) -> String {
+    ended["error"]
+        .as_str()
+        .map_or_else(|| "That did not finish.".to_owned(), str::to_owned)
+}
+
+/// Shows the task's progress line, then the done line (and reloads the list it changed) or the error.
+fn start_task(ui: &AppWindow, bridge: &Bridge, result: &Value, steps: Steps) {
+    let task = if result.get("task").is_some() {
+        &result["task"]
+    } else {
+        result
+    };
+    saves_actions::set_notice(ui, steps.busy);
+    saves_actions::follow(ui, bridge, task, move |ui, bridge, ended| {
+        let s = ui.global::<InstanceMoreState>();
+        if ended["state"].as_str() == Some("done") {
+            saves_actions::set_notice(ui, steps.done);
+            if !steps.reload.is_empty() && s.get_section() == steps.reload {
+                load_section(ui, bridge, steps.reload);
+            }
+        } else {
+            saves_actions::set_notice(ui, "");
+            s.set_save_error(task_error(ended).into());
+        }
+    });
 }
 
 /// Screenshot tour only: shows the saves, diagnostics or settings state. False for other names.
@@ -151,6 +257,9 @@ pub(crate) fn load_section(ui: &AppWindow, bridge: &Bridge, section: &str) {
         return;
     }
     s.set_status("loading".into());
+    if tab == Tab::Settings {
+        load_setting_choices(ui, bridge);
+    }
     let load = next_load();
     let section = section.to_owned();
     if tab == Tab::Backups {
@@ -273,12 +382,16 @@ fn finish(ui: &AppWindow, bridge: &Bridge, after: After, result: Result<Value, A
     s.set_saving(false);
     s.set_checking(false);
     match result {
-        Ok(_) => match after {
+        Ok(value) => match after {
             After::Nothing => {}
             After::Reload(section) => load_section(ui, bridge, section),
             After::Instances => ui.global::<Nav>().invoke_go("instances".into()),
+            After::Task(steps) => start_task(ui, bridge, &value, steps),
         },
-        Err(e) => s.set_save_error(e.message.into()),
+        Err(e) => {
+            saves_actions::set_notice(ui, "");
+            s.set_save_error(e.message.into());
+        }
     }
 }
 
@@ -303,7 +416,7 @@ fn header_action(ui: &AppWindow, bridge: &Bridge, section: &str) {
         "Screenshots" => run(ui, bridge, After::Nothing, |b, done| {
             crate::open_screenshots_folder(b, &id, done)
         }),
-        "Backups" => run(ui, bridge, After::Reload("Backups"), |b, done| {
+        "Backups" => run(ui, bridge, After::Task(BACKUP_STEPS), |b, done| {
             crate::create_instance_backup(b, &id, done)
         }),
         // Adding a server needs a name and address form, which the page does not have yet.
@@ -315,8 +428,11 @@ fn row_action(ui: &AppWindow, bridge: &Bridge, section: &str, row: &str) {
     let id = open_id(ui);
     let row = row.to_owned();
     match section {
-        "Worlds" => run(ui, bridge, After::Nothing, move |b, done| {
+        "Worlds" => run(ui, bridge, After::Task(WORLD_BACKUP_STEPS), move |b, done| {
             crate::backup_world(b, &id, &row, done)
+        }),
+        "Screenshots" => run(ui, bridge, After::Nothing, move |b, done| {
+            saves_actions::open_screenshot(b, &id, &row, done)
         }),
         "Servers" => {
             if let Some(address) = server_address(ui, &row) {
@@ -332,7 +448,7 @@ fn row_action(ui: &AppWindow, bridge: &Bridge, section: &str, row: &str) {
             "Your current world will be replaced with this backup. Anything played since then will be lost.",
             "Restore",
             move |ui, b| {
-                run(ui, b, After::Nothing, move |b, done| {
+                run(ui, b, After::Task(RESTORE_STEPS), move |b, done| {
                     crate::restore_backup(b, &id, &row, done)
                 })
             },
@@ -384,12 +500,22 @@ fn row_menu_action(ui: &AppWindow, bridge: &Bridge, section: &str, row: &str, ac
                 })
             },
         ),
-        ("Servers", "Remove") => {
-            let index = row.parse::<i64>().unwrap_or(-1);
-            run(ui, bridge, After::Reload("Servers"), move |b, done| {
-                crate::remove_server(b, &id, index, done)
-            });
-        }
+        ("Screenshots", "Save as…") => run(ui, bridge, After::Nothing, move |b, done| {
+            crate::save_screenshot(b, &id, &row, done)
+        }),
+        // Removing a server is not undone, so it asks first (the row is looked up by its index when confirmed).
+        ("Servers", "Remove") => confirm::ask(
+            ui,
+            "Remove this server?",
+            "The server is removed from this instance's server list.",
+            "Remove",
+            move |ui, b| {
+                let index = row.parse::<i64>().unwrap_or(-1);
+                run(ui, b, After::Reload("Servers"), move |b, done| {
+                    crate::remove_server(b, &id, index, done)
+                });
+            },
+        ),
         _ => {}
     }
 }
@@ -472,17 +598,21 @@ fn verify_update(ui: &AppWindow, event: &Value) {
     }
 }
 
-fn save_settings(ui: &AppWindow, bridge: &Bridge, fields: [String; 6]) {
+fn save_settings(ui: &AppWindow, bridge: &Bridge, fields: [String; 6], appearance: String) {
     let id = open_id(ui);
     let [name, memory, java, args, width, height] = fields;
     let s = ui.global::<InstanceMoreState>();
-    let patch = match crate::settings_patch(&name, &memory, &java, &args, &width, &height) {
+    let mut patch = match crate::settings_patch(&name, &memory, &java, &args, &width, &height) {
         Ok(patch) => patch,
         Err(message) => {
             s.set_save_error(message.into());
             return;
         }
     };
+    // Only a changed preset is sent, so a preset list that has not loaded can never clear the saved one.
+    if appearance.as_str() != s.get_original_appearance_preset().as_str() {
+        patch["appearance_preset"] = json!(appearance_id(&s, &appearance));
+    }
     s.set_saving(true);
     s.set_save_error("".into());
     send_settings(ui, bridge, id, patch, false);
@@ -506,15 +636,27 @@ fn send_settings(ui: &AppWindow, bridge: &Bridge, id: String, patch: Value, conf
                     move |ui, b| send_settings(ui, b, again_id, again_patch, true),
                 );
             }
-            other => finish(&ui, &b, After::Reload("Settings"), other),
+            other => {
+                if other.is_ok() {
+                    ui.global::<InstanceMoreState>().invoke_settings_saved();
+                }
+                finish(&ui, &b, After::Reload("Settings"), other)
+            }
         });
     });
 }
 
-/// Wires the saves, diagnostics and settings callbacks of InstanceMoreState to the bridge.
-pub fn attach(ui: &AppWindow, bridge: &Bridge) {
+/// Wires the saves, diagnostics and settings callbacks of InstanceMoreState to the bridge. `reloaded` refreshes the
+/// instance page (its header and cached view) after a Settings save lands.
+pub fn attach(ui: &AppWindow, bridge: &Bridge, reloaded: fn(&AppWindow, &Bridge)) {
     confirm::attach(ui, bridge);
     let s = ui.global::<InstanceMoreState>();
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_settings_saved(move || {
+        if let Some(ui) = w.upgrade() {
+            reloaded(&ui, &b);
+        }
+    });
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_tab_changed(move |tab| {
         if let Some(ui) = w.upgrade() {
@@ -524,6 +666,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_section_changed(move |section| {
         if let Some(ui) = w.upgrade() {
+            saves_actions::set_notice(&ui, "");
             load_section(&ui, &b, &section);
         }
     });
@@ -604,21 +747,28 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
-    s.on_save_settings(
-        move |name, memory, java, args, width, height, _appearance| {
-            if let Some(ui) = w.upgrade() {
-                save_settings(
-                    &ui,
-                    &b,
-                    [name, memory, java, args, width, height].map(|v| v.to_string()),
-                );
-            }
-        },
-    );
+    s.on_save_settings(move |name, memory, java, args, width, height, appearance| {
+        if let Some(ui) = w.upgrade() {
+            save_settings(
+                &ui,
+                &b,
+                [name, memory, java, args, width, height].map(|v| v.to_string()),
+                appearance.to_string(),
+            );
+        }
+    });
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_cancel_settings(move || {
         if let Some(ui) = w.upgrade() {
             load_section(&ui, &b, "Settings");
+        }
+    });
+    let w = ui.as_weak();
+    s.on_dismiss_notice(move || {
+        if let Some(ui) = w.upgrade() {
+            let s = ui.global::<InstanceMoreState>();
+            s.set_save_error("".into());
+            s.set_notice("".into());
         }
     });
     let w = ui.as_weak();

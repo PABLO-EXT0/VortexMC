@@ -24,6 +24,7 @@ export component InstancePage inherits Rectangle {
     in property<string> detail-mode: "overview";
     in property<string> page-status: "loading";
     in property<string> error-message: "";
+    in property<string> save-error: "";
     in property<string> playtime: "";
     in property<string> sessions: "";
     in property<string> worlds: "";
@@ -150,6 +151,11 @@ export component InstancePage inherits Rectangle {
             state: root.play-kind; label: root.play-label;
             play => { root.launch-instance(); }
             stop => { root.stop-instance(); }
+        }
+        // A failed action on this page (Content tab changes, checks, exports). The next reload clears it.
+        if root.save-error != "": Text {
+            x: root.width - 640px; y: 88px; width: 440px; height: 18px;
+            text: root.save-error; color: Tokens.error; font-size: 13px; horizontal-alignment: right; overflow: elide;
         }
         // The plain-language crash line after a crash, with "Fix it" when the game has a fix for it.
         if root.crash-line != "": Text {

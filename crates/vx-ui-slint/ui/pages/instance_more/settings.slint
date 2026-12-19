@@ -127,6 +127,8 @@ export component SettingsPanel inherits Rectangle {
     in-out property<string> window-height;
     in-out property<string> appearance-preset: "Automatic";
     in property<[string]> java-options: ["Automatic"];
+    in property<[string]> appearance-options: ["Automatic"];
+    in property<string> original-appearance-preset: "Automatic";
     in property<string> original-name: "";
     in property<string> original-memory-mb: "";
     in property<string> original-java-path: "";
@@ -157,7 +159,7 @@ export component SettingsPanel inherits Rectangle {
     property<bool> flash-b: false;
     changed saving => {
         if (root.saving) {
-            root.pending-a = root.instance-name != root.original-name;
+            root.pending-a = root.instance-name != root.original-name || root.appearance-preset != root.original-appearance-preset;
             root.pending-b = root.memory-mb != root.original-memory-mb || root.java-path != root.original-java-path
                 || root.jvm-args != root.original-jvm-args || root.window-width != root.original-window-width
                 || root.window-height != root.original-window-height;
@@ -174,8 +176,7 @@ export component SettingsPanel inherits Rectangle {
         triggered => { root.flash-a = false; root.flash-b = false; }
     }
 
-    // Appearance preset is a UI choice only: no backend key stores it per instance yet.
-    out property<bool> dirty: root.instance-name != root.original-name || root.memory-mb != root.original-memory-mb || root.java-path != root.original-java-path || root.jvm-args != root.original-jvm-args || root.window-width != root.original-window-width || root.window-height != root.original-window-height;
+    out property<bool> dirty: root.instance-name != root.original-name || root.appearance-preset != root.original-appearance-preset || root.memory-mb != root.original-memory-mb || root.java-path != root.original-java-path || root.jvm-args != root.original-jvm-args || root.window-width != root.original-window-width || root.window-height != root.original-window-height;
     background: transparent;
 
     // Card A: instance name and appearance. Each card reveals in sequence (Reveal index 0, 1, 2).
@@ -254,7 +255,7 @@ export component SettingsPanel inherits Rectangle {
     // Popups last so no later field paints over them.
     if root.appearance-open: OptionList {
         x: root.col2-x; y: root.card-a-y + 110px; width: root.col-w;
-        options: ["Automatic", "Dark", "Dim"];
+        options: root.appearance-options;
         current: root.appearance-preset;
         picked(option) => { root.appearance-preset = option; root.appearance-open = false; }
     }

@@ -1,7 +1,9 @@
 //! Controller and view model for instance save, diagnostics, and settings tabs.
+pub mod choices;
 pub mod confirm;
 pub mod horizon_controls;
 pub mod page;
+pub mod saves_actions;
 pub mod task_lines;
 use serde_json::{json, Value};
 use vx_ui_bridge::{ApiError, Bridge};
@@ -48,6 +50,8 @@ pub struct Settings {
     pub jvm_args: String,
     pub width: i64,
     pub height: i64,
+    // The saved appearance preset id ("" for the global appearance).
+    pub appearance_preset: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -223,6 +227,7 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
                 jvm_args: text(&value, "jvm_args"),
                 width: value.get("width").and_then(Value::as_i64).unwrap_or(0),
                 height: value.get("height").and_then(Value::as_i64).unwrap_or(0),
+                appearance_preset: text(&value, "appearance_preset"),
             };
         }
     }
@@ -251,7 +256,11 @@ fn list_rows(
                         .or_else(|| v.get("created"))
                         .and_then(|t| t.as_i64().or_else(|| t.as_f64().map(|n| n as i64)))
                         .unwrap_or(0),
-                    thumb: text(v, "icon"),
+                    // Worlds and servers have an icon file; a screenshot is drawn from its own file.
+                    thumb: match text(v, "icon") {
+                        icon if icon.is_empty() => text(v, "path"),
+                        icon => icon,
+                    },
                     auto: v.get("auto").and_then(Value::as_bool).unwrap_or(false),
                     motd: Vec::new(),
                     badge: String::new(),

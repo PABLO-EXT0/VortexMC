@@ -7,7 +7,6 @@ use super::tour;
 use serde_json::{json, Value};
 use slint::{ComponentHandle, SharedString};
 use std::cell::Cell;
-use std::path::Path;
 use vx_ui_bridge::Bridge;
 use vx_ui_instance::{
     cache, display_label, ContentItem, Fixture, Health, InstanceController, InstanceIntent,
@@ -19,7 +18,7 @@ mod content;
 mod modpack;
 mod versions;
 
-use vx_ui_instance_more::{confirm, horizon_controls, page as more};
+use vx_ui_instance_more::{choices, confirm, horizon_controls, page as more};
 
 thread_local! {
     /// Counts the overview loads started on the UI thread. Only the newest load may fill the page.
@@ -255,31 +254,13 @@ fn load_health(ui: &AppWindow, bridge: &Bridge, load: u64, id: &str) {
     );
 }
 
-/// (id, name) for each preset in a `list_appearance_presets` reply (`{"presets":[{"name","file"}]}`).
-/// The id is the file name, which is what `update_instance` accepts as `appearance_preset`.
-fn preset_pairs(reply: &Value) -> Vec<(String, String)> {
-    reply["presets"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .map(|p| {
-            let id = Path::new(p["file"].as_str().unwrap_or_default())
-                .file_stem()
-                .and_then(|s| s.to_str())
-                .unwrap_or_default();
-            (
-                id.to_owned(),
-                p["name"].as_str().unwrap_or_default().to_owned(),
-            )
-        })
-        .collect()
-}
-
 /// Fills the appearance preset choices from the bridge (`list_appearance_presets`).
 fn load_presets(ui: &AppWindow, bridge: &Bridge) {
     let w = ui.as_weak();
-    bridge.spawn("list_appearance_presets", vec![], move |result| {
-        let pairs = result.map(|reply| preset_pairs(&reply)).unwrap_or_default();
+    choices::list_appearance_presets(bridge, move |result| {
+        let pairs = result
+            .map(|reply| choices::preset_pairs(&reply))
+            .unwrap_or_default();
         vx_ui_core::upgrade_in_event_loop(w, move |ui| {
             let s = ui.global::<InstanceState>();
             let ids: Vec<SharedString> = pairs.iter().map(|p| p.0.as_str().into()).collect();
@@ -490,7 +471,7 @@ fn send_java_options(ui: &AppWindow, bridge: &Bridge, id: String, patch: Value, 
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     wire_actions(ui, bridge);
     content::attach(ui, bridge);
-    more::attach(ui, bridge);
+    more::attach(ui, bridge, show_live);
     versions::attach(ui, bridge);
     modpack::attach(ui, bridge);
     horizon_controls::attach(
