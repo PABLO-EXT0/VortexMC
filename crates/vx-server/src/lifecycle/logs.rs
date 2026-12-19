@@ -4,10 +4,11 @@
 use regex::Regex;
 use std::sync::LazyLock;
 
-/// The start of a server log line: an optional `[time] ` part, then `[thread/LEVEL]`, then Forge's extra
-/// `[minecraft/DedicatedServer]`-style tags, then `: `. The name must come straight after it, so chat
+/// The start of a server log line: an optional `[time] ` part, then the level bracket, then Forge's extra
+/// `[minecraft/DedicatedServer]`-style tags, then `: `. The level bracket is `[thread/INFO]` (vanilla, Forge),
+/// `[12:34:56 INFO]` (Paper, Spigot, Purpur) or a bare `[INFO]`. The name must come straight after it, so chat
 /// (which always follows `<name> ` or `[Server] `) cannot pose as a join or a leave.
-const LOG_PREFIX: &str = r"^(?:\[[^\]]*\] )*\[[^\]]*/INFO\](?: \[[^\]]*\])*: ";
+const LOG_PREFIX: &str = r"^(?:\[[^\]]*\] )*\[(?:[^\]]*[/ ])?INFO\](?: \[[^\]]*\])*: ";
 
 static JOINED: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(&format!(
@@ -72,6 +73,24 @@ mod tests {
         assert_eq!(parse(line), Some(Event::Joined("Alex".into())));
         let bare = "[Server thread/INFO] [minecraft/DedicatedServer]: Alex left the game";
         assert_eq!(parse(bare), Some(Event::Left("Alex".into())));
+    }
+
+    #[test]
+    fn paper_style_prefixes_work() {
+        let join = "[12:34:56 INFO]: Steve joined the game";
+        assert_eq!(parse(join), Some(Event::Joined("Steve".into())));
+        let leave = "[12:34:56 INFO]: Steve left the game";
+        assert_eq!(parse(leave), Some(Event::Left("Steve".into())));
+        let bare = "[INFO]: Steve joined the game";
+        assert_eq!(parse(bare), Some(Event::Joined("Steve".into())));
+    }
+
+    #[test]
+    fn paper_chat_cannot_spoof_a_join() {
+        let spoof = "[12:34:56 INFO]: <Bob> ]: Steve joined the game";
+        assert_eq!(parse(spoof), None, "a chat line is not a join");
+        let bracket = "[12:34:56 INFO]: <Bob> hi [x/INFO]: Steve joined the game";
+        assert_eq!(parse(bracket), None);
     }
 
     #[test]
