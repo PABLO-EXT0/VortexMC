@@ -36,8 +36,10 @@ export global SettingsMoreState {
     in-out property<string> update-status: "Checking for updates…";
     in-out property<bool> update-ok: false;
     in-out property<bool> update-error: false;
+    in-out property<bool> update-checking: false;
     in-out property<string> update-last-checked: "Never";
     in-out property<string> app-platform: "—";
+    in-out property<string> app-version: "—";
 
     // Security
     in-out property<bool> protections-active: false;
@@ -64,6 +66,7 @@ export global SettingsMoreState {
 
     // Last failure or confirmation message for the page; empty when there is none
     in-out property<string> notice: "";
+    in-out property<bool> notice-error: false;
 
     callback setting-changed(string, string);
     callback action-requested(string);

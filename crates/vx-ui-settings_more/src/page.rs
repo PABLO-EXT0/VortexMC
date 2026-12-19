@@ -5,6 +5,7 @@ use crate::{apply_setting, run_action, view, SettingsMoreData, StorageReport};
 use serde_json::{json, Value};
 use slint::{ComponentHandle, ModelRc, SharedString};
 use std::cell::RefCell;
+use view::Notice;
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_core::model;
 use vx_ui_core::route::RouteDispatch;
@@ -26,25 +27,14 @@ fn size(bytes: u64) -> String {
     StorageReport::format_bytes(bytes).replace(".0 ", " ")
 }
 
-/// Every section's data, read on a worker thread. `updates` runs the update check too.
-fn load(bridge: &Bridge, updates: bool) -> SettingsMoreData {
-    let mut data = SettingsMoreData::load(bridge);
-    if updates {
-        data.updates = bridge
-            .call("check_for_updates", vec![])
-            .unwrap_or_else(|e| json!({"state": "error", "message": e.message}));
-    }
-    data
-}
-
-/// Re-read the sections, then show them. `notice` is a message for the page (an error or a result).
-fn reload(ui: &AppWindow, bridge: &Bridge, updates: bool) {
+/// Re-read the sections, then show them.
+fn reload(ui: &AppWindow, bridge: &Bridge) {
     let (b, w) = (bridge.clone(), ui.as_weak());
     let spawned = std::thread::Builder::new()
         .name("vx-settings-more".into())
         .spawn(move || {
-            let data = load(&b, updates);
-            vx_ui_core::upgrade_in_event_loop(w, move |ui| apply(&ui, data, None));
+            let data = SettingsMoreData::load(&b);
+            vx_ui_core::upgrade_in_event_loop(w, move |ui| apply(&ui, data, None, false));
         });
     if spawned.is_err() {
         ui.global::<SettingsMoreState>()
@@ -53,23 +43,44 @@ fn reload(ui: &AppWindow, bridge: &Bridge, updates: bool) {
 }
 
 /// Run one change or action off the UI thread, then re-read the sections and show the outcome.
+/// An update check's answer goes to the Updates state; it is not fetched a second time (BE-SHELL-09).
 fn run(
     ui: &AppWindow,
     bridge: &Bridge,
-    updates: bool,
+    name: String,
     action: impl FnOnce(&Bridge) -> Result<Option<Value>, ApiError> + Send + 'static,
 ) {
     let (b, w) = (bridge.clone(), ui.as_weak());
+    let checking = name == "check_for_updates";
     let spawned = std::thread::Builder::new()
         .name("vx-settings-action".into())
         .spawn(move || {
-            let notice = action(&b).err().map(|e| e.message);
-            let data = load(&b, updates);
-            vx_ui_core::upgrade_in_event_loop(w, move |ui| apply(&ui, data, notice));
+            let result = action(&b);
+            let mut data = SettingsMoreData::load(&b);
+            let notice = if checking {
+                data.updates = match result {
+                    Ok(answer) => answer.unwrap_or(Value::Null),
+                    Err(e) => json!({"state": "error", "message": e.message}),
+                };
+                None
+            } else {
+                match result {
+                    Ok(answer) => answer.and_then(|v| view::action_notice(&name, &v)),
+                    Err(e) => Some(Notice {
+                        text: e.message,
+                        error: true,
+                    }),
+                }
+            };
+            vx_ui_core::upgrade_in_event_loop(w, move |ui| apply(&ui, data, notice, checking));
         });
     if spawned.is_err() {
-        ui.global::<SettingsMoreState>()
-            .set_notice("Could not start that action.".into());
+        let s = ui.global::<SettingsMoreState>();
+        s.set_notice("Could not start that action.".into());
+        s.set_notice_error(true);
+        if checking {
+            s.set_update_checking(false);
+        }
     }
 }
 
@@ -136,7 +147,8 @@ fn watch_data_move(ui: &AppWindow, bridge: &Bridge) {
     }
 }
 
-fn apply(ui: &AppWindow, mut data: SettingsMoreData, notice: Option<String>) {
+/// Show the sections. `checked` is true when an update check just finished, which ends its busy state.
+fn apply(ui: &AppWindow, mut data: SettingsMoreData, notice: Option<Notice>, checked: bool) {
     let now = vx_core::now();
     // A reload that did not check for updates keeps the last check's answer.
     if data.updates.is_null() {
@@ -195,9 +207,9 @@ fn apply(ui: &AppWindow, mut data: SettingsMoreData, notice: Option<String>) {
     s.set_cfg_check_updates(flag("launcher.check_updates", true));
     s.set_launcher_discord_detail(text("launcher.discord_detail", "minimal").into());
 
-    let java_major = data
-        .setting("home.java_major")
-        .and_then(Value::as_i64)
+    // The Java page's major is saved under the UI group (ui.home.java_major).
+    let java_major = data.config["ui"]["home"]["java_major"]
+        .as_i64()
         .unwrap_or(21);
     s.set_java_major(java_major.to_string().into());
 
@@ -216,6 +228,7 @@ fn apply(ui: &AppWindow, mut data: SettingsMoreData, notice: Option<String>) {
     s.set_update_error(update.error);
     s.set_update_last_checked(update.last_checked.into());
     s.set_app_platform(view::platform_label().into());
+    s.set_app_version(data.app["version"].as_str().unwrap_or("—").into());
     s.set_protections_active(view::protections_active(&data.security));
 
     fill_audit(ui, data.audit_events(), now);
@@ -237,9 +250,17 @@ fn apply(ui: &AppWindow, mut data: SettingsMoreData, notice: Option<String>) {
     s.set_usage_trash(trash.size.clone().into());
     s.set_usage_trash_fill(trash.fill);
 
-    // A read that failed is shown when there is no action message to show instead.
+    // The action's own message wins; a read that failed is shown when there is none.
     let read_error = data.errors.first().map(|e| format!("Could not read {e}"));
-    s.set_notice(notice.or(read_error).unwrap_or_default().into());
+    let shown = notice.unwrap_or_else(|| Notice {
+        text: read_error.unwrap_or_default(),
+        error: true,
+    });
+    s.set_notice(shown.text.into());
+    s.set_notice_error(shown.error);
+    if checked {
+        s.set_update_checking(false);
+    }
 
     DATA.with(|d| *d.borrow_mut() = data);
 }
@@ -329,7 +350,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         }
         if let Some(ui) = w.upgrade() {
             if tour::state_for(&ui, route).is_none() {
-                reload(&ui, &b, false);
+                reload(&ui, &b);
             }
         }
     });
@@ -340,7 +361,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         if let Some(ui) = w.upgrade() {
             // Settings never checks for updates on its own: only "Check now" fetches. Opening Updates
             // shows the last answer (or "not checked yet").
-            reload(&ui, &b, false);
+            reload(&ui, &b);
         }
     });
 
@@ -348,7 +369,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     s.on_setting_changed(move |key, value| {
         let Some(ui) = w.upgrade() else { return };
         let (key, value) = (key.to_string(), value.to_string());
-        run(&ui, &b, false, move |b| {
+        run(&ui, &b, String::new(), move |b| {
             apply_setting(b, &key, &value).map(|_| None)
         });
     });
@@ -361,8 +382,17 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
             watch_data_move(&ui, &b);
             return;
         }
-        let updates = name == "check_for_updates";
-        run(&ui, &b, updates, move |b| run_action(b, &name, None));
+        if name == "check_for_updates" {
+            // One check at a time: a second press while one runs does nothing.
+            let s = ui.global::<SettingsMoreState>();
+            if s.get_update_checking() {
+                return;
+            }
+            s.set_update_checking(true);
+            s.set_update_status("Checking for updates…".into());
+        }
+        let action_name = name.clone();
+        run(&ui, &b, name, move |b| run_action(b, &action_name, None));
     });
 
     let w = ui.as_weak();

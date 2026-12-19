@@ -209,7 +209,11 @@ pub fn apply_setting(
             json!(value.parse::<u8>().unwrap_or(8).clamp(1, 32)),
         ),
         "downloads.resume" => ("downloads", "resume", json!(value)),
-        "home.java_major" => ("home", "java_major", json!(java_major_value(value))),
+        // The Java page's major lives under the UI config group (ui.home.java_major), not under a top-level "home".
+        "home.java_major" => {
+            let patch = json!({"ui": {"home": {"java_major": java_major_value(value)}}});
+            return bridge.call("set_config", vec![patch]);
+        }
         "trash.keep_days" => {
             let days = value.parse::<u16>().unwrap_or(30).clamp(1, 90);
             let patch = json!({
@@ -299,7 +303,13 @@ pub fn run_action(
     } else if action == "check_for_updates" {
         bridge.call("check_for_updates", vec![])?
     } else if action == "get_release_notes" {
-        bridge.call("get_release_notes", vec![value.unwrap_or(Value::Null)])?
+        // The page asks for the running version's notes; the bridge answers null when there are none.
+        let version = bridge.call("app_info", vec![])?["version"].clone();
+        bridge.call("get_release_notes", vec![version])?
+    } else if action == "export_diagnostics" {
+        // Preview holds the redacted files; saving writes them to the exports folder.
+        let preview = bridge.call("preview_diagnostics", vec![])?;
+        bridge.call("save_diagnostics", vec![preview["handle"].clone()])?
     } else if action.starts_with("install_java:") {
         let major = action
             .trim_start_matches("install_java:")
@@ -350,6 +360,18 @@ mod tests {
         assert_eq!(java_major_value("2"), 8);
         assert_eq!(java_major_value("500"), 99);
         assert_eq!(java_major_value("nope"), 21);
+    }
+
+    #[test]
+    fn java_major_patch_is_accepted_by_the_config_schema() {
+        // The Java page saves under ui.home.java_major; a top-level "home" key is rejected by the config.
+        let path = std::env::temp_dir().join(format!("vx-java-major-{}.json", std::process::id()));
+        let store = vx_core::config::ConfigStore::new(&path);
+        store.load();
+        let patch = json!({"ui": {"home": {"java_major": java_major_value("8")}}});
+        let saved = store.update(&patch).expect("the Java major patch is valid");
+        assert_eq!(saved["ui"]["home"]["java_major"], json!(8));
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

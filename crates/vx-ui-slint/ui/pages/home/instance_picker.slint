@@ -73,7 +73,7 @@ export component InstancePicker inherits Rectangle {
                 animate y, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: min(root.instances.length, 8) * ControlStyle.stagger; }
                 background: create-area.has-hover || create-keys.has-focus ? #FFFFFF14 : #00000000;
                 animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-                Text { x: 18px; y: 0px; width: parent.width - 40px; height: parent.height; text: "Create Workshop";
+                Text { x: 18px; y: 0px; width: parent.width - 40px; height: parent.height; text: "New instance";
                     color: Tokens.ink; font-size: 17.5px; font-weight: 500; vertical-alignment: center; }
                 create-area := TouchArea { mouse-cursor: pointer; clicked => { root.create(); root.close(); } }
                 create-keys := FocusScope {

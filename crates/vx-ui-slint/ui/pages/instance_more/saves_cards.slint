@@ -104,15 +104,16 @@ export component WorldCard inherits Rectangle {
     callback action();
     callback menu();
     property<length> thumb-h: root.width * 0.46;
+    property<bool> hot: card.has-hover || save-btn.has-hover || more-btn.has-hover;
     card := Pressable {
         width: parent.width; height: parent.height;
         scale-down: ControlStyle.card-press-scale;
         HoverLift {
-            width: parent.width; height: parent.height; hovered: card.has-hover; lift: 2px;
+            width: parent.width; height: parent.height; hovered: root.hot; lift: 2px;
             Rectangle {
                 width: parent.width; height: parent.height; border-radius: 14px;
-                background: card.has-hover ? #1F252EF2 : #171C23EB;
-                border-width: 1px; border-color: card.has-hover ? #FFFFFF33 : #FFFFFF1F;
+                background: root.hot ? #1F252EF2 : #171C23EB;
+                border-width: 1px; border-color: root.hot ? #FFFFFF33 : #FFFFFF1F;
                 animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
             }
             thumb-box := Rectangle {
@@ -121,7 +122,7 @@ export component WorldCard inherits Rectangle {
                 border-bottom-left-radius: 0px; border-bottom-right-radius: 0px;
                 // The cover grows about 2% on hover, by geometry, and is clipped by the thumbnail box.
                 cover := Rectangle {
-                    property<bool> zoom: card.has-hover;
+                    property<bool> zoom: root.hot;
                     x: self.zoom ? -6px : 0px; y: self.zoom ? -4px : 0px;
                     width: parent.width + (self.zoom ? 12px : 0px); height: parent.height + (self.zoom ? 8px : 0px);
                     background: transparent;
@@ -134,11 +135,15 @@ export component WorldCard inherits Rectangle {
                 color: MoreStyle.text; font-size: 16px; font-weight: 600; vertical-alignment: center; overflow: elide; }
             Text { x: 14px; y: root.thumb-h + 32px; width: parent.width - 28px; height: 18px; text: root.detail;
                 color: MoreStyle.muted; font-size: 14px; vertical-alignment: center; overflow: elide; }
-            SaveButton { x: 12px; y: root.thumb-h + 56px; label: root.action-label; button-width: 136px; button-height: 40px;
-                clicked => { root.action(); } }
-            MoreTrigger { x: parent.width - 48px; y: root.thumb-h + 58px; open: root.menu-open;
-                clicked => { root.menu(); } }
         }
+    }
+    // Declared after the card, so presses on these buttons reach them and not the card. Same lift and place as the card's content.
+    HoverLift {
+        width: parent.width; height: parent.height; hovered: root.hot; lift: 2px;
+        save-btn := SaveButton { x: 12px; y: root.thumb-h + 56px; label: root.action-label; button-width: 136px; button-height: 40px;
+            clicked => { root.action(); } }
+        more-btn := MoreTrigger { x: parent.width - 48px; y: root.thumb-h + 58px; open: root.menu-open;
+            clicked => { root.menu(); } }
     }
 }
 
@@ -150,19 +155,20 @@ export component ShotCard inherits Rectangle {
     in property<bool> menu-open: false;
     callback action();
     callback menu();
+    property<bool> hot: card.has-hover || more-btn.has-hover;
     card := Pressable {
         width: parent.width; height: parent.height;
         scale-down: ControlStyle.card-press-scale;
         clicked => { root.action(); }
         HoverLift {
-            width: parent.width; height: parent.height; hovered: card.has-hover; lift: 2px;
+            width: parent.width; height: parent.height; hovered: root.hot; lift: 2px;
             frame := Rectangle {
                 x: 0px; y: 0px; width: parent.width; height: parent.height - 40px; border-radius: 12px; clip: true;
                 background: #1A1F26FF;
-                border-width: 1px; border-color: card.has-hover ? #FFBC7966 : #FFFFFF24;
+                border-width: 1px; border-color: root.hot ? #FFBC7966 : #FFFFFF24;
                 animate border-color { duration: ControlStyle.fast; easing: ease-out; }
                 cover := Rectangle {
-                    property<bool> zoom: card.has-hover;
+                    property<bool> zoom: root.hot;
                     x: self.zoom ? -6px : 0px; y: self.zoom ? -4px : 0px;
                     width: parent.width + (self.zoom ? 12px : 0px); height: parent.height + (self.zoom ? 8px : 0px);
                     background: transparent;
@@ -175,11 +181,15 @@ export component ShotCard inherits Rectangle {
                 color: MoreStyle.text; font-size: 14px; font-weight: 600; vertical-alignment: center; overflow: elide; }
             Text { x: 4px; y: frame.height + 24px; width: parent.width - 8px; height: 16px; text: root.detail;
                 color: MoreStyle.muted; font-size: 12px; vertical-alignment: center; overflow: elide; }
-            Rectangle { x: parent.width - 42px; y: 8px; width: 36px; height: 36px; background: transparent;
-                opacity: (card.has-hover || root.menu-open) ? 1 : 0;
-                animate opacity { duration: ControlStyle.fast; easing: ease-out; }
-                MoreTrigger { open: root.menu-open; clicked => { root.menu(); } }
-            }
+        }
+    }
+    // Declared after the card, so the menu trigger gets its own presses. It stays shown while the card or the trigger is hovered.
+    HoverLift {
+        width: parent.width; height: parent.height; hovered: root.hot; lift: 2px;
+        Rectangle { x: parent.width - 42px; y: 8px; width: 36px; height: 36px; background: transparent;
+            opacity: (root.hot || root.menu-open) ? 1 : 0;
+            animate opacity { duration: ControlStyle.fast; easing: ease-out; }
+            more-btn := MoreTrigger { open: root.menu-open; clicked => { root.menu(); } }
         }
     }
 }
@@ -197,15 +207,16 @@ export component ListRow inherits Rectangle {
     in property<bool> menu-open: false;
     callback action();
     callback menu();
+    property<bool> hot: card.has-hover || save-btn.has-hover || more-btn.has-hover;
     card := Pressable {
         width: parent.width; height: parent.height;
         scale-down: ControlStyle.card-press-scale;
         HoverLift {
-            width: parent.width; height: parent.height; hovered: card.has-hover; lift: 1px;
+            width: parent.width; height: parent.height; hovered: root.hot; lift: 1px;
             Rectangle {
                 width: parent.width; height: parent.height; border-radius: 14px;
-                background: card.has-hover ? #1F252EF2 : #171C23EB;
-                border-width: 1px; border-color: card.has-hover ? #FFFFFF33 : #FFFFFF1F;
+                background: root.hot ? #1F252EF2 : #171C23EB;
+                border-width: 1px; border-color: root.hot ? #FFFFFF33 : #FFFFFF1F;
                 animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
             }
             Rectangle {
@@ -229,11 +240,15 @@ export component ListRow inherits Rectangle {
                 Text { width: parent.width; height: parent.height; text: root.badge; color: #F5B95A; font-size: 12px; font-weight: 600;
                     horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
             }
-            SaveButton { x: parent.width - 196px; y: (parent.height - 40px) / 2; label: root.action-label; primary: root.primary;
-                button-width: 128px; clicked => { root.action(); } }
-            MoreTrigger { x: parent.width - 52px; y: (parent.height - 36px) / 2; open: root.menu-open;
-                clicked => { root.menu(); } }
             @children
         }
+    }
+    // Declared after the card, so presses on these buttons reach them and not the row. Same lift as the row's content.
+    HoverLift {
+        width: parent.width; height: parent.height; hovered: root.hot; lift: 1px;
+        save-btn := SaveButton { x: parent.width - 196px; y: (parent.height - 40px) / 2; label: root.action-label; primary: root.primary;
+            button-width: 128px; clicked => { root.action(); } }
+        more-btn := MoreTrigger { x: parent.width - 52px; y: (parent.height - 36px) / 2; open: root.menu-open;
+            clicked => { root.menu(); } }
     }
 }
