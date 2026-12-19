@@ -276,8 +276,15 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
 
     let s = ui.global::<SettingsMoreState>();
     let (b, w) = (bridge.clone(), ui.as_weak());
-    s.on_section_opened(move |_name| {
+    s.on_section_opened(move |name| {
         if let Some(ui) = w.upgrade() {
+            // The audit search box starts empty when the section opens, so the filter starts clear too (UI-HSS-15).
+            if name.as_str() == "Audit log" {
+                AUDIT_QUERY.with(|q| q.borrow_mut().clear());
+                ui.global::<SettingsMoreState>()
+                    .set_audit_kind("All events".into());
+                refilter_audit(&ui);
+            }
             // Settings never checks for updates on its own: only "Check now" fetches. Opening Updates
             // shows the last answer (or "not checked yet").
             reload(&ui, &b);
