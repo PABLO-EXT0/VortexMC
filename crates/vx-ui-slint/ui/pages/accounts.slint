@@ -40,6 +40,20 @@ export component AccountsPage inherits Rectangle {
     callback sign-in-microsoft();
     callback submit-elyby(string, string, string);
     callback cancel-elyby();
+    // Closes the Ely.by dialog from Cancel, the backdrop or Escape: clears the fields and tells Rust (which clears the error).
+    function close-elyby() {
+        root.show-elyby-dialog = false;
+        root.elyby-username = "";
+        root.elyby-password = "";
+        root.elyby-code = "";
+        root.cancel-elyby();
+    }
+    // Enter in a field submits, same as the Sign in button (which is disabled until username and password are filled).
+    function submit-elyby-if-ready() {
+        if !root.elyby-busy && root.elyby-username != "" && root.elyby-password != "" {
+            root.submit-elyby(root.elyby-username, root.elyby-password, root.elyby-code);
+        }
+    }
     callback add-offline(string);
     callback make-active(string);
     callback change-skin(string);
@@ -168,23 +182,35 @@ export component AccountsPage inherits Rectangle {
     }
     if root.show-elyby-dialog : Rectangle {
         x: -86px; y: -161px; width: 1920px; height: 1080px; background: #000000B9;
-        TouchArea { clicked => { root.show-elyby-dialog = false; root.cancel-elyby(); } }
+        TouchArea { clicked => { root.close-elyby(); } }
+        // Ancestor of the fields, so Escape reaches it from whichever input has focus (key events bubble up).
+        elyby-keys := FocusScope {
+            focus-on-click: false;
+            init => { elyby-keys.focus(); }
+            key-pressed(e) => { if e.text == Key.Escape { root.close-elyby(); return accept; } reject }
+        }
         Rectangle {
             x: 623px; y: 144px; width: 502px; height: 470px; border-radius: 22px; background: #191B20F0; border-width: 1px; border-color: #41444CFF;
             TouchArea { }
             Text { x: 38px; y: 28px; width: 426px; height: 40px; text: "Sign in with Ely.by"; color: Tokens.ink; font-family: "Inter"; font-size: 25px; font-weight: 700; vertical-alignment: center; }
             Text { x: 38px; y: 77px; width: 426px; height: 36px; text: "Username or email"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
-            if root.elyby-username == "": Text { x: 38px; y: 109px; width: 426px; height: 46px; text: "Username or email"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
-            TextInput { x: 38px; y: 109px; width: 426px; height: 46px; enabled: !root.elyby-busy; text <=> root.elyby-username; color: Tokens.ink; font-size: 17px; }
+            Rectangle { x: 38px; y: 109px; width: 426px; height: 46px; border-radius: 10px; background: #101216FF; border-width: 1px; border-color: #363941FF;
+                if root.elyby-username == "": Text { x: 14px; width: parent.width - 28px; height: parent.height; text: "Username or email"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
+                TextInput { x: 14px; width: parent.width - 28px; height: parent.height; vertical-alignment: center; enabled: !root.elyby-busy; text <=> root.elyby-username; color: Tokens.ink; font-size: 17px; accepted => { root.submit-elyby-if-ready(); } }
+            }
             Text { x: 38px; y: 162px; width: 426px; height: 36px; text: "Password"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
-            if root.elyby-password == "": Text { x: 38px; y: 194px; width: 426px; height: 46px; text: "Password"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
-            TextInput { x: 38px; y: 194px; width: 426px; height: 46px; text <=> root.elyby-password; input-type: InputType.password; enabled: !root.elyby-busy; color: Tokens.ink; font-size: 17px; }
+            Rectangle { x: 38px; y: 194px; width: 426px; height: 46px; border-radius: 10px; background: #101216FF; border-width: 1px; border-color: #363941FF;
+                if root.elyby-password == "": Text { x: 14px; width: parent.width - 28px; height: parent.height; text: "Password"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
+                TextInput { x: 14px; width: parent.width - 28px; height: parent.height; vertical-alignment: center; text <=> root.elyby-password; input-type: InputType.password; enabled: !root.elyby-busy; color: Tokens.ink; font-size: 17px; accepted => { root.submit-elyby-if-ready(); } }
+            }
             Text { x: 38px; y: 247px; width: 426px; height: 36px; text: "Authenticator code (optional)"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
-            if root.elyby-code == "": Text { x: 38px; y: 279px; width: 426px; height: 46px; text: "6-digit code"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
-            TextInput { x: 38px; y: 279px; width: 426px; height: 46px; enabled: !root.elyby-busy; text <=> root.elyby-code; color: Tokens.ink; font-size: 17px; }
+            Rectangle { x: 38px; y: 279px; width: 426px; height: 46px; border-radius: 10px; background: #101216FF; border-width: 1px; border-color: #363941FF;
+                if root.elyby-code == "": Text { x: 14px; width: parent.width - 28px; height: parent.height; text: "6-digit code"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
+                TextInput { x: 14px; width: parent.width - 28px; height: parent.height; vertical-alignment: center; enabled: !root.elyby-busy; text <=> root.elyby-code; color: Tokens.ink; font-size: 17px; accepted => { root.submit-elyby-if-ready(); } }
+            }
             Text { x: 38px; y: 334px; width: 426px; height: 44px; text: root.elyby-busy ? "Signing in to Ely.by…" : root.elyby-error; color: root.elyby-busy ? Tokens.muted : Tokens.error; font-size: 17px; wrap: word-wrap; vertical-alignment: center; }
-            ProfileButton { x: 38px; y: 396px; width: 204px; height: 48px; label: "Cancel"; clicked => { root.show-elyby-dialog = false; root.elyby-username = ""; root.elyby-password = ""; root.elyby-code = ""; root.cancel-elyby(); } }
-            ProfileButton { x: 260px; y: 396px; width: 204px; height: 48px; label: root.elyby-busy ? "Signing in…" : "Sign in"; primary: true; disabled: root.elyby-busy || root.elyby-username == "" || root.elyby-password == ""; clicked => { root.submit-elyby(root.elyby-username, root.elyby-password, root.elyby-code); } }
+            ProfileButton { x: 38px; y: 396px; width: 204px; height: 48px; label: "Cancel"; clicked => { root.close-elyby(); } }
+            ProfileButton { x: 260px; y: 396px; width: 204px; height: 48px; label: root.elyby-busy ? "Signing in…" : "Sign in"; primary: true; disabled: root.elyby-busy || root.elyby-username == "" || root.elyby-password == ""; clicked => { root.submit-elyby-if-ready(); } }
         }
     }
     if root.confirm-remove : ConfirmDialog {

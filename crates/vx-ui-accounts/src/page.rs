@@ -179,6 +179,13 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
             ui.global::<Nav>().invoke_go("skin".into());
         }
     });
+    // Closing the Ely.by dialog drops its error, so the next open starts clean.
+    let w = ui.as_weak();
+    state.on_cancel_elyby(move || {
+        if let Some(ui) = w.upgrade() {
+            ui.global::<AccountsState>().set_elyby_error("".into());
+        }
+    });
     let (w, b) = (ui.as_weak(), bridge.clone());
     state.on_submit_elyby(move |user, pass, code| {
         let Some(ui) = w.upgrade() else { return };
