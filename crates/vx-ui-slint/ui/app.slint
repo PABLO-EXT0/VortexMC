@@ -14,6 +14,7 @@ import { ControlsGallery } from "controls/gallery.slint";
 import { SplashOverlay } from "widgets/splash.slint";
 import { LaunchBlockedDialog, BlockedFinding } from "controls/launch_blocked_dialog.slint";
 import { ConfirmDialog } from "controls/confirm-dialog.slint";
+import { NewInstanceDialog } from "controls/new_instance_dialog.slint";
 import { ResizeEdges } from "frame/resize-edges.slint";
 import { Nav, Chrome } from "host/nav.slint";
 import { HomeHost, HomeState } from "host/home.slint";
@@ -265,6 +266,7 @@ export component AppWindow inherits Window {
         confirmed => { InstanceMoreState.confirm-accepted(); }
         cancelled => { InstanceMoreState.confirm-cancelled(); }
     }
+    if NewInstanceState.open : NewInstanceDialog { x: 0px; y: 0px; width: parent.width; height: parent.height; }
     // Screenshot tour only: `Motion@lab` shows the motion primitives frozen in mid states (widgets/motion-lab.slint).
     if root.screenshot-state == "lab": MotionLab { x: 0px; y: 0px; width: parent.width; height: parent.height; }
     // Screenshot tour only: `Controls@gallery` shows every shared control in its states (controls/gallery.slint).
