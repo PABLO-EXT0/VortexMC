@@ -15,6 +15,9 @@ import { SplashOverlay } from "widgets/splash.slint";
 import { LaunchBlockedDialog, BlockedFinding } from "controls/launch_blocked_dialog.slint";
 import { ConfirmDialog } from "controls/confirm-dialog.slint";
 import { ServerDialog } from "pages/instance_more/server_dialog.slint";
+import { TransferState } from "host/transfer.slint";
+import { ImportDialog } from "pages/transfer/import.slint";
+import { WorldDialog } from "pages/transfer/world.slint";
 import { ResizeEdges } from "frame/resize-edges.slint";
 import { Nav, Chrome } from "host/nav.slint";
 import { HomeHost, HomeState } from "host/home.slint";
@@ -40,6 +43,7 @@ export { BlockedFinding, BlockedFix } from "controls/launch_blocked_dialog.slint
 export { ServerCard, ConsoleLine, AddonItem, AddonHit, AddonVersion } from "pages/servers/types.slint";
 export { PanelInstance, PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "pages/panels/types.slint";
 export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult, SettingsState, InstanceState, InstanceMoreState, SettingsMoreState, ServersState, CloseState }
+export { TransferState, TransferItem } from "host/transfer.slint";
 import "../assets/fonts/Inter.ttf";
 import "../assets/fonts/SpaceGrotesk.ttf";
 import { Tokens } from "tokens.slint";
@@ -234,6 +238,9 @@ export component AppWindow inherits Window {
         confirmed => { DiscoverState.install-confirm-accepted(); }
         cancelled => { DiscoverState.install-confirm-cancelled(); }
     }
+    // Import, world copy/move (crates/vx-ui-transfer). Below the confirm dialog, which may ask on top of them.
+    if TransferState.dialog == "import" : ImportDialog { x: 0px; y: 0px; width: parent.width; height: parent.height; }
+    if TransferState.dialog == "world" : WorldDialog { x: 0px; y: 0px; width: parent.width; height: parent.height; }
     if InstanceMoreState.confirm-open : ConfirmDialog {
         width: parent.width; height: parent.height;
         title: InstanceMoreState.confirm-title; message: InstanceMoreState.confirm-message; confirm-label: InstanceMoreState.confirm-label;

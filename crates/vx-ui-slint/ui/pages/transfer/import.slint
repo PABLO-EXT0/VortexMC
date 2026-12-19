@@ -1,0 +1,248 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { Button } from "../../controls/buttons.slint";
+import { TextField, CheckBox } from "../../controls/inputs.slint";
+import { Badge, ProgressBar } from "../../controls/indicators.slint";
+import { ScrollArea } from "../../controls/surfaces.slint";
+import { TransferState } from "../../host/transfer.slint";
+import { TransferFrame } from "frame.slint";
+
+// Import an instance: pick a source from another launcher (or a zip), review its risks, install.
+// Driven only by TransferState (ui/host/transfer.slint). Steps: "sources", "review", "running", "done".
+// Layout: body from y 64 px to (card height - 108 px); a red error line at card height - 100 px; footer at card height - 68 px.
+export component ImportDialog inherits Rectangle {
+    // The card's size (TransferFrame: min(card size, window - 40px)). Inside TransferFrame, `parent` is the whole window.
+    property<length> cw: min(780px, root.width - 40px);
+    property<length> chh: min(640px, root.height - 40px);
+    TransferFrame {
+        width: parent.width; height: parent.height;
+        title: "Import an instance";
+        card-width: 780px;
+        card-height: 640px;
+        close => { TransferState.close(); }
+
+        // --- step "sources" (also the default before a step is set) ---
+        if TransferState.step == "sources" || TransferState.step == "": Rectangle {
+            x: 0px; y: 0px; width: root.cw; height: root.chh;
+            Text {
+                x: 24px; y: 64px; width: parent.width - 48px; height: 24px;
+                text: "Bring an instance over from another launcher, or from a zip file.";
+                color: ControlStyle.muted; font-size: 15px; overflow: elide;
+            }
+            Text {
+                x: 24px; y: 96px; width: parent.width - 48px; height: 24px;
+                visible: TransferState.sources-loading || TransferState.sources.length == 0;
+                text: TransferState.sources-loading ? "Looking for other launchers…" : "No other launchers found. Add a folder or pick a zip.";
+                color: ControlStyle.text; font-size: 15px; overflow: elide;
+            }
+            ScrollArea {
+                x: 24px; y: 128px; width: parent.width - 48px; height: parent.height - 236px;
+                content-height: sources-list.preferred-height;
+                sources-list := VerticalLayout {
+                    width: parent.width;
+                    spacing: 8px;
+                    for item in TransferState.sources: Rectangle {
+                        height: 72px; border-radius: 10px;
+                        background: ControlStyle.field-filled;
+                        Text {
+                            x: 14px; y: 12px; width: parent.width - 290px; height: 24px;
+                            text: item.title;
+                            color: item.tone == "red" ? Tokens.error : ControlStyle.text;
+                            font-size: 15px; font-weight: 700; overflow: elide;
+                        }
+                        Text {
+                            x: 14px; y: 38px; width: parent.width - 290px; height: 20px;
+                            text: item.detail;
+                            color: ControlStyle.muted; font-size: 13px; overflow: elide;
+                        }
+                        if item.badge != "": Badge {
+                            x: parent.width - (item.enabled ? 250px : 130px);
+                            y: (parent.height - self.height) / 2;
+                            width: 120px;
+                            label: item.badge;
+                            tone: item.tone == "red" ? "danger" : (item.tone == "warn" ? "warning" : "");
+                        }
+                        if item.enabled: Button {
+                            x: parent.width - 110px; y: (parent.height - self.height) / 2;
+                            width: 96px; height: 36px;
+                            label: "Review"; kind: "secondary";
+                            disabled: TransferState.busy;
+                            clicked => { TransferState.review-source(item.id); }
+                        }
+                    }
+                }
+            }
+            HorizontalLayout {
+                x: 24px; y: parent.height - 68px; width: parent.width - 48px; height: 44px;
+                spacing: 10px;
+                Button {
+                    label: "Add folder…"; kind: "secondary"; width: 150px;
+                    disabled: TransferState.busy;
+                    clicked => { TransferState.add-folder(); }
+                }
+                Button {
+                    label: "Import a zip…"; kind: "secondary"; width: 160px;
+                    disabled: TransferState.busy;
+                    clicked => { TransferState.pick-zip(); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                Button {
+                    label: "Close"; kind: "secondary"; width: 120px;
+                    clicked => { TransferState.close(); }
+                }
+            }
+        }
+
+        // --- step "review" (a launcher source or a zip) ---
+        if TransferState.step == "review": Rectangle {
+            x: 0px; y: 0px; width: root.cw; height: root.chh;
+            ScrollArea {
+                x: 24px; y: 64px; width: parent.width - 48px; height: parent.height - 172px;
+                content-height: review-list.preferred-height;
+                review-list := VerticalLayout {
+                    width: parent.width;
+                    spacing: 12px;
+                    Text {
+                        text: TransferState.review-title;
+                        color: ControlStyle.text; font-size: 17px; font-weight: 700; wrap: word-wrap;
+                    }
+                    Text {
+                        text: TransferState.review-summary;
+                        color: ControlStyle.muted; font-size: 14px; wrap: word-wrap;
+                    }
+                    VerticalLayout {
+                        width: parent.width; spacing: 6px;
+                        Text { text: "Name"; color: ControlStyle.muted; font-size: 14px; font-weight: 600; }
+                        TextField { text <=> TransferState.name; placeholder: "Instance name"; height: 40px; }
+                    }
+                    if TransferState.needs-version: VerticalLayout {
+                        width: parent.width; spacing: 6px;
+                        Text {
+                            text: "Minecraft version (for example 1.20.1)";
+                            color: ControlStyle.muted; font-size: 14px; font-weight: 600;
+                        }
+                        TextField { text <=> TransferState.mc-version; placeholder: "1.20.1"; height: 40px; }
+                    }
+                    for problem in TransferState.problems: Text {
+                        text: problem.title;
+                        color: problem.tone == "red" ? Tokens.error : (problem.tone == "warn" ? ControlStyle.warning : ControlStyle.text);
+                        font-size: 14px; wrap: word-wrap;
+                    }
+                    if TransferState.program-count > 0: VerticalLayout {
+                        width: parent.width; spacing: 6px;
+                        Text {
+                            text: "Programs and scripts";
+                            color: ControlStyle.text; font-size: 15px; font-weight: 700;
+                        }
+                        for program in TransferState.programs: Text {
+                            text: program;
+                            color: ControlStyle.muted; font-size: 13px; wrap: word-wrap;
+                        }
+                        if TransferState.program-count > TransferState.programs.length: Text {
+                            text: "and \{TransferState.program-count - TransferState.programs.length} more";
+                            color: ControlStyle.muted; font-size: 13px;
+                        }
+                        CheckBox {
+                            width: parent.width;
+                            label: "I trust these programs and scripts";
+                            checked <=> TransferState.accept-programs;
+                        }
+                    }
+                    if TransferState.risky-args.length > 0: VerticalLayout {
+                        width: parent.width; spacing: 6px;
+                        Text {
+                            text: "Risky Java arguments";
+                            color: ControlStyle.text; font-size: 15px; font-weight: 700;
+                        }
+                        for jvm-arg in TransferState.risky-args: Text {
+                            text: jvm-arg;
+                            color: ControlStyle.warning; font-size: 13px; wrap: word-wrap;
+                        }
+                        CheckBox {
+                            width: parent.width;
+                            label: "Keep these Java arguments";
+                            checked <=> TransferState.use-args;
+                        }
+                    }
+                    if TransferState.review-kind == "source": CheckBox {
+                        width: parent.width;
+                        label: "Import this instance";
+                        checked <=> TransferState.confirmed;
+                    }
+                    if TransferState.blocked != "": Text {
+                        text: TransferState.blocked;
+                        color: Tokens.error; font-size: 14px; font-weight: 600; wrap: word-wrap;
+                    }
+                }
+            }
+            HorizontalLayout {
+                x: 24px; y: parent.height - 68px; width: parent.width - 48px; height: 44px;
+                spacing: 10px;
+                Button {
+                    label: "Back"; kind: "secondary"; width: 120px;
+                    disabled: TransferState.busy;
+                    clicked => { TransferState.back(); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                Button {
+                    label: "Import"; kind: "primary"; width: 140px;
+                    disabled: TransferState.busy
+                        || TransferState.blocked != ""
+                        || (TransferState.program-count > 0 && !TransferState.accept-programs)
+                        || (TransferState.review-kind == "source" && !TransferState.confirmed)
+                        || (TransferState.needs-version && TransferState.mc-version == "");
+                    clicked => { TransferState.install(); }
+                }
+            }
+        }
+
+        // --- step "running" ---
+        if TransferState.step == "running": Rectangle {
+            x: 0px; y: 0px; width: root.cw; height: root.chh;
+            Text {
+                x: 24px; y: 64px; width: parent.width - 48px; height: 48px;
+                text: TransferState.status;
+                color: ControlStyle.text; font-size: 15px; wrap: word-wrap;
+            }
+            ProgressBar {
+                x: 24px; y: 128px; width: parent.width - 48px;
+                value: TransferState.progress;
+                indeterminate: TransferState.progress < 0;
+                active: true;
+            }
+            Text {
+                x: 24px; y: 150px; width: parent.width - 48px; height: 22px;
+                text: "You can close this; the import keeps going in Downloads.";
+                color: ControlStyle.muted; font-size: 13px; overflow: elide;
+            }
+            Button {
+                x: parent.width - 144px; y: parent.height - 68px; width: 120px;
+                label: "Close"; kind: "secondary";
+                clicked => { TransferState.close(); }
+            }
+        }
+
+        // --- step "done" ---
+        if TransferState.step == "done": Rectangle {
+            x: 0px; y: 0px; width: root.cw; height: root.chh;
+            Text {
+                x: 24px; y: 64px; width: parent.width - 48px; height: 48px;
+                text: TransferState.status;
+                color: ControlStyle.text; font-size: 15px; wrap: word-wrap;
+            }
+            Button {
+                x: parent.width - 144px; y: parent.height - 68px; width: 120px;
+                label: "Close"; kind: "primary";
+                clicked => { TransferState.close(); }
+            }
+        }
+
+        // Error line, shown above the footer on every step.
+        Text {
+            x: 24px; y: parent.height - 100px; width: parent.width - 48px; height: 20px;
+            visible: TransferState.error != "";
+            text: TransferState.error;
+            color: Tokens.error; font-size: 14px; font-weight: 600; overflow: elide;
+        }
+    }
+}

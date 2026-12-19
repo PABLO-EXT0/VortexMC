@@ -1,4 +1,5 @@
 import { FrostPanel } from "../../widgets/frost.slint";
+import { TransferState } from "../../host/transfer.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 import { ScrollArea } from "../../controls/surfaces.slint";
@@ -89,6 +90,17 @@ export component DiagnosticsPanel inherits Rectangle {
         if root.verify-status != "": Text { x: parent.width - 536px; y: 80px; width: 372px; height: 20px;
             text: root.verify-status; color: root.verify-failed ? MoreStyle.danger : MoreStyle.muted;
             font-size: 14px; vertical-alignment: center; overflow: elide; horizontal-alignment: right; }
+        // Config reset (asks first) and its undo. Left of "Verify game files"; the status line sits under the buttons.
+        SaveButton { x: parent.width - 718px; y: 36px; button-width: 170px; label: "Reset config"; enabled: !TransferState.config-busy;
+            clicked => { TransferState.reset-config(); } }
+        // The status text leaves 90 px for the "Undo reset" link on its right (when there is a copy to restore).
+        if TransferState.config-status != "" : Text { x: parent.width - 718px; y: 84px;
+            width: (root.verify-status == "" ? 540px : 170px) - (TransferState.config-backup != "" ? 98px : 0px); height: 20px;
+            text: TransferState.config-status; color: MoreStyle.muted; font-size: 13px; vertical-alignment: center; overflow: elide; }
+        if TransferState.config-backup != "" : Rectangle { x: parent.width - 718px + (root.verify-status == "" ? 540px : 170px) - 90px; y: 84px; width: 90px; height: 20px;
+            Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "Undo reset"; color: Tokens.accent; font-size: 13px; vertical-alignment: center; }
+            TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { TransferState.restore-config(); } }
+        }
         SaveButton { x: parent.width - 354px; y: 36px; button-width: 168px; label: "Launch safe mode";
             clicked => { root.launch-safe-mode(); } }
         SaveButton { x: parent.width - 536px; y: 36px; button-width: 170px; enabled: !root.verifying;

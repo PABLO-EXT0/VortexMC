@@ -1,0 +1,54 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
+import { Pop } from "../../widgets/motion.slint";
+
+// Large modal frame for the transfer dialogs (DialogFrame is fixed at 560x380, too small for a review).
+// It covers the whole window: the scrim swallows clicks behind it; Escape and the × call close().
+// Children go inside the card; the card's top 64 px hold the title and the ×.
+export component TransferFrame inherits Rectangle {
+    in property<string> title: "";
+    in property<length> card-width: 760px;
+    in property<length> card-height: 620px;
+    callback close();
+    property<bool> entered: false;
+    init => { self.entered = true; }
+    background: ControlStyle.scrim;
+    opacity: root.entered ? 1 : 0;
+    animate opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
+    TouchArea { }
+    Pop {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: min(root.card-width, parent.width - 40px);
+        height: min(root.card-height, parent.height - 40px);
+        FrostPanel {
+            width: parent.width; height: parent.height;
+            tint: ControlStyle.surface; tint-alpha: Tokens.frost-alpha-strong;
+            border-radius: 14px; edge: false;
+            Text {
+                x: 24px; y: 20px; width: parent.width - 80px; height: 30px;
+                text: root.title; color: ControlStyle.text; font-size: 20px; font-weight: 700; overflow: elide;
+            }
+            Rectangle {
+                x: parent.width - 46px; y: 16px; width: 30px; height: 30px; border-radius: 7px;
+                background: close-area.has-hover ? ControlStyle.hover : #00000000;
+                Text { text: "×"; color: ControlStyle.muted; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; }
+                close-area := TouchArea { mouse-cursor: pointer; clicked => { root.close(); } }
+            }
+            Rectangle {
+                width: parent.width; height: parent.height; border-radius: 14px;
+                background: #00000000; border-width: 1px; border-color: ControlStyle.edge-strong;
+            }
+            @children
+        }
+    }
+    esc := FocusScope {
+        focus-on-click: false;
+        init => { esc.focus(); }
+        key-pressed(e) => {
+            if e.text == Key.Escape { root.close(); return accept; }
+            reject
+        }
+    }
+}

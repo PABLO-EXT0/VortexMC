@@ -19,6 +19,7 @@ export component InstancesToolbar inherits Rectangle {
     callback sort-changed(string);
     callback view-changed(bool);
     callback create-requested();
+    callback import-requested();
     background: transparent;
     // Backdrop only: the frost sits behind the header content, so the sort popup below is not clipped by it.
     FrostPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 22px; }
@@ -60,6 +61,24 @@ export component InstancesToolbar inherits Rectangle {
                 if (e.text == Key.Return || e.text == " " || e.text == Key.DownArrow) && !root.loading { root.sort-open = !root.sort-open; return accept; }
                 reject
             }
+        }
+    }
+
+    // Import (secondary, like the sort trigger): an instance zip or another launcher's instances.
+    // It sits left of the view toggles, under New instance: the sort trigger leaves no room beside New instance.
+    ToolFace {
+        x: 1095px; y: 97px; width: 104px; height: 48px; pressed: import-area.pressed;
+        Rectangle {
+            width: parent.width; height: parent.height;
+            background: import-area.pressed ? #FFFFFF38 : import-area.has-hover ? #FFFFFF30 : #FFFFFF24;
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
+            border-color: import-focus.has-focus ? Tokens.accent : #FFFFFF30; border-width: import-focus.has-focus ? 2px : 1px; border-radius: 11px;
+        }
+        Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "Import"; color: Tokens.ink; font-family: "Inter"; font-size: 17px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
+        import-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.import-requested(); } }
+        import-focus := FocusScope {
+            width: parent.width; height: parent.height; focus-on-click: false;
+            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.import-requested(); return accept; } reject }
         }
     }
 

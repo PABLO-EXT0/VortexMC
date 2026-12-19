@@ -52,6 +52,7 @@ vx-ui-settings_more = { path = "crates/vx-ui-settings_more" }
 vx-ui-panels = { path = "crates/vx-ui-panels" }
 vx-ui-frame = { path = "crates/vx-ui-frame" }
 vx-ui-pages = { path = "crates/vx-ui-pages" }
+vx-ui-transfer = { path = "crates/vx-ui-transfer" }
 
 [profile.release]
 lto = "thin"
