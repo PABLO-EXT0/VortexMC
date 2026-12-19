@@ -110,33 +110,37 @@ export component RecentRail inherits Rectangle {
     // Plain clipped box, not a Flickable: the rail pages with the buttons, and a Flickable delays short presses on its cards.
     if !root.loading && root.error-text == "" && root.recent.length > 0: Rectangle {
         x: 0px; y: 457px; width: parent.width; height: 398px; clip: true; background: transparent;
-        for instance[i] in root.recent: HomeInstanceCard {
-            visible: i < 5;
-            property<bool> chosen: instance.id == root.selected-id || (root.selected-id == "" && i == 0);
-            // Entry: each card starts 10px low and transparent, then fades and rises in a stagger (see opacity/y below).
-            property<bool> shown: false;
-            init => { self.shown = true; }
-            x: (i == 0 ? -1px : 539px + HomeStyle.card-gap + (i - 1) * (root.compact-width + HomeStyle.card-gap)) + (self.shown ? 0px : root.page-dir * 48px);
-            animate x { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-            y: self.shown ? 0px : ControlStyle.rise;
-            opacity: self.shown ? 1 : 0;
-            animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(i, 8) * ControlStyle.stagger; }
-            width: self.chosen ? 540px : root.compact-width;
-            animate width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-            selected: self.chosen;
-            instance-id: instance.id; instance-name: instance.name;
-            loader: instance.loader; version: instance.version; played: instance.played;
-            cover: instance.cover; icon: instance.icon; has-cover: instance.has-cover; has-icon: instance.has-icon;
-            cover-custom: instance.cover-custom; palette: instance.palette;
-            launch-state: root.launch-state; running: instance.state == "running"; downloading: instance.downloading;
-            instance-state: instance.state;
-            play-kind: instance.play-kind; play-label: instance.play-label;
-            selected-clicked(id) => { root.selected(id); }
-            launch-clicked(id) => { root.launch(id); }
-            stop-clicked(id) => { root.stop(id); }
-            picker-clicked => { root.open-picker(); }
-            cover-clicked(id) => { root.cover-clicked(id); }
-            cover-reset(id) => { root.cover-reset(id); }
+        // Keyed on rail-serial: a page or select rebuilds the cards, so each one plays its entrance again.
+        for serial in [root.rail-serial]: Rectangle {
+            width: parent.width; height: parent.height; background: transparent;
+            for instance[i] in root.recent: HomeInstanceCard {
+                visible: i < 5;
+                property<bool> chosen: instance.id == root.selected-id || (root.selected-id == "" && i == 0);
+                // Entry: each card starts 10px low and transparent, then fades and rises in a stagger (see opacity/y below).
+                property<bool> shown: false;
+                init => { self.shown = true; }
+                x: (i == 0 ? -1px : 539px + HomeStyle.card-gap + (i - 1) * (root.compact-width + HomeStyle.card-gap)) + (self.shown ? 0px : root.page-dir * 48px);
+                animate x { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+                y: self.shown ? 0px : ControlStyle.rise;
+                opacity: self.shown ? 1 : 0;
+                animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(i, 8) * ControlStyle.stagger; }
+                width: self.chosen ? 540px : root.compact-width;
+                animate width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+                selected: self.chosen;
+                instance-id: instance.id; instance-name: instance.name;
+                loader: instance.loader; version: instance.version; played: instance.played;
+                cover: instance.cover; icon: instance.icon; has-cover: instance.has-cover; has-icon: instance.has-icon;
+                cover-custom: instance.cover-custom; palette: instance.palette;
+                launch-state: root.launch-state; running: instance.state == "running"; downloading: instance.downloading;
+                instance-state: instance.state;
+                play-kind: instance.play-kind; play-label: instance.play-label;
+                selected-clicked(id) => { root.selected(id); }
+                launch-clicked(id) => { root.launch(id); }
+                stop-clicked(id) => { root.stop(id); }
+                picker-clicked => { root.open-picker(); }
+                cover-clicked(id) => { root.cover-clicked(id); }
+                cover-reset(id) => { root.cover-reset(id); }
+            }
         }
     }
 }
