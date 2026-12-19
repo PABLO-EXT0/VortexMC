@@ -14,7 +14,7 @@ fn section_for(state: &str) -> Option<(&'static str, &'static str)> {
         "39-settings-presets" => ("Appearance", "Presets"),
         "40-settings-interface" => ("Interface", ""),
         "41-settings-home-startup" => ("Home & startup", ""),
-        "42-settings-motion-sound" => ("Motion & sound", ""),
+        "42-settings-motion-sound" => ("Motion", ""),
         "43-settings-launcher" => ("Launcher", ""),
         "44-settings-java" => ("Java", ""),
         "45-settings-downloads" => ("Downloads", ""),
@@ -33,7 +33,7 @@ fn section_for(state: &str) -> Option<(&'static str, &'static str)> {
 fn section_is_more(section: &str) -> bool {
     !matches!(
         section,
-        "Appearance" | "Interface" | "Home & startup" | "Motion & sound" | "Tab order & visibility"
+        "Appearance" | "Interface" | "Home & startup" | "Motion" | "Tab order & visibility"
     )
 }
 

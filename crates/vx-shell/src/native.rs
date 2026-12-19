@@ -79,10 +79,11 @@ impl WindowOps for ChannelOps {
     fn set_progress(&self, state: &str, fraction: f64) {
         self.send(WindowCmd::Progress(state.to_string(), fraction))
     }
-    fn ask_close(&self, local: bool, horizon: bool) {
+    fn ask_close(&self, local: bool, horizon: bool, games: bool) {
         self.send(WindowCmd::AskClose(vx_ui_core::host::CloseAsk {
             local,
             horizon,
+            games,
         }))
     }
 }
@@ -213,11 +214,12 @@ pub fn run(
         if !quit {
             return false;
         }
-        // A close the user picks (not a quit) with servers running asks first; the answer comes back as `on_close_answer`.
+        // A close the user picks (not a quit) with servers or games running asks first; the answer comes back as `on_close_answer`.
         if !close_app.window.quitting() {
             let (local, horizon) = close_app.running_servers();
-            if local || horizon {
-                close_app.window.ask_close(local, horizon);
+            let games = close_app.launch.launcher.any_running();
+            if local || horizon || games {
+                close_app.window.ask_close(local, horizon, games);
                 return false;
             }
         }
@@ -229,6 +231,7 @@ pub fn run(
         let (app, stop) = (answer_app.clone(), choice == "stop");
         // Stopping can take the server's grace period: it runs off the UI thread, and quit is safe to ask from any thread.
         std::thread::spawn(move || {
+            app.set_keep_games(!stop);
             if stop {
                 app.servers
                     .supervisor

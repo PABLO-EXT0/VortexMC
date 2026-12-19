@@ -38,6 +38,8 @@ pub enum WindowCmd {
 pub struct CloseAsk {
     pub local: bool,
     pub horizon: bool,
+    /// a Minecraft game this launcher started is running; it can keep running after the launcher closes
+    pub games: bool,
 }
 
 /// What the window reports (logical pixels), for `WindowState` and the controller.

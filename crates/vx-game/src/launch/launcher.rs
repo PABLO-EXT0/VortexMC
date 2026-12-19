@@ -192,6 +192,15 @@ impl Launcher {
             .any(|s| ACTIVE.contains(&s.state()))
     }
 
+    /// True while a Minecraft game this launcher started is running (not just preparing).
+    pub fn any_running(&self) -> bool {
+        self.games
+            .lock()
+            .unwrap()
+            .values()
+            .any(|s| s.state() == "running")
+    }
+
     pub fn launch(
         self: &Arc<Self>,
         id: &str,
@@ -657,9 +666,11 @@ impl Launcher {
         self.games.lock().unwrap().insert(id.to_string(), s);
     }
 
-    /// The launcher is closing: stop every game and wait for its exit hooks.
-    pub fn shutdown(&self) {
-        let running: Vec<Arc<GameSession>> = self
+    /// The launcher is closing. Cancels the launches still preparing. When `keep_running` is false, also stops
+    /// every running game and waits for its exit hooks. When true, running games are left alone: they outlive
+    /// the launcher (their own process group, see vx_core::proc::spawn_flags).
+    pub fn shutdown(&self, keep_running: bool) {
+        let all: Vec<Arc<GameSession>> = self
             .games
             .lock()
             .unwrap()
@@ -667,6 +678,18 @@ impl Launcher {
             .filter(|s| ACTIVE.contains(&s.state()))
             .cloned()
             .collect();
+        let running: Vec<Arc<GameSession>> = if keep_running {
+            let kept = all.iter().filter(|s| s.state() == "running").count();
+            if kept > 0 {
+                tracing::info!("{kept} game(s) keep running after the launcher closes");
+            }
+            all.iter()
+                .filter(|s| s.state() != "running")
+                .cloned()
+                .collect()
+        } else {
+            all
+        };
         for s in &running {
             self.stop(&s.instance_id);
         }
