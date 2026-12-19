@@ -154,6 +154,13 @@ impl DiscoverViewModel {
         self.install_error = None;
     }
 
+    /// Ends an install that waits for a confirmation: the card goes back to idle with no error.
+    pub fn cancel_install(&mut self, id: &str) {
+        if self.installing_id.as_deref() == Some(id) {
+            self.installing_id = None;
+        }
+    }
+
     pub fn finish_install(&mut self, id: &str, success: bool, message: Option<String>) {
         if self.installing_id.as_deref() != Some(id) {
             return;

@@ -26,6 +26,10 @@ export global DiscoverState {
     in-out property <string> installing-id: "";
     in-out property <string> install-error-id: "";
     in-out property <string> install-error-message: "Install failed. Try again.";
+    // The confirm before an install with warnings: its title, the warnings, and whether it is open.
+    in-out property <bool> install-confirm-open: false;
+    in-out property <string> install-confirm-title: "";
+    in-out property <string> install-confirm-message: "";
     in-out property <[string]> instances: [];
     in-out property <[string]> instance-ids: [];
     in-out property <[string]> horizon-instances: [];
@@ -39,6 +43,8 @@ export global DiscoverState {
     callback filter-changed(string, string);
     callback instance-selected(string, string);
     callback install-request(string);
+    callback install-confirm-accepted;
+    callback install-confirm-cancelled;
     callback version-request(string);
     callback pack-version-chosen(string);
     callback load-more-request;

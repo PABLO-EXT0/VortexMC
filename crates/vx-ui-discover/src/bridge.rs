@@ -111,6 +111,7 @@ pub fn spawn_install<T: slint::ComponentHandle + 'static>(
     mc_version: String,
     loader: String,
     selected_version: String,
+    force: bool,
     done: impl FnOnce(T, Result<Value, ApiError>) + Send + 'static,
 ) {
     let b = bridge.clone();
@@ -125,12 +126,14 @@ pub fn spawn_install<T: slint::ComponentHandle + 'static>(
                 &mc_version,
                 &loader,
                 &selected_version,
+                force,
             );
             upgrade_in_event_loop(weak, move |ui| done(ui, result));
         })
         .ok();
 }
 
+#[allow(clippy::too_many_arguments)]
 fn install_hit(
     b: &Bridge,
     instance_id: &str,
@@ -139,6 +142,7 @@ fn install_hit(
     mc_version: &str,
     loader: &str,
     selected_version: &str,
+    force: bool,
 ) -> Result<Value, ApiError> {
     // Last guard before anything is downloaded: the instance's own listing is read fresh, so a mod installed since the
     // page last looked is not installed twice. A failed listing does not block the install; the backend plan still runs.
@@ -195,12 +199,39 @@ fn install_hit(
             details: plan,
         });
     }
+    if needs_confirmation(&plan, force) {
+        return Err(ApiError {
+            code: "needs_confirm".into(),
+            message: "This install has warnings to confirm.".into(),
+            details: json!({"problems": plan["problems"]}),
+        });
+    }
     let mut install_args = args;
-    install_args.push(json!(false));
+    install_args.push(json!(force));
     // The call only starts the install task. The card stays "Installing" until the task ends, so a failure shows.
     let task = b.call("install_content", install_args)?;
     wait_task(b, &task, "The install did not finish.")?;
     Ok(task)
+}
+
+/// True when the plan has warnings the person has not confirmed yet. `force` is the confirmed (Install anyway) install.
+pub fn needs_confirmation(plan: &Value, force: bool) -> bool {
+    !force
+        && plan["problems"]
+            .as_array()
+            .is_some_and(|p| p.iter().any(|p| p["level"] == "warning"))
+}
+
+/// The messages of the plan's problems, for the confirm dialog. Empty messages are dropped.
+pub fn problem_messages(details: &Value) -> Vec<String> {
+    details["problems"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|p| p["message"].as_str())
+        .filter(|m| !m.is_empty())
+        .map(str::to_owned)
+        .collect()
 }
 
 /// The world a data pack from Discover goes into. The backend needs one, and Discover has no world picker yet, so it
@@ -394,6 +425,21 @@ pub fn spawn_search<T: slint::ComponentHandle + 'static>(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_warning_needs_confirmation_until_forced() {
+        let plan = json!({"ok": true, "problems": [{"level": "warning", "message": "Conflicts with Sodium"}]});
+        assert!(needs_confirmation(&plan, false));
+        assert!(!needs_confirmation(&plan, true));
+        assert!(!needs_confirmation(
+            &json!({"ok": true, "problems": []}),
+            false
+        ));
+        assert_eq!(
+            problem_messages(&json!({"problems": [{"message": "A"}, {"message": ""}]})),
+            vec!["A"]
+        );
+    }
 
     #[test]
     fn fetch_modpack_gets_source_project_and_build_in_that_order() {
