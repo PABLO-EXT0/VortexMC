@@ -99,10 +99,9 @@ export component RecentRail inherits Rectangle {
             TouchArea { mouse-cursor: pointer; clicked => { root.create(); } }
         }
     }
-    if !root.loading && root.error-text == "" && root.recent.length > 0: Flickable {
-        x: 0px; y: 457px; width: parent.width; height: 398px;
-        content-width: max(parent.width, 540px + 4 * (root.compact-width + HomeStyle.card-gap));
-        content-height: self.height; interactive: true;
+    // Plain clipped box, not a Flickable: the rail pages with the buttons, and a Flickable delays short presses on its cards.
+    if !root.loading && root.error-text == "" && root.recent.length > 0: Rectangle {
+        x: 0px; y: 457px; width: parent.width; height: 398px; clip: true; background: transparent;
         for instance[i] in root.recent: HomeInstanceCard {
             visible: i < 5;
             property<bool> chosen: instance.id == root.selected-id || (root.selected-id == "" && i == 0);

@@ -82,6 +82,8 @@ export component Pressable inherits Rectangle {
     }
     fs := FocusScope {
         enabled: root.enabled;
+        // Declared after ta, so it sits on top: a mouse press must reach ta, not take focus first.
+        focus-on-click: false;
         key-pressed(event) => {
             if (event.text == " " || event.text == "\n") {
                 // Keyboard presses ripple from the centre.
