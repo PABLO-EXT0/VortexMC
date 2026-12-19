@@ -36,16 +36,9 @@ pub struct Backdrop {
 type CacheKey = (PathBuf, u32, u32, u32);
 static CACHE: OnceLock<Mutex<HashMap<CacheKey, Pixels>>> = OnceLock::new();
 
-/// Lightest the wallpaper-matched accent may be, so text drawn in it stays readable on glass.
-const ACCENT_MIN_LIGHTNESS: f32 = 0.65;
-/// Most saturated the wallpaper-matched accent may be, so it stays a soft pastel-ish tone.
-const ACCENT_MAX_SATURATION: f32 = 0.9;
-
 /// Pick a vivid, legible accent from the most saturated mid-tone wallpaper pixels.
-/// The result is lifted to `ACCENT_MIN_LIGHTNESS` (hue kept) so dark wallpapers do not give dark accents.
 pub fn accent(pixels: &Pixels) -> (u8, u8, u8) {
-    const DEFAULT_ACCENT: (u8, u8, u8) = (255, 210, 119);
-    let mut best = (0u16, DEFAULT_ACCENT);
+    let mut best = (0u16, (255u8, 210u8, 119u8));
     for px in pixels.rgba.as_chunks::<4>().0.iter().step_by(32) {
         let (r, g, b) = (px[0], px[1], px[2]);
         let hi = r.max(g).max(b);
@@ -58,59 +51,7 @@ pub fn accent(pixels: &Pixels) -> (u8, u8, u8) {
             best = (score, (r, g, b));
         }
     }
-    if best.0 == 0 {
-        // No usable wallpaper pixel: the default accent is already readable, so it is returned as is.
-        return DEFAULT_ACCENT;
-    }
-    clamp_accent(best.1)
-}
-
-/// Keeps the hue of `rgb` but raises its lightness to the minimum and caps its saturation.
-fn clamp_accent(rgb: (u8, u8, u8)) -> (u8, u8, u8) {
-    let (h, s, l) = rgb_to_hsl(rgb.0, rgb.1, rgb.2);
-    if l >= ACCENT_MIN_LIGHTNESS && s <= ACCENT_MAX_SATURATION {
-        return rgb;
-    }
-    hsl_to_rgb(h, s.min(ACCENT_MAX_SATURATION), l.max(ACCENT_MIN_LIGHTNESS))
-}
-
-/// RGB to HSL: hue in degrees [0, 360), saturation and lightness in [0, 1].
-fn rgb_to_hsl(r: u8, g: u8, b: u8) -> (f32, f32, f32) {
-    let (r, g, b) = (r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0);
-    let max = r.max(g).max(b);
-    let min = r.min(g).min(b);
-    let l = (max + min) / 2.0;
-    let d = max - min;
-    if d <= 0.0 {
-        return (0.0, 0.0, l);
-    }
-    let s = d / (1.0 - (2.0 * l - 1.0).abs());
-    let h = if max == r {
-        ((g - b) / d).rem_euclid(6.0)
-    } else if max == g {
-        (b - r) / d + 2.0
-    } else {
-        (r - g) / d + 4.0
-    };
-    (h * 60.0, s, l)
-}
-
-/// HSL to RGB, the inverse of `rgb_to_hsl`.
-fn hsl_to_rgb(h: f32, s: f32, l: f32) -> (u8, u8, u8) {
-    let c = (1.0 - (2.0 * l - 1.0).abs()) * s;
-    let sector = h.rem_euclid(360.0) / 60.0;
-    let x = c * (1.0 - (sector % 2.0 - 1.0).abs());
-    let (r1, g1, b1) = match sector as u32 {
-        0 => (c, x, 0.0),
-        1 => (x, c, 0.0),
-        2 => (0.0, c, x),
-        3 => (0.0, x, c),
-        4 => (x, 0.0, c),
-        _ => (c, 0.0, x),
-    };
-    let m = l - c / 2.0;
-    let to_u8 = |v: f32| ((v + m) * 255.0).round().clamp(0.0, 255.0) as u8;
-    (to_u8(r1), to_u8(g1), to_u8(b1))
+    best.1
 }
 
 /// Physical window size, scaled down to fit `MAX_TARGET` while keeping the aspect ratio.
@@ -283,12 +224,6 @@ mod tests {
         bytes
     }
 
-    /// Smallest angle between two hues in degrees.
-    fn hue_gap(a: f32, b: f32) -> f32 {
-        let d = (a - b).rem_euclid(360.0);
-        d.min(360.0 - d)
-    }
-
     #[test]
     fn accent_selects_a_vivid_mid_tone() {
         let mut rgba = vec![0u8; 32 * 4];
@@ -296,32 +231,14 @@ mod tests {
             pixel.copy_from_slice(&[120, 120, 120, 255]);
         }
         rgba[0..4].copy_from_slice(&[220, 32, 46, 255]);
-        let (r, g, b) = accent(&Pixels {
-            width: 32,
-            height: 1,
-            rgba,
-        });
-        // The pick is red, and the lightness clamp lifts it to a readable tone with the same hue.
-        let (h, _, l) = rgb_to_hsl(r, g, b);
-        assert!(l >= ACCENT_MIN_LIGHTNESS - 0.01, "lightness {l}");
-        assert!(hue_gap(h, 355.5) < 2.0, "hue {h}");
-    }
-
-    #[test]
-    fn accent_lifts_a_dark_wallpaper_colour_and_keeps_its_hue() {
-        let dark = (0xB3, 0x4D, 0x01);
-        let (h0, _, _) = rgb_to_hsl(dark.0, dark.1, dark.2);
-        let lifted = clamp_accent(dark);
-        let (h, s, l) = rgb_to_hsl(lifted.0, lifted.1, lifted.2);
-        assert!(l >= ACCENT_MIN_LIGHTNESS - 0.01, "lightness {l}");
-        assert!(s <= ACCENT_MAX_SATURATION + 0.01, "saturation {s}");
-        assert!(hue_gap(h, h0) < 2.0, "hue {h} vs {h0}");
-        assert!(lifted.0 > lifted.2, "still an orange tone: {lifted:?}");
-    }
-
-    #[test]
-    fn accent_leaves_an_already_readable_pastel_alone() {
-        assert_eq!(clamp_accent((0xC8, 0xB4, 0xE6)), (0xC8, 0xB4, 0xE6));
+        assert_eq!(
+            accent(&Pixels {
+                width: 32,
+                height: 1,
+                rgba
+            }),
+            (220, 32, 46)
+        );
     }
 
     #[test]

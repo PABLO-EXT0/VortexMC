@@ -30,7 +30,8 @@ pub(crate) fn set_tour_theme(ui: &AppWindow, state: &str, default_accent: slint:
         "aurora" => Some((0x79, 0xE5, 0xDC)),
         _ => None,
     };
-    let (r, g, b) = mockup.unwrap_or_else(|| vx_ui_skin::wallpaper::accent(&sharp));
+    let (r, g, b) = mockup
+        .unwrap_or_else(|| crate::accent::readable_accent(vx_ui_skin::wallpaper::accent(&sharp)));
     let logo = vx_ui_skin::wallpaper::accent(&sharp);
     let color = if theme.is_some() {
         slint::Color::from_rgb_u8(r, g, b)
