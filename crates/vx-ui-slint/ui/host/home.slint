@@ -3,6 +3,7 @@ import { HomeInstance } from "../pages/home/types.slint";
 import { Nav } from "nav.slint";
 import { PickGhost, PickGhostView, PickerMotion } from "../pages/home/ghost.slint";
 import { ControlStyle } from "../controls/style.slint";
+import { NewInstanceState } from "new_instance.slint";
 
 export global HomeState {
     in-out property<string> account-name: "";
@@ -60,7 +61,7 @@ export component HomeHost inherits HomePage {
         origin-x: root.absolute-position.x;
         origin-y: root.absolute-position.y;
     }
-    create-instance => { Nav.go("instances"); }
+    create-instance => { NewInstanceState.show(0, ""); }
     retry => { HomeState.retry(); }
     pick-cover(id) => { HomeState.pick-cover(id); }
     reset-cover(id) => { HomeState.reset-cover(id); }
