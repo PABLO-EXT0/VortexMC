@@ -172,14 +172,16 @@ export component SettingRow inherits Rectangle {
 
 export component TextFieldControl inherits Rectangle {
     in-out property<string> text: "";
+    in property<string> placeholder: "";
     in property<bool> disabled: false;
     in property<color> accent: Tokens.accent;
     callback edited(string);
     width: SettingsStyle.control-width; height: SettingsStyle.control-height;
     background: #282726FF; border-color: input.has-focus ? root.accent : #FFFFFF30; border-width: input.has-focus ? 2px : 1px; border-radius: 8px;
-    input := TextInput { x: 10px; width: 192px; height: 42px; text <=> root.text; color: #F0F0F2FF; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; enabled: !root.disabled;
+    input := TextInput { x: 10px; width: 192px; height: 42px; text <=> root.text; color: #F0F0F2FF; font-size: 16px; horizontal-alignment: left; vertical-alignment: center; enabled: !root.disabled;
         edited => { root.edited(self.text); }
     }
+    if root.text == "" && root.placeholder != "" && !input.has-focus: Text { x: 10px; width: 192px; height: 42px; text: root.placeholder; color: Tokens.muted; font-size: 16px; horizontal-alignment: left; vertical-alignment: center; }
 }
 
 export component EmptyState inherits Rectangle {

@@ -12,7 +12,7 @@ export component PresetsPanel inherits Rectangle {
     SettingRow { x: 42px; y: 0px; height: SettingsStyle.row-pitch-presets; show-rule: false; label: "Current theme"; kind: "select"; value <=> SettingsState.theme; options: SettingsState.theme-options; changed(key, value) => { root.changed("appearance.theme", value); } }
     Rectangle { x: 42px; y: SettingsStyle.row-pitch-presets; width: 889px; height: SettingsStyle.row-pitch-presets;
         Text { x: 0px; width: 400px; height: parent.height; text: "Theme name"; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; horizontal-alignment: left; vertical-alignment: center; }
-        TextFieldControl { x: SettingsStyle.control-left; y: (parent.height - 44px) / 2; text <=> SettingsState.theme-name; edited(value) => { root.changed("appearance.theme_name", value); } }
+        TextFieldControl { x: SettingsStyle.control-left; y: (parent.height - 44px) / 2; placeholder: "Preset name"; text <=> SettingsState.theme-name; edited(value) => { root.changed("appearance.theme_name", value); } }
     }
     SettingRow { x: 42px; y: 2 * SettingsStyle.row-pitch-presets; height: SettingsStyle.row-pitch-presets; show-rule: false; label: "Save current look"; value: "Save preset"; action(key) => { root.action("save_preset", SettingsState.theme-name); } }
     SettingRow { x: 42px; y: 3 * SettingsStyle.row-pitch-presets; height: SettingsStyle.row-pitch-presets; show-rule: false; label: "Import a theme"; value: "Import"; action(key) => { root.action("import_preset", ""); } }
