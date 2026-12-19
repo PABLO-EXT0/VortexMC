@@ -7007,6 +7007,7 @@ dependencies = [
  "vx-ui-notifications",
  "vx-ui-skin",
  "vx-ui-slint",
+ "windows",
 ]
 
 [[package]]

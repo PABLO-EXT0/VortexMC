@@ -16,6 +16,7 @@ mod blur;
 mod header_feed;
 mod position;
 mod single_instance;
+mod taskbar_progress;
 mod toasts;
 mod tour_capture;
 mod tour_settings;
@@ -583,7 +584,9 @@ pub fn run(
                     WindowCmd::Title(title) => {
                         window.global::<Chrome>().set_window_title(title.into())
                     }
-                    WindowCmd::Progress(_, _) => (),
+                    WindowCmd::Progress(state, fraction) => {
+                        taskbar_progress::show(&window, &state, fraction)
+                    }
                 });
                 if delivered.is_err() {
                     break;
