@@ -169,13 +169,18 @@ fn install_hit(
     if kind == "modpack" {
         return install_modpack(b, &hit.source, &hit.id, &version_id);
     }
+    let world = if kind == "datapack" {
+        datapack_world(b, instance_id)?
+    } else {
+        String::new()
+    };
     let args = vec![
         json!(instance_id),
         json!(hit.source),
         json!(hit.id),
         json!(kind),
         json!(version_id),
-        json!(""),
+        json!(world),
     ];
     let plan = b.call("plan_content_install", args.clone())?;
     if plan.get("ok").and_then(Value::as_bool) != Some(true) {
@@ -191,6 +196,32 @@ fn install_hit(
     let task = b.call("install_content", install_args)?;
     wait_task(b, &task, "The install did not finish.")?;
     Ok(task)
+}
+
+/// The world a data pack from Discover goes into. The backend needs one, and Discover has no world picker yet, so it
+/// is used only when the instance has exactly one world. Several worlds stop with a message instead of a guess.
+fn datapack_world(b: &Bridge, instance_id: &str) -> Result<String, ApiError> {
+    let listing = b.call("list_instance_worlds", vec![json!(instance_id)])?;
+    let names: Vec<&str> = listing
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    match names.as_slice() {
+        [only] => Ok((*only).to_string()),
+        [] => Err(ApiError {
+            code: "no_world".into(),
+            message: "Create a world in the game first, then install this data pack.".into(),
+            details: listing,
+        }),
+        _ => Err(ApiError {
+            code: "pick_world".into(),
+            message: "This instance has more than one world. Discover cannot pick the world for a data pack yet."
+                .into(),
+            details: listing,
+        }),
+    }
 }
 
 /// Download `version_id` of a modpack, review it, then create its instance. Each backend step is waited for, so the
