@@ -493,6 +493,7 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
     });
     add!("horizon_server_status", |s, _a| s.server.status());
     add!("horizon_server_setup", |s, a| {
+        s.sessions.require_owner()?;
         let spec = require_dict(a.get(0), "spec")?;
         let world = require_str(
             spec.get("world").unwrap_or(&Value::Null),
@@ -509,6 +510,7 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
         )
     });
     add!("horizon_server_start", |s, _a| {
+        s.sessions.require_owner()?;
         let s2 = s.clone();
         Ok(s.ctx
             .tasks
@@ -518,6 +520,7 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
             .to_value())
     });
     add!("horizon_server_stop", |s, _a| {
+        s.sessions.require_owner()?;
         let s2 = s.clone();
         Ok(s.ctx
             .tasks
@@ -527,9 +530,10 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
             .to_value())
     });
     add!("horizon_server_logs", |s, _a| Ok(json!(s.server.logs()?)));
-    add!("horizon_server_command", |s, a| Ok(json!(s
-        .server
-        .command(&a.str_max(0, "text", 1000)?)?)));
+    add!("horizon_server_command", |s, a| {
+        s.sessions.require_owner()?;
+        Ok(json!(s.server.command(&a.str_max(0, "text", 1000)?)?))
+    });
 
     // --- api_horizon_mods.py ---
     add!("horizon_registry_search", |s, a| {
@@ -727,13 +731,21 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
             return Err(VxError::validation("on must be true or false"));
         };
         let iid = hid(a, 0)?;
-        // turning off is always allowed
-        let store = if on {
-            s.native.mod_store(&iid)?
-        } else {
-            s.native.store(&iid)?
+        let file = a.str_max(1, "file", FILE_LEN)?;
+        let toggle = || {
+            let store = if on {
+                s.native.mod_store(&iid)?
+            } else {
+                s.native.store(&iid)?
+            };
+            store.toggle(&file, on)
         };
-        store.toggle(&a.str_max(1, "file", FILE_LEN)?, on)?;
+        // turning on takes the busy lock and refuses while the game runs; turning off is always allowed
+        if on {
+            s.guard_op(&iid, true, toggle)?;
+        } else {
+            toggle()?;
+        }
         Ok(json!(true))
     });
     add!("horizon_native_remove", |s, a| {

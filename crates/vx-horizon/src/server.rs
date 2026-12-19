@@ -290,18 +290,12 @@ impl HorizonServer {
     }
 
     pub fn command(&self, text: &str) -> VxResult<String> {
-        let words: Vec<&str> = text
-            .trim()
-            .trim_start_matches('/')
-            .split_whitespace()
-            .collect();
-        if words.is_empty() {
+        let body = text.trim().trim_start_matches('/').trim();
+        if body.is_empty() {
             return Err(VxError::validation("Type a command"));
         }
         let _op = self.operation()?;
-        let mut args = vec!["cmd"];
-        args.extend(words);
-        self.must(&args, QUICK)
+        self.must(&["cmd", "--", body], QUICK)
     }
 }
 
