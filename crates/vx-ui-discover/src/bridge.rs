@@ -187,7 +187,10 @@ fn install_hit(
     }
     let mut install_args = args;
     install_args.push(json!(false));
-    b.call("install_content", install_args)
+    // The call only starts the install task. The card stays "Installing" until the task ends, so a failure shows.
+    let task = b.call("install_content", install_args)?;
+    wait_task(b, &task, "The install did not finish.")?;
+    Ok(task)
 }
 
 /// Download `version_id` of a modpack, review it, then create its instance. Each backend step is waited for, so the
