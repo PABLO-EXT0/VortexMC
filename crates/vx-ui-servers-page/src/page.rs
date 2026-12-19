@@ -404,13 +404,17 @@ pub fn attach(
     let w = ui.as_weak();
     s.on_delete_ask(move || {
         if let Some(ui) = w.upgrade() {
-            ui.global::<ServersState>().set_delete_open(true);
+            let s = ui.global::<ServersState>();
+            s.set_delete_permanent(false);
+            s.set_delete_open(true);
         }
     });
     let w = ui.as_weak();
     s.on_delete_cancel(move || {
         if let Some(ui) = w.upgrade() {
-            ui.global::<ServersState>().set_delete_open(false);
+            let s = ui.global::<ServersState>();
+            s.set_delete_permanent(false);
+            s.set_delete_open(false);
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
