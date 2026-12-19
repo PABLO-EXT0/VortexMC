@@ -131,10 +131,6 @@ export component DiscoverPage inherits Rectangle {
             root.instance-name = option;
             DiscoverState.instance-selected(option, "");
         }
-        if menu == "loader" && option == "Horizon" { root.content-value = "Horizon mods"; root.source-value = "Horizon"; root.instance-name = root.horizon-instances.length > 0 ? root.horizon-instances[0] : "No Horizon instance"; root.instance-id = root.horizon-instance-ids.length > 0 ? root.horizon-instance-ids[0] : ""; }
-        else if menu == "content" && option == "Horizon mods" { root.loader-value = "Horizon"; root.source-value = "Horizon"; root.instance-name = root.horizon-instances.length > 0 ? root.horizon-instances[0] : "No Horizon instance"; root.instance-id = root.horizon-instance-ids.length > 0 ? root.horizon-instance-ids[0] : ""; }
-        else if menu == "content" && root.loader-value == "Horizon" { root.loader-value = "Fabric"; root.source-value = "Modrinth"; }
-        else if menu == "loader" && root.loader-value != "Horizon" && root.source-value == "Horizon" { root.content-value = "Mods"; root.source-value = "Modrinth"; }
         root.open-menu = "";
         DiscoverState.filter-changed(menu, option);
         root.result-state = root.loader-value == "Horizon" && root.horizon-instances.length == 0 ? "no-horizon" : "loading";
