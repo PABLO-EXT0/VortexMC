@@ -66,6 +66,8 @@ pub struct Updater {
     pub flatpak: bool,
     pub spawn: Spawner,
     last: Mutex<Option<Value>>,
+    /// Serialises `check`, so two concurrent callers do not both hit the network.
+    check_lock: Mutex<()>,
 }
 
 impl Updater {
@@ -84,6 +86,7 @@ impl Updater {
             flatpak: vx_core::osutil::in_flatpak(),
             spawn: Box::new(apply::spawn_installer),
             last: Mutex::new(None),
+            check_lock: Mutex::new(()),
         }
     }
 
@@ -153,9 +156,8 @@ impl Updater {
         *self.last.lock().unwrap() = Some(status.clone());
         let save = || -> std::io::Result<()> {
             std::fs::create_dir_all(&self.dir)?;
-            let tmp = self.state_file().with_extension("tmp");
-            std::fs::write(&tmp, status.to_string())?;
-            vx_core::fsutil::replace_file(&tmp, &self.state_file())
+            vx_core::fsutil::write_json(&self.state_file(), &status, false)
+                .map_err(|e| std::io::Error::other(e.message))
         };
         if save().is_err() {
             tracing::warn!("Could not save the update state");
@@ -185,6 +187,7 @@ impl Updater {
         if self.flatpak || self.ident().is_none() {
             return self.status();
         }
+        let _check = self.check_lock.lock().unwrap();
         if !force {
             let last = self.status();
             if let Some(when) = last["checked_at"].as_f64() {
@@ -285,6 +288,12 @@ impl Updater {
             if len != size || Some(sha.as_str()) != asset["sha256"].as_str() {
                 return Err(update_error(
                     "The download does not match the signed update, so it was deleted",
+                ));
+            }
+            // The game may have started during the download, which can take minutes.
+            if (self.busy)() {
+                return Err(VxError::validation(
+                    "Close the game first. Updating restarts VortexMC.",
                 ));
             }
             task.update(Some(0.97), Some("Applying the update"), None);

@@ -116,13 +116,7 @@ fn configured_wallpaper(ctx: &Arc<AppContext>) -> Option<std::path::PathBuf> {
         .as_str()?
         .to_string();
     let appearance = vx_home::appearance::Appearance::new(ctx.clone());
-    let listed = appearance.list_wallpapers().ok()?;
-    let row = listed["wallpapers"]
-        .as_array()?
-        .iter()
-        .find(|row| row["id"].as_str() == Some(value.as_str()))?;
-    let path = std::path::PathBuf::from(row["path"].as_str()?);
-    if path.is_file() {
+    if let Some(path) = appearance.path_for(&value).filter(|p| p.is_file()) {
         return Some(path);
     }
     let direct = std::path::PathBuf::from(&value);
