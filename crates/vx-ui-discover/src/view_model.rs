@@ -154,6 +154,14 @@ impl DiscoverViewModel {
         self.install_error = None;
     }
 
+    /// The install of `id` now waits for the person's answer in the review dialog: it stops showing as installing,
+    /// with no error.
+    pub fn review_pending(&mut self, id: &str) {
+        if self.installing_id.as_deref() == Some(id) {
+            self.installing_id = None;
+        }
+    }
+
     pub fn finish_install(&mut self, id: &str, success: bool, message: Option<String>) {
         if self.installing_id.as_deref() != Some(id) {
             return;

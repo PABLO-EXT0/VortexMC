@@ -80,10 +80,10 @@ pub fn fetch_modpack_args(source: &str, project_id: &str, version_id: &str) -> V
     vec![json!(source), json!(project_id), json!(version_id)]
 }
 
-/// Options for `install_modpack` from Discover: the pack's own name, and no confirmations. A pack that needs one is
-/// not installed from here (see `modpack_review_is_clear`).
-pub fn modpack_install_options() -> Value {
-    json!({"name": "", "optional": [], "accept_skipped": false, "accept_programs": false})
+/// Options for `install_modpack` from Discover: the pack's own name, and the person's confirmations. Each flag is true
+/// only when the person ticked that box in the review dialog (see `review.rs`).
+pub fn modpack_install_options(accept_skipped: bool, accept_programs: bool) -> Value {
+    json!({"name": "", "optional": [], "accept_skipped": accept_skipped, "accept_programs": accept_programs})
 }
 
 /// True when a modpack review has nothing that needs a confirmation: every file can be installed automatically and
@@ -121,6 +121,24 @@ pub fn spawn_install<T: slint::ComponentHandle + 'static>(
                 &loader,
                 &selected_version,
             );
+            upgrade_in_event_loop(weak, move |ui| done(ui, result));
+        })
+        .ok();
+}
+
+/// Installs a reviewed modpack (see `install_modpack_handle`) on a worker thread, then calls `done` on the UI thread.
+pub fn spawn_install_handle<T: slint::ComponentHandle + 'static>(
+    bridge: &Bridge,
+    weak: slint::Weak<T>,
+    handle: String,
+    accept: (bool, bool),
+    done: impl FnOnce(T, Result<Value, ApiError>) + Send + 'static,
+) {
+    let b = bridge.clone();
+    std::thread::Builder::new()
+        .name("vx-discover-install-review".into())
+        .spawn(move || {
+            let result = install_modpack_handle(&b, &handle, accept.0, accept.1);
             upgrade_in_event_loop(weak, move |ui| done(ui, result));
         })
         .ok();
@@ -190,9 +208,9 @@ fn install_hit(
     b.call("install_content", install_args)
 }
 
-/// Download `version_id` of a modpack, review it, then create its instance. Each backend step is waited for, so the
-/// result is the finished install (`{instance, task}`). Progress shows in the task system, which the backend emits
-/// for the download and for the install. A pack whose review needs a confirmation is discarded here, not installed.
+/// Download `version_id` of a modpack and review it, then create its instance. A pack whose review needs a
+/// confirmation (skipped files or programs) is not installed here: the result is `needs_review`, with the handle and
+/// the review, and the caller asks the person (see `review.rs`) and then calls `install_modpack_handle`.
 fn install_modpack(
     b: &Bridge,
     source: &str,
@@ -207,31 +225,42 @@ fn install_modpack(
     let reviewed = wait_task(b, &got["task"], "The modpack could not be downloaded.")
         .and_then(|()| b.call("review_modpack", vec![json!(handle)]));
     match reviewed {
-        Ok(review) if modpack_review_is_clear(&review) => {}
-        Ok(review) => {
-            discard_modpack(b, &handle);
-            return Err(ApiError {
-                code: "needs_review".into(),
-                message: "This modpack ships files or programs that need a review. Install it from the Modpacks page.".into(),
-                details: review,
-            });
+        Ok(review) if modpack_review_is_clear(&review) => {
+            install_modpack_handle(b, &handle, false, false)
         }
+        Ok(review) => Err(ApiError {
+            code: "needs_review".into(),
+            message: "This modpack needs your review before it installs.".into(),
+            details: json!({"handle": handle, "review": review}),
+        }),
         Err(e) => {
             discard_modpack(b, &handle);
-            return Err(e);
+            Err(e)
         }
     }
-    let made = match b.call(
-        "install_modpack",
-        vec![json!(handle), modpack_install_options()],
-    ) {
+}
+
+/// Install a reviewed modpack (its `handle` from `fetch_modpack`) into a new instance, with the person's explicit
+/// confirmations. Each backend step is waited for; the result is the finished install (`{instance, task}`). A failure
+/// discards the download.
+pub fn install_modpack_handle(
+    b: &Bridge,
+    handle: &str,
+    accept_skipped: bool,
+    accept_programs: bool,
+) -> Result<Value, ApiError> {
+    let options = modpack_install_options(accept_skipped, accept_programs);
+    let made = match b.call("install_modpack", vec![json!(handle), options]) {
         Ok(made) => made,
         Err(e) => {
-            discard_modpack(b, &handle);
+            discard_modpack(b, handle);
             return Err(e);
         }
     };
-    wait_task(b, &made["task"], "The modpack could not be installed.")?;
+    if let Err(e) = wait_task(b, &made["task"], "The modpack could not be installed.") {
+        discard_modpack(b, handle);
+        return Err(e);
+    }
     Ok(made)
 }
 
@@ -380,10 +409,14 @@ mod tests {
     }
 
     #[test]
-    fn modpack_install_takes_the_pack_name_and_no_confirmations() {
+    fn modpack_install_takes_the_pack_name_and_the_confirmations() {
         assert_eq!(
-            modpack_install_options(),
+            modpack_install_options(false, false),
             json!({"name": "", "optional": [], "accept_skipped": false, "accept_programs": false})
+        );
+        assert_eq!(
+            modpack_install_options(true, false),
+            json!({"name": "", "optional": [], "accept_skipped": true, "accept_programs": false})
         );
     }
 
