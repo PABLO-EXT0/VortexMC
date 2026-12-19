@@ -467,6 +467,9 @@ fn combine(
     Ok(vm)
 }
 
+/// How many played instances the Home rail keeps; the rail pages through them four at a time.
+pub const RECENT_MAX: usize = 15;
+
 pub fn from_instances(rows: Vec<Value>, selected_id: &str, now: f64) -> HomeViewModel {
     let instances: Vec<_> = rows
         .iter()
@@ -487,12 +490,12 @@ pub fn from_instances(rows: Vec<Value>, selected_id: &str, now: f64) -> HomeView
     });
     let mut recent: Vec<_> = rows
         .into_iter()
-        .take(5)
+        .take(RECENT_MAX)
         .map(|row| instance_from_value(&row, now))
         .collect();
     if let Some(picked) = picked.filter(|p| !recent.iter().any(|i| i.id == p.id)) {
         recent.insert(0, picked);
-        recent.truncate(5);
+        recent.truncate(RECENT_MAX);
     }
     let chosen = recent
         .iter()
@@ -590,22 +593,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn sorts_filters_unplayed_and_caps_recents_at_five() {
-        let rows: Vec<_> = (0..8).map(|i| json!({"id":format!("i{i}"),"name":format!("Inst {i}"),"last_played":i,"loader":"fabric","mc_version":"1.21"})).collect();
+    fn sorts_filters_unplayed_and_caps_recents_at_fifteen() {
+        let rows: Vec<_> = (0..20).map(|i| json!({"id":format!("i{i}"),"name":format!("Inst {i}"),"last_played":i,"loader":"fabric","mc_version":"1.21"})).collect();
         let vm = from_instances(rows.clone(), "i5", 100.0);
-        assert_eq!(vm.recent.len(), 5);
-        assert_eq!(vm.instances.len(), 8);
+        assert_eq!(vm.recent.len(), RECENT_MAX);
+        assert_eq!(vm.recent.len(), 15);
+        assert_eq!(vm.instances.len(), 20);
         assert_eq!(vm.recent[0].id, "i5");
-        assert_eq!(vm.recent[1].id, "i7");
+        assert_eq!(vm.recent[1].id, "i19");
         assert!(!vm.recent.iter().any(|i| i.id == "i0"));
+        assert!(!vm.recent.iter().any(|i| i.id == "i4"));
         // A saved id that no longer exists falls back to the first recent card.
         let stale_selection = from_instances(rows.clone(), "gone", 100.0);
-        assert_eq!(stale_selection.selected_id, "i7");
-        // A played instance outside the five recents takes the big slot.
+        assert_eq!(stale_selection.selected_id, "i19");
+        // A played instance outside the recents takes the big slot.
         let outside = from_instances(rows, "i2", 100.0);
         assert_eq!(outside.selected_id, "i2");
         assert_eq!(outside.recent[0].id, "i2");
-        assert_eq!(outside.recent.len(), 5);
+        assert_eq!(outside.recent.len(), RECENT_MAX);
     }
 
     #[test]
