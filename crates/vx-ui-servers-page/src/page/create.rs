@@ -33,7 +33,7 @@ fn show_errors(ui: &AppWindow, errors: &[FieldError]) {
     s.set_create_eula_error(message_for(errors, "eula").into());
 }
 
-/// Opens the dialog with the defaults (Vanilla, or the preset type, port 25565, 2048 MB, offline, EULA not accepted).
+/// Opens the dialog with the defaults (Vanilla, or the preset type, port 25565, 2048 MB, online mode, EULA not accepted).
 pub(super) fn open(ui: &AppWindow, bridge: &Bridge) {
     let defaults = CreateForm::default();
     let s = ui.global::<ServersState>();
