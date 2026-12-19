@@ -199,11 +199,12 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
                 .unwrap_or_default();
             let summary = &value["summary"];
             let counts = &summary["counts"];
-            let warnings = counts["amber"].as_u64().unwrap_or(0);
-            let errors = counts["red"].as_u64().unwrap_or(0);
-            out.diagnostics.summary = if errors > 0 {
-                format!("{errors} error{}", if errors == 1 { "" } else { "s" })
-            } else if warnings > 0 {
+            // The summary counts the same rows the Warnings tab lists, so it uses the tab's word ("warning").
+            let warnings = value
+                .get("findings")
+                .and_then(Value::as_array)
+                .map_or(0, Vec::len);
+            out.diagnostics.summary = if warnings > 0 {
                 format!("{warnings} warning{}", if warnings == 1 { "" } else { "s" })
             } else if counts.is_object() {
                 "All good".into()
