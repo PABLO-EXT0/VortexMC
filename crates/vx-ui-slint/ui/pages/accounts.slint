@@ -1,3 +1,4 @@
+import { PageEnter } from "../widgets/page-enter.slint";
 import { Tokens } from "../tokens.slint";
 import { AccountLine, AccountRow } from "accounts/account_line.slint";
 import { ProfileButton } from "accounts/profile_button.slint";
@@ -101,15 +102,15 @@ export component AccountsPage inherits Rectangle {
 
     width: 100%; height: 100%; background: transparent;
     // Header card.
-    FrostPanel {
+    PageEnter { page: "accounts"; index: 0; x: 0px; y: 0px; width: parent.width; height: parent.height; FrostPanel {
         x: 0px; y: 0px; width: 1144px; height: 115px; tint-alpha: Tokens.frost-alpha-strong;
         Text { x: 24px; y: 0px; width: 500px; height: 100%; text: "Accounts"; color: Tokens.ink; font-size: 35px; font-family: "Inter"; font-weight: 700; vertical-alignment: center; }
         if root.token-warning != "" : Text { x: 260px; y: 0px; width: 440px; height: 100%; text: root.token-warning; color: Tokens.accent; font-size: 16px; wrap: word-wrap; vertical-alignment: center; }
         Text { x: 741px; y: 0px; width: 379px; height: 100%; text: root.total-count == 1 ? "1 player" : root.total-count + " players"; color: Tokens.muted; font-size: 20px; horizontal-alignment: right; vertical-alignment: center; }
         outline-header := Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Tokens.radius-panel; border-width: 1px; border-color: #FFFFFF1F; background: transparent; }
-    }
+    } }
     // Active profile card: 120 px tall, starts 24 px under the header.
-    FrostPanel {
+    PageEnter { page: "accounts"; index: 1; x: 0px; y: 0px; width: parent.width; height: parent.height; FrostPanel {
         x: 0px; y: 139px; width: 1144px; height: 120px; tint-alpha: Tokens.frost-alpha-strong; hovered: head-area.has-hover;
         // Hover target for the card. It sits under the buttons (declared first), so Change skin still gets its clicks.
         head-area := TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; }
@@ -150,9 +151,9 @@ export component AccountsPage inherits Rectangle {
             if !root.has-active : Text { x: 24px; y: 0px; width: 1096px; height: 100%; text: "No active profile selected"; color: Tokens.muted; font-size: 22px; vertical-alignment: center; }
         }
         outline-active := Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Tokens.radius-panel; border-width: 1px; border-color: #FFFFFF1F; background: transparent; }
-    }
+    } }
     // Other players card: starts 20 px under the active card.
-    FrostPanel {
+    PageEnter { page: "accounts"; index: 2; x: 0px; y: 0px; width: parent.width; height: parent.height; FrostPanel {
         x: 0px; y: 279px; width: 1144px; height: root.others-card-h; tint-alpha: Tokens.frost-alpha-strong;
         Text { x: 24px; y: 24px; width: 500px; height: 35px; text: "Other players"; color: Tokens.ink; font-family: "Inter"; font-size: 23px; font-weight: 600; vertical-alignment: center; }
         Text { x: 820px; y: 27px; width: 300px; height: 30px; text: root.range-text; color: Tokens.muted; font-size: 17px; horizontal-alignment: right; vertical-alignment: center; }
@@ -185,9 +186,9 @@ export component AccountsPage inherits Rectangle {
             }
         }
         outline-others := Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Tokens.radius-panel; border-width: 1px; border-color: #FFFFFF1F; background: transparent; }
-    }
+    } }
     // Add profile card: right column, bottom aligned with the Other players card.
-    FrostPanel {
+    PageEnter { page: "accounts"; index: 3; x: 0px; y: 0px; width: parent.width; height: parent.height; FrostPanel {
         x: 1167px; y: 0px; width: 502px; height: root.add-h; tint-alpha: Tokens.frost-alpha-strong; hovered: add-area.has-hover;
         add-area := TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; }
         Text { x: 24px; y: 24px; width: 454px; height: 42px; text: "Add a profile"; color: Tokens.ink; font-family: "Inter"; font-size: 28px; font-weight: 700; vertical-alignment: center; }
@@ -203,7 +204,7 @@ export component AccountsPage inherits Rectangle {
         }
         ProfileButton { x: 24px; y: 348px; width: 454px; height: 48px; label: "Use offline profile"; primary: true; label-weight: 600; clicked => { root.submit-offline(); } }
         outline-add := Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Tokens.radius-panel; border-width: 1px; border-color: #FFFFFF1F; background: transparent; }
-    }
+    } }
     if root.show-elyby-dialog : Rectangle {
         x: -86px; y: -161px; width: 1920px; height: 1080px; background: #000000B9;
         TouchArea { clicked => { root.close-elyby(); } }

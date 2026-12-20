@@ -1,3 +1,4 @@
+import { PageEnter } from "../widgets/page-enter.slint";
 // Instance detail frame. `selected-tab` names the extension slot contract for
 // the separately owned Saves, Diagnostics and Settings tabs. Pass their view
 // component as a child; the child is rendered in the content area below.
@@ -126,7 +127,7 @@ export component InstancePage inherits Rectangle {
         : tab-overview.width - 16px;
 
     // Header: 120 px. Coordinates are page-relative.
-    FrostPanel {
+    PageEnter { page: "instance"; index: 0; x: 0px; y: 0px; width: parent.width; height: parent.height; FrostPanel {
         x: 0px; y: 0px; width: root.width; height: 120px;
         border-radius: 18px;
         Rectangle { x: 16px; y: 16px; width: 40px; height: 40px; border-radius: 8px;
@@ -209,7 +210,7 @@ export component InstancePage inherits Rectangle {
             x: root.underline-x; y: 110px; width: root.underline-w; height: 3px; border-radius: 1.5px; background: Tokens.accent;
             animate x, width { duration: ControlStyle.slow; easing: ControlStyle.spring; }
         }
-    }
+    } }
 
     // The body of the current tab. Keyed on the tab and its detail mode, so each switch slides the new body in.
     for section-key in [root.selected-tab + ":" + root.detail-mode]: SectionSwap {

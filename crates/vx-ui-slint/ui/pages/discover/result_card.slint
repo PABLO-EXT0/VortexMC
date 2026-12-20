@@ -31,12 +31,15 @@ export component DiscoverResultCard inherits Rectangle {
     enter := Rectangle {
         x: 0px; y: root.entered ? 0px : 8px; width: parent.width; height: parent.height; background: transparent;
         opacity: root.entered ? 1 : 0;
-        animate opacity, y { delay: min(max(root.index - root.wave-start, 0), 10) * ControlStyle.stagger; duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        animate opacity, y { delay: min(max(root.index - root.wave-start, 0), 8) * ControlStyle.stagger; duration: ControlStyle.slow; easing: ControlStyle.ease; }
 
-        // Hover lift: the card's visuals rise 3px and its edge brightens. The hit area above stays put, so hover does not flicker.
+        // Hover lift: the card's visuals rise 2px, deepen their shadow and brighten the edge (as the instance cards). The hit area above stays put, so hover does not flicker.
         lift := Rectangle {
-            x: 0px; y: hover.has-hover ? -3px : 0px; width: parent.width; height: parent.height; background: transparent;
-            animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            x: 0px; y: hover.has-hover ? -2px : 0px; width: parent.width; height: parent.height; background: transparent;
+            drop-shadow-color: #00000050;
+            drop-shadow-blur: hover.has-hover ? 16px : 0px;
+            drop-shadow-offset-y: hover.has-hover ? 6px : 0px;
+            animate y, drop-shadow-blur, drop-shadow-offset-y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
 
             Rectangle {
                 x: hover.pressed ? root.press-inset : 0px;
@@ -45,7 +48,7 @@ export component DiscoverResultCard inherits Rectangle {
                 height: hover.pressed ? parent.height - 2 * root.press-inset : parent.height;
                 border-radius: 12px;
                 background: hover.pressed ? #FFFFFF14 : (hover.has-hover ? #FFFFFF08 : transparent);
-                border-width: 1px; border-color: hover.has-hover ? #FFFFFF1A : #FFFFFF00;
+                border-width: 1px; border-color: hover.has-hover ? #FFFFFF48 : #FFFFFF00;
                 animate x, y, width, height { duration: hover.pressed ? ControlStyle.press : ControlStyle.release; easing: hover.pressed ? ease-out : ControlStyle.spring; }
                 animate background, border-color { duration: ControlStyle.normal; easing: ControlStyle.ease; }
             }

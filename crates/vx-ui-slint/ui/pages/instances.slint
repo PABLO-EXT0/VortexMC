@@ -1,3 +1,4 @@
+import { PageEnter } from "../widgets/page-enter.slint";
 import { FrostPanel } from "../widgets/frost.slint";
 import { ContextMenu } from "../controls/menus.slint";
 import { ControlStyle } from "../controls/style.slint";
@@ -73,7 +74,7 @@ export component InstancesPage inherits Rectangle {
         text: root.play-error; color: Tokens.error; font-size: 13px; overflow: elide;
     }
     // List panel: grid view shows cards, compact view shows rows. Both top-align at y 25 / 10.
-    FrostPanel {
+    PageEnter { page: "instances"; index: 1; x: 0px; y: 0px; width: parent.width; height: parent.height; FrostPanel {
         x: 0; y: 197px; width: InstancesPageStyle.panel-width; height: InstancesPageStyle.list-height;
         tint-alpha: Tokens.frost-alpha-strong; border-radius: 22px;
         BouncyScroll {
@@ -140,7 +141,7 @@ export component InstancesPage inherits Rectangle {
                 action => { root.retry-requested(); }
             }
         }
-    }
+    } }
 
     // While the sort popup is open, a full-page scrim over the list closes it on any outside click.
     // It sits under the toolbar (declared after), so the sort trigger and the popup still get their own clicks.

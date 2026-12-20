@@ -2,13 +2,15 @@ import { ControlStyle } from "../../controls/style.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 import { ToggleSwitch } from "../../controls/inputs.slint";
 import { Icons } from "../../icons/icons.slint";
-import { Pressable, Reveal } from "../../widgets/motion.slint";
+import { Pressable } from "../../widgets/motion.slint";
+import { PageEnter } from "../../widgets/page-enter.slint";
 import { InstanceStyle } from "style.slint";
 import { Tokens } from "../../tokens.slint";
 
 // One installed item as a compact tile (72 px tall): icon, name, detail, enable switch and a "..." button.
 // Clicking the body asks for the information panel; the switch and the button sit above the body and take their own clicks.
-// A disabled item dims. The tile lifts 2 px on hover, ripples on press and enters with Reveal (stagger capped at 10).
+// A disabled item dims. The tile lifts 2 px on hover with a deeper shadow and a brighter edge, ripples on press and
+// enters with PageEnter (replays on each visit to the instance page; stagger capped at 8 steps).
 // A warning (a health finding names this mod) puts a dot with "!" on the icon's corner; hovering it reports
 // warning-hover, and ContentPanel shows the text in one tooltip.
 export component ModTile inherits Rectangle {
@@ -30,7 +32,8 @@ export component ModTile inherits Rectangle {
     changed badge-hover => { root.warning-hover(root.badge-hover); }
     background: transparent;
 
-    Reveal {
+    PageEnter {
+        page: "instance";
         index: root.index;
         width: parent.width;
         height: parent.height;
@@ -45,7 +48,11 @@ export component ModTile inherits Rectangle {
             animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             border-radius: 12px;
             border-width: 1px;
-            border-color: (pr.has-hover || root.menu-open) ? #FFFFFF30 : #FFFFFF14;
+            border-color: (pr.has-hover || root.menu-open) ? #FFFFFF48 : #FFFFFF14;
+            drop-shadow-color: #00000050;
+            drop-shadow-blur: (pr.has-hover || root.menu-open) ? 16px : 0px;
+            drop-shadow-offset-y: (pr.has-hover || root.menu-open) ? 6px : 0px;
+            animate drop-shadow-blur, drop-shadow-offset-y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
             animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
             // The body: the whole tile opens the information panel. Declared first, so the controls above win their clicks.

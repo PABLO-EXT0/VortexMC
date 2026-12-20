@@ -1,3 +1,4 @@
+import { PageEnter } from "../widgets/page-enter.slint";
 import { Tokens } from "../tokens.slint";
 import { DiscoverStyle as Style } from "discover/style.slint";
 import { DiscoverFilterPanel } from "discover/filter_panel.slint";
@@ -41,7 +42,7 @@ export component DiscoverPage inherits Rectangle {
     width: 1746px; height: 934px; background: transparent;
 
     TouchArea { width: root.width; height: root.height; clicked => { root.open-menu = ""; } }
-    DiscoverFilterPanel {
+    PageEnter { page: "discover"; index: 0; x: 0px; y: 0px; width: parent.width; height: parent.height; DiscoverFilterPanel {
         x: -1px; y: 4px; width: 1428px; height: 262px;
         search-text: root.search-text; instance-name: root.instance-name;
         content-value: root.content-value; loader-value: root.loader-value; minecraft-value: root.minecraft-value;
@@ -53,8 +54,8 @@ export component DiscoverPage inherits Rectangle {
         filter-open(menu) => { root.open-menu = root.open-menu == menu ? "" : menu; }
         instance-open => { root.open-menu = root.open-menu == "instance" ? "" : "instance"; }
         toggle-incompatible(value) => { root.show-incompatible = value; DiscoverState.filter-changed("show-incompatible", value ? "true" : "false"); root.result-state = "loading"; DiscoverState.search-request(root.search-text); }
-    }
-    DiscoverResultsPanel {
+    } }
+    PageEnter { page: "discover"; index: 1; x: 0px; y: 0px; width: parent.width; height: parent.height; DiscoverResultsPanel {
         x: -1px; y: 285px; width: 1428px; height: 575px;
         results: root.results; result-state: root.result-state; loading-more: root.loading-more;
         has-more: DiscoverState.has-more; results-summary: DiscoverState.results-summary; wave-start: DiscoverState.wave-start;
@@ -83,7 +84,7 @@ export component DiscoverPage inherits Rectangle {
             DiscoverState.search-request("");
         }
         create-horizon-request => { DiscoverState.create-horizon-request(); }
-    }
+    } }
 
     if root.open-menu != "": TouchArea {
         x: 0px; y: 0px; width: root.width; height: root.height; clicked => { root.open-menu = ""; }

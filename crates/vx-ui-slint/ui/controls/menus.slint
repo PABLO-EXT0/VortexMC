@@ -92,14 +92,13 @@ export component Dropdown inherits Rectangle {
             root.reveal();
         }
     }
-    // Always built so the popup can animate out: opacity and height run on open and close, and the top edge
-    // slides down 6 px and scales from 0.96 on open. Closing is faster (ControlStyle.fast).
+    // Always built so the popup can animate out. On open it fades in and slides down 6 px (y from -6 px to 0);
+    // closing is faster (ControlStyle.fast) and fades out in place.
     panel := Rectangle {
-        property<float> factor: root.open ? 1 : 0.96;
         x: 0px;
         y: root.height + 4px - (root.open ? 0px : 6px);
-        width: root.width * self.factor;
-        height: (root.shown-rows * MenuLook.item-height + 8px) * self.factor;
+        width: root.width;
+        height: root.shown-rows * MenuLook.item-height + 8px;
         background: MenuLook.surface;
         border-radius: ControlStyle.radius-menu;
         border-width: 1px;
@@ -111,7 +110,7 @@ export component Dropdown inherits Rectangle {
         z: 5;
         opacity: root.open ? 1 : 0;
         visible: root.open || self.opacity > 0.01;
-        animate y, width, height { duration: root.open ? ControlStyle.normal : ControlStyle.fast; easing: ControlStyle.ease; }
+        animate y { duration: root.open ? ControlStyle.normal : ControlStyle.fast; easing: ControlStyle.ease; }
         animate opacity { duration: root.open ? ControlStyle.normal : ControlStyle.fast; easing: ControlStyle.ease; }
 
         flick := Flickable {
@@ -125,12 +124,13 @@ export component Dropdown inherits Rectangle {
                 background: choose.pressed ? MenuLook.item-pressed
                     : ((choose.has-hover || root.highlight-index == index) ? MenuLook.item-hover : #00000000);
                 animate background { duration: ControlStyle.fast; easing: ease-out; }
-                // Rows fade in one after another (about 25 ms apart, capped at 8) when the list opens.
+                // Rows fade in one after another when the list opens: 3/5 of the list stagger per row (about 21 ms
+                // at the default), capped at the sixth row. Closing fades every row out at once.
                 opacity: root.open ? 1 : 0;
                 animate opacity {
                     duration: root.open ? ControlStyle.normal : ControlStyle.fast;
                     easing: ControlStyle.ease;
-                    delay: root.open ? ControlStyle.stagger * 0.7 * min(index, 8) : 0ms;
+                    delay: root.open ? ControlStyle.stagger * 0.6 * min(index, 6) : 0ms;
                 }
                 Ripple {
                     width: parent.width; height: parent.height; radius: 8px;
@@ -141,9 +141,12 @@ export component Dropdown inherits Rectangle {
                     text: item; color: item == root.value ? ControlStyle.accent : ControlStyle.text;
                     font-size: 14px; vertical-alignment: center; overflow: elide;
                 }
-                if item == root.value: Image {
+                // The check fades in on the selected row (and out when the choice moves).
+                Image {
                     x: parent.width - 24px; y: (parent.height - self.height) / 2; width: 14px; height: 14px;
                     source: Icons.check; colorize: ControlStyle.accent;
+                    opacity: item == root.value ? 1 : 0;
+                    animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
                 }
                 choose := TouchArea {
                     width: parent.width; height: parent.height; mouse-cursor: pointer;

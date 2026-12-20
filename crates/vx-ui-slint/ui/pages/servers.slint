@@ -1,3 +1,4 @@
+import { PageEnter } from "../widgets/page-enter.slint";
 import { ServersState } from "servers/state.slint";
 import { ServerCardView } from "servers/card.slint";
 import { ServersWelcome } from "servers/welcome.slint";
@@ -26,7 +27,7 @@ export component ServersPage inherits Rectangle {
         x: 0px; y: 0px; width: parent.width; height: root.height - 58px; background: transparent;
 
         // The header: title, one line of text, the notice, and New server.
-        FrostPanel {
+        PageEnter { page: "servers"; index: 0; x: 0px; y: 0px; width: parent.width; height: parent.height; FrostPanel {
             x: 28px; y: 0px; width: parent.width - 56px; height: 104px; border-radius: 22px;
             Text {
                 x: 28px; y: 14px; width: parent.width - 296px; height: 40px;
@@ -46,7 +47,7 @@ export component ServersPage inherits Rectangle {
                 label: "New server"; kind: "primary";
                 clicked => { ServersState.create-preset = ""; ServersState.open-create(); }
             }
-        }
+        } }
 
         // The grid of cards, straight on the wallpaper.
         Flickable {

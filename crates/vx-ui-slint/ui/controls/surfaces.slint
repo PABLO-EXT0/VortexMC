@@ -1,10 +1,9 @@
 import { ControlStyle } from "style.slint";
 import { Tokens } from "../tokens.slint";
 import { FrostPanel } from "../widgets/frost.slint";
-import { Pop } from "../widgets/motion.slint";
 
 // Modal dialog over a scrim. Escape calls close(); focus moves into the dialog on open.
-// The scrim fades in; the card pops open (Pop) on FrostPanel. Set shown to false to fade it out. Place body content as children.
+// The scrim fades in; the card fades in and rises on FrostPanel. Set shown to false to fade it out. Place body content as children.
 export component DialogFrame inherits Rectangle {
     in property<string> title: "Dialog";
     in property<string> description: "";
@@ -13,7 +12,7 @@ export component DialogFrame inherits Rectangle {
     // The card's height, up to the window's. Dialogs with long lists set it taller.
     in property<length> frame-height: 380px;
     callback close();
-    // False until the first frame, so the dialog fades in and rises 12 px when it opens.
+    // False until the first frame, so the dialog fades in and its card rises 16 px when it opens.
     property<bool> entered: false;
     property<bool> lit: root.shown && root.entered;
     // Size of the card. Children placed in the dialog sit inside the card, so lay them out against these, not parent.*.
@@ -24,12 +23,17 @@ export component DialogFrame inherits Rectangle {
     opacity: root.lit ? 1 : 0;
     animate opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
     scrim := TouchArea { }
-    // The card pops open (Pop: grows from 0.94 with a spring, fades in) and carries the frosted panel.
-    Pop {
+    // The card fades in and rises 16 px into place on a spring (ControlStyle.spring); it falls back the same
+    // way when shown is false. Opacity and offset only, so the software renderer draws it the same.
+    card := Rectangle {
         x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
+        y: (parent.height - self.height) / 2 + (root.lit ? 0px : 16px);
         width: root.card-width;
         height: root.card-height;
+        background: transparent;
+        opacity: root.lit ? 1 : 0;
+        animate y { duration: ControlStyle.slow; easing: ControlStyle.spring; }
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         FrostPanel {
         width: parent.width;
         height: parent.height;

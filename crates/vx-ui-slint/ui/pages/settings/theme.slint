@@ -35,16 +35,13 @@ export component ThemePanel inherits Rectangle {
     }
     SettingRow { y: 188px + 2 * SettingsStyle.row-pitch; label: "Glass intensity"; kind: "range"; amount <=> SettingsState.glass; changed(key, value) => { root.changed("appearance.glass", value); } }
     SettingRow { y: 188px + 3 * SettingsStyle.row-pitch; label: "Backdrop blur"; kind: "select"; value <=> SettingsState.blur; options: ["Off", "Low", "Medium", "High"]; changed(key, value) => { root.changed("appearance.blur", value); } }
-    // Restore row: the label stays; the secondary button (same component as the rest of the launcher) with a reset
-    // glyph is drawn only when accent, blur, glass or theme differ from their defaults. Centred on the row like the controls.
+    // Restore row: the label on the left, and the shared secondary Button always shown on the right, in the same
+    // column and at the same width and height as the dropdowns above. Label and button share one vertical centre line.
     Rectangle { y: 188px + 4 * SettingsStyle.row-pitch; width: SettingsStyle.content-width; height: SettingsStyle.row-pitch;
-        property<bool> can-reset: SettingsState.theme != "Custom" || SettingsState.glass != 72 || SettingsState.blur != "Medium"
-            || (SettingsState.accent-text.to-uppercase() != "#FFBC79" && SettingsState.accent-text.to-uppercase() != "#FFBC79FF");
         Text { x: 0px; y: 0px; width: SettingsStyle.control-left - 24px; height: parent.height; text: "Restore appearance"; horizontal-alignment: left; color: SettingsStyle.row-label-ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.row-label-weight; vertical-alignment: center; }
-        restore-button := Button { x: SettingsStyle.content-width - 112px; y: (parent.height - self.height) / 2; width: 112px; height: SettingsStyle.control-height; label: "Reset"; kind: "secondary"; visible: parent.can-reset;
+        restore-button := Button { x: SettingsStyle.control-left; y: (parent.height - SettingsStyle.control-height) / 2; width: SettingsStyle.control-width; height: SettingsStyle.control-height; label: "Reset"; kind: "secondary";
             clicked => { root.confirm-reset = true; }
         }
-        Image { x: SettingsStyle.content-width - 112px + 14px; y: (parent.height - 14px) / 2; width: 14px; height: 14px; source: Icons.rotate-cw; colorize: #FFFFFFF0; visible: parent.can-reset; }
     }
     // Modal confirm for the reset: the scrim cancels on click, Escape cancels, Reset is the only way to run it.
     if root.confirm-reset : Rectangle {

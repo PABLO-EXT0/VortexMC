@@ -12,7 +12,8 @@ import { Tokens } from "../tokens.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { SettingsStyle } from "settings/style.slint";
 import { FrostPanel } from "../widgets/frost.slint";
-import { SectionSwap, Reveal } from "../widgets/motion.slint";
+import { SectionSwap } from "../widgets/motion.slint";
+import { PageEnter } from "../widgets/page-enter.slint";
 
 // The one Settings page. One sidebar for every section, so switching sections never redraws it. The right panel
 // swaps only its content: the core sections (Appearance to Motion, Tab order) come from the views below,
@@ -64,7 +65,7 @@ export component SettingsPage inherits Rectangle {
     }
 
     // Sidebar: frosted panel, with the selection indicator springing behind the entries.
-    FrostPanel { x: 0px; y: 0px; width: 372px; height: 850px; border-radius: 22px; }
+    PageEnter { page: "settings"; index: 0; x: 0px; y: 0px; width: parent.width; height: parent.height; FrostPanel { x: 0px; y: 0px; width: 372px; height: 850px; border-radius: 22px; } }
     SettingsNavIndicator { visible: root.search == ""; target-y: root.nav-y; }
     Rectangle {
         x: 0px; y: 0px; width: 372px; height: 850px; background: transparent;
@@ -91,13 +92,13 @@ export component SettingsPage inherits Rectangle {
         if root.search == "": Text { x: 34px; y: 710px; text: "APPLICATION"; color: #B4B7BEFF; font-family: "Inter"; font-size: 13px; font-weight: 600; }
         for item[index] in ["Updates", "About"]: SettingsNav { visible: root.search == ""; x: 21px; y: 737px + index * 46px; label: item; active: root.is-active(item); clicked => { root.select(item); } }
         // Search results: each entry fades and rises in, one step after the last (capped at 10).
-        for item[index] in SettingsState.filtered-sections: Reveal { index: index; visible: root.search != "" && !SettingsState.no-search-results; x: 21px; y: 171px + index * 46px; width: 330px; height: 46px;
+        for item[index] in SettingsState.filtered-sections: PageEnter { page: "settings"; index: index; visible: root.search != "" && !SettingsState.no-search-results; x: 21px; y: 171px + index * 46px; width: 330px; height: 46px;
             SettingsNav { own-highlight: true; label: item; active: root.is-active(item); clicked => { root.select(item); } }
         }
     }
     // Content: one frosted panel. A slightly darker tint at the regular alpha keeps it lighter than the sidebar's
     // stronger tint while the text stays readable over the wallpaper.
-    FrostPanel { x: 392px; y: 0px; width: 974px; height: 850px; border-radius: 22px; tint: #080B11FF; tint-alpha: Tokens.frost-alpha; }
+    PageEnter { page: "settings"; index: 1; x: 0px; y: 0px; width: parent.width; height: parent.height; FrostPanel { x: 392px; y: 0px; width: 974px; height: 850px; border-radius: 22px; tint: #080B11FF; tint-alpha: Tokens.frost-alpha; } }
     Rectangle {
         x: 392px; y: 0px; width: 974px; height: 850px; background: transparent; clip: true;
         // A new key is a new SectionSwap (its init runs again), so each section slides in from its sidebar side.

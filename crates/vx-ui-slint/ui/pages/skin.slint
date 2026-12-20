@@ -1,3 +1,4 @@
+import { PageEnter } from "../widgets/page-enter.slint";
 import { SkinPreview } from "skin/preview.slint";
 import { SkinBrowser } from "skin/browser.slint";
 import { SkinState } from "skin/state.slint";
@@ -7,7 +8,7 @@ export component SkinPage inherits Rectangle {
 
     width: 1334px; height: 852px; background: transparent;
 
-    SkinPreview {
+    PageEnter { page: "skin"; index: 0; x: 0px; y: 0px; width: parent.width; height: parent.height; SkinPreview {
         x: 0px; y: -4px;
         player-name: SkinState.player-name; arm-model: SkinState.arm-model;
         preview-image: SkinState.preview-image; has-preview: SkinState.has-preview;
@@ -23,8 +24,8 @@ export component SkinPage inherits Rectangle {
         drag-move(x, y) => { SkinState.preview-drag-move(x, y); }
         drag-end => { SkinState.preview-drag-end(); }
         hover-changed(on) => { SkinState.preview-hover(on); }
-    }
-    SkinBrowser {
+    } }
+    PageEnter { page: "skin"; index: 1; x: 0px; y: 0px; width: parent.width; height: parent.height; SkinBrowser {
         x: 0px; y: 408px;
         view: SkinState.view; category: SkinState.category; source: SkinState.source;
         content-state: SkinState.content-state; status: SkinState.status;
@@ -39,5 +40,5 @@ export component SkinPage inherits Rectangle {
         load-more => { SkinState.load-more(); }
         go-back => { SkinState.go-back(); }
         retry => { SkinState.retry(); }
-    }
+    } }
 }

@@ -1,0 +1,58 @@
+// Page and list entrance that replays on every visit. Pages stay alive with `visible`, so Reveal's init never runs
+// again on a return; PageEnter watches the route instead. Each PageEnter names its page; when that page becomes
+// the active route it drops to opacity 0 at once (no animation), then a 16 ms timer lets the frame draw and sets
+// `shown`, so it fades in and rises over ControlStyle.page, delayed by min(index, 8) * ControlStyle.stagger.
+// Every duration, delay and distance comes from ControlStyle, so reduced-motion (and Subtle) apply here too.
+// Usage (fills the wrapper; the wrapper keeps the panel's geometry):
+//   PageEnter { page: "instances"; index: 0; x: 0; y: 197px; width: ...; height: ...;
+//       FrostPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; ... }
+//   }
+// Grid and list items: `PageEnter { page: "instances"; index: root.slot; ... }` replays each time the page opens.
+import { ControlStyle } from "../controls/style.slint";
+
+// The current route, set by app.slint. PageEnter compares its `page` against it.
+export global PageRoute {
+    in-out property<string> current: "";
+}
+
+export component PageEnter inherits Rectangle {
+    in property<string> page;
+    in property<int> index: 0;
+    // The rise distance: 1.2 x ControlStyle.rise (12 px, 6 px when subtle), as Reveal.
+    property<bool> active: PageRoute.current == root.page;
+    property<bool> shown: false;
+    background: transparent;
+
+    // Restart on every visit: the page just became active, so hide the body without animating, then reveal next tick.
+    changed active => {
+        if (root.active) {
+            root.shown = false;
+            replay.running = true;
+        }
+    }
+    init => { replay.running = true; }
+
+    replay := Timer {
+        interval: 16ms;
+        running: false;
+        triggered => {
+            root.shown = true;
+            replay.running = false;
+        }
+    }
+
+    body := Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: transparent;
+        y: root.shown ? 0px : ControlStyle.rise * 1.2;
+        opacity: root.shown ? 1 : 0;
+        // Hiding is instant (duration 0); revealing uses the page duration, delayed by the index (capped at 8 steps).
+        animate y, opacity {
+            duration: root.shown ? ControlStyle.page : 0ms;
+            easing: ControlStyle.ease;
+            delay: root.shown ? min(root.index, 8) * ControlStyle.stagger : 0ms;
+        }
+        @children
+    }
+}

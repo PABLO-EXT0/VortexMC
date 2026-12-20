@@ -3,10 +3,11 @@ import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 import { PlayButton } from "../../controls/play_button.slint";
-import { Reveal, Ripple } from "../../widgets/motion.slint";
+import { Ripple } from "../../widgets/motion.slint";
+import { PageEnter } from "../../widgets/page-enter.slint";
 
 // One instance tile in the grid view. Play/stop and settings are separate hit areas.
-// Entrance: Reveal, staggered by slot (capped at 10). Hover: the card rests 3 px down and lifts to the top, its
+// Entrance: PageEnter (replays on each visit to Instances), staggered by slot (capped at 8 steps). Hover: the card rests 3 px down and lifts to the top, its
 // cover zooms 4% inside its band and the shadow deepens. Pressing the card body insets the face 1 px and ripples.
 // No cover: a palette gradient (Home's six placeholder tones, picked from the name) with a small item icon.
 export component InstanceCard inherits Rectangle {
@@ -25,7 +26,7 @@ export component InstanceCard inherits Rectangle {
     in property<length> meta-gap: 11.5px;
     in property<string> play-kind: "idle";
     in property<string> play-label: "Play";
-    // Position in the grid. The entrance is staggered by it (capped at 10 steps).
+    // Position in the grid. The entrance is staggered by it (capped at 8 steps).
     in property<int> slot: 0;
     callback launch-requested(string);
     callback stop-requested(string);
@@ -59,7 +60,8 @@ export component InstanceCard inherits Rectangle {
     clip: true;
 
     // Entrance: the whole card rises and fades in, staggered by slot.
-    Reveal {
+    PageEnter {
+        page: "instances";
         index: root.slot;
         width: parent.width; height: parent.height;
 

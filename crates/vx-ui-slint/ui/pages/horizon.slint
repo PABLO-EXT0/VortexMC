@@ -1,5 +1,5 @@
 import { BouncyScroll } from "../widgets/scroll.slint";
-import { Reveal } from "../widgets/motion.slint";
+import { PageEnter } from "../widgets/page-enter.slint";
 import { HorizonBuild, HorizonDiskRow, HorizonInstance } from "horizon/types.slint";
 import { HorizonHeader } from "horizon/header.slint";
 import { HorizonSetupCard } from "horizon/setup.slint";
@@ -82,7 +82,7 @@ export component HorizonPage inherits Rectangle {
         content-width: root.width - 12px;
         content-height: root.body-h;
 
-        Reveal {
+        PageEnter { page: "horizon";
             index: 0; x: 0px; y: 0px; width: parent.width; height: 204px;
             HorizonSetupCard {
                 x: 0px; y: 0px; width: parent.width; height: parent.height;
@@ -94,7 +94,7 @@ export component HorizonPage inherits Rectangle {
                 retry-step => { root.retry-step(); }
             }
         }
-        Reveal {
+        PageEnter { page: "horizon";
             index: 1; x: 0px; y: 220px; width: parent.width; height: 240px;
             HorizonInstancesCard {
                 x: 0px; y: 0px; width: parent.width; height: parent.height;
@@ -104,7 +104,7 @@ export component HorizonPage inherits Rectangle {
                 see-all => { root.open-instances(); }
             }
         }
-        Reveal {
+        PageEnter { page: "horizon";
             index: 2; x: 0px; y: 476px; width: 668px; height: root.builds-h;
             HorizonBuildsCard {
                 x: 0px; y: 0px; width: parent.width; height: parent.height;
@@ -115,7 +115,7 @@ export component HorizonPage inherits Rectangle {
                 install => { root.install-update(); }
             }
         }
-        Reveal {
+        PageEnter { page: "horizon";
             index: 3; x: 684px; y: 476px; width: 684px; height: root.builds-h;
             HorizonDiskCard {
                 x: 0px; y: 0px; width: parent.width; height: parent.height;
@@ -124,7 +124,7 @@ export component HorizonPage inherits Rectangle {
                 used-fraction: root.disk-used-fraction;
             }
         }
-        Reveal {
+        PageEnter { page: "horizon";
             index: 4; x: 0px; y: 476px + root.builds-h + 16px; width: parent.width; height: 168px;
             HorizonServerCard {
                 x: 0px; y: 0px; width: parent.width; height: parent.height;

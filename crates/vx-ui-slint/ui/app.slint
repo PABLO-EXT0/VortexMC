@@ -56,6 +56,7 @@ import "../assets/fonts/Inter.ttf";
 import "../assets/fonts/SpaceGrotesk.ttf";
 import { Tokens } from "tokens.slint";
 import { Backdrop, FrostPanel } from "widgets/frost.slint";
+import { PageRoute } from "widgets/page-enter.slint";
 export component AppWindow inherits Window {
     title: Chrome.window-title; default-font-family: "Inter"; no-frame: true; resize-border-width: root.resize-border; preferred-width: 1920px; preferred-height: 1080px;
     // Grab strip for resizing, logical px. shell.rs sets it to 6 OS px for the current design scale.
@@ -93,7 +94,7 @@ export component AppWindow inherits Window {
     callback resize-edge(string);
     property<bool> reduce-motion: SettingsState.reduced-motion || root.still;
     property<bool> subtle-motion: SettingsState.motion-style == "subtle";
-    init => { ControlStyle.reduced-motion = root.reduce-motion; ControlStyle.subtle = root.subtle-motion; Backdrop.window-width = root.width; Backdrop.window-height = root.height; Backdrop.blurred = root.blurred-wallpaper; }
+    init => { ControlStyle.reduced-motion = root.reduce-motion; ControlStyle.subtle = root.subtle-motion; Backdrop.window-width = root.width; Backdrop.window-height = root.height; Backdrop.blurred = root.blurred-wallpaper; PageRoute.current = root.route; }
     changed reduce-motion => { ControlStyle.reduced-motion = root.reduce-motion; }
     changed subtle-motion => { ControlStyle.subtle = root.subtle-motion; }
     changed width => { Backdrop.window-width = root.width; }
@@ -115,7 +116,7 @@ export component AppWindow inherits Window {
     function route-pos() -> float {
         Nav.route == "instance" ? Nav.route-slot + 0.5 : (Nav.is-tab(Nav.route) ? Nav.route-slot : Nav.header-tabs.length * 1.0)
     }
-    changed route => { root.slide-phase = 1; slide-timer.running = true; }
+    changed route => { root.slide-phase = 1; slide-timer.running = true; PageRoute.current = root.route; }
     slide-timer := Timer {
         interval: 16ms;
         running: false;

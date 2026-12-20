@@ -52,8 +52,8 @@ component ToastCard inherits Rectangle {
 
     width: 340px;
     height: 76px;
-    // Enters 40 px to the right (springs in to 0); leaves the same way. Newer toasts push the stack up (index).
-    x: root.area-width - 24px - self.width + (root.entered && !root.closing ? 0px : 40px);
+    // Slides in 24 px from the right on a spring and leaves the same way, fading out. Newer toasts push the stack up (index).
+    x: root.area-width - 24px - self.width + (root.entered && !root.closing ? 0px : 24px);
     y: root.area-height - 24px - self.height - root.index * 86px;
     opacity: root.entered && !root.closing ? 1 : 0;
     animate x {
@@ -158,6 +158,8 @@ component ToastCard inherits Rectangle {
             border-radius: 1px;
             background: root.tone.with-alpha(0.9);
             visible: !root.item.sticky;
+            // The timer ticks every 32 ms; easing the width between ticks keeps the bar shrinking smoothly.
+            animate width { duration: ControlStyle.fast; easing: linear; }
         }
     }
 
