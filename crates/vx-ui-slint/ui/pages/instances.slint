@@ -101,7 +101,7 @@ export component InstancesPage inherits Rectangle {
     property<length> col-w: max(0px, min(root.width - 72px, 1240px));
     property<length> col-x: (root.width - root.col-w) / 2;
     property<length> gutter: 16px;
-    property<length> left-w: floor((root.col-w - root.gutter) / 2);
+    property<length> left-w: floor(((root.col-w - root.gutter) / 2) / 1px) * 1px;
     property<length> right-w: max(0px, root.col-w - root.left-w - root.gutter);
     property<length> right-x: root.col-x + root.left-w + root.gutter;
 

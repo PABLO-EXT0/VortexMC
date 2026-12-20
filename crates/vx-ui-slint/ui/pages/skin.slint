@@ -6,7 +6,7 @@ import { Tokens } from "../tokens.slint";
 import { FrostPanel } from "../widgets/frost.slint";
 import { SkinState } from "skin/state.slint";
 
-// Dressing Room & Catalog Studio: centered smoked-glass split layout over the wallpaper.
+// Minimalist Split Atelier: floating left figure stage over the wallpaper + right smoked-glass lookbook.
 export component SkinPage inherits Rectangle {
     in property<float> ui-scale: 1;
     // "" = dressing room; otherwise the sub-tab whose grid is showing.
@@ -19,16 +19,20 @@ export component SkinPage inherits Rectangle {
 
     property<length> col-w: max(0px, min(root.width - 72px, 1260px));
     property<length> pad-y: 20px;
-    property<length> gap: 18px;
+    property<length> gap: 20px;
     property<bool> stacked: root.col-w < 780px;
-    property<length> preview-w: root.stacked ? root.col-w : max(380px, min(420px, root.col-w * 0.34));
+    property<length> preview-w: root.stacked ? root.col-w : max(380px, min(420px, root.col-w * 0.36));
     property<length> right-w: root.stacked ? root.col-w : max(0px, root.col-w - root.preview-w - root.gap);
     property<length> stage-h: max(540px, root.height - 2 * root.pad-y);
     property<length> preview-h: root.stacked ? min(520px, root.stage-h) : root.stage-h;
 
+    // Highlight My Skins whenever viewing My Skins / Saved Skins regardless of casing or backend default.
     property<int> active-tab: root.section == "" ? 0
-        : root.section == "My skins" ? 1
-        : root.section == "Catalog" ? 2 : 3;
+        : (root.section == "My skins" || root.section == "My Skins" || root.section == "Saved Skins") ? 1
+        : root.section == "Capes" ? 3
+        : SkinState.category == "Capes" ? 3
+        : (SkinState.view == "My Skins" || SkinState.view == "My skins" || SkinState.view == "Saved Skins") ? 1
+        : 2;
 
     Flickable {
         x: (root.width - self.width) / 2;
@@ -40,7 +44,7 @@ export component SkinPage inherits Rectangle {
             ? root.pad-y + root.preview-h + root.gap + root.stage-h + root.pad-y
             : max(self.height, root.stage-h + 2 * root.pad-y);
 
-        // Left Showcase Pedestal (~34%, 380-420px): rock-solid 3D figure, model toggle, pose bar & import strip.
+        // Left Floating Figure Stage (~36%, 380-420px): open light-chrome portrait stage, unclipped 3D figure.
         SkinPreview {
             x: 0px;
             y: root.pad-y;
@@ -69,7 +73,7 @@ export component SkinPage inherits Rectangle {
             hover-changed(on) => { SkinState.preview-hover(on); }
         }
 
-        // Right Catalog & Wardrobe (~66%): cohesive smoked-glass studio panel.
+        // Right Spacious Lookbook (~64%): cohesive smoked-glass FrostPanel.
         FrostPanel {
             x: root.stacked ? 0px : root.preview-w + root.gap;
             y: root.stacked ? root.pad-y + root.preview-h + root.gap : root.pad-y;

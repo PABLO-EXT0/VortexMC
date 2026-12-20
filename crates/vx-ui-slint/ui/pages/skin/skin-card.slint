@@ -3,8 +3,9 @@ import { Tokens } from "../../tokens.slint";
 import { SkinButton } from "button.slint";
 import { Icons } from "../../icons/icons.slint";
 
-// Elevated catalog/wardrobe card with crisp unclipped thumbnail stage, favorite heart,
-// compact Apply button, and smooth -3px hover lift.
+// Spacious visual lookbook card (Design B: Minimalist Split Atelier).
+// Clean unclipped thumbnail on a recessed stage, minimal title below,
+// hover-reveal Apply CTA & corner favorite heart, plus smooth -3px hover lift.
 export component SkinCard inherits Rectangle {
     in property<string> title: "";
     in property<image> art;
@@ -36,8 +37,8 @@ export component SkinCard inherits Rectangle {
     property<bool> shown: false;
     init => { self.shown = true; }
 
-    width: 184px;
-    height: 234px;
+    width: 216px;
+    height: 254px;
     background: transparent;
 
     // Entrance: fade and rise, staggered by grid index (capped at 8 steps).
@@ -48,41 +49,43 @@ export component SkinCard inherits Rectangle {
         animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(root.index, 8) * ControlStyle.stagger; }
         animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(root.index, 8) * ControlStyle.stagger; }
 
+        property<bool> hovered: card-area.has-hover || heart-touch.has-hover || heart-focus.has-focus || apply-btn.hovered;
+
         // Fixed hit area keeps hover stable while the card lifts.
         card-area := TouchArea { width: parent.width; height: parent.height; enabled: root.enabled; }
 
         lift := Rectangle {
             x: 0px;
-            y: card-area.has-hover ? -3px : 0px;
+            y: enter.hovered ? -3px : 0px;
             width: parent.width;
             height: parent.height;
             animate y { duration: card-area.pressed ? ControlStyle.press : ControlStyle.release; easing: card-area.pressed ? ease-out : ControlStyle.spring; }
-            border-radius: 13px;
-            background: card-area.pressed ? #FFFFFF1C : card-area.has-hover ? #FFFFFF13 : #FFFFFF08;
+            border-radius: 15px;
+            background: card-area.pressed ? #FFFFFF18 : enter.hovered ? #FFFFFF12 : #FFFFFF07;
             animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
             border-color: root.equipped ? Tokens.accent
-                : root.saved ? Tokens.accent.with-alpha(0.55)
-                : card-area.has-hover ? Tokens.border-strong : Tokens.border;
+                : enter.hovered ? Tokens.border-strong
+                : root.saved ? Tokens.accent.with-alpha(0.45) : #FFFFFF14;
             border-width: root.equipped ? 2px : 1px;
             animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
-            // Inset thumbnail stage so pixelated figures and capes read cleanly off the glass.
+            // Recessed thumbnail stage so pixelated figures and capes breathe cleanly off the glass.
             Rectangle {
-                x: 8px; y: 8px;
-                width: max(0px, parent.width - 16px);
-                height: max(0px, parent.height - 80px);
-                border-radius: 9px;
-                background: #06090F52;
+                x: 9px; y: 9px;
+                width: max(0px, parent.width - 18px);
+                height: max(0px, parent.height - 54px);
+                border-radius: 11px;
+                background: #06090F46;
                 border-width: 1px;
-                border-color: #FFFFFF0D;
+                border-color: #FFFFFF0B;
 
                 // Cape emblems drawn as vector shapes when no bitmap art is present.
                 if root.cape && !root.has-art: Rectangle {
-                    x: (parent.width - 62px) / 2; y: (parent.height - 92px) / 2; width: 62px; height: 92px;
+                    x: (parent.width - 68px) / 2; y: (parent.height - 102px) / 2; width: 68px; height: 102px;
                     background: root.cape-fill; border-color: root.cape-tone; border-width: 4px;
                     Rectangle {
-                        x: 14px; y: 18px; width: 34px; height: 34px; background: transparent;
+                        x: 17px; y: 20px; width: 34px; height: 34px; background: transparent;
                         Path { visible: root.title == "Ember"; width: 34px; height: 34px; fill: root.cape-tone; stroke: transparent;
                             commands: "M 17 2 C 22 10 28 14 28 22 C 28 28 23 32 17 32 C 11 32 6 28 6 22 C 6 16 11 13 13 8 C 14 12 15 14 17 15 C 16 10 15 6 17 2 Z"; }
                         Path { visible: root.title == "Ocean"; width: 34px; height: 34px; fill: root.cape-tone; stroke: transparent;
@@ -103,35 +106,37 @@ export component SkinCard inherits Rectangle {
 
                 // Crisp unclipped front figure thumbnail.
                 if root.has-art: Image {
-                    x: 8px; y: 8px;
-                    width: max(0px, parent.width - 16px);
-                    height: max(0px, parent.height - 16px);
+                    x: 10px; y: 10px;
+                    width: max(0px, parent.width - 20px);
+                    height: max(0px, parent.height - 20px);
                     image-fit: ImageFit.contain;
                     source: root.art;
                     image-rendering: pixelated;
                 }
                 if !root.cape && !root.has-art: Image {
-                    x: (parent.width - 48px) / 2; y: (parent.height - 48px) / 2;
-                    width: 48px; height: 48px; image-fit: ImageFit.contain;
+                    x: (parent.width - 52px) / 2; y: (parent.height - 52px) / 2;
+                    width: 52px; height: 52px; image-fit: ImageFit.contain;
                     source: Icons.shirt; colorize: Tokens.muted;
                 }
 
-                // Favorite heart anchored cleanly inside top-right corner of the thumbnail stage.
+                // Corner favorite heart: serene when idle (only visible when saved or card hovered/focused).
                 heart-focus := FocusScope {
-                    x: parent.width - 30px; y: 6px; width: 24px; height: 24px;
+                    x: parent.width - 32px; y: 8px; width: 26px; height: 26px;
                     enabled: root.save-enabled;
                     visible: !(root.cape && root.title == "No cape");
+                    opacity: root.saved || enter.hovered ? 1 : 0;
+                    animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
                     key-pressed(event) => {
                         if event.text == Key.Return || event.text == Key.Space { root.toggle-saved(root.index); accept }
                         else { reject }
                     }
                     Rectangle {
-                        width: parent.width; height: parent.height; border-radius: 6px;
-                        background: touch.pressed ? #FFFFFF28 : touch.has-hover ? #FFFFFF18 : #090C1390;
+                        width: parent.width; height: parent.height; border-radius: 8px;
+                        background: heart-touch.pressed ? #FFFFFF28 : heart-touch.has-hover ? #FFFFFF18 : #090C13A8;
                         border-width: heart-focus.has-focus ? 2px : 1px;
-                        border-color: heart-focus.has-focus ? Tokens.accent : #FFFFFF1A;
+                        border-color: heart-focus.has-focus ? Tokens.accent : #FFFFFF20;
                         animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-                        touch := TouchArea {
+                        heart-touch := TouchArea {
                             width: parent.width; height: parent.height;
                             enabled: root.save-enabled;
                             mouse-cursor: pointer;
@@ -140,52 +145,62 @@ export component SkinCard inherits Rectangle {
                                 x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
                                 width: 14px; height: 14px; image-fit: ImageFit.contain;
                                 source: root.saved ? @image-url("../../icons/heart-filled.svg") : Icons.heart;
-                                colorize: root.saved ? Tokens.accent : touch.has-hover || heart-focus.has-focus ? Tokens.ink : Tokens.muted;
+                                colorize: root.saved ? Tokens.accent : heart-touch.has-hover || heart-focus.has-focus ? Tokens.ink : Tokens.muted;
                             }
                         }
                     }
                 }
-            }
 
-            // Title row.
-            Text {
-                x: 10px; y: parent.height - 66px;
-                width: max(0px, parent.width - 20px); height: 22px;
-                text: root.title; color: Tokens.ink;
-                font-size: 13px; font-weight: 700;
-                overflow: elide; vertical-alignment: center;
-            }
+                // Hover-reveal Apply CTA floating cleanly over the bottom edge of the thumbnail stage.
+                apply-btn := SkinButton {
+                    visible: !root.equipped;
+                    x: 10px;
+                    y: parent.height - 40px;
+                    width: max(0px, parent.width - 20px);
+                    height: 30px;
+                    label: "Apply";
+                    kind: "primary";
+                    enabled: root.apply-enabled;
+                    opacity: enter.hovered ? 1 : 0;
+                    animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+                    clicked => { root.apply(root.index); }
+                }
 
-            // Compact Apply / Equipped action button.
-            if !root.equipped: SkinButton {
-                x: 10px; y: parent.height - 38px;
-                width: max(0px, parent.width - 20px); height: 28px;
-                label: "Apply";
-                enabled: root.apply-enabled;
-                clicked => { root.apply(root.index); }
-            }
-            if root.equipped: Rectangle {
-                x: 10px; y: parent.height - 38px;
-                width: max(0px, parent.width - 20px); height: 28px;
-                border-radius: 9px;
-                background: Tokens.accent.with-alpha(0.20);
-                border-width: 1px;
-                border-color: Tokens.accent.with-alpha(0.45);
-                HorizontalLayout {
-                    alignment: center; spacing: 6px;
-                    Rectangle {
-                        width: 13px; height: parent.height; background: transparent;
-                        Image {
-                            x: 0px; y: (parent.height - 13px) / 2;
-                            width: 13px; height: 13px;
-                            source: Icons.check; colorize: Tokens.accent.brighter(0.32);
+                // Subtle Equipped badge on the active skin (always visible for instant recognition).
+                if root.equipped: Rectangle {
+                    x: (parent.width - self.width) / 2;
+                    y: parent.height - 34px;
+                    width: 96px; height: 24px;
+                    border-radius: 12px;
+                    background: Tokens.accent.with-alpha(0.24);
+                    border-width: 1px;
+                    border-color: Tokens.accent.with-alpha(0.60);
+                    HorizontalLayout {
+                        alignment: center; spacing: 5px;
+                        Rectangle {
+                            width: 12px; height: parent.height; background: transparent;
+                            Image {
+                                x: 0px; y: (parent.height - 12px) / 2;
+                                width: 12px; height: 12px;
+                                source: Icons.check; colorize: Tokens.accent.brighter(0.32);
+                            }
+                        }
+                        Text {
+                            text: "Equipped"; color: Tokens.accent.brighter(0.32);
+                            font-size: 11px; font-weight: 700; vertical-alignment: center;
                         }
                     }
-                    Text {
-                        text: "Equipped"; color: Tokens.accent.brighter(0.32);
-                        font-size: 12px; font-weight: 700; vertical-alignment: center;
-                    }
                 }
+            }
+
+            // Minimal clean title below the thumbnail stage.
+            Text {
+                x: 12px; y: parent.height - 38px;
+                width: max(0px, parent.width - 24px); height: 26px;
+                text: root.title; color: Tokens.ink;
+                font-size: 13px; font-weight: 600;
+                horizontal-alignment: center; vertical-alignment: center;
+                overflow: elide;
             }
         }
     }

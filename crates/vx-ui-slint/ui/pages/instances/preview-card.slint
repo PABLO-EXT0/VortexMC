@@ -34,7 +34,7 @@ export component InstancePreviewCard inherits Rectangle {
     property<string> status-text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.downloading ? "Downloading…" : root.running ? "Running" : "Ready";
     property<color> status-color: root.broken ? Tokens.error : (root.busy ? Tokens.cyan : Tokens.success);
     // Keep 16:9 cover artwork whenever height allows, reserving room for title, pills & actions.
-    property<length> cover-h: max(150px, min(round(root.width * 9 / 16), root.height - 216px));
+    property<length> cover-h: max(150px, min(round((root.width * 9 / 16) / 1px) * 1px, root.height - 216px));
 
     background: transparent;
 

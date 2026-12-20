@@ -18,7 +18,7 @@ export component IdentityCard inherits Rectangle {
 
     property<bool> is-ms: root.account.provider == "Microsoft";
     property<bool> is-offline: root.account.provider == "Offline";
-    property<bool> hovered: card-area.has-hover || skin-touch.has-hover || remove-touch.has-hover;
+    property<bool> hovered: card-area.has-hover || remove-touch.has-hover;
 
     width: 248px;
     height: 364px;

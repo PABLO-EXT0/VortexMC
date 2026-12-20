@@ -10,6 +10,7 @@ export component SkinButton inherits Rectangle {
     in property<string> label: "";
     in property<string> kind: "secondary";
     in property<bool> enabled: true;
+    out property<bool> hovered: press.has-hover || press.has-focus;
     callback clicked();
 
     height: 48px;

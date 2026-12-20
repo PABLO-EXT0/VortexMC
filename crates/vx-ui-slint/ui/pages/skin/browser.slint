@@ -71,10 +71,10 @@ export component SkinBrowser inherits Rectangle {
     property<length> grid-top: root.meta-y + (root.model-filter ? 34px : 24px);
     property<bool> show-pager: root.category != "Capes" && (root.has-back || root.has-more);
 
-    property<int> grid-cols: root.width >= 680px ? 4 : root.width >= 490px ? 3 : 2;
-    property<length> grid-gap: 12px;
-    property<length> card-width: max(116px, (root.bar-w - (root.grid-cols - 1) * root.grid-gap) / root.grid-cols);
-    property<length> card-height: root.category == "Capes" ? 218px : 234px;
+    property<int> grid-cols: root.width >= 520px ? 3 : 2;
+    property<length> grid-gap: 14px;
+    property<length> card-width: max(132px, (root.bar-w - (root.grid-cols - 1) * root.grid-gap) / root.grid-cols);
+    property<length> card-height: root.category == "Capes" ? 236px : 254px;
 
     background: transparent;
 
@@ -205,7 +205,7 @@ export component SkinBrowser inherits Rectangle {
         }
     }
 
-    // Well-proportioned 4-column (3-column on narrow) card grid.
+    // Spacious 3-column visual lookbook grid (2-column on narrow widths).
     grid := Flickable {
         visible: root.content-state == "ready" && root.match-count > 0;
         x: 0px; y: root.grid-top;
