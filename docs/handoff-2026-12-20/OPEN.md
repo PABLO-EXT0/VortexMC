@@ -4,7 +4,8 @@ Branch claude/project-thread-o9fvma (off claude/project-thread-is4tkb). Owner's 
 
 ## Owner asks not done yet
 - Skin: keep the A2 dressing room (built), but bring back a Catalog that is the online skin catalogue switched into the launcher ("make it smarter"). Make two more Skin mockups with cool-looking skins/capes that match what the launcher really offers.
-- Discover: the owner does not like C2 or C3 (discover-v2.html). Redo the Discover mockups. The C3 build is in the code for now and will be replaced.
+- Discover: the owner rejected every direction through C3; round 3 (discover-v3.html) was not reviewed. The C3 build is in the code for now.
+- The owner called the whole reworked UI garbage on 2026-12-20; the next agent owns the UI rework.
 
 ## PICKS (mockups/ in this folder; open index.html)
 - Home: home.html A Cinematic shelf, with a Settings toggle for the skin + greeting (built; key appearance.home_greeting).
@@ -24,4 +25,4 @@ Branch claude/project-thread-o9fvma (off claude/project-thread-is4tkb). Owner's 
 - My servers: no Restart action; ping ring scale is arbitrary; Join calls launch_instance directly and skips the play flow's account/Java checks (should go through play flow); no server edit.
 - Discover: no counts, no detail view, header not wrapped in PageEnter (page stayed blank when wrapped).
 - Round-5 fixes not verified on screen with real mods: mod conflict badges, shaders filtered out of Mods, Horizon content dropdown layering, launch-blocked dialog.
-- None of the seven page builds have been checked in screenshots yet.
+- The page builds were screenshotted once with offline fixture data only (screenshots/current/).
