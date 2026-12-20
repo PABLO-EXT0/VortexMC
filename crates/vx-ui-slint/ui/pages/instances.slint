@@ -113,8 +113,7 @@ export component InstancesPage inherits Rectangle {
                     menu-requested(id, x, y) => { root.sort-open = false; root.menu-id = id; root.menu-x = x - root.absolute-position.x; root.menu-y = y - root.absolute-position.y; }
                 }
             }
-            // Broken folders, inside the scroll content below the instances. Repair and Remove stay disabled until the
-            // bridge returns structured ids (today the id is only the folder name, so nothing is wired).
+            // Broken folders, inside the scroll content below the instances. Remove asks once ("Sure?") first.
             for broken[index] in root.broken-instances : Rectangle {
                 x: 28px; y: root.compact ? 10px + root.instances.length * InstancesPageStyle.row-height + index * 64px : 26px + ceil(root.instances.length / 3.0) * InstancesPageStyle.card-row-pitch + index * 64px;
                 width: parent.width - 56px; height: 56px; background: #281C1012; border-color: #FF777745; border-width: 1px; border-radius: 9px;
