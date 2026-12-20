@@ -19,6 +19,7 @@ export component InstancesToolbar inherits Rectangle {
     callback sort-changed(string);
     callback view-changed(bool);
     callback create-requested();
+    callback import-requested();
     background: transparent;
     // Backdrop only: the frost sits behind the header content, so the sort popup below is not clipped by it.
     FrostPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 22px; }
@@ -29,14 +30,14 @@ export component InstancesToolbar inherits Rectangle {
     Rectangle {
         x: 454px; y: 28px; width: 378px; height: 48px;
         background: #121316C8; border-color: search-input.has-focus ? Tokens.accent : #FFFFFF24; border-width: search-input.has-focus ? 2px : 1px; border-radius: 11px;
-        Image { x: 16px; y: 9px; width: 21px; height: 21px; source: Icons.search; colorize: Tokens.muted; }
+        Image { x: 16px; y: 13.5px; width: 21px; height: 21px; source: Icons.search; colorize: Tokens.muted; }
         if root.query == "": Text {
             x: 53px; y: 0; width: parent.width - 63px; height: parent.height;
             text: "Search instances"; color: Tokens.muted; font-family: "Inter"; font-size: 16px; vertical-alignment: center;
         }
         search-input := TextInput {
             x: 53px; y: 0; width: parent.width - 63px; height: parent.height;
-            text <=> root.query; color: Tokens.ink; font-family: "Inter"; font-size: 16px;
+            text <=> root.query; color: Tokens.ink; font-family: "Inter"; font-size: 16px; vertical-alignment: center;
             edited => { root.search-changed(self.text); }
         }
     }
@@ -63,6 +64,24 @@ export component InstancesToolbar inherits Rectangle {
         }
     }
 
+    // Import (secondary, like the sort trigger): an instance zip or another launcher's instances.
+    // It sits left of the view toggles, under New instance: the sort trigger leaves no room beside New instance.
+    ToolFace {
+        x: 1095px; y: 97px; width: 104px; height: 48px; pressed: import-area.pressed;
+        Rectangle {
+            width: parent.width; height: parent.height;
+            background: import-area.pressed ? #FFFFFF38 : import-area.has-hover ? #FFFFFF30 : #FFFFFF24;
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
+            border-color: import-focus.has-focus ? Tokens.accent : #FFFFFF30; border-width: import-focus.has-focus ? 2px : 1px; border-radius: 11px;
+        }
+        Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "Import"; color: Tokens.ink; font-family: "Inter"; font-size: 17px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
+        import-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.import-requested(); } }
+        import-focus := FocusScope {
+            width: parent.width; height: parent.height; focus-on-click: false;
+            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.import-requested(); return accept; } reject }
+        }
+    }
+
     // New instance (pressed: the face insets and ripples)
     ToolFace {
         x: 1095px; y: 28px; width: 225px; height: 48px; pressed: new-area.pressed;
@@ -71,7 +90,7 @@ export component InstancesToolbar inherits Rectangle {
             background: root.loading ? #8F7253FF : new-area.pressed ? #E9A353FF : new-area.has-hover ? #FFD091FF : Tokens.accent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 11px;
             border-color: new-focus.has-focus ? #FFFFFFFF : transparent; border-width: new-focus.has-focus ? 2px : 0px;
         }
-        Image { x: 15.5px; y: 9.5px; width: 19px; height: 19px; source: Icons.plus; colorize: #17120DFF; }
+        Image { x: 15.5px; y: 14.5px; width: 19px; height: 19px; source: Icons.plus; colorize: #17120DFF; }
         Text { font-family: "Inter"; x: 68px; y: 0; width: 140px; height: parent.height; text: "New instance"; color: #17120DFF; font-size: 17px; font-weight: 700; vertical-alignment: center; }
         new-area := TouchArea { width: parent.width; height: parent.height; enabled: !root.loading; clicked => { root.create-requested(); } }
         new-focus := FocusScope {
@@ -151,6 +170,12 @@ export component InstancesToolbar inherits Rectangle {
     if (root.sort-open) : Rectangle {
         x: 851px; y: 85px; width: 227px; height: 156px;
         background: Tokens.popover; border-color: #FFFFFF30; border-width: 1px; border-radius: 10px; clip: true;
+        // Takes focus when the popup opens, so Escape closes it (the trigger's focus scope loses focus on click).
+        sort-popup-keys := FocusScope {
+            focus-on-click: false;
+            init => { sort-popup-keys.focus(); }
+            key-pressed(e) => { if e.text == Key.Escape { root.sort-open = false; return accept; } reject }
+        }
         for option[index] in ["Name", "Recently played", "Most played"] : Rectangle {
             x: 0px; y: 6px + index * 47px; width: parent.width; height: 47px;
             background: option-area.pressed ? #FFFFFF28 : option-area.has-hover ? #FFFFFF12 : transparent;

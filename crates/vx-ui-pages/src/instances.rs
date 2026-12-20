@@ -5,7 +5,7 @@ use super::tour;
 use slint::{ComponentHandle, Model};
 use std::cell::RefCell;
 use vx_ui_bridge::Bridge;
-use vx_ui_instances::{self as inst, Filter, Sort};
+use vx_ui_instances as inst;
 use vx_ui_slint::{AppWindow, BrokenRow, InstanceRow, InstancesState};
 
 thread_local! {
@@ -43,26 +43,16 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
     });
 }
 
-/// A Play error from this list shows in its error line.
-fn list_notice(ui: &AppWindow, message: String) {
-    ui.global::<InstancesState>()
-        .set_error_message(message.into());
+/// A Play or Stop error from this list shows as a line above the cards. It is not the load error.
+fn play_notice(ui: &AppWindow, message: String) {
+    ui.global::<InstancesState>().set_play_error(message.into());
 }
 
 /// Rebuilds the visible rows from the stored model and the toolbar state.
 fn show(ui: &AppWindow) {
     let s = ui.global::<InstancesState>();
-    let filter = match s.get_filter_key().to_ascii_lowercase().as_str() {
-        "modded" => Filter::Modded,
-        "vanilla" => Filter::Vanilla,
-        "horizon" => Filter::Horizon,
-        _ => Filter::All,
-    };
-    let sort = match s.get_sort_key().as_str() {
-        "name" => Sort::Name,
-        "played" => Sort::MostPlayed,
-        _ => Sort::RecentlyPlayed,
-    };
+    let filter = inst::filter_from_key(&s.get_filter_key());
+    let sort = inst::sort_from_key(&s.get_sort_key());
     MODEL.with(|m| {
         let m = m.borrow();
         let rows: Vec<InstanceRow> = m
@@ -117,6 +107,18 @@ fn tour_show(ui: &AppWindow, state: &str) {
     show(ui);
 }
 
+/// Repair or remove a broken folder. A failure shows in the page's banner; a success reloads the list.
+fn broken_call(ui: &AppWindow, bridge: &Bridge, method: &'static str, folder: String) {
+    ui.global::<InstancesState>().set_play_error("".into());
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    bridge.spawn(method, vec![folder.into()], move |result| {
+        vx_ui_core::upgrade_in_event_loop(w, move |ui| match result {
+            Ok(_) => reload(&ui, &b),
+            Err(e) => play_notice(&ui, e.message),
+        });
+    });
+}
+
 pub(crate) fn reload(ui: &AppWindow, bridge: &Bridge) {
     MODEL.with(|m| m.borrow_mut().loading = true);
     show(ui);
@@ -136,12 +138,21 @@ pub(crate) fn reload(ui: &AppWindow, bridge: &Bridge) {
 
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let s = ui.global::<InstancesState>();
-    let w = ui.as_weak();
-    s.on_changed(move |_, _| {
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_changed(move |kind, value| {
+        inst::save_toolbar(&b, kind.as_str(), value.as_str());
         if let Some(ui) = w.upgrade() {
             show(&ui);
         }
     });
+    if !tour::enabled() {
+        inst::load_saved_toolbar(bridge, ui.as_weak(), |ui, (compact, sort, filter)| {
+            ui.global::<InstancesState>().set_compact(compact);
+            ui.global::<InstancesState>().set_sort_key(sort.into());
+            ui.global::<InstancesState>().set_filter_key(filter.into());
+            show(&ui);
+        });
+    }
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_retry(move || {
         if let Some(ui) = w.upgrade() {
@@ -151,13 +162,26 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_launch(move |id| {
         if let Some(ui) = w.upgrade() {
-            play_flow::play(&ui, &b, id.as_str(), list_notice);
+            ui.global::<InstancesState>().set_play_error("".into());
+            play_flow::play(&ui, &b, id.as_str(), play_notice);
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_stop(move |id| {
         if let Some(ui) = w.upgrade() {
-            play_flow::stop(&ui, &b, id.as_str(), list_notice);
+            play_flow::stop(&ui, &b, id.as_str(), play_notice);
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_repair_broken(move |folder| {
+        if let Some(ui) = w.upgrade() {
+            broken_call(&ui, &b, "repair_broken_instance", folder.to_string());
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_remove_broken(move |folder| {
+        if let Some(ui) = w.upgrade() {
+            broken_call(&ui, &b, "remove_broken_instance", folder.to_string());
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());

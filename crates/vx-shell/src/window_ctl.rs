@@ -25,8 +25,8 @@ pub trait WindowOps: Send + Sync {
     fn set_title(&self, title: &str);
     fn set_progress(&self, _state: &str, _fraction: f64) {}
     /// Shows the "Stop the server too?" choice for a close that would leave servers running: `local` for a server
-    /// this launcher hosts, `horizon` for the Horizon server.
-    fn ask_close(&self, _local: bool, _horizon: bool) {}
+    /// this launcher hosts, `horizon` for the Horizon server. `games`: a Minecraft game is running.
+    fn ask_close(&self, _local: bool, _horizon: bool, _games: bool) {}
 }
 
 /// The tray as the controller sees it (Windows only in Python; `active` is false elsewhere).
@@ -129,9 +129,9 @@ impl WindowController {
     }
 
     /// Shows the close prompt (see `WindowOps::ask_close`).
-    pub fn ask_close(&self, local: bool, horizon: bool) {
+    pub fn ask_close(&self, local: bool, horizon: bool, games: bool) {
         if let Some(w) = self.window() {
-            w.ask_close(local, horizon);
+            w.ask_close(local, horizon, games);
         }
     }
 
@@ -155,8 +155,8 @@ impl WindowController {
 
     pub fn show(&self) {
         if let Some(w) = self.window() {
+            // Un-minimizing and focusing is the window's job (`WindowCmd::Show`); a restore here would drop a maximized window's state.
             w.show();
-            w.restore();
         }
     }
 

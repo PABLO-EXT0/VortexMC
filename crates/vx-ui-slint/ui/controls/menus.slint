@@ -4,8 +4,26 @@ import { FrostPanel } from "../widgets/frost.slint";
 import { Ripple } from "../widgets/motion.slint";
 import { GlassControl } from "../widgets/glass-control.slint";
 
-// Dropdown with an open menu. Keyboard: Down/Up move the highlight, Return or Space
-// chooses it, Escape closes. selected-index is set on choice; pages may set it too.
+// Shared look of every dropdown (Dropdown, InstanceDropdown, the Horizon popovers): opaque trigger and popup,
+// 1 px edge, soft shadow. Accent tints follow the accent colour, so a changed accent still reads.
+export global MenuLook {
+    out property<color> trigger: #1C2029F2;
+    out property<color> trigger-hover: #232933F2;
+    out property<color> surface: #181B22FF;
+    out property<color> edge: #FFFFFF1F;
+    out property<color> accent-edge: ControlStyle.accent.with-alpha(0.30);
+    out property<color> accent-edge-strong: ControlStyle.accent.with-alpha(0.60);
+    out property<color> item-hover: ControlStyle.accent.with-alpha(0.14);
+    out property<color> item-pressed: ControlStyle.accent.with-alpha(0.22);
+    out property<color> shadow: #00000080;
+    out property<length> item-height: 34px;
+    // Rows shown before a list scrolls.
+    out property<int> max-rows: 8;
+}
+
+// Dropdown with an open menu. Keyboard: Down/Up move the highlight, Return or Space chooses it, Escape closes.
+// selected-index is set on choice; pages may set it too. opened(bool) tells the page when the menu opens or
+// closes, so a page can close its other dropdowns (only one is open at a time).
 export component Dropdown inherits Rectangle {
     in-out property<string> value: "Choose";
     in property<[string]> options: ["First", "Second", "Third"];
@@ -17,30 +35,48 @@ export component Dropdown inherits Rectangle {
     in-out property<int> highlight-index: -1;
     callback selected(string);
     callback opened(bool);
+    property<int> shown-rows: min(root.options.length, MenuLook.max-rows);
+
     height: 36px;
-    background: (root.focused || kbd.has-focus) ? ControlStyle.field-hover : ControlStyle.field;
+    background: (root.open || trigger.has-hover || kbd.has-focus) ? MenuLook.trigger-hover : MenuLook.trigger;
     border-radius: 8px;
     border-width: (root.focused || kbd.has-focus) ? 2px : 1px;
-    border-color: (root.focused || kbd.has-focus) ? ControlStyle.accent : (root.hovered ? ControlStyle.edge-strong : ControlStyle.edge);
+    border-color: (root.focused || kbd.has-focus) ? ControlStyle.accent
+        : ((root.open || trigger.has-hover) ? MenuLook.accent-edge-strong : MenuLook.accent-edge);
     opacity: root.disabled ? 0.45 : 1;
     animate background, border-color, border-width, opacity { duration: ControlStyle.normal; easing: ease-in-out; }
+
+    function pick(i: int) {
+        root.value = root.options[i];
+        root.selected-index = i;
+        root.highlight-index = i;
+        root.open = false;
+        root.opened(false);
+        root.selected(root.value);
+    }
+    // Keeps the highlighted row inside the visible part of a scrolled list.
+    function reveal() {
+        flick.content-y = clamp(flick.content-y,
+            -(4px + root.highlight-index * MenuLook.item-height + MenuLook.item-height - flick.height),
+            -(4px + root.highlight-index * MenuLook.item-height));
+    }
+
     Text {
-        x: 10px; width: parent.width - 34px; height: parent.height;
-        text: root.value; color: ControlStyle.text;
- font-size: 12px; vertical-alignment: center;
+        x: 12px; width: parent.width - 40px; height: parent.height;
+        text: root.value; color: ControlStyle.text; font-size: 14px; vertical-alignment: center; overflow: elide;
     }
-    // The chevron swaps to chevron-up with a crossfade when the menu opens (no rotation: the renderer ignores it).
+    // The chevron turns 180 degrees while the list is open.
     Image {
-        x: parent.width - 25px; y: (parent.height - self.height) / 2; width: 12px; height: 12px;
+        x: parent.width - 24px; y: (parent.height - self.height) / 2; width: 12px; height: 12px;
         source: Icons.chevron-down; colorize: ControlStyle.muted;
-        opacity: root.open ? 0 : 1;
-        animate opacity { duration: ControlStyle.normal; easing: ease-in-out; }
+        transform-rotation: root.open ? 180deg : 0deg;
+        animate transform-rotation { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     }
-    Image {
-        x: parent.width - 25px; y: (parent.height - self.height) / 2; width: 12px; height: 12px;
-        source: Icons.chevron-up; colorize: ControlStyle.muted;
-        opacity: root.open ? 1 : 0;
-        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    // Outside click: a large scrim under the popup closes the list. The page clips it to its own bounds.
+    scrim := TouchArea {
+        x: -4000px; y: -4000px; width: 8000px; height: 8000px;
+        visible: root.open;
+        clicked => { root.open = false; root.opened(false); }
     }
     trigger := TouchArea {
         width: parent.width; height: parent.height;
@@ -50,52 +86,65 @@ export component Dropdown inherits Rectangle {
             root.highlight-index = root.selected-index >= 0 ? root.selected-index : 0;
             root.open = !root.open;
             root.opened(root.open);
+            root.reveal();
         }
     }
-    // Always built, so the menu can pop open and close. It grows from the trigger (0.94 to 1, spring) when it
-    // opens and shrinks back faster when it closes. visible stays on until the close ends.
-    // Pop from the trigger: the panel grows from 0.94 to 1 (top edge fixed on the trigger) with a spring when it
-    // opens, and shrinks back faster on close. The renderer ignores transform-scale, so the size is animated.
-    panel := FrostPanel {
-        property<float> factor: root.open ? 1 : 0.94;
+    // Always built so the popup can animate out: opacity and height run on open and close, and the top edge
+    // slides down 6 px and scales from 0.96 on open. Closing is faster (ControlStyle.fast).
+    panel := Rectangle {
+        property<float> factor: root.open ? 1 : 0.96;
         x: 0px;
-        y: parent.height + 4px;
-        width: parent.width * self.factor;
-        height: (root.options.length * 32px + 8px) * self.factor;
-        tint: ControlStyle.menu;
-        tint-alpha: 0.9;
+        y: root.height + 4px - (root.open ? 0px : 6px);
+        width: root.width * self.factor;
+        height: (root.shown-rows * MenuLook.item-height + 8px) * self.factor;
+        background: MenuLook.surface;
         border-radius: ControlStyle.radius-menu;
+        border-width: 1px;
+        border-color: MenuLook.edge;
+        clip: true;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: MenuLook.shadow;
+        drop-shadow-offset-y: 8px;
         z: 5;
         opacity: root.open ? 1 : 0;
         visible: root.open || self.opacity > 0.01;
-        animate width, height { duration: root.open ? ControlStyle.normal : ControlStyle.fast; easing: root.open ? ControlStyle.spring : ControlStyle.ease; }
+        animate y, width, height { duration: root.open ? ControlStyle.normal : ControlStyle.fast; easing: ControlStyle.ease; }
         animate opacity { duration: root.open ? ControlStyle.normal : ControlStyle.fast; easing: ControlStyle.ease; }
-        for item[index] in root.options: Rectangle {
-            x: 4px; y: 4px + index * 32px; width: parent.width - 8px; height: 32px; border-radius: 8px;
-            background: choose.pressed ? ControlStyle.pressed
-                : (root.highlight-index == index || choose.has-hover ? ControlStyle.hover : #00000000);
-            animate background { duration: ControlStyle.fast; easing: ease-out; }
-            // Items fade in one after another (cap 10) when the menu opens.
-            opacity: root.open ? 1 : 0;
-            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: root.open ? min(index, 10) * ControlStyle.stagger : 0ms; }
-            Ripple {
-                width: parent.width; height: parent.height; radius: 8px;
-                pressed: choose.pressed; origin-x: choose.pressed-x; origin-y: choose.pressed-y;
-            }
-            Text {
-                x: 10px; width: parent.width - 36px; height: parent.height;
-                text: item; color: item == root.value ? ControlStyle.accent : ControlStyle.text;
- font-size: 12px; vertical-alignment: center;
-            }
-            if item == root.value: Image {
-                x: parent.width - 21px; width: 14px; height: 14px; y: (parent.height - self.height) / 2;
-                source: Icons.check; colorize: ControlStyle.accent;
-            }
-            choose := TouchArea {
-                width: parent.width; height: parent.height; mouse-cursor: pointer;
-                clicked => {
-                    root.value = item; root.selected-index = index; root.highlight-index = index;
-                    root.selected(item); root.open = false; root.opened(false);
+
+        flick := Flickable {
+            x: 0px; y: 0px; width: panel.width; height: panel.height;
+            content-width: panel.width;
+            content-height: root.options.length * MenuLook.item-height + 8px;
+            interactive: root.options.length > MenuLook.max-rows;
+            for item[index] in root.options: Rectangle {
+                x: 4px; y: 4px + index * MenuLook.item-height;
+                width: panel.width - 8px; height: MenuLook.item-height; border-radius: 8px;
+                background: choose.pressed ? MenuLook.item-pressed
+                    : ((choose.has-hover || root.highlight-index == index) ? MenuLook.item-hover : #00000000);
+                animate background { duration: ControlStyle.fast; easing: ease-out; }
+                // Rows fade in one after another (about 25 ms apart, capped at 8) when the list opens.
+                opacity: root.open ? 1 : 0;
+                animate opacity {
+                    duration: root.open ? ControlStyle.normal : ControlStyle.fast;
+                    easing: ControlStyle.ease;
+                    delay: root.open ? ControlStyle.stagger * 0.7 * min(index, 8) : 0ms;
+                }
+                Ripple {
+                    width: parent.width; height: parent.height; radius: 8px;
+                    pressed: choose.pressed; origin-x: choose.pressed-x; origin-y: choose.pressed-y;
+                }
+                Text {
+                    x: 12px; width: parent.width - 40px; height: parent.height;
+                    text: item; color: item == root.value ? ControlStyle.accent : ControlStyle.text;
+                    font-size: 14px; vertical-alignment: center; overflow: elide;
+                }
+                if item == root.value: Image {
+                    x: parent.width - 24px; y: (parent.height - self.height) / 2; width: 14px; height: 14px;
+                    source: Icons.check; colorize: ControlStyle.accent;
+                }
+                choose := TouchArea {
+                    width: parent.width; height: parent.height; mouse-cursor: pointer;
+                    clicked => { root.pick(index); }
                 }
             }
         }
@@ -106,21 +155,20 @@ export component Dropdown inherits Rectangle {
             if root.disabled { return reject; }
             if e.text == Key.Return || e.text == Key.Space {
                 if root.open && root.highlight-index >= 0 && root.highlight-index < root.options.length {
-                    root.value = root.options[root.highlight-index]; root.selected-index = root.highlight-index;
-                    root.selected(root.value); root.open = false; root.opened(false);
+                    root.pick(root.highlight-index);
                 } else {
                     root.highlight-index = root.selected-index >= 0 ? root.selected-index : 0;
-                    root.open = true; root.opened(true);
+                    root.open = true; root.opened(true); root.reveal();
                 }
                 return accept;
             }
             if e.text == Key.DownArrow {
                 root.highlight-index = min(root.options.length - 1, root.highlight-index < 0 ? 0 : root.highlight-index + 1);
-                root.open = true; root.opened(true); return accept;
+                root.open = true; root.opened(true); root.reveal(); return accept;
             }
             if e.text == Key.UpArrow {
                 root.highlight-index = max(0, root.highlight-index < 0 ? root.options.length - 1 : root.highlight-index - 1);
-                root.open = true; root.opened(true); return accept;
+                root.open = true; root.opened(true); root.reveal(); return accept;
             }
             if e.text == Key.Escape && root.open { root.open = false; root.opened(false); return accept; }
             reject

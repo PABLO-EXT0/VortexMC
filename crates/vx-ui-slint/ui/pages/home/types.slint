@@ -5,6 +5,8 @@ export struct HomeInstance {
     version: string,
     played: string,
     cover: image,
+    // Where the card sits on the rail: 0 is the selected card, 1 to 4 the others, 5 and up off the rail.
+    slot: int,
     icon: image,
     state: string,
     downloading: bool,

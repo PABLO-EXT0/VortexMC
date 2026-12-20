@@ -125,26 +125,44 @@ impl Launcher {
         sessions: Arc<AccountSessions>,
         audit: Option<Arc<AuditLog>>,
     ) -> Arc<Self> {
-        Arc::new(Self {
-            bus,
-            tasks,
-            instances,
-            accounts,
-            mojang,
-            java,
-            sessions,
-            audit,
-            loaders: Default::default(),
-            gate: Default::default(),
-            safe: Default::default(),
-            recorder: Default::default(),
-            offline_skins: Default::default(),
-            injector: Default::default(),
-            look: Default::default(),
-            skin_mod: Default::default(),
-            horizon: Default::default(),
-            games: Mutex::default(),
+        Arc::new_cyclic(|weak: &std::sync::Weak<Self>| {
+            let weak = weak.clone();
+            let _ = java.in_use.set(Box::new(move |runtime: &Path| {
+                weak.upgrade().is_some_and(|l| l.java_in_use(runtime))
+            }));
+            Self {
+                bus,
+                tasks,
+                instances,
+                accounts,
+                mojang,
+                java,
+                sessions,
+                audit,
+                loaders: Default::default(),
+                gate: Default::default(),
+                safe: Default::default(),
+                recorder: Default::default(),
+                offline_skins: Default::default(),
+                injector: Default::default(),
+                look: Default::default(),
+                skin_mod: Default::default(),
+                horizon: Default::default(),
+                games: Mutex::default(),
+            }
         })
+    }
+
+    /// True while a game that is preparing or running uses a Java inside this runtime folder.
+    pub fn java_in_use(&self, runtime: &Path) -> bool {
+        let runtime = vx_core::security::resolve(runtime);
+        self.games
+            .lock()
+            .unwrap()
+            .values()
+            .filter(|s| ACTIVE.contains(&s.state()))
+            .filter_map(|s| s.java())
+            .any(|j| vx_core::security::resolve(&j).starts_with(&runtime))
     }
 
     pub fn state(&self, id: &str) -> &'static str {
@@ -172,6 +190,15 @@ impl Launcher {
             .unwrap()
             .values()
             .any(|s| ACTIVE.contains(&s.state()))
+    }
+
+    /// True while a Minecraft game this launcher started is running (not just preparing).
+    pub fn any_running(&self) -> bool {
+        self.games
+            .lock()
+            .unwrap()
+            .values()
+            .any(|s| s.state() == "running")
     }
 
     pub fn launch(
@@ -297,7 +324,7 @@ impl Launcher {
         let (me, s2) = (self.clone(), session.clone());
         let name = format!("Launching {}", instance["name"].as_str().unwrap_or(""));
         let task = self.tasks.start(&name, true, move |t| {
-            let r = (|| {
+            let run = || -> VxResult<()> {
                 if let Some(sr) = &safe_run {
                     s2.note(
                         "Safe mode: mods are turned off for this run and come back afterwards",
@@ -306,7 +333,14 @@ impl Launcher {
                     sr.begin(instance["id"].as_str().unwrap_or(""))?;
                 }
                 me.prepare_and_start(t, &s2, &instance, &account, quick.as_ref())
-            })();
+            };
+            // A panic must still end the session: otherwise it stays "preparing" and blocks every later launch.
+            let r =
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(run)).unwrap_or_else(|_| {
+                    Err(VxError::error(
+                        "Unexpected error while starting the game. Check the log for details.",
+                    ))
+                });
             match &r {
                 Err(e) if e.code == "cancelled" => s2.abort(),
                 Err(e) => s2.fail(&e.message),
@@ -391,6 +425,7 @@ impl Launcher {
         tracing::info!("Launching {id}: {}", redact(&plan.command));
         let hint = self.horizon.get().unwrap().clone();
         *session.exit_hint.lock().unwrap() = Some(Box::new(move |c| hint.exit_hint(c)));
+        task.check_cancelled()?;
         task.update(Some(1.0), Some("Starting"), Some("start"));
         session.attach(&plan.command, &plan.cwd, plan.stdin, &plan.env)
     }
@@ -434,7 +469,15 @@ impl Launcher {
             meta = loaders.prepare(instance, &meta, &java, task, (0.1, 0.4))?;
         }
         task.update(None, None, Some("files"));
-        let (libs, log_item, log_arg) = self.mojang.install(&meta, &game_dir, Some(task), false)?;
+        // A loader's own steps use 0..0.4 of the bar, so its files take the rest of it; vanilla files use 0..0.8.
+        let files_span = if loader.is_empty() {
+            (0.0, 0.8)
+        } else {
+            (0.4, 0.95)
+        };
+        let (libs, log_item, log_arg) =
+            self.mojang
+                .install_in(&meta, &game_dir, Some(task), false, files_span)?;
         task.check_cancelled()?;
         if loader.is_empty() {
             java = self.java_for(instance, &meta, task, (0.8, 1.0), Some(session))?;
@@ -442,13 +485,10 @@ impl Launcher {
         task.check_cancelled()?;
         task.update(Some(1.0), Some("Checking your sign-in"), Some("command"));
         let identity = self.sessions.game_auth(account)?;
+        let token = identity["token"].as_str().unwrap_or("").to_string();
         let online = vx_core::bridge::truthy(&identity["online"]);
         if online {
-            session
-                .secrets
-                .lock()
-                .unwrap()
-                .push(identity["token"].as_str().unwrap_or("").to_string());
+            session.secrets.lock().unwrap().push(token.clone());
         } else if account["type"] == "microsoft" || account["type"] == "elyby" {
             session.note("Could not renew the sign-in, starting without it: online-mode servers will refuse this player", "WARN");
         }
@@ -549,6 +589,7 @@ impl Launcher {
             agents,
         };
         let command = build_command(&plan, &self.mojang.os)?;
+        session.set_java(&java);
         session.note(
             &format!(
                 "Starting as {} with {java}",
@@ -556,8 +597,9 @@ impl Launcher {
             ),
             "INFO",
         );
-        let token = account["token"].as_str().unwrap_or("").to_string();
         tracing::info!("Launching {id}: {}", redact_with(&command, &[token]));
+        // Stop pressed during the sign-in or the Ely.by setup must not start the game.
+        task.check_cancelled()?;
         task.update(Some(1.0), Some("Starting"), Some("start"));
         session.attach(&command, &game_dir, None, &[])
     }
@@ -624,9 +666,11 @@ impl Launcher {
         self.games.lock().unwrap().insert(id.to_string(), s);
     }
 
-    /// The launcher is closing: stop every game and wait for its exit hooks.
-    pub fn shutdown(&self) {
-        let running: Vec<Arc<GameSession>> = self
+    /// The launcher is closing. Cancels the launches still preparing. When `keep_running` is false, also stops
+    /// every running game and waits for its exit hooks. When true, running games are left alone: they outlive
+    /// the launcher (their own process group, see vx_core::proc::spawn_flags).
+    pub fn shutdown(&self, keep_running: bool) {
+        let all: Vec<Arc<GameSession>> = self
             .games
             .lock()
             .unwrap()
@@ -634,6 +678,18 @@ impl Launcher {
             .filter(|s| ACTIVE.contains(&s.state()))
             .cloned()
             .collect();
+        let running: Vec<Arc<GameSession>> = if keep_running {
+            let kept = all.iter().filter(|s| s.state() == "running").count();
+            if kept > 0 {
+                tracing::info!("{kept} game(s) keep running after the launcher closes");
+            }
+            all.iter()
+                .filter(|s| s.state() != "running")
+                .cloned()
+                .collect()
+        } else {
+            all
+        };
         for s in &running {
             self.stop(&s.instance_id);
         }

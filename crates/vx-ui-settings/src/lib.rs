@@ -23,7 +23,7 @@ pub const NAVIGATION: &[&str] = &[
     "Appearance",
     "Interface",
     "Home & startup",
-    "Motion & sound",
+    "Motion",
     "Launcher",
     "Java",
     "Downloads",

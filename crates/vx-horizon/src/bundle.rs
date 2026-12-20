@@ -767,7 +767,7 @@ fn pack(z: &mut Zip, files: &[Entry]) -> VxResult<Info> {
                 short(&e.name)
             )));
         }
-        total += e.size;
+        total = total.saturating_add(e.size);
         if e.size > MAX_FILE || total > 256 * 1024 * 1024 {
             return Err(bad("The pack's overrides are too big"));
         }

@@ -1,12 +1,16 @@
 import { ControlStyle } from "style.slint";
-import { Tokens } from "../tokens.slint";
+import { Tokens, Type } from "../tokens.slint";
 import { Pressable, Ripple, FocusRing } from "../widgets/motion.slint";
-import { GlassControl } from "../widgets/glass-control.slint";
+import { BusySpinner } from "busy-spinner.slint";
 
 // Buttons: kind is "primary", "secondary" or "ghost". Set hovered/down/focused to preview a state;
 // real pointer and keyboard input sets the same states on its own.
+// Primary is the accent fill with a light top gradient, a 1px top highlight and a glow on hover.
+// Secondary is an opaque dark surface with some accent mixed in. Ghost is clear until hovered and takes accent text.
+// Disabled is opaque too (no see-through), with muted text and no glow.
+// busy: the label stays, a spinning arc sits to its left and clicks are ignored. Reduced motion shows "..." instead.
 // Press: the body insets by press-scale while held and springs back on release, with a ripple from the
-// click point. Enter and Space play the same press. Secondary and ghost sit on GlassControl.
+// click point. Enter and Space play the same press.
 export component Button inherits Rectangle {
     in property<string> label: "Button";
     in property<string> kind: "primary";
@@ -14,60 +18,85 @@ export component Button inherits Rectangle {
     in property<bool> focused: false;
     in property<bool> hovered: false;
     in property<bool> down: false;
+    in property<bool> busy: false;
     callback clicked();
     property<bool> primary: root.kind == "primary";
+    property<bool> ghost: root.kind == "ghost";
     property<bool> lit: root.hovered || action.has-hover;
     property<bool> held: root.down || action.pressed;
+    // Body colours for the current state. Each one is opaque, so the wallpaper never shows through.
+    property<color> body-fill: root.disabled ? #2A2D33E6
+        : root.primary ? (root.held ? ControlStyle.accent.darker(0.12) : (root.lit ? ControlStyle.accent.brighter(0.08) : ControlStyle.accent))
+        : root.ghost ? (root.held ? ControlStyle.accent.with-alpha(0.22) : (root.lit ? ControlStyle.accent.with-alpha(0.12) : #00000000))
+        : (root.held ? #171B22FF.mix(ControlStyle.accent, 0.90) : (root.lit ? #1C2029FF.mix(ControlStyle.accent, 0.82) : #1C2029FF.mix(ControlStyle.accent, 0.88)));
+    property<color> body-edge: root.disabled ? #FFFFFF14
+        : root.primary ? ControlStyle.accent.darker(0.20)
+        : root.ghost ? #00000000
+        : ControlStyle.accent.with-alpha(root.held ? 0.45 : (root.lit ? 0.60 : 0.35));
+    property<color> label-ink: root.disabled ? #FFFFFF73
+        : root.primary ? ControlStyle.on-accent
+        : root.ghost ? ControlStyle.accent
+        : #FFFFFFF0;
     height: ControlStyle.control-height;
-    min-width: 96px;
-    opacity: root.disabled ? 0.44 : 1;
-    animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+    min-width: 112px;
 
     action := Pressable {
-        enabled: !root.disabled;
+        enabled: !root.disabled && !root.busy;
+        cursor: root.busy ? default : pointer;
         width: parent.width;
         height: parent.height;
         ripple-color: root.primary ? #FFE9C9B8 : #FFFFFF2E;
         clicked => { root.clicked(); }
 
-        // Glass for secondary and ghost: the wallpaper frost shows through, hover lifts it.
-        if !root.primary: GlassControl {
-            width: parent.width;
-            height: parent.height;
-            hovered: root.lit;
-            pressed: root.held;
-            radius: ControlStyle.radius-control;
-            tint-alpha: root.kind == "ghost" ? 0.12 : 0.30;
-        }
-        if !root.primary: Rectangle {
+        Rectangle {
             width: parent.width;
             height: parent.height;
             border-radius: ControlStyle.radius-control;
-            background: ControlStyle.hover;
-            opacity: root.lit ? 1 : 0;
-            animate opacity { duration: ControlStyle.normal; easing: ease-out; }
-        }
-        // Primary: accent fill with a soft glow on hover (the glow fades in and out).
-        if root.primary: Rectangle {
-            width: parent.width;
-            height: parent.height;
-            border-radius: ControlStyle.radius-control;
-            background: root.held ? ControlStyle.accent.darker(0.14)
-                : (root.lit ? ControlStyle.accent.brighter(0.08) : ControlStyle.accent);
-            drop-shadow-blur: 14px;
-            drop-shadow-color: (root.lit && !root.disabled) ? ControlStyle.accent.with-alpha(0.38) : #00000000;
-            animate background, drop-shadow-color { duration: ControlStyle.normal; easing: ease-out; }
-        }
-        Text {
-            width: parent.width;
-            height: parent.height;
-            text: root.label;
-            color: root.primary ? ControlStyle.on-accent : ControlStyle.text;
-            font-size: 13px;
-            font-weight: 600;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            animate color { duration: ControlStyle.normal; easing: ease-out; }
+            background: root.body-fill;
+            border-width: 1px;
+            border-color: root.body-edge;
+            drop-shadow-blur: root.primary ? 14px : 0px;
+            drop-shadow-color: (root.primary && root.lit && !root.disabled) ? ControlStyle.accent.with-alpha(0.38) : #00000000;
+            animate background, border-color, drop-shadow-color { duration: ControlStyle.fast; easing: ease-out; }
+
+            // Primary light: the top of the fill is a little lighter than the bottom.
+            Rectangle {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                border-radius: ControlStyle.radius-control;
+                background: @linear-gradient(180deg, #FFFFFF33 0%, #FFFFFF00 100%);
+                opacity: (root.primary && !root.disabled) ? 1 : 0;
+                animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+            }
+            // 1px top highlight, inset so it stops short of the rounded corners.
+            Rectangle {
+                x: 8px; y: 0px; width: parent.width - 16px; height: 1px;
+                background: #FFFFFF59;
+                opacity: (root.primary && !root.disabled) ? 1 : 0;
+                animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+            }
+
+            // Busy spinner: left of the label. The label shifts right by the spinner's 22 px (14 px mark plus gap).
+            spinner := BusySpinner {
+                x: (parent.width - label-text.width - 22px) / 2;
+                y: (parent.height - self.height) / 2;
+                ink: root.label-ink;
+                opacity: root.busy ? 1 : 0;
+                animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+            }
+            label-text := Text {
+                property<length> lead: root.busy ? 22px : 0px;
+                width: min(self.preferred-width, parent.width - 32px);
+                height: parent.height;
+                x: (parent.width - self.width - self.lead) / 2 + self.lead;
+                animate x { duration: ControlStyle.normal; easing: ease-out; }
+                text: root.label;
+                color: root.label-ink;
+                font-size: Type.control-label;
+                font-weight: 600;
+                overflow: elide;
+                vertical-alignment: center;
+                animate color { duration: ControlStyle.normal; easing: ease-in-out; }
+            }
         }
         FocusRing {
             width: parent.width;
@@ -179,7 +208,7 @@ export component PillTabs inherits Rectangle {
             height: parent.height;
             text: item;
             color: root.selected == index ? ControlStyle.text : ControlStyle.muted;
-            font-size: 12px;
+            font-size: Type.segment-label;
             font-weight: 600;
             horizontal-alignment: center;
             vertical-alignment: center;
@@ -254,7 +283,7 @@ export component Segmented inherits Rectangle {
             height: parent.height;
             text: item;
             color: root.selected == index ? ControlStyle.text : ControlStyle.muted;
-            font-size: 12px;
+            font-size: Type.segment-label;
             font-weight: 600;
             horizontal-alignment: center;
             vertical-alignment: center;

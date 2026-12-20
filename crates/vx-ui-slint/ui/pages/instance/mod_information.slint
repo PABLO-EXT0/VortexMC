@@ -29,7 +29,7 @@ export component ModInformationPanel inherits Rectangle {
     Rectangle { x: 24px; y: 96px; width: parent.width - 48px; height: 1px; background: #343740FF; }
     if root.mod-state == "loading": Text { x: 24px; y: 120px; width: parent.width - 48px; text: "Loading mod…"; color: #C9C9CFFF; font-size: 16px; horizontal-alignment: center; }
     if root.mod-state == "failed": Text { x: 24px; y: 120px; width: parent.width - 48px; text: "Could not load this mod."; color: Tokens.error; font-size: 16px; horizontal-alignment: center; }
-    for row[i] in [{label: "Game version", value: root.mod-game-version}, {label: "Build", value: root.mod-build}, {label: "File", value: root.mod-file}]: Reveal {
+    for row[i] in [{label: "Game version", value: root.mod-game-version == "" ? "Unknown" : root.mod-game-version}, {label: "Build", value: root.mod-build == "" ? "Unknown" : root.mod-build}, {label: "File", value: root.mod-enabled ? root.mod-file : root.mod-file + ".disabled"}]: Reveal {
         index: i; x: 24px; y: 110px + i * 42px; width: parent.width - 48px; height: 38px; visible: root.mod-state == "ready";
         Text { font-family: "Inter"; x: 0px; width: 240px; text: row.label; color: #C9C9CFFF; font-size: 15px; horizontal-alignment: left; vertical-alignment: center; }
         Text { font-family: "Inter"; x: 240px; width: parent.width - 240px; text: row.value; color: #FFFFFFFF; font-size: 15px; font-weight: 700; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }

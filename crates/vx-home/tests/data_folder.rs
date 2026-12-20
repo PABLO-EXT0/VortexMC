@@ -207,15 +207,55 @@ fn choosing_sets_a_pending_folder_and_resetting_clears_it() {
     let _g = lock();
     let d = tempfile::tempdir().unwrap();
     let df = folder(d.path());
-    let view = df.apply(&d.path().join("games")).unwrap();
+    let target = df.check_pick(&d.path().join("games")).unwrap();
+    let view = df.switch(&target, &mut |_, _| {}).unwrap();
     assert_eq!(
         view["pending"],
         resolved(&d.path().join("games"))
             .to_string_lossy()
             .to_string()
     );
+    assert_eq!(
+        view["previous"],
+        d.path().join("root").to_string_lossy().to_string()
+    );
     assert!(d.path().join("games/config.json").is_file());
-    assert_eq!(df.reset().unwrap()["pending"], json!(null));
+    assert!(df.reset_needs_copy().unwrap());
+    assert_eq!(df.reset(&mut |_, _| {}).unwrap()["pending"], json!(null));
+}
+
+#[test]
+fn going_back_replaces_the_stale_default_folder() {
+    let _g = lock();
+    let d = tempfile::tempdir().unwrap();
+    let df = folder(d.path());
+    std::fs::create_dir_all(d.path().join("root/instances")).unwrap();
+    std::fs::write(d.path().join("root/instances/a.txt"), "current").unwrap();
+    std::fs::write(d.path().join("root/config.json"), r#"{"v": "current"}"#).unwrap();
+    let base = d.path().join("base");
+    // an old default folder: it still has settings and an old instance file
+    std::fs::create_dir_all(base.join("instances")).unwrap();
+    std::fs::write(base.join("config.json"), r#"{"v": "old"}"#).unwrap();
+    std::fs::write(base.join("instances/a.txt"), "old").unwrap();
+
+    // move the data away, then the next start runs from the new folder
+    let games = df.check_pick(&d.path().join("games")).unwrap();
+    df.switch(&games, &mut |_, _| {}).unwrap();
+    let moved = DataFolder::new(&games, Some(&base));
+    assert!(moved.reset_needs_copy().unwrap());
+
+    // going back copies the current data over the stale default folder
+    let view = moved.reset(&mut |_, _| {}).unwrap();
+    assert_eq!(view["pending"], json!(null));
+    assert_eq!(
+        std::fs::read_to_string(base.join("instances/a.txt")).unwrap(),
+        "current"
+    );
+    assert_eq!(
+        std::fs::read_to_string(base.join("config.json")).unwrap(),
+        r#"{"v": "current"}"#
+    );
+    assert!(paths::read_pointer(&base).is_none());
 }
 
 #[test]
@@ -227,10 +267,17 @@ fn the_folder_cannot_change_when_the_home_is_forced() {
     let v = df.view();
     assert!(v["locked"] == true && v["pending"].is_null());
     assert_eq!(
-        df.apply(&d.path().join("x")).unwrap_err().code,
+        df.check_pick(&d.path().join("x")).unwrap_err().code,
         "validation"
     );
-    assert_eq!(df.reset().unwrap_err().code, "validation");
+    assert_eq!(
+        df.switch(&d.path().join("x"), &mut |_, _| {})
+            .unwrap_err()
+            .code,
+        "validation"
+    );
+    assert_eq!(df.reset_needs_copy().unwrap_err().code, "validation");
+    assert_eq!(df.reset(&mut |_, _| {}).unwrap_err().code, "validation");
     std::env::remove_var("VORTEXMC_HOME");
 }
 
@@ -252,8 +299,85 @@ fn a_folder_lent_by_the_flatpak_file_picker_is_refused() {
     dirs(d.path(), &["cur", "base"]);
     let df = DataFolder::new(&d.path().join("cur"), Some(&d.path().join("base")));
     let e = df
-        .apply(Path::new("/run/user/1000/doc/abc123/games"))
+        .check_pick(Path::new("/run/user/1000/doc/abc123/games"))
         .unwrap_err();
     assert!(e.message.contains("flatpak override"), "{}", e.message);
     assert!(!d.path().join("base/location.json").exists());
+}
+
+#[test]
+fn the_data_is_copied_and_the_pointer_switches_only_after_the_copy() {
+    let _g = lock();
+    let d = tempfile::tempdir().unwrap();
+    let df = folder(d.path());
+    std::fs::create_dir_all(d.path().join("root/instances/x")).unwrap();
+    std::fs::write(d.path().join("root/instances/x/a.txt"), "hello").unwrap();
+    std::fs::write(d.path().join("root/cache.lock"), "busy").unwrap();
+    let base = d.path().join("base");
+    let target = df.check_pick(&d.path().join("games")).unwrap();
+
+    // the pointer must not exist while the copy runs
+    let mut pointer_seen_during_copy = Vec::new();
+    let view = df
+        .switch(&target, &mut |_, _| {
+            pointer_seen_during_copy.push(paths::read_pointer(&base).is_some())
+        })
+        .unwrap();
+    assert!(!pointer_seen_during_copy.is_empty());
+    assert!(pointer_seen_during_copy.iter().all(|seen| !seen));
+
+    assert_eq!(
+        std::fs::read_to_string(d.path().join("games/instances/x/a.txt")).unwrap(),
+        "hello"
+    );
+    assert!(!d.path().join("games/cache.lock").exists());
+    assert_eq!(
+        view["pending"],
+        resolved(&target).to_string_lossy().to_string()
+    );
+    assert_eq!(paths::read_pointer(&base), Some(resolved(&target)));
+    // the old folder stays as a backup
+    assert!(d.path().join("root/instances/x/a.txt").is_file());
+}
+
+#[test]
+fn a_failing_copy_leaves_the_pointer_unchanged() {
+    let _g = lock();
+    let d = tempfile::tempdir().unwrap();
+    let df = folder(d.path());
+    std::fs::create_dir_all(d.path().join("root/instances")).unwrap();
+    std::fs::write(d.path().join("root/instances/a.txt"), "hello").unwrap();
+    // a file where the copy must create the folder "instances": the copy cannot succeed
+    let target = d.path().join("blocked");
+    std::fs::create_dir_all(&target).unwrap();
+    std::fs::write(target.join("instances"), "not a folder").unwrap();
+
+    let e = df.switch(&target, &mut |_, _| {}).unwrap_err();
+    assert_eq!(e.code, "fs", "{}", e.message);
+    assert!(paths::read_pointer(&d.path().join("base")).is_none());
+    assert!(d.path().join("root/instances/a.txt").is_file());
+}
+
+#[test]
+fn copy_leaves_out_symlinks_and_keeps_the_source() {
+    let _g = lock();
+    let d = tempfile::tempdir().unwrap();
+    let from = d.path().join("from");
+    let to = d.path().join("to");
+    std::fs::create_dir_all(from.join("sub")).unwrap();
+    std::fs::write(from.join("sub/b.txt"), "bb").unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(from.join("sub/b.txt"), from.join("link.txt")).unwrap();
+    let copied = paths::copy_data_tree(&from, &to, &mut |_, _| {}).unwrap();
+    assert_eq!(copied, 2);
+    assert_eq!(std::fs::read_to_string(to.join("sub/b.txt")).unwrap(), "bb");
+    assert!(std::fs::symlink_metadata(to.join("link.txt")).is_err());
+    assert!(from.join("sub/b.txt").is_file());
+    // a folder inside the source is refused, so the copy cannot run into itself
+    assert_eq!(
+        paths::copy_data_tree(&from, &from.join("inner"), &mut |_, _| {})
+            .unwrap_err()
+            .code,
+        "validation"
+    );
 }

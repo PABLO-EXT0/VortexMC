@@ -36,6 +36,11 @@ impl AccountKind {
         }
     }
 
+    /// Only offline profiles change skin in the launcher. Microsoft and Ely.by skins are changed on their websites.
+    pub fn can_change_skin(self) -> bool {
+        self == Self::Offline
+    }
+
     fn parse(value: &str) -> Self {
         match value {
             "microsoft" => Self::Microsoft,
@@ -96,10 +101,22 @@ impl AccountsModel {
                 .and_then(Value::as_str)
                 .unwrap_or("unknown")
                 .to_owned(),
+            // The backend sends "" when every sign-in is in the keychain, else "full" or "refused".
             token_unsaved: value
                 .get("token_unsaved")
-                .and_then(Value::as_bool)
-                .unwrap_or(false),
+                .and_then(Value::as_str)
+                .is_some_and(|state| !state.is_empty()),
+        }
+    }
+
+    /// Warning for the Accounts page: no keychain at all, or a keychain write that was refused. Empty when all is saved.
+    pub fn token_warning(&self) -> &'static str {
+        if self.token_store == "memory" {
+            "No system keychain found. Sign-ins are kept only while VortexMC is open, so you will need to sign in again next time."
+        } else if self.token_unsaved {
+            "The system keychain refused to save a sign-in. It is kept only while VortexMC is open."
+        } else {
+            ""
         }
     }
 
@@ -113,6 +130,12 @@ impl AccountsModel {
         self.accounts
             .iter()
             .filter(|account| Some(account.id.as_str()) != self.active_id.as_deref())
+    }
+
+    /// True when the active account is offline, so the Change skin button applies to it.
+    pub fn active_can_change_skin(&self) -> bool {
+        self.active()
+            .is_some_and(|account| account.kind.can_change_skin())
     }
 
     pub fn other_count(&self) -> usize {
@@ -214,7 +237,7 @@ pub fn screenshot_fixture(state: &str) -> Option<ScreenshotFixture> {
     }
     Some(ScreenshotFixture {
         model: AccountsModel::from_value(
-            &json!({"accounts":list,"active":if others > 0 {Some("active")} else {None},"token_store":"keyring","token_unsaved":false}),
+            &json!({"accounts":list,"active":if others > 0 {Some("active")} else {None},"token_store":"keychain","token_unsaved":""}),
         ),
         first_visible: if matches!(
             state,
@@ -369,6 +392,12 @@ where
     });
 }
 
+/// Offline names follow the Minecraft rule: 3 to 16 ASCII letters, digits or underscores.
+pub fn valid_offline_name(name: &str) -> bool {
+    (3..=16).contains(&name.chars().count())
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
 pub fn add_offline(name: &str) -> (&'static str, Vec<Value>) {
     ("add_offline_account", vec![json!(name.trim())])
 }
@@ -412,7 +441,7 @@ mod tests {
     fn parser_preserves_order_and_identifies_provider() {
         let model = AccountsModel::from_value(&json!({
             "accounts":[{"id":"a","name":"Pablo","type":"microsoft"},{"id":"b","name":"Mika","type":"elyby"},{"id":"c","name":"Local","type":"offline"}],
-            "active":"a","token_store":"keyring","token_unsaved":true
+            "active":"a","token_store":"keychain","token_unsaved":"refused"
         }));
         assert_eq!(
             model
@@ -426,6 +455,33 @@ mod tests {
         assert_eq!(model.accounts[1].kind.label(), "Ely.by");
         assert_eq!(model.accounts[2].kind.label(), "Offline");
         assert!(model.token_unsaved);
+        assert_eq!(model.token_store, "keychain");
+    }
+
+    #[test]
+    fn token_state_is_parsed_from_backend_strings() {
+        let parse = |store: &str, unsaved: &str| {
+            AccountsModel::from_value(
+                &json!({"accounts":[], "token_store":store, "token_unsaved":unsaved}),
+            )
+        };
+        assert!(!parse("keychain", "").token_unsaved, "all saved");
+        assert!(
+            parse("keychain", "refused").token_unsaved,
+            "refused counts as unsaved"
+        );
+        assert!(
+            parse("keychain", "full").token_unsaved,
+            "full counts as unsaved"
+        );
+        assert_eq!(parse("memory", "").token_store, "memory");
+        assert_eq!(parse("keychain", "").token_warning(), "");
+        assert!(parse("memory", "")
+            .token_warning()
+            .starts_with("No system keychain found"));
+        assert!(parse("keychain", "refused")
+            .token_warning()
+            .starts_with("The system keychain refused"));
     }
 
     #[test]
@@ -480,5 +536,35 @@ mod tests {
             vec![json!("user"), json!("secret"), json!("123456"), Value::Null]
         );
         assert_eq!(add_offline(" Pablo ").1, vec![json!("Pablo")]);
+    }
+
+    #[test]
+    fn change_skin_only_for_active_offline_profile() {
+        assert!(AccountKind::Offline.can_change_skin());
+        assert!(!AccountKind::Microsoft.can_change_skin());
+        assert!(!AccountKind::Elyby.can_change_skin());
+        let model = |active: &str| {
+            AccountsModel::from_value(&json!({
+                "accounts":[{"id":"ms","name":"Pablo","type":"microsoft"},{"id":"ely","name":"Mika","type":"elyby"},{"id":"off","name":"Local","type":"offline"}],
+                "active":active
+            }))
+        };
+        assert!(!model("ms").active_can_change_skin());
+        assert!(!model("ely").active_can_change_skin());
+        assert!(model("off").active_can_change_skin());
+        assert!(!model("missing").active_can_change_skin());
+        assert!(!AccountsModel::default().active_can_change_skin());
+    }
+
+    #[test]
+    fn offline_name_rule_matches_minecraft() {
+        assert!(valid_offline_name("Steve_2"));
+        assert!(valid_offline_name("abc"));
+        assert!(valid_offline_name("ABCDEFGHIJKLMNOP"));
+        assert!(!valid_offline_name("ab"));
+        assert!(!valid_offline_name("ABCDEFGHIJKLMNOPQ"));
+        assert!(!valid_offline_name("Steve 2"));
+        assert!(!valid_offline_name("Éclair"));
+        assert!(!valid_offline_name("a-b-c"));
     }
 }

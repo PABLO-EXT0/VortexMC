@@ -336,7 +336,14 @@ fn a_running_server_blocks_delete_and_settings_through_the_shared_supervisor() {
         .unwrap();
     wait_until("Done", || sup.status("shared-busy").state == State::Running);
     assert!(vx_server::lifecycle::is_running("shared-busy"));
-    let del = store.delete("shared-busy").unwrap_err();
+    let trash = vx_content::trash::Trash::new(
+        std::sync::Arc::new(vx_core::paths::Paths::new(_d.path())),
+        std::sync::Arc::new(vx_core::audit::AuditLog::new(_d.path().join("audit.log"))),
+        || serde_json::json!({"keep_days": 7, "max_mb": 512}),
+        None,
+        |_| false,
+    );
+    let del = store.delete("shared-busy", false, &trash).unwrap_err();
     assert!(del.message.contains("Stop the server"), "{}", del.message);
     let upd = store
         .update(
@@ -350,7 +357,7 @@ fn a_running_server_blocks_delete_and_settings_through_the_shared_supervisor() {
     assert!(upd.message.contains("Stop the server"), "{}", upd.message);
     sup.stop("shared-busy", Duration::from_secs(20));
     assert!(!vx_server::lifecycle::is_running("shared-busy"));
-    assert!(store.delete("shared-busy").is_ok());
+    assert!(store.delete("shared-busy", false, &trash).is_ok());
 }
 
 #[test]

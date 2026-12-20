@@ -2,6 +2,7 @@ import { InstanceMorePage } from "../pages/instance_more.slint";
 import { MoreRow } from "../pages/instance_more/saves.slint";
 import { SettingsState } from "../pages/settings/state.slint";
 import { Nav } from "nav.slint";
+import { TransferState } from "transfer.slint";
 
 // Saves, diagnostics and instance settings data. Rust fills the properties and handles the callbacks
 // (vx-shell pages/instance_more.rs). Fixtures only run in tour mode.
@@ -35,11 +36,28 @@ export global InstanceMoreState {
     in-out property<string> original-jvm-args: "";
     in-out property<string> original-window-width: "";
     in-out property<string> original-window-height: "";
+    // The instance picture the Settings tab shows, and whether the player picked one (Rust fills both).
+    in-out property<image> cover;
+    in-out property<bool> cover-custom: false;
     in-out property<bool> confirm-open: false;
     in-out property<string> confirm-title: "";
     in-out property<string> confirm-message: "";
     in-out property<string> confirm-label: "";
     in-out property<string> backup-hint: "";
+    // A progress line for a running task, and the appearance presets the Settings dropdown offers (ids are
+    // aligned with the labels; index 0 is the global appearance, saved as "").
+    in-out property<string> notice: "";
+    in-out property<[string]> appearance-options: ["Automatic"];
+    in-out property<[string]> appearance-ids: [""];
+    in-out property<string> appearance-id: "";
+    in-out property<string> original-appearance-preset: "Automatic";
+    // The add or edit dialog for a saved server (Servers tab).
+    in-out property<bool> server-dialog-open: false;
+    in-out property<string> server-dialog-title: "Add server";
+    in-out property<string> server-dialog-name: "";
+    in-out property<string> server-dialog-address: "";
+    in-out property<string> server-dialog-error: "";
+    in-out property<bool> server-dialog-busy: false;
 
     callback tab-changed(string);
     callback section-changed(string);
@@ -58,6 +76,13 @@ export global InstanceMoreState {
     callback delete-instance();
     callback confirm-accepted();
     callback confirm-cancelled();
+    callback server-saved(string, string);
+    callback server-cancelled();
+    callback dismiss-notice();
+    // Fired after a Settings save lands, so the instance page header and cache follow the new name and settings.
+    callback settings-saved();
+    callback pick-cover();
+    callback reset-cover();
 }
 
 export component InstanceMoreHost inherits InstanceMorePage {
@@ -68,6 +93,9 @@ export component InstanceMoreHost inherits InstanceMorePage {
     findings: InstanceMoreState.findings;
     status: InstanceMoreState.status;
     backup-hint: InstanceMoreState.backup-hint;
+    notice: InstanceMoreState.notice;
+    appearance-options: InstanceMoreState.appearance-options;
+    original-appearance-preset: InstanceMoreState.original-appearance-preset;
     summary: InstanceMoreState.summary;
     last-check: InstanceMoreState.last-check;
     checking: InstanceMoreState.checking;
@@ -91,11 +119,18 @@ export component InstanceMoreHost inherits InstanceMorePage {
     original-jvm-args: InstanceMoreState.original-jvm-args;
     original-window-width: InstanceMoreState.original-window-width;
     original-window-height: InstanceMoreState.original-window-height;
+    cover: InstanceMoreState.cover;
+    cover-custom: InstanceMoreState.cover-custom;
 
     section-changed(tab) => { InstanceMoreState.section-changed(tab); }
+    dismiss-notice => { InstanceMoreState.dismiss-notice(); }
     header-action(tab) => { InstanceMoreState.header-action(tab); }
     row-action(tab, id) => { InstanceMoreState.row-action(tab, id); }
-    row-menu-action(tab, id, action) => { InstanceMoreState.row-menu-action(tab, id, action); }
+    row-menu-action(tab, id, action) => {
+        if tab == "Worlds" && action == "Copy to…" { TransferState.open-world(id, "copy"); }
+        else if tab == "Worlds" && action == "Move to…" { TransferState.open-world(id, "move"); }
+        else { InstanceMoreState.row-menu-action(tab, id, action); }
+    }
     retry => { InstanceMoreState.retry(); }
     run-check => { InstanceMoreState.run-check(); }
     verify-files => { InstanceMoreState.verify-files(); }
@@ -106,5 +141,7 @@ export component InstanceMoreHost inherits InstanceMorePage {
     save-settings(name, memory, java, args, width, height, appearance) => { InstanceMoreState.save-settings(name, memory, java, args, width, height, appearance); }
     cancel-settings => { InstanceMoreState.cancel-settings(); }
     delete-instance => { InstanceMoreState.delete-instance(); }
+    pick-cover => { InstanceMoreState.pick-cover(); }
+    reset-cover => { InstanceMoreState.reset-cover(); }
     open-backup-settings => { SettingsState.section = "Storage"; Nav.go("settings"); }
 }

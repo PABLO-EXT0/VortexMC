@@ -329,3 +329,37 @@ fn purge_empty_audit_orphans_and_tree_size() {
     t.trash.enforce("");
     assert!(!orphan.exists());
 }
+
+#[test]
+fn a_server_folder_goes_to_the_trash_and_comes_back_to_the_same_path() {
+    let t = setup(512);
+    let dir = t.env.paths.servers_dir().join("abc");
+    std::fs::create_dir_all(dir.join("world")).unwrap();
+    std::fs::write(dir.join("server.json"), b"{}").unwrap();
+    let item = t.put(&dir, "server").unwrap();
+    assert!(!dir.exists());
+    assert_eq!(item["kind"], "server");
+    t.trash.restore(&item["id"], "ask").unwrap();
+    assert!(dir.join("server.json").is_file() && dir.join("world").is_dir());
+    assert!(t.trash.list().is_empty());
+}
+
+#[test]
+fn a_server_is_never_restored_under_a_renamed_folder() {
+    let t = setup(512);
+    let dir = t.env.paths.servers_dir().join("abc");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("server.json"), b"old").unwrap();
+    let item = t.put(&dir, "server").unwrap();
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("server.json"), b"new").unwrap();
+    for mode in ["ask", "copy"] {
+        let e = t.trash.restore(&item["id"], mode).unwrap_err();
+        assert_eq!(e.code, "trash_conflict");
+        assert_eq!(e.message, "A server with this folder already exists");
+    }
+    assert!(t.trash.check_restorable(&item["id"]).is_err());
+    assert_eq!(std::fs::read(dir.join("server.json")).unwrap(), b"new");
+    assert!(!t.env.paths.servers_dir().join("abc (restored)").exists());
+    assert_eq!(t.trash.list().len(), 1);
+}

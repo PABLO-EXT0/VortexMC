@@ -23,6 +23,8 @@ export component InstanceCompactRow inherits Rectangle {
     callback stop-requested(string);
     callback settings-requested(string);
     callback open-requested(string);
+    // Right-click asks the page for the context menu: id, window-absolute x and y.
+    callback menu-requested(string, length, length);
     property<bool> hovered: row-area.has-hover;
     property<bool> busy: root.installing || root.downloading;
     property<bool> shown: false;
@@ -48,7 +50,7 @@ export component InstanceCompactRow inherits Rectangle {
         // Status dot, pulsing only while the instance is busy; the text steps right to make room for it.
         Rectangle {
             x: 606px; y: 48px; width: 8px; height: 8px; border-radius: 4px; background: Tokens.accent;
-            opacity: root.busy ? 0.4 + 0.6 * (1 + sin(mod(animation-tick() / 1ms, 1600) / 1600 * 360deg)) / 2 : 0;
+            opacity: root.busy ? (ControlStyle.reduced-motion ? 1 : 0.4 + 0.6 * (1 + sin(mod(animation-tick() / 1ms, 1600) / 1600 * 360deg)) / 2) : 0;
             animate opacity { duration: ControlStyle.normal; easing: ease-out; }
         }
         Text { font-family: "Inter"; x: root.busy ? 620px : 606px; y: 0; width: 256px; height: 104px;
@@ -70,7 +72,13 @@ export component InstanceCompactRow inherits Rectangle {
         // Gear: 25 px box, about 21 px of glyph; centred on the 44 px button.
         Image { x: parent.width - 73.5px; y: 35.5px; width: 25px; height: 25px; colorize: Tokens.ink; source: @image-url("cog.svg"); }
 
-        row-area := TouchArea { x: 16px; y: 8px; width: parent.width - 198px; height: 88px; clicked => { root.open-requested(root.instance-id); } }
+        row-area := TouchArea { x: 16px; y: 8px; width: parent.width - 198px; height: 88px; clicked => { root.open-requested(root.instance-id); }
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                    root.menu-requested(root.instance-id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                }
+            }
+        }
         settings-area := TouchArea { x: parent.width - 82px; y: 28px; width: 44px; height: 44px; clicked => { root.settings-requested(root.instance-id); } }
         settings-focus := FocusScope {
             x: parent.width - 82px; y: 28px; width: 44px; height: 44px; focus-on-click: false;

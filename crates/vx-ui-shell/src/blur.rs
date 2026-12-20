@@ -38,7 +38,7 @@ pub(crate) fn listener(
             if size.width == 0 || size.height == 0 {
                 return; // not shown yet: the first decode reads the new radius
             }
-            let target = vx_ui_skin::wallpaper::capped_target(size.width, size.height);
+            let target = crate::wallpaper::decode_target(size.width, size.height);
             let next = generation.fetch_add(1, Ordering::SeqCst) + 1;
             let path = config.lock().unwrap_or_else(|e| e.into_inner()).clone();
             start_wallpaper(

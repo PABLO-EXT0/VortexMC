@@ -26,10 +26,15 @@ export global DiscoverState {
     in-out property <string> installing-id: "";
     in-out property <string> install-error-id: "";
     in-out property <string> install-error-message: "Install failed. Try again.";
+    // The confirm before an install with warnings: its title, the warnings, and whether it is open.
+    in-out property <bool> install-confirm-open: false;
+    in-out property <string> install-confirm-title: "";
+    in-out property <string> install-confirm-message: "";
     in-out property <[string]> instances: [];
     in-out property <[string]> instance-ids: [];
     in-out property <[string]> horizon-instances: [];
     in-out property <[string]> horizon-instance-ids: [];
+    in-out property <[string]> all-instances: [];
     in-out property <[string]> versions: ["1.21.1", "1.21", "1.20.6", "1.20.1"];
     // The modpack build picker: its rows (the first is the default) and the row for the hit it is open on.
     in-out property <[string]> pack-versions: [];
@@ -39,9 +44,22 @@ export global DiscoverState {
     callback filter-changed(string, string);
     callback instance-selected(string, string);
     callback install-request(string);
+    callback install-confirm-accepted;
+    callback install-confirm-cancelled;
     callback version-request(string);
     callback pack-version-chosen(string);
     callback load-more-request;
     callback create-horizon-request;
     callback create-instance-request;
+    // The modpack review dialog (review_dialog.slint): shown after an install needs the person's confirmation.
+    in-out property <bool> review-open: false;
+    in-out property <string> review-pack-name: "";
+    in-out property <bool> review-needs-skipped: false;
+    in-out property <[string]> review-skipped: [];
+    in-out property <string> review-skipped-more: "";
+    in-out property <bool> review-needs-programs: false;
+    in-out property <[string]> review-programs: [];
+    in-out property <string> review-programs-more: "";
+    callback review-install(bool, bool);
+    callback review-cancelled();
 }

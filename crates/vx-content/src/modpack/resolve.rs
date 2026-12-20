@@ -81,6 +81,7 @@ fn item(
     mirrors: &[String],
     size: &Value,
     sha1: &Value,
+    md5: &Value,
     sha512: &Value,
     optional: bool,
 ) -> Value {
@@ -92,7 +93,7 @@ fn item(
     };
     json!({"role": "modpack", "source": source, "project_id": project_id, "title": title, "version_id": version_id, "version": "", "channel": "release",
         "name": title, "kind": kind_of(path), "path": path, "action": "install", "replaces": null, "optional": optional,
-        "file": {"name": name, "url": url, "mirrors": mirrors, "size": size, "sha1": sha1, "sha512": sha512}})
+        "file": {"name": name, "url": url, "mirrors": mirrors, "size": size, "sha1": sha1, "md5": md5, "sha512": sha512}})
 }
 
 fn stem(path: &str) -> String {
@@ -143,6 +144,7 @@ fn modrinth(pack: &Value, look: &dyn Lookups, host_ok: &HostOk) -> VxResult<Reso
             &mirrors,
             &f["size"],
             &f["sha1"],
+            &f["md5"],
             &f["sha512"],
             f["client"] == "optional",
         ));
@@ -314,6 +316,7 @@ fn curseforge(pack: &Value, look: &dyn Lookups, host_ok: &HostOk) -> VxResult<Re
             &backups,
             &size,
             &got["sha1"],
+            &got["md5"],
             &sha512,
             want["required"] == false,
         ));

@@ -3,6 +3,7 @@ import { HomeInstance } from "../pages/home/types.slint";
 import { Nav } from "nav.slint";
 import { PickGhost, PickGhostView, PickerMotion } from "../pages/home/ghost.slint";
 import { ControlStyle } from "../controls/style.slint";
+import { NewInstanceState } from "new_instance.slint";
 
 export global HomeState {
     in-out property<string> account-name: "";
@@ -14,7 +15,10 @@ export global HomeState {
     in-out property<string> launch-state: "idle";
     in-out property<bool> loading: true;
     in-out property<string> error-text: "";
+    in-out property<string> notice-text: "";
     in-out property<bool> picker-open: false;
+    in-out property<int> rail-serial: 0;
+    in-out property<bool> can-page: false;
     callback select-instance(string);
     callback launch-instance(string);
     callback stop-instance(string);
@@ -35,8 +39,11 @@ export component HomeHost inherits HomePage {
     launch-state: HomeState.launch-state;
     loading: HomeState.loading;
     error-text: HomeState.error-text;
+    notice-text: HomeState.notice-text;
     // The picker stays mounted for one pop-out after it closes (PickerMotion.exiting).
     picker-open: HomeState.picker-open || PickerMotion.exiting;
+    rail-serial: HomeState.rail-serial;
+    can-page: HomeState.can-page;
     select-instance(id) => { HomeState.select-instance(id); }
     launch-instance(id) => { HomeState.launch-instance(id); }
     stop-instance(id) => { HomeState.stop-instance(id); }
@@ -60,7 +67,7 @@ export component HomeHost inherits HomePage {
         origin-x: root.absolute-position.x;
         origin-y: root.absolute-position.y;
     }
-    create-instance => { Nav.go("instances"); }
+    create-instance => { NewInstanceState.show(0, ""); }
     retry => { HomeState.retry(); }
     pick-cover(id) => { HomeState.pick-cover(id); }
     reset-cover(id) => { HomeState.reset-cover(id); }

@@ -76,6 +76,7 @@ fn sample_model() -> InstanceViewModel {
         subtitle: "Horizon   /   1.21.4".into(),
         cover: "bundled:lakeside".into(),
         instance_type: "horizon".into(),
+        horizon_channel: "nightly".into(),
         minecraft_version: "1.21.4".into(),
         loader: "Horizon".into(),
         loader_id: "horizon".into(),

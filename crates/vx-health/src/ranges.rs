@@ -84,9 +84,60 @@ pub fn compare(a: &Version, b: &Version) -> i32 {
     if b.1.is_empty() {
         return -1;
     }
-    match a.1.cmp(&b.1) {
+    match cmp_pre(&a.1, &b.1) {
         Ordering::Less => -1,
-        _ => 1,
+        Ordering::Equal => 0,
+        Ordering::Greater => 1,
+    }
+}
+
+/// Orders two pre-release part lists the way semver does: digits and letters are compared chunk by chunk, numbers
+/// by value (so "pre2" < "pre10"), a number before a word, and a shorter list before a longer one that starts alike.
+fn cmp_pre(a: &[String], b: &[String]) -> Ordering {
+    let (x, y) = (chunks(a), chunks(b));
+    for (p, q) in x.iter().zip(y.iter()) {
+        let ord = cmp_chunk(p, q);
+        if ord != Ordering::Equal {
+            return ord;
+        }
+    }
+    x.len().cmp(&y.len())
+}
+
+/// Splits "pre10b" into ["pre", "10", "b"]; parts are already split on `.`, `-` and `_`.
+fn chunks(parts: &[String]) -> Vec<&str> {
+    let mut out = Vec::new();
+    for part in parts {
+        let mut start = 0;
+        let mut prev_digit: Option<bool> = None;
+        for (i, c) in part.char_indices() {
+            let d = c.is_ascii_digit();
+            if prev_digit.is_some_and(|pd| pd != d) {
+                out.push(&part[start..i]);
+                start = i;
+            }
+            prev_digit = Some(d);
+        }
+        if start < part.len() {
+            out.push(&part[start..]);
+        }
+    }
+    out
+}
+
+fn cmp_chunk(x: &str, y: &str) -> Ordering {
+    let (nx, ny) = (
+        x.starts_with(|c: char| c.is_ascii_digit()),
+        y.starts_with(|c: char| c.is_ascii_digit()),
+    );
+    match (nx, ny) {
+        (true, true) => {
+            let (xt, yt) = (x.trim_start_matches('0'), y.trim_start_matches('0'));
+            xt.len().cmp(&yt.len()).then_with(|| xt.cmp(yt))
+        }
+        (true, false) => Ordering::Less,
+        (false, true) => Ordering::Greater,
+        (false, false) => x.cmp(y),
     }
 }
 
@@ -245,5 +296,30 @@ pub fn show(spec: &Value) -> String {
     match spec {
         Value::Array(a) => a.iter().map(crate::pys).collect::<Vec<_>>().join(" or "),
         o => crate::pys(o),
+    }
+}
+
+#[cfg(test)]
+mod prerelease_order_tests {
+    use super::*;
+
+    fn cmp_str(a: &str, b: &str) -> i32 {
+        compare(&ps(a, false).unwrap(), &ps(b, false).unwrap())
+    }
+
+    #[test]
+    fn numbered_pre_releases_compare_by_value() {
+        assert_eq!(cmp_str("1.0-pre2", "1.0-pre10"), -1);
+        assert_eq!(cmp_str("1.0-pre10", "1.0-pre2"), 1);
+        assert_eq!(cmp_str("1.0-pre2", "1.0-pre2"), 0);
+    }
+
+    #[test]
+    fn pre_releases_order_before_their_release() {
+        assert_eq!(cmp_str("1.0-beta3", "1.0"), -1);
+        assert_eq!(cmp_str("1.0-rc1", "1.0"), -1);
+        assert_eq!(cmp_str("1.0-alpha.9", "1.0-beta.1"), -1);
+        assert_eq!(cmp_str("1.0-beta3", "1.0-rc1"), -1);
+        assert_eq!(cmp_str("1.0-rc1", "1.0-beta3"), 1);
     }
 }

@@ -26,7 +26,7 @@ mod fixtures;
 pub mod head;
 pub mod page;
 pub mod tour;
-pub mod upload;
+pub use vx_ui_skin_file as upload;
 include!("renderer_geometry.inc.rs");
 include!("renderer_draw.inc.rs");
 include!("renderer_figure.inc.rs");

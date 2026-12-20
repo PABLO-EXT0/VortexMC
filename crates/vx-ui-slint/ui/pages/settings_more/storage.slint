@@ -1,12 +1,18 @@
-import { SettingRow } from "common.slint";
+import { SettingRow, SectionHeader } from "common.slint";
+import { BouncyScroll } from "../../widgets/scroll.slint";
 import { Type } from "../../tokens.slint";
+import { SettingsStyle } from "../settings/style.slint";
 
+// Used and free space, then the rows in four groups. Every group caption sits 28 px below the rows above it and
+// 8 px above its own rows. Rows are 56 px: Files 28 to 140, Trash 168 to 364, Backups 392 to 532, Setup 560 to 644.
 export component StorageSection inherits Rectangle {
     in property<color> accent;
     in property<string> used-text: "—";
     in property<string> free-text: "—";
     // Share of the disk VortexMC uses, 0 to 100
     in property<float> fill: 0;
+    in property<string> data-folder-value: "Manage folder";
+    in property<string> data-folder-action: "choose_data_folder";
     in property<string> trash-days: "—";
     in property<string> trash-limit: "—";
     in property<bool> auto-backups: true;
@@ -14,18 +20,25 @@ export component StorageSection inherits Rectangle {
     callback setting-changed(string, string);
     callback action-requested(string);
     callback section-selected(string);
-    Text { x: 0px; y: 41px; text: root.used-text + " used by VortexMC"; color: #f0f0f2FF; font-family: Type.ui-family; font-size: Type.section-heading; font-weight: Type.heading-weight; }
-    Text { x: parent.width - 230px; y: 45px; width: 230px; horizontal-alignment: right; text: root.free-text + " free on disk"; color: #C1C3C9FF; font-size: 18px; }
-    Rectangle { x: 0px; y: 97px; width: parent.width; height: 9px; border-radius: 4px; background: #404043FF;
-        Rectangle { x: 0px; y: 0px; width: root.fill > 0 ? max(4px, parent.width * min(100, root.fill) / 100) : 0px; height: parent.height; border-radius: 4px; background: root.accent; }
+    Text { x: 0px; y: 0px; height: 22px; text: root.used-text + " used by VortexMC"; color: #f0f0f2FF; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.header-weight; vertical-alignment: center; }
+    Text { x: parent.width - 260px; y: 0px; width: 260px; height: 22px; horizontal-alignment: right; text: root.free-text + " free on disk"; color: SettingsStyle.hint-ink; font-family: Type.ui-family; font-size: SettingsStyle.hint-size; vertical-alignment: center; }
+    Rectangle { x: 0px; y: 30px; width: parent.width; height: 6px; border-radius: 3px; background: #404043FF;
+        Rectangle { x: 0px; y: 0px; width: root.fill > 0 ? max(4px, parent.width * min(100, root.fill) / 100) : 0px; height: parent.height; border-radius: 3px; background: root.accent; }
     }
-    SettingRow { y: 133px; row-height: 91px; width: parent.width; label: "Data folder"; value: "Manage folder"; action: "choose_data_folder"; accent: root.accent; activated(key) => { root.action-requested(key); } }
-    SettingRow { y: 224px; row-height: 91px; width: parent.width; label: "Disk usage"; value: "View breakdown"; action: "navigate:Usage"; accent: root.accent; activated(key) => { root.section-selected("Usage"); } }
-    SettingRow { y: 315px; row-height: 91px; width: parent.width; label: "Trash retention"; value: root.trash-days; key: "trash.keep_days"; action: "step:trash.keep_days:increment"; accent: root.accent; activated(key) => { root.action-requested(key); } }
-    SettingRow { y: 406px; row-height: 91px; width: parent.width; label: "Trash size limit"; value: root.trash-limit; key: "trash.max_mb"; action: "step:trash.max_mb:increment"; accent: root.accent; activated(key) => { root.action-requested(key); } }
-    SettingRow { y: 497px; row-height: 91px; width: parent.width; label: "Back up worlds when the game closes"; toggle: true; checked: root.auto-backups; key: "world_backups.auto_on_exit"; accent: root.accent;
-        changed(key, value) => { root.setting-changed(key, value); } }
-    SettingRow { y: 588px; row-height: 91px; width: parent.width; label: "Keep the last N automatic backups per world"; value: root.keep-auto; key: "world_backups.keep_auto"; action: "step:world_backups.keep_auto:increment"; accent: root.accent; activated(key) => { root.action-requested(key); } }
-    SettingRow { y: 679px; row-height: 91px; width: parent.width; label: "Deleted items"; value: "Open trash"; action: "open_trash"; accent: root.accent; activated(key) => { root.action-requested(key); } }
-    SettingRow { y: 770px; row-height: 91px; width: parent.width; label: "Initial setup"; value: "Run again"; action: "restart_onboarding"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
+    // The rows scroll inside the panel, so every row is reachable at the default window size.
+    BouncyScroll { x: 0px; y: 48px; width: parent.width; height: parent.height - 48px; content-height: 660px;
+        SectionHeader { x: 0px; y: 0px; width: parent.width; text: "Files"; }
+        SettingRow { y: 28px; width: parent.width; label: "Data folder"; value: root.data-folder-value; action: root.data-folder-action; accent: root.accent; activated(key) => { root.action-requested(key); } }
+        SettingRow { y: 84px; width: parent.width; label: "Disk usage"; value: "View breakdown"; action: "navigate:Usage"; accent: root.accent; activated(key) => { root.section-selected("Usage"); } }
+        SectionHeader { x: 0px; y: 168px; width: parent.width; text: "Trash"; }
+        SettingRow { y: 196px; width: parent.width; label: "Trash retention"; value: root.trash-days; key: "trash.keep_days"; action: "step:trash.keep_days:increment"; step-down: "step:trash.keep_days:decrement"; accent: root.accent; activated(key) => { root.action-requested(key); } }
+        SettingRow { y: 252px; width: parent.width; label: "Trash size limit"; value: root.trash-limit; key: "trash.max_mb"; action: "step:trash.max_mb:increment"; step-down: "step:trash.max_mb:decrement"; accent: root.accent; activated(key) => { root.action-requested(key); } }
+        SettingRow { y: 308px; width: parent.width; label: "Deleted items"; value: "Open trash"; action: "open_trash"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
+        SectionHeader { x: 0px; y: 392px; width: parent.width; text: "Backups"; }
+        SettingRow { y: 420px; width: parent.width; label: "Back up worlds when the game closes"; toggle: true; checked: root.auto-backups; key: "world_backups.auto_on_exit"; accent: root.accent;
+            changed(key, value) => { root.setting-changed(key, value); } }
+        SettingRow { y: 476px; width: parent.width; label: "Automatic backups kept per world"; value: root.keep-auto; key: "world_backups.keep_auto"; action: "step:world_backups.keep_auto:increment"; step-down: "step:world_backups.keep_auto:decrement"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
+        SectionHeader { x: 0px; y: 560px; width: parent.width; text: "Setup"; }
+        SettingRow { y: 588px; width: parent.width; label: "Initial setup"; value: "Run again"; action: "restart_onboarding"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
+    }
 }

@@ -1,6 +1,9 @@
-use crate::{Controller, HorizonViewModel};
-use slint::ComponentHandle;
+use crate::{Controller, HorizonViewModel, ServerPanel};
+use slint::{ComponentHandle, Model};
 use std::cell::RefCell;
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_core::model;
 use vx_ui_core::route::RouteDispatch;
@@ -8,14 +11,18 @@ use vx_ui_skin::tour;
 use vx_ui_slint::{AppWindow, HorizonBuild, HorizonDiskRow, HorizonInstance, HorizonState, Nav};
 
 thread_local! {
-    // Task subscriptions live on the UI thread until the task reports its end.
-    static TASKS: RefCell<Vec<vx_core::events::Subscription>> = const { RefCell::new(Vec::new()) };
-    // Re-reads the page while the dedicated server starts or stops; kept alive here.
+    // Task watchers by task id, kept on the UI thread until the task reports its end (BE-HZN-09).
+    static TASKS: RefCell<HashMap<String, vx_core::events::Subscription>> = RefCell::new(HashMap::new());
+    // Re-reads the server line while the dedicated server starts or stops; kept alive here.
     static SERVER_TICK: RefCell<Option<slint::Timer>> = const { RefCell::new(None) };
+    // Outcome of the last "Check for new build" (BE-HZN-04): Ok(Some(title)) = a newer build,
+    // Ok(None) = nothing new, Err = the check failed. Kept so the reload that follows does not overwrite it.
+    static LAST_CHECK: RefCell<Option<Result<Option<String>, String>>> = const { RefCell::new(None) };
 }
 
 fn apply(ui: &AppWindow, vm: HorizonViewModel) {
     let s = ui.global::<HorizonState>();
+    crate::server_panel::remember(&vm.server);
     let rows: Vec<HorizonInstance> = vm
         .instances
         .iter()
@@ -72,8 +79,17 @@ fn apply(ui: &AppWindow, vm: HorizonViewModel) {
             })
             .collect(),
     ));
-    s.set_update_label(vm.update_label.into());
-    s.set_update_available(vm.update_available);
+    let check = LAST_CHECK.with(|c| c.borrow().clone());
+    match &check {
+        Some(Ok(Some(title))) => {
+            s.set_update_label(format!("Install {title}").into());
+            s.set_update_available(true);
+        }
+        _ => {
+            s.set_update_label(vm.update_label.into());
+            s.set_update_available(vm.update_available);
+        }
+    }
     s.set_player_done(vm.setup[0].complete);
     s.set_tools_done(vm.setup[1].complete);
     s.set_prepared_done(vm.setup[2].complete);
@@ -84,17 +100,50 @@ fn apply(ui: &AppWindow, vm: HorizonViewModel) {
             .position(|x| x.current)
             .map_or(0, |i| i as i32),
     );
-    s.set_server_label(vm.server.label.into());
-    s.set_server_offline(vm.server.offline);
-    s.set_server_can_start(vm.server.can_start);
-    s.set_server_can_stop(vm.server.can_stop);
-    // keep reading while the server is between states, or while a start or stop request is still running
-    s.set_server_polling(vm.server.transitional || s.get_server_busy());
-    s.set_error_text(vm.error.into());
+    apply_server(ui, vm.server);
+    let error = match check {
+        Some(Err(msg)) if vm.error.is_empty() => msg,
+        _ => vm.error,
+    };
+    s.set_error_text(error.into());
     s.set_loading(false);
 }
 
-fn reload(ui: &AppWindow, c: &Controller) {
+/// Shows the dedicated server's line. Polling continues while the server is between states or a start or stop
+/// request is still running.
+fn apply_server(ui: &AppWindow, server: ServerPanel) {
+    let s = ui.global::<HorizonState>();
+    s.set_server_label(server.label.into());
+    s.set_server_offline(server.offline);
+    s.set_server_address(server.address.into());
+    s.set_server_can_start(server.can_start);
+    s.set_server_can_stop(server.can_stop);
+    s.set_server_configured(server.configured);
+    s.set_server_can_setup(server.can_setup);
+    s.set_server_can_console(server.can_console);
+    s.set_server_polling(server.transitional || s.get_server_busy());
+}
+
+/// Server ticks are 2 s apart. While the server is running, only every fifth tick (10 s) re-reads it, so a crash
+/// shows up without a manual reload (BE-HZN-08).
+const RUNNING_TICKS: u32 = 5;
+
+/// Whether a tick should re-read the server: every tick while it is between states, and slowly while it runs.
+fn tick_due(polling: bool, running: bool, tick: u32) -> bool {
+    polling || (running && tick.is_multiple_of(RUNNING_TICKS))
+}
+
+/// Clears the in-flight flag when dropped, so a refresh that never answers (for example a failed spawn) does not
+/// block the next one.
+struct InFlight(Arc<AtomicBool>);
+
+impl Drop for InFlight {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
+pub(crate) fn reload(ui: &AppWindow, c: &Controller) {
     ui.global::<HorizonState>().set_loading(true);
     c.refresh_in_event_loop(ui.as_weak(), |ui, result| match result {
         Ok(vm) => apply(&ui, vm),
@@ -122,17 +171,15 @@ fn follow(ui: &AppWindow, c: &Controller, result: Result<serde_json::Value, ApiE
         reload(ui, c);
         return;
     };
-    let c2 = c.clone();
-    let sub = c.on_task_in_event_loop(ui.as_weak(), id, move |ui, event| {
-        if matches!(
-            event["state"].as_str(),
-            Some("done" | "error" | "cancelled")
-        ) {
-            ui.global::<HorizonState>().set_busy(false);
-            reload(&ui, &c2);
-        }
+    let (c2, key) = (c.clone(), id.clone());
+    let sub = c.on_task_end(ui.as_weak(), id.clone(), move |ui: AppWindow| {
+        drop_task(&key);
+        // the build changed, so the last check is stale (BE-HZN-04)
+        LAST_CHECK.with(|c| *c.borrow_mut() = None);
+        ui.global::<HorizonState>().set_busy(false);
+        reload(&ui, &c2);
     });
-    TASKS.with(|t| t.borrow_mut().push(sub));
+    keep_task(id, sub);
 }
 
 /// After a dedicated server start or stop returns a task, show it as busy until the task ends, then reload.
@@ -151,21 +198,34 @@ fn follow_server(ui: &AppWindow, c: &Controller, result: Result<serde_json::Valu
         reload(ui, c);
         return;
     };
-    let c2 = c.clone();
-    let sub = c.on_task_in_event_loop(ui.as_weak(), id, move |ui, event| {
-        if matches!(
-            event["state"].as_str(),
-            Some("done" | "error" | "cancelled")
-        ) {
-            ui.global::<HorizonState>().set_server_busy(false);
-            reload(&ui, &c2);
-        }
+    let (c2, key) = (c.clone(), id.clone());
+    let sub = c.on_task_end(ui.as_weak(), id.clone(), move |ui: AppWindow| {
+        drop_task(&key);
+        ui.global::<HorizonState>().set_server_busy(false);
+        reload(&ui, &c2);
     });
-    TASKS.with(|t| t.borrow_mut().push(sub));
+    keep_task(id, sub);
+}
+
+/// Keeps a task watcher alive until the task ends (BE-HZN-09).
+fn keep_task(id: String, sub: vx_core::events::Subscription) {
+    let old = TASKS.with(|t| t.borrow_mut().insert(id, sub));
+    if let Some(old) = old {
+        old.unsubscribe();
+    }
+}
+
+/// Stops and forgets a finished task's watcher. Runs on the event loop, never inside a bus dispatch.
+fn drop_task(id: &str) {
+    let sub = TASKS.with(|t| t.borrow_mut().remove(id));
+    if let Some(sub) = sub {
+        sub.unsubscribe();
+    }
 }
 
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let c = Controller::new(bridge.clone());
+    crate::server_panel::attach(ui, &c);
     let s = ui.global::<HorizonState>();
     let (w, cc) = (ui.as_weak(), c.clone());
     s.on_server_start(move || {
@@ -190,19 +250,30 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     // Silent re-read (no loading state) while the server is between states.
     let tick = slint::Timer::default();
     let (w, cc) = (ui.as_weak(), c.clone());
+    let in_flight = Arc::new(AtomicBool::new(false));
+    let mut beats = 0u32;
     tick.start(
         slint::TimerMode::Repeated,
         std::time::Duration::from_secs(2),
         move || {
-            if let Some(ui) = w.upgrade() {
-                if ui.global::<HorizonState>().get_server_polling() {
-                    cc.refresh_in_event_loop(ui.as_weak(), |ui, result| {
-                        if let Ok(vm) = result {
-                            apply(&ui, vm);
-                        }
-                    });
-                }
+            beats = beats.wrapping_add(1);
+            let Some(ui) = w.upgrade() else { return };
+            let s = ui.global::<HorizonState>();
+            if !tick_due(s.get_server_polling(), s.get_server_can_stop(), beats) {
+                return;
             }
+            // one read at a time: a slow read must not pile up the next one (BE-HZN-08)
+            if in_flight.swap(true, Ordering::SeqCst) {
+                return;
+            }
+            let guard = InFlight(in_flight.clone());
+            let w = w.clone();
+            cc.refresh_server(move |result| {
+                let _guard = guard;
+                if let Ok(server) = result {
+                    vx_ui_core::upgrade_in_event_loop(w, move |ui| apply_server(&ui, server));
+                }
+            });
         },
     );
     SERVER_TICK.with(|t| *t.borrow_mut() = Some(tick));
@@ -215,8 +286,16 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let (w, cc) = (ui.as_weak(), c.clone());
     s.on_check_update(move || {
         let (w, ctl) = (w.clone(), cc.clone());
-        cc.check_update(move |_| {
-            vx_ui_core::upgrade_in_event_loop(w, move |ui| reload(&ui, &ctl));
+        cc.check_update(move |result| {
+            let outcome = match result {
+                Ok(v) if v["installed"] == false => Ok(v["title"].as_str().map(str::to_owned)),
+                Ok(_) => Ok(None),
+                Err(e) => Err(e.message),
+            };
+            vx_ui_core::upgrade_in_event_loop(w, move |ui| {
+                LAST_CHECK.with(|c| *c.borrow_mut() = Some(outcome));
+                reload(&ui, &ctl);
+            });
         });
     });
     let (w, cc) = (ui.as_weak(), c.clone());
@@ -231,8 +310,25 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     });
     let (w, cc) = (ui.as_weak(), c.clone());
     s.on_setup_step(move |step| {
-        // Steps 0 and 1 install the player and tools; step 2 prepares the build; step 3 has no action.
-        if !(0..=2).contains(&step) {
+        // Step 0 (player) opens Accounts; step 1 installs the tools; step 2 prepares the build;
+        // step 3 (Play) opens the first Horizon instance (BE-HZN-05).
+        if step == 0 {
+            if let Some(ui) = w.upgrade() {
+                ui.global::<Nav>().invoke_go("accounts".into());
+            }
+            return;
+        }
+        if step == 3 {
+            if let Some(ui) = w.upgrade() {
+                let first = ui.global::<HorizonState>().get_instances().row_data(0);
+                if let Some(row) = first {
+                    ui.global::<Nav>()
+                        .invoke_open_instance(row.id, "overview".into());
+                }
+            }
+            return;
+        }
+        if !(1..=2).contains(&step) {
             return;
         }
         if let Some(ui) = w.upgrade() {
@@ -272,17 +368,24 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
                 match tour::state_for(&ui, route) {
                     // Screenshot tour only: the Linux mockup fixture stands in for the bridge.
                     Some(state) => {
-                        let name = if state == "25-horizon" || state == "scrolled-bottom" {
-                            "mockup-linux"
-                        } else {
-                            state.as_str()
-                        };
+                        // The server sheets open over the Linux mockup, scrolled to the server card.
+                        let server_tour =
+                            matches!(state.as_str(), "server-setup" | "server-console");
+                        let name =
+                            if state == "25-horizon" || state == "scrolled-bottom" || server_tour {
+                                "mockup-linux"
+                            } else {
+                                state.as_str()
+                            };
                         if let Some(vm) = crate::screenshot_fixture(name) {
                             apply(&ui, vm);
                         }
                         // Horizon@scrolled-bottom: scroll the page to its end so the server card is in view.
                         ui.global::<HorizonState>()
-                            .set_scroll_to_end(state == "scrolled-bottom");
+                            .set_scroll_to_end(state == "scrolled-bottom" || server_tour);
+                        if server_tour {
+                            crate::server_panel::tour(&ui, &state);
+                        }
                     }
                     None => reload(&ui, &cc),
                 }
@@ -290,4 +393,19 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         }
     });
     reload(ui, &c);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::tick_due;
+
+    #[test]
+    fn a_running_server_is_read_every_fifth_tick_and_a_transition_every_tick() {
+        assert!(tick_due(true, false, 1));
+        assert!(tick_due(true, true, 7));
+        assert!(!tick_due(false, false, 5));
+        assert!(!tick_due(false, true, 4));
+        assert!(tick_due(false, true, 5));
+        assert!(tick_due(false, true, 10));
+    }
 }

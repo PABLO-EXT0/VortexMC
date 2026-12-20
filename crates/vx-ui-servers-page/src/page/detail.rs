@@ -95,12 +95,19 @@ pub(super) fn start_or_stop(ui: &AppWindow, bridge: &Bridge, id: String, start: 
         move |ui, result| match result {
             Ok(task) => {
                 let task_id = task["id"].as_str().unwrap_or("").to_string();
+                // A start stays on Starting until its task ends: the session does not exist before then (BE-SRV-05).
+                let pending = start && !task_id.is_empty();
                 if !task_id.is_empty() {
                     let (b2, watched) = (b.clone(), id.clone());
                     follow_task(&b, &ui, task_id, move |ui, event| {
                         let state = event["state"].as_str().unwrap_or("running");
                         if state == "error" || state == "cancelled" {
-                            let msg = task_error(&event, "The server did not start.");
+                            let fallback = if start {
+                                "The server did not start."
+                            } else {
+                                "The server did not stop."
+                            };
+                            let msg = task_error(&event, fallback);
                             ui.global::<ServersState>().set_notice(msg.into());
                         }
                         if state != "running" {
@@ -108,7 +115,9 @@ pub(super) fn start_or_stop(ui: &AppWindow, bridge: &Bridge, id: String, start: 
                         }
                     });
                 }
-                refresh_status(&ui, &b, id);
+                if !pending {
+                    refresh_status(&ui, &b, id);
+                }
             }
             Err(e) => {
                 ui.global::<ServersState>().set_notice(e.message.into());
@@ -228,6 +237,7 @@ fn prefill_errors(ui: &AppWindow, errors: &[vx_ui_servers::FieldError]) {
 /// Accepts the Minecraft EULA for a server (`server_accept_eula`), which writes eula.txt.
 pub(super) fn accept_eula(ui: &AppWindow, bridge: &Bridge, id: String) {
     let name = with(|p| p.selected_row().map(|r| r.name.clone()).unwrap_or_default());
+    let b = bridge.clone();
     glue::call(
         bridge,
         "server_accept_eula",
@@ -236,16 +246,23 @@ pub(super) fn accept_eula(ui: &AppWindow, bridge: &Bridge, id: String) {
         move |ui, result| {
             let s = ui.global::<ServersState>();
             match result {
-                Ok(_) => s.set_notice(format!("The EULA is accepted for {name}.").into()),
+                Ok(_) => {
+                    s.set_notice(format!("The EULA is accepted for {name}.").into());
+                    // re-read the list so the settings tab shows "EULA accepted" (UI-HSS-20)
+                    super::reload(&ui, &b);
+                }
                 Err(e) => s.set_notice(e.message.into()),
             }
         },
     );
 }
 
-/// Deletes the selected server (`server_delete`) and returns to the list. Refused while it runs.
+/// Deletes the selected server (`server_delete`) and returns to the list. Refused while it runs. The server moves to
+/// the trash unless the dialog is in for-good mode; when the trash refuses it as too big (`trash_too_big`), the dialog
+/// reopens in for-good mode.
 pub(super) fn delete(ui: &AppWindow, bridge: &Bridge) {
     let s = ui.global::<ServersState>();
+    let permanent = s.get_delete_permanent();
     s.set_delete_open(false);
     let (id, name) = with(|p| {
         (
@@ -259,7 +276,7 @@ pub(super) fn delete(ui: &AppWindow, bridge: &Bridge) {
     glue::call(
         bridge,
         "server_delete",
-        vec![json!(id.clone())],
+        vec![json!(id.clone()), json!(permanent)],
         ui.as_weak(),
         move |ui, result| match result {
             Ok(_) => {
@@ -269,9 +286,19 @@ pub(super) fn delete(ui: &AppWindow, bridge: &Bridge) {
                     p.cursor.switch("");
                 });
                 let s = ui.global::<ServersState>();
-                s.set_notice(format!("Deleted {name}.").into());
+                let notice = if permanent {
+                    format!("Deleted {name} for good.")
+                } else {
+                    format!("Moved {name} to the trash.")
+                };
+                s.set_notice(notice.into());
                 show_list(&ui);
                 show_detail(&ui);
+            }
+            Err(e) if e.code == "trash_too_big" && !permanent => {
+                let s = ui.global::<ServersState>();
+                s.set_delete_permanent(true);
+                s.set_delete_open(true);
             }
             Err(e) => ui.global::<ServersState>().set_notice(e.message.into()),
         },

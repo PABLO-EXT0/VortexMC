@@ -330,7 +330,7 @@ fn presence_retries_with_backoff_and_picks_up_discord_opened_later() {
     );
     sh.fail.store(true, std::sync::atomic::Ordering::SeqCst);
     p.on_game(&json!({"instance_id": "a", "state": "running"}));
-    assert_eq!((p.step(), p.step()), (Some(3.0), Some(5.0)));
+    assert_eq!((p.step(), p.step()), (Some(3.0), Some(6.0)));
     assert_eq!(p.status()["state"], "unavailable");
     sh.fail.store(false, std::sync::atomic::Ordering::SeqCst);
     assert_eq!(p.step(), Some(CHECK));

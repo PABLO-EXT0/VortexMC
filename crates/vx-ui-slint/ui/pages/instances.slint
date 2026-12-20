@@ -1,4 +1,5 @@
 import { FrostPanel } from "../widgets/frost.slint";
+import { ContextMenu } from "../controls/menus.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { Tokens } from "../tokens.slint";
 import { InstancesToolbar } from "instances/toolbar.slint";
@@ -39,11 +40,13 @@ export component InstancesPage inherits Rectangle {
     in property<bool> loading: false;
     in property<bool> installing: false;
     in property<string> error-message: "";
+    in property<string> play-error: "";
     callback search-changed(string);
     callback filter-changed(string);
     callback sort-changed(string);
     callback view-changed(bool);
     callback create-requested();
+    callback import-requested();
     callback retry-requested();
     callback launch-requested(string);
     callback stop-requested(string);
@@ -51,24 +54,34 @@ export component InstancesPage inherits Rectangle {
     callback open-requested(string);
     callback repair-requested(string);
     callback remove-requested(string);
+    callback duplicate-requested(string);
+    // Context menu state: the instance it belongs to ("" = closed) and its position inside the page.
+    property<string> menu-id: "";
+    property<length> menu-x: 0px;
+    property<length> menu-y: 0px;
+    // The broken row whose Remove was clicked once; a second click on it removes the folder.
+    in-out property<string> confirm-remove: "";
 
 
     background: transparent;
     width: InstancesPageStyle.panel-width;
     height: 100%;
 
-    // Clicking the empty page area closes the sort popup.
-    TouchArea { width: parent.width; height: parent.height; clicked => { if root.sort-open { root.sort-open = false; } } }
-
+    // A Play or Stop error, above the list.
+    if root.play-error != "" : Text {
+        x: 36px; y: 176px; width: InstancesPageStyle.panel-width - 72px; height: 18px;
+        text: root.play-error; color: Tokens.error; font-size: 13px; overflow: elide;
+    }
     // List panel: grid view shows cards, compact view shows rows. Both top-align at y 25 / 10.
     FrostPanel {
         x: 0; y: 197px; width: InstancesPageStyle.panel-width; height: InstancesPageStyle.list-height;
         tint-alpha: Tokens.frost-alpha-strong; border-radius: 22px;
         BouncyScroll {
             x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
+            // Broken-folder rows sit below the instances, so each one adds 64 px to the scroll height.
             content-height: root.compact
-                ? 10px + root.instances.length * InstancesPageStyle.row-height
-                : max(InstancesPageStyle.list-height, 51px + ceil(root.instances.length / 3.0) * InstancesPageStyle.card-row-pitch);
+                ? 10px + root.instances.length * InstancesPageStyle.row-height + root.broken-instances.length * 64px
+                : max(InstancesPageStyle.list-height, 51px + ceil(root.instances.length / 3.0) * InstancesPageStyle.card-row-pitch + root.broken-instances.length * 64px);
             // One ViewFade per view, sort and filter: a change makes a new one, so the view fades in and the items
             // stagger again (cards: Reveal wave; rows: row stagger). Search keystrokes keep the same key.
             for view-key in [(root.compact ? "compact" : "cards") + root.sort-key + root.filter-key] : ViewFade {
@@ -85,6 +98,7 @@ export component InstancesPage inherits Rectangle {
                     stop-requested(id) => { root.sort-open = false; root.stop-requested(id); }
                     settings-requested(id) => { root.sort-open = false; root.settings-requested(id); }
                     open-requested(id) => { root.sort-open = false; root.open-requested(id); }
+                    menu-requested(id, x, y) => { root.sort-open = false; root.menu-id = id; root.menu-x = x - root.absolute-position.x; root.menu-y = y - root.absolute-position.y; }
                 }
                 for item[index] in (root.compact ? root.instances : []) : InstanceCompactRow {
                     x: 0px; y: 10px + index * InstancesPageStyle.row-height; width: InstancesPageStyle.panel-width; height: InstancesPageStyle.row-height;
@@ -96,7 +110,18 @@ export component InstancesPage inherits Rectangle {
                     stop-requested(id) => { root.sort-open = false; root.stop-requested(id); }
                     settings-requested(id) => { root.sort-open = false; root.settings-requested(id); }
                     open-requested(id) => { root.sort-open = false; root.open-requested(id); }
+                    menu-requested(id, x, y) => { root.sort-open = false; root.menu-id = id; root.menu-x = x - root.absolute-position.x; root.menu-y = y - root.absolute-position.y; }
                 }
+            }
+            // Broken folders, inside the scroll content below the instances. Remove asks once ("Sure?") first.
+            for broken[index] in root.broken-instances : Rectangle {
+                x: 28px; y: root.compact ? 10px + root.instances.length * InstancesPageStyle.row-height + index * 64px : 26px + ceil(root.instances.length / 3.0) * InstancesPageStyle.card-row-pitch + index * 64px;
+                width: parent.width - 56px; height: 56px; background: #281C1012; border-color: #FF777745; border-width: 1px; border-radius: 9px;
+                Text { x: 16px; y: 0; width: parent.width - 190px; height: parent.height; text: broken.name + "  ·  Needs repair"; color: #FF9A9AFF; font-size: 15px; vertical-alignment: center; overflow: elide; }
+                Text { x: parent.width - 166px; y: 0; width: 68px; height: parent.height; text: "Repair"; color: broken.actionable ? Tokens.accent : #777777FF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
+                Text { x: parent.width - 82px; y: 0; width: 68px; height: parent.height; text: root.confirm-remove == broken.id ? "Sure?" : "Remove"; color: broken.actionable ? #FF9999FF : #777777FF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
+                TouchArea { x: parent.width - 166px; y: 4px; width: 68px; height: 48px; enabled: broken.actionable; clicked => { root.repair-requested(broken.id); } }
+                TouchArea { x: parent.width - 82px; y: 4px; width: 68px; height: 48px; enabled: broken.actionable; clicked => { if (root.confirm-remove == broken.id) { root.confirm-remove = ""; root.remove-requested(broken.id); } else { root.confirm-remove = broken.id; } } }
             }
         }
         // Loading shows skeleton cards; empty and error states use EmptyState. The copy depends on whether a search or filter is active.
@@ -115,17 +140,11 @@ export component InstancesPage inherits Rectangle {
                 action => { root.retry-requested(); }
             }
         }
-        // Broken folders. Repair and Remove stay disabled until the bridge returns structured ids.
-        for broken[index] in root.broken-instances : Rectangle {
-            x: 28px; y: root.compact ? 10px + root.instances.length * InstancesPageStyle.row-height + index * 64px : 26px + ceil(root.instances.length / 3.0) * InstancesPageStyle.card-row-pitch + index * 64px;
-            width: parent.width - 56px; height: 56px; background: #281C1012; border-color: #FF777745; border-width: 1px; border-radius: 9px;
-            Text { x: 16px; y: 0; width: parent.width - 190px; height: parent.height; text: broken.name + "  ·  Needs repair"; color: #FF9A9AFF; font-size: 15px; vertical-alignment: center; overflow: elide; }
-            Text { x: parent.width - 166px; y: 0; width: 68px; height: parent.height; text: "Repair"; color: broken.actionable ? Tokens.accent : #777777FF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
-            Text { x: parent.width - 82px; y: 0; width: 68px; height: parent.height; text: "Remove"; color: broken.actionable ? #FF9999FF : #777777FF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
-            TouchArea { x: parent.width - 166px; y: 4px; width: 68px; height: 48px; enabled: broken.actionable; clicked => { root.repair-requested(broken.id); } }
-            TouchArea { x: parent.width - 82px; y: 4px; width: 68px; height: 48px; enabled: broken.actionable; clicked => { root.remove-requested(broken.id); } }
-        }
     }
+
+    // While the sort popup is open, a full-page scrim over the list closes it on any outside click.
+    // It sits under the toolbar (declared after), so the sort trigger and the popup still get their own clicks.
+    if root.sort-open: TouchArea { width: parent.width; height: parent.height; clicked => { root.sort-open = false; } }
 
     InstancesToolbar {
         x: 0px; y: 7px; width: InstancesPageStyle.panel-width; height: InstancesPageStyle.header-height;
@@ -136,5 +155,24 @@ export component InstancesPage inherits Rectangle {
         sort-changed(value) => { root.sort-open = false; root.sort-changed(value); }
         view-changed(value) => { root.sort-open = false; root.view-changed(value); }
         create-requested => { root.sort-open = false; root.create-requested(); }
+        import-requested => { root.sort-open = false; root.import-requested(); }
+    }
+
+    // Context menu: a scrim closes it on any click (right-click included), then the menu sits above the scrim.
+    if root.menu-id != "" : TouchArea {
+        width: parent.width; height: parent.height;
+        pointer-event(e) => { if e.kind == PointerEventKind.down { root.menu-id = ""; } }
+    }
+    if root.menu-id != "" : ContextMenu {
+        x: min(root.menu-x, root.width - self.width - 8px);
+        y: min(root.menu-y, root.height - self.height - 8px);
+        items: ["Open", "Settings", "Duplicate"];
+        chosen(i) => {
+            if i == 0 { root.open-requested(root.menu-id); }
+            if i == 1 { root.settings-requested(root.menu-id); }
+            if i == 2 { root.duplicate-requested(root.menu-id); }
+            root.menu-id = "";
+        }
+        changed shown => { if !self.shown { root.menu-id = ""; } }
     }
 }

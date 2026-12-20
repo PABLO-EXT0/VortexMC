@@ -10,6 +10,7 @@ export global AccountsState {
     in-out property<string> active-avatar-fallback: "";
     in-out property<bool> has-active: false;
     in-out property<string> message: "";
+    in-out property<string> token-warning: "";
     in-out property<int> total-count: 0;
     in-out property<int> first-visible: 1;
     in-out property<bool> loading: true;
@@ -18,7 +19,14 @@ export global AccountsState {
     in-out property<string> pending-remove-id: "";
     in-out property<string> elyby-error: "";
     in-out property<bool> elyby-busy: false;
+    in-out property<string> offline-name: "";
+    in-out property<bool> show-ms-dialog: false;
+    in-out property<string> ms-user-code: "";
+    // Backend task id of the running Microsoft sign-in, so Cancel can stop it.
+    in-out property<string> ms-task-id: "";
     callback sign-in-microsoft();
+    callback open-microsoft-login();
+    callback cancel-microsoft();
     callback submit-elyby(string, string, string);
     callback cancel-elyby();
     callback add-offline(string);
@@ -38,6 +46,7 @@ export component AccountsHost inherits AccountsPage {
     active-avatar-fallback: AccountsState.active-avatar-fallback;
     has-active: AccountsState.has-active;
     message: AccountsState.message;
+    token-warning: AccountsState.token-warning;
     total-count: AccountsState.total-count;
     first-visible: AccountsState.first-visible;
     loading: AccountsState.loading;
@@ -46,7 +55,12 @@ export component AccountsHost inherits AccountsPage {
     pending-remove-id: AccountsState.pending-remove-id;
     elyby-error: AccountsState.elyby-error;
     elyby-busy: AccountsState.elyby-busy;
+    offline-name <=> AccountsState.offline-name;
+    show-ms-dialog: AccountsState.show-ms-dialog;
+    ms-user-code: AccountsState.ms-user-code;
     sign-in-microsoft => { AccountsState.sign-in-microsoft(); }
+    open-microsoft-login => { AccountsState.open-microsoft-login(); }
+    cancel-microsoft => { AccountsState.cancel-microsoft(); }
     submit-elyby(u, p, c) => { AccountsState.submit-elyby(u, p, c); }
     cancel-elyby => { AccountsState.cancel-elyby(); }
     add-offline(name) => { AccountsState.add-offline(name); }

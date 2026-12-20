@@ -34,6 +34,8 @@ pub struct Item {
     pub sha256: Option<String>,
     /// the strongest hash given is the one checked
     pub sha512: Option<String>,
+    /// weakest hash, checked only when no sha1 or stronger one is given (CurseForge lists md5 for some files)
+    pub md5: Option<String>,
     /// backup links for the same file, tried in order after `url` (on a server error, a timeout, or a bad checksum)
     pub mirrors: Vec<String>,
 }
@@ -57,6 +59,7 @@ impl Item {
             .clone()
             .or(self.sha256.clone())
             .or(self.sha1.clone())
+            .or(self.md5.clone())
             .map(|h| h.to_lowercase())
     }
 
@@ -67,6 +70,8 @@ impl Item {
             (Some("sha256"), Some(d.to_lowercase()))
         } else if let Some(d) = &self.sha1 {
             (Some("sha1"), Some(d.to_lowercase()))
+        } else if let Some(d) = &self.md5 {
+            (Some("md5"), Some(d.to_lowercase()))
         } else {
             (None, None)
         };
@@ -111,8 +116,15 @@ fn host_name(url: &str) -> String {
 
 /// The link to try after a failure: the next one, wrapping around. A switch to another host drops the partial file,
 /// because ranges and etags belong to the host that sent them.
-fn next_url(urls: &[String], idx: usize, part: &Path, name: &str) -> usize {
-    let next = (idx + 1) % urls.len();
+/// The next link that has not refused the file (a 404 or 403 kills only its own link), wrapping; None when all have.
+fn next_live(dead: &[bool], idx: usize) -> Option<usize> {
+    (1..=dead.len())
+        .map(|step| (idx + step) % dead.len())
+        .find(|&i| !dead[i])
+}
+
+fn next_url(urls: &[String], dead: &[bool], idx: usize, part: &Path, name: &str) -> usize {
+    let next = next_live(dead, idx).unwrap_or(idx);
     if next != idx {
         let _ = std::fs::remove_file(part);
         tracing::info!("Trying {name} from {}", host_name(&urls[next]));
@@ -124,6 +136,7 @@ pub enum Hasher {
     S1(sha1::Sha1),
     S256(sha2::Sha256),
     S512(sha2::Sha512),
+    Md5(md5::Md5),
 }
 
 impl Hasher {
@@ -132,6 +145,7 @@ impl Hasher {
             Hasher::S1(h) => h.update(b),
             Hasher::S256(h) => h.update(b),
             Hasher::S512(h) => h.update(b),
+            Hasher::Md5(h) => h.update(b),
         }
     }
     pub fn hex(self) -> String {
@@ -139,6 +153,7 @@ impl Hasher {
             Hasher::S1(h) => hex::encode(h.finalize()),
             Hasher::S256(h) => hex::encode(h.finalize()),
             Hasher::S512(h) => hex::encode(h.finalize()),
+            Hasher::Md5(h) => hex::encode(h.finalize()),
         }
     }
 }
@@ -148,8 +163,10 @@ pub fn new_hash(item: &Item) -> Option<Hasher> {
         Some(Hasher::S512(sha2::Sha512::new()))
     } else if item.sha256.is_some() {
         Some(Hasher::S256(sha2::Sha256::new()))
+    } else if item.sha1.is_some() {
+        Some(Hasher::S1(sha1::Sha1::new()))
     } else {
-        item.sha1.as_ref().map(|_| Hasher::S1(sha1::Sha1::new()))
+        item.md5.as_ref().map(|_| Hasher::Md5(md5::Md5::new()))
     }
 }
 
@@ -784,6 +801,7 @@ impl Downloader {
             std::fs::create_dir_all(dir).map_err(fs_err)?;
         }
         let urls = candidates(item)?;
+        let mut dead = vec![false; urls.len()];
         let mut idx = 0usize;
         let mut reason = String::from("unknown error");
         let mut attempt = 0u32;
@@ -808,7 +826,7 @@ impl Downloader {
                         .unwrap_or_else(|e| e.into_inner())
                         .add(-credited);
                     tracing::info!("Retrying {name} ({reason})");
-                    idx = next_url(&urls, idx, &part, &name);
+                    idx = next_url(&urls, &dead, idx, &part, &name);
                     delay
                         .map(Duration::from_secs_f64)
                         .unwrap_or(self.backoff * 2u32.pow(attempt))
@@ -819,14 +837,15 @@ impl Downloader {
                         .lock()
                         .unwrap_or_else(|e| e.into_inner())
                         .add(-credited);
-                    idx = next_url(&urls, idx, &part, &name);
+                    idx = next_url(&urls, &dead, idx, &part, &name);
                     self.backoff * 2u32.pow(attempt)
                 }
                 Err(Fail::Vx(e)) => {
-                    // a permanent refusal (404, 403, ...) from this link: a backup link may still have the file
-                    if idx + 1 < urls.len() {
+                    // a permanent refusal (404, 403, ...) from this link: only this link is dead, a live backup may still have the file
+                    dead[idx] = true;
+                    if next_live(&dead, idx).is_some() {
                         reason = e.message.clone();
-                        idx = next_url(&urls, idx, &part, &name);
+                        idx = next_url(&urls, &dead, idx, &part, &name);
                         continue; // not a retry: no pause, no retry used up
                     }
                     if let Some(q) = &self.queue {
@@ -1145,11 +1164,30 @@ mod mirror_list_tests {
             "https://b.example/x".to_string(),
         ];
         std::fs::write(&part, b"partial").unwrap();
-        assert_eq!(next_url(&urls, 0, &part, "a.jar"), 1);
+        assert_eq!(next_url(&urls, &[false, false], 0, &part, "a.jar"), 1);
         assert!(!part.exists());
         std::fs::write(&part, b"partial").unwrap();
-        assert_eq!(next_url(&urls[..1], 0, &part, "a.jar"), 0);
+        assert_eq!(next_url(&urls[..1], &[false], 0, &part, "a.jar"), 0);
         assert!(part.exists());
+    }
+
+    #[test]
+    fn a_refused_mirror_is_skipped_and_only_all_refused_stops() {
+        let urls: Vec<String> = [
+            "https://a.example/x",
+            "https://b.example/x",
+            "https://c.example/x",
+        ]
+        .iter()
+        .map(|u| u.to_string())
+        .collect();
+        // primary 5xx -> mirror 1 404: the live primary comes back instead of failing
+        assert_eq!(next_live(&[false, true, false], 1), Some(2));
+        assert_eq!(next_live(&[true, true, false], 1), Some(2));
+        assert_eq!(next_live(&[true, false, true], 1), Some(1));
+        assert_eq!(next_live(&[true, true, true], 1), None);
+        let part = std::env::temp_dir().join("vx-net-next-live.part");
+        assert_eq!(next_url(&urls, &[true, true, false], 1, &part, "a.jar"), 2);
     }
 }
 
@@ -1169,5 +1207,24 @@ mod tests {
         assert_eq!(tracked.algo, Some("sha256"));
         assert_eq!(tracked.digest.as_deref(), Some("ab".repeat(32).as_str()));
         assert_eq!(item.expected().as_deref(), Some("ab".repeat(32).as_str()));
+    }
+
+    #[test]
+    fn md5_only_item_is_verified_against_the_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("a.jar");
+        std::fs::write(&dest, b"hello").unwrap();
+        // md5("hello")
+        let good = "5d41402abc4b2a76b9719d911017c592";
+        let mut item = Item {
+            url: "https://example.com/a.jar".into(),
+            dest: dest.clone(),
+            md5: Some(good.into()),
+            ..Default::default()
+        };
+        assert_eq!(item.tracked().algo, Some("md5"));
+        assert!(is_valid(&item, true));
+        item.md5 = Some("0".repeat(32));
+        assert!(!is_valid(&item, true));
     }
 }

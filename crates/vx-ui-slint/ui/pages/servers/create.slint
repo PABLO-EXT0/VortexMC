@@ -3,22 +3,29 @@ import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Button } from "../../controls/buttons.slint";
 import { TextField, CheckBox, ToggleSwitch } from "../../controls/inputs.slint";
-import { Dropdown } from "../../controls/menus.slint";
+import { Dropdown, MenuLook } from "../../controls/menus.slint";
 import { ProgressBar } from "../../controls/indicators.slint";
-import { FrostPanel } from "../../widgets/frost.slint";
 
 component FormLabel inherits Text {
     font-family: "Inter"; font-size: 15px; font-weight: 500; color: Tokens.muted; height: 18px; overflow: elide;
+    horizontal-stretch: 1;
 }
 component FormError inherits Text {
     font-family: "Inter"; font-size: 13px; color: Tokens.error; height: 16px; overflow: elide;
+    horizontal-stretch: 1;
 }
 
-// The New server dialog: name, type, Minecraft version, port, memory, offline mode, and the EULA. Create stays off
-// until the EULA is accepted, and shows the task's progress once it runs.
+// The New server dialog: name, server type, Minecraft version, port, memory, offline mode, and the EULA. Fields are
+// stacked with labels above them and 16 px between groups. Create stays off until the EULA is accepted, and shows the
+// task's progress once it runs. Only one dropdown is open at a time, and a click outside a menu closes it.
 export component CreateServerDialog inherits Rectangle {
     visible: ServersState.create-open;
     background: transparent;
+
+    function close-menus() {
+        kind-pick.open = false;
+        version-pick.open = false;
+    }
 
     // The scrim fades in and out with the dialog.
     Rectangle {
@@ -28,108 +35,167 @@ export component CreateServerDialog inherits Rectangle {
         animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
     }
 
-    // Swallows clicks on the page behind the dialog.
-    TouchArea { width: parent.width; height: parent.height; }
+    // Swallows clicks on the page behind the dialog. A click here also closes an open dropdown.
+    TouchArea { width: parent.width; height: parent.height; clicked => { root.close-menus(); } }
 
-    // The sheet rises and fades in when it opens.
-    FrostPanel {
+    // The card: opaque, so nothing behind it shows through. It rises and fades in when it opens. The card clips,
+    // so an open list stays inside it.
+    card := Rectangle {
         x: (parent.width - self.width) / 2;
         y: max(20px, (parent.height - self.height) / 2) + (ServersState.create-open ? 0px : ControlStyle.rise);
         width: min(640px, parent.width - 40px);
-        height: 640px;
-        tint-alpha: Tokens.frost-alpha-strong;
+        height: min(720px, parent.height - 40px);
+        background: #14171DFF;
         border-radius: 14px;
+        border-width: 1px;
+        border-color: MenuLook.edge;
+        drop-shadow-blur: 32px;
+        drop-shadow-color: #00000099;
+        drop-shadow-offset-y: 12px;
+        clip: true;
         opacity: ServersState.create-open ? 1 : 0;
         animate opacity, y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
 
-        Text {
-            x: 24px; y: 22px; width: parent.width - 48px; height: 30px;
-            text: "New server"; color: Tokens.ink; font-family: "Inter"; font-size: 24px; font-weight: 700;
-        }
-        FormLabel { x: 24px; y: 68px; width: parent.width - 48px; text: "Name"; }
-        name-field := TextField {
-            x: 24px; y: 90px; width: parent.width - 48px; height: 36px;
-            text <=> ServersState.create-name; placeholder: "My survival world";
-        }
-        FormError { x: 24px; y: 128px; width: parent.width - 48px; text: ServersState.create-name-error; }
+        VerticalLayout {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            padding: 24px;
+            spacing: 16px;
 
-        FormLabel { x: 24px; y: 150px; width: parent.width - 48px; text: "Server type"; }
-        kind-pick := Dropdown {
-            x: 24px; y: 172px; width: parent.width - 48px; height: 36px;
-            options: ServersState.create-kinds;
-            value <=> ServersState.create-kind-label;
-            selected-index <=> ServersState.create-kind-index;
-            selected(v) => { ServersState.create-kind-changed(kind-pick.selected-index); }
-        }
-
-        FormLabel { x: 24px; y: 218px; width: parent.width - 48px; text: "Minecraft version"; }
-        version-pick := Dropdown {
-            x: 24px; y: 240px; width: parent.width - 48px; height: 36px;
-            options: ServersState.create-versions;
-            value <=> ServersState.create-version-label;
-            selected-index <=> ServersState.create-version-index;
-            selected(v) => { ServersState.create-version-label = v; }
-        }
-        FormError { x: 24px; y: 278px; width: parent.width - 48px; text: ServersState.create-version-error != "" ? ServersState.create-version-error : ServersState.create-versions-loading ? "Loading versions…" : ""; }
-
-        FormLabel { x: 24px; y: 300px; width: (parent.width - 64px) / 2; text: "Port"; }
-        FormLabel { x: 40px + (parent.width - 64px) / 2; y: 300px; width: (parent.width - 64px) / 2; text: "Memory (MB)"; }
-        TextField {
-            x: 24px; y: 322px; width: (parent.width - 64px) / 2; height: 36px;
-            text <=> ServersState.create-port; placeholder: "25565";
-        }
-        TextField {
-            x: 40px + (parent.width - 64px) / 2; y: 322px; width: (parent.width - 64px) / 2; height: 36px;
-            text <=> ServersState.create-ram; placeholder: "2048";
-        }
-        FormError { x: 24px; y: 360px; width: (parent.width - 64px) / 2; text: ServersState.create-port-error; }
-        FormError { x: 40px + (parent.width - 64px) / 2; y: 360px; width: (parent.width - 64px) / 2; text: ServersState.create-ram-error; }
-
-        ToggleSwitch { x: 24px; y: 390px; checked <=> ServersState.create-offline; }
-        Text {
-            x: 84px; y: 388px; width: parent.width - 108px; height: 28px;
-            text: "Offline mode (players without a premium account can join)";
-            color: Tokens.ink; font-family: "Inter"; font-size: 15px; vertical-alignment: center; overflow: elide;
-        }
-
-        CheckBox {
-            x: 24px; y: 438px; width: parent.width - 48px; height: 26px;
-            checked <=> ServersState.create-eula; label: "I agree to the Minecraft EULA";
-        }
-        eula-link := TouchArea {
-            x: 48px; y: 466px; width: parent.width - 72px; height: 22px; mouse-cursor: pointer;
-            clicked => { ServersState.open-link("https://aka.ms/MinecraftEULA"); }
             Text {
-                x: 0px; width: parent.width; height: parent.height;
-                text: "https://aka.ms/MinecraftEULA";
-                color: eula-link.has-hover ? Tokens.accent.brighter(0.2) : Tokens.accent;
-                font-family: "Inter"; font-size: 14px; vertical-alignment: center; overflow: elide;
+                text: "New server"; color: Tokens.ink; font-family: "Inter"; font-size: 24px; font-weight: 700;
+                height: 30px; vertical-alignment: center; horizontal-stretch: 1;
             }
-        }
-        FormError { x: 24px; y: 492px; width: parent.width - 48px; text: ServersState.create-eula-error; }
 
-        FormError { x: 24px; y: 508px; width: parent.width - 48px; text: ServersState.create-error; }
-
-        if ServersState.create-busy: Rectangle {
-            x: 24px; y: 514px; width: parent.width - 48px; height: 36px; background: transparent;
-            ProgressBar { x: 0px; y: 15px; width: parent.width; value: ServersState.create-progress; }
-            Text {
-                x: 0px; y: 0px; width: parent.width; height: 14px;
-                text: ServersState.create-progress-text; color: Tokens.muted; font-family: "Inter"; font-size: 13px;
-                overflow: elide;
+            VerticalLayout {
+                spacing: 6px;
+                FormLabel { text: "Name"; }
+                name-field := TextField {
+                    height: 36px;
+                    text <=> ServersState.create-name; placeholder: "My survival world";
+                }
+                if ServersState.create-name-error != "": FormError { text: ServersState.create-name-error; }
             }
-        }
 
-        Button {
-            x: parent.width - 262px; y: parent.height - 62px; width: 120px; height: 40px;
-            label: "Cancel"; kind: "secondary"; disabled: ServersState.create-busy;
-            clicked => { ServersState.create-cancel(); }
-        }
-        Button {
-            x: parent.width - 134px; y: parent.height - 62px; width: 110px; height: 40px;
-            label: ServersState.create-busy ? "Creating…" : "Create"; kind: "primary";
-            disabled: ServersState.create-busy;
-            clicked => { ServersState.create-submit(); }
+            VerticalLayout {
+                spacing: 6px;
+                FormLabel { text: "Server type"; }
+                kind-pick := Dropdown {
+                    // An open list draws above every field below it and above the other dropdown.
+                    z: self.open ? 30 : 10;
+                    height: 36px;
+                    horizontal-stretch: 1;
+                    options: ServersState.create-kinds;
+                    value <=> ServersState.create-kind-label;
+                    selected-index <=> ServersState.create-kind-index;
+                    opened(o) => { if (o) { version-pick.open = false; } }
+                    selected(v) => { ServersState.create-kind-changed(kind-pick.selected-index); }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 6px;
+                FormLabel { text: "Minecraft version"; }
+                version-pick := Dropdown {
+                    z: self.open ? 30 : 10;
+                    height: 36px;
+                    horizontal-stretch: 1;
+                    options: ServersState.create-versions;
+                    value <=> ServersState.create-version-label;
+                    selected-index <=> ServersState.create-version-index;
+                    opened(o) => { if (o) { kind-pick.open = false; } }
+                    selected(v) => { ServersState.create-version-label = v; }
+                }
+                if ServersState.create-version-error != "" || ServersState.create-versions-loading: FormError {
+                    text: ServersState.create-version-error != "" ? ServersState.create-version-error : "Loading versions…";
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 16px;
+                VerticalLayout {
+                    spacing: 6px;
+                    horizontal-stretch: 1;
+                    FormLabel { text: "Port"; }
+                    TextField { height: 36px; text <=> ServersState.create-port; placeholder: "25565"; }
+                    if ServersState.create-port-error != "": FormError { text: ServersState.create-port-error; }
+                }
+                VerticalLayout {
+                    spacing: 6px;
+                    horizontal-stretch: 1;
+                    FormLabel { text: "Memory (MB)"; }
+                    TextField { height: 36px; text <=> ServersState.create-ram; placeholder: "2048"; }
+                    if ServersState.create-ram-error != "": FormError { text: ServersState.create-ram-error; }
+                }
+            }
+
+            // Offline mode: switch and label on one row.
+            Rectangle {
+                height: 28px; horizontal-stretch: 1; background: transparent;
+                ToggleSwitch { x: 0px; y: 1px; checked <=> ServersState.create-offline; }
+                Text {
+                    x: 60px; y: 0px; width: parent.width - 60px; height: parent.height;
+                    text: "Offline mode (players without a premium account can join)";
+                    color: Tokens.ink; font-family: "Inter"; font-size: 15px; vertical-alignment: center; overflow: elide;
+                }
+            }
+
+            VerticalLayout {
+                spacing: 6px;
+                Rectangle {
+                    height: 26px; horizontal-stretch: 1; background: transparent;
+                    CheckBox { x: 0px; y: 0px; width: parent.width; height: 26px; checked <=> ServersState.create-eula; label: "I agree to the Minecraft EULA"; }
+                }
+                HorizontalLayout {
+                    padding-left: 30px;
+                    height: 20px;
+                    Rectangle {
+                        horizontal-stretch: 1; background: transparent;
+                        eula-link := TouchArea {
+                            width: parent.width; height: parent.height; mouse-cursor: pointer;
+                            clicked => { ServersState.open-link("https://aka.ms/MinecraftEULA"); }
+                        }
+                        Text {
+                            x: 0px; y: 0px; width: parent.width; height: parent.height;
+                            text: "https://aka.ms/MinecraftEULA";
+                            color: eula-link.has-hover ? Tokens.accent.brighter(0.2) : Tokens.accent;
+                            font-family: "Inter"; font-size: 14px; vertical-alignment: center; overflow: elide;
+                        }
+                    }
+                }
+                if ServersState.create-eula-error != "": FormError { text: ServersState.create-eula-error; }
+            }
+
+            if ServersState.create-error != "": FormError { text: ServersState.create-error; }
+
+            if ServersState.create-busy: Rectangle {
+                height: 36px; horizontal-stretch: 1; background: transparent;
+                Text {
+                    x: 0px; y: 0px; width: parent.width; height: 16px;
+                    text: ServersState.create-progress-text; color: Tokens.muted; font-family: "Inter"; font-size: 13px;
+                    overflow: elide;
+                }
+                ProgressBar { x: 0px; y: 22px; width: parent.width; value: ServersState.create-progress; }
+            }
+
+            // Pushes the buttons to the bottom of the card.
+            Rectangle { vertical-stretch: 1; background: transparent; }
+
+            HorizontalLayout {
+                spacing: 12px;
+                height: 40px;
+                Rectangle { horizontal-stretch: 1; background: transparent; }
+                Button {
+                    width: 120px; height: 40px;
+                    label: "Cancel"; kind: "secondary"; disabled: ServersState.create-busy;
+                    clicked => { ServersState.create-cancel(); }
+                }
+                Button {
+                    width: 120px; height: 40px;
+                    label: ServersState.create-busy ? "Creating…" : "Create"; kind: "primary";
+                    disabled: ServersState.create-busy;
+                    clicked => { ServersState.create-submit(); }
+                }
+            }
         }
     }
 }

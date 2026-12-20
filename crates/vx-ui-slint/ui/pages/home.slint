@@ -18,7 +18,10 @@ export component HomePage inherits Rectangle {
     in property<string> launch-state: "idle";
     in property<bool> loading: false;
     in property<string> error-text: "";
+    in property<string> notice-text: "";
     in property<bool> picker-open: false;
+    in property<int> rail-serial: 0;
+    in property<bool> can-page: false;
     callback select-instance(string);
     callback launch-instance(string);
     callback stop-instance(string);
@@ -40,11 +43,14 @@ export component HomePage inherits Rectangle {
     }
     RecentRail {
         recent: root.recent;
+        rail-serial: root.rail-serial;
+        can-page: root.can-page;
         wallpaper: root.wallpaper;
         selected-id: root.selected-id;
         launch-state: root.launch-state;
         loading: root.loading;
         error-text: root.error-text;
+        notice-text: root.notice-text;
         retry-clicked => { root.retry(); }
         create => { root.create-instance(); }
         selected(instance-id) => { root.select-instance(instance-id); }

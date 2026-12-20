@@ -1,0 +1,23 @@
+import { ControlStyle } from "style.slint";
+
+// Button colours shared by Button and the ad-hoc buttons on the pages. Every colour is opaque (or an accent
+// tint over an opaque surface), so the wallpaper never shows through a button.
+export global ButtonStyle {
+    // Secondary: a dark surface with some accent mixed in. Hover lifts it, press darkens it.
+    out property<color> surface: #1C2029FF.mix(ControlStyle.accent, 0.88);
+    out property<color> surface-hover: #1C2029FF.mix(ControlStyle.accent, 0.82);
+    out property<color> surface-press: #171B22FF.mix(ControlStyle.accent, 0.90);
+    out property<color> edge: ControlStyle.accent.with-alpha(0.35);
+    out property<color> edge-hover: ControlStyle.accent.with-alpha(0.60);
+    out property<color> ink: #FFFFFFF0;
+    // Ghost: clear at rest, accent text, accent tint on hover and press.
+    out property<color> ghost-hover: ControlStyle.accent.with-alpha(0.12);
+    out property<color> ghost-press: ControlStyle.accent.with-alpha(0.22);
+    // Disabled: opaque and muted, readable over any wallpaper. No glow.
+    out property<color> disabled-fill: #2A2D33E6;
+    out property<color> disabled-edge: #FFFFFF14;
+    out property<color> disabled-ink: #FFFFFF73;
+    // Primary: the top light of the accent fill and the 1px top highlight.
+    out property<color> primary-light: #FFFFFF33;
+    out property<color> primary-highlight: #FFFFFF59;
+}

@@ -52,6 +52,7 @@ pub fn attach(
     vx_ui_accounts::page::attach(ui, &bridge, &mut routes);
     vx_ui_horizon::page::attach(ui, &bridge, &mut routes);
     instances::attach(ui, &bridge, &mut routes);
+    vx_ui_new_instance::attach(ui, &bridge);
     skin::attach(ui, &bridge, &mut routes);
     instance::attach(ui, &bridge, &mut routes);
     settings::attach(ui, &mut routes);
@@ -60,6 +61,7 @@ pub fn attach(
     discover_tour(ui, &mut routes);
     discover::attach(ui, &bridge, &mut routes);
     let panel_timer = vx_ui_panels::page::attach(ui, &bridge, &mut routes);
+    vx_ui_transfer::attach(ui, &bridge);
     // The saved config decides the first page; the tour always opens Home and never writes the setting.
     let config = bridge.call("get_config", vec![]).ok();
     let startup = config

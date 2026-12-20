@@ -92,6 +92,43 @@ fn mark_read_mark_all_dismiss_and_clear_emit_events() {
 }
 
 #[test]
+fn clear_read_removes_read_items_and_keeps_unread_ones() {
+    let d = tempfile::tempdir().unwrap();
+    let (n, bus) = make(d.path());
+    let seen = Arc::new(Mutex::new(vec![]));
+    let s = seen.clone();
+    bus.subscribe(
+        move |_, data| {
+            s.lock()
+                .unwrap()
+                .push(data["items"].as_array().unwrap().len())
+        },
+        Some("notifications"),
+    );
+    let a = n.add("update", "A", "", plain()).unwrap();
+    let b = n.add("update", "B", "", plain()).unwrap();
+    n.add("update", "C", "", plain());
+    n.mark_read(a["id"].as_str().unwrap());
+    n.mark_read(b["id"].as_str().unwrap());
+    seen.lock().unwrap().clear();
+    assert_eq!(n.clear_read(), 2);
+    let view = n.view();
+    let titles: Vec<&str> = view["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i["title"].as_str().unwrap())
+        .collect();
+    assert_eq!(titles, ["C"]);
+    assert_eq!(view["unread"], 1);
+    assert_eq!(n.clear_read(), 0); // only unread left
+                                   // the removal is saved, so a new process sees the same list
+    let (again, _) = make(d.path());
+    assert_eq!(again.view()["items"].as_array().unwrap().len(), 1);
+    assert_eq!(seen.lock().unwrap()[..], [1]); // announced for the real change only, not for the no-op
+}
+
+#[test]
 fn a_key_blocks_unread_duplicates_but_not_after_reading() {
     let d = tempfile::tempdir().unwrap();
     let (n, _) = make(d.path());

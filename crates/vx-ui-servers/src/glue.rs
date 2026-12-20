@@ -4,7 +4,7 @@
 use crate::model::{kind_options, versions_from, KindOption, ServerRow};
 use serde_json::{json, Value};
 use slint::ComponentHandle;
-use vx_core::events::Subscription;
+use vx_core::events::SubscriptionGuard;
 use vx_ui_bridge::{ApiError, Bridge};
 
 /// Calls one bridge method and runs `done` on the UI thread (skipped when the component is gone).
@@ -74,22 +74,59 @@ pub fn load_versions<T: ComponentHandle + 'static>(
 }
 
 /// Passes every update of one task (`task` events with this id) to `on_update`, on the UI thread. Keep the returned
-/// subscription alive while the page shows the task; dropping it stops the updates.
+/// guard alive while the page shows the task; dropping it unsubscribes, which stops the updates.
 pub fn watch_task<T>(
     bridge: &Bridge,
     task_id: String,
     ui: slint::Weak<T>,
     on_update: impl Fn(T, Value) + Send + Sync + 'static,
-) -> Subscription
+) -> SubscriptionGuard
 where
     T: ComponentHandle + 'static,
 {
+    use std::sync::atomic::{AtomicBool, Ordering};
     let on_update = std::sync::Arc::new(on_update);
-    bridge.on("task", move |event| {
+    // The bus does not replay events, so a task that ended before this watcher subscribed is delivered from the
+    // task list. Only one terminal update is delivered, whichever path gets there first (BE-UI-06).
+    let finished = std::sync::Arc::new(AtomicBool::new(false));
+    let (ui_list, on_list, fin_list, id_list) = (
+        ui.clone(),
+        on_update.clone(),
+        finished.clone(),
+        task_id.clone(),
+    );
+    let sub = bridge.on("task", move |event| {
         if event["id"].as_str() != Some(task_id.as_str()) {
+            return;
+        }
+        if is_terminal(event) && finished.swap(true, Ordering::SeqCst) {
             return;
         }
         let (ui, on_update, event) = (ui.clone(), on_update.clone(), event.clone());
         vx_ui_core::upgrade_in_event_loop(ui, move |component| on_update(component, event));
-    })
+    });
+    bridge.spawn("list_tasks", vec![], move |result| {
+        let Ok(list) = result else {
+            return;
+        };
+        let task = list
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|t| t["id"].as_str() == Some(id_list.as_str()))
+            .cloned();
+        if let Some(task) = task.filter(is_terminal) {
+            if !fin_list.swap(true, Ordering::SeqCst) {
+                vx_ui_core::upgrade_in_event_loop(ui_list, move |component| {
+                    on_list(component, task)
+                });
+            }
+        }
+    });
+    sub.guard()
+}
+
+/// True once a task has stopped (done, error or cancelled).
+fn is_terminal(task: &Value) -> bool {
+    task["state"].as_str().is_some_and(|s| s != "running")
 }

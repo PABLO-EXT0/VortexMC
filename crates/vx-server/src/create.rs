@@ -39,17 +39,20 @@ pub fn creation_updates(port: u16, offline: bool) -> Vec<(&'static str, String)>
     ]
 }
 
-/// Checks the request and returns the new folder id. Run before the task starts, so bad input fails at once.
+/// Checks the request, reserves the new server folder and returns its id. Run before the task starts, so bad
+/// input fails at once. The folder is created here, atomically, so the task owns it and removes only its own.
 pub fn prepare(store: &ServerStore, req: &CreateRequest) -> VxResult<String> {
     validate::name(&req.name)?;
     validate::mc_version(&req.mc_version)?;
     if let Some(b) = &req.build {
         sources::token("build", b)?;
     }
-    store.next_id(&req.name)
+    let id = store.next_id(&req.name)?;
+    store.reserve_dir(&id, &req.name)?;
+    Ok(id)
 }
 
-/// Runs the create task. Returns the manifest as JSON.
+/// Runs the create task, in the folder `prepare` reserved. Returns the manifest as JSON.
 pub fn run(
     store: &ServerStore,
     downloader: &Downloader,
@@ -59,12 +62,6 @@ pub fn run(
     task: &Task,
 ) -> VxResult<Value> {
     let dir = store.dir(id)?;
-    std::fs::create_dir_all(&dir).map_err(|e| {
-        VxError::fs(format!(
-            "Cannot create the server folder: {}",
-            vx_core::fsutil::os_error(&e, &dir)
-        ))
-    })?;
     match build(store, downloader, java, req, id, &dir, task) {
         Ok(m) => Ok(m.to_json()),
         Err(e) => {
@@ -117,6 +114,7 @@ fn build(
         sha1: r.sha1.clone(),
         sha256: r.sha256.clone(),
         sha512: None,
+        md5: None,
         mirrors: Vec::new(),
     };
     downloader.run(

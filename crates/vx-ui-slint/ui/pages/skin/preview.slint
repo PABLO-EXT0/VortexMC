@@ -1,3 +1,4 @@
+import { BusySpinner } from "../../controls/busy-spinner.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { FrostPanel } from "../../widgets/frost.slint";
@@ -105,6 +106,8 @@ export component SkinPreview inherits FrostPanel {
         enabled: root.account-ready && root.has-custom && !root.busy;
         clicked => { root.apply-current(); }
     }
+    // Spinner left of the "Applying…" label while the skin uploads. The label keeps its place.
+    if root.busy: BusySpinner { x: 349px; y: 307px; ink: Tokens.ink; }
     SkinButton {
         x: 493px; y: 290px; width: 114px; label: "Reset"; enabled: root.account-ready && !root.busy;
         clicked => { root.reset-current(); }

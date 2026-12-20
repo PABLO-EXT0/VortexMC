@@ -1,6 +1,7 @@
 import { PanelsPage } from "../pages/panels.slint";
 import { PanelInstance, PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "../pages/panels/types.slint";
 import { Nav } from "nav.slint";
+import { SettingsState } from "../pages/settings/state.slint";
 
 export global PanelsState {
     in-out property<bool> loading: false;
@@ -24,6 +25,7 @@ export global PanelsState {
     callback dismiss-download-group(string);
     callback retry-failed-downloads(string);
     callback mark-all-notifications-read();
+    callback clear-notifications-read();
     callback notification-activate(string);
     callback notification-dismiss(string);
     callback notification-keep-newest(string, string);
@@ -57,11 +59,18 @@ export component PanelsHost inherits PanelsPage {
     dismiss-download-group(g) => { PanelsState.dismiss-download-group(g); }
     retry-failed-downloads(g) => { PanelsState.retry-failed-downloads(g); }
     mark-all-notifications-read => { PanelsState.mark-all-notifications-read(); }
+    clear-notifications-read => { PanelsState.clear-notifications-read(); }
     notification-activate(id) => { PanelsState.notification-activate(id); }
     notification-dismiss(id) => { PanelsState.notification-dismiss(id); }
     notification-keep-newest(id, instance) => { PanelsState.notification-keep-newest(id, instance); }
     activate-account(id) => { Nav.active-panel = ""; PanelsState.activate-account(id); }
-    open-settings(section) => { PanelsState.open-settings(section); Nav.go("settings"); }
+    open-settings(section) => {
+        PanelsState.open-settings(section);
+        if section == "Accounts" { Nav.go("accounts"); } else {
+            if section != "Open Settings" { SettingsState.section = section; }
+            Nav.go("settings");
+        }
+    }
     refresh-now => { Nav.active-panel = ""; PanelsState.refresh-now(); }
     retry-panel(name) => { PanelsState.retry-panel(name); }
 }

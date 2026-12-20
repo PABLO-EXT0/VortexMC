@@ -281,6 +281,9 @@ fn swap_into_place(new: &Path, target: &Path, old: &Path) -> std::io::Result<()>
     Ok(())
 }
 
+/// Says whether a game runs on a Java inside the given runtime folder.
+pub type InUseFn = Box<dyn Fn(&Path) -> bool + Send + Sync>;
+
 pub struct JavaManager {
     pub paths: Paths,
     pub dl: Arc<Downloader>,
@@ -288,6 +291,8 @@ pub struct JavaManager {
     /// Test hook (Python's `system_candidates` monkeypatch): the Javas found on this machine; `None` looks for real.
     #[doc(hidden)]
     pub candidates: Option<Vec<PathBuf>>,
+    /// Set by the launcher (it knows its running games): true when a game runs on a Java inside this runtime folder.
+    pub in_use: std::sync::OnceLock<InUseFn>,
 }
 
 impl JavaManager {
@@ -297,6 +302,39 @@ impl JavaManager {
             dl,
             adoptium: ADOPTIUM.into(),
             candidates: None,
+            in_use: Default::default(),
+        }
+    }
+
+    fn busy(&self, runtime: &Path) -> bool {
+        self.in_use.get().is_some_and(|f| f(runtime))
+    }
+
+    /// Removes the scratch folders a crash or a failed delete left in `runtimes/` (`.old-*`, `.unpack-*`). Call it at
+    /// start-up, before any install runs.
+    pub fn sweep_scratch(&self) {
+        // A folder changed in the last 10 minutes may belong to an install that is starting right now.
+        self.sweep_scratch_older_than(Duration::from_secs(600));
+    }
+
+    /// Removes scratch folders whose modified time is at least `min_age` old. Folders with no readable time are kept.
+    fn sweep_scratch_older_than(&self, min_age: Duration) {
+        let Ok(entries) = std::fs::read_dir(self.paths.runtimes_dir()) else {
+            return;
+        };
+        for e in entries.flatten() {
+            let name = e.file_name().to_string_lossy().into_owned();
+            if !(name.starts_with(".old-") || name.starts_with(".unpack-")) {
+                continue;
+            }
+            let old_enough = e
+                .metadata()
+                .and_then(|m| m.modified())
+                .map(|t| t.elapsed().unwrap_or_default() >= min_age)
+                .unwrap_or(false);
+            if old_enough {
+                let _ = std::fs::remove_dir_all(e.path());
+            }
         }
     }
 
@@ -392,7 +430,7 @@ impl JavaManager {
                 None,
             );
         }
-        self.install(major, task, Some(&arch), span)
+        self.install_with(major, task, Some(&arch), span, true)
     }
 
     fn release(&self, major: i64, arch: &str) -> VxResult<Option<Value>> {
@@ -414,12 +452,26 @@ impl JavaManager {
         Ok(None)
     }
 
+    /// Installs Java `major` even when a copy exists (the explicit "Install Java" button).
     pub fn install(
         &self,
         major: i64,
         task: Option<&Task>,
         arch: Option<&str>,
         span: (f64, f64),
+    ) -> VxResult<Value> {
+        self.install_with(major, task, arch, span, false)
+    }
+
+    /// `reuse` true is the launch path: a request that waited for the lock takes the runtime an earlier request just
+    /// installed, instead of downloading it again over a runtime a game may be using.
+    fn install_with(
+        &self,
+        major: i64,
+        task: Option<&Task>,
+        arch: Option<&str>,
+        span: (f64, f64),
+        reuse: bool,
     ) -> VxResult<Value> {
         let mut arch = arch.map(String::from).unwrap_or_else(host_arch);
         let mut release = self.release(major, &arch)?;
@@ -445,9 +497,19 @@ impl JavaManager {
             .paths
             .runtimes_dir()
             .join(format!("temurin-{major}-{arch}"));
-        // One install per runtime at a time. A second request waits here, then installs over the first result.
+        // One install per runtime at a time. A second request waits here, then reuses the first result.
         let lock = runtime_lock(&target);
         let _guard = lock.lock().unwrap_or_else(PoisonError::into_inner);
+        if reuse {
+            if let Some(found) = self.find(major, &arch) {
+                return Ok(found);
+            }
+        }
+        if self.busy(&target) {
+            return Err(VxError::validation(
+                "Close the game that uses this Java first.",
+            ));
+        }
         let tag = unique_tag();
         let archive = self.paths.tmp_dir().join(format!("{tag}-{name}"));
         let item = Item {
@@ -479,6 +541,11 @@ impl JavaManager {
             std::fs::create_dir_all(&work)
                 .map_err(|e| VxError::fs(format!("Could not install Java {major}: {e}")))?;
             vx_core::security::safe_extract(&archive, &work)?;
+            if self.busy(&target) {
+                return Err(VxError::validation(
+                    "Close the game that uses this Java first.",
+                ));
+            }
             swap_into_place(&work, &target, &old)
                 .map_err(|e| VxError::fs(format!("Could not install Java {major}: {e}")))
         })();
@@ -511,11 +578,28 @@ impl JavaManager {
         if !path.join(MARKER).is_file() {
             return Err(VxError::not_found("That runtime is not installed"));
         }
-        std::fs::remove_dir_all(&path).map_err(|e| {
+        if self.busy(&path) {
+            return Err(VxError::validation(
+                "Close the game that uses this Java first.",
+            ));
+        }
+        // Rename first: the runtime stops being listed at once, and a delete that fails part-way leaves a dot folder
+        // that the start-up sweep clears, never a half-deleted runtime that still lists.
+        let old = self
+            .paths
+            .runtimes_dir()
+            .join(format!(".old-{}", unique_tag()));
+        std::fs::rename(&path, &old).map_err(|e| {
             VxError::fs(format!(
                 "Could not remove {runtime_id}. Is a game using it? ({e})"
             ))
-        })
+        })?;
+        if let Err(e) = std::fs::remove_dir_all(&old) {
+            tracing::warn!(
+                "Removed {runtime_id}, but part of it is left behind until the next start: {e}"
+            );
+        }
+        Ok(())
     }
 }
 
@@ -538,6 +622,39 @@ mod tests {
         swap_into_place(&new, &target, &old).unwrap();
         assert_eq!(std::fs::read_to_string(target.join("v")).unwrap(), "new");
         assert!(!new.exists() && !old.exists());
+    }
+
+    #[test]
+    fn remove_refuses_a_runtime_in_use_and_the_sweep_clears_scratch() {
+        let d = tempfile::tempdir().unwrap();
+        let paths = Paths::new(d.path().join("home"));
+        paths.ensure().unwrap();
+        let dl = Arc::new(Downloader::new(Arc::new(|| 4), None, None));
+        let rt = paths.runtimes_dir().join("temurin-21-x64");
+        std::fs::create_dir_all(rt.join("bin")).unwrap();
+        std::fs::write(rt.join(MARKER), "{}").unwrap();
+        std::fs::write(rt.join("bin").join(EXE), "").unwrap();
+
+        let busy = JavaManager::new(paths.clone(), dl.clone());
+        let _ = busy
+            .in_use
+            .set(Box::new(|p: &Path| p.ends_with("temurin-21-x64")));
+        let err = busy.remove("temurin-21-x64").unwrap_err();
+        assert_eq!(err.message, "Close the game that uses this Java first.");
+        assert!(rt.join(MARKER).is_file());
+
+        let free = JavaManager::new(paths.clone(), dl);
+        free.remove("temurin-21-x64").unwrap();
+        assert!(!rt.exists());
+
+        let keep = paths.runtimes_dir().join("temurin-17-x64");
+        std::fs::create_dir_all(&keep).unwrap();
+        std::fs::create_dir_all(paths.runtimes_dir().join(".old-1-0")).unwrap();
+        std::fs::create_dir_all(paths.runtimes_dir().join(".unpack-2-0")).unwrap();
+        free.sweep_scratch_older_than(Duration::ZERO);
+        assert!(keep.is_dir());
+        assert!(!paths.runtimes_dir().join(".old-1-0").exists());
+        assert!(!paths.runtimes_dir().join(".unpack-2-0").exists());
     }
 
     #[test]

@@ -343,6 +343,9 @@ impl WorldTransfer {
                         let mut r = row.clone();
                         r["name"] = op["name"].clone();
                         r["how"] = op["kind"].clone();
+                        if op["source_kept"].is_string() {
+                            r["warning"] = op["source_kept"].clone();
+                        }
                         done.push(r);
                         self.audit.record(
                             "world_transfer",
@@ -445,13 +448,18 @@ impl WorldTransfer {
                 json!({"kind": "copy", "target": target_id, "name": name, "replaced": replaced}),
             );
         }
-        let trash_id = self.trash.put(source_id, &src, "move", None)?["id"]
-            .as_str()
-            .unwrap()
-            .to_string();
-        Ok(
-            json!({"kind": "move_copy", "source": source_id, "target": target_id, "name": name, "trash_id": trash_id, "replaced": replaced}),
-        )
+        match self.trash.put(source_id, &src, "move", None) {
+            Ok(put) => {
+                let trash_id = put["id"].as_str().unwrap().to_string();
+                Ok(
+                    json!({"kind": "move_copy", "source": source_id, "target": target_id, "name": name, "trash_id": trash_id, "replaced": replaced}),
+                )
+            }
+            // The copy is in place and the source is still there: keep it as a copy, so Undo removes the copy.
+            Err(e) => Ok(
+                json!({"kind": "copy", "target": target_id, "name": name, "replaced": replaced, "source_kept": e.message}),
+            ),
+        }
     }
 
     fn copy(

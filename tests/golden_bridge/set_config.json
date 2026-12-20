@@ -41,7 +41,7 @@
   "response": {
    "ok": true,
    "data": {
-    "version": 8,
+    "version": 9,
     "ui": {
      "tabs_order": [],
      "tabs_hidden": [],
@@ -120,7 +120,7 @@
      "reduce_transparency": false,
      "wallpaper": "lakeside",
      "wallpaper_rotate": "daily",
-     "wallpaper_match_accent": false,
+     "wallpaper_match_accent": true,
      "wallpaper_dimming": 35,
      "layout": "vortexmc",
      "navigation": "top_tabs",
@@ -188,7 +188,7 @@
   "response": {
    "ok": true,
    "data": {
-    "version": 8,
+    "version": 9,
     "ui": {
      "tabs_order": [],
      "tabs_hidden": [],
@@ -267,7 +267,7 @@
      "reduce_transparency": false,
      "wallpaper": "lakeside",
      "wallpaper_rotate": "daily",
-     "wallpaper_match_accent": false,
+     "wallpaper_match_accent": true,
      "wallpaper_dimming": 35,
      "layout": "vortexmc",
      "navigation": "top_tabs",
@@ -296,7 +296,7 @@
   "response": {
    "ok": true,
    "data": {
-    "version": 8,
+    "version": 9,
     "ui": {
      "tabs_order": [],
      "tabs_hidden": [],
@@ -375,7 +375,7 @@
      "reduce_transparency": false,
      "wallpaper": "lakeside",
      "wallpaper_rotate": "daily",
-     "wallpaper_match_accent": false,
+     "wallpaper_match_accent": true,
      "wallpaper_dimming": 35,
      "layout": "vortexmc",
      "navigation": "top_tabs",

@@ -8,11 +8,11 @@ mod detail;
 mod fixture;
 
 use serde_json::{json, Value};
-use slint::{ComponentHandle, ModelRc, Timer, TimerMode, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::time::Duration;
-use vx_core::events::Subscription;
+use vx_core::events::SubscriptionGuard;
 use vx_ui_bridge::Bridge;
 use vx_ui_servers::model::uptime_label;
 use vx_ui_servers::{
@@ -51,7 +51,7 @@ pub(super) struct Page {
     /// The last search's hits; an install takes its title from here.
     pub(super) hits: Vec<SearchHit>,
     /// Task watchers, by task id. Dropped when the task finishes.
-    pub(super) tasks: Vec<(String, Subscription)>,
+    pub(super) tasks: Vec<(String, SubscriptionGuard)>,
 }
 
 impl Page {
@@ -155,8 +155,31 @@ fn server_card(row: &ServerRow) -> ServerCard {
 
 /// Shows the rows as cards.
 pub(super) fn show_list(ui: &AppWindow) {
+    thread_local! {
+        // The list model the page shows. Rows are updated in place, so a card keeps its identity between polls
+        // (focus, hover and a press in progress survive a status tick), see UI-HSS-19.
+        static CARDS: RefCell<Option<std::rc::Rc<VecModel<ServerCard>>>> = const { RefCell::new(None) };
+    }
     let cards = with(|p| p.servers.iter().map(server_card).collect::<Vec<_>>());
-    ui.global::<ServersState>().set_servers(model(cards));
+    let state = ui.global::<ServersState>();
+    let same_length = CARDS.with(|c| {
+        let c = c.borrow();
+        c.as_ref()
+            .filter(|vm| vm.row_count() == cards.len())
+            .cloned()
+    });
+    match same_length {
+        Some(vm) => {
+            for (i, card) in cards.into_iter().enumerate() {
+                vm.set_row_data(i, card);
+            }
+        }
+        None => {
+            let vm = std::rc::Rc::new(VecModel::from(cards));
+            CARDS.with(|c| *c.borrow_mut() = Some(vm.clone()));
+            state.set_servers(ModelRc::from(vm));
+        }
+    }
 }
 
 /// Shows the selected server's header, or returns to the list when it is gone.
@@ -179,6 +202,7 @@ pub(super) fn show_detail(ui: &AppWindow) {
     s.set_selected_id(row.id.clone().into());
     s.set_detail_tab(tab.into());
     s.set_detail_name(row.name.clone().into());
+    s.set_detail_eula_accepted(row.eula_accepted);
     s.set_detail_kind(row.kind.label().into());
     s.set_detail_version(row.mc_version.clone().into());
     s.set_detail_port(row.port.to_string().into());
@@ -316,7 +340,7 @@ fn poll_console(ui: &AppWindow, bridge: &Bridge) {
 }
 
 /// Reads the kinds once: the create dialog's type list is built from them.
-fn load_kinds(ui: &AppWindow, bridge: &Bridge) {
+pub(super) fn load_kinds(ui: &AppWindow, bridge: &Bridge) {
     glue::load_kinds(bridge, ui.as_weak(), |ui, result| {
         let Ok(kinds) = result else {
             return;
@@ -404,13 +428,17 @@ pub fn attach(
     let w = ui.as_weak();
     s.on_delete_ask(move || {
         if let Some(ui) = w.upgrade() {
-            ui.global::<ServersState>().set_delete_open(true);
+            let s = ui.global::<ServersState>();
+            s.set_delete_permanent(false);
+            s.set_delete_open(true);
         }
     });
     let w = ui.as_weak();
     s.on_delete_cancel(move || {
         if let Some(ui) = w.upgrade() {
-            ui.global::<ServersState>().set_delete_open(false);
+            let s = ui.global::<ServersState>();
+            s.set_delete_permanent(false);
+            s.set_delete_open(false);
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());

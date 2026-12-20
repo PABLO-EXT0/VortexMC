@@ -1,53 +1,76 @@
 //! Discover controller: wires the DiscoverState global callbacks to the view model and the bridge.
 //! `attach` must run on the UI thread. View-model state lives in a thread-local on that thread;
 //! worker callbacks carry only owned data and the page's weak handle.
+use crate::cascade::{
+    cascade_horizon, kind_label, loader_label, settle_instance, show_categories, source_label,
+};
 use crate::{
-    advance_page, can_load_more, category_from_label, kind_from_label, loader_from_label,
-    mark_installed, more_pages, results_summary, sort_from_label, source_from_label,
-    spawn_bootstrap, spawn_categories, spawn_install, spawn_installed, spawn_instances,
-    spawn_pack_versions, spawn_search, DiscoverViewModel, Instance, PackPicks, ResultItem,
-    ResultState, SearchGate, SearchResults, DEFAULT_VERSION_LABEL,
+    advance_page, can_load_more, category_slug, kind_from_label, loader_from_label, mark_installed,
+    more_pages, results_summary, review, sort_from_label, source_from_label, spawn_bootstrap,
+    spawn_categories, spawn_install, spawn_installed, spawn_pack_versions, spawn_search,
+    DiscoverViewModel, Instance, PackPicks, ResultItem, ResultState, SearchGate, SearchResults,
+    DEFAULT_VERSION_LABEL,
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::Arc;
 use vx_ui_bridge::Bridge;
-use vx_ui_core::upgrade_in_event_loop;
 use vx_ui_skin::cover::Picture;
-use vx_ui_slint::{AppWindow, DiscoverResult, DiscoverState, Nav};
+use vx_ui_slint::{AppWindow, DiscoverResult, DiscoverState, Nav, NewInstanceState};
+
+#[path = "icon_load.rs"]
+mod icon_load;
+#[path = "icon_pool.rs"]
+mod icon_pool;
 
 /// Resolves a picture URL to a cached local file (blocking). None leaves the card icon blank.
 /// Only http(s) URLs are passed in; the shell's resolver returns files from the launcher's own icon cache.
 pub type IconFn = Arc<dyn Fn(&str) -> Option<PathBuf> + Send + Sync>;
 
 #[derive(Default)]
-struct Ctl {
-    vm: DiscoverViewModel,
-    instances: Vec<Instance>,
+pub(crate) struct Ctl {
+    pub(crate) vm: DiscoverViewModel,
+    pub(crate) instances: Vec<Instance>,
     /// (label shown in the instance menu, instance id). Labels are unique, so a picked label maps to one id.
-    labels: Vec<(String, String)>,
-    gate: SearchGate,
+    pub(crate) labels: Vec<(String, String)>,
+    pub(crate) gate: SearchGate,
     /// True while a next page is being fetched (the page shows its spinner and a disabled Load more).
-    loading_more: bool,
-    failed_id: String,
-    icons: Option<IconFn>,
+    pub(crate) loading_more: bool,
+    pub(crate) failed_id: String,
+    pub(crate) icons: Option<IconFn>,
     /// The modpack build picks for the results on screen, and the open pack picker.
-    picks: PackPicks,
+    pub(crate) picks: PackPicks,
     /// The target instance's content listing (`list_installed_content` rows), with the instance id it belongs to.
     /// Results for that instance are marked installed from it; a listing for another instance is ignored.
-    installed: Option<(String, serde_json::Value)>,
+    pub(crate) installed: Option<(String, serde_json::Value)>,
     /// Keyed by picture URL. A present key with None means requested and blank (or still loading).
     /// The picture is decoded on the icon worker, so the UI thread only wraps it.
-    icon_pictures: HashMap<String, Option<Picture>>,
+    pub(crate) icon_pictures: HashMap<String, Option<Picture>>,
+    /// Icon URLs with a fetch running now, so a re-render does not start the same fetch twice.
+    pub(crate) icon_inflight: HashSet<String>,
+    /// Keys of `icon_pictures` in arrival order, for the `ICON_MEMORY` limit.
+    pub(crate) icon_order: VecDeque<String>,
+    /// The rows on screen and the icon URL behind each one ("" for none), so an arriving icon updates only its row.
+    pub(crate) results_model: Option<Rc<VecModel<DiscoverResult>>>,
+    pub(crate) row_urls: Vec<String>,
+    /// The raw category list (`[{slug, name, sources}]`) for the content kind on the page. The menu names and the
+    /// slug sent to the search both come from it.
+    pub(crate) category_rows: serde_json::Value,
 }
 
 thread_local! {
     static CTL: RefCell<Ctl> = RefCell::new(Ctl::default());
 }
 
-fn with<R>(f: impl FnOnce(&mut Ctl) -> R) -> R {
+/// The instance the page is installing into (the filter's instance id).
+pub(crate) fn target_instance() -> String {
+    with(|c| c.vm.filters.instance_id.clone())
+}
+
+pub(crate) fn with<R>(f: impl FnOnce(&mut Ctl) -> R) -> R {
     CTL.with(|c| f(&mut c.borrow_mut()))
 }
 
@@ -95,36 +118,55 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
     ui.global::<DiscoverState>()
         .on_filter_changed(move |menu, value| {
             let Some(ui) = w.upgrade() else { return };
-            let (key, mapped) = match menu.as_str() {
-                "content" => ("kind", kind_from_label(&value).to_string()),
-                "loader" => ("loader", loader_from_label(&value).to_string()),
-                "minecraft" => ("mc_version", value.to_string()),
-                "category" => ("category", category_from_label(&value)),
-                "source" => ("source", source_from_label(&value).to_string()),
-                "sort" => ("sort", sort_from_label(&value).to_string()),
-                "show-incompatible" => ("show_incompatible", value.to_string()),
-                _ => return,
-            };
+            let menu = menu.as_str();
+            if !matches!(
+                menu,
+                "content"
+                    | "loader"
+                    | "minecraft"
+                    | "category"
+                    | "source"
+                    | "sort"
+                    | "show-incompatible"
+            ) {
+                return;
+            }
+            let refetch = menu == "content";
+            // Rust owns the filter cascade: the page sends only the picked menu and value, and `push` writes the
+            // labels that go with it back.
             with(|c| {
+                let (key, mapped) = match menu {
+                    "content" => ("kind", kind_from_label(&value).to_string()),
+                    "loader" => ("loader", loader_from_label(&value).to_string()),
+                    "minecraft" => ("mc_version", value.to_string()),
+                    "category" => ("category", category_slug(&c.category_rows, &value)),
+                    "source" => ("source", source_from_label(&value).to_string()),
+                    "sort" => ("sort", sort_from_label(&value).to_string()),
+                    _ => ("show_incompatible", value.to_string()),
+                };
                 c.vm.update_filter(key, &mapped);
                 c.loading_more = false;
-                if menu.as_str() == "loader" || menu.as_str() == "content" {
-                    let label = ui.global::<DiscoverState>().get_instance_name();
-                    if let Some(instance) = instance_for_label(c, label.as_str()) {
-                        ui.global::<DiscoverState>()
-                            .set_instance_id(instance.id.as_str().into());
-                        c.vm.select_instance(&instance);
-                    }
+                cascade_horizon(c, menu, &value);
+                if refetch {
+                    // Categories are per kind: drop the old pick and list until the new kind's list arrives.
+                    c.vm.filters.category.clear();
+                    c.category_rows = serde_json::Value::Null;
+                    ui.global::<DiscoverState>()
+                        .set_category_value("All categories".into());
                 }
-                if c.vm.filters.horizon() && c.vm.filters.instance_id.is_empty() {
-                    c.vm.result_state = ResultState::NoHorizonInstance;
+                if menu == "content" || menu == "source" {
+                    show_categories(&ui, c);
                 }
+                settle_instance(&ui, c, false);
             });
-            if menu.as_str() == "content" {
-                let kind = kind_from_label(&value).to_string();
+            if refetch {
+                let kind = with(|c| c.vm.filters.kind.clone());
                 spawn_categories(&b, ui.as_weak(), kind, |ui, result| {
-                    if let Ok(list) = result {
-                        ui.global::<DiscoverState>().set_categories(strings(list));
+                    if let Ok(rows) = result {
+                        with(|c| {
+                            c.category_rows = rows;
+                            show_categories(&ui, c);
+                        });
                     }
                 });
             }
@@ -172,10 +214,11 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
             push(&ui);
         });
 
+    crate::install_confirm::attach(ui, bridge);
     let (b, w) = (bridge.clone(), ui.as_weak());
     ui.global::<DiscoverState>().on_install_request(move |id| {
         let Some(ui) = w.upgrade() else { return };
-        install(&ui, &b, id.as_str());
+        install(&ui, &b, id.as_str(), false);
     });
 
     let (b, w) = (bridge.clone(), ui.as_weak());
@@ -185,6 +228,8 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
     });
 
     // Owner decision: both create actions navigate through the shared Nav global.
+    review::attach(ui, bridge);
+
     let w = ui.as_weak();
     ui.global::<DiscoverState>()
         .on_create_horizon_request(move || {
@@ -195,7 +240,8 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
     ui.global::<DiscoverState>()
         .on_create_instance_request(move || {
             let Some(ui) = w.upgrade() else { return };
-            ui.global::<Nav>().invoke_go("instances".into());
+            ui.global::<NewInstanceState>()
+                .invoke_show(0, SharedString::new());
         });
 }
 
@@ -203,17 +249,24 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
 /// visit to Discover, so instances and categories created since the last visit show up.
 pub fn load(ui: &AppWindow, bridge: &Bridge) {
     let b = bridge.clone();
-    spawn_bootstrap(bridge, ui.as_weak(), move |ui, result| match result {
-        Ok((instances, versions)) => apply_bootstrap(&ui, &b, instances, versions),
-        Err(_) => {
-            with(|c| c.vm.mark_unreachable());
-            push(&ui);
-        }
-    });
+    spawn_bootstrap(
+        bridge,
+        ui.as_weak(),
+        move |ui, instances, versions| match instances {
+            Ok(instances) => apply_bootstrap(&ui, &b, instances, versions),
+            Err(_) => {
+                with(|c| c.vm.mark_unreachable());
+                push(&ui);
+            }
+        },
+    );
     let kind = with(|c| c.vm.filters.kind.clone());
     spawn_categories(bridge, ui.as_weak(), kind, |ui, result| {
-        if let Ok(list) = result {
-            ui.global::<DiscoverState>().set_categories(strings(list));
+        if let Ok(rows) = result {
+            with(|c| {
+                c.category_rows = rows;
+                show_categories(&ui, c);
+            });
         }
     });
 }
@@ -225,10 +278,16 @@ pub fn tour(ui: &AppWindow, name: &str) -> bool {
         return false;
     };
     let horizon = name == "16-discover-horizon";
+    if name == review::TOUR_STATE {
+        review::show(ui, &review::sample_dialog());
+    }
     // A fixture can show the paging footer: the same "Load more" and "Showing N of M" as a live list.
     let shown = f.results.items.len();
     tour_paging(ui, &f.results, shown);
     let rows: Vec<DiscoverResult> = with(|c| {
+        // The screenshot rows are not the live model, so an icon arriving later must not patch them.
+        c.results_model = None;
+        c.row_urls.clear();
         f.results
             .items
             .iter()
@@ -308,7 +367,21 @@ pub fn tour(ui: &AppWindow, name: &str) -> bool {
 }
 
 /// Mirrors the view-model state onto the page. Called on the UI thread only.
-fn push(ui: &AppWindow) {
+pub(crate) fn push(ui: &AppWindow) {
+    // The page shows the filter values the view model holds, so the labels follow the cascade and the instance.
+    let (content, loader, source) = with(|c| {
+        (
+            kind_label(&c.vm.filters.kind),
+            loader_label(&c.vm.filters.loader),
+            source_label(&c.vm.filters.source),
+        )
+    });
+    {
+        let state = ui.global::<DiscoverState>();
+        state.set_content_value(content.into());
+        state.set_loader_value(loader.into());
+        state.set_source_value(source.into());
+    }
     let (rows, state, source, installing, err_id, err_msg, loading_more, mc, paging) = with(|c| {
         if let Some((id, listing)) = &c.installed {
             if *id == c.vm.filters.instance_id {
@@ -316,17 +389,27 @@ fn push(ui: &AppWindow) {
             }
         }
         let modpack = c.vm.filters.kind == "modpack";
-        let rows: Vec<DiscoverResult> =
-            c.vm.visible_results()
-                .iter()
-                .map(|item| {
-                    row(
-                        item,
-                        &c.icon_pictures,
-                        modpack.then(|| c.picks.label(&item.id)),
-                    )
-                })
-                .collect();
+        let visible = c.vm.visible_results();
+        let rows: Vec<DiscoverResult> = visible
+            .iter()
+            .map(|item| {
+                row(
+                    item,
+                    &c.icon_pictures,
+                    modpack.then(|| c.picks.label(&item.id)),
+                )
+            })
+            .collect();
+        c.row_urls = visible
+            .iter()
+            .map(|item| {
+                if is_url(&item.icon) {
+                    item.icon.clone()
+                } else {
+                    String::new()
+                }
+            })
+            .collect();
         let err = c.vm.install_error.clone();
         let paging = Paging {
             has_more: more_pages(&c.vm.filters, &c.vm.results, &c.vm.result_state),
@@ -350,8 +433,11 @@ fn push(ui: &AppWindow) {
         )
     });
     paging.apply(ui);
+    // Kept, so an icon that arrives later can update its own row without rebuilding the list.
+    let model = Rc::new(VecModel::from(rows));
+    with(|c| c.results_model = Some(model.clone()));
     ui.global::<DiscoverState>()
-        .set_results(ModelRc::new(VecModel::from(rows)));
+        .set_results(ModelRc::new(model));
     ui.global::<DiscoverState>().set_result_state(state.into());
     ui.global::<DiscoverState>().set_error_source(source.into());
     ui.global::<DiscoverState>()
@@ -366,90 +452,31 @@ fn push(ui: &AppWindow) {
     if !mc.is_empty() {
         ui.global::<DiscoverState>().set_minecraft_value(mc.into());
     }
-    fetch_missing_icons(ui);
+    icon_load::fetch_missing_icons(ui);
 }
 
-fn is_url(icon: &str) -> bool {
+pub(super) fn is_url(icon: &str) -> bool {
     icon.starts_with("https://") || icon.starts_with("http://")
-}
-
-/// Resolves picture URLs on a worker thread, then re-renders. Each URL is requested once, so a
-/// failed picture stays blank instead of retrying on every push.
-fn fetch_missing_icons(ui: &AppWindow) {
-    let Some((icons, urls)) = with(|c| {
-        let icons = c.icons.clone()?;
-        let mut urls: Vec<String> =
-            c.vm.visible_results()
-                .iter()
-                .map(|i| i.icon.clone())
-                .filter(|u| is_url(u) && !c.icon_pictures.contains_key(u))
-                .collect();
-        urls.sort();
-        urls.dedup();
-        for u in &urls {
-            c.icon_pictures.insert(u.clone(), None);
-        }
-        Some((icons, urls))
-    }) else {
-        return;
-    };
-    if urls.is_empty() {
-        return;
-    }
-    let weak = ui.as_weak();
-    std::thread::Builder::new()
-        .name("vx-discover-icons".into())
-        .spawn(move || {
-            let found: Vec<(String, Option<Picture>)> = urls
-                .into_iter()
-                .map(|u| {
-                    let picture = icons(&u).map(|path| {
-                        Picture::decode(&path.to_string_lossy(), vx_ui_skin::cover::DISCOVER_ICON)
-                    });
-                    (u, picture)
-                })
-                .collect();
-            upgrade_in_event_loop(weak, move |ui| {
-                with(|c| c.icon_pictures.extend(found));
-                push(&ui);
-            });
-        })
-        .ok();
 }
 
 fn apply_bootstrap(
     ui: &AppWindow,
     bridge: &Bridge,
     instances: Vec<Instance>,
-    versions: Vec<String>,
+    versions: Option<Vec<String>>,
 ) {
-    let default_instance = apply_instances(ui, instances);
-    ui.global::<DiscoverState>().set_versions(strings(versions));
-    // Mockup 09 opens with an instance selected, so Install is live from the first search.
-    if let Some(first) = default_instance {
-        let state = ui.global::<DiscoverState>();
-        if state.get_instance_name().is_empty() {
-            let label = with(|c| {
-                c.labels
-                    .iter()
-                    .find(|(_, id)| *id == first.id)
-                    .map(|(l, _)| l.clone())
-            })
-            .unwrap_or_default();
-            state.set_instance_name(label.as_str().into());
-            state.set_instance_id(first.id.as_str().into());
-            with(|c| c.vm.select_instance(&first));
-        }
+    apply_instances(ui, instances);
+    if let Some(versions) = versions {
+        ui.global::<DiscoverState>().set_versions(strings(versions));
     }
+    // Mockup 09 opens with an instance selected, so Install is live from the first search.
+    with(|c| settle_instance(ui, c, true));
     search(ui, bridge);
 }
 
-/// Sets the instance pickers from `instances` (normal first, then Horizon), by unique menu label, and keeps
-/// the label-to-id map used by the pickers. Returns the first normal instance.
-fn apply_instances(ui: &AppWindow, instances: Vec<Instance>) -> Option<Instance> {
+pub(crate) fn apply_instances(ui: &AppWindow, instances: Vec<Instance>) {
     let (normal, horizon): (Vec<Instance>, Vec<Instance>) =
         instances.into_iter().partition(|i| !i.horizon);
-    let default_instance = normal.first().cloned();
     let normal_labels = unique_labels(&normal);
     let horizon_labels = unique_labels(&horizon);
     // Labels are unique across both lists, so a label picked in either menu maps to one id.
@@ -457,6 +484,7 @@ fn apply_instances(ui: &AppWindow, instances: Vec<Instance>) -> Option<Instance>
     all_labels.extend(horizon_labels.iter().cloned());
     let all: Vec<Instance> = normal.into_iter().chain(horizon).collect();
     let pairs: Vec<(String, String)> = all_labels
+        .clone()
         .into_iter()
         .zip(all.iter().map(|i| i.id.clone()))
         .collect();
@@ -466,11 +494,12 @@ fn apply_instances(ui: &AppWindow, instances: Vec<Instance>) -> Option<Instance>
     state.set_instance_ids(strings(all[..normal_count].iter().map(|i| i.id.clone())));
     state.set_horizon_instances(strings(horizon_labels.iter().cloned()));
     state.set_horizon_instance_ids(strings(all[normal_count..].iter().map(|i| i.id.clone())));
+    // Resource packs and shaders list both kinds of instance (see discover.slint's menu-options).
+    state.set_all_instances(strings(all_labels));
     with(|c| {
         c.labels = pairs;
         c.instances = all;
     });
-    default_instance
 }
 
 /// Starts a fresh search for the current filters. Older replies are dropped by the gate.
@@ -501,7 +530,7 @@ fn search(ui: &AppWindow, bridge: &Bridge) {
 
 /// Reads the target instance's installed content, so results already in it show as Installed. Runs with each search and
 /// after an install. The reply is kept only if the target is still that instance when it arrives.
-fn refresh_installed(ui: &AppWindow, bridge: &Bridge) {
+pub(crate) fn refresh_installed(ui: &AppWindow, bridge: &Bridge) {
     let id = with(|c| c.vm.filters.instance_id.clone());
     if id.is_empty() {
         return;
@@ -617,7 +646,8 @@ fn pack_versions_request(ui: &AppWindow, bridge: &Bridge, id: &str) {
     );
 }
 
-fn install(ui: &AppWindow, bridge: &Bridge, id: &str) {
+/// Starts the install of hit `id`. `force` is the confirmed install ("Install anyway") that ignores warnings.
+pub(crate) fn install(ui: &AppWindow, bridge: &Bridge, id: &str, force: bool) {
     let started = with(|c| {
         if c.vm.installing_id.is_some() {
             return None;
@@ -642,7 +672,7 @@ fn install(ui: &AppWindow, bridge: &Bridge, id: &str) {
     let owned = id.to_string();
     let refresh = bridge.clone();
     let modpack = f.kind == "modpack";
-    let instance_name = with(|c| c.vm.instance_name.clone());
+    let confirm_instance = f.instance_id.clone();
     spawn_install(
         bridge,
         ui.as_weak(),
@@ -652,34 +682,25 @@ fn install(ui: &AppWindow, bridge: &Bridge, id: &str) {
         f.mc_version.clone(),
         f.loader.clone(),
         selected,
+        force,
         move |ui, result| {
-            let created = result.is_ok() && modpack;
-            let installed_ok = result.is_ok();
-            let message = result.as_ref().err().map(|e| {
-                if e.code == "already_installed" {
-                    format!("Already installed in {instance_name}")
-                } else {
-                    e.to_string()
+            if let Err(e) = &result {
+                if e.code == "needs_confirm" {
+                    let problems = crate::bridge::problem_messages(&e.details);
+                    crate::install_confirm::ask(&ui, &owned, &confirm_instance, &problems);
+                    with(|c| c.vm.cancel_install(&owned));
+                    push(&ui);
+                    return;
                 }
-            });
-            with(|c| {
-                if !installed_ok {
-                    c.failed_id = owned.clone();
+                if e.code == "needs_review" {
+                    // Not an error: the install waits for the person's answer in the review dialog.
+                    with(|c| c.vm.cancel_install(&owned));
+                    push(&ui);
+                    review::open(&ui, &owned, &e.details);
+                    return;
                 }
-                c.vm.finish_install(&owned, installed_ok, message);
-            });
-            push(&ui);
-            if installed_ok && !created {
-                refresh_installed(&ui, &refresh);
             }
-            if created {
-                // A modpack made a new instance: the pickers must list it.
-                spawn_instances(&refresh, ui.as_weak(), |ui, result| {
-                    if let Ok(list) = result {
-                        apply_instances(&ui, list);
-                    }
-                });
-            }
+            review::finish_install(&ui, &refresh, &owned, modpack, result);
         },
     );
 }
@@ -728,7 +749,7 @@ fn state_name(state: &ResultState) -> &'static str {
     }
 }
 
-fn strings<I: IntoIterator<Item = String>>(items: I) -> ModelRc<SharedString> {
+pub(crate) fn strings<I: IntoIterator<Item = String>>(items: I) -> ModelRc<SharedString> {
     ModelRc::new(VecModel::from(
         items
             .into_iter()

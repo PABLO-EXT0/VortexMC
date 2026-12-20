@@ -1,14 +1,18 @@
 import { Icons } from "../../icons/icons.slint";
-import { Chevron } from "../../controls/glyphs.slint";
 import { Type, Tokens } from "../../tokens.slint";
 import { BouncyScroll } from "../../widgets/scroll.slint";
+import { Button } from "../../controls/buttons.slint";
+import { ActionControl } from "../settings/controls.slint";
+import { SettingsStyle } from "../settings/style.slint";
+import { SectionHeader } from "common.slint";
 
+// One event on the 56 px row pitch: the text at 16 px, the time at 13 px on the right, with a faint rule.
 component AuditRow inherits Rectangle {
     in property<string> event; in property<string> timestamp;
-    height: 78px;
-    Text { x: 0px; y: 25px; width: parent.width - 220px; text: root.event; color: #f0f0f2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; overflow: elide; }
-    Text { x: parent.width - 206px; y: 27px; width: 200px; horizontal-alignment: right; text: root.timestamp; color: #C8C8CCFF; font-family: Type.ui-family; font-size: 16.5px; }
-    Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: #ffffff14; }
+    height: SettingsStyle.row-pitch;
+    Text { x: 0px; y: 0px; width: parent.width - 180px; height: parent.height; text: root.event; color: SettingsStyle.row-label-ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.row-label-weight; vertical-alignment: center; overflow: elide; }
+    Text { x: parent.width - 170px; y: 0px; width: 170px; height: parent.height; horizontal-alignment: right; text: root.timestamp; color: SettingsStyle.hint-ink; font-family: Type.ui-family; font-size: SettingsStyle.hint-size; vertical-alignment: center; }
+    Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: #FFFFFF0F; }
 }
 
 // The rows, search and kind are all filtered in Rust: `events` and `times` are already the visible rows.
@@ -20,32 +24,24 @@ export component AuditLogSection inherits Rectangle {
     // Menu choices; the first is "All events"
     in property<[string]> kinds;
     in-out property<string> kind: "All events";
-    in-out property<bool> kind-menu-open: false;
     callback search-changed(string);
     callback kind-selected(string);
     callback action-requested(string);
-    Text { x: 0px; y: 45px; text: "Audit log"; color: #f0f0f2FF; font-family: Type.ui-family; font-size: 25px; font-weight: Type.heading-weight; }
-    Rectangle { x: 0px; y: 111px; width: 519px; height: 49px; border-radius: 9px; background: #101114FF; border-color: #ffffff25; border-width: 1px;
-        Image { x: 14px; y: 8px; width: 21px; height: 21px; source: Icons.search-filled; colorize: #c8c8ccFF; }
-        Text { x: 52px; y: 13px; text: "Search events"; color: #9a9aa0FF; font-size: 17px; visible: root.query == ""; }
-        TextInput { x: 52px; y: 13px; width: parent.width - 64px; text <=> root.query; color: #efeff1FF; font-size: 17px; edited => { root.search-changed(self.text); } }
+    SectionHeader { x: 0px; y: 0px; width: parent.width; text: "Events"; }
+    // Search and kind share one row: a 36 px field, then the kind menu (an opaque popup) 12 px to its right.
+    Rectangle { x: 0px; y: 28px; width: parent.width - SettingsStyle.control-width - 12px; height: SettingsStyle.control-height; border-radius: 8px; background: SettingsStyle.field; border-color: SettingsStyle.field-edge; border-width: 1px;
+        Image { x: 12px; y: (parent.height - SettingsStyle.search-icon) / 2; width: SettingsStyle.search-icon; height: SettingsStyle.search-icon; source: Icons.search-filled; colorize: SettingsStyle.placeholder-ink; }
+        Text { x: 40px; y: 0px; width: parent.width - 52px; height: parent.height; text: "Search events"; color: SettingsStyle.placeholder-ink; font-size: SettingsStyle.control-font; vertical-alignment: center; visible: root.query == ""; }
+        TextInput { x: 40px; y: 0px; width: parent.width - 52px; height: parent.height; text <=> root.query; color: #F0F0F2FF; font-size: SettingsStyle.control-font; vertical-alignment: center; edited => { root.search-changed(self.text); } }
     }
-    Rectangle { x: 539px; y: 111px; width: 345px; height: 49px; border-radius: 9px; background: #25272cFF; border-color: #ffffff1c; border-width: 1px;
-        Text { x: 20px; y: -1px; width: parent.width - 52px; height: parent.height; vertical-alignment: center; text: root.kind; color: #f0f0f2FF; font-size: 17px; overflow: elide; }
-        Chevron { x: parent.width - 32px; y: (parent.height - 14px) / 2 - 5px; tint: #E0E0E4FF; }
-        TouchArea { clicked => { root.kind-menu-open = !root.kind-menu-open; } }
+    ActionControl { x: parent.width - SettingsStyle.control-width; y: 28px; width: SettingsStyle.control-width; label: "Kind"; value <=> root.kind; options: root.kinds; dropdown: true; accent: root.accent;
+        changed(choice) => { root.kind-selected(choice); }
     }
-    BouncyScroll { x: 0px; y: 184px; width: parent.width; height: 440px; content-height: max(440px, root.events.length * 78px);
-        for event[index] in root.events : AuditRow { y: index * 78px; width: parent.width; event: event; timestamp: root.times[index]; }
+    BouncyScroll { x: 0px; y: 80px; width: parent.width; height: parent.height - 128px; content-height: max(parent.height - 128px, root.events.length * SettingsStyle.row-pitch);
+        for event[index] in root.events : AuditRow { y: index * SettingsStyle.row-pitch; width: parent.width; event: event; timestamp: root.times[index]; }
     }
-    Text { x: 0px; y: 222px; text: root.query == "" && root.kind == "All events" ? "No audit events" : "No matching events"; color: #b0b0b6FF; font-size: 18px; visible: root.events.length == 0; }
-    TouchArea { x: 0px; y: 645px; width: 160px; height: 32px; mouse-cursor: pointer; clicked => { root.action-requested("confirm:clear_audit_log"); } }
-    Text { x: 0px; y: 651px; text: "Clear audit log"; color: #F08A7AFF; font-size: 18px; font-weight: 500; }
-    // Last, so the menu draws above the list
-    Rectangle { x: 539px; y: 164px; width: 345px; height: root.kinds.length * 40px + 8px; border-radius: 9px; background: Tokens.popover; border-color: #ffffff25; border-width: 1px; visible: root.kind-menu-open; clip: true;
-        for choice[index] in root.kinds : Rectangle { y: 4px + index * 40px; width: parent.width - 8px; x: 4px; height: 40px; border-radius: 6px; background: choice == root.kind ? #ffbc7918 : transparent;
-            Text { x: 14px; y: 0px; height: parent.height; vertical-alignment: center; text: choice; color: choice == root.kind ? #ffbc79FF : #efeff1FF; font-family: Type.ui-family; font-size: 17px; font-weight: Type.label-weight; }
-            TouchArea { clicked => { root.kind-selected(choice); root.kind-menu-open = false; } }
-        }
+    Text { x: 0px; y: 92px; height: SettingsStyle.header-height; text: root.query == "" && root.kind == "All events" ? "No audit events" : "No matching events"; color: SettingsStyle.hint-ink; font-family: Type.ui-family; font-size: SettingsStyle.hint-size; visible: root.events.length == 0; }
+    Button { x: 0px; y: parent.height - SettingsStyle.control-height; width: SettingsStyle.control-width; height: SettingsStyle.control-height; label: "Clear audit log"; kind: "secondary";
+        clicked => { root.action-requested("confirm:clear_audit_log"); }
     }
 }

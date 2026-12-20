@@ -21,11 +21,11 @@ export component SavesPanel inherits Rectangle {
     in-out property<string> menu-id: "";
     in property<string> header-label: root.section == "Worlds" || root.section == "Screenshots" ? "Open folder" : root.section == "Servers" ? "Add server" : "Create backup";
     in property<string> empty-title: root.section == "Worlds" ? "No worlds yet" : root.section == "Screenshots" ? "No screenshots yet" : root.section == "Servers" ? "No servers saved" : "No backups yet";
-    in property<string> empty-detail: root.section == "Worlds" ? "Play the instance to create a world." : root.section == "Screenshots" ? "Screenshots from this instance will appear here." : root.section == "Servers" ? "Add a server to keep it close at hand." : "Create a backup to protect this instance.";
+    in property<string> empty-detail: root.section == "Worlds" ? "Play the instance to create a world." : root.section == "Screenshots" ? "Screenshots from this instance will appear here." : root.section == "Servers" ? "Servers saved for this instance appear here." : "Create a backup to protect this instance.";
     in property<string> action-label: root.section == "Worlds" ? "Back up" : root.section == "Screenshots" ? "View" : root.section == "Servers" ? "Join" : "Restore";
     // Backups only: the one-line hint about automatic backups, and the link to its setting.
     in property<string> hint: "";
-    in property<[string]> menu-actions: root.section == "Worlds" ? ["Open folder", "Delete"] : root.section == "Screenshots" ? ["Save as…", "Delete"] : root.section == "Servers" ? ["Edit", "Remove"] : ["Open folder", "Delete"];
+    in property<[string]> menu-actions: root.section == "Worlds" ? ["Copy to…", "Move to…", "Open folder", "Delete"] : root.section == "Screenshots" ? ["Save as…", "Delete"] : root.section == "Servers" ? ["Edit", "Remove"] : ["Open folder", "Delete"];
     callback section-changed(string);
     callback header-action(string);
     callback row-action(string, string);

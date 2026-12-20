@@ -73,6 +73,18 @@ fn name_collisions_are_refused_before_any_file_is_written() {
 }
 
 #[test]
+fn a_reserved_folder_is_owned_by_its_first_create() {
+    let d = tempfile::tempdir().unwrap();
+    let store = ServerStore::new(d.path().join("servers"));
+    store.reserve_dir("my-world", "My World").unwrap();
+    std::fs::write(store.dir("my-world").unwrap().join("first.txt"), b"x").unwrap();
+    // a second create of the same name is refused, and the first create's folder is left alone
+    let err = store.reserve_dir("my-world", "My World").unwrap_err();
+    assert_eq!(err.code, "validation");
+    assert!(store.dir("my-world").unwrap().join("first.txt").exists());
+}
+
+#[test]
 fn settings_keep_the_properties_file_the_person_edited() {
     let d = tempfile::tempdir().unwrap();
     let store = ServerStore::new(d.path());
@@ -131,15 +143,69 @@ fn settings_refuse_unknown_keys_and_bad_values() {
     );
 }
 
+/// A trash whose data folder is `home`, so `home/servers` is the servers folder.
+fn trash_for(home: &std::path::Path) -> vx_content::trash::Trash {
+    let paths = std::sync::Arc::new(vx_core::paths::Paths::new(home));
+    paths.ensure().unwrap();
+    let audit = std::sync::Arc::new(vx_core::audit::AuditLog::new(paths.audit_file()));
+    vx_content::trash::Trash::new(
+        paths,
+        audit,
+        || json!({"keep_days": 7, "max_mb": 1}),
+        None,
+        |_| false,
+    )
+}
+
 #[test]
 fn delete_removes_the_folder_and_only_that() {
     let d = tempfile::tempdir().unwrap();
     let store = ServerStore::new(d.path());
+    let trash = trash_for(d.path());
     store.save(&manifest("gone", "Gone")).unwrap();
     store.save(&manifest("kept", "Kept")).unwrap();
-    store.delete("gone").unwrap();
+    assert_eq!(store.delete("gone", true, &trash).unwrap(), json!(true));
     assert!(!d.path().join("gone").exists());
     assert!(d.path().join("kept").exists());
-    assert_eq!(store.delete("gone").unwrap_err().code, "not_found");
-    assert_eq!(store.delete("../kept").unwrap_err().code, "not_found");
+    assert_eq!(
+        store.delete("gone", true, &trash).unwrap_err().code,
+        "not_found"
+    );
+    assert_eq!(
+        store.delete("../kept", true, &trash).unwrap_err().code,
+        "not_found"
+    );
+}
+
+#[test]
+fn delete_moves_the_server_to_the_trash_and_restores_it() {
+    let d = tempfile::tempdir().unwrap();
+    let store = ServerStore::new(d.path().join("servers"));
+    let trash = trash_for(d.path());
+    store.save(&manifest("gone", "Gone")).unwrap();
+    let item = store.delete("gone", false, &trash).unwrap();
+    assert_eq!(item["kind"], "server");
+    assert_eq!(item["label"], "Gone");
+    assert!(!d.path().join("servers/gone").exists());
+    assert_eq!(trash.list().len(), 1);
+    trash.restore(&item["id"], "ask").unwrap();
+    assert!(store.get("gone").is_ok());
+}
+
+#[test]
+fn a_server_too_big_for_the_trash_is_refused_and_kept() {
+    let d = tempfile::tempdir().unwrap();
+    let store = ServerStore::new(d.path().join("servers"));
+    let trash = trash_for(d.path());
+    store.save(&manifest("big", "Big")).unwrap();
+    let world = d.path().join("servers/big/world.dat");
+    std::fs::File::create(&world)
+        .unwrap()
+        .set_len(2 * 1024 * 1024)
+        .unwrap();
+    let e = store.delete("big", false, &trash).unwrap_err();
+    assert_eq!(e.code, "trash_too_big");
+    assert!(world.exists());
+    assert!(store.delete("big", true, &trash).is_ok());
+    assert!(!d.path().join("servers/big").exists());
 }

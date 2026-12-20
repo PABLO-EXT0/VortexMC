@@ -18,12 +18,12 @@ export component WallpaperCard inherits Rectangle {
     // The picture's shown image: the backend stores built-ins as webp; when the renderer cannot decode one, show the bundled scene.
     property<image> shown: root.picture.width > 0 ? root.picture
         : root.card-id == "lakeside" ? @image-url("assets/lakeside.jpg")
-        : root.card-id == "cherry-dusk" ? @image-url("assets/cherry-dusk.png")
+        : root.card-id == "cherry-grove" ? @image-url("assets/cherry-dusk.png")
         : root.card-id == "aurora" ? @image-url("assets/aurora.jpg")
         : SettingsState.theme-preview;
     // Hit area and keys stay put; only the visuals lift, so a hovered card does not drop out of hover at its own edge.
     area := TouchArea { width: 280px; height: 168px; mouse-cursor: pointer; clicked => { keys.focus(); root.clicked(); } }
-    keys := FocusScope { key-pressed(event) => { if (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; } reject } }
+    keys := FocusScope { focus-on-click: false; key-pressed(event) => { if (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; } reject } }
     lift := Rectangle {
         width: 280px; height: 200px; background: transparent;
         y: area.has-hover || keys.has-focus ? -4px : 0px;

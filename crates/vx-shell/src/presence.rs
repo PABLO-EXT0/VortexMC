@@ -11,10 +11,18 @@ use std::sync::{Arc, LazyLock, Mutex};
 use vx_core::events::{EventBus, Subscription};
 
 pub const ASSET: &str = "vortexmc";
-/// seconds between attempts while Discord is not running (a local socket: cheap to try)
-pub const RETRY: [f64; 3] = [3.0, 5.0, 10.0];
+/// seconds before the first retry while Discord is not running (a local socket: cheap to try)
+pub const RETRY_FIRST: f64 = 3.0;
+/// the retry wait doubles after each failed attempt, up to this many seconds
+pub const RETRY_MAX: f64 = 300.0;
 /// seconds between liveness checks while connected, so a closed or restarted Discord is noticed
 pub const CHECK: f64 = 15.0;
+
+/// Seconds to wait before attempt `failures + 1`, after `failures` failed attempts in a row.
+pub fn retry_delay(failures: usize) -> f64 {
+    // The exponent is capped so it cannot overflow; the cap is reached long before it matters.
+    (RETRY_FIRST * 2f64.powi(failures.saturating_sub(1).min(16) as i32)).min(RETRY_MAX)
+}
 static CLIENT_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\d{17,20}$").unwrap());
 
 /// Printable, single-line text of at most `limit` characters; "" when too short to show (Discord wants 2+).
@@ -336,17 +344,39 @@ impl Inner {
             self.drop_ipc(false);
             let mut f = self.failures.lock().unwrap();
             *f += 1;
-            let delay = RETRY[(*f - 1).min(RETRY.len() - 1)];
+            // Doubling wait, capped: 3, 6, 12, ... 300 seconds. The exponent is capped so it cannot overflow.
+            let delay = retry_delay(*f);
             drop(f);
+            // Log the first failure of a run only; later retries go to debug until a connection succeeds.
+            let first = self.state.lock().unwrap().0 != "unavailable";
             self.set_state(
                 "unavailable",
                 "Discord is not running, or is not reachable. Trying again.",
             );
-            tracing::info!("Discord presence unavailable: {}", e.0);
+            if first {
+                tracing::info!("Discord presence unavailable: {}", e.0);
+            } else {
+                tracing::debug!("Discord presence still unavailable: {}", e.0);
+            }
             return Some(delay);
         }
         *self.failures.lock().unwrap() = 0;
         self.set_state("connected", "");
         Some(CHECK)
+    }
+}
+
+#[cfg(test)]
+mod retry_tests {
+    use super::*;
+
+    #[test]
+    fn retry_delay_doubles_then_caps_at_five_minutes() {
+        assert_eq!(retry_delay(1), 3.0);
+        assert_eq!(retry_delay(2), 6.0);
+        assert_eq!(retry_delay(3), 12.0);
+        assert_eq!(retry_delay(7), 192.0);
+        assert_eq!(retry_delay(8), RETRY_MAX);
+        assert_eq!(retry_delay(usize::MAX), RETRY_MAX);
     }
 }

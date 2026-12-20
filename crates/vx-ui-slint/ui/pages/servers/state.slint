@@ -11,6 +11,7 @@ export global ServersState {
     in-out property<string> selected-id: "";               // "" shows the list, an id shows that server's detail
     in-out property<bool> create-open: false;
     in-out property<bool> delete-open: false;
+    in-out property<bool> delete-permanent: false;       // true after the trash refused the server: the dialog deletes it for good
 
     // The detail header
     in-out property<string> detail-tab: "console";         // console | addons | settings | join
@@ -22,6 +23,7 @@ export global ServersState {
     in-out property<string> detail-players: "";
     in-out property<string> detail-uptime: "";
     in-out property<bool> detail-live: false;              // starting, running or stopping
+    in-out property<bool> detail-eula-accepted: false;     // eula.txt already accepts the EULA
     in-out property<bool> detail-can-start: true;
     in-out property<bool> detail-can-stop: false;
     in-out property<string> addon-label: "";               // "Mods" or "Plugins"; "" for Vanilla (no tab)
@@ -43,6 +45,7 @@ export global ServersState {
     in-out property<string> addon-versions-title: "";
     in-out property<[AddonVersion]> addon-versions: [];
     in-out property<bool> addon-busy: false;
+    in-out property<string> addon-confirm-remove: "";      // the add-on file whose Remove is waiting for Yes
 
     // Settings. A blank message of the day or player limit keeps the current value.
     in-out property<string> set-port: "";
@@ -68,7 +71,7 @@ export global ServersState {
     in-out property<bool> create-versions-loading: false;
     in-out property<string> create-port: "25565";
     in-out property<string> create-ram: "2048";
-    in-out property<bool> create-offline: true;
+    in-out property<bool> create-offline: false;
     in-out property<bool> create-eula: false;
     in-out property<string> create-name-error: "";
     in-out property<string> create-version-error: "";

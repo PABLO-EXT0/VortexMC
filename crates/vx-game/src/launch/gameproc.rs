@@ -4,7 +4,7 @@ use super::logparse::{Line, LogParser};
 use serde_json::{json, Value};
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
@@ -62,6 +62,8 @@ pub struct GameSession {
     pub on_finish: Mutex<Option<Finish>>,
     pub on_end: Mutex<Option<Hook>>,
     pub exit_hint: Mutex<Option<ExitHint>>,
+    /// The Java this game runs on, once known: a runtime folder that holds it cannot be removed or reinstalled.
+    java: Mutex<Option<PathBuf>>,
 }
 
 impl GameSession {
@@ -88,11 +90,20 @@ impl GameSession {
             on_finish: Mutex::default(),
             on_end: Mutex::default(),
             exit_hint: Mutex::default(),
+            java: Mutex::default(),
         })
     }
 
     pub fn state(&self) -> &'static str {
         self.st.lock().unwrap().state
+    }
+
+    pub fn set_java(&self, path: &str) {
+        *self.java.lock().unwrap() = Some(PathBuf::from(path));
+    }
+
+    pub fn java(&self) -> Option<PathBuf> {
+        self.java.lock().unwrap().clone()
     }
 
     pub fn set_task(&self, id: &str) {
@@ -211,6 +222,7 @@ impl GameSession {
         let writer2 = writer
             .try_clone()
             .map_err(|e| VxError::error(format!("Could not start the game: {e}")))?;
+        self.set_java(&command[0]);
         let mut cmd = Command::new(&command[0]);
         cmd.args(&command[1..])
             .current_dir(cwd)
@@ -344,6 +356,8 @@ impl GameSession {
     /// Preparation failed before a process existed.
     pub fn fail(&self, message: &str) {
         self.note(message, "ERROR");
+        // The message is the reason the play screen shows on its crash line, not only the console's.
+        self.st.lock().unwrap().reason = Some(json!({"line": message, "kind": "launch"}));
         self.set_state("crashed");
     }
 

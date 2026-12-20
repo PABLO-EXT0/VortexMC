@@ -234,6 +234,19 @@ impl Notifications {
         true
     }
 
+    /// Removes the read items and keeps the unread ones. Returns how many were removed.
+    pub fn clear_read(&self) -> usize {
+        let mut g = self.items.lock().unwrap();
+        let items = self.load(&mut g);
+        let before = items.len();
+        items.retain(|i| i["read"] != true);
+        let n = before - items.len();
+        if n > 0 {
+            self.changed(items)
+        }
+        n
+    }
+
     pub fn clear(&self) -> usize {
         let mut g = self.items.lock().unwrap();
         let items = self.load(&mut g);

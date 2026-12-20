@@ -114,7 +114,7 @@ pub struct HorizonServices {
 
 impl HorizonServices {
     /// Everything that depends on a build right now: each Horizon instance and the dedicated server (which runs the
-    /// newest build).
+    /// build it was set up with, pinned; a server set up before that record runs the newest build).
     fn build_uses(&self) -> VxResult<Vec<BuildUse>> {
         let newest = self
             .horizon
@@ -156,11 +156,15 @@ impl HorizonServices {
         }
         if self.server.configured() {
             let running = self.server.status()?["running"] == true;
+            let (build, pinned) = match self.server.recorded_build() {
+                Some(id) => (id, true),
+                None => (newest, false),
+            };
             uses.push(BuildUse {
                 id: String::new(),
                 label: "The Horizon server".into(),
-                build: newest,
-                pinned: false,
+                build,
+                pinned,
                 running,
             });
         }
@@ -188,7 +192,12 @@ impl HorizonServices {
         let (backups, worlds) = (content.backups.clone(), content.worlds.clone());
         let _ = horizon.world_backup.set(Arc::new(move |instance_id: &str| {
             for world in worlds.list(instance_id)? {
-                backups.create_world(instance_id, &world, &vx_content::progress::Quiet)?;
+                // create_world takes the folder name (a string), not the whole list entry (UI-HSS-01)
+                backups.create_world(
+                    instance_id,
+                    &world["folder"],
+                    &vx_content::progress::Quiet,
+                )?;
             }
             Ok(())
         }));
@@ -416,6 +425,26 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
     add!("horizon_status", |s, _a| {
         let mut st = s.horizon.status();
         st["owner"] = json!(s.sessions.horizon_open());
+        // What each build is effectively used by: instances that follow the newest build, Native bases and the
+        // server. The UI reads "used_by" for the In use badge and "instance_builds" for Ready (BE-HZN-07).
+        let uses = s.build_uses().unwrap_or_default();
+        if let Some(builds) = st["builds"].as_array_mut() {
+            for b in builds {
+                let id = crate::pystr(&b["id"]);
+                let users: Vec<&str> = uses
+                    .iter()
+                    .filter(|u| u.build == id)
+                    .map(|u| u.label.as_str())
+                    .collect();
+                b["used_by"] = json!(users);
+            }
+        }
+        let effective: serde_json::Map<String, Value> = uses
+            .iter()
+            .filter(|u| !u.id.is_empty())
+            .map(|u| (u.id.clone(), json!(u.build)))
+            .collect();
+        st["instance_builds"] = Value::Object(effective);
         Ok(st)
     });
     add!("horizon_setup_status", |s, _a| {
@@ -447,6 +476,7 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
     });
     add!("horizon_install", |s, _a| {
         s.sessions.require_owner()?;
+        s.channels.hold_followers(None)?;
         let h = s.horizon.clone();
         Ok(s.ctx
             .tasks
@@ -493,6 +523,7 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
     });
     add!("horizon_server_status", |s, _a| s.server.status());
     add!("horizon_server_setup", |s, a| {
+        s.sessions.require_owner()?;
         let spec = require_dict(a.get(0), "spec")?;
         let world = require_str(
             spec.get("world").unwrap_or(&Value::Null),
@@ -509,6 +540,7 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
         )
     });
     add!("horizon_server_start", |s, _a| {
+        s.sessions.require_owner()?;
         let s2 = s.clone();
         Ok(s.ctx
             .tasks
@@ -518,6 +550,7 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
             .to_value())
     });
     add!("horizon_server_stop", |s, _a| {
+        s.sessions.require_owner()?;
         let s2 = s.clone();
         Ok(s.ctx
             .tasks
@@ -527,9 +560,10 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
             .to_value())
     });
     add!("horizon_server_logs", |s, _a| Ok(json!(s.server.logs()?)));
-    add!("horizon_server_command", |s, a| Ok(json!(s
-        .server
-        .command(&a.str_max(0, "text", 1000)?)?)));
+    add!("horizon_server_command", |s, a| {
+        s.sessions.require_owner()?;
+        Ok(json!(s.server.command(&a.str_max(0, "text", 1000)?)?))
+    });
 
     // --- api_horizon_mods.py ---
     add!("horizon_registry_search", |s, a| {
@@ -727,13 +761,21 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
             return Err(VxError::validation("on must be true or false"));
         };
         let iid = hid(a, 0)?;
-        // turning off is always allowed
-        let store = if on {
-            s.native.mod_store(&iid)?
-        } else {
-            s.native.store(&iid)?
+        let file = a.str_max(1, "file", FILE_LEN)?;
+        let toggle = || {
+            let store = if on {
+                s.native.mod_store(&iid)?
+            } else {
+                s.native.store(&iid)?
+            };
+            store.toggle(&file, on)
         };
-        store.toggle(&a.str_max(1, "file", FILE_LEN)?, on)?;
+        // turning on takes the busy lock and refuses while the game runs; turning off is always allowed
+        if on {
+            s.guard_op(&iid, true, toggle)?;
+        } else {
+            toggle()?;
+        }
         Ok(json!(true))
     });
     add!("horizon_native_remove", |s, a| {

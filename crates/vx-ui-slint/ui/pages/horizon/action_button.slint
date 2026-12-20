@@ -1,21 +1,49 @@
 import { ControlStyle } from "../../controls/style.slint";
+import { ButtonStyle } from "../../controls/button-style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Ripple } from "../../widgets/motion.slint";
 
+// Horizon action button. primary is the accent fill (light top, 1px highlight); otherwise secondary (opaque, accent-tinted).
+// Disabled is opaque and muted. Press ripple from the pointer-down point.
 export component ActionButton inherits Rectangle {
     in property<string> label;
     in property<bool> primary: false;
     in property<bool> disabled: false;
     in property<length> label-size: 16px;
     callback clicked();
-    background: root.disabled ? #22252BFF : (area.pressed ? (root.primary ? #E5A75FFF : #202329FF) : (area.has-hover ? (root.primary ? #FFC98CFF : #353941FF) : (root.primary ? Tokens.accent : #2B2F36FF)));
+    background: root.disabled ? ButtonStyle.disabled-fill
+        : root.primary ? (area.pressed ? Tokens.accent.darker(0.12) : (area.has-hover ? Tokens.accent.brighter(0.08) : Tokens.accent))
+        : (area.pressed ? ButtonStyle.surface-press : (area.has-hover ? ButtonStyle.surface-hover : ButtonStyle.surface));
     animate background { duration: ControlStyle.fast; easing: ease-out; }
-    border-color: root.primary ? Tokens.accent : #3A3E46FF;
+    border-color: root.disabled ? ButtonStyle.disabled-edge
+        : root.primary ? Tokens.accent.darker(0.20)
+        : (area.has-hover ? ButtonStyle.edge-hover : ButtonStyle.edge);
+    animate border-color { duration: ControlStyle.fast; easing: ease-out; }
     border-width: 1px;
     border-radius: 10px;
+    // Light top of the accent fill, and a 1px highlight inset from the corners.
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        border-radius: 10px;
+        background: @linear-gradient(180deg, ButtonStyle.primary-light 0%, #FFFFFF00 100%);
+        opacity: (root.primary && !root.disabled) ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+    }
+    Rectangle {
+        x: 8px; y: 0px; width: parent.width - 16px; height: 1px;
+        background: ButtonStyle.primary-highlight;
+        opacity: (root.primary && !root.disabled) ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    }
     // Press ripple from the pointer-down point (Start, Stop and the update button).
     Ripple { width: parent.width; height: parent.height; radius: 10px; pressed: area.pressed; origin-x: area.pressed-x; origin-y: area.pressed-y; fill: root.primary ? #00000026 : #FFFFFF24; }
-    Text { text: root.label; color: root.disabled ? #777B84FF : (root.primary ? #1A1208FF : #F7F5F2FF); font-family: "Inter"; font-size: root.label-size; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+    Text {
+        text: root.label;
+        color: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? #17191DFF : ButtonStyle.ink);
+        animate color { duration: ControlStyle.normal; easing: ease-in-out; }
+        font-family: "Inter"; font-size: root.label-size; font-weight: 600;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
     area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { focus.focus(); root.clicked(); } }
     focus := FocusScope {
         focus-on-click: false;

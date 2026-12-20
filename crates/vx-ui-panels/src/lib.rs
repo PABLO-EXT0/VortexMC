@@ -115,6 +115,11 @@ impl PanelController {
             .spawn("mark_all_notifications_read", vec![], done);
     }
 
+    /// Removes the notifications that are already read; the unread ones stay.
+    pub fn clear_read(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
+        self.bridge.spawn("clear_read_notifications", vec![], done);
+    }
+
     pub fn mark_read(&self, id: &str, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
         self.bridge
             .spawn("mark_notification_read", vec![json!(id)], done);

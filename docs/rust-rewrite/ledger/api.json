@@ -6400,18 +6400,21 @@
   "status": "done",
   "rust_path": "crates/vx-server/src/bridge.rs",
   "test": "crates/vx-server/tests/store.rs::delete_removes_the_folder_and_only_that",
-  "notes": "Removes the server folder from the store and nothing else.",
+  "notes": "Moves the server folder to the trash (kind server), or removes it for good when permanent is true.",
   "signature": {
    "class": "ServerApi",
    "args": [
-    "server_id"
+    "server_id",
+    "permanent"
    ],
-   "defaults": {},
+   "defaults": {
+    "permanent": "False"
+   },
    "varargs": false
   },
   "shape": {
    "return_keys": [],
-   "doc": "Deletes a server and returns true."
+   "doc": "Moves a server to the trash and returns the trash item; with permanent, deletes it for good and returns true."
   }
  },
  {

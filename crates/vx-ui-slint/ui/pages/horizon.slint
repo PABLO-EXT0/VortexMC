@@ -38,8 +38,12 @@ export component HorizonPage inherits Rectangle {
     in-out property<string> pending-remove-build-id: "";
     in property<string> server-label: "";
     in property<bool> server-offline: false;
+    in property<string> server-address: "";
     in property<bool> server-can-start: false;
     in property<bool> server-can-stop: false;
+    in property<bool> server-configured: false;
+    in property<bool> server-can-setup: false;
+    in property<bool> server-can-console: false;
     // Header subtitle (the build in use) and the share of disk space Horizon uses, 0 to 1.
     in property<string> subtitle: "";
     in property<float> disk-used-fraction: 0;
@@ -54,6 +58,8 @@ export component HorizonPage inherits Rectangle {
     callback open-instance(string);
     callback remove-build(string);
     callback retry-step();
+    callback server-open-setup();
+    callback server-open-console();
     width: 1380px;
     // The host sets the height from its parent (it follows the window). This is the default for previews.
     height: 1035px;
@@ -124,22 +130,18 @@ export component HorizonPage inherits Rectangle {
                 x: 0px; y: 0px; width: parent.width; height: parent.height;
                 server-label: root.server-label;
                 server-offline: root.server-offline;
+                server-address: root.server-address;
                 can-start: root.server-can-start;
                 can-stop: root.server-can-stop;
+                configured: root.server-configured;
+                can-setup: root.server-can-setup;
+                can-console: root.server-can-console;
                 start => { root.server-start(); }
                 stop => { root.server-stop(); }
+                open-setup => { root.server-open-setup(); }
+                open-console => { root.server-open-console(); }
             }
         }
-    }
-
-    // Soft fades at the scroll edges: the content dissolves under the header gap and at the window bottom.
-    Rectangle {
-        x: 0px; y: 120px; width: root.width; height: 28px;
-        background: @linear-gradient(180deg, #0F1319E6 0%, #0F131900 100%);
-    }
-    Rectangle {
-        x: 0px; y: root.scroll-h + 120px - 40px; width: root.width; height: 40px;
-        background: @linear-gradient(180deg, #0F131900 0%, #0F1319E6 100%);
     }
 
     // Drawn last, so the header stays on top of anything that scrolls under it.

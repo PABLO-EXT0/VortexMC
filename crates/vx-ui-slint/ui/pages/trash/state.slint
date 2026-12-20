@@ -1,0 +1,31 @@
+// Shared state of the Trash page. Rust (vx-ui-trash) fills it and answers the callbacks. Rows read the current tab:
+// the list the row belongs to is `items` on the Items tab and `worlds` on the Worlds tab.
+export struct TrashRow {
+    id: string,
+    title: string,
+    subtitle: string,
+    size-text: string,
+    left-text: string,
+    can-restore: bool,
+}
+
+export global TrashState {
+    in-out property<string> tab: "items";                  // items | worlds
+    in-out property<[TrashRow]> items: [];
+    in-out property<[TrashRow]> worlds: [];
+    in-out property<bool> loaded: false;                   // false until the first load has finished
+    in-out property<string> summary: "";                   // the current tab's count, size and keep time
+    in-out property<string> notice: "";                    // one line under the header: restored, deleted, failures
+    in-out property<bool> busy: false;                     // a restore, delete or empty is running
+    in-out property<bool> confirm-open: false;
+    in-out property<string> confirm-title: "";
+    in-out property<string> confirm-message: "";
+    in-out property<string> confirm-label: "";
+
+    callback restore(string);
+    callback purge(string);
+    callback empty();
+    callback tab-selected(string);
+    callback confirm-accepted();
+    callback confirm-cancelled();
+}

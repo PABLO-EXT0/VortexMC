@@ -12,7 +12,7 @@ use vx_game::loaders::meta::{check_id, LOADERS};
 
 /// Registered for the native UI only: neither the Python app nor the web UI has them.
 pub const NATIVE_ONLY: &[&str] = &[
-    "set_instance_cover",
+    "duplicate_instance",
     "clear_instance_cover",
     "pick_instance_cover",
     "list_datapacks",
@@ -23,6 +23,10 @@ pub const NATIVE_ONLY: &[&str] = &[
     "keep_newest_mods",
     "preview_modpack_update",
     "retry_failed_downloads",
+    "open_screenshot",
+    "repair_broken_instance",
+    "remove_broken_instance",
+    "clear_read_notifications",
 ];
 
 pub const METHODS: &[&str] = &[
@@ -349,7 +353,9 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
     add!("set_active_shader", |s, a| {
         let iid = a.str_max(0, "instance_id", 64)?;
         let pack = require_str(a.get(1), "pack", 275, true)?;
-        Ok(json!(s.packs.set_active_shader(&iid, &pack)?))
+        Ok(json!(s.guard_op(&iid, true, || s
+            .packs
+            .set_active_shader(&iid, &pack))?))
     });
 
     // --- api_packs.py: updates, adding files, shader presets ---
@@ -413,15 +419,13 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             ));
         };
         match pick(&kind)? {
-            Some(path) => s.pack_install.add(
-                &iid,
-                &kind,
-                &path,
-                &path
+            Some(path) => {
+                let name = path
                     .file_name()
                     .map(|n| n.to_string_lossy().into_owned())
-                    .unwrap_or_default(),
-            ),
+                    .unwrap_or_default();
+                s.guard_op(&iid, true, || s.pack_install.add(&iid, &kind, &path, &name))
+            }
             None => Ok(Value::Null),
         }
     });
@@ -460,26 +464,29 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         )); // the name decides nothing else
         let r = std::fs::write(&path, raw)
             .map_err(|e| VxError::fs(e.to_string()))
-            .and_then(|_| s.pack_install.add(&iid, &kind, &path, &name));
+            .and_then(|_| s.guard_op(&iid, true, || s.pack_install.add(&iid, &kind, &path, &name)));
         let _ = std::fs::remove_dir_all(&work);
         r
     });
-    add!("save_shader_preset", |s, a| s.packs.save_preset(
-        &a.str_max(0, "instance_id", 64)?,
-        &a.str_max(1, "name", 120)?
-    ));
-    add!("apply_shader_preset", |s, a| s.packs.apply_preset(
-        &a.str_max(0, "instance_id", 64)?,
-        &a.str_max(1, "preset_id", 32)?
-    ));
-    add!("restore_shader_preset", |s, a| s
-        .packs
-        .restore_preset(&a.str_max(0, "instance_id", 64)?));
+    add!("save_shader_preset", |s, a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let name = a.str_max(1, "name", 120)?;
+        s.guard_op(&iid, false, || s.packs.save_preset(&iid, &name))
+    });
+    add!("apply_shader_preset", |s, a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let preset = a.str_max(1, "preset_id", 32)?;
+        s.guard_op(&iid, true, || s.packs.apply_preset(&iid, &preset))
+    });
+    add!("restore_shader_preset", |s, a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        s.guard_op(&iid, true, || s.packs.restore_preset(&iid))
+    });
     add!("delete_shader_preset", |s, a| {
         let iid = a.str_max(0, "instance_id", 64)?;
         s.launch.instances.get(&iid)?; // Python looks the instance up before it checks the preset id
-        s.packs
-            .delete_preset(&iid, &a.str_max(1, "preset_id", 32)?)?;
+        let preset = a.str_max(1, "preset_id", 32)?;
+        s.guard_op(&iid, false, || s.packs.delete_preset(&iid, &preset))?;
         Ok(json!(true))
     });
     add!("shader_engine_offer", |s, a| {
@@ -512,10 +519,6 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
     add!("list_mods", |s, a| {
         let iid = a.str_max(0, "instance_id", 64)?;
         let mut data = s.mods.list(&iid)?;
-        let token = s.shots_token.lock().unwrap().clone();
-        let q = |x: &str| {
-            percent_encoding::utf8_percent_encode(x, percent_encoding::NON_ALPHANUMERIC).to_string()
-        };
         for row in data["mods"].as_array_mut().unwrap() {
             // The cached picture on disk (extracted from the jar once, then reused), for the UI to decode directly.
             let file = row["file"].as_str().unwrap_or("").to_string();
@@ -525,11 +528,6 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
                 .map(|(path, _)| path.to_string_lossy().into_owned())
                 .unwrap_or_default();
             row["icon_path"] = json!(icon_path);
-            row["icon"] = json!(if token.is_empty() {
-                String::new()
-            } else {
-                format!("/modicon/{token}/{}/{}", q(&iid), q(&file))
-            });
         }
         Ok(data)
     });
@@ -558,10 +556,10 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let groups = checks::find(&s.mods, &a.str_max(0, "instance_id", 64)?)?;
         Ok(json!({"groups": groups.iter().map(checks::DupGroup::to_value).collect::<Vec<_>>()}))
     });
-    add!("keep_newest_mods", |s, a| checks::keep_newest(
-        &s.mods,
-        &a.str_max(0, "instance_id", 64)?
-    ));
+    add!("keep_newest_mods", |s, a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        s.guard_op(&iid, true, || checks::keep_newest(&s.mods, &iid))
+    });
     add!("check_mod_updates", |s, a| s
         .mod_updates
         .check(&a.str_max(0, "instance_id", 64)?, &["mod"]));

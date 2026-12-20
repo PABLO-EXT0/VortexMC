@@ -1,7 +1,9 @@
 import { MoreRow, SavesPanel } from "./instance_more/saves.slint";
 import { DiagnosticsPanel } from "./instance_more/diagnostics.slint";
 import { SettingsPanel } from "./instance_more/settings.slint";
+import { MoreStyle } from "./instance_more/style.slint";
 import { SectionSwap } from "../widgets/motion.slint";
+import { Backdrop } from "../widgets/frost.slint";
 
 export component InstanceMorePage inherits Rectangle {
     in property<string> instance-id;
@@ -21,6 +23,9 @@ export component InstanceMorePage inherits Rectangle {
     in property<bool> saving: false;
     in property<[string]> java-options: ["Automatic"];
     in property<string> save-error: "";
+    in property<string> notice: "";
+    in property<[string]> appearance-options: ["Automatic"];
+    in property<string> original-appearance-preset: "Automatic";
     in-out property<bool> show-ignored: false;
     in-out property<string> instance-name: "";
     in-out property<string> memory-mb: "4096";
@@ -36,6 +41,8 @@ export component InstanceMorePage inherits Rectangle {
     in property<string> original-window-width: "";
     in property<string> original-window-height: "";
     in-out property<string> open-menu-id: "";
+    in property<image> cover;
+    in property<bool> cover-custom: false;
 
     callback section-changed(string);
     callback header-action(string);
@@ -53,14 +60,30 @@ export component InstanceMorePage inherits Rectangle {
     callback cancel-settings;
     callback delete-instance;
     callback open-backup-settings();
+    callback dismiss-notice();
+    callback pick-cover();
+    callback reset-cover();
 
     background: transparent;
     // One group per tab (saves, diagnostics, settings): switching tabs slides the new panel in (SectionSwap).
     property<string> group-key: root.section == "Settings" ? "settings" : root.section == "Diagnostics" ? "diagnostics" : "saves";
+    // Errors and progress for the Saves and Diagnostics tabs. Settings draws its own error under its form.
+    if root.section != "Settings" && (root.save-error != "" || root.notice != ""): Rectangle {
+        x: 86px; y: 292px; width: 1392px; height: 32px; border-radius: 10px; background: #FFFFFF0F;
+        Text { x: 14px; width: parent.width - 60px; height: parent.height;
+            text: root.save-error != "" ? root.save-error : root.notice;
+            color: root.save-error != "" ? MoreStyle.danger : MoreStyle.muted;
+            font-size: 14px; vertical-alignment: center; overflow: elide; }
+        if root.save-error != "": close-area := TouchArea { x: parent.width - 44px; y: 0px; width: 44px; height: parent.height;
+            mouse-cursor: pointer; clicked => { root.dismiss-notice(); } }
+    }
     for group in [root.group-key]: SectionSwap {
         key: group; direction: 1;
         x: 86px; y: 332px; width: 1392px;
-        height: group == "settings" ? 432px : group == "diagnostics" ? 384px : 404px;
+        // Diagnostics fills the window below its tabs (the instance page ends 140 px above the window bottom and the
+        // body starts at y 332 px); 384 px is the floor. Settings and saves keep their fixed heights.
+        height: group == "diagnostics" ? max(384px, Backdrop.window-height - 472px)
+            : group == "settings" ? 506px : 404px;
         if root.section == "Worlds" || root.section == "Screenshots" || root.section == "Servers" || root.section == "Backups": SavesPanel {
             width: parent.width; height: parent.height;
             section: root.section; rows: root.rows; status: root.status; menu-id <=> root.open-menu-id;
@@ -95,9 +118,13 @@ export component InstanceMorePage inherits Rectangle {
             original-window-width: root.original-window-width; original-window-height: root.original-window-height;
             saving: root.saving;
             java-options: root.java-options; save-error: root.save-error;
+            appearance-options: root.appearance-options; original-appearance-preset: root.original-appearance-preset;
             save(name, memory, java, args, width, height, appearance) => { root.save-settings(name, memory, java, args, width, height, appearance); }
             cancel => { root.cancel-settings(); }
             delete-instance => { root.delete-instance(); }
+            cover: root.cover; cover-custom: root.cover-custom;
+            pick-cover => { root.pick-cover(); }
+            reset-cover => { root.reset-cover(); }
         }
     }
 }

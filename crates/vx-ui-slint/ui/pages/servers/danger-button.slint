@@ -1,0 +1,29 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+
+// Destructive button (Delete). Opaque red-tinted fill on the dark card, a red edge and red label at full opacity.
+// Disabled keeps the same colours, only dimmer: it reads as "not now", never as a faded ghost.
+export component DangerButton inherits Rectangle {
+    in property<string> label: "Delete";
+    in property<bool> disabled: false;
+    callback clicked();
+    height: 44px;
+    min-width: 112px;
+    border-radius: ControlStyle.radius-control;
+    border-width: 1px;
+    border-color: root.disabled ? #6E3A39FF : (area.has-hover ? #E8786FFF : #C65D55FF);
+    background: root.disabled ? #2A1F21FF : (area.pressed ? #4A2226FF : (area.has-hover ? #3E2024FF : #35191DFF));
+    animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
+    Text {
+        width: parent.width; height: parent.height;
+        text: root.label;
+        color: root.disabled ? #C98C86FF : (area.has-hover ? #FFC4BDFF : #FFB0A8FF);
+        font-family: "Inter"; font-size: 16px; font-weight: 600;
+        horizontal-alignment: center; vertical-alignment: center;
+        animate color { duration: ControlStyle.fast; easing: ease-out; }
+    }
+    area := TouchArea {
+        enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer;
+        clicked => { root.clicked(); }
+    }
+}

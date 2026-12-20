@@ -1,6 +1,7 @@
 //! Launcher-level services: the self-updater, release notes, onboarding, data folder.
 
 pub mod appearance;
+mod appearance_util;
 pub mod apply;
 pub mod changelog;
 pub mod data_folder;

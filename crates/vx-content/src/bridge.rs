@@ -3,7 +3,7 @@
 
 use crate::services::ContentServices;
 use serde_json::{json, Map, Value};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 use vx_core::bridge::{require_dict, require_int, require_str, Args, Registry};
 use vx_core::security::redact_text;
@@ -14,13 +14,15 @@ pub const METHODS: &[&str] = &[
     "list_instances",
     "get_instance",
     "create_instance",
+    "duplicate_instance",
     "update_instance",
     "set_instance_icon",
     "upload_instance_icon",
-    "set_instance_cover",
     "clear_instance_cover",
     "instance_delete_info",
     "delete_instance",
+    "repair_broken_instance",
+    "remove_broken_instance",
     "open_instance_folder",
     "list_worlds",
     "open_world_folder",
@@ -47,6 +49,7 @@ pub const METHODS: &[&str] = &[
     "save_screenshot_as",
     "export_screenshots",
     "open_screenshots_folder",
+    "open_screenshot",
     "list_servers",
     "add_server",
     "update_server",
@@ -62,6 +65,7 @@ pub const METHODS: &[&str] = &[
     "mark_all_notifications_read",
     "dismiss_notification",
     "clear_notifications",
+    "clear_read_notifications",
     "list_home_servers",
     "add_home_server",
     "remove_home_server",
@@ -246,6 +250,13 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         })?;
         Ok(instance_view(&s, &data))
     });
+    changes!("duplicate_instance", |s, a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let name = a.get(1).clone();
+        // a copy of a running instance would catch its live files, so it waits for the game too
+        let data = s.guard_op(&iid, true, || s.launch.instances.duplicate(&iid, &name))?;
+        Ok(instance_view(&s, &data))
+    });
     add!("update_instance", |s, a| {
         let iid = a.str_max(0, "instance_id", 64)?;
         let patch = a.dict(1, "patch")?;
@@ -286,16 +297,6 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         p.insert("icon".into(), a.get(1).clone());
         Ok(instance_view(&s, &s.launch.instances.update(&iid, &p)?))
     });
-    add!("set_instance_cover", |s, a| {
-        let iid = a.str_max(0, "instance_id", 64)?;
-        let path = a.str_max(1, "path", 4096)?;
-        Ok(instance_view(
-            &s,
-            &s.launch
-                .instances
-                .set_cover_picture(&iid, Path::new(&path))?,
-        ))
-    });
     add!("clear_instance_cover", |s, a| {
         let iid = a.str_max(0, "instance_id", 64)?;
         Ok(instance_view(
@@ -320,6 +321,17 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         }
         let mode = require_str(a.get(1), "mode", 16, false)?;
         s.guard_op(&iid, true, || s.removal.remove_instance(&iid, &mode))
+    });
+    changes!("repair_broken_instance", |s, a| {
+        let folder = a.str_max(0, "folder", 255)?;
+        Ok(instance_view(
+            &s,
+            &s.launch.instances.repair_broken(&folder)?,
+        ))
+    });
+    changes!("remove_broken_instance", |s, a| {
+        let folder = a.str_max(0, "folder", 255)?;
+        s.removal.remove_broken_instance(&folder)
     });
     add!("open_instance_folder", |s, a| {
         let path = s
@@ -420,7 +432,17 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let (kind, name, new_id) = (plan.kind.clone(), plan.name.clone(), plan.new_id.clone());
         let s2 = st.clone();
         let game = |i: &str| st.is_active(i);
-        let task = st.ctx.tasks.try_start_instance(iid.clone(), &name, &format!("Restoring {name}"), true, Some(&game), move |t| { let r = s2.backups.run_restore(&plan, t); s2.storage_usage.invalidate(); r?; Ok(Value::Null) })?;
+        let started = st.ctx.tasks.try_start_instance(iid.clone(), &name, &format!("Restoring {name}"), true, Some(&game), move |t| { let r = s2.backups.run_restore(&plan, t); s2.storage_usage.invalidate(); r?; Ok(Value::Null) });
+        let task = match started {
+            Ok(task) => task,
+            Err(e) => {
+                // The restore never started, so the copy prepared for it must not stay behind as an empty instance.
+                if !new_id.is_empty() {
+                    let _ = st.launch.instances.delete(&new_id);
+                }
+                return Err(e);
+            }
+        };
         Ok(json!({"kind": kind, "name": name, "new_instance_id": if new_id.is_empty() { Value::Null } else { json!(new_id) }, "task": task.to_value()}))
     });
     changes!("delete_backup", |s, a| {
@@ -587,11 +609,19 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         } else {
             require_int(a.get(1), "limit", 0, 5000)?
         };
+        let folder = s.screenshots.folder(&iid)?;
         Ok(json!(s
             .screenshots
             .list(&iid, limit as usize)?
             .into_iter()
-            .map(|r| shot_urls(&s, &iid, r))
+            .map(|r| {
+                let mut row = shot_urls(&s, &iid, r);
+                // The full-size file: the UI draws its thumbnail from it and opens it for View.
+                row["path"] = json!(folder
+                    .join(row["name"].as_str().unwrap_or(""))
+                    .to_string_lossy());
+                row
+            })
             .collect::<Vec<_>>()))
     });
     add!("screenshots_signature", |s, a| Ok(json!(s
@@ -641,6 +671,11 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             None => Ok(Value::Null),
             Some(t) => Ok(json!(s.screenshots.export_zip(&iid, a.get(1), &t)?)),
         }
+    });
+    add!("open_screenshot", |s, a| {
+        let path = s.screenshots.file(&wid(&s, a, 0)?, a.get(1))?;
+        vx_core::osutil::open_path(&path)?;
+        Ok(json!(path.to_string_lossy()))
     });
     add!("open_screenshots_folder", |s, a| {
         let folder = s.screenshots.folder(&wid(&s, a, 0)?)?;
@@ -729,6 +764,10 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
     });
     add!("clear_notifications", |s, _a| {
         s.notifications.clear();
+        Ok(s.notifications.view())
+    });
+    add!("clear_read_notifications", |s, _a| {
+        s.notifications.clear_read();
         Ok(s.notifications.view())
     });
     add!("list_home_servers", |s, _a| Ok(json!(s

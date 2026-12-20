@@ -1,6 +1,6 @@
 use crate::{
-    choose_version, is_installed_hit, pack_version_rows, parse_categories, parse_instances,
-    parse_release_versions, parse_search_for_target, Filters, Instance, ResultItem, SearchResults,
+    choose_version, is_installed_hit, pack_version_rows, parse_instances, parse_release_versions,
+    parse_search_for_target, Filters, Instance, ResultItem, SearchResults,
 };
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -22,20 +22,25 @@ pub fn spawn_installed<T: slint::ComponentHandle + 'static>(
         },
     );
 }
+/// Loads the instance list and the Minecraft version list separately. A failed version manifest must not hide the
+/// local instances, so `versions` is None when it could not be read and the page keeps its built-in list.
 pub fn spawn_bootstrap<T: slint::ComponentHandle + 'static>(
     bridge: &Bridge,
     weak: slint::Weak<T>,
-    done: impl FnOnce(T, Result<(Vec<Instance>, Vec<String>), ApiError>) + Send + 'static,
+    done: impl FnOnce(T, Result<Vec<Instance>, ApiError>, Option<Vec<String>>) + Send + 'static,
 ) {
     let (b1, b2) = (bridge.clone(), bridge.clone());
     std::thread::Builder::new()
         .name("vx-discover-bootstrap".into())
         .spawn(move || {
-            let instances = b1.call("list_instances", vec![]);
-            let versions = b2.call("list_versions", vec![json!(false)]);
-            let result = instances
-                .and_then(|i| versions.map(|v| (parse_instances(&i), parse_release_versions(&v))));
-            upgrade_in_event_loop(weak, move |ui| done(ui, result));
+            let instances = b1
+                .call("list_instances", vec![])
+                .map(|i| parse_instances(&i));
+            let versions = b2
+                .call("list_versions", vec![json!(false)])
+                .ok()
+                .map(|v| parse_release_versions(&v));
+            upgrade_in_event_loop(weak, move |ui| done(ui, instances, versions));
         })
         .ok();
 }
@@ -44,13 +49,13 @@ pub fn spawn_categories<T: slint::ComponentHandle + 'static>(
     bridge: &Bridge,
     weak: slint::Weak<T>,
     kind: String,
-    done: impl FnOnce(T, Result<Vec<String>, ApiError>) + Send + 'static,
+    done: impl FnOnce(T, Result<Value, ApiError>) + Send + 'static,
 ) {
+    // The raw `[{slug, name, sources}]` list: the menu shows the names for one source, and a pick sends the slug.
     bridge.spawn(
         "list_content_categories",
         vec![json!(kind)],
         move |result| {
-            let result = result.map(|value| parse_categories(&value));
             upgrade_in_event_loop(weak, move |ui| done(ui, result));
         },
     );
@@ -80,10 +85,10 @@ pub fn fetch_modpack_args(source: &str, project_id: &str, version_id: &str) -> V
     vec![json!(source), json!(project_id), json!(version_id)]
 }
 
-/// Options for `install_modpack` from Discover: the pack's own name, and no confirmations. A pack that needs one is
-/// not installed from here (see `modpack_review_is_clear`).
-pub fn modpack_install_options() -> Value {
-    json!({"name": "", "optional": [], "accept_skipped": false, "accept_programs": false})
+/// Options for `install_modpack` from Discover: the pack's own name, and the person's confirmations. Each flag is true
+/// only when the person ticked that box in the review dialog (see `review.rs`).
+pub fn modpack_install_options(accept_skipped: bool, accept_programs: bool) -> Value {
+    json!({"name": "", "optional": [], "accept_skipped": accept_skipped, "accept_programs": accept_programs})
 }
 
 /// True when a modpack review has nothing that needs a confirmation: every file can be installed automatically and
@@ -106,6 +111,7 @@ pub fn spawn_install<T: slint::ComponentHandle + 'static>(
     mc_version: String,
     loader: String,
     selected_version: String,
+    force: bool,
     done: impl FnOnce(T, Result<Value, ApiError>) + Send + 'static,
 ) {
     let b = bridge.clone();
@@ -120,12 +126,32 @@ pub fn spawn_install<T: slint::ComponentHandle + 'static>(
                 &mc_version,
                 &loader,
                 &selected_version,
+                force,
             );
             upgrade_in_event_loop(weak, move |ui| done(ui, result));
         })
         .ok();
 }
 
+/// Installs a reviewed modpack (see `install_modpack_handle`) on a worker thread, then calls `done` on the UI thread.
+pub fn spawn_install_handle<T: slint::ComponentHandle + 'static>(
+    bridge: &Bridge,
+    weak: slint::Weak<T>,
+    handle: String,
+    accept: (bool, bool),
+    done: impl FnOnce(T, Result<Value, ApiError>) + Send + 'static,
+) {
+    let b = bridge.clone();
+    std::thread::Builder::new()
+        .name("vx-discover-install-review".into())
+        .spawn(move || {
+            let result = install_modpack_handle(&b, &handle, accept.0, accept.1);
+            upgrade_in_event_loop(weak, move |ui| done(ui, result));
+        })
+        .ok();
+}
+
+#[allow(clippy::too_many_arguments)]
 fn install_hit(
     b: &Bridge,
     instance_id: &str,
@@ -134,6 +160,7 @@ fn install_hit(
     mc_version: &str,
     loader: &str,
     selected_version: &str,
+    force: bool,
 ) -> Result<Value, ApiError> {
     // Last guard before anything is downloaded: the instance's own listing is read fresh, so a mod installed since the
     // page last looked is not installed twice. A failed listing does not block the install; the backend plan still runs.
@@ -169,13 +196,18 @@ fn install_hit(
     if kind == "modpack" {
         return install_modpack(b, &hit.source, &hit.id, &version_id);
     }
+    let world = if kind == "datapack" {
+        datapack_world(b, instance_id)?
+    } else {
+        String::new()
+    };
     let args = vec![
         json!(instance_id),
         json!(hit.source),
         json!(hit.id),
         json!(kind),
         json!(version_id),
-        json!(""),
+        json!(world),
     ];
     let plan = b.call("plan_content_install", args.clone())?;
     if plan.get("ok").and_then(Value::as_bool) != Some(true) {
@@ -185,14 +217,70 @@ fn install_hit(
             details: plan,
         });
     }
+    if needs_confirmation(&plan, force) {
+        return Err(ApiError {
+            code: "needs_confirm".into(),
+            message: "This install has warnings to confirm.".into(),
+            details: json!({"problems": plan["problems"]}),
+        });
+    }
     let mut install_args = args;
-    install_args.push(json!(false));
-    b.call("install_content", install_args)
+    install_args.push(json!(force));
+    // The call only starts the install task. The card stays "Installing" until the task ends, so a failure shows.
+    let task = b.call("install_content", install_args)?;
+    wait_task(b, &task, "The install did not finish.")?;
+    Ok(task)
 }
 
-/// Download `version_id` of a modpack, review it, then create its instance. Each backend step is waited for, so the
-/// result is the finished install (`{instance, task}`). Progress shows in the task system, which the backend emits
-/// for the download and for the install. A pack whose review needs a confirmation is discarded here, not installed.
+/// True when the plan has warnings the person has not confirmed yet. `force` is the confirmed (Install anyway) install.
+pub fn needs_confirmation(plan: &Value, force: bool) -> bool {
+    !force
+        && plan["problems"]
+            .as_array()
+            .is_some_and(|p| p.iter().any(|p| p["level"] == "warning"))
+}
+
+/// The messages of the plan's problems, for the confirm dialog. Empty messages are dropped.
+pub fn problem_messages(details: &Value) -> Vec<String> {
+    details["problems"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|p| p["message"].as_str())
+        .filter(|m| !m.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+/// The world a data pack from Discover goes into. The backend needs one, and Discover has no world picker yet, so it
+/// is used only when the instance has exactly one world. Several worlds stop with a message instead of a guess.
+fn datapack_world(b: &Bridge, instance_id: &str) -> Result<String, ApiError> {
+    let listing = b.call("list_instance_worlds", vec![json!(instance_id)])?;
+    let names: Vec<&str> = listing
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    match names.as_slice() {
+        [only] => Ok((*only).to_string()),
+        [] => Err(ApiError {
+            code: "no_world".into(),
+            message: "Create a world in the game first, then install this data pack.".into(),
+            details: listing,
+        }),
+        _ => Err(ApiError {
+            code: "pick_world".into(),
+            message: "This instance has more than one world. Discover cannot pick the world for a data pack yet."
+                .into(),
+            details: listing,
+        }),
+    }
+}
+
+/// Download `version_id` of a modpack and review it, then create its instance. A pack whose review needs a
+/// confirmation (skipped files or programs) is not installed here: the result is `needs_review`, with the handle and
+/// the review, and the caller asks the person (see `review.rs`) and then calls `install_modpack_handle`.
 fn install_modpack(
     b: &Bridge,
     source: &str,
@@ -207,31 +295,42 @@ fn install_modpack(
     let reviewed = wait_task(b, &got["task"], "The modpack could not be downloaded.")
         .and_then(|()| b.call("review_modpack", vec![json!(handle)]));
     match reviewed {
-        Ok(review) if modpack_review_is_clear(&review) => {}
-        Ok(review) => {
-            discard_modpack(b, &handle);
-            return Err(ApiError {
-                code: "needs_review".into(),
-                message: "This modpack ships files or programs that need a review. Install it from the Modpacks page.".into(),
-                details: review,
-            });
+        Ok(review) if modpack_review_is_clear(&review) => {
+            install_modpack_handle(b, &handle, false, false)
         }
+        Ok(review) => Err(ApiError {
+            code: "needs_review".into(),
+            message: "This modpack needs your review before it installs.".into(),
+            details: json!({"handle": handle, "review": review}),
+        }),
         Err(e) => {
             discard_modpack(b, &handle);
-            return Err(e);
+            Err(e)
         }
     }
-    let made = match b.call(
-        "install_modpack",
-        vec![json!(handle), modpack_install_options()],
-    ) {
+}
+
+/// Install a reviewed modpack (its `handle` from `fetch_modpack`) into a new instance, with the person's explicit
+/// confirmations. Each backend step is waited for; the result is the finished install (`{instance, task}`). A failure
+/// discards the download.
+pub fn install_modpack_handle(
+    b: &Bridge,
+    handle: &str,
+    accept_skipped: bool,
+    accept_programs: bool,
+) -> Result<Value, ApiError> {
+    let options = modpack_install_options(accept_skipped, accept_programs);
+    let made = match b.call("install_modpack", vec![json!(handle), options]) {
         Ok(made) => made,
         Err(e) => {
-            discard_modpack(b, &handle);
+            discard_modpack(b, handle);
             return Err(e);
         }
     };
-    wait_task(b, &made["task"], "The modpack could not be installed.")?;
+    if let Err(e) = wait_task(b, &made["task"], "The modpack could not be installed.") {
+        discard_modpack(b, handle);
+        return Err(e);
+    }
     Ok(made)
 }
 
@@ -357,6 +456,21 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn a_warning_needs_confirmation_until_forced() {
+        let plan = json!({"ok": true, "problems": [{"level": "warning", "message": "Conflicts with Sodium"}]});
+        assert!(needs_confirmation(&plan, false));
+        assert!(!needs_confirmation(&plan, true));
+        assert!(!needs_confirmation(
+            &json!({"ok": true, "problems": []}),
+            false
+        ));
+        assert_eq!(
+            problem_messages(&json!({"problems": [{"message": "A"}, {"message": ""}]})),
+            vec!["A"]
+        );
+    }
+
+    #[test]
     fn fetch_modpack_gets_source_project_and_build_in_that_order() {
         assert_eq!(
             fetch_modpack_args("curseforge", "123", "456"),
@@ -380,10 +494,14 @@ mod tests {
     }
 
     #[test]
-    fn modpack_install_takes_the_pack_name_and_no_confirmations() {
+    fn modpack_install_takes_the_pack_name_and_the_confirmations() {
         assert_eq!(
-            modpack_install_options(),
+            modpack_install_options(false, false),
             json!({"name": "", "optional": [], "accept_skipped": false, "accept_programs": false})
+        );
+        assert_eq!(
+            modpack_install_options(true, false),
+            json!({"name": "", "optional": [], "accept_skipped": true, "accept_programs": false})
         );
     }
 

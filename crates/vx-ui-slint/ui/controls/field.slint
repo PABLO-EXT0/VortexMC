@@ -2,7 +2,7 @@ import { ControlStyle } from "style.slint";
 import { Tokens } from "../tokens.slint";
 import { MoreStyle } from "../pages/instance_more/style.slint";
 import { Icons } from "../icons/icons.slint";
-import { FrostPanel } from "../widgets/frost.slint";
+import { MenuLook } from "menus.slint";
 
 // 212 px text box with a focus ring, placeholder text and an optional unit suffix.
 export component FieldBox inherits Rectangle {
@@ -92,44 +92,66 @@ export component DropdownBox inherits Rectangle {
     }
 }
 
-// Option list. Drawn last by the panel so later rows cannot cover it.
-export component OptionList inherits FrostPanel {
+// Option list: an opaque popup with the same look as Dropdown (MenuLook). It fades in and slides down 6 px when
+// created, and its rows stagger in. Pages keep it alive with visible to get the fade out too.
+export component OptionList inherits Rectangle {
     in property<[string]> options;
     in property<string> current;
     callback picked(string);
-    // False until the first frame, so the list fades in when it is created.
+    // False until the first frame, so the list animates in when it is created.
     property<bool> entered: false;
     init => { self.entered = true; }
-    height: root.options.length * 40px + 8px;
-    border-radius: 12px;
-    tint: #1A1D23FF;
-    tint-alpha: 0.9;
+    property<int> shown-rows: min(root.options.length, MenuLook.max-rows);
+    height: root.shown-rows * MenuLook.item-height + 8px;
     opacity: root.entered ? 1 : 0;
-    animate opacity { duration: ControlStyle.fast; easing: ease-out; }
+    animate opacity { duration: root.entered ? ControlStyle.normal : ControlStyle.fast; easing: ControlStyle.ease; }
 
-    for option[j] in root.options: Rectangle {
-        x: 4px;
-        y: 4px + j * 40px;
-        width: parent.width - 8px;
-        height: 40px;
-        border-radius: 8px;
-        background: item.has-hover ? #FFFFFF22 : transparent;
-        animate background { duration: ControlStyle.fast; easing: ease-out; }
+    box := Rectangle {
+        width: parent.width; height: parent.height;
+        y: root.entered ? 0px : -6px;
+        animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        background: MenuLook.surface;
+        border-radius: ControlStyle.radius-menu;
+        border-width: 1px;
+        border-color: MenuLook.edge;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: MenuLook.shadow;
+        drop-shadow-offset-y: 8px;
+        clip: true;
 
-        Text {
-            x: 12px;
-            width: parent.width - 24px;
-            height: parent.height;
-            text: option;
-            color: option == root.current ? Tokens.accent : MoreStyle.text;
-            font-size: 15px;
-            vertical-alignment: center;
-            overflow: elide;
-        }
-        item := TouchArea {
-            width: parent.width;
-            height: parent.height;
-            clicked => { root.picked(option); }
+        flick := Flickable {
+            x: 0px; y: 0px; width: box.width; height: box.height;
+            content-width: box.width;
+            content-height: root.options.length * MenuLook.item-height + 8px;
+            interactive: root.options.length > MenuLook.max-rows;
+            for option[j] in root.options: Rectangle {
+                x: 4px; y: 4px + j * MenuLook.item-height;
+                width: box.width - 8px; height: MenuLook.item-height;
+                border-radius: 8px;
+                background: item.pressed ? MenuLook.item-pressed : (item.has-hover ? MenuLook.item-hover : #00000000);
+                animate background { duration: ControlStyle.fast; easing: ease-out; }
+                opacity: root.entered ? 1 : 0;
+                animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: root.entered ? ControlStyle.stagger * 0.7 * min(j, 8) : 0ms; }
+
+                Text {
+                    x: 12px; width: parent.width - 40px; height: parent.height;
+                    text: option;
+                    color: option == root.current ? ControlStyle.accent : ControlStyle.text;
+                    font-size: 14px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                if option == root.current: Image {
+                    x: parent.width - 24px; y: (parent.height - self.height) / 2; width: 14px; height: 14px;
+                    source: Icons.check; colorize: ControlStyle.accent;
+                }
+                item := TouchArea {
+                    width: parent.width;
+                    height: parent.height;
+                    mouse-cursor: pointer;
+                    clicked => { root.picked(option); }
+                }
+            }
         }
     }
 }

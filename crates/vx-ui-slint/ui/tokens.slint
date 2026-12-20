@@ -27,7 +27,7 @@ export global Tokens {
     // Share of the current wallpaper palette colour (LogoTint) mixed into the frost tint.
     out property<float> frost-wallpaper-mix: 0.15;
     // Edge gradient: light at the top-left fading to faint at the bottom-right (see FrostPanel).
-    out property<color> frost-edge-top: #FFFFFF40;
+    out property<color> frost-edge-top: #FFFFFF2E;
     out property<color> frost-edge-bottom: #FFFFFF0A;
     // 1 px inner highlight along the top edge.
     out property<color> frost-inner-highlight: #FFFFFF22;
@@ -71,4 +71,8 @@ export global Type {
     out property<length> section-heading: 22px;
     out property<length> row-label: 19.5px;
     out property<length> control-value: 17px;
+    // Button labels, segmented tab labels and settings hint notes (UI-HSS-22).
+    out property<length> control-label: 15px;
+    out property<length> segment-label: 14px;
+    out property<length> hint: 15px;
 }

@@ -14,6 +14,11 @@ import { ControlsGallery } from "controls/gallery.slint";
 import { SplashOverlay } from "widgets/splash.slint";
 import { LaunchBlockedDialog, BlockedFinding } from "controls/launch_blocked_dialog.slint";
 import { ConfirmDialog } from "controls/confirm-dialog.slint";
+import { ServerDialog } from "pages/instance_more/server_dialog.slint";
+import { TransferState } from "host/transfer.slint";
+import { ImportDialog } from "pages/transfer/import.slint";
+import { WorldDialog } from "pages/transfer/world.slint";
+import { NewInstanceDialog } from "controls/new_instance_dialog.slint";
 import { ResizeEdges } from "frame/resize-edges.slint";
 import { Nav, Chrome } from "host/nav.slint";
 import { HomeHost, HomeState } from "host/home.slint";
@@ -23,11 +28,17 @@ import { PanelsHost, PanelsState } from "host/panels.slint";
 import { InstancesHost, InstancesState } from "host/instances.slint";
 import { ServersPage } from "pages/servers.slint";
 import { ServersState } from "pages/servers/state.slint";
-import { CloseState } from "host/close.slint";
+import { TrashPage } from "pages/trash.slint";
+import { TrashState } from "pages/trash/state.slint";
+import { CloseState, CloseDialog } from "host/close.slint";
+import { NewInstanceState } from "host/new_instance.slint";
 import { ActionButton } from "pages/horizon/action_button.slint";
 import { ToastStack } from "widgets/toast.slint";
+import { LogViewerState } from "pages/logs/state.slint";
+import { LogViewerSheet } from "pages/logs/viewer.slint";
 export { Tokens } from "tokens.slint";
 export { Toasts, ToastItem } from "widgets/toast.slint";
+export { LogViewerState } from "pages/logs/state.slint";
 export { HeaderTab } from "host/nav.slint";
 export { LogoTint } from "chrome/logo-tint.slint";
 export { SkinState } from "pages/skin/state.slint";
@@ -37,8 +48,10 @@ export { HorizonBuild, HorizonDiskRow, HorizonInstance } from "pages/horizon.sli
 export { InstanceRow, BrokenRow } from "pages/instances.slint";
 export { BlockedFinding, BlockedFix } from "controls/launch_blocked_dialog.slint";
 export { ServerCard, ConsoleLine, AddonItem, AddonHit, AddonVersion } from "pages/servers/types.slint";
+export { TrashRow } from "pages/trash/state.slint";
 export { PanelInstance, PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "pages/panels/types.slint";
-export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult, SettingsState, InstanceState, InstanceMoreState, SettingsMoreState, ServersState, CloseState }
+export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult, SettingsState, InstanceState, InstanceMoreState, SettingsMoreState, ServersState, TrashState, CloseState, NewInstanceState }
+export { TransferState, TransferItem } from "host/transfer.slint";
 import "../assets/fonts/Inter.ttf";
 import "../assets/fonts/SpaceGrotesk.ttf";
 import { Tokens } from "tokens.slint";
@@ -80,7 +93,7 @@ export component AppWindow inherits Window {
     callback resize-edge(string);
     property<bool> reduce-motion: SettingsState.reduced-motion || root.still;
     property<bool> subtle-motion: SettingsState.motion-style == "subtle";
-    init => { ControlStyle.reduced-motion = root.reduce-motion; ControlStyle.subtle = root.subtle-motion; Backdrop.window-width = root.width; Backdrop.window-height = root.height; Backdrop.blurred = root.blurred-wallpaper; root.apply-drift(); }
+    init => { ControlStyle.reduced-motion = root.reduce-motion; ControlStyle.subtle = root.subtle-motion; Backdrop.window-width = root.width; Backdrop.window-height = root.height; Backdrop.blurred = root.blurred-wallpaper; }
     changed reduce-motion => { ControlStyle.reduced-motion = root.reduce-motion; }
     changed subtle-motion => { ControlStyle.subtle = root.subtle-motion; }
     changed width => { Backdrop.window-width = root.width; }
@@ -121,50 +134,58 @@ export component AppWindow inherits Window {
             }
         }
     }
-    // Ken Burns drift: the wallpaper is 3% larger than the window and pans on a 40 s ping-pong, stepped every 100 ms
-    // by a Timer (not animation-tick, so the window repaints 10 times a second, not every frame). Off under reduced
-    // motion and Lite mode. Backdrop.wall-* carry the box, and the glass crops against it.
-    property<bool> drift-on: !ControlStyle.reduced-motion && !SettingsState.lite;
-    property<int> drift-step: 0;
-    function apply-drift() {
-        Backdrop.drift-zoom = root.drift-on ? 1.03 : 1.0;
-        if (!root.drift-on) { Backdrop.drift-x = 0; Backdrop.drift-y = 0; }
-    }
-    changed drift-on => { root.apply-drift(); }
-    changed drift-step => { Backdrop.drift-x = sin(root.drift-step / 400.0 * 360deg); Backdrop.drift-y = 0.6 * sin(root.drift-step / 570.0 * 360deg); }
-    drift-timer := Timer { interval: 100ms; running: root.drift-on; triggered => { root.drift-step += 1; } }
+    // Wallpaper: static. No drift, no zoom, no position animation. The sharp layers are the window's size, image-fit
+    // cover, so a resize just reveals more or less of the picture; Rust decodes it large enough that it is rarely
+    // re-decoded. Rust sets wallpaper-key before the picture: a new key is a new wallpaper and fades in; the same
+    // key (a re-decode for a bigger window, or a radius change) swaps in place with no fade and no blur swap.
+    in-out property<string> wallpaper-key: "";
+    property<string> shown-key: "";
+    property<bool> blur-instant: false;
     // Crossfade between two sharp layers. The top layer (B or A-under-B) fades over ControlStyle.slow * 2: a new image
     // loads into the layer that is not showing, then that layer fades in on top (or the top one fades out over it).
     property<bool> wall-b-top: false;
     property<image> wall-a;
     property<image> wall-b;
     changed wallpaper => {
-        if (root.wall-b-top) { root.wall-a = root.wallpaper; root.wall-b-top = false; }
-        else { root.wall-b = root.wallpaper; root.wall-b-top = true; }
+        if (root.wallpaper-key == root.shown-key) {
+            root.blur-instant = true;
+            if (root.wall-b-top) { root.wall-b = root.wallpaper; } else { root.wall-a = root.wallpaper; }
+        } else {
+            root.blur-instant = false;
+            root.shown-key = root.wallpaper-key;
+            if (root.wall-b-top) { root.wall-a = root.wallpaper; root.wall-b-top = false; }
+            else { root.wall-b = root.wallpaper; root.wall-b-top = true; }
+        }
     }
     // The placeholder shows until the first wallpaper has faded in; it is then hidden.
     Image {
         visible: !root.wallpaper-ready || wall-b-layer.opacity < 1;
         source: @image-url("../assets/wallpaper-placeholder.png"); image-fit: ImageFit.cover;
-        x: Backdrop.wall-x; y: Backdrop.wall-y; width: Backdrop.wall-w; height: Backdrop.wall-h;
+        x: 0px; y: 0px; width: root.width; height: root.height;
     }
     wall-a-layer := Image {
         source: root.wall-a; image-fit: ImageFit.cover;
-        x: Backdrop.wall-x; y: Backdrop.wall-y; width: Backdrop.wall-w; height: Backdrop.wall-h;
+        x: 0px; y: 0px; width: root.width; height: root.height;
     }
     wall-b-layer := Image {
         source: root.wall-b; image-fit: ImageFit.cover;
-        x: Backdrop.wall-x; y: Backdrop.wall-y; width: Backdrop.wall-w; height: Backdrop.wall-h;
+        x: 0px; y: 0px; width: root.width; height: root.height;
         opacity: root.wall-b-top ? 1 : 0;
         animate opacity { duration: ControlStyle.slow * 2; easing: ControlStyle.ease; }
     }
-    // The blurred copy switches at the midpoint of that crossfade (ControlStyle.slow in).
+    // The blurred copy switches at the midpoint of a wallpaper crossfade (ControlStyle.slow in), or at once when
+    // the picture is the same wallpaper (blur-instant).
     blur-swap := Timer {
         interval: max(1ms, ControlStyle.slow);
         running: false;
         triggered => { Backdrop.blurred = root.blurred-wallpaper; self.running = false; }
     }
-    changed blurred-wallpaper => { if blur-swap.running { blur-swap.restart(); } else { blur-swap.running = true; } }
+    changed blurred-wallpaper => {
+        if (root.blur-instant) {
+            blur-swap.running = false;
+            Backdrop.blurred = root.blurred-wallpaper;
+        } else if blur-swap.running { blur-swap.restart(); } else { blur-swap.running = true; }
+    }
     // Background dimming (Settings > Wallpapers): a black veil over the wallpaper, under every page. 35 -> 0.28.
     Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: #000000.with-alpha(SettingsState.dimming * 0.008); }
     // Pages stay alive across routes (visible, never `if`) so their state survives navigation.
@@ -175,6 +196,7 @@ export component AppWindow inherits Window {
         DiscoverPage { visible: Nav.route == "discover"; x: 87px * root.ui-scale + root.slide; y: 60px * root.ui-scale; opacity: root.fade(Nav.route == "discover"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale + root.slide; y: 58px * root.ui-scale; opacity: root.fade(Nav.route == "instances"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         ServersPage { visible: Nav.route == "servers"; x: 86px * root.ui-scale + root.slide; y: 58px * root.ui-scale; opacity: root.fade(Nav.route == "servers"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
+        TrashPage { visible: Nav.route == "trash"; x: 86px * root.ui-scale + root.slide; y: 58px * root.ui-scale; opacity: root.fade(Nav.route == "trash"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale + root.slide; y: 60px * root.ui-scale; opacity: root.fade(Nav.route == "skin"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         AccountsHost { visible: Nav.route == "accounts"; x: 86px * root.ui-scale + root.slide; y: 75px * root.ui-scale; opacity: root.fade(Nav.route == "accounts"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         HorizonHost { visible: Nav.route == "horizon"; x: 86px * root.ui-scale + root.slide; y: 75px * root.ui-scale; opacity: root.fade(Nav.route == "horizon"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
@@ -223,47 +245,41 @@ export component AppWindow inherits Window {
         close => { root.play-blocked-close(); }
     }
     ResizeEdges { x: 0px; y: 0px; visible: !root.window-maximized; width: parent.width; height: parent.height; edge: root.resize-border; resize(edge) => { root.resize-edge(edge); } }
-    if CloseState.open: Rectangle {
-        // False until created, so the scrim fades in and the card rises 14 px while fading in.
-        property<bool> entered: false;
-        init => { self.entered = true; }
-        x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
-        Rectangle {
-            x: 0px; y: 0px; width: parent.width; height: parent.height; background: #00000099;
-            opacity: parent.entered ? 1 : 0;
-            animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        }
-        // swallows clicks on the page behind the prompt
-        TouchArea { }
-        FrostPanel {
-            tint-alpha: Tokens.frost-alpha-strong; border-radius: 18px;
-            x: (parent.width - 560px) / 2; y: (parent.height - 230px) / 2 + (parent.entered ? 0px : 14px); width: 560px; height: 230px;
-            opacity: parent.entered ? 1 : 0;
-            animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-            animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-            Text { x: 32px; y: 28px; text: "Stop the server too?"; color: Tokens.ink; font-family: "Inter"; font-size: 23px; font-weight: 700; }
-            Text { x: 32px; y: 72px; width: 496px; height: 60px; wrap: word-wrap; font-size: 15px; color: Tokens.muted;
-                text: CloseState.local ? "A server this launcher hosts is running. Closing the launcher stops it."
-                    : "The Horizon server is running. It keeps running after the launcher closes, unless you stop it.";
-            }
-            ActionButton { x: 32px; y: 152px; width: 120px; height: 46px; label: "Cancel";
-                clicked => { CloseState.open = false; }
-            }
-            if !CloseState.local: ActionButton { x: 226px; y: 152px; width: 150px; height: 46px; label: "Keep running";
-                clicked => { CloseState.open = false; root.window-action("close-keep"); }
-            }
-            ActionButton { x: CloseState.local ? 298px : 388px; y: 152px; width: CloseState.local ? 230px : 140px; height: 46px; primary: true;
-                label: CloseState.local ? "Stop the server and close" : "Stop server";
-                clicked => { CloseState.open = false; root.window-action("close-stop"); }
-            }
-        }
+    if CloseState.open: CloseDialog {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        answer(a) => { root.window-action(a); }
     }
+    if DiscoverState.install-confirm-open : ConfirmDialog {
+        width: parent.width; height: parent.height;
+        title: DiscoverState.install-confirm-title; message: DiscoverState.install-confirm-message; confirm-label: "Install anyway";
+        confirmed => { DiscoverState.install-confirm-accepted(); }
+        cancelled => { DiscoverState.install-confirm-cancelled(); }
+    }
+    // Import, world copy/move (crates/vx-ui-transfer). Below the confirm dialog, which may ask on top of them.
+    if TransferState.dialog == "import" : ImportDialog { x: 0px; y: 0px; width: parent.width; height: parent.height; }
+    if TransferState.dialog == "world" : WorldDialog { x: 0px; y: 0px; width: parent.width; height: parent.height; }
     if InstanceMoreState.confirm-open : ConfirmDialog {
         width: parent.width; height: parent.height;
         title: InstanceMoreState.confirm-title; message: InstanceMoreState.confirm-message; confirm-label: InstanceMoreState.confirm-label;
         confirmed => { InstanceMoreState.confirm-accepted(); }
         cancelled => { InstanceMoreState.confirm-cancelled(); }
     }
+    if InstanceMoreState.server-dialog-open : ServerDialog {
+        width: parent.width; height: parent.height;
+        title: InstanceMoreState.server-dialog-title;
+        name: InstanceMoreState.server-dialog-name; address: InstanceMoreState.server-dialog-address;
+        error: InstanceMoreState.server-dialog-error; busy: InstanceMoreState.server-dialog-busy;
+        saved(n, a) => { InstanceMoreState.server-saved(n, a); }
+        cancelled => { InstanceMoreState.server-cancelled(); }
+    }
+    if TrashState.confirm-open : ConfirmDialog {
+        width: parent.width; height: parent.height;
+        title: TrashState.confirm-title; message: TrashState.confirm-message; confirm-label: TrashState.confirm-label;
+        confirmed => { TrashState.confirm-open = false; TrashState.confirm-accepted(); }
+        cancelled => { TrashState.confirm-open = false; TrashState.confirm-cancelled(); }
+    }
+    if LogViewerState.open: LogViewerSheet { x: 0px; y: 0px; width: parent.width; height: parent.height; }
+    if NewInstanceState.open : NewInstanceDialog { x: 0px; y: 0px; width: parent.width; height: parent.height; }
     // Screenshot tour only: `Motion@lab` shows the motion primitives frozen in mid states (widgets/motion-lab.slint).
     if root.screenshot-state == "lab": MotionLab { x: 0px; y: 0px; width: parent.width; height: parent.height; }
     // Screenshot tour only: `Controls@gallery` shows every shared control in its states (controls/gallery.slint).

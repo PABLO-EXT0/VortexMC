@@ -24,9 +24,11 @@ export component Glass inherits Rectangle {
         source-clip-height: root.clip-height > 0 ? round(root.clip-height * root.blurred-image.height) : root.blurred-image.height;
         width: parent.width; height: parent.height;
     }
-    Rectangle { width: parent.width; height: parent.height; border-radius: root.border-radius; background: root.tint.with-alpha(clamp(root.tint.alpha / 255.0 * root.tint-scale * Tokens.glass-strength, 0.12, 0.98)); }
+    Rectangle { width: parent.width; height: parent.height; border-radius: root.border-radius; background: root.tint.with-alpha(clamp(root.tint.alpha / 255.0 * root.tint-scale * Tokens.glass-strength, 0.32, 0.98)); }
     // Top sheen and 1 px inner highlight, as FrostPanel, so the bar reads as lit glass.
     Rectangle { width: parent.width; height: parent.height; border-radius: root.border-radius; background: @linear-gradient(180deg, Tokens.frost-highlight 0%, #FFFFFF00 38%); }
     @children
     Rectangle { x: root.border-radius; y: 1px; width: max(0px, root.width - 2 * root.border-radius); height: 1px; background: Tokens.frost-inner-highlight; }
+    // Left inner light edge: brightest at the top, fading down, as FrostPanel.
+    Rectangle { x: 1px; y: root.border-radius; width: 1px; height: max(0px, root.height - 2 * root.border-radius); background: @linear-gradient(180deg, Tokens.frost-edge-top 0%, Tokens.frost-edge-bottom 100%); }
 }

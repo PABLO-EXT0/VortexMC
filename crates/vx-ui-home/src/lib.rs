@@ -9,6 +9,11 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_skin::cover::{Picture, HOME_COVER, HOME_ICON};
+use vx_ui_slint::AppWindow;
+
+pub mod cover_art;
+mod rail;
+pub use rail::{page_offset, rail_page, rail_reset, rail_select, set_slots, slots};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct HomeViewModel {
@@ -171,11 +176,14 @@ pub struct HomeImages {
 pub fn decode_images(vm: &HomeViewModel) -> HomeImages {
     let mut images = HomeImages::default();
     for card in vm.recent.iter().chain(vm.instances.iter()) {
-        if let Some(cover) = card.cover.as_deref() {
-            images
-                .covers
-                .insert(card.id.clone(), decode_cover(cover, HOME_COVER));
-        }
+        // A card with no picture, or one that fails to decode, gets its generated scene, never an empty slot.
+        let cover = card
+            .cover
+            .as_deref()
+            .map(|cover| decode_cover(cover, HOME_COVER))
+            .filter(|p| p.pixels.is_ok())
+            .unwrap_or_else(|| cover_art::picture(&card.id, HOME_COVER));
+        images.covers.insert(card.id.clone(), cover);
         let icon = card
             .icon_data
             .as_deref()
@@ -412,7 +420,7 @@ pub fn persist_selection(
 ) {
     bridge.spawn(
         "set_config",
-        vec![json!({"home_selected_instance_id": instance_id})],
+        vec![json!({"ui": {"home": {"selected_instance": instance_id}}})],
         done,
     );
 }
@@ -444,12 +452,12 @@ fn combine(
             .as_array()
             .cloned()
             .unwrap_or_default(),
-        config["home_selected_instance_id"]
+        config["ui"]["home"]["selected_instance"]
             .as_str()
             .unwrap_or_default(),
         now,
     );
-    let configured = config["home_selected_instance_id"]
+    let configured = config["ui"]["home"]["selected_instance"]
         .as_str()
         .unwrap_or_default();
     if vm.recent.iter().any(|row| row.id == configured) {
@@ -467,11 +475,16 @@ fn combine(
     Ok(vm)
 }
 
+/// How many played instances the Home rail keeps; the rail pages through them four at a time.
+pub const RECENT_MAX: usize = 15;
+
 pub fn from_instances(rows: Vec<Value>, selected_id: &str, now: f64) -> HomeViewModel {
     let instances: Vec<_> = rows
         .iter()
         .map(|row| instance_from_value(row, now))
         .collect();
+    // The rail only holds played instances. A picked (or saved) instance that was never played still takes the big slot.
+    let picked = instances.iter().find(|i| i.id == selected_id).cloned();
     let mut rows: Vec<_> = rows
         .into_iter()
         .filter(|row| row["last_played"].as_f64().unwrap_or(0.0) > 0.0)
@@ -485,9 +498,13 @@ pub fn from_instances(rows: Vec<Value>, selected_id: &str, now: f64) -> HomeView
     });
     let mut recent: Vec<_> = rows
         .into_iter()
-        .take(5)
+        .take(RECENT_MAX)
         .map(|row| instance_from_value(&row, now))
         .collect();
+    if let Some(picked) = picked.filter(|p| !recent.iter().any(|i| i.id == p.id)) {
+        recent.insert(0, picked);
+        recent.truncate(RECENT_MAX);
+    }
     let chosen = recent
         .iter()
         .find(|i| i.id == selected_id)
@@ -579,21 +596,51 @@ fn display_loader(loader: &str) -> String {
         .unwrap_or_default()
 }
 
+pub fn now() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64())
+}
+
+/// The screenshot tour sets a named Home state; it then gets the fixture and the bridge is not asked.
+pub fn tour_fixture(ui: &AppWindow) -> Option<HomeViewModel> {
+    let state = ui.get_screenshot_state();
+    // The panel shots sit over the bookshelf Home, as in mockups 05 and 06. The picker shots
+    // (04 and the CI dropdown-open) open the real picker over the same fixture.
+    let name = match state.as_str() {
+        "04-home-choose-instance" | "dropdown-open" | "05-downloads" | "06-notifications" => {
+            "01-home-bookshelf"
+        }
+        other => other,
+    };
+    screenshot_states()
+        .contains(&name)
+        .then(|| fixture(name, now()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn sorts_filters_unplayed_and_caps_recents_at_five() {
-        let rows: Vec<_> = (0..8).map(|i| json!({"id":format!("i{i}"),"name":format!("Inst {i}"),"last_played":i,"loader":"fabric","mc_version":"1.21"})).collect();
+    fn sorts_filters_unplayed_and_caps_recents_at_fifteen() {
+        let rows: Vec<_> = (0..20).map(|i| json!({"id":format!("i{i}"),"name":format!("Inst {i}"),"last_played":i,"loader":"fabric","mc_version":"1.21"})).collect();
         let vm = from_instances(rows.clone(), "i5", 100.0);
-        assert_eq!(vm.recent.len(), 5);
-        assert_eq!(vm.instances.len(), 8);
+        assert_eq!(vm.recent.len(), RECENT_MAX);
+        assert_eq!(vm.recent.len(), 15);
+        assert_eq!(vm.instances.len(), 20);
         assert_eq!(vm.recent[0].id, "i5");
-        assert_eq!(vm.recent[1].id, "i7");
+        assert_eq!(vm.recent[1].id, "i19");
         assert!(!vm.recent.iter().any(|i| i.id == "i0"));
-        let stale_selection = from_instances(rows, "i2", 100.0);
-        assert_eq!(stale_selection.selected_id, "i7");
+        assert!(!vm.recent.iter().any(|i| i.id == "i4"));
+        // A saved id that no longer exists falls back to the first recent card.
+        let stale_selection = from_instances(rows.clone(), "gone", 100.0);
+        assert_eq!(stale_selection.selected_id, "i19");
+        // A played instance outside the recents takes the big slot.
+        let outside = from_instances(rows, "i2", 100.0);
+        assert_eq!(outside.selected_id, "i2");
+        assert_eq!(outside.recent[0].id, "i2");
+        assert_eq!(outside.recent.len(), RECENT_MAX);
     }
 
     #[test]

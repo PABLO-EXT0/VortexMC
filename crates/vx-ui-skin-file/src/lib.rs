@@ -30,13 +30,62 @@ pub fn check_skin_png(bytes: &[u8]) -> Result<(u32, u32), String> {
     }
 }
 
-/// Opens the system file dialog: the desktop portal on Linux, the native dialog on Windows. Only *.png files are offered.
-/// None when the user cancels or no dialog is available.
-pub fn pick_png_file() -> Option<PathBuf> {
+/// Opens the system file dialog. Only *.png files are offered.
+/// Ok(None) means the user cancelled. Err means no file chooser could be opened at all.
+pub fn pick_png_file() -> Result<Option<PathBuf>, String> {
+    #[cfg(target_os = "linux")]
+    {
+        let started = std::time::Instant::now();
+        let picked = png_dialog().pick_file();
+        if picked.is_some() || started.elapsed() >= std::time::Duration::from_millis(400) {
+            Ok(picked)
+        } else {
+            // rfd gave up at once, so no portal dialog was shown. Try the common file choosers instead.
+            pick_with_helper_program()
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        Ok(png_dialog().pick_file())
+    }
+}
+
+fn png_dialog() -> rfd::FileDialog {
     rfd::FileDialog::new()
         .set_title("Choose a skin")
         .add_filter("PNG image", &["png", "PNG"])
-        .pick_file()
+}
+
+/// Runs zenity, then kdialog. A non-zero exit means the user cancelled.
+#[cfg(target_os = "linux")]
+fn pick_with_helper_program() -> Result<Option<PathBuf>, String> {
+    let zenity = std::process::Command::new("zenity")
+        .args([
+            "--file-selection",
+            "--title=Choose a skin",
+            "--file-filter=PNG image | *.png *.PNG",
+        ])
+        .output();
+    if let Ok(output) = zenity {
+        return Ok(helper_output_path(&output));
+    }
+    let kdialog = std::process::Command::new("kdialog")
+        .args(["--getopenfilename", ".", "*.png *.PNG|PNG image"])
+        .output();
+    if let Ok(output) = kdialog {
+        return Ok(helper_output_path(&output));
+    }
+    Err("No file chooser is available. Install xdg-desktop-portal or zenity.".into())
+}
+
+#[cfg(target_os = "linux")]
+fn helper_output_path(output: &std::process::Output) -> Option<PathBuf> {
+    if !output.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    let line = text.trim();
+    (!line.is_empty()).then(|| PathBuf::from(line))
 }
 
 /// Wraps bytes that are already a checked skin PNG, as a pending file (the screenshot tour seeds one this way).

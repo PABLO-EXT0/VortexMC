@@ -40,6 +40,7 @@ export component PanelsPage inherits Rectangle {
     callback dismiss-download-group(string);
     callback retry-failed-downloads(string);
     callback mark-all-notifications-read();
+    callback clear-notifications-read();
     callback notification-activate(string);
     callback notification-dismiss(string);
     callback notification-keep-newest(string, string);
@@ -71,7 +72,8 @@ export component PanelsPage inherits Rectangle {
     in-out property<string> drawn-panel: "";
     property<bool> closing: root.active-panel == "" && root.drawn-panel != "";
     init => { root.drawn-panel = root.active-panel; }
-    changed active-panel => { if root.active-panel != "" { root.drawn-panel = root.active-panel; } }
+    // Take focus each time a panel opens, so Escape reaches keys (its focus-on-click eats clicks otherwise).
+    changed active-panel => { if root.active-panel != "" { root.drawn-panel = root.active-panel; keys.focus(); } }
     close-timer := Timer {
         interval: ControlStyle.reduced-motion ? 1ms : ControlStyle.fast;
         running: root.closing;
@@ -160,6 +162,7 @@ export component PanelsPage inherits Rectangle {
             accent: root.accent;
             notice: root.notification-notice;
             mark-all-read => { root.mark-all-notifications-read(); }
+            clear-read => { root.clear-notifications-read(); }
             activate(id) => { root.notification-activate(id); }
             dismiss(id) => { root.notification-dismiss(id); }
             keep-newest(id, instance) => { root.notification-keep-newest(id, instance); }

@@ -11,7 +11,8 @@ use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_skin::content::Kind;
 use vx_ui_skin::decode_png_b64;
 use vx_ui_skin::page::{
-    slint_image_from_png_b64, spawn_intent, Card, Category, IdlePreview, Intent, Model, View,
+    slint_image_from_png_b64, spawn_intent, tidy_error, Card, Category, IdlePreview, Intent, Model,
+    View,
 };
 use vx_ui_skin::upload::{self, PickedSkin};
 
@@ -99,6 +100,7 @@ fn show(ui: &AppWindow) {
         s.set_account_ready(m.account_id.is_some());
         s.set_busy(BUSY.with(Cell::get));
         s.set_has_more(m.can_load_more());
+        s.set_has_back(m.can_go_back());
         s.set_content_state(m.state().into());
         s.set_status(m.status_message().unwrap_or_default().into());
         s.set_card_names(model(
@@ -108,6 +110,7 @@ fn show(ui: &AppWindow) {
                 .collect(),
         ));
         s.set_card_saved(model(visible.iter().map(|c| c.saved).collect()));
+        s.set_card_active(model(visible.iter().map(|c| c.active).collect()));
         s.set_card_images(model(
             visible
                 .iter()
@@ -278,6 +281,8 @@ where
     F: FnOnce(&AppWindow, &Bridge, Result<Value, ApiError>) + Send + 'static,
 {
     BUSY.with(|busy| busy.set(true));
+    // A new action starts with a clean error line; a failure sets it again.
+    FILE_ERROR.with(|e| e.borrow_mut().clear());
     show(ui);
     let b = bridge.clone();
     spawn_intent(bridge, ui.as_weak(), intent, move |ui, result| {
@@ -287,13 +292,14 @@ where
     });
 }
 
-/// Shows a failed write in the browser area.
+/// Shows a failed write as a red line by the preview. The card grid is for loads only, so it stays as it is.
 fn fail(e: ApiError) {
     fail_with(e.message);
 }
 
 fn fail_with(message: impl Into<String>) {
-    MODEL.with(|m| m.borrow_mut().accept_error(message));
+    let message: String = message.into();
+    set_file_error(tidy_error(&message));
 }
 
 /// After a skin, variant or reset change: reload the profile and figure.
@@ -372,7 +378,10 @@ fn choose_png(ui: &AppWindow) {
     PICKING.with(|p| p.set(true));
     let weak = ui.as_weak();
     std::thread::spawn(move || {
-        let picked = upload::pick_png_file().map(|path| upload::load_picked_skin(&path));
+        let picked = match upload::pick_png_file() {
+            Ok(path) => path.map(|path| upload::load_picked_skin(&path)),
+            Err(message) => Some(Err(message)),
+        };
         vx_ui_core::upgrade_in_event_loop(weak, move |ui| finish_pick(&ui, picked));
     });
 }
@@ -635,6 +644,12 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
             }
         }
     });
+    let w = ui.as_weak();
+    s.on_go_back(move || {
+        let Some(ui) = w.upgrade() else { return };
+        MODEL.with(|m| m.borrow_mut().go_back());
+        show(&ui);
+    });
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_retry(move || {
         if let Some(ui) = w.upgrade() {
@@ -656,9 +671,16 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_choose_model(move |variant| {
         let Some(ui) = w.upgrade() else { return };
+        let previous = MODEL.with(|m| m.borrow().arm_model.clone());
         MODEL.with(|m| m.borrow_mut().set_arm_model(variant.as_str()));
         if let Some(intent) = MODEL.with(|m| m.borrow().variant_call()) {
-            act(&ui, &b, intent, after_profile_change);
+            // A failed change puts the previous model back, so the toggle matches the saved skin.
+            act(&ui, &b, intent, move |ui, bridge, result| {
+                if result.is_err() {
+                    MODEL.with(|m| m.borrow_mut().set_arm_model(&previous));
+                }
+                after_profile_change(ui, bridge, result);
+            });
         }
         show(&ui);
     });

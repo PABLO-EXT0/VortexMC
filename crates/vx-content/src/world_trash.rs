@@ -425,7 +425,17 @@ impl WorldTrash {
     ) -> VxResult<Value> {
         let r = {
             let _g = self.lock.lock().unwrap();
-            self.restore_into_held(item_id, meta, target, saves, name, replaced, folder)?
+            self.restore_into_held(item_id, meta, target, saves, name, replaced.clone(), folder)
+        };
+        let r = match r {
+            Ok(v) => v,
+            Err(e) => {
+                // the world this restore replaced is in the trash now: put it back, as a failed restore leaves nothing new
+                if !replaced.is_empty() {
+                    let _ = self.restore(&json!(replaced), target, "ask");
+                }
+                return Err(e);
+            }
         };
         self.changed();
         Ok(r)

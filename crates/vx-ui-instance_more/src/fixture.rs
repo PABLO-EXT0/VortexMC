@@ -132,6 +132,8 @@ pub fn fixture(state: &str) -> Option<TabData> {
                 jvm_args: String::new(),
                 width: 1280,
                 height: 720,
+                appearance_preset: String::new(),
+                ..Default::default()
             }
         }
         "default" => return Some(data),

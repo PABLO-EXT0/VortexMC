@@ -1,9 +1,14 @@
 //! View model for the launcher instances page.
 pub const ROUTE_ID: &str = "instances";
 pub const ROUTE_TITLE: &str = "Instances";
-use serde_json::Value;
+use serde_json::{json, Value};
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_skin::cover::{Picture, INSTANCE_CARD_COVER};
+
+/// The generated scene for an instance with no picture, as a Slint image (cached per id and size).
+fn generated_cover(id: &str, size: (u32, u32)) -> Option<slint::Image> {
+    vx_ui_home::cover_art::picture(id, size).into_image()
+}
 
 /// A card cover decoded on the bridge worker at `INSTANCE_CARD_COVER`. Equal when the source path is equal.
 #[derive(Clone)]
@@ -60,6 +65,7 @@ impl Instance {
         self.cover
             .as_deref()
             .and_then(|path| vx_ui_skin::cover::cover_image(path, size))
+            .or_else(|| generated_cover(&self.id, size))
     }
 }
 
@@ -85,8 +91,8 @@ pub enum View {
     Compact,
 }
 
-/// A broken folder the bridge reports. The bridge sends only folder names today, so
-/// `actionable` stays false and Repair/Remove stay disabled until structured ids exist.
+/// A broken folder the bridge reports. Its id is the folder name, which is what the repair and remove calls take,
+/// so Repair and Remove are actionable.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BrokenRow {
     pub id: String,
@@ -170,13 +176,17 @@ impl Model {
     }
 
     /// Decodes every cover at the card's drawn size. Call on the worker thread, before the model reaches the UI.
-    /// Covers with no readable picture stay None and the card shows its gradient.
+    /// An instance with no custom cover, or one that cannot be read, gets its generated scene (cached per id).
     pub fn decode_covers(&mut self) {
         for instance in &mut self.instances {
-            instance.cover_picture = instance
+            let custom = instance
                 .cover
                 .as_deref()
-                .map(|path| CoverPicture(Picture::decode(path, INSTANCE_CARD_COVER)));
+                .map(|path| Picture::decode(path, INSTANCE_CARD_COVER))
+                .filter(|p| p.pixels.is_ok());
+            instance.cover_picture = Some(CoverPicture(custom.unwrap_or_else(|| {
+                vx_ui_home::cover_art::picture(&instance.id, INSTANCE_CARD_COVER)
+            })));
         }
     }
 
@@ -205,14 +215,14 @@ impl Model {
         rows
     }
 
-    /// Broken folders as rows. Ids equal names until the bridge returns structured ids.
+    /// Broken folders as rows. The id is the folder name, passed back to repair_broken_instance / remove_broken_instance.
     pub fn broken_rows(&self) -> Vec<BrokenRow> {
         self.broken
             .iter()
             .map(|name| BrokenRow {
                 id: name.clone(),
                 name: name.clone(),
-                actionable: false,
+                actionable: true,
             })
             .collect()
     }
@@ -461,6 +471,117 @@ fn unix_now() -> i64 {
         .unwrap_or(0)
 }
 
+/// The toolbar's saved view, sort and filter: (compact, sort key, filter key), in the toolbar's own spelling.
+/// Filter keys are stored lowercase in config and shown capitalised by the toolbar.
+pub fn saved_toolbar(config: &Value) -> (bool, String, String) {
+    let compact = config["ui"]["instances_view"].as_str() == Some("list");
+    let sort = config["ui"]["instances_sort"]
+        .as_str()
+        .unwrap_or("recent")
+        .to_owned();
+    let filter = match config["ui"]["instances"]["filter_tab"].as_str() {
+        Some("modded") => "Modded",
+        Some("vanilla") => "Vanilla",
+        Some("horizon") => "Horizon",
+        _ => "all",
+    };
+    (compact, sort, filter.to_owned())
+}
+
+/// The config patch that saves one toolbar change ("view", "sort" or "filter"). Search text is not saved.
+pub fn toolbar_patch(kind: &str, value: &str) -> Option<Value> {
+    match kind {
+        "view" => {
+            let view = if value == "compact" { "list" } else { "grid" };
+            Some(json!({"ui": {"instances_view": view}}))
+        }
+        "sort" => Some(json!({"ui": {"instances_sort": value}})),
+        "filter" => Some(json!({"ui": {"instances": {"filter_tab": value.to_ascii_lowercase()}}})),
+        _ => None,
+    }
+}
+
+/// Saves one toolbar change to config; search text and unknown kinds are ignored.
+pub fn save_toolbar(bridge: &Bridge, kind: &str, value: &str) {
+    if let Some(patch) = toolbar_patch(kind, value) {
+        bridge.spawn("set_config", vec![patch], |_| {});
+    }
+}
+
+/// Reads the saved view, sort and filter once and hands them to `done` on the UI thread.
+pub fn load_saved_toolbar<T: slint::ComponentHandle + 'static>(
+    bridge: &Bridge,
+    ui: slint::Weak<T>,
+    done: impl FnOnce(T, (bool, String, String)) + Send + 'static,
+) {
+    bridge.spawn("get_config", vec![], move |result| {
+        if let Ok(config) = result {
+            let saved = saved_toolbar(&config);
+            vx_ui_core::upgrade_in_event_loop(ui, move |c| done(c, saved));
+        }
+    });
+}
+
+pub fn filter_from_key(key: &str) -> Filter {
+    match key.to_ascii_lowercase().as_str() {
+        "modded" => Filter::Modded,
+        "vanilla" => Filter::Vanilla,
+        "horizon" => Filter::Horizon,
+        _ => Filter::All,
+    }
+}
+
+pub fn sort_from_key(key: &str) -> Sort {
+    match key {
+        "name" => Sort::Name,
+        "played" => Sort::MostPlayed,
+        _ => Sort::RecentlyPlayed,
+    }
+}
+
+#[cfg(test)]
+mod toolbar_prefs_tests {
+    use super::*;
+
+    #[test]
+    fn saved_view_sort_and_filter_map_to_the_toolbar() {
+        let saved = json!({"ui": {"instances_view": "list", "instances_sort": "played",
+            "instances": {"filter_tab": "horizon"}}});
+        assert_eq!(
+            saved_toolbar(&saved),
+            (true, "played".to_owned(), "Horizon".to_owned())
+        );
+        let defaults = json!({"ui": {"instances_view": "grid", "instances_sort": "recent",
+            "instances": {"filter_tab": "all"}}});
+        assert_eq!(
+            saved_toolbar(&defaults),
+            (false, "recent".to_owned(), "all".to_owned())
+        );
+        assert_eq!(saved_toolbar(&Value::Null).2, "all");
+    }
+
+    #[test]
+    fn toolbar_changes_save_to_their_config_keys() {
+        assert_eq!(
+            toolbar_patch("view", "compact"),
+            Some(json!({"ui": {"instances_view": "list"}}))
+        );
+        assert_eq!(
+            toolbar_patch("view", "cards"),
+            Some(json!({"ui": {"instances_view": "grid"}}))
+        );
+        assert_eq!(
+            toolbar_patch("sort", "name"),
+            Some(json!({"ui": {"instances_sort": "name"}}))
+        );
+        assert_eq!(
+            toolbar_patch("filter", "Modded"),
+            Some(json!({"ui": {"instances": {"filter_tab": "modded"}}}))
+        );
+        assert_eq!(toolbar_patch("search", "forge"), None);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -558,14 +679,14 @@ mod tests {
     }
 
     #[test]
-    fn broken_folders_become_non_actionable_rows() {
+    fn broken_folders_become_actionable_rows() {
         let model = Model {
             broken: vec!["old-pack".into()],
             ..Model::default()
         };
         let rows = model.broken_rows();
         assert_eq!(rows[0].id, "old-pack");
-        assert!(!rows[0].actionable);
+        assert!(rows[0].actionable);
     }
 
     #[test]
@@ -611,10 +732,13 @@ mod tests {
             .as_ref()
             .is_some_and(|p| p.0.pixels.is_ok()));
         assert!(shot_row.cover_image(INSTANCE_CARD_COVER).is_some());
-        // No cover, an empty path and an unreadable file all draw the card's gradient, never a broken image.
-        assert!(bare.cover_picture.is_none() && bare.cover_image(INSTANCE_CARD_COVER).is_none());
-        assert!(empty.cover.is_none() && empty.cover_image(INSTANCE_CARD_COVER).is_none());
-        assert!(gone.cover_image(INSTANCE_CARD_COVER).is_none());
+        // No cover, an empty path and an unreadable file all get the generated scene, never a broken image.
+        assert!(bare
+            .cover_picture
+            .as_ref()
+            .is_some_and(|p| p.0.pixels.is_ok()));
+        assert!(empty.cover.is_none() && empty.cover_image(INSTANCE_CARD_COVER).is_some());
+        assert!(gone.cover_image(INSTANCE_CARD_COVER).is_some());
         std::fs::remove_dir_all(&dir).ok();
     }
 }

@@ -108,11 +108,12 @@ fn verify_copies(game: &Path, copied: &[(String, String)], task: &Task) -> VxRes
             task.update(None, Some("Checking the copy"), None);
         }
         let io = |e: std::io::Error| VxError::fs(format!("Could not check the copy: {e}"));
-        let mut f = std::fs::OpenOptions::new()
-            .read(true)
-            .write(true)
-            .open(safe_join(game, rel)?)
-            .map_err(io)?;
+        let mut opts = std::fs::OpenOptions::new();
+        opts.read(true);
+        // Unix flushes through a read-only descriptor, so a read-only copy still checks. Windows needs write access.
+        #[cfg(windows)]
+        opts.write(true);
+        let mut f = opts.open(safe_join(game, rel)?).map_err(io)?;
         let mut digest = sha1::Sha1::new();
         let mut buf = vec![0u8; 256 * 1024];
         loop {
@@ -280,6 +281,24 @@ impl Job {
     }
 }
 
+/// Windows: a copy made from a read-only source must stay writable for the check that follows the move.
+#[cfg(windows)]
+// On Windows this only clears the read-only attribute, which is the point (the lint is about Unix modes).
+#[allow(clippy::permissions_set_readonly_false)]
+fn clear_read_only(path: &Path) -> std::io::Result<()> {
+    let mut perms = std::fs::metadata(path)?.permissions();
+    if perms.readonly() {
+        perms.set_readonly(false);
+        std::fs::set_permissions(path, perms)?;
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn clear_read_only(_path: &Path) -> std::io::Result<()> {
+    Ok(())
+}
+
 /// `shutil.move` across file systems: copy the tree, then remove it.
 pub(crate) fn move_tree(src: &Path, dst: &Path) -> std::io::Result<()> {
     fn copy(src: &Path, dst: &Path) -> std::io::Result<()> {
@@ -291,6 +310,7 @@ pub(crate) fn move_tree(src: &Path, dst: &Path) -> std::io::Result<()> {
                 copy(&from, &to)?
             } else {
                 std::fs::copy(&from, &to)?;
+                clear_read_only(&to)?;
             }
         }
         Ok(())

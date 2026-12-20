@@ -7,6 +7,7 @@ import { DialogFrame } from "../controls/surfaces.slint";
 import { ConfirmDialog } from "../controls/confirm-dialog.slint";
 import { Tokens } from "../tokens.slint";
 import { Nav } from "nav.slint";
+import { LogViewerState } from "../pages/logs/state.slint";
 
 // Instance overview and content data. Rust fills it (vx-shell pages/instance.rs); InstanceHost binds the page to it.
 export global InstanceState {
@@ -40,6 +41,7 @@ export global InstanceState {
     in-out property<string> mod-state: "ready";
     in-out property<image> mod-icon;
     in-out property<bool> is-horizon: true;
+    in-out property<bool> is-nightly: false;
     in-out property<bool> downloading: false;
     in-out property<bool> profile-menu-open: false;
     in-out property<[string]> item-names: [];
@@ -119,8 +121,6 @@ export global InstanceState {
     callback check-base();
     callback prepare-game();
     callback build-mods();
-    callback join-server(string);
-    callback launch-safe-mode();
     callback open-finding-content(string);
     callback set-appearance-preset(string);
     callback save-java-options(string);
@@ -150,6 +150,7 @@ export component InstanceHost inherits InstancePage {
     detail-mode: InstanceState.detail-mode;
     page-status: InstanceState.page-status;
     error-message: InstanceState.error-message;
+    save-error: InstanceState.save-error;
     playtime: InstanceState.playtime;
     sessions: InstanceState.sessions;
     worlds: InstanceState.worlds;
@@ -172,6 +173,7 @@ export component InstanceHost inherits InstancePage {
     mod-state: InstanceState.mod-state;
     mod-icon: InstanceState.mod-icon;
     is-horizon: InstanceState.is-horizon;
+    is-nightly: InstanceState.is-nightly;
     downloading: InstanceState.downloading;
     profile-menu-open: InstanceState.profile-menu-open;
     item-names: InstanceState.item-names;
@@ -191,6 +193,7 @@ export component InstanceHost inherits InstancePage {
     launch-instance => { InstanceState.launch(); }
     stop-instance => { InstanceState.stop(); }
     fix-crash => { InstanceState.fix-crash(); }
+    open-log => { LogViewerState.open-game(Nav.instance-id, InstanceState.instance-name); }
     retry-load => { InstanceState.retry(); }
     toggle-item(path, enabled) => { InstanceState.toggle-item(path, enabled); }
     open-folder => { InstanceState.open-folder(); }
@@ -235,13 +238,13 @@ export component InstanceHost inherits InstancePage {
         toggle-incompatible => { InstanceState.toggle-incompatible(); }
         pick(id) => { InstanceState.pick-version(id); }
     }
-    if InstanceState.confirm-open: DialogFrame {
+    if InstanceState.confirm-open: confirm-frame := DialogFrame {
         x: 0px; y: 0px; width: root.width; height: root.height;
         title: InstanceState.confirm-title;
         description: "The install check found problems with this build. Read them before you switch.";
         close => { InstanceState.cancel-switch(); }
         for problem[i] in InstanceState.confirm-problems: Text {
-            x: 22px; y: 116px + i * 22px; width: parent.width - 44px; height: 22px;
+            x: 22px; y: 116px + i * 22px; width: confirm-frame.card-width - 44px; height: 22px;
             text: "•  " + problem; color: ControlStyle.text; font-size: 14px; overflow: elide;
         }
         InstanceActionButton { x: 292px; y: 320px; width: 112px; height: 40px; label: "Cancel"; clicked => { InstanceState.cancel-switch(); } }

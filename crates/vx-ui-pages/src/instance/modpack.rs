@@ -5,7 +5,7 @@ use super::{open_instance_id, show_live};
 use serde_json::{json, Value};
 use slint::ComponentHandle;
 use std::cell::RefCell;
-use vx_core::events::Subscription;
+use vx_core::events::SubscriptionGuard;
 use vx_ui_bridge::Bridge;
 use vx_ui_instance_more as more;
 use vx_ui_instance_more::task_lines::{failure_line, progress_line};
@@ -111,7 +111,7 @@ type Done = Box<dyn FnOnce(&AppWindow, &Bridge, &Value)>;
 
 struct Watch {
     task_id: String,
-    _sub: Subscription,
+    _sub: SubscriptionGuard,
     bridge: Bridge,
     done: Done,
 }
@@ -390,7 +390,7 @@ fn watch(ui: &AppWindow, bridge: &Bridge, task: &Value, done: Done) {
     WATCH.with(|w| {
         *w.borrow_mut() = Some(Watch {
             task_id: task_id.clone(),
-            _sub: sub,
+            _sub: sub.guard(),
             bridge: bridge.clone(),
             done,
         })
