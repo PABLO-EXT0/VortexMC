@@ -55,6 +55,9 @@ pub struct Settings {
     pub height: i64,
     // The saved appearance preset id ("" for the global appearance).
     pub appearance_preset: String,
+    // The instance picture (a file path or fixture key) and whether the player picked it.
+    pub cover: String,
+    pub cover_custom: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -206,6 +209,11 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
                 width: value.get("width").and_then(Value::as_i64).unwrap_or(0),
                 height: value.get("height").and_then(Value::as_i64).unwrap_or(0),
                 appearance_preset: text(&value, "appearance_preset"),
+                cover: text(&value, "cover"),
+                cover_custom: value
+                    .get("cover_custom")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
             };
         }
     }

@@ -41,6 +41,8 @@ export component InstanceMorePage inherits Rectangle {
     in property<string> original-window-width: "";
     in property<string> original-window-height: "";
     in-out property<string> open-menu-id: "";
+    in property<image> cover;
+    in property<bool> cover-custom: false;
 
     callback section-changed(string);
     callback header-action(string);
@@ -59,6 +61,8 @@ export component InstanceMorePage inherits Rectangle {
     callback delete-instance;
     callback open-backup-settings();
     callback dismiss-notice();
+    callback pick-cover();
+    callback reset-cover();
 
     background: transparent;
     // One group per tab (saves, diagnostics, settings): switching tabs slides the new panel in (SectionSwap).
@@ -79,7 +83,7 @@ export component InstanceMorePage inherits Rectangle {
         // Diagnostics fills the window below its tabs (the instance page ends 140 px above the window bottom and the
         // body starts at y 332 px); 384 px is the floor. Settings and saves keep their fixed heights.
         height: group == "diagnostics" ? max(384px, Backdrop.window-height - 472px)
-            : group == "settings" ? 432px : 404px;
+            : group == "settings" ? 506px : 404px;
         if root.section == "Worlds" || root.section == "Screenshots" || root.section == "Servers" || root.section == "Backups": SavesPanel {
             width: parent.width; height: parent.height;
             section: root.section; rows: root.rows; status: root.status; menu-id <=> root.open-menu-id;
@@ -118,6 +122,9 @@ export component InstanceMorePage inherits Rectangle {
             save(name, memory, java, args, width, height, appearance) => { root.save-settings(name, memory, java, args, width, height, appearance); }
             cancel => { root.cancel-settings(); }
             delete-instance => { root.delete-instance(); }
+            cover: root.cover; cover-custom: root.cover-custom;
+            pick-cover => { root.pick-cover(); }
+            reset-cover => { root.reset-cover(); }
         }
     }
 }

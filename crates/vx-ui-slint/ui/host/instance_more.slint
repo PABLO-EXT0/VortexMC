@@ -36,6 +36,9 @@ export global InstanceMoreState {
     in-out property<string> original-jvm-args: "";
     in-out property<string> original-window-width: "";
     in-out property<string> original-window-height: "";
+    // The instance picture the Settings tab shows, and whether the player picked one (Rust fills both).
+    in-out property<image> cover;
+    in-out property<bool> cover-custom: false;
     in-out property<bool> confirm-open: false;
     in-out property<string> confirm-title: "";
     in-out property<string> confirm-message: "";
@@ -78,6 +81,8 @@ export global InstanceMoreState {
     callback dismiss-notice();
     // Fired after a Settings save lands, so the instance page header and cache follow the new name and settings.
     callback settings-saved();
+    callback pick-cover();
+    callback reset-cover();
 }
 
 export component InstanceMoreHost inherits InstanceMorePage {
@@ -114,6 +119,8 @@ export component InstanceMoreHost inherits InstanceMorePage {
     original-jvm-args: InstanceMoreState.original-jvm-args;
     original-window-width: InstanceMoreState.original-window-width;
     original-window-height: InstanceMoreState.original-window-height;
+    cover: InstanceMoreState.cover;
+    cover-custom: InstanceMoreState.cover-custom;
 
     section-changed(tab) => { InstanceMoreState.section-changed(tab); }
     dismiss-notice => { InstanceMoreState.dismiss-notice(); }
@@ -134,5 +141,7 @@ export component InstanceMoreHost inherits InstanceMorePage {
     save-settings(name, memory, java, args, width, height, appearance) => { InstanceMoreState.save-settings(name, memory, java, args, width, height, appearance); }
     cancel-settings => { InstanceMoreState.cancel-settings(); }
     delete-instance => { InstanceMoreState.delete-instance(); }
+    pick-cover => { InstanceMoreState.pick-cover(); }
+    reset-cover => { InstanceMoreState.reset-cover(); }
     open-backup-settings => { SettingsState.section = "Storage"; Nav.go("settings"); }
 }
