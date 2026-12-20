@@ -9,10 +9,11 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_skin::cover::{Picture, HOME_COVER, HOME_ICON};
+use vx_ui_slint::AppWindow;
 
 pub mod cover_art;
 mod rail;
-pub use rail::{page_offset, rail_page, rail_reset, rail_select, slots};
+pub use rail::{page_offset, rail_page, rail_reset, rail_select, set_slots, slots};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct HomeViewModel {
@@ -593,6 +594,28 @@ fn display_loader(loader: &str) -> String {
         .next()
         .map(|c| c.to_uppercase().collect::<String>() + chars.as_str())
         .unwrap_or_default()
+}
+
+pub fn now() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64())
+}
+
+/// The screenshot tour sets a named Home state; it then gets the fixture and the bridge is not asked.
+pub fn tour_fixture(ui: &AppWindow) -> Option<HomeViewModel> {
+    let state = ui.get_screenshot_state();
+    // The panel shots sit over the bookshelf Home, as in mockups 05 and 06. The picker shots
+    // (04 and the CI dropdown-open) open the real picker over the same fixture.
+    let name = match state.as_str() {
+        "04-home-choose-instance" | "dropdown-open" | "05-downloads" | "06-notifications" => {
+            "01-home-bookshelf"
+        }
+        other => other,
+    };
+    screenshot_states()
+        .contains(&name)
+        .then(|| fixture(name, now()))
 }
 
 #[cfg(test)]

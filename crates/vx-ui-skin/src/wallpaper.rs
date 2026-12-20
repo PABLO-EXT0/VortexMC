@@ -5,9 +5,6 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
-#[path = "dominant.rs"]
-pub mod dominant;
-
 /// The sharp backdrop of `load_backdrop` / `decode_backdrop` never needs more than a 1920x1080 picture.
 const SHARP_MAX: (u32, u32) = (1920, 1080);
 /// The blurred copy of `decode_backdrop` is made at quarter scale and stretched back up when Slint draws it.
@@ -39,8 +36,8 @@ pub struct Backdrop {
 type CacheKey = (PathBuf, u32, u32, u32);
 static CACHE: OnceLock<Mutex<HashMap<CacheKey, Pixels>>> = OnceLock::new();
 
-/// The wallpaper's dominant vivid colour (see `dominant`): the hue that covers the most area wins, so a
-/// large sky or lawn beats a few small vivid details. Falls back to the Ember default for grey pictures.
+/// The wallpaper's dominant vivid colour (see `vx_accent::dominant_rgb`): the hue that covers the most area wins,
+/// so a large sky or lawn beats a few small vivid details. Falls back to the Ember default for grey pictures.
 pub fn accent(pixels: &Pixels) -> (u8, u8, u8) {
     let rgb = pixels
         .rgba
@@ -48,7 +45,7 @@ pub fn accent(pixels: &Pixels) -> (u8, u8, u8) {
         .0
         .iter()
         .map(|px| [px[0], px[1], px[2]]);
-    dominant::dominant_rgb(rgb).unwrap_or(dominant::FALLBACK_RGB)
+    vx_accent::dominant_rgb(rgb).unwrap_or(vx_accent::FALLBACK_RGB)
 }
 
 /// Glass tone: the blurred copy gets 1.25x saturation and a slight lift, so frosted panels read rich, not muddy grey.

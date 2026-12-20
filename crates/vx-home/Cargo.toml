@@ -15,6 +15,7 @@ path = "src/bin/release_notes.rs"
 
 [dependencies]
 vx-core.workspace = true
+vx-accent.workspace = true
 vx-net.workspace = true
 serde.workspace = true
 serde_json.workspace = true

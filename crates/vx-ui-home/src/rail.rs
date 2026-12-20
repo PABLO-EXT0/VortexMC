@@ -3,7 +3,9 @@
 //! slots 1 to 4 hold the next cards in order, and slots 5 and up are off the rail.
 //! Paging rotates which cards fill slots 1 to 4, four at a time.
 
+use slint::Model;
 use std::cell::Cell;
+use vx_ui_slint::HomeInstance;
 
 thread_local! {
     /// How far the rail has paged, in cards. Reset whenever the rail is rebuilt or a card is selected.
@@ -69,6 +71,19 @@ pub fn rail_page<T>(
         next
     });
     Some(slots(rows, id_of, selected, next))
+}
+
+/// Writes each card's slot in place. The cards keep their rows in the model, so Slint slides each one to its
+/// new slot rather than rebuilding the rail.
+pub fn set_slots(rows: &slint::ModelRc<HomeInstance>, slots: &[i32]) {
+    for (i, slot) in slots.iter().enumerate() {
+        if let Some(mut row) = rows.row_data(i) {
+            if row.slot != *slot {
+                row.slot = *slot;
+                rows.set_row_data(i, row);
+            }
+        }
+    }
 }
 
 #[cfg(test)]

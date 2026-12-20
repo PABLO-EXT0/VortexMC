@@ -18,6 +18,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"
 slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit-wayland", "backend-winit-x11", "renderer-software", "accessibility", "unstable-winit-030"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
 rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
+vx-accent = { path = "crates/vx-accent" }
 vx-core = { path = "crates/vx-core" }
 vx-discord = { path = "crates/vx-discord" }
 vx-net = { path = "crates/vx-net" }

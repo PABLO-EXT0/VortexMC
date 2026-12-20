@@ -1,5 +1,6 @@
-//! Dominant-colour pick for a wallpaper. The hue that covers the most area wins, so a large sky or lawn beats a
-//! few vivid roses. Pure pixel maths (no image types); vx-home keeps the same rules for its swatches.
+//! Wallpaper accent colour: the dominant vivid hue by area, and the readable clamp that keeps an accent legible as a
+//! fill. Pure pixel maths with no image types, so the Slint skin (`vx-ui-skin`) and the launcher services (`vx-home`)
+//! share one copy of the rules.
 
 /// Hue bins around the colour wheel (12 degrees each).
 const HUE_BINS: usize = 30;
@@ -13,6 +14,10 @@ const MIN_VALUE: u8 = 30;
 const MAX_MIN_CHANNEL: u8 = 232;
 /// Every this many pixels is sampled: a dominant colour does not need every pixel.
 const SAMPLE_STEP: usize = 4;
+/// Lightest a readable accent may be darkened to: a lower lightness is lifted to this.
+const ACCENT_MIN_LIGHTNESS: f32 = 0.65;
+/// Most saturated a readable accent may be: a harsher colour is pulled back to this.
+const ACCENT_MAX_SATURATION: f32 = 0.9;
 /// Fallback when no pixel is saturated enough to vote: the Ember default accent.
 pub const FALLBACK_RGB: (u8, u8, u8) = (255, 188, 121);
 
@@ -94,6 +99,52 @@ fn hue_degrees(r: u8, g: u8, b: u8, max: u8, delta: f32) -> f32 {
         60.0 * ((r - g) / delta + 4.0)
     };
     h.rem_euclid(360.0)
+}
+
+/// Keeps the hue, lifts lightness to a readable floor and caps saturation. Same clamp as `vx_ui_shell::accent`.
+pub fn readable_accent(rgb: (u8, u8, u8)) -> (u8, u8, u8) {
+    let (h, s, l) = rgb_to_hsl(rgb.0, rgb.1, rgb.2);
+    if l >= ACCENT_MIN_LIGHTNESS && s <= ACCENT_MAX_SATURATION {
+        return rgb;
+    }
+    hsl_to_rgb(h, s.min(ACCENT_MAX_SATURATION), l.max(ACCENT_MIN_LIGHTNESS))
+}
+
+fn rgb_to_hsl(r: u8, g: u8, b: u8) -> (f32, f32, f32) {
+    let (r, g, b) = (r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0);
+    let max = r.max(g).max(b);
+    let min = r.min(g).min(b);
+    let l = (max + min) / 2.0;
+    let d = max - min;
+    if d <= 0.0 {
+        return (0.0, 0.0, l);
+    }
+    let s = d / (1.0 - (2.0 * l - 1.0).abs());
+    let h = if max == r {
+        ((g - b) / d).rem_euclid(6.0)
+    } else if max == g {
+        (b - r) / d + 2.0
+    } else {
+        (r - g) / d + 4.0
+    };
+    (h * 60.0, s, l)
+}
+
+fn hsl_to_rgb(h: f32, s: f32, l: f32) -> (u8, u8, u8) {
+    let c = (1.0 - (2.0 * l - 1.0).abs()) * s;
+    let sector = h.rem_euclid(360.0) / 60.0;
+    let x = c * (1.0 - (sector % 2.0 - 1.0).abs());
+    let (r1, g1, b1) = match sector as u32 {
+        0 => (c, x, 0.0),
+        1 => (x, c, 0.0),
+        2 => (0.0, c, x),
+        3 => (0.0, x, c),
+        4 => (x, 0.0, c),
+        _ => (c, 0.0, x),
+    };
+    let m = l - c / 2.0;
+    let to_u8 = |v: f32| ((v + m) * 255.0).round().clamp(0.0, 255.0) as u8;
+    (to_u8(r1), to_u8(g1), to_u8(b1))
 }
 
 #[cfg(test)]
