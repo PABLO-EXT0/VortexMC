@@ -1,43 +1,35 @@
-//! The Home rail's paging: the selected card stays first, the others rotate in last-played order.
-//! The ordering and offset math are plain functions over any row type; the paging state is kept per thread.
+//! The Home rail's slots. The model keeps its last-played order and never moves on a selection:
+//! each card gets a slot number, and Slint animates the card to it. Slot 0 is the selected card,
+//! slots 1 to 4 hold the next cards in order, and slots 5 and up are off the rail.
+//! Paging rotates which cards fill slots 1 to 4, four at a time.
 
-use crate::{InstanceViewModel, RECENT_MAX};
-use std::cell::RefCell;
-
-/// The played instances in last-played order (newest first), and how far the rail has paged.
-#[derive(Default)]
-struct Paging {
-    order: Vec<String>,
-    offset: usize,
-}
+use std::cell::Cell;
 
 thread_local! {
-    static PAGING: RefCell<Paging> = RefCell::new(Paging::default());
+    /// How far the rail has paged, in cards. Reset whenever the rail is rebuilt or a card is selected.
+    static OFFSET: Cell<usize> = const { Cell::new(0) };
 }
 
-/// The rail shows the selected card first, then the other cards in last-played order, rotated by
-/// `offset` so that paging brings new cards in. Cards missing from `order` go last, in their own order.
-pub fn arrange<T>(
-    rows: Vec<T>,
-    id_of: impl Fn(&T) -> &str,
-    selected: &str,
-    order: &[String],
-    offset: usize,
-) -> Vec<T> {
-    let (pinned, mut others): (Vec<T>, Vec<T>) = rows
-        .into_iter()
-        .partition(|r| !selected.is_empty() && id_of(r) == selected);
-    others.sort_by_key(|r| {
-        order
-            .iter()
-            .position(|id| id.as_str() == id_of(r))
-            .unwrap_or(usize::MAX)
-    });
-    let count = others.len();
-    if count > 0 {
-        others.rotate_left(offset % count);
-    }
-    pinned.into_iter().chain(others).collect()
+/// The slot of every row. The selected row is slot 0 (the first row when nothing is selected or the
+/// selection is missing). The other rows fill slots 1 upward in their own order, starting `offset`
+/// cards along and wrapping around.
+pub fn slots<T>(rows: &[T], id_of: impl Fn(&T) -> &str, selected: &str, offset: usize) -> Vec<i32> {
+    let pinned = rows
+        .iter()
+        .position(|r| !selected.is_empty() && id_of(r) == selected)
+        .unwrap_or(0);
+    let others = rows.len().saturating_sub(1);
+    let mut rank = 0usize;
+    (0..rows.len())
+        .map(|i| {
+            if i == pinned {
+                return 0;
+            }
+            let window = (rank + others - offset % others) % others;
+            rank += 1;
+            i32::try_from(window + 1).unwrap_or(i32::MAX)
+        })
+        .collect()
 }
 
 /// The offset after one page: four cards per step, wrapping around the `others` cards.
@@ -49,46 +41,34 @@ pub fn page_offset(current: usize, delta: i32, others: usize) -> usize {
     (current as isize + step).rem_euclid(others as isize) as usize
 }
 
-/// Start the rail over from the played order (newest first), with no paging yet.
-pub fn rail_reset(recent: &[InstanceViewModel]) {
-    let mut by_played: Vec<&InstanceViewModel> = recent.iter().collect();
-    by_played.sort_by(|a, b| b.last_played.total_cmp(&a.last_played));
-    let order = by_played.iter().map(|v| v.id.clone()).collect();
-    PAGING.with(|p| *p.borrow_mut() = Paging { order, offset: 0 });
+/// Build the rail from the rows: paging starts over and the selected card takes slot 0.
+pub fn rail_reset<T>(rows: &[T], id_of: impl Fn(&T) -> &str, selected: &str) -> Vec<i32> {
+    OFFSET.with(|o| o.set(0));
+    slots(rows, id_of, selected, 0)
 }
 
-/// A selection puts that card first and starts the paging again; the others keep their last-played
-/// order. At most `RECENT_MAX` cards stay on the rail.
-pub fn rail_select<T>(rows: Vec<T>, id_of: impl Fn(&T) -> &str, selected: &str) -> Vec<T> {
-    let mut rows = PAGING.with(|p| {
-        let mut p = p.borrow_mut();
-        p.offset = 0;
-        arrange(rows, id_of, selected, &p.order, 0)
-    });
-    rows.truncate(RECENT_MAX);
-    rows
+/// A selection takes slot 0 and starts the paging again. The rows keep their order.
+pub fn rail_select<T>(rows: &[T], id_of: impl Fn(&T) -> &str, selected: &str) -> Vec<i32> {
+    rail_reset(rows, id_of, selected)
 }
 
 /// Page the rail one step (`delta` below zero goes back, above zero forward). `None` when the rail has
 /// no more than five cards, so there is nothing to page.
 pub fn rail_page<T>(
-    rows: Vec<T>,
+    rows: &[T],
     id_of: impl Fn(&T) -> &str,
     selected: &str,
     delta: i32,
-) -> Option<Vec<T>> {
+) -> Option<Vec<i32>> {
     if rows.len() <= 5 {
         return None;
     }
-    let pinned = usize::from(
-        rows.iter()
-            .any(|r| !selected.is_empty() && id_of(r) == selected),
-    );
-    Some(PAGING.with(|p| {
-        let mut p = p.borrow_mut();
-        p.offset = page_offset(p.offset, delta, rows.len() - pinned);
-        arrange(rows, id_of, selected, &p.order, p.offset)
-    }))
+    let next = OFFSET.with(|o| {
+        let next = page_offset(o.get(), delta, rows.len() - 1);
+        o.set(next);
+        next
+    });
+    Some(slots(rows, id_of, selected, next))
 }
 
 #[cfg(test)]
@@ -100,30 +80,30 @@ mod tests {
     }
 
     #[test]
-    fn arrange_pins_selected_then_last_played_order() {
-        let order = strings(&["a", "b", "c", "d", "e"]);
-        let rows = strings(&["c", "e", "a", "d", "b"]);
-        let out = arrange(rows, String::as_str, "e", &order, 0);
-        assert_eq!(out, strings(&["e", "a", "b", "c", "d"]));
-    }
-
-    #[test]
-    fn arrange_rotates_others_by_offset() {
-        let order = strings(&["a", "b", "c", "d", "e"]);
+    fn selected_takes_slot_zero_and_others_keep_their_order() {
         let rows = strings(&["a", "b", "c", "d", "e"]);
-        let out = arrange(rows.clone(), String::as_str, "a", &order, 2);
-        assert_eq!(out, strings(&["a", "d", "e", "b", "c"]));
-        // An offset past the end wraps around: 5 of 4 others is the same as 1.
-        let wrapped = arrange(rows, String::as_str, "a", &order, 5);
-        assert_eq!(wrapped, strings(&["a", "c", "d", "e", "b"]));
+        let out = slots(&rows, String::as_str, "c", 0);
+        // a, b, d, e fill slots 1 to 4 in their order.
+        assert_eq!(out, vec![1, 2, 0, 3, 4]);
     }
 
     #[test]
-    fn arrange_puts_unknown_ids_last_and_handles_no_selection() {
-        let order = strings(&["a", "b"]);
-        let rows = strings(&["x", "b", "a", "y"]);
-        let out = arrange(rows, String::as_str, "", &order, 0);
-        assert_eq!(out, strings(&["a", "b", "x", "y"]));
+    fn no_selection_pins_the_first_row() {
+        let rows = strings(&["a", "b", "c"]);
+        assert_eq!(slots(&rows, String::as_str, "", 0), vec![0, 1, 2]);
+        assert_eq!(slots(&rows, String::as_str, "gone", 0), vec![0, 1, 2]);
+    }
+
+    #[test]
+    fn offset_rotates_the_others_and_wraps() {
+        let rows = strings(&["a", "b", "c", "d", "e", "f"]);
+        // Others: b c d e f (5). Offset 2 starts the window at d.
+        assert_eq!(slots(&rows, String::as_str, "a", 2), vec![0, 4, 5, 1, 2, 3]);
+        // An offset past the end wraps: 5 of 5 is the same as 0.
+        assert_eq!(
+            slots(&rows, String::as_str, "a", 5),
+            slots(&rows, String::as_str, "a", 0)
+        );
     }
 
     #[test]
@@ -135,8 +115,18 @@ mod tests {
     }
 
     #[test]
-    fn rail_page_needs_more_than_five_cards() {
+    fn rail_page_needs_more_than_five_cards_and_moves_the_window() {
         let rows = strings(&["a", "b", "c", "d", "e"]);
-        assert_eq!(rail_page(rows, String::as_str, "a", 1), None);
+        assert_eq!(rail_page(&rows, String::as_str, "a", 1), None);
+        let rows = strings(&["a", "b", "c", "d", "e", "f", "g"]);
+        rail_reset(&rows, String::as_str, "a");
+        // Forward one step: others b..g, window starts at f.
+        let paged = rail_page(&rows, String::as_str, "a", 1).expect("pages");
+        assert_eq!(paged, slots(&rows, String::as_str, "a", 4));
+        // Selecting again starts the paging over.
+        assert_eq!(
+            rail_select(&rows, String::as_str, "a"),
+            slots(&rows, String::as_str, "a", 0)
+        );
     }
 }

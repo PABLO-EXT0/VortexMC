@@ -10,8 +10,9 @@ use std::collections::HashMap;
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_skin::cover::{Picture, HOME_COVER, HOME_ICON};
 
+pub mod cover_art;
 mod rail;
-pub use rail::{arrange, page_offset, rail_page, rail_reset, rail_select};
+pub use rail::{page_offset, rail_page, rail_reset, rail_select, slots};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct HomeViewModel {
@@ -174,11 +175,14 @@ pub struct HomeImages {
 pub fn decode_images(vm: &HomeViewModel) -> HomeImages {
     let mut images = HomeImages::default();
     for card in vm.recent.iter().chain(vm.instances.iter()) {
-        if let Some(cover) = card.cover.as_deref() {
-            images
-                .covers
-                .insert(card.id.clone(), decode_cover(cover, HOME_COVER));
-        }
+        // A card with no picture, or one that fails to decode, gets its generated scene, never an empty slot.
+        let cover = card
+            .cover
+            .as_deref()
+            .map(|cover| decode_cover(cover, HOME_COVER))
+            .filter(|p| p.pixels.is_ok())
+            .unwrap_or_else(|| cover_art::picture(&card.id, HOME_COVER));
+        images.covers.insert(card.id.clone(), cover);
         let icon = card
             .icon_data
             .as_deref()
