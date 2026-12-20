@@ -34,29 +34,29 @@ export component HorizonDrawer inherits GlassCard {
         clicked => { root.open = !root.open; }
     }
 
-    HorizontalLayout {
-        x: 20px; y: 0px; width: max(0px, root.width - 116px); height: root.header-h;
-        spacing: 10px; alignment: start;
-        Text {
-            text: root.title; color: Tokens.ink;
-            font-family: "Inter"; font-size: 14px; font-weight: 700;
-            vertical-alignment: center;
-        }
-        if root.badge != "": Rectangle {
-            width: badge-pill.preferred-width; height: root.header-h; background: transparent;
-            badge-pill := HorizonPill {
-                y: (parent.height - self.height) / 2;
-                label: root.badge;
-                tone: root.badge-tone;
-            }
-        }
-        if root.meta != "" && root.width >= 560px: Text {
-            horizontal-stretch: 1;
-            text: root.meta;
-            color: Tokens.muted;
-            font-family: "Inter"; font-size: 12px;
-            overflow: elide; vertical-alignment: center;
-        }
+    title-t := Text {
+        x: 20px; y: 0px; width: self.preferred-width; height: root.header-h;
+        text: root.title; color: Tokens.ink;
+        font-family: "Inter"; font-size: 14px; font-weight: 700;
+        vertical-alignment: center;
+    }
+    badge-p := HorizonPill {
+        visible: root.badge != "";
+        x: title-t.x + title-t.width + 10px;
+        y: (root.header-h - self.height) / 2;
+        label: root.badge;
+        tone: root.badge-tone;
+    }
+    Text {
+        visible: root.meta != "" && root.width >= 560px;
+        x: (root.badge != "" ? badge-p.x + badge-p.width : title-t.x + title-t.width) + 12px;
+        y: 0px;
+        width: max(0px, (root.width - 108px) - self.x);
+        height: root.header-h;
+        text: root.meta;
+        color: Tokens.muted;
+        font-family: "Inter"; font-size: 12px;
+        overflow: elide; vertical-alignment: center;
     }
 
     Text {
