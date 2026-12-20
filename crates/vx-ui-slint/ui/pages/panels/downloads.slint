@@ -16,7 +16,7 @@ export component DownloadsPanel inherits PanelFrame {
     in property<int> failed-count: 0;
     in property<bool> loading: false;
     in property<string> error-message: "";
-    in property<color> accent: Tokens.violet;
+    in property<color> accent: Tokens.accent;
     callback pause-all();
     callback resume-all();
     callback resume-group(string);
@@ -103,7 +103,8 @@ export component DownloadsPanel inherits PanelFrame {
                 width: parent.width - 24px;
                 height: parent.height - 8px;
                 border-radius: 10px;
-                background: live-hover.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+                background: live-hover.has-hover ? root.accent.with-alpha(0.14) : Tokens.surface-2;
+                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             }
             ItemIcon {
                 x: 30px;
@@ -205,7 +206,8 @@ export component DownloadsPanel inherits PanelFrame {
                 width: parent.width - 24px;
                 height: parent.height - 8px;
                 border-radius: 10px;
-                background: stopped-hover.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+                background: stopped-hover.has-hover ? root.accent.with-alpha(0.14) : Tokens.surface-2;
+                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             }
             PanelTile {
                 x: 30px;

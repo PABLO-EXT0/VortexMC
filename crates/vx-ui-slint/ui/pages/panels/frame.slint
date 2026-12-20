@@ -1,14 +1,19 @@
+import { ControlStyle } from "../../controls/style.slint";
 import { PanelStyle } from "style.slint";
 import { FrostPanel } from "../../widgets/frost.slint";
 import { Tokens } from "../../tokens.slint";
 
-// The common crisp panel surface follows both flagship palettes.
+// Crisp smoked-glass popover frame with smooth open animation.
 export component PanelFrame inherits FrostPanel {
-    tint: Tokens.surface;
-    tint-alpha: 1;
+    tint: Tokens.frost-tint;
+    tint-alpha: Tokens.frost-alpha-strong;
     grain: false;
     light: false;
+    edge: true;
     border-radius: PanelStyle.radius;
-    property<bool> entered: true;
-    y: 0px;
+    property<bool> entered: false;
+    init => { root.entered = true; }
+    y: root.entered ? 0px : -6px;
+    opacity: root.entered ? 1 : 0;
+    animate y, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
 }

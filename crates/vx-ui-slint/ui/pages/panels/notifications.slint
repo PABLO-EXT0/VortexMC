@@ -13,7 +13,7 @@ export component NotificationsPanel inherits PanelFrame {
     in property<int> unread-count: 0;
     in property<bool> loading: false;
     in property<string> error-message: "";
-    in property<color> accent: Tokens.violet;
+    in property<color> accent: Tokens.accent;
     // One line under the list, e.g. the result of "Keep newest". Empty hides it.
     in property<string> notice: "";
     callback mark-all-read();
@@ -132,7 +132,8 @@ export component NotificationsPanel inherits PanelFrame {
                 width: parent.width - 24px;
                 height: parent.height - 8px;
                 border-radius: 10px;
-                background: row.pressed ? PanelStyle.pressed : (parent.hot || item.unread ? Tokens.surface-3 : Tokens.surface-2);
+                background: row.pressed ? PanelStyle.pressed : (parent.hot || item.unread ? root.accent.with-alpha(0.16) : Tokens.surface-2);
+                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             }
             // The kind icon on a tile tinted by the notification's tone.
             Rectangle {

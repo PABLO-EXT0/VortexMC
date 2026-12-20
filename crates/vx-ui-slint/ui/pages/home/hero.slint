@@ -19,17 +19,19 @@ export component HomeHero inherits Rectangle {
     background: transparent;
 
     greeting := FrostPanel {
-        x: root.width < 1160px ? 24px : 40px; y: 24px; width: min(292px, max(0px, root.width - 180px)); height: 44px;
+        x: root.width < 1160px ? 24px : 40px; y: 24px;
+        width: min(max(112px, greeting-text.preferred-width + 48px), max(112px, root.width - 180px));
+        height: 40px;
         visible: SettingsState.home-greeting;
-        border-radius: 12px; tint: Tokens.surface; light: false;
+        border-radius: 20px; tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha; light: false;
         Rectangle {
-            x: 16px; y: 18px; width: 8px; height: 8px; border-radius: 4px;
+            x: 14px; y: 16px; width: 8px; height: 8px; border-radius: 4px;
             background: root.offline ? Tokens.muted : Tokens.success;
         }
-        Text {
-            x: 34px; width: max(0px, parent.width - 48px); height: parent.height;
+        greeting-text := Text {
+            x: 30px; width: max(0px, parent.width - 44px); height: parent.height;
             text: "Hello, " + (root.account-name == "" ? "Player" : root.account-name);
-            color: Tokens.ink; font-size: 15px; font-weight: 600; vertical-alignment: center; overflow: elide;
+            color: Tokens.ink; font-size: 14px; font-weight: 600; vertical-alignment: center; overflow: elide;
         }
     }
 
@@ -46,21 +48,25 @@ export component HomeHero inherits Rectangle {
     }
 
     if root.skin-allowed: FrostPanel {
-        x: root.width - self.width - (root.width < 1160px ? 24px : 40px); y: max(56px, root.launch-top - 52px);
-        width: 164px; height: 36px; border-radius: 18px;
-        tint: Tokens.surface; light: false;
-        Pressable {
+        x: root.width - self.width - (root.width < 1160px ? 24px : 40px);
+        y: max(56px, root.launch-top - 52px) + (skin-toggle.has-hover ? -3px : 0px);
+        width: 156px; height: 34px; border-radius: 17px;
+        tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha; light: false;
+        hovered: skin-toggle.has-hover;
+        animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        skin-toggle := Pressable {
             scale-down: 1.0; accessible-role: button;
             accessible-label: "Skin preview " + (root.skin-preview ? "On" : "Off");
             width: parent.width; height: parent.height;
             clicked => { root.skin-preview = !root.skin-preview; }
             Text {
-                x: 12px; width: 100px; height: parent.height;
+                x: 14px; width: 92px; height: parent.height;
                 text: "Skin preview"; color: Tokens.ink; font-size: 13px; font-weight: 600; vertical-alignment: center;
             }
             Rectangle {
-                x: 114px; y: 9px; width: 38px; height: 18px; border-radius: 9px;
-                background: root.skin-preview ? Tokens.violet : Tokens.surface-3;
+                x: 108px; y: 8px; width: 38px; height: 18px; border-radius: 9px;
+                background: root.skin-preview ? Tokens.accent : Tokens.surface-3;
+                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
                 Text {
                     x: root.skin-preview ? 2px : 14px; width: 22px; height: parent.height;
                     text: root.skin-preview ? "ON" : "OFF";
@@ -68,7 +74,7 @@ export component HomeHero inherits Rectangle {
                     font-size: 9px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center;
                 }
                 Rectangle {
-                    x: root.skin-preview ? 25px : 3px; y: 3px; width: 12px; height: 12px; border-radius: 6px;
+                    x: root.skin-preview ? 23px : 3px; y: 3px; width: 12px; height: 12px; border-radius: 6px;
                     background: root.skin-preview ? #FFFFFFFF : Tokens.muted;
                     animate x { duration: ControlStyle.fast; easing: ControlStyle.ease; }
                 }

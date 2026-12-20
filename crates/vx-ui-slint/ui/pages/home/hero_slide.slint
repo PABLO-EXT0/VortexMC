@@ -1,3 +1,5 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
 import { PlaySpinner } from "../../controls/play_button.slint";
 import { Pressable } from "../../widgets/motion.slint";
 import { Icons } from "../../icons/icons.slint";
@@ -37,25 +39,30 @@ export component HomeHeroSlide inherits Rectangle {
     visible: root.is-hero;
     background: #00000000;
 
-    Rectangle {
-        x: 0px; y: 0px; width: 146px; height: 28px; border-radius: 14px;
-        border-width: 1px; border-color: Tokens.border-strong; background: Tokens.surface;
+    active-pill := FrostPanel {
+        x: 0px; y: 0px;
+        width: active-label.preferred-width + 36px; height: 28px;
+        border-radius: 14px; tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha-strong; light: false;
         Rectangle {
-            x: 10px; y: 10px; width: 8px; height: 8px; border-radius: 4px; background: Tokens.cyan;
+            x: 11px; y: 10px; width: 8px; height: 8px; border-radius: 4px; background: Tokens.cyan;
         }
-        Text {
-            x: 24px; width: parent.width - 32px; height: parent.height;
+        active-label := Text {
+            x: 25px; width: self.preferred-width; height: parent.height;
             text: "ACTIVE INSTANCE"; color: Tokens.ink; font-size: 11px; font-weight: 700;
             vertical-alignment: center;
         }
     }
-    Rectangle {
-        x: 154px; y: 0px; width: min(250px, max(0px, root.width - self.x)); height: 28px; border-radius: 14px;
-        border-width: 1px; border-color: Tokens.violet;
-        background: Tokens.surface;
-        Text {
-            x: 10px; width: parent.width - 20px; height: parent.height;
-            text: root.loader + " · MC " + root.version; color: Tokens.violet-hi;
+    FrostPanel {
+        x: active-pill.x + active-pill.width + 8px; y: 0px;
+        width: min(meta-label.preferred-width + 24px, max(0px, root.width - self.x)); height: 28px;
+        border-radius: 14px; tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha-strong; light: false; edge: false;
+        Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 14px;
+            background: transparent; border-width: 1px; border-color: Tokens.accent.with-alpha(0.75);
+        }
+        meta-label := Text {
+            x: 12px; width: max(0px, parent.width - 24px); height: parent.height;
+            text: root.loader + " · MC " + root.version; color: Tokens.accent.brighter(0.22);
             font-size: 12px; font-weight: 700; vertical-alignment: center; overflow: elide;
         }
     }
@@ -72,16 +79,22 @@ export component HomeHeroSlide inherits Rectangle {
     }
 
     launch-button := Pressable {
-        x: root.split-x; y: 154px; width: root.split-width; height: 54px;
+        x: root.split-x;
+        y: 154px + (launch-button.has-hover && (root.can-play || root.can-stop) ? -3px : 0px);
+        width: root.split-width; height: 54px;
+        animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         scale-down: 1.0; enabled: root.can-play || root.can-stop;
         accessible-role: button; accessible-label: root.play-label;
         clicked => { if root.can-stop { root.stop(root.instance-id); } else if root.can-play { root.play(root.instance-id); } }
         Rectangle {
-            width: parent.width; height: parent.height; border-radius: 11px;
-            border-width: 1px; border-color: launch-button.has-focus ? Tokens.cyan : Tokens.violet-hi;
-            background: root.can-stop ? Tokens.error.darker(0.35) : root.can-play
-                ? (launch-button.pressed ? Tokens.violet.mix(#5B21B6FF, 0.2) : (launch-button.has-hover ? Tokens.violet.mix(#5B21B6FF, 0.65) : Tokens.violet.mix(#5B21B6FF, 0.45)))
+            width: parent.width; height: parent.height; border-radius: 12px;
+            border-width: 1px;
+            border-color: launch-button.has-focus ? Tokens.cyan : (root.can-stop ? Tokens.error : Tokens.accent.brighter(0.22));
+            background: root.can-stop ? (launch-button.pressed ? Tokens.error.darker(0.42) : (launch-button.has-hover ? Tokens.error.darker(0.26) : Tokens.error.darker(0.35)))
+                : root.can-play
+                ? (launch-button.pressed ? Tokens.accent.darker(0.28) : (launch-button.has-hover ? Tokens.accent.brighter(0.06) : Tokens.accent.darker(0.14)))
                 : Tokens.surface-2;
+            animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             property<bool> has-glyph: root.can-play || root.can-stop || root.busy;
             property<length> label-width: min(play-text.preferred-width, parent.width - (self.has-glyph ? 48px : 20px));
             property<length> content-start: (self.width - self.label-width - (self.has-glyph ? 30px : 0px)) / 2;

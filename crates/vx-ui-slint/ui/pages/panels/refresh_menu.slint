@@ -8,7 +8,7 @@ import { ControlStyle } from "../../controls/style.slint";
 export component RefreshMenu inherits PanelFrame {
     in property<string> status: "Update status has not been checked";
     in property<bool> busy: false;
-    in property<color> accent: Tokens.violet;
+    in property<color> accent: Tokens.accent;
     callback refresh-now();
     width: 320px;
     // Sized to the status text: 46 px header, text, 16 px gap, 34 px button, 16 px bottom.

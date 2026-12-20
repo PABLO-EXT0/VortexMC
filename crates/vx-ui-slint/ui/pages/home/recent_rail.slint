@@ -52,7 +52,7 @@ export component RecentRail inherits Rectangle {
 
     FrostPanel {
         x: root.width - self.width - root.edge; y: 24px; width: 124px; height: 44px;
-        border-radius: 12px; tint: Tokens.surface; light: false;
+        border-radius: 12px; tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha; light: false;
         HomeIconAction { x: 2px; y: 2px; glyph: "‹"; label: "Previous wallpaper"; disabled: root.loading; clicked => { root.prev-wallpaper(); } }
         HomeIconAction { x: 42px; y: 2px; glyph: "picture"; label: "Random wallpaper"; disabled: root.loading; clicked => { root.random-wallpaper(); } }
         HomeIconAction { x: 82px; y: 2px; glyph: "›"; label: "Next wallpaper"; disabled: root.loading; clicked => { root.next-wallpaper(); } }
@@ -73,9 +73,9 @@ export component RecentRail inherits Rectangle {
         open-folder(id) => { root.open-folder(id); }
         open-picker => { root.open-picker(); }
     }
-    Rectangle {
+    FrostPanel {
         x: root.edge; y: root.bar-top; width: max(0px, root.width - 2 * root.edge); height: root.bar-height;
-        border-radius: 14px; background: Tokens.surface; border-width: 1px; border-color: Tokens.border;
+        border-radius: 16px; tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha; light: false; edge: true;
         if root.has-rows: Rectangle {
             x: 16px; y: 12px;
             width: max(0px, parent.width - self.x - 18px); height: parent.height - 24px;
@@ -150,9 +150,9 @@ export component RecentRail inherits Rectangle {
             }
         }
     }
-    if root.notice-text != "": Rectangle {
+    if root.notice-text != "": FrostPanel {
         x: root.edge; y: max(80px, root.bar-top - 44px); width: root.selected-width; height: 36px;
-        border-radius: 8px; background: Tokens.surface-2; border-width: 1px; border-color: Tokens.border;
+        border-radius: 10px; tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha-strong; light: false; edge: true;
         Text {
             x: 12px; width: parent.width - 24px; height: parent.height;
             text: root.notice-text; color: Tokens.error; font-size: 13px; vertical-alignment: center; overflow: elide;

@@ -13,12 +13,13 @@ export component HomeBackground inherits Rectangle {
         width: parent.width; height: parent.height;
         image-fit: ImageFit.cover;
     }
+    // Subtle lower-left readability gradient only so the scenic wallpaper stays sharp and vivid.
     if SettingsState.scenery: Rectangle {
         width: parent.width; height: parent.height;
-        background: @linear-gradient(90deg, #080A10EB 0%, #080A10D6 36%, #080A107A 65%, #080A1026 88%, #080A105C 100%);
+        background: @linear-gradient(90deg, #06091078 0%, #06091042 30%, #06091000 62%);
     }
     if SettingsState.scenery: Rectangle {
         width: parent.width; height: parent.height;
-        background: @linear-gradient(180deg, #080A103D 0%, #080A1000 32%, #080A104D 58%, #080A10F5 100%);
+        background: @linear-gradient(180deg, #06091014 0%, #06091000 35%, #06091026 70%, #06091088 100%);
     }
 }

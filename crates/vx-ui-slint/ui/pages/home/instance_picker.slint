@@ -33,11 +33,14 @@ export component InstancePicker inherits Rectangle {
     TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.close(); } }
     FrostPanel {
         property<length> box-height: min(root.height - 24px, 390px, max(180px, 142px + min(6, root.instances.length) * root.row-h));
-        property<float> pop: 1;
+        property<bool> entered: false;
+        init => { self.entered = true; }
         x: max(12px, min(root.width - self.width - 12px, root.anchor-right - self.width));
-        y: max(12px, root.bar-top - self.box-height - 8px);
+        y: max(12px, root.bar-top - self.box-height - 8px) + (self.entered ? 0px : 8px);
+        opacity: self.entered ? 1 : 0;
+        animate y, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         width: min(481px, root.width - 24px); height: self.box-height;
-        border-radius: 12px; tint: Tokens.surface;
+        border-radius: 14px; tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha-strong; light: false;
         TouchArea { }
         Text {
             x: 16px; y: 10px; height: 24px; width: parent.width - 32px;
@@ -47,7 +50,8 @@ export component InstancePicker inherits Rectangle {
         Rectangle {
             x: 12px; y: 40px; width: parent.width - 24px; height: 36px;
             border-radius: 8px; background: Tokens.well; border-width: 1px;
-            border-color: search.has-focus ? Tokens.violet : Tokens.border;
+            border-color: search.has-focus ? Tokens.accent : Tokens.border;
+            animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             Image { x: 11px; y: 10px; width: 16px; height: 16px; source: Icons.search; colorize: Tokens.muted; }
             Text {
                 visible: root.query == ""; x: 36px; width: parent.width - 48px; height: parent.height;
@@ -74,15 +78,16 @@ export component InstancePicker inherits Rectangle {
                     }
                     Rectangle {
                         width: parent.width; height: parent.height - 3px; border-radius: 8px;
-                        background: row-box.has-hover || row-box.has-focus || instance.id == root.selected-id ? Tokens.violet-soft : Tokens.surface-2;
-                        border-width: row-box.has-focus ? HomeStyle.focus-width : 0px; border-color: Tokens.violet;
+                        background: row-box.has-hover || row-box.has-focus || instance.id == root.selected-id ? Tokens.accent.with-alpha(0.18) : Tokens.surface-2;
+                        border-width: row-box.has-focus ? HomeStyle.focus-width : 0px; border-color: Tokens.accent;
+                        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
                         Text {
                             x: 12px; width: parent.width - 54px; height: parent.height;
-                            text: instance.name; color: instance.id == root.selected-id ? Tokens.violet-hi : Tokens.ink;
+                            text: instance.name; color: instance.id == root.selected-id ? Tokens.accent.brighter(0.22) : Tokens.ink;
                             font-size: 16px; font-weight: 500; vertical-alignment: center; overflow: elide;
                         }
                         if instance.id == root.selected-id: CheckMark {
-                            x: parent.width - 32px; y: (parent.height - 20px) / 2; size: 20px; weight: 2; tint: Tokens.cyan;
+                            x: parent.width - 32px; y: (parent.height - 20px) / 2; size: 20px; weight: 2; tint: Tokens.accent;
                         }
                     }
                 }
@@ -98,10 +103,11 @@ export component InstancePicker inherits Rectangle {
             scale-down: 1.0; accessible-role: button; accessible-label: "New instance";
             clicked => { root.create(); root.close(); }
             Rectangle {
-                border-radius: 8px; background: create-button.has-hover ? Tokens.violet-soft : Tokens.surface-2;
-                border-width: 1px; border-color: create-button.has-focus ? Tokens.violet : Tokens.border;
+                border-radius: 8px; background: create-button.has-hover ? Tokens.accent.with-alpha(0.18) : Tokens.surface-2;
+                border-width: 1px; border-color: create-button.has-focus ? Tokens.accent : Tokens.border;
+                animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
                 Text {
-                    width: parent.width; height: parent.height; text: "+  New instance"; color: Tokens.violet-hi;
+                    width: parent.width; height: parent.height; text: "+  New instance"; color: Tokens.accent.brighter(0.22);
                     font-size: 14px; font-weight: 600; vertical-alignment: center; horizontal-alignment: center;
                 }
             }

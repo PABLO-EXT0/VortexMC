@@ -11,7 +11,7 @@ export component PanelButton inherits Pressable {
     in property<string> label: "Button";
     in property<bool> filled: false;
     in property<bool> disabled: false;
-    in property<color> accent: Tokens.violet;
+    in property<color> accent: Tokens.accent;
     enabled: !root.disabled;
     scale-down: 1.0;
     height: 30px;
@@ -21,20 +21,23 @@ export component PanelButton inherits Pressable {
         height: parent.height;
         border-radius: 8px;
         background: root.disabled ? ButtonStyle.disabled-fill
-            : root.filled ? (root.pressed ? root.accent.darker(0.30) : (root.has-hover ? root.accent.darker(0.15) : root.accent.darker(0.25)))
-            : (root.pressed ? root.accent.with-alpha(0.22) : (root.has-hover ? root.accent.with-alpha(0.12) : #00000000));
+            : root.filled ? (root.pressed ? root.accent.darker(0.30) : (root.has-hover ? root.accent.darker(0.10) : root.accent.darker(0.20)))
+            : (root.pressed ? root.accent.with-alpha(0.24) : (root.has-hover ? root.accent.with-alpha(0.14) : #00000000));
         border-width: root.has-focus ? ControlStyle.ring : (root.disabled ? 1px : 0px);
         border-color: root.has-focus ? (root.filled ? PanelStyle.ink : root.accent) : ButtonStyle.disabled-edge;
+        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     }
     Text {
-        width: parent.width - 20px;
+        x: 10px;
+        width: max(0px, parent.width - 20px);
         height: parent.height;
         text: root.label;
-        color: root.disabled ? ButtonStyle.disabled-ink : root.filled ? PanelStyle.on-accent : (Tokens.light-mode ? root.accent : root.accent.mix(Tokens.ink, 0.65));
-        font-size: 14px;
+        color: root.disabled ? ButtonStyle.disabled-ink : root.filled ? PanelStyle.on-accent : root.accent.mix(Tokens.ink, 0.65);
+        font-size: 13px;
         font-weight: 600;
         horizontal-alignment: center;
         vertical-alignment: center;
+        overflow: elide;
     }
 }
 
@@ -54,7 +57,8 @@ export component PanelIconButton inherits Pressable {
         border-radius: 8px;
         background: root.pressed ? PanelStyle.pressed : (root.has-hover ? PanelStyle.hover : #00000000);
         border-width: root.has-focus ? ControlStyle.ring : 0px;
-        border-color: Tokens.violet;
+        border-color: Tokens.accent;
+        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     }
     Image {
         x: 7px;
@@ -69,7 +73,7 @@ export component PanelIconButton inherits Pressable {
 // Rounded icon tile. name is a Lucide-style icon name from the Icons global.
 export component PanelTile inherits Rectangle {
     in property<string> name: "bell";
-    in property<color> tint: Tokens.violet;
+    in property<color> tint: Tokens.accent;
     width: 44px;
     height: 44px;
     border-radius: 10px;
@@ -94,7 +98,7 @@ export component PanelState inherits Rectangle {
     in property<string> view-state: "ok";
     in property<string> empty-text: "Nothing here yet";
     in property<string> error-text: "Something went wrong";
-    in property<color> accent: Tokens.violet;
+    in property<color> accent: Tokens.accent;
     callback retry();
     background: transparent;
     if root.view-state == "loading": Rectangle {
@@ -157,7 +161,7 @@ export component PanelState inherits Rectangle {
 export component PanelLink inherits Rectangle {
     in property<string> label: "Action";
     in property<bool> disabled: false;
-    in property<color> accent: Tokens.violet;
+    in property<color> accent: Tokens.accent;
     in property<int> label-weight: 600;
     callback clicked();
     height: 30px;
@@ -166,12 +170,12 @@ export component PanelLink inherits Rectangle {
     border-radius: 6px;
     border-width: keys.has-focus ? ControlStyle.ring : 0px;
     border-color: root.accent;
-    // Disabled links stay readable against either palette.
+    // Disabled links stay readable on smoked glass.
     label-text := Text {
         x: 4px;
         height: parent.height;
         text: root.label;
-        color: root.disabled ? PanelStyle.muted : (touch.has-hover ? Tokens.violet-hi : (Tokens.light-mode ? root.accent : root.accent.mix(Tokens.ink, 0.65)));
+        color: root.disabled ? PanelStyle.muted : (touch.has-hover ? root.accent.brighter(0.22) : root.accent.mix(Tokens.ink, 0.65));
         font-family: "Inter";
         // Compact text keeps multiple header actions clear of the title.
         font-size: 14px;

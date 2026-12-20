@@ -9,7 +9,7 @@ import { Pressable } from "../../widgets/motion.slint";
 // Quick settings menu (centred under the gear). Each section opens the full Settings page.
 // Rows rise in staggered (cap 10), shrink and ripple on press.
 export component SettingsMenu inherits PanelFrame {
-    in property<color> accent: Tokens.violet;
+    in property<color> accent: Tokens.accent;
     callback open-settings(string);
     width: 294px;
     height: 300px;
@@ -26,7 +26,7 @@ export component SettingsMenu inherits PanelFrame {
         vertical-alignment: center;
     }
     for section[i] in ["Appearance", "Interface", "Home & startup", "Motion"]: touch := Pressable {
-        property<bool> shown: true;
+        property<bool> shown: false;
         init => { self.shown = true; }
         x: 8px;
         y: 44px + i * 44px + (self.shown ? 0px : 6px);
@@ -40,9 +40,10 @@ export component SettingsMenu inherits PanelFrame {
             width: parent.width;
             height: parent.height;
             border-radius: 9px;
-            background: touch.pressed ? PanelStyle.pressed : (touch.has-hover ? Tokens.violet-soft : Tokens.surface-2);
+            background: touch.pressed ? PanelStyle.pressed : (touch.has-hover ? root.accent.with-alpha(0.16) : Tokens.surface-2);
             border-width: touch.has-focus ? ControlStyle.ring : 0px;
             border-color: root.accent;
+            animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         }
         Text {
             x: 12px;

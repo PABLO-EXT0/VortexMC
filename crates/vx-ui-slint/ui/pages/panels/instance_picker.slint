@@ -9,11 +9,11 @@ import { Pressable } from "../../widgets/motion.slint";
 export component InstancePicker inherits PanelFrame {
     in property<[PanelInstance]> rows: [];
     in property<string> selected: "";
-    in property<color> accent: Tokens.violet;
+    in property<color> accent: Tokens.accent;
     callback chosen(string);
     width: 481px;
     height: 298px;
-    border-radius: 12px;
+    border-radius: 14px;
     property<string> query: "";
     pure function matches(name: string) -> bool {
         let q = root.query.to-lowercase();
@@ -29,7 +29,8 @@ export component InstancePicker inherits PanelFrame {
     Rectangle {
         x: 12px; y: 40px; width: root.width - 24px; height: 36px;
         border-radius: 8px; background: Tokens.well; border-width: 1px;
-        border-color: query-input.has-focus ? Tokens.violet : Tokens.border;
+        border-color: query-input.has-focus ? root.accent : Tokens.border;
+        animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         Image {
             x: 11px; width: 16px; height: 16px; y: 10px;
             source: Icons.search; colorize: Tokens.muted;
@@ -57,17 +58,18 @@ export component InstancePicker inherits PanelFrame {
                 accessible-role: button; accessible-label: item.name;
                 Rectangle {
                     width: parent.width; height: parent.height - 3px; border-radius: 8px;
-                    background: touch.pressed ? Tokens.surface-3 : touch.has-hover || item.id == root.selected ? Tokens.violet-soft : Tokens.surface-2;
+                    background: touch.pressed ? Tokens.surface-3 : touch.has-hover || item.id == root.selected ? root.accent.with-alpha(0.18) : Tokens.surface-2;
                     border-width: touch.has-focus || item.id == root.selected ? 1px : 0px;
                     border-color: root.accent;
+                    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
                     Text {
                         x: 12px; width: parent.width - 54px; height: parent.height;
-                        text: item.name; color: item.id == root.selected ? (Tokens.light-mode ? root.accent : root.accent.mix(Tokens.ink, 0.65)) : Tokens.ink;
+                        text: item.name; color: item.id == root.selected ? root.accent.mix(Tokens.ink, 0.55) : Tokens.ink;
                         font-size: 16px; vertical-alignment: center; overflow: elide;
                     }
                     if item.id == root.selected: Image {
                         x: parent.width - 30px; y: (parent.height - 18px) / 2;
-                        width: 18px; height: 18px; source: Icons.check; colorize: Tokens.cyan;
+                        width: 18px; height: 18px; source: Icons.check; colorize: root.accent;
                     }
                 }
             }

@@ -2,8 +2,8 @@ import { Tokens } from "../../tokens.slint";
 // Page-local sizing and semantic colors for the flagship popovers.
 export global PanelStyle {
     // Flat surfaces and inset row highlights.
-    out property <brush> panel-fill: Tokens.surface;
-    out property <color> panel-edge: Tokens.border;
+    out property <brush> panel-fill: Tokens.frost-tint.with-alpha(Tokens.frost-alpha-strong);
+    out property <color> panel-edge: Tokens.frost-edge;
     out property <color> ink: Tokens.ink;
     out property <color> text: Tokens.ink;
     out property <color> on-accent: #FFFFFFFF;
