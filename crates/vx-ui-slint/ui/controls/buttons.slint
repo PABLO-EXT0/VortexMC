@@ -28,7 +28,7 @@ export component Button inherits Rectangle {
     property<color> body-fill: root.disabled ? #2A2D33E6
         : root.primary ? (root.held ? ControlStyle.accent.darker(0.12) : (root.lit ? ControlStyle.accent.brighter(0.08) : ControlStyle.accent))
         : root.ghost ? (root.held ? ControlStyle.accent.with-alpha(0.22) : (root.lit ? ControlStyle.accent.with-alpha(0.12) : #00000000))
-        : (root.held ? #171B22FF.mix(ControlStyle.accent, 0.10) : (root.lit ? #1C2029FF.mix(ControlStyle.accent, 0.18) : #1C2029FF.mix(ControlStyle.accent, 0.12)));
+        : (root.held ? #171B22FF.mix(ControlStyle.accent, 0.90) : (root.lit ? #1C2029FF.mix(ControlStyle.accent, 0.82) : #1C2029FF.mix(ControlStyle.accent, 0.88)));
     property<color> body-edge: root.disabled ? #FFFFFF14
         : root.primary ? ControlStyle.accent.darker(0.20)
         : root.ghost ? #00000000

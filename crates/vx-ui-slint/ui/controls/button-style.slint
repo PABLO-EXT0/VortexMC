@@ -4,9 +4,9 @@ import { ControlStyle } from "style.slint";
 // tint over an opaque surface), so the wallpaper never shows through a button.
 export global ButtonStyle {
     // Secondary: a dark surface with some accent mixed in. Hover lifts it, press darkens it.
-    out property<color> surface: #1C2029FF.mix(ControlStyle.accent, 0.12);
-    out property<color> surface-hover: #1C2029FF.mix(ControlStyle.accent, 0.18);
-    out property<color> surface-press: #171B22FF.mix(ControlStyle.accent, 0.10);
+    out property<color> surface: #1C2029FF.mix(ControlStyle.accent, 0.88);
+    out property<color> surface-hover: #1C2029FF.mix(ControlStyle.accent, 0.82);
+    out property<color> surface-press: #171B22FF.mix(ControlStyle.accent, 0.90);
     out property<color> edge: ControlStyle.accent.with-alpha(0.35);
     out property<color> edge-hover: ControlStyle.accent.with-alpha(0.60);
     out property<color> ink: #FFFFFFF0;
