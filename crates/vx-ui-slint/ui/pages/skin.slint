@@ -3,6 +3,7 @@ import { SkinRail } from "skin/rail.slint";
 import { SkinBrowser } from "skin/browser.slint";
 import { SkinTab } from "skin/tab.slint";
 import { Tokens } from "../tokens.slint";
+import { FrostPanel } from "../widgets/frost.slint";
 import { SkinButton } from "skin/button.slint";
 import { SkinState } from "skin/state.slint";
 
@@ -13,11 +14,11 @@ export component SkinPage inherits Rectangle {
     in-out property<string> section: "Catalog";
 
     property<float> fit-scale: 1;
-    width: 100%; height: 100%; background: #00000000;
+    width: 100%; height: 100%; background: transparent;
     property<length> margin: 16px;
     property<bool> stacked: root.width < 680px;
     property<length> rail-width: root.stacked ? root.width - 2 * root.margin : max(330px, root.width * 0.60 - root.margin);
-    property<length> stage-height: max(470px, root.height - 114px);
+    property<length> stage-height: max(470px, root.height - 118px);
     property<length> preview-height: root.stacked ? min(400px, root.stage-height) : root.stage-height;
     property<length> preview-width: root.stacked ? root.rail-width : root.width - 3 * root.margin - root.rail-width;
 
@@ -26,10 +27,11 @@ export component SkinPage inherits Rectangle {
         enabled: SkinState.account-ready && !SkinState.busy;
         clicked => { root.section = ""; SkinState.choose-png(); }
     }
-    Rectangle {
-        x: root.margin; y: 58px; width: root.width - 2 * root.margin; height: 42px; background: Tokens.surface; border-color: Tokens.border; border-width: 1px; border-radius: 8px;
+    FrostPanel {
+        x: root.margin; y: 58px; width: root.width - 2 * root.margin; height: 44px;
+        tint-alpha: Tokens.frost-alpha; border-radius: 12px;
         for title[i] in ["Dressing room", "My Skins", "Skin Catalog", "Capes"]: SkinTab {
-            x: 4px + i * (parent.width - 8px) / 4; y: 4px; width: (parent.width - 8px) / 4 - 3px; height: 34px;
+            x: 5px + i * (parent.width - 10px) / 4; y: 5px; width: (parent.width - 10px) / 4 - 4px; height: 34px;
             label: title;
             property<string> section-key: i == 0 ? "" : i == 1 ? "My skins" : i == 2 ? "Catalog" : "Capes";
             selected: root.section == self.section-key;

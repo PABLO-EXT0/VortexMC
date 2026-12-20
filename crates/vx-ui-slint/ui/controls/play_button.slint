@@ -113,7 +113,8 @@ export component PlayButton inherits Rectangle {
             x: (parent.width - self.width) / 2;
             width: root.morph ? min(260px, parent.width) : parent.width;
             height: parent.height;
-            animate x { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            y: !root.actionable ? 0px : root.pressed-look ? 1px : root.hover-look ? -2px : 0px;
+            animate x, y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
             border-radius: root.compact ? ControlStyle.radius-control : 14px;
             clip: true;
             background: root.can-play
@@ -123,6 +124,7 @@ export component PlayButton inherits Rectangle {
                     : (root.busy ? Tokens.accent.with-alpha(0.82) : Tokens.violet));
             border-width: 1px;
             border-color: root.can-play ? Tokens.accent.brighter(0.22) : (root.can-stop ? Tokens.accent.with-alpha(0.65) : Tokens.border);
+            animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             // Glow on hover while playable. While launching it breathes instead.
             drop-shadow-blur: root.breathing ? 22px : 18px;
             drop-shadow-color: root.breathing && root.busy ? Tokens.accent.with-alpha(0.12 + 0.30 * root.breathe)

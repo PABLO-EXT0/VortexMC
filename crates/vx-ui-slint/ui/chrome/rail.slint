@@ -1,33 +1,38 @@
 import { Tokens } from "../tokens.slint";
-import { Nav, Chrome } from "../host/nav.slint";
+import { Nav } from "../host/nav.slint";
+import { HomeState } from "../host/home.slint";
+import { ControlStyle } from "../controls/style.slint";
+import { Backdrop } from "../widgets/frost.slint";
 
 component RailItem inherits Rectangle {
     in property<float> ui-scale: 1;
     in property<bool> collapsed;
     in property<bool> active;
-    in property<bool> badge;
+    // Instance rows draw a status dot in place of the icon.
+    in property<bool> dot;
     in property<string> label;
     in property<image> icon;
     callback activated();
     height: 40px * root.ui-scale;
     border-radius: 7px * root.ui-scale;
-    background: root.active ? Tokens.violet-soft : area.has-hover ? Tokens.surface-2 : #00000000;
-    Rectangle {
-        visible: root.active; x: 0px; y: 7px * root.ui-scale; width: 3px * root.ui-scale; height: parent.height - 14px * root.ui-scale;
-        border-radius: 2px; background: @linear-gradient(180deg, Tokens.violet 0%, Tokens.cyan 100%);
-    }
+    background: area.has-hover ? #FFFFFF12 : #FFFFFF00;
+    animate background { duration: ControlStyle.fast; }
+    property<length> nudge: area.has-hover ? 3px * root.ui-scale : 0px;
+    animate nudge { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     Image {
-        x: root.collapsed ? (parent.width - self.width)/2 : 13px * root.ui-scale;
-        width: 20px * root.ui-scale; height: self.width; source: root.icon; colorize: root.active ? Tokens.violet-hi : Tokens.muted;
+        visible: !root.dot;
+        x: (root.collapsed ? (parent.width - self.width)/2 : 13px * root.ui-scale) + root.nudge;
+        animate x { duration: ControlStyle.page; easing: ControlStyle.ease; }
+        width: 20px * root.ui-scale; height: self.width; source: root.icon; colorize: root.active ? Tokens.accent : Tokens.muted;
     }
     Text {
-        visible: !root.collapsed; x: 45px * root.ui-scale; width: parent.width - self.x - 16px * root.ui-scale; height: parent.height;
+        visible: !root.collapsed; x: 45px * root.ui-scale + root.nudge; width: parent.width - self.x - 16px * root.ui-scale; height: parent.height;
         text: root.label; font-size: 15px * root.ui-scale; font-weight: root.active ? 700 : 500; vertical-alignment: center;
         color: root.active ? Tokens.ink : Tokens.muted; overflow: elide;
     }
     Rectangle {
-        visible: root.badge; x: parent.width - 11px * root.ui-scale; y: 7px * root.ui-scale;
-        background: Tokens.cyan; width: 7px * root.ui-scale; height: self.width; border-radius: self.width/2;
+        visible: root.dot; x: 19px * root.ui-scale + root.nudge; y: (parent.height - self.height) / 2;
+        background: root.active ? Tokens.accent : Tokens.muted; width: 8px * root.ui-scale; height: self.width; border-radius: self.width/2;
     }
     area := TouchArea {
         mouse-cursor: pointer; accessible-role: button; accessible-label: root.label;
@@ -44,7 +49,20 @@ export component LeftRail inherits Rectangle {
     in property<float> ui-scale: 1;
     in property<bool> collapsed;
     callback toggle();
-    background: Tokens.rail;
+    background: #00000000;
+    clip: true;
+    Image {
+        x: Backdrop.wall-x - root.absolute-position.x;
+        y: Backdrop.wall-y - root.absolute-position.y;
+        width: Backdrop.wall-w;
+        height: Backdrop.wall-h;
+        source: Backdrop.blurred;
+        image-fit: ImageFit.cover;
+    }
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        background: Tokens.frost-tint.with-alpha(clamp(Tokens.frost-alpha-strong * Tokens.glass-strength, 0.36, 0.86));
+    }
     property<string> active-route: Nav.route == "instance" ? "instances" : Nav.route;
     property<length> row-width: root.width - 16px * root.ui-scale;
     pure function route-icon(id: string) -> image {
@@ -56,10 +74,21 @@ export component LeftRail inherits Rectangle {
         id == "horizon" ? @image-url("../icons/sparkles.svg") :
         id == "servers" ? @image-url("../icons/server.svg") : @image-url("../icons/layout-grid.svg")
     }
-    Rectangle { x: parent.width - 1px; width: 1px; height: parent.height; background: Tokens.border; }
+    property<string> active-instance: Nav.route == "instance" ? Nav.instance-id : HomeState.selected-id;
+    property<length> instances-top: (60px + Nav.header-tabs.length * 44px) * root.ui-scale;
+    Rectangle { x: parent.width - 1px; width: 1px; height: parent.height; background: #FFFFFF1A; }
     Text {
         visible: !root.collapsed; x: 20px * root.ui-scale; y: 18px * root.ui-scale;
         text: "WORKSPACE"; color: Tokens.muted; font-size: 11px * root.ui-scale; font-weight: 700;
+    }
+    // Sliding active-route pill; faded out on routes without a tab (Settings, Trash, hidden tabs).
+    Rectangle {
+        x: 8px * root.ui-scale; y: (42px + Nav.route-slot * 44px) * root.ui-scale;
+        width: root.row-width; height: 40px * root.ui-scale; border-radius: 7px * root.ui-scale;
+        background: Tokens.accent.with-alpha(0.16);
+        opacity: Nav.route-slot < Nav.header-tabs.length && Nav.header-tabs[Nav.route-slot].id == root.active-route ? 1 : 0;
+        animate y, opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
+        Rectangle { x: 0px; y: 7px * root.ui-scale; width: 3px * root.ui-scale; height: parent.height - 14px * root.ui-scale; border-radius: 2px; background: Tokens.accent; }
     }
     for tab[i] in Nav.header-tabs: RailItem {
         x: 8px * root.ui-scale; y: (42px + i * 44px) * root.ui-scale; width: root.row-width;
@@ -70,20 +99,21 @@ export component LeftRail inherits Rectangle {
         activated => { Nav.go(tab.id); }
     }
     Rectangle {
-        x: 12px * root.ui-scale; y: (51px + Nav.header-tabs.length * 44px) * root.ui-scale;
-        width: parent.width - 24px * root.ui-scale; height: 1px; background: Tokens.border;
+        x: 12px * root.ui-scale; y: root.instances-top - 9px * root.ui-scale;
+        width: parent.width - 24px * root.ui-scale; height: 1px; background: #FFFFFF1A;
     }
-    RailItem {
-        x: 8px * root.ui-scale; y: (60px + Nav.header-tabs.length * 44px) * root.ui-scale; width: root.row-width;
-        ui-scale: root.ui-scale; collapsed: root.collapsed; icon: @image-url("../icons/download.svg"); label: "Downloads"; badge: Chrome.download-progress >= 0;
-        active: Nav.active-panel == "downloads";
-        activated => { if Nav.active-panel == "downloads" { Nav.active-panel = ""; } else { Nav.open-panel("downloads"); } }
+    Text {
+        visible: !root.collapsed && HomeState.instances.length > 0 && root.height > root.instances-top + 156px * root.ui-scale;
+        x: 20px * root.ui-scale; y: root.instances-top;
+        text: "INSTANCES"; color: Tokens.muted; font-size: 11px * root.ui-scale; font-weight: 700;
     }
-    RailItem {
-        x: 8px * root.ui-scale; y: (104px + Nav.header-tabs.length * 44px) * root.ui-scale; width: root.row-width;
-        ui-scale: root.ui-scale; collapsed: root.collapsed; icon: @image-url("../icons/bell.svg"); label: "Notifications"; badge: Chrome.has-unread;
-        active: Nav.active-panel == "notifications";
-        activated => { if Nav.active-panel == "notifications" { Nav.active-panel = ""; } else { Nav.open-panel("notifications"); } }
+    for instance[i] in HomeState.instances: RailItem {
+        x: 8px * root.ui-scale; y: root.instances-top + (22px + i * 34px) * root.ui-scale; width: root.row-width; height: 32px * root.ui-scale;
+        // Rows that would run into Settings are left out.
+        visible: !root.collapsed && i < 6 && self.y + self.height <= root.height - 102px * root.ui-scale;
+        ui-scale: root.ui-scale; collapsed: root.collapsed; dot: true; label: instance.name;
+        active: instance.id == root.active-instance;
+        activated => { if Nav.route == "home" { HomeState.select-instance(instance.id); } else { Nav.open-instance(instance.id, "overview"); } }
     }
     RailItem {
         x: 8px * root.ui-scale; y: root.height - 96px * root.ui-scale; width: root.row-width;

@@ -5,8 +5,8 @@ import { FrostPanel } from "../../widgets/frost.slint";
 import { Icons } from "../../icons/icons.slint";
 import { SkinButton } from "button.slint";
 
-// Right rail of the dressing room: Recent looks (the saved skins, newest first) above the upload drop zone.
-// Apply slides in from the right on hover; the drop zone opens the file picker (Slint 1.19 has no file drop).
+// Right rail of the dressing room: Recent looks (saved skins, newest first) above a sleek,
+// compact frosted-glass Upload PNG strip (no half-screen empty drop zone).
 export component SkinRail inherits Rectangle {
     in property<[string]> recent-names: [];
     in property<[string]> recent-meta: [];
@@ -22,103 +22,188 @@ export component SkinRail inherits Rectangle {
     background: transparent;
     width: 333px;
 
-    // Ring icon in the drop zone rises and settles on a loop (off under reduced motion).
-    property<bool> ring-up: false;
-    ring-timer := Timer {
-        interval: 1800ms;
-        running: !ControlStyle.reduced-motion;
-        triggered => { root.ring-up = !root.ring-up; }
-    }
+    property<length> upload-h: root.has-custom ? 116px : 82px;
 
     recent := FrostPanel {
-        x: 0px; y: 0px; width: parent.width; height: root.height * 0.53;
-        tint-alpha: Tokens.frost-alpha-strong; border-radius: 22px;
+        x: 0px; y: 0px;
+        width: parent.width;
+        height: max(0px, root.height - root.upload-h - 12px);
+        tint-alpha: Tokens.frost-alpha-strong;
+        border-radius: 18px;
 
-        Text { x: 20px; y: 18px; text: "My Skins · Recent looks"; color: Tokens.ink; font-family: "Space Grotesk";
-            font-size: 19px; font-weight: 700; }
-        Text { x: 20px; y: 60px; width: parent.width - 40px; height: 40px; visible: root.recent-names.length == 0;
-            text: "No saved looks yet. Save a skin from Skin Catalog (Online) and it shows up here.";
-            color: Tokens.muted; font-size: 14px; wrap: word-wrap; }
+        Rectangle {
+            x: 20px; y: 0px; width: parent.width - 40px; height: 1px;
+            background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF24 50%, #FFFFFF00 100%);
+        }
+
+        Text {
+            x: 20px; y: 16px;
+            text: "My Skins · Recent looks";
+            color: Tokens.ink; font-family: "Space Grotesk";
+            font-size: 18px; font-weight: 700;
+        }
+        Text {
+            x: 20px; y: 56px;
+            width: parent.width - 40px; height: 48px;
+            visible: root.recent-names.length == 0;
+            text: "No saved looks yet. Save a skin from Skin Catalog and it appears here.";
+            color: Tokens.muted; font-size: 14px; wrap: word-wrap;
+        }
 
         Flickable {
-            x: 8px; y: 54px; width: parent.width - 16px; height: max(0px, parent.height - 62px);
-            content-width: self.width; content-height: max(self.height, root.recent-names.length * 64px);
+            x: 10px; y: 52px;
+            width: parent.width - 20px;
+            height: max(0px, parent.height - 62px);
+            content-width: self.width;
+            content-height: max(self.height, root.recent-names.length * 64px);
+
             for name[i] in root.recent-names: Rectangle {
-            x: 2px; y: i * 64px; width: parent.width - 4px; height: 60px; border-radius: 12px;
-            background: row-area.has-hover || apply-area.has-hover ? ControlStyle.hover : #00000000;
+                x: 2px; y: i * 64px;
+                width: parent.width - 4px; height: 58px;
+                border-radius: 12px;
+                background: row-area.has-hover || apply-area.has-hover ? #FFFFFF14 : #FFFFFF07;
+                border-width: 1px;
+                border-color: row-area.has-hover || apply-area.has-hover ? Tokens.border-strong : #FFFFFF10;
+                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+                animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
+                row-area := TouchArea { width: parent.width; height: parent.height; }
+                Rectangle {
+                    x: 8px; y: 9px; width: 40px; height: 40px;
+                    border-radius: 8px; background: #06090F78;
+                    border-width: 1px; border-color: #FFFFFF14;
+                    Image {
+                        x: 2px; y: 2px; width: 36px; height: 36px;
+                        image-fit: ImageFit.contain; image-rendering: pixelated;
+                        source: root.recent-heads[i];
+                        visible: root.recent-heads.length > i && root.recent-heads[i].width > 0;
+                    }
+                }
+                Text {
+                    x: 56px; y: 9px;
+                    width: parent.width - 154px; height: 22px;
+                    text: name; color: Tokens.ink;
+                    font-size: 15px; font-weight: 600;
+                    overflow: elide; vertical-alignment: center;
+                }
+                Text {
+                    x: 56px; y: 31px;
+                    width: parent.width - 154px; height: 18px;
+                    text: root.recent-meta.length > i ? root.recent-meta[i] : "";
+                    color: Tokens.muted; font-size: 12px;
+                    overflow: elide; vertical-alignment: center;
+                }
 
-            row-area := TouchArea { width: parent.width; height: parent.height; }
-            Image {
-                x: 8px; y: 10px; width: 40px; height: 40px; image-fit: ImageFit.contain; image-rendering: pixelated;
-                source: root.recent-heads[i];
-                visible: root.recent-heads.length > i && root.recent-heads[i].width > 0;
-            }
-            Text { x: 56px; y: 12px; width: parent.width - 148px; height: 22px; text: name;
-                color: Tokens.ink; font-size: 16px; font-weight: 600; overflow: elide; vertical-alignment: center; }
-            Text { x: 56px; y: 36px; width: parent.width - 148px; height: 20px;
-                text: root.recent-meta.length > i ? root.recent-meta[i] : "";
-                color: Tokens.muted; font-size: 13px; overflow: elide; vertical-alignment: center; }
+                Rectangle {
+                    x: parent.width - 10px - 78px;
+                    y: 13px; width: 78px; height: 32px;
+                    border-radius: 9px;
+                    background: apply-area.pressed ? Tokens.accent.darker(0.12) : (apply-area.has-hover ? Tokens.accent.brighter(0.10) : Tokens.accent);
+                    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
-            // Apply: hidden until the row is hovered, then slides in 14 px from the right.
-            Rectangle {
-                x: parent.width - 12px - 84px;
-                y: 18px; width: 84px; height: 32px; border-radius: 9px;
-                opacity: 1;
-                background: apply-area.pressed ? Tokens.violet.darker(0.12) : (apply-area.has-hover ? Tokens.violet.brighter(0.08) : Tokens.violet);
-                animate x, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-
-                Text { width: parent.width; height: parent.height; text: "Apply"; color: #FFFFFFFF;
-                    font-size: 14px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-                apply-area := TouchArea {
-                    width: parent.width; height: parent.height;
-                    enabled: root.account-ready && !root.busy;
-                    mouse-cursor: pointer;
-                    clicked => { root.apply-recent(i); }
+                    Text {
+                        width: parent.width; height: parent.height;
+                        text: "Apply"; color: #FFFFFFFF;
+                        font-size: 13px; font-weight: 700;
+                        horizontal-alignment: center; vertical-alignment: center;
+                    }
+                    apply-area := TouchArea {
+                        width: parent.width; height: parent.height;
+                        enabled: root.account-ready && !root.busy;
+                        mouse-cursor: pointer;
+                        clicked => { root.apply-recent(i); }
+                    }
                 }
             }
         }
-        }
     }
 
+    // Compact frosted-glass Upload Skin strip (no giant half-screen box!)
     drop := FrostPanel {
-        x: 0px; y: recent.height + 12px; width: parent.width; height: max(0px, root.height - self.y);
-        tint-alpha: Tokens.frost-alpha-strong; border-radius: 22px;
+        x: 0px;
+        y: root.height - root.upload-h;
+        width: parent.width;
+        height: root.upload-h;
+        tint-alpha: Tokens.frost-alpha-strong;
+        border-radius: 16px;
+        hovered: drop-area.has-hover;
 
         zone := Rectangle {
-            x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px; border-radius: 16px;
+            x: 8px; y: 8px;
+            width: parent.width - 16px; height: parent.height - 16px;
+            border-radius: 12px;
             border-width: 1px;
-            border-color: drop-area.has-hover ? Tokens.violet : Tokens.violet.with-alpha(0.38);
-            background: drop-area.has-hover ? Tokens.violet.with-alpha(0.10) : Tokens.violet.with-alpha(0.04);
-
+            border-color: drop-area.has-hover ? Tokens.accent : Tokens.accent.with-alpha(0.35);
+            background: drop-area.has-hover ? Tokens.accent.with-alpha(0.12) : Tokens.accent.with-alpha(0.05);
+            animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
             drop-area := TouchArea {
-                width: parent.width; height: parent.height;
+                width: parent.width; height: 64px;
                 enabled: !root.busy;
                 mouse-cursor: pointer;
                 clicked => { root.choose-png(); }
             }
-            Rectangle {
-                x: (parent.width - 42px) / 2; y: root.ring-up ? 4px : 8px; width: 42px; height: 42px; border-radius: 21px;
-                background: Tokens.violet.with-alpha(0.12);
-                animate y { duration: ControlStyle.reduced-motion ? 0ms : 1800ms; easing: ease-in-out; }
-                Image { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 24px; height: 24px;
-                    source: Icons.upload; colorize: Tokens.violet; }
-            }
-            Text { x: 0px; y: 50px; width: parent.width; height: 26px; text: "Upload a skin";
-                color: Tokens.ink; font-size: 17px; font-weight: 700; horizontal-alignment: center; }
-            Text { x: 0px; y: 76px; width: parent.width; height: 22px; text: "Browse for a 64 × 64 PNG";
-                color: Tokens.muted; font-size: 15px; horizontal-alignment: center; }
 
-            // Pending file: name it, and Apply uploads it as the account's skin.
-            if root.has-custom: Text { x: 20px; y: 102px; width: parent.width - 40px; height: 22px; text: root.custom-name;
-                color: Tokens.ink; font-size: 15px; font-weight: 600; horizontal-alignment: center; overflow: elide; }
+            Rectangle {
+                x: 12px; y: 12px; width: 42px; height: 42px;
+                border-radius: 11px;
+                background: Tokens.accent.with-alpha(0.18);
+                border-width: 1px;
+                border-color: Tokens.accent.with-alpha(0.36);
+                Image {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    width: 20px; height: 20px;
+                    source: Icons.upload; colorize: Tokens.accent.brighter(0.28);
+                }
+            }
+
+            Text {
+                x: 66px; y: 14px;
+                width: max(0px, parent.width - 168px); height: 20px;
+                text: "Upload a skin";
+                color: Tokens.ink; font-size: 15px; font-weight: 700;
+                overflow: elide; vertical-alignment: center;
+            }
+            Text {
+                x: 66px; y: 34px;
+                width: max(0px, parent.width - 168px); height: 18px;
+                text: "64 × 64 PNG file";
+                color: Tokens.muted; font-size: 12px;
+                overflow: elide; vertical-alignment: center;
+            }
+
+            SkinButton {
+                x: parent.width - 96px; y: 16px;
+                width: 84px; height: 34px;
+                label: "Browse"; kind: "secondary";
+                enabled: !root.busy;
+                clicked => { root.choose-png(); }
+            }
+
+            // Pending uploaded file row
+            if root.has-custom: Rectangle {
+                x: 12px; y: 64px; width: parent.width - 24px; height: 1px;
+                background: #FFFFFF14;
+            }
+            if root.has-custom: Text {
+                x: 12px; y: 68px;
+                width: max(0px, parent.width - 134px); height: 28px;
+                text: root.custom-name;
+                color: Tokens.ink; font-size: 13px; font-weight: 600;
+                overflow: elide; vertical-alignment: center;
+            }
             if root.has-custom: SkinButton {
-                x: (parent.width - self.width) / 2; y: 126px; width: 150px; label: root.busy ? "Applying…" : "Apply"; kind: "primary";
+                x: parent.width - 112px; y: 68px;
+                width: 100px; height: 28px;
+                label: root.busy ? "Applying…" : "Apply"; kind: "primary";
                 enabled: root.account-ready && !root.busy;
                 clicked => { root.apply-current(); }
             }
-            if root.busy: BusySpinner { x: (parent.width - 150px) / 2 - 34px; y: 140px; ink: Tokens.ink; }
+            if root.busy && root.has-custom: BusySpinner {
+                x: parent.width - 136px; y: 74px; ink: Tokens.ink;
+            }
         }
     }
 }

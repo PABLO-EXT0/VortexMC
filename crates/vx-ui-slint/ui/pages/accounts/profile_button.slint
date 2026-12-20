@@ -22,14 +22,17 @@ export component ProfileButton inherits Pressable {
         height: parent.height;
         border-radius: 10px;
         background: root.disabled ? ButtonStyle.disabled-fill
-            : root.primary ? (root.pressed ? Tokens.violet.darker(0.12) : (root.has-hover ? Tokens.violet.brighter(0.08) : Tokens.violet))
-            : (root.pressed ? Tokens.surface-3 : (root.has-hover ? Tokens.surface-3 : Tokens.surface-2));
+            : root.primary ? (root.pressed ? Tokens.accent.darker(0.12) : (root.has-hover ? Tokens.accent.brighter(0.10) : Tokens.accent))
+            : root.danger ? (root.pressed ? Tokens.error.with-alpha(0.24) : (root.has-hover ? Tokens.error.with-alpha(0.16) : Tokens.error.with-alpha(0.08)))
+            : (root.pressed ? #FFFFFF22 : (root.has-hover ? #FFFFFF18 : #FFFFFF0D));
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
         border-width: 1px;
         border-color: root.disabled ? ButtonStyle.disabled-edge
-            : root.primary ? Tokens.violet.darker(0.20)
-            : root.danger ? (root.has-hover ? Tokens.error : Tokens.error.with-alpha(0.55))
+            : root.primary ? Tokens.accent.brighter(0.18).with-alpha(0.55)
+            : root.danger ? (root.has-hover ? Tokens.error : Tokens.error.with-alpha(0.42))
             : (root.has-hover ? Tokens.border-strong : Tokens.border);
+        animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
         // Light top of the accent fill and a 1px highlight inset from the corners.
         Rectangle {
@@ -68,5 +71,5 @@ export component ProfileButton inherits Pressable {
         overflow: elide;
         vertical-alignment: center;
     }
-    if root.has-focus: Rectangle { width: parent.width; height: parent.height; border-radius: 10px; border-width: 2px; border-color: Tokens.violet; background: transparent; }
+    if root.has-focus: Rectangle { width: parent.width; height: parent.height; border-radius: 10px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
 }

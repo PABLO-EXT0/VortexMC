@@ -32,8 +32,9 @@ export component InstancesToolbar inherits Rectangle {
         x: root.width - 176px; y: 0px; width: 176px; height: 34px; pressed: new-area.pressed; radius: 12px;
         Rectangle {
             width: parent.width; height: parent.height; border-radius: 12px;
-            background: root.loading ? Tokens.violet.with-alpha(0.45) : new-area.pressed ? Tokens.violet.darker(0.12) : new-area.has-hover ? Tokens.violet.brighter(0.12) : Tokens.violet;
+            background: root.loading ? Tokens.accent.with-alpha(0.45) : new-area.pressed ? Tokens.accent.darker(0.12) : new-area.has-hover ? Tokens.accent.brighter(0.12) : Tokens.accent;
             border-color: new-focus.has-focus ? #FFFFFFFF : #FFFFFF80; border-width: new-focus.has-focus ? 2px : 1px;
+            animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         }
         Image { x: 16px; y: 8px; width: 19px; height: 19px; source: Icons.plus; colorize: #FFFFFFFF; }
         Text { font-family: "Inter"; x: 46px; y: 0; width: 124px; height: parent.height; text: "New instance"; color: #FFFFFFFF; font-size: 17px; font-weight: 700; vertical-alignment: center; }
@@ -49,7 +50,8 @@ export component InstancesToolbar inherits Rectangle {
         Rectangle {
             width: parent.width; height: parent.height;
             background: import-area.pressed ? Tokens.border-strong : import-area.has-hover ? Tokens.surface-3 : Tokens.surface-2;
-            border-color: import-focus.has-focus ? Tokens.violet : Tokens.surface-3; border-width: import-focus.has-focus ? 2px : 1px; border-radius: 11px;
+            border-color: import-focus.has-focus ? Tokens.accent : Tokens.surface-3; border-width: import-focus.has-focus ? 2px : 1px; border-radius: 11px;
+            animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         }
         Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "Import"; color: Tokens.ink; font-family: "Inter"; font-size: 17px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
         import-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.import-requested(); } }
@@ -63,7 +65,8 @@ export component InstancesToolbar inherits Rectangle {
     Rectangle {
         x: 0px; y: root.row-b-y; width: root.sort-x - 12px; height: 34px; border-radius: 12px; clip: true;
         background: Tokens.well;
-        border-color: search-input.has-focus ? Tokens.violet : Tokens.border-strong; border-width: search-input.has-focus ? 2px : 1px;
+        border-color: search-input.has-focus ? Tokens.accent : Tokens.border-strong; border-width: search-input.has-focus ? 2px : 1px;
+        animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         Image { x: 16px; y: 6px; width: 21px; height: 21px; source: Icons.search; colorize: Tokens.muted; }
         if root.query == "": Text {
             x: 50px; y: 0; width: parent.width - 60px; height: parent.height;
@@ -81,8 +84,9 @@ export component InstancesToolbar inherits Rectangle {
         x: root.sort-x; y: root.row-b-y; width: 190px; height: 34px; pressed: sort-area.pressed;
         Rectangle {
             width: parent.width; height: parent.height;
-            background: root.sort-open ? Tokens.violet.with-alpha(0.16) : sort-area.pressed || sort-area.has-hover ? Tokens.surface-3 : Tokens.surface;
-            border-color: sort-focus.has-focus || root.sort-open ? Tokens.violet : Tokens.border-strong; border-width: sort-focus.has-focus ? 2px : 1px; border-radius: 11px;
+            background: root.sort-open ? Tokens.accent.with-alpha(0.16) : sort-area.pressed || sort-area.has-hover ? Tokens.surface-3 : Tokens.surface;
+            border-color: sort-focus.has-focus || root.sort-open ? Tokens.accent : Tokens.border-strong; border-width: sort-focus.has-focus ? 2px : 1px; border-radius: 11px;
+            animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         }
         Text { font-family: "Inter"; x: 16px; y: 6px; text: root.sort-key == "name" ? "Name" : root.sort-key == "played" ? "Most played" : "Recently played"; color: root.loading ? Tokens.muted : Tokens.ink; font-size: 16px; font-weight: 500; }
         Image { x: 164px; y: 8px; width: 18px; height: 18px; source: Icons.chevron-down; colorize: Tokens.ink; }
@@ -101,10 +105,11 @@ export component InstancesToolbar inherits Rectangle {
 
     // View toggles: grid (cards) and list (rows). Both glyphs stay the same; the colour says which is active.
     ToolFace { x: root.width - 94px; y: root.row-b-y; width: 44px; height: 34px; radius: 8px; pressed: grid-area.pressed;
-        Rectangle { x: 0px; y: 3px; width: parent.width; height: 28px; background: !root.compact ? Tokens.violet-soft : grid-area.has-hover ? Tokens.hover : transparent; border-radius: 8px;
-            border-color: grid-focus.has-focus ? Tokens.violet : transparent; border-width: grid-focus.has-focus ? 2px : 0px; }
+        Rectangle { x: 0px; y: 3px; width: parent.width; height: 28px; background: !root.compact ? Tokens.accent.with-alpha(0.18) : grid-area.has-hover ? Tokens.hover : transparent; border-radius: 8px;
+            border-color: grid-focus.has-focus ? Tokens.accent : transparent; border-width: grid-focus.has-focus ? 2px : 0px;
+            animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; } }
         for dot[index] in [0, 1, 2, 3, 4, 5, 6, 7, 8] : Rectangle {
-            x: 12px + mod(index, 3) * 7px; y: 7px + floor(index / 3) * 7px; width: 5px; height: 5px; background: root.compact ? Tokens.muted : Tokens.violet;
+            x: 12px + mod(index, 3) * 7px; y: 7px + floor(index / 3) * 7px; width: 5px; height: 5px; background: root.compact ? Tokens.muted : Tokens.accent;
         }
         grid-area := TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; enabled: !root.loading; mouse-cursor: pointer; clicked => { root.compact = false; root.view-changed(false); } }
         grid-focus := FocusScope {
@@ -113,13 +118,14 @@ export component InstancesToolbar inherits Rectangle {
         }
     }
     ToolFace { x: root.width - 44px; y: root.row-b-y; width: 44px; height: 34px; radius: 8px; pressed: list-area.pressed;
-        Rectangle { x: 0px; y: 3px; width: parent.width; height: 28px; background: root.compact ? Tokens.violet-soft : list-area.has-hover ? Tokens.hover : transparent; border-radius: 8px;
-            border-color: list-focus.has-focus ? Tokens.violet : transparent; border-width: list-focus.has-focus ? 2px : 0px; }
+        Rectangle { x: 0px; y: 3px; width: parent.width; height: 28px; background: root.compact ? Tokens.accent.with-alpha(0.18) : list-area.has-hover ? Tokens.hover : transparent; border-radius: 8px;
+            border-color: list-focus.has-focus ? Tokens.accent : transparent; border-width: list-focus.has-focus ? 2px : 0px;
+            animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; } }
         for bar[index] in [0, 1, 2] : Rectangle {
-            x: 11px; y: 8px + index * 7px; width: 5px; height: 4px; background: root.compact ? Tokens.violet : Tokens.muted;
+            x: 11px; y: 8px + index * 7px; width: 5px; height: 4px; background: root.compact ? Tokens.accent : Tokens.muted;
         }
         for bar[index] in [0, 1, 2] : Rectangle {
-            x: 18px; y: 8px + index * 7px; width: 14px; height: 4px; background: root.compact ? Tokens.violet : Tokens.muted;
+            x: 18px; y: 8px + index * 7px; width: 14px; height: 4px; background: root.compact ? Tokens.accent : Tokens.muted;
         }
         list-area := TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; enabled: !root.loading; mouse-cursor: pointer; clicked => { root.compact = true; root.view-changed(true); } }
         list-focus := FocusScope {
@@ -140,8 +146,8 @@ export component InstancesToolbar inherits Rectangle {
         for option[index] in ["Name", "Recently played", "Most played"] : Rectangle {
             x: 5px; y: 6px + index * 47px; width: parent.width - 10px; height: 45px; border-radius: 7px;
             background: option-area.pressed ? Tokens.surface-3 : option-area.has-hover ? Tokens.hover : transparent;
-            Text { x: 16px; y: 11px; height: 22px; text: option; color: ((root.sort-key == "name" && index == 0) || (root.sort-key == "recent" && index == 1) || (root.sort-key == "played" && index == 2)) ? Tokens.violet : Tokens.ink; font-size: 16px; font-weight: 500; }
-            if ((root.sort-key == "name" && index == 0) || (root.sort-key == "recent" && index == 1) || (root.sort-key == "played" && index == 2)) : Image { x: 154px; y: 7px; width: 18px; height: 18px; source: Icons.check; colorize: Tokens.violet; }
+            Text { x: 16px; y: 11px; height: 22px; text: option; color: ((root.sort-key == "name" && index == 0) || (root.sort-key == "recent" && index == 1) || (root.sort-key == "played" && index == 2)) ? Tokens.accent : Tokens.ink; font-size: 16px; font-weight: 500; }
+            if ((root.sort-key == "name" && index == 0) || (root.sort-key == "recent" && index == 1) || (root.sort-key == "played" && index == 2)) : Image { x: 154px; y: 7px; width: 18px; height: 18px; source: Icons.check; colorize: Tokens.accent; }
             option-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.sort-key = index == 0 ? "name" : index == 1 ? "recent" : "played"; root.sort-changed(root.sort-key); root.sort-open = false; } }
             FocusScope {
                 width: parent.width; height: parent.height; focus-on-click: false;

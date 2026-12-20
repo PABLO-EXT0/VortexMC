@@ -20,6 +20,7 @@ export component ServerTabs inherits Rectangle {
         height: parent.height;
         border-radius: 8px;
         background: root.selected == index ? Tokens.violet-soft : area.pressed ? Tokens.surface-3 : (area.has-hover ? Tokens.surface-2 : #00000000);
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
         Text {
             width: parent.width; height: parent.height;

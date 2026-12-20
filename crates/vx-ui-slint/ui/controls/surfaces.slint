@@ -94,7 +94,8 @@ export component Toast inherits Rectangle {
         height: parent.height;
         x: root.entered ? 0px : 24px;
         animate x { duration: ControlStyle.page; easing: ease-out-quart; }
-        background: (root.hovered || toast-area.has-hover) ? Tokens.surface-3 : Tokens.surface-2;
+        background: ((root.hovered || toast-area.has-hover) ? Tokens.surface-3 : Tokens.surface-2).with-alpha(0.97);
+        animate background { duration: ControlStyle.fast; }
         border-width: 1px;
         border-color: Tokens.border;
         border-radius: 12px;
@@ -131,6 +132,7 @@ export component CardFrame inherits Rectangle {
     border-width: 1px;
     border-color: (root.focused || card-focus.has-focus) ? ControlStyle.accent
         : ((root.hovered || card-area.has-hover) ? Tokens.border-strong : Tokens.border);
+    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     border-radius: 18px;
     opacity: root.disabled ? 0.48 : 1;
     animate opacity { duration: ControlStyle.normal; easing: ease-out; }

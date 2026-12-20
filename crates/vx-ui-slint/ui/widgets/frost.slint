@@ -1,7 +1,7 @@
 import { Tokens } from "../tokens.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { LogoTint } from "../chrome/logo-tint.slint";
-// FrostPanel keeps its legacy public API while drawing a low-RAM crisp surface.
+// FrostPanel: translucent smoked glass over the shared blurred wallpaper.
 // Backdrop.blurred is the wallpaper (app.slint two-way binds it); Backdrop.window-width/height is the window size it maps onto.
 export global Backdrop {
     in-out property<image> blurred: @image-url("../../assets/wallpaper-placeholder.png");
@@ -32,13 +32,22 @@ export component FrostPanel inherits Rectangle {
     border-radius: Tokens.radius-panel;
     clip: true;
     background: transparent;
-    // Opaque semantic tier avoids per-panel blur and grain image allocations.
-    // Its alpha follows Settings > Appearance glass intensity and the hover lift.
+    // One shared pre-blurred wallpaper, cropped to this panel's window position, under a smoked tint.
+    // shortcut: the software renderer clips square, so blur shows just outside rounded corners.
+    Image {
+        x: Backdrop.wall-x - root.absolute-position.x;
+        y: Backdrop.wall-y - root.absolute-position.y;
+        width: Backdrop.wall-w;
+        height: Backdrop.wall-h;
+        source: Backdrop.blurred;
+        image-fit: ImageFit.cover;
+    }
     Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         border-radius: root.border-radius;
-        // Slint's color.mix(other, f) keeps `f` of self, so the weights are 1 - mix for the palette colour.
-        background: Tokens.surface;
+        // Slint's color.mix(other, f) keeps `f` of self.
+        background: root.tint.mix(LogoTint.tint, 1 - Tokens.frost-wallpaper-mix).mix(#FFFFFF12, 1 - root.lift * 0.5)
+            .with-alpha(clamp(root.tint-alpha * Tokens.glass-strength + root.lift, 0.30, 0.86));
     }
     @children
     // (d) Crisp, uniform 1 px Smoked Obsidian border.
@@ -47,6 +56,7 @@ export component FrostPanel inherits Rectangle {
         background: transparent;
         border-radius: root.border-radius;
         border-width: 1px;
-        border-color: Tokens.frost-edge;
+        border-color: root.hovered ? Tokens.border-strong : Tokens.frost-edge;
+        animate border-color { duration: ControlStyle.fast; }
     }
 }

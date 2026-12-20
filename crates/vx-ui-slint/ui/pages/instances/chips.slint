@@ -7,23 +7,24 @@ component FilterChip inherits Rectangle {
     in property<bool> selected: false;
     in property<bool> available: true;
     callback chosen();
-    border-radius: 8px;
-    background: Tokens.surface;
-    border-width: 1px;
-    border-color: Tokens.border;
-    Rectangle {
-        width: parent.width; height: parent.height; border-radius: parent.border-radius;
-        background: root.selected ? Tokens.violet-soft : Tokens.surface-2;
+    background: transparent;
+    face := Rectangle {
+        x: 0px;
+        y: (area.has-hover && root.available) ? 0px : 2px;
+        width: parent.width;
+        height: parent.height - 2px;
+        border-radius: 8px;
+        background: root.selected ? Tokens.accent.with-alpha(0.18) : (area.has-hover || focus.has-focus ? Tokens.surface-2 : Tokens.surface);
         border-width: 1px;
-        border-color: root.selected || focus.has-focus ? Tokens.violet : Tokens.border-strong;
-        opacity: root.selected || area.has-hover || focus.has-focus ? 1 : 0;
-        animate opacity { duration: ControlStyle.fast; }
-    }
-    Text {
-        x: 5px;
-        width: parent.width - self.x - 5px; height: parent.height;
-        text: root.label; color: root.selected ? Tokens.violet : root.available ? Tokens.ink : Tokens.muted.with-alpha(0.52);
-        font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+        border-color: root.selected || focus.has-focus ? Tokens.accent : (area.has-hover ? Tokens.border-strong : Tokens.border);
+        animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        Text {
+            x: 5px;
+            width: parent.width - self.x - 5px; height: parent.height;
+            text: root.label; color: root.selected ? Tokens.accent : root.available ? Tokens.ink : Tokens.muted.with-alpha(0.52);
+            font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+        }
     }
     area := TouchArea { width: parent.width; height: parent.height; enabled: root.available; mouse-cursor: pointer; clicked => { focus.focus(); root.chosen(); } }
     focus := FocusScope {

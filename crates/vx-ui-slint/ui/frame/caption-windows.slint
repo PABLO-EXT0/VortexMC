@@ -32,7 +32,7 @@ export component CaptionWindows inherits Rectangle {
             focus-on-click: false;
             key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.minimize(); return accept; } reject }
         }
-        if min-focus.has-focus: Rectangle { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: root.button-visual-width; height: root.button-visual-height; border-radius: 9px * root.ui-scale; border-width: 1px; border-color: Tokens.violet; background: transparent; }
+        if min-focus.has-focus: Rectangle { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: root.button-visual-width; height: root.button-visual-height; border-radius: 9px * root.ui-scale; border-width: 1px; border-color: Tokens.accent; background: transparent; }
     }
     max-btn := TouchArea {
         x: 67px; y: 0px; width: 67px; height: parent.height;
@@ -53,7 +53,7 @@ export component CaptionWindows inherits Rectangle {
             focus-on-click: false;
             key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.maximize(); return accept; } reject }
         }
-        if max-focus.has-focus: Rectangle { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: root.button-visual-width; height: root.button-visual-height; border-radius: 9px * root.ui-scale; border-width: 1px; border-color: Tokens.violet; background: transparent; }
+        if max-focus.has-focus: Rectangle { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: root.button-visual-width; height: root.button-visual-height; border-radius: 9px * root.ui-scale; border-width: 1px; border-color: Tokens.accent; background: transparent; }
     }
     close-btn := TouchArea {
         x: 134px; y: 0px; width: 67px; height: parent.height;
@@ -74,6 +74,6 @@ export component CaptionWindows inherits Rectangle {
             focus-on-click: false;
             key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.close(); return accept; } reject }
         }
-        if close-focus.has-focus: Rectangle { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: root.button-visual-width; height: root.button-visual-height; border-radius: 9px * root.ui-scale; border-width: 1px; border-color: Tokens.violet; background: transparent; }
+        if close-focus.has-focus: Rectangle { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: root.button-visual-width; height: root.button-visual-height; border-radius: 9px * root.ui-scale; border-width: 1px; border-color: Tokens.accent; background: transparent; }
     }
 }

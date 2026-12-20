@@ -68,10 +68,6 @@ export component HorizonNextPanel inherits GlassCard {
     in property<string> secondary-label;
     callback primary-clicked();
     callback secondary-clicked();
-    Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Tokens.radius-panel;
-        background: Tokens.surface;
-    }
     Text {
         x: 28px; y: 24px; width: root.width - 56px; height: 20px; text: "Next action"; color: Tokens.horizon;
         font-family: "Inter"; font-size: 14px; font-weight: 600;  vertical-alignment: center;

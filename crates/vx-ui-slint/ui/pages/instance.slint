@@ -175,6 +175,7 @@ export component InstancePage inherits Rectangle {
             x: root.width - 294px; y: 16px; width: 96px; height: 40px; border-radius: 7px;
             background: logs-area.pressed ? Tokens.surface-3 : logs-area.has-hover ? Tokens.surface-2 : Tokens.well;
             border-width: 1px; border-color: Tokens.border-strong;
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "Logs"; color: Tokens.ink; font-family: "Inter"; font-size: 14px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
             logs-area := TouchArea { mouse-cursor: pointer; clicked => { root.open-log(); } }
         }
@@ -220,7 +221,7 @@ export component InstancePage inherits Rectangle {
         }
         Rectangle {
             x: root.underline-x; y: 115px; width: root.underline-w; height: 3px; border-radius: 1.5px; background: Tokens.violet;
-            animate x { duration: ControlStyle.slow; easing: ControlStyle.spring; }
+            animate x, width { duration: ControlStyle.slow; easing: ControlStyle.spring; }
         }
     }
 

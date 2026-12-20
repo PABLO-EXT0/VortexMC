@@ -5,7 +5,7 @@ import { FrostPanel } from "../../widgets/frost.slint";
 // Flat runtime workspace card.
 export component GlassCard inherits FrostPanel {
     border-radius: 12px;
-    tint: Tokens.surface;
-    tint-alpha: 1;
+    tint: Tokens.frost-tint;
+    tint-alpha: Tokens.frost-alpha;
     property<bool> entered: true;
 }

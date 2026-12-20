@@ -7,10 +7,8 @@ export component SkinTab inherits Rectangle {
     in property<length> underline-width: 72px;
     in property<length> underline-y: 54px;
     callback clicked();
-    height: 58px; border-radius: 11px;
-    background: root.selected ? Tokens.violet-soft : area.pressed ? Tokens.surface-3 : area.has-hover ? Tokens.surface-3 : Tokens.surface-2;
-    border-width: 1px;
-    border-color: root.selected || focus-scope.has-focus ? Tokens.violet : Tokens.border;
+    height: 58px;
+    background: transparent;
 
     focus-scope := FocusScope {
         width: parent.width; height: parent.height;
@@ -18,23 +16,36 @@ export component SkinTab inherits Rectangle {
             if event.text == Key.Return || event.text == Key.Space { root.clicked(); accept }
             else { reject }
         }
-        area := TouchArea {
+        Rectangle {
+            x: 0px;
+            y: area.has-hover && !root.selected ? -1px : 0px;
             width: parent.width; height: parent.height;
-            mouse-cursor: pointer;
-            clicked => { root.clicked(); }
+            border-radius: 10px;
+            background: root.selected ? Tokens.accent.with-alpha(0.22) : area.pressed ? #FFFFFF1E : area.has-hover ? #FFFFFF14 : #FFFFFF08;
+            border-width: 1px;
+            border-color: root.selected || focus-scope.has-focus ? Tokens.accent : area.has-hover ? Tokens.border-strong : Tokens.border;
+            animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+
             Text {
                 x: 5px; width: parent.width - 10px; height: parent.height - 4px;
                 text: root.label; horizontal-alignment: center; vertical-alignment: center;
-                color: root.selected ? Tokens.violet-hi : area.has-hover || focus-scope.has-focus ? Tokens.ink : Tokens.muted;
+                color: root.selected ? Tokens.accent.brighter(0.32) : area.has-hover || focus-scope.has-focus ? Tokens.ink : Tokens.muted;
                 font-size: 12px; font-weight: 600; wrap: word-wrap;
             }
             Rectangle {
                 x: (parent.width - self.width) / 2; y: min(root.underline-y, parent.height - 4px);
                 width: min(root.underline-width, parent.width - 20px); height: 2px; border-radius: 1px;
                 opacity: root.selected || focus-scope.has-focus ? 1 : 0;
-                background: root.selected ? Tokens.violet : Tokens.border-strong;
+                background: root.selected ? Tokens.accent : Tokens.border-strong;
                 animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
             }
+        }
+        area := TouchArea {
+            width: parent.width; height: parent.height;
+            mouse-cursor: pointer;
+            clicked => { root.clicked(); }
         }
     }
 }

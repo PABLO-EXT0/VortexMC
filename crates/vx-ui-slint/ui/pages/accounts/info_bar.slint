@@ -1,10 +1,10 @@
 import { Tokens } from "../../tokens.slint";
-import { FrostPanel } from "../../widgets/frost.slint";
+import { ControlStyle } from "../../controls/style.slint";
 import { ProfileButton } from "profile_button.slint";
 import { AccountRow } from "account_row.slint";
 
-// Actions for the selected account or the add-profile sign-in routes.
-export component AccountInfoBar inherits FrostPanel {
+// Compact inline action strip inside the centered Accounts studio panel.
+export component AccountInfoBar inherits Rectangle {
     in property<AccountRow> account;
     in property<bool> add-mode: false;
     in property<bool> ms-busy: false;
@@ -17,41 +17,175 @@ export component AccountInfoBar inherits FrostPanel {
     callback open-elyby();
     callback submit-offline();
 
-    tint-alpha: Tokens.frost-alpha-strong;
-    border-radius: 12px;
-    property<string> info-key: root.add-mode ? "#add" : root.account.id;
+    border-radius: 14px;
+    background: #FFFFFF08;
+    border-width: 1px;
+    border-color: Tokens.border;
+
     property<bool> ms-account: root.account.provider == "Microsoft";
-    property<color> provider-color: root.ms-account ? Tokens.violet-hi : Tokens.muted;
-    property<length> remove-x: root.width - 142px;
-    property<length> signout-x: root.remove-x - 116px;
-    property<length> primary-x: (root.ms-account ? root.signout-x : root.remove-x) - 142px;
+    property<bool> narrow: root.width < 640px;
+
     if !root.add-mode: Rectangle {
-        Text { x: 16px; y: 12px; width: parent.width - 32px; height: 32px; text: root.account.name; color: Tokens.ink; font-size: 22px; font-weight: 700; overflow: elide; }
-        Rectangle { x: 16px; y: 48px; height: 24px; width: badge-text.preferred-width + 20px; border-radius: 5px; background: root.ms-account ? Tokens.violet-soft : Tokens.surface-3;
-            badge-text := Text { x: 10px; height: parent.height; text: root.account.provider; color: root.provider-color; font-size: 13px; vertical-alignment: center; } }
-        Text { x: 16px; y: 80px; width: parent.width - 32px; height: 24px; text: root.account.active ? "●  Active for launch" : "Ready to launch"; color: root.account.active ? Tokens.cyan : Tokens.muted; font-size: 13px; }
+        width: parent.width; height: parent.height; background: transparent;
+
+        // Compact mini avatar badge
+        Rectangle {
+            x: 16px;
+            y: root.narrow ? 14px : (parent.height - self.height) / 2;
+            width: 48px; height: 48px;
+            border-radius: 11px;
+            background: #06090F78;
+            border-width: 1px;
+            border-color: root.account.active ? Tokens.accent.with-alpha(0.55) : Tokens.border;
+            clip: true;
+
+            if root.account.has_figure: Image {
+                x: 4px; y: 4px; width: parent.width - 8px; height: parent.height - 8px;
+                source: root.account.figure; image-fit: ImageFit.contain; image-rendering: pixelated;
+            }
+            if !root.account.has_figure: Text {
+                width: parent.width; height: parent.height;
+                text: root.account.avatar_fallback;
+                color: Tokens.accent.brighter(0.28);
+                font-size: 20px; font-weight: 700;
+                horizontal-alignment: center; vertical-alignment: center;
+            }
+        }
+
+        // Selected account name + status line
+        Text {
+            x: 76px;
+            y: root.narrow ? 15px : 18px;
+            width: max(80px, root.narrow ? root.width - 92px : root.width - 490px);
+            height: 24px;
+            text: root.account.name;
+            color: Tokens.ink; font-size: 17px; font-weight: 700;
+            overflow: elide; vertical-alignment: center;
+        }
         HorizontalLayout {
-            x: 16px; y: root.height - 48px; width: root.width - 32px; height: 36px; spacing: 8px;
-            if !root.account.active: ProfileButton { min-width: 90px; min-height: 36px; horizontal-stretch: 1; label: "Switch account"; primary: true; clicked => { root.make-active(root.account.id); } }
-            if root.account.active && root.account.provider == "Offline": ProfileButton { min-width: 90px; min-height: 36px; horizontal-stretch: 1; label: "Change skin"; clicked => { root.change-skin(root.account.id); } }
-            if root.ms-account: ProfileButton { min-width: 90px; min-height: 36px; horizontal-stretch: 1; label: "Sign out"; clicked => { root.sign-out(root.account.id); } }
-            ProfileButton { min-width: 90px; min-height: 36px; horizontal-stretch: 1; label: "Remove profile"; danger: true; clicked => { root.remove(root.account.id); } }
+            x: 76px;
+            y: root.narrow ? 40px : 44px;
+            height: 20px; spacing: 8px; alignment: start;
+
+            Rectangle {
+                width: prov-txt.preferred-width + 14px; height: 20px;
+                border-radius: 5px;
+                background: root.ms-account ? Tokens.accent.with-alpha(0.18) : #FFFFFF12;
+                border-width: 1px;
+                border-color: root.ms-account ? Tokens.accent.with-alpha(0.35) : #FFFFFF18;
+                prov-txt := Text {
+                    x: 7px; height: parent.height;
+                    text: root.account.provider;
+                    color: root.ms-account ? Tokens.accent.brighter(0.30) : Tokens.muted;
+                    font-size: 11px; font-weight: 600; vertical-alignment: center;
+                }
+            }
+            Rectangle {
+                width: 7px; height: 7px; y: 6.5px; border-radius: 3.5px;
+                background: root.account.active ? Tokens.accent : Tokens.muted.with-alpha(0.55);
+            }
+            Text {
+                height: 20px;
+                text: root.account.active ? "Active for launch" : "Ready to launch";
+                color: root.account.active ? Tokens.accent.brighter(0.32) : Tokens.muted;
+                font-size: 12px; font-weight: 500; vertical-alignment: center;
+            }
+        }
+
+        // Compact inline action buttons (right-aligned, never stretched across the whole width)
+        HorizontalLayout {
+            x: root.narrow ? 16px : max(240px, root.width - self.preferred-width - 16px);
+            y: root.narrow ? parent.height - 50px : (parent.height - 36px) / 2;
+            width: root.narrow ? root.width - 32px : self.preferred-width;
+            height: 36px; spacing: 8px; alignment: end;
+
+            if !root.account.active: ProfileButton {
+                width: root.narrow ? 104px : 118px; height: 36px;
+                label: "Use account"; primary: true;
+                clicked => { root.make-active(root.account.id); }
+            }
+            if root.account.provider == "Offline": ProfileButton {
+                width: root.narrow ? 104px : 114px; height: 36px;
+                label: "Change skin";
+                clicked => { root.change-skin(root.account.id); }
+            }
+            if root.ms-account: ProfileButton {
+                width: root.narrow ? 90px : 98px; height: 36px;
+                label: "Sign out";
+                clicked => { root.sign-out(root.account.id); }
+            }
+            ProfileButton {
+                width: root.narrow ? 86px : 92px; height: 36px;
+                label: "Remove"; danger: true;
+                clicked => { root.remove(root.account.id); }
+            }
         }
     }
+
     if root.add-mode: Rectangle {
-        Text { x: 16px; y: 10px; width: parent.width - 32px; height: 30px; text: "Add a profile"; color: Tokens.ink; font-size: 20px; font-weight: 700; }
-        HorizontalLayout {
-            x: 16px; y: 46px; width: parent.width - 32px; height: 36px; spacing: 8px;
-            ProfileButton { min-width: 90px; min-height: 36px; horizontal-stretch: 1; label: "Microsoft sign-in"; primary: true; busy: root.ms-busy; clicked => { root.sign-in-microsoft(); } }
-            ProfileButton { min-width: 90px; min-height: 36px; horizontal-stretch: 1; label: "Ely.by sign-in"; clicked => { root.open-elyby(); } }
+        width: parent.width; height: parent.height; background: transparent;
+
+        Text {
+            x: 16px; y: 12px;
+            width: root.narrow ? root.width - 32px : 200px; height: 36px;
+            text: "Add a profile";
+            color: Tokens.ink; font-size: 16px; font-weight: 700;
+            vertical-alignment: center;
         }
         HorizontalLayout {
-            x: 16px; y: 94px; width: parent.width - 32px; height: 36px; spacing: 8px;
-            Rectangle { min-width: 100px; min-height: 36px; horizontal-stretch: 2; border-radius: 7px; background: Tokens.well; border-width: 1px; border-color: offline-input.has-focus ? Tokens.violet : Tokens.border;
-                if root.offline-name == "": Text { x: 10px; width: parent.width - 20px; height: parent.height; text: "Offline username"; color: Tokens.muted; font-size: 13px; vertical-alignment: center; }
-                offline-input := TextInput { x: 10px; width: parent.width - 20px; height: parent.height; text <=> root.offline-name; single-line: true; color: Tokens.ink; font-size: 14px; vertical-alignment: center; accepted => { root.submit-offline(); } }
+            x: root.narrow ? 16px : max(180px, root.width - self.preferred-width - 16px);
+            y: root.narrow ? 52px : 12px;
+            width: root.narrow ? root.width - 32px : self.preferred-width;
+            height: 36px; spacing: 8px; alignment: end;
+
+            ProfileButton {
+                width: root.narrow ? (root.width - 40px) / 2 : 148px; height: 36px;
+                label: "Microsoft sign-in"; primary: true; busy: root.ms-busy;
+                clicked => { root.sign-in-microsoft(); }
             }
-            ProfileButton { min-width: 90px; min-height: 36px; horizontal-stretch: 1; label: "Add offline"; disabled: root.offline-name == ""; clicked => { root.submit-offline(); } }
+            ProfileButton {
+                width: root.narrow ? (root.width - 40px) / 2 : 124px; height: 36px;
+                label: "Ely.by sign-in";
+                clicked => { root.open-elyby(); }
+            }
+        }
+
+        // Hairline separator
+        Rectangle {
+            x: 16px; y: root.narrow ? 100px : 58px;
+            width: root.width - 32px; height: 1px;
+            background: #FFFFFF14;
+        }
+
+        HorizontalLayout {
+            x: 16px; y: root.narrow ? 114px : 68px;
+            width: root.width - 32px; height: 36px; spacing: 8px;
+
+            Rectangle {
+                min-width: 120px; height: 36px; horizontal-stretch: 1;
+                border-radius: 9px;
+                background: #06090F78;
+                border-width: 1px;
+                border-color: offline-input.has-focus ? Tokens.accent : Tokens.border;
+                animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+
+                if root.offline-name == "": Text {
+                    x: 12px; width: parent.width - 24px; height: parent.height;
+                    text: "Offline username…";
+                    color: Tokens.muted; font-size: 13px; vertical-alignment: center;
+                }
+                offline-input := TextInput {
+                    x: 12px; width: parent.width - 24px; height: parent.height;
+                    text <=> root.offline-name; single-line: true;
+                    color: Tokens.ink; font-size: 14px; vertical-alignment: center;
+                    accepted => { root.submit-offline(); }
+                }
+            }
+            ProfileButton {
+                width: 118px; height: 36px;
+                label: "Add offline"; disabled: root.offline-name == "";
+                clicked => { root.submit-offline(); }
+            }
         }
     }
 }

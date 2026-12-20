@@ -29,9 +29,10 @@ export component DiscoverInstallButton inherits Rectangle {
     y: 25px;
 
     border-radius: 10px;
-    background: area.pressed ? Tokens.violet.darker(0.10) : area.has-hover && !root.busy ? Tokens.violet-hi : Tokens.violet;
+    background: area.pressed ? Tokens.accent.darker(0.10) : area.has-hover && !root.busy ? Tokens.accent.brighter(0.22) : Tokens.accent;
     border-width: 1px;
-    border-color: focus.has-focus ? Tokens.cyan : Tokens.violet;
+    border-color: focus.has-focus ? Tokens.cyan : Tokens.accent;
+    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     idle := Rectangle {
         width: parent.width; height: parent.height; background: transparent;
         opacity: root.busy ? 0 : 1;

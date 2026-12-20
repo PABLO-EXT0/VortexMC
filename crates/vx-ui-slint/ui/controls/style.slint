@@ -17,7 +17,7 @@ export global ControlStyle {
     out property<color> track: Tokens.muted;
     out property<color> track-off: Tokens.surface-3;
     out property<color> knob: Tokens.ink;
-    out property<color> menu: Tokens.surface-2;
+    out property<color> menu: Tokens.popover;
     out property<color> surface: Tokens.surface-2;
     out property<color> scrim: #000000B7;
     out property<color> disabled-text: #6B7480FF;
@@ -35,13 +35,13 @@ export global ControlStyle {
     // Motion style "Subtle" (Settings > Motion): half distances, no overshoot, smaller press scale.
     in-out property<bool> subtle: false;
     out property<duration> fast: root.reduced-motion ? 0ms : 120ms;
-    out property<duration> normal: root.reduced-motion ? 0ms : 160ms;
-    out property<duration> page: root.reduced-motion ? 0ms : 220ms;
-    out property<duration> slow: root.reduced-motion ? 0ms : 280ms;
-    // Press-in (90 ms) and release with overshoot (240 ms), per-item list stagger (35 ms).
+    out property<duration> normal: root.reduced-motion ? 0ms : 200ms;
+    out property<duration> page: root.reduced-motion ? 0ms : 240ms;
+    out property<duration> slow: root.reduced-motion ? 0ms : 320ms;
+    // Press-in (90 ms) and release with overshoot (240 ms), per-item list stagger (28 ms).
     out property<duration> press: root.reduced-motion ? 0ms : 90ms;
     out property<duration> release: root.reduced-motion ? 0ms : 240ms;
-    out property<duration> stagger: root.reduced-motion ? 0ms : 35ms;
+    out property<duration> stagger: root.reduced-motion ? 0ms : 28ms;
     // How far a page or popover travels as it appears: 10 px, 5 px when subtle.
     out property<length> rise: root.subtle ? 5px : 10px;
     // Easing for every page and popover move.

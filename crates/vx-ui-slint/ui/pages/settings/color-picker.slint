@@ -133,7 +133,7 @@ export component AccentColorControl inherits Rectangle {
             }
         }
 
-        for swatch[index] in [#8B5CF6FF, #22D3EEFF, #FF7A2FFF, #F25F5CFF, #A66CFFFF, #5B8CFFFF, #3DD6B0FF, #7BD389FF]: Rectangle {
+        for swatch[index] in [Tokens.accent, #22D3EEFF, #FF7A2FFF, #F25F5CFF, #A66CFFFF, #5B8CFFFF, #3DD6B0FF, #7BD389FF]: Rectangle {
             x: 14px + index * 32px; y: 258px; width: 26px; height: 26px; border-radius: 13px; background: swatch;
             border-color: root.picked == swatch ? #FFFFFFFF : Tokens.hairline; border-width: root.picked == swatch ? 2px : 1px;
             swatch-area := TouchArea { mouse-cursor: pointer; width: parent.width; height: parent.height;

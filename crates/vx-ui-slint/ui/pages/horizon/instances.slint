@@ -21,6 +21,7 @@ component InstanceRow inherits Rectangle {
     background: area.has-hover ? Tokens.surface-3 : Tokens.surface-2;
     border-width: 1px;
     border-color: area.has-hover ? Tokens.violet.with-alpha(0.55) : Tokens.border;
+    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
     area := TouchArea { mouse-cursor: pointer; clicked => { focus.focus(); root.clicked(); } }
     Rectangle {

@@ -25,16 +25,18 @@ export component SkinButton inherits Rectangle {
             width: parent.width; height: parent.height;
             border-radius: 10px;
             background: !root.enabled ? ButtonStyle.disabled-fill
-                : root.kind == "primary" ? (press.pressed ? Tokens.violet.darker(0.12) : (press.has-hover ? Tokens.violet.brighter(0.08) : Tokens.violet))
-                : press.pressed ? Tokens.surface-3
-                : press.has-hover ? Tokens.surface-3
-                : Tokens.surface-2;
+                : root.kind == "primary" ? (press.pressed ? Tokens.accent.darker(0.12) : (press.has-hover ? Tokens.accent.brighter(0.10) : Tokens.accent))
+                : press.pressed ? #FFFFFF22
+                : press.has-hover ? #FFFFFF18
+                : #FFFFFF0D;
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
             border-width: press.has-focus ? 2px : 1px;
-            border-color: press.has-focus ? Tokens.violet
+            border-color: press.has-focus ? Tokens.accent
                 : !root.enabled ? ButtonStyle.disabled-edge
-                : root.kind == "primary" ? Tokens.violet.darker(0.20)
+                : root.kind == "primary" ? Tokens.accent.brighter(0.18).with-alpha(0.55)
                 : (press.has-hover ? Tokens.border-strong : Tokens.border);
+            animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
             // Light top of the accent fill and a 1px highlight inset from the corners.
             Rectangle {

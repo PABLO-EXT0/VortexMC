@@ -1,5 +1,6 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 import { PlayButton } from "../../controls/play_button.slint";
 import { InstancePill, LoaderPalette } from "style.slint";
@@ -50,15 +51,17 @@ export component InstanceCard inherits Rectangle {
         background: transparent;
         width: parent.width; height: parent.height;
 
-        // Static card face and responsive metadata strip.
-        face := Rectangle {
+        // Frosted smoked-glass card face with hover lift and tight status badge.
+        face := FrostPanel {
             x: 0px;
-            y: 0px;
+            y: root.hovered ? -2px : 0px;
             width: parent.width;
             height: parent.height;
-            background: Tokens.surface;
-            border-radius: 12px;
-            clip: true;
+            tint: Tokens.frost-tint;
+            tint-alpha: Tokens.frost-alpha-strong;
+            border-radius: 14px;
+            hovered: root.hovered;
+            animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
             Image {
                 x: 0px; y: 0px; width: parent.width; height: parent.height - 98px;
@@ -67,16 +70,16 @@ export component InstanceCard inherits Rectangle {
             if root.cover.width == 0 : ItemIcon { x: (parent.width - 64px) / 2; y: 34px; size: 64px; name: root.name; }
             Rectangle {
                 x: 0px; y: parent.height - 98px; width: parent.width; height: 98px;
-                border-radius: 0px; background: Tokens.surface;
+                border-radius: 0px; background: Tokens.frost-tint.with-alpha(0.45);
             }
             Rectangle { x: 12px; y: parent.height - 98px; width: parent.width - 24px; height: 1px; background: Tokens.border; }
             Rectangle {
-                width: parent.width; height: parent.height; background: Tokens.hover; border-radius: 12px;
+                width: parent.width; height: parent.height; background: Tokens.hover; border-radius: 14px;
                 opacity: root.hovered && !root.press ? 1 : 0;
                 animate opacity { duration: ControlStyle.fast; }
             }
             Rectangle {
-                width: parent.width; height: parent.height; background: Tokens.violet-soft; border-radius: 12px;
+                width: parent.width; height: parent.height; background: Tokens.accent.with-alpha(0.18); border-radius: 14px;
                 opacity: root.press ? 1 : 0;
                 animate opacity { duration: ControlStyle.fast; }
             }
@@ -91,23 +94,18 @@ export component InstanceCard inherits Rectangle {
                 clicked => { root.open-requested(root.instance-id); }
             }
             Rectangle {
-                width: parent.width; height: parent.height; border-width: 1px; border-radius: 12px;
-                border-color: Tokens.border; background: transparent;
+                width: parent.width; height: parent.height; border-width: 1px; border-radius: 14px;
+                border-color: root.hovered ? Tokens.accent.with-alpha(0.85) : Tokens.border; background: transparent;
+                animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             }
-            Rectangle {
-                width: parent.width; height: parent.height; border-width: 2px; border-radius: 12px;
-                border-color: Tokens.violet.with-alpha(0.85); background: transparent;
-                opacity: root.hovered ? 1 : 0;
-                animate opacity { duration: ControlStyle.fast; }
-            }
-            // Status pill, top-left (running, preparing, downloading or broken).
+            // Tight status pill, top-left (hugs its text with crisp padding).
             if root.status-shown : Rectangle {
-                x: 14px; y: 10px; height: 26px; width: 136px; border-radius: 8px;
-                background: Tokens.surface; border-width: 1px; border-color: root.status-color.with-alpha(0.45);
-                Rectangle { x: 12px; y: 9px; width: 7px; height: 7px; border-radius: 4px; background: root.status-color;
+                x: 12px; y: 10px; height: 24px; width: status-lbl.preferred-width + 32px; border-radius: 12px;
+                background: Tokens.frost-tint.with-alpha(0.76); border-width: 1px; border-color: root.status-color.with-alpha(0.55);
+                Rectangle { x: 10px; y: 8.5px; width: 7px; height: 7px; border-radius: 4px; background: root.status-color;
                     opacity: root.busy ? (ControlStyle.reduced-motion ? 1 : 0.4 + 0.6 * (1 + sin(mod(animation-tick() / 1ms, 1600) / 1600 * 360deg)) / 2) : 1; }
-                Text { x: 26px; y: 0px; width: parent.width - 32px; height: parent.height; text: root.status-text; color: root.status-color;
-                    font-family: "Inter"; font-size: 14px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+                status-lbl := Text { x: 22px; y: 0px; width: self.preferred-width; height: parent.height; text: root.status-text; color: root.status-color;
+                    font-family: "Inter"; font-size: 12.5px; font-weight: 600; vertical-alignment: center; }
             }
 
             Text { x: 14px; y: parent.height - 91px; width: parent.width - 78px; height: 25px; text: root.name; color: Tokens.ink;
@@ -136,7 +134,7 @@ export component InstanceCard inherits Rectangle {
                     reject
                 }
             }
-            if open-scope.has-focus: Rectangle { x: 0; y: 0; width: parent.width; height: parent.height; border-width: 2px; border-color: Tokens.violet; border-radius: 12px; background: transparent; }
+            if open-scope.has-focus: Rectangle { x: 0; y: 0; width: parent.width; height: parent.height; border-width: 2px; border-color: Tokens.accent; border-radius: 14px; background: transparent; }
         }
     }
 }

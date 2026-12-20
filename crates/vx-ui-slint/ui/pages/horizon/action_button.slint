@@ -21,6 +21,7 @@ export component ActionButton inherits Rectangle {
 
     border-width: 1px;
     border-radius: 10px;
+    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     // Light top of the accent fill, and a 1px highlight inset from the corners.
     Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
@@ -39,7 +40,7 @@ export component ActionButton inherits Rectangle {
     Ripple { width: parent.width; height: parent.height; radius: 10px; pressed: area.pressed; origin-x: area.pressed-x; origin-y: area.pressed-y; fill: root.primary ? #00000026 : #FFFFFF24; }
     Text {
         text: root.label;
-        color: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? Tokens.light-mode ? #FFFFFFFF : #17191DFF : ButtonStyle.ink);
+        color: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? #17191DFF : ButtonStyle.ink);
 
         font-family: "Inter"; font-size: root.label-size; font-weight: 600;
         horizontal-alignment: center; vertical-alignment: center; overflow: elide; width: root.width - 12px; x: 6px;

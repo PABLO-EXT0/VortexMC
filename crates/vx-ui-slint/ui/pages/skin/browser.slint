@@ -1,4 +1,5 @@
 import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
 import { FrostPanel } from "../../widgets/frost.slint";
 import { SkinCard } from "skin-card.slint";
 import { SkinTab } from "tab.slint";
@@ -57,14 +58,16 @@ export component SkinBrowser inherits FrostPanel {
     property<length> card-width: min(250px, (root.width - 32px - (root.columns - 1) * 10px) / root.columns);
     property<length> grid-left: (root.width - root.columns * root.card-width - (root.columns - 1) * 10px) / 2;
     property<length> card-height: 256px;
-    width: 700px; height: 600px; border-radius: 12px;
+    width: 700px; height: 600px; border-radius: 18px;
+    tint-alpha: Tokens.frost-alpha-strong;
 
     Text { x: 16px; y: 12px; width: root.width - 32px; height: 30px;
         text: root.category == "Capes" ? "Online capes" : root.view == "Catalog" ? "Online skins" : "Saved skins";
         color: Tokens.ink; font-size: 19px; font-weight: 700; vertical-alignment: center; }
     Rectangle {
         x: 16px; y: 48px; width: root.width - 32px; height: 36px;
-        background: Tokens.well; border-width: 1px; border-color: search.has-focus ? Tokens.violet : Tokens.border; border-radius: 7px;
+        background: #06090F78; border-width: 1px; border-color: search.has-focus ? Tokens.accent : Tokens.border; border-radius: 9px;
+        animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         if root.query == "": Text { x: 12px; width: parent.width - 24px; height: parent.height; text: "Search current results…"; color: Tokens.muted; vertical-alignment: center; font-size: 13px; }
         search := TextInput { x: 12px; width: parent.width - 24px; height: parent.height; text <=> root.query; single-line: true; vertical-alignment: center; color: Tokens.ink; font-size: 14px; }
     }
@@ -84,7 +87,7 @@ export component SkinBrowser inherits FrostPanel {
     property<length> grid-top: root.results-top + (root.model-filter ? 42px : 26px);
     if root.content-state != "ready" || root.match-count == 0: Rectangle {
         x: 16px; y: root.grid-top; width: root.width - 32px; height: max(0px, root.height - self.y - 56px);
-        border-radius: 8px; background: Tokens.well; border-color: Tokens.border; border-width: 1px;
+        border-radius: 12px; background: #06090F58; border-color: Tokens.border; border-width: 1px;
         Text { x: 12px; y: 16px; width: parent.width - 24px; height: 62px; text: root.content-state == "ready" ? (root.card-names.length == 0 ? root.status : "No matching items") : root.status;
             color: root.content-state == "error" ? Tokens.error : Tokens.muted; font-size: 14px; wrap: word-wrap; horizontal-alignment: center; vertical-alignment: center; }
         if root.content-state == "error": SkinButton { x: (parent.width - self.width) / 2; y: 86px; width: 120px; height: 36px; label: "Retry"; clicked => { root.retry(); } }

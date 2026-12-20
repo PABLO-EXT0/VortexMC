@@ -11,7 +11,7 @@ export component SkinSegment inherits Rectangle {
 
     height: 48px;
     border-radius: 12px;
-    background: Tokens.well;
+    background: #06090F78;
     border-width: 1px;
     border-color: Tokens.border;
     opacity: root.enabled ? 1 : 0.5;
@@ -25,7 +25,7 @@ export component SkinSegment inherits Rectangle {
         width: root.cell;
         height: root.height - 6px;
         border-radius: 9px;
-        background: Tokens.violet;
+        background: Tokens.accent;
         opacity: root.selected >= 0 ? 1 : 0;
         animate x { duration: ControlStyle.release; easing: ControlStyle.spring; }
         animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }

@@ -1,5 +1,6 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 import { PlayButton } from "../../controls/play_button.slint";
 import { Button } from "../../controls/buttons.slint";
@@ -29,20 +30,26 @@ export component InstancesHero inherits Rectangle {
     property<bool> status-shown: true;
     property<string> status-text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.downloading ? "Downloading…" : root.running ? "Running" : "Ready";
     property<color> status-color: root.broken ? Tokens.error : root.running || (!root.installing && !root.downloading) ? Tokens.success : Tokens.cyan;
-    background: Tokens.surface;
-    border-width: 1px; border-color: Tokens.border; border-radius: 12px; clip: true;
-    Rectangle {
-        x: 0px; y: 0px; width: 180px; height: parent.height;
-        background: Tokens.violet-soft; clip: true;
-        Image { width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
-        if !root.has-cover: ItemIcon { x: 58px; y: 30px; size: 64px; name: root.name; }
-        TouchArea { mouse-cursor: pointer; clicked => { root.open-requested(root.instance-id); } }
+    background: transparent;
+
+    FrostPanel {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha-strong;
+        border-radius: 14px; hovered: hero-area.has-hover;
+        hero-area := TouchArea { mouse-cursor: pointer; clicked => { root.open-requested(root.instance-id); } }
+        Rectangle {
+            x: 0px; y: 0px; width: 180px; height: parent.height;
+            background: Tokens.accent.with-alpha(0.18); clip: true;
+            Image { width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
+            if !root.has-cover: ItemIcon { x: 58px; y: 30px; size: 64px; name: root.name; }
+            TouchArea { mouse-cursor: pointer; clicked => { root.open-requested(root.instance-id); } }
+        }
+        Text { x: 196px; y: 13px; width: parent.width - 430px; height: 18px; text: "LAST PLAYED  ·  " + root.status-text; color: root.status-color; font-size: 12px; font-weight: 600; overflow: elide; }
+        Text { x: 196px; y: 34px; width: parent.width - 430px; height: 32px; text: root.name; color: Tokens.ink; font-size: 25px; font-weight: 700; overflow: elide; }
+        Text { x: 196px; y: 68px; width: parent.width - 430px; height: 22px; text: root.loader + "  ·  Minecraft " + root.version + "  ·  " + root.last-played; color: Tokens.muted; font-size: 14px; overflow: elide; }
+        Text { x: 196px; y: 94px; width: parent.width - 430px; height: 18px; text: root.playtime + " played  ·  " + root.worlds + " worlds  ·  " + root.screenshots + " screenshots"; color: Tokens.muted; font-size: 12px; overflow: elide; }
+        PlayButton { x: parent.width - 212px; y: 22px; width: 196px; height: 42px; state: root.play-kind; label: root.play-label; play => { root.launch-requested(root.instance-id); } stop => { root.stop-requested(root.instance-id); } }
+        Button { x: parent.width - 212px; y: 72px; width: 96px; height: 34px; label: "Settings"; kind: "secondary"; clicked => { root.settings-requested(root.instance-id); } }
+        Button { x: parent.width - 108px; y: 72px; width: 92px; height: 34px; label: "Open"; kind: "secondary"; clicked => { root.open-requested(root.instance-id); } }
     }
-    Text { x: 196px; y: 13px; width: parent.width - 430px; height: 18px; text: "LAST PLAYED  ·  " + root.status-text; color: root.status-color; font-size: 12px; font-weight: 600; overflow: elide; }
-    Text { x: 196px; y: 34px; width: parent.width - 430px; height: 32px; text: root.name; color: Tokens.ink; font-size: 25px; font-weight: 700; overflow: elide; }
-    Text { x: 196px; y: 68px; width: parent.width - 430px; height: 22px; text: root.loader + "  ·  Minecraft " + root.version + "  ·  " + root.last-played; color: Tokens.muted; font-size: 14px; overflow: elide; }
-    Text { x: 196px; y: 94px; width: parent.width - 430px; height: 18px; text: root.playtime + " played  ·  " + root.worlds + " worlds  ·  " + root.screenshots + " screenshots"; color: Tokens.muted; font-size: 12px; overflow: elide; }
-    PlayButton { x: parent.width - 212px; y: 22px; width: 196px; height: 42px; state: root.play-kind; label: root.play-label; play => { root.launch-requested(root.instance-id); } stop => { root.stop-requested(root.instance-id); } }
-    Button { x: parent.width - 212px; y: 72px; width: 96px; height: 34px; label: "Settings"; kind: "secondary"; clicked => { root.settings-requested(root.instance-id); } }
-    Button { x: parent.width - 108px; y: 72px; width: 92px; height: 34px; label: "Open"; kind: "secondary"; clicked => { root.open-requested(root.instance-id); } }
 }

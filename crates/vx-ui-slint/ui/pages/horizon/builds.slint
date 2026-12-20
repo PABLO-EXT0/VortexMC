@@ -22,7 +22,7 @@ component RowChip inherits Rectangle {
         ? (area.has-hover ? Tokens.error.with-alpha(0.34) : Tokens.error.with-alpha(0.2))
         : (area.has-hover ? Tokens.surface-3 : Tokens.surface-2);
     visible: root.live;
-    animate opacity { duration: ControlStyle.fast; easing: ease-out; }
+    animate opacity, background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     area := TouchArea { enabled: root.live; mouse-cursor: pointer; clicked => { focus.focus(); if root.live { root.clicked(); } } }
     focus := FocusScope {
         focus-on-click: false;
@@ -51,8 +51,9 @@ export component BuildRow inherits Rectangle {
     init => { self.shown = true; }
     height: 72px;
     border-radius: 9px;
-    border-width: 1px; border-color: Tokens.border;
-    background: row-area.pressed ? Tokens.surface-3 : (row-area.has-hover || pending ? Tokens.surface-2 : Tokens.surface-2);
+    border-width: 1px; border-color: row-area.has-hover || root.pending ? Tokens.border-strong : Tokens.border;
+    background: row-area.pressed ? Tokens.surface-3 : (row-area.has-hover || pending ? Tokens.surface-3 : Tokens.surface-2);
+    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
     row-area := TouchArea {}
     // Press ripple from the pointer-down point, under the row's content.

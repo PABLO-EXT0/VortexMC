@@ -1,4 +1,6 @@
 import { Tokens } from "../tokens.slint";
+import { Backdrop } from "frost.slint";
+import { LogoTint } from "../chrome/logo-tint.slint";
 // Frosted panel: the pre-blurred wallpaper (cropped to the panel) under a translucent tint, with a hairline border.
 // Clip the backdrop and tint to the same rounded outline.
 export component Glass inherits Rectangle {
@@ -15,11 +17,20 @@ export component Glass inherits Rectangle {
     background: transparent;
     border-width: 0px;
     clip: true;
-    // Flat, uniform Smoked Obsidian frosted tint scaled by glass-strength.
+    // Shared blurred wallpaper cropped to the window position, under a smoked tint.
+    Image {
+        x: Backdrop.wall-x - root.absolute-position.x;
+        y: Backdrop.wall-y - root.absolute-position.y;
+        width: Backdrop.wall-w;
+        height: Backdrop.wall-h;
+        source: Backdrop.blurred;
+        image-fit: ImageFit.cover;
+    }
     Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         border-radius: root.border-radius;
-        background: Tokens.surface;
+        background: root.tint.mix(LogoTint.tint, 1 - Tokens.frost-wallpaper-mix)
+            .with-alpha(clamp(root.tint.alpha / 255.0 * root.tint-scale * Tokens.glass-strength, 0.30, 0.86));
     }
     @children
     // Crisp uniform 1px hairline border over the fill.
@@ -28,6 +39,6 @@ export component Glass inherits Rectangle {
         background: transparent;
         border-radius: root.border-radius;
         border-width: 1px;
-        border-color: Tokens.hairline;
+        border-color: Tokens.frost-edge;
     }
 }

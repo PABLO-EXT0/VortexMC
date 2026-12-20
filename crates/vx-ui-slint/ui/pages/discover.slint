@@ -43,15 +43,18 @@ export component DiscoverPage inherits Rectangle {
     // Where the open filter menu hangs, in this page's coordinates: under the chip or pill that was pressed.
     property <length> menu-x: 0px;
     property <length> menu-y: 0px;
+    // Centered frosted-glass column.
+    property <length> col-w: max(0px, min(root.width - 72px, 1260px));
+    property <length> col-x: (root.width - root.col-w) / 2;
     // Where each menu opens when no press has placed it (the screenshot tour opens them directly): under its control.
-    property <length> menu-x-at: root.menu-x > 0px ? root.menu-x : (root.open-menu == "content" ? 550px : root.open-menu == "loader" ? 34px : root.open-menu == "minecraft" ? 40px + (root.width - 92px) * 0.18 : root.open-menu == "category" ? 46px + (root.width - 92px) * 0.36 : root.open-menu == "source" ? 52px + (root.width - 92px) * 0.60 : root.open-menu == "sort" ? 58px + (root.width - 92px) * 0.79 : root.width - 334px);
+    property <length> menu-x-at: root.menu-x > 0px ? root.menu-x : (root.open-menu == "content" ? root.col-x + 530px : root.open-menu == "loader" ? root.col-x + 18px : root.open-menu == "minecraft" ? root.col-x + 24px + (root.col-w - 60px) * 0.18 : root.open-menu == "category" ? root.col-x + 30px + (root.col-w - 60px) * 0.36 : root.open-menu == "source" ? root.col-x + 36px + (root.col-w - 60px) * 0.60 : root.open-menu == "sort" ? root.col-x + 42px + (root.col-w - 60px) * 0.79 : root.col-x + root.col-w - 318px);
     property <length> menu-y-at: root.menu-y > 0px ? root.menu-y : (root.open-menu == "content" ? 50px : root.open-menu == "instance" ? 106px : 154px);
-    background: Tokens.bg;
+    background: transparent;
 
     TouchArea { width: root.width; height: root.height; clicked => { root.open-menu = ""; } }
-    // Header and results are placed directly in the page content area.
+    // Header and results sit in the centered frosted-glass column.
     DiscoverFilterPanel {
-        x: 0px; y: 0px; width: parent.width; height: 226px;
+        x: root.col-x; y: 0px; width: root.col-w; height: 226px;
         search-text: root.search-text; instance-name: root.instance-name;
         content-value: root.content-value; loader-value: root.loader-value; minecraft-value: root.minecraft-value;
         category-value: root.category-value; source-value: root.source-value; sort-value: root.sort-value;
@@ -77,7 +80,7 @@ export component DiscoverPage inherits Rectangle {
         toggle-incompatible(value) => { root.show-incompatible = value; DiscoverState.filter-changed("show-incompatible", value ? "true" : "false"); root.result-state = "loading"; DiscoverState.search-request(root.search-text); }
     }
     DiscoverResultsPanel {
-        x: 0px; y: 228px; width: parent.width; height: max(0px, parent.height - 228px);
+        x: root.col-x; y: 228px; width: root.col-w; height: max(0px, parent.height - 228px);
         results: root.results; installed-only: root.installed-only; result-state: root.result-state; loading-more: root.loading-more;
         has-more: DiscoverState.has-more; results-summary: DiscoverState.results-summary; wave-start: DiscoverState.wave-start;
         error-source: DiscoverState.error-source; sort-value: root.sort-value;
@@ -111,7 +114,7 @@ export component DiscoverPage inherits Rectangle {
         chose(option) => { root.select-option(root.open-menu, option); }
     }
     if root.install-error-id != "": Rectangle {
-        x: 26px; y: max(0px, root.height - 58px); width: min(720px, root.width - 52px); height: 38px; border-radius: 8px; background: Tokens.surface; border-width: 1px; border-color: Tokens.error;
+        x: root.col-x; y: max(0px, root.height - 58px); width: min(720px, root.col-w); height: 38px; border-radius: 8px; background: Tokens.surface; border-width: 1px; border-color: Tokens.error;
         Text { x: 12px; width: parent.width - 56px; height: parent.height; text: root.install-error-message; color: Tokens.error; font-size: 15px; vertical-alignment: center; overflow: elide; }
         Image { x: parent.width - 32px; y: parent.height / 2 - 8px; width: 16px; height: 16px; source: Icons.x; colorize: Tokens.error; }
         // Dismiss. The next install clears the error on the Rust side too.

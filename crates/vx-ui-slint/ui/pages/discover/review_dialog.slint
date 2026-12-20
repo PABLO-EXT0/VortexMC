@@ -10,9 +10,10 @@ component ReviewCheck inherits Rectangle {
     background: transparent;
     box := Rectangle {
         x: 0px; y: (parent.height - self.height) / 2; width: 18px; height: 18px; border-radius: 5px;
-        background: root.checked ? Tokens.violet : (area.has-hover ? Tokens.hover : Tokens.well);
+        background: root.checked ? Tokens.accent : (area.has-hover ? Tokens.hover : Tokens.well);
         border-width: 1px;
-        border-color: (root.checked || focus.has-focus) ? Tokens.violet : Tokens.border-strong;
+        border-color: (root.checked || focus.has-focus) ? Tokens.accent : Tokens.border-strong;
+        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         Image {
             x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 12px; height: 12px;
             source: Icons.check; colorize: #FFFFFFFF; opacity: root.checked ? 1 : 0;
@@ -47,8 +48,9 @@ component ReviewButton inherits Rectangle {
     border-width: root.primary ? 0px : 1px;
     border-color: Tokens.border;
     background: root.primary
-        ? (root.disabled ? Tokens.surface-3 : (area.pressed ? Tokens.violet.darker(0.1) : (area.has-hover ? Tokens.violet-hi : Tokens.violet)))
+        ? (root.disabled ? Tokens.surface-3 : (area.pressed ? Tokens.accent.darker(0.1) : (area.has-hover ? Tokens.accent.brighter(0.22) : Tokens.accent)))
         : (area.pressed ? Tokens.surface-3 : (area.has-hover ? Tokens.surface-3 : Tokens.surface-2));
+    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     Text {
         width: parent.width; height: parent.height; text: root.label;
         color: root.primary ? (root.disabled ? Tokens.muted : #FFFFFFFF) : Tokens.ink;

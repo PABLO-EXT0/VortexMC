@@ -10,6 +10,7 @@ import { SettingsMorePage } from "settings_more.slint";
 import { Icons } from "../icons/icons.slint";
 import { Tokens } from "../tokens.slint";
 import { ControlStyle } from "../controls/style.slint";
+import { FrostPanel } from "../widgets/frost.slint";
 import { SettingsStyle } from "settings/style.slint";
 import { ScrollView } from "std-widgets.slint";
 
@@ -20,7 +21,7 @@ export component SettingsPage inherits Rectangle {
     in-out property<string> search: "";
     // Last sidebar index, retained for the existing page interface.
     property<int> from-index: 0;
-    background: Tokens.bg;
+    background: transparent;
 
     // Sidebar rows, top to bottom. Interface and Tab order share a row; Usage sits under Storage; Audit log under Security.
     pure function index-of(name: string) -> int {
@@ -71,9 +72,9 @@ export component SettingsPage inherits Rectangle {
     init => { SettingsStyle.content-width = root.panel-width - 48px; }
     changed panel-width => { SettingsStyle.content-width = root.panel-width - 48px; }
 
-    Rectangle {
+    FrostPanel {
         x: 16px; y: 16px; width: root.sidebar-width; height: root.height - 32px;
-        border-width: 1px; border-color: Tokens.border; border-radius: 12px; background: Tokens.rail;
+        border-radius: 12px; tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha-strong;
         Text { x: 16px; y: 16px; text: "Settings"; color: Tokens.ink; font-size: 24px; font-weight: 700; }
         Rectangle {
             x: 12px; y: 58px; width: parent.width - 24px; height: 40px; border-radius: 7px;
@@ -110,9 +111,9 @@ export component SettingsPage inherits Rectangle {
             if root.search != "" && list.height == 0px: Text { x: 8px; width: parent.width - 16px; height: 40px; text: "No settings found"; color: Tokens.muted; font-size: 13px; }
         }
     }
-    Rectangle {
+    FrostPanel {
         x: root.sidebar-width + 28px; y: 16px; width: root.width - self.x - 16px; height: root.height - 32px;
-        background: Tokens.surface; border-color: Tokens.border; border-width: 1px; border-radius: 12px; clip: true;
+        border-radius: 12px; tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha;
         ScrollView {
             width: parent.width; height: parent.height; content-width: root.panel-width;
             content-height: max(self.height, 850px);

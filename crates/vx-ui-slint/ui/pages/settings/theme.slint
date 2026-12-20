@@ -25,20 +25,19 @@ export component ThemePanel inherits Rectangle {
             }
         }
     }
-    SettingRow { y: 188px; height: SettingsStyle.row-pitch; label: Tokens.light-mode ? "Color theme: Daylight" : "Color theme: Deep Obsidian"; kind: "toggle"; checked <=> Tokens.light-mode; }
-    SettingRow { y: 188px + SettingsStyle.row-pitch; label: "Theme preset"; kind: "select"; value <=> SettingsState.theme; options: SettingsState.theme-options; changed(key, value) => { root.changed("appearance.theme", value); } }
-    Rectangle { y: 188px + 2 * SettingsStyle.row-pitch; width: SettingsStyle.content-width; height: SettingsStyle.row-pitch;
+    SettingRow { y: 188px; height: SettingsStyle.row-pitch; label: "Theme preset"; kind: "select"; value <=> SettingsState.theme; options: SettingsState.theme-options; changed(key, value) => { root.changed("appearance.theme", value); } }
+    Rectangle { y: 188px + SettingsStyle.row-pitch; width: SettingsStyle.content-width; height: SettingsStyle.row-pitch;
         Text { x: 0px; y: 0px; width: SettingsStyle.control-left - 24px; height: parent.height; text: "Accent color"; horizontal-alignment: left; color: SettingsStyle.row-label-ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.row-label-weight; vertical-alignment: center; }
         AccentColorControl { x: SettingsStyle.control-left; y: (parent.height - SettingsStyle.control-height) / 2; disabled: false;
             changed(value) => { SettingsState.accent-text = value; root.changed("appearance.accent", value); }
         }
         Rule { y: parent.height - 1px; }
     }
-    SettingRow { y: 188px + 3 * SettingsStyle.row-pitch; label: "Glass intensity"; kind: "range"; amount <=> SettingsState.glass; changed(key, value) => { root.changed("appearance.glass", value); } }
-    SettingRow { y: 188px + 4 * SettingsStyle.row-pitch; label: "Backdrop blur"; kind: "select"; value <=> SettingsState.blur; options: ["Off", "Low", "Medium", "High"]; changed(key, value) => { root.changed("appearance.blur", value); } }
+    SettingRow { y: 188px + 2 * SettingsStyle.row-pitch; label: "Glass intensity"; kind: "range"; amount <=> SettingsState.glass; changed(key, value) => { root.changed("appearance.glass", value); } }
+    SettingRow { y: 188px + 3 * SettingsStyle.row-pitch; label: "Backdrop blur"; kind: "select"; value <=> SettingsState.blur; options: ["Off", "Low", "Medium", "High"]; changed(key, value) => { root.changed("appearance.blur", value); } }
     // Restore row: the label on the left, and the shared secondary Button always shown on the right, in the same
     // column and at the same width and height as the dropdowns above. Label and button share one vertical centre line.
-    Rectangle { y: 188px + 5 * SettingsStyle.row-pitch; width: SettingsStyle.content-width; height: SettingsStyle.row-pitch;
+    Rectangle { y: 188px + 4 * SettingsStyle.row-pitch; width: SettingsStyle.content-width; height: SettingsStyle.row-pitch;
         Text { x: 0px; y: 0px; width: SettingsStyle.control-left - 24px; height: parent.height; text: "Restore appearance"; horizontal-alignment: left; color: SettingsStyle.row-label-ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.row-label-weight; vertical-alignment: center; }
         restore-button := Button { x: SettingsStyle.control-left; y: (parent.height - SettingsStyle.control-height) / 2; width: SettingsStyle.control-width; height: SettingsStyle.control-height; label: "Reset"; kind: "secondary";
             clicked => { root.confirm-reset = true; }

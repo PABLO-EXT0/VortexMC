@@ -3,6 +3,7 @@ import { Nav, Chrome } from "../host/nav.slint";
 import { HomeState } from "../host/home.slint";
 import { InstanceState } from "../host/instance.slint";
 import { LogViewerState } from "../pages/logs/state.slint";
+import { Backdrop } from "../widgets/frost.slint";
 
 component StatusLink inherits TouchArea {
     in property<string> label;
@@ -19,17 +20,30 @@ component StatusLink inherits TouchArea {
 
 export component StatusBar inherits Rectangle {
     in property<float> ui-scale: 1;
-    background: Tokens.chrome;
+    background: #00000000;
+    clip: true;
+    Image {
+        x: Backdrop.wall-x - root.absolute-position.x;
+        y: Backdrop.wall-y - root.absolute-position.y;
+        width: Backdrop.wall-w;
+        height: Backdrop.wall-h;
+        source: Backdrop.blurred;
+        image-fit: ImageFit.cover;
+    }
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        background: Tokens.frost-tint.with-alpha(clamp(Tokens.frost-alpha-strong * Tokens.glass-strength, 0.36, 0.86));
+    }
     property<bool> detail: Nav.route == "instance";
     property<string> active-id: root.detail ? Nav.instance-id : HomeState.selected-id;
     property<string> home-name: "";
     property<string> active-name: root.detail ? InstanceState.instance-name : root.home-name;
     property<string> play-state: root.detail ? InstanceState.play-kind : HomeState.launch-state;
-    Rectangle { y: 0px; height: 1px; width: parent.width; background: Tokens.border; }
+    Rectangle { y: 0px; height: 1px; width: parent.width; background: #FFFFFF1A; }
     Rectangle {
         x: 14px * root.ui-scale; width: 8px * root.ui-scale; height: self.width;
         border-radius: self.width/2;
-        background: root.play-state == "running" ? Tokens.success : root.play-state == "crashed" ? Tokens.warn : Tokens.cyan;
+        background: root.play-state == "running" ? Tokens.success : root.play-state == "crashed" ? Tokens.warn : Tokens.accent;
     }
     Text {
         visible: root.detail || root.active-id == "";
@@ -47,15 +61,14 @@ export component StatusBar inherits Rectangle {
         color: Tokens.ink; font-size: 12px * root.ui-scale; vertical-alignment: center; overflow: elide;
     }
     actions := HorizontalLayout {
-        x: parent.width - self.width - 12px * root.ui-scale; width: 375px * root.ui-scale; height: 20px * root.ui-scale; y: (parent.height - self.height)/2;
+        x: parent.width - self.width - 12px * root.ui-scale; width: 280px * root.ui-scale; height: 20px * root.ui-scale; y: (parent.height - self.height)/2;
         alignment: end; spacing: 5px * root.ui-scale;
         Rectangle {
             width: 100px * root.ui-scale; height: 20px * root.ui-scale; border-radius: 4px;
-            background: Tokens.cyan-soft;
-            Text { text: "SW · Low RAM"; color: Tokens.cyan; font-size: 11px * root.ui-scale; horizontal-alignment: center; vertical-alignment: center; }
+            background: Tokens.accent.with-alpha(0.14);
+            Text { text: "SW · Low RAM"; color: Tokens.accent; font-size: 11px * root.ui-scale; horizontal-alignment: center; vertical-alignment: center; }
         }
         StatusLink { ui-scale: root.ui-scale; width: 65px * root.ui-scale; icon: @image-url("../icons/terminal.svg"); label: "Logs"; clicked => { if root.active-id == "" { LogViewerState.open-launcher(); } else { LogViewerState.open-game(root.active-id, root.active-name); } } }
-        StatusLink { ui-scale: root.ui-scale; width: 100px * root.ui-scale; icon: @image-url("../icons/download.svg"); label: "Downloads"; tint: Chrome.download-progress >= 0 ? Tokens.cyan : Tokens.muted; clicked => { if Nav.active-panel == "downloads" { Nav.active-panel = ""; } else { Nav.open-panel("downloads"); } } }
-        StatusLink { ui-scale: root.ui-scale; width: 90px * root.ui-scale; icon: Tokens.light-mode ? @image-url("../icons/sun.svg") : @image-url("../icons/moon.svg"); label: Tokens.light-mode ? "Light" : "Dark"; clicked => { Tokens.light-mode = !Tokens.light-mode; } }
+        StatusLink { ui-scale: root.ui-scale; width: 100px * root.ui-scale; icon: @image-url("../icons/download.svg"); label: "Downloads"; tint: Chrome.download-progress >= 0 ? Tokens.accent : Tokens.muted; clicked => { if Nav.active-panel == "downloads" { Nav.active-panel = ""; } else { Nav.open-panel("downloads"); } } }
     }
 }

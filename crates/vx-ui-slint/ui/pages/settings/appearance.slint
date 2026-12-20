@@ -18,6 +18,7 @@ component SubTab inherits Rectangle {
     horizontal-stretch: 0;
     border-radius: 6px;
     background: area.has-hover && !root.selected ? Tokens.hover : transparent;
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
     lbl := Text { x: 0px; width: parent.width; height: parent.height; text: root.label; font-family: Type.ui-family; font-size: SettingsStyle.subtab-size; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; color: root.selected ? Tokens.accent : Tokens.muted;  }
     area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }

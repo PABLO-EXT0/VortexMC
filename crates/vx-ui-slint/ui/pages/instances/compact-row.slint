@@ -1,5 +1,6 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
 import { PlayButton } from "../../controls/play_button.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 
@@ -30,13 +31,13 @@ export component InstanceCompactRow inherits Rectangle {
     property<bool> busy: root.installing || root.downloading;
     property<bool> shown: false;
     init => { shown = true; }
-    // Dark tint, so the text stays readable over bright scenery.
-    background: hovered ? Tokens.surface-2 : Tokens.surface;
-    border-width: 1px; border-color: Tokens.border; border-radius: 10px;
+    background: transparent;
 
-    body := Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
-        background: transparent;
+    body := FrostPanel {
+        x: 0px; y: root.hovered ? -2px : 0px; width: parent.width; height: parent.height;
+        tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha-strong;
+        border-radius: 12px; hovered: root.hovered;
+        animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
 
         Rectangle {

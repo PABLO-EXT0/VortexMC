@@ -2,7 +2,9 @@ import { Tokens } from "../tokens.slint";
 import { CaptionWindows } from "../frame/caption-windows.slint";
 import { CaptionLinux } from "../frame/caption-linux.slint";
 import { Chrome, Nav } from "../host/nav.slint";
-import { InstanceTabs } from "instance_tabs.slint";
+import { ControlStyle } from "../controls/style.slint";
+import { NewInstanceState } from "../host/new_instance.slint";
+import { Backdrop } from "../widgets/frost.slint";
 
 component HeaderIcon inherits TouchArea {
     in property<image> icon;
@@ -18,12 +20,13 @@ component HeaderIcon inherits TouchArea {
         border-radius: 7px * root.ui-scale;
         background: root.pressed || root.active ? Tokens.surface-3 : root.has-hover ? Tokens.surface-2 : #00000000;
         border-width: 1px; border-color: root.has-hover || root.active ? Tokens.border : #00000000;
+        animate background, border-color { duration: ControlStyle.fast; }
     }
-    Image { source: root.icon; colorize: root.active ? Tokens.cyan : Tokens.ink; width: 19px * root.ui-scale; height: self.width; }
+    Image { source: root.icon; colorize: root.active ? Tokens.accent : Tokens.ink; width: 19px * root.ui-scale; height: self.width; }
     Rectangle {
         visible: root.dot; x: parent.width - 10px * root.ui-scale; y: 3px * root.ui-scale;
         width: 8px * root.ui-scale; height: self.width; border-radius: self.width / 2;
-        background: Tokens.cyan; border-width: 1px; border-color: Tokens.chrome;
+        background: Tokens.accent; border-width: 1px; border-color: #0A0D14FF;
     }
 }
 
@@ -44,9 +47,21 @@ export component Header inherits Rectangle {
     callback drag-window();
     callback quick-jump();
 
-    height: root.chrome-height; width: 100%; background: Tokens.chrome;
+    height: root.chrome-height; width: 100%; background: #00000000; clip: true;
     property<length> caption-width: root.linux ? 120px * root.ui-scale : 201px;
-    property<length> brand-width: 160px * root.ui-scale;
+
+    Image {
+        x: Backdrop.wall-x - root.absolute-position.x;
+        y: Backdrop.wall-y - root.absolute-position.y;
+        width: Backdrop.wall-w;
+        height: Backdrop.wall-h;
+        source: Backdrop.blurred;
+        image-fit: ImageFit.cover;
+    }
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        background: Tokens.frost-tint.with-alpha(clamp(Tokens.frost-alpha-strong * Tokens.glass-strength, 0.36, 0.86));
+    }
 
     TouchArea {
         width: parent.width; height: parent.height;
@@ -55,47 +70,44 @@ export component Header inherits Rectangle {
         }
         double-clicked => { root.window-action("maximize"); }
     }
-    Rectangle { y: parent.height - 1px; height: 1px; width: parent.width; background: Tokens.border; }
+    Rectangle { y: parent.height - 1px; height: 1px; width: parent.width; background: #FFFFFF1A; }
     Rectangle {
         x: 10px * root.ui-scale; y: (parent.height - self.height)/2;
         width: 32px * root.ui-scale; height: self.width; border-radius: 8px * root.ui-scale;
-        background: #101222FF; border-width: 1px; border-color: Tokens.violet;
+        background: #101222FF; border-width: 1px; border-color: Tokens.accent;
         Image { source: @image-url("vortex-swirl.png"); width: 23px * root.ui-scale; height: self.width; image-fit: contain; }
     }
     Text {
         x: 50px * root.ui-scale; width: 105px * root.ui-scale; height: parent.height;
         text: "VortexMC"; font-weight: 800; font-size: 16px * root.ui-scale; color: Tokens.ink; vertical-alignment: center;
     }
-    Rectangle { x: root.brand-width - 5px * root.ui-scale; y: 10px * root.ui-scale; width: 1px; height: parent.height - 20px * root.ui-scale; background: Tokens.border; }
-    InstanceTabs {
-        x: root.brand-width; y: 0px; width: max(0px, utilities.x - self.x - 12px * root.ui-scale); height: parent.height;
-        ui-scale: root.ui-scale;
+    TouchArea {
+        x: (root.width - self.width) / 2; y: (parent.height - self.height) / 2;
+        width: 260px * root.ui-scale; height: 34px * root.ui-scale;
+        mouse-cursor: pointer; accessible-role: button; accessible-label: "Quick Jump, Control K";
+        accessible-action-default => { root.quick-jump(); }
+        clicked => { root.quick-jump(); }
+        Rectangle {
+            border-radius: self.height / 2; background: parent.has-hover ? #FFFFFF1A : #FFFFFF0F; border-width: 1px;
+            animate background, border-color { duration: ControlStyle.fast; }
+            border-color: parent.has-hover ? Tokens.accent : #FFFFFF1A;
+            Image { source: @image-url("../icons/search.svg"); colorize: Tokens.muted; x: 12px * root.ui-scale; width: 16px * root.ui-scale; height: self.width; }
+            Text { x: 36px * root.ui-scale; width: 150px * root.ui-scale; height: parent.height; text: "Quick Jump…"; color: Tokens.muted; font-size: 12px * root.ui-scale; vertical-alignment: center; overflow: elide; }
+            Rectangle {
+                x: parent.width - self.width - 6px * root.ui-scale; width: 47px * root.ui-scale; height: 22px * root.ui-scale; border-radius: 4px;
+                background: Tokens.surface-2; border-width: 1px; border-color: Tokens.border;
+                Text { text: "Ctrl+K"; font-size: 10px * root.ui-scale; color: Tokens.muted; vertical-alignment: center; horizontal-alignment: center; }
+            }
+        }
     }
     utilities := HorizontalLayout {
         x: root.width - root.caption-width - self.width - 8px * root.ui-scale;
-        width: 450px * root.ui-scale; height: 34px * root.ui-scale; y: (parent.height - self.height)/2;
+        width: 272px * root.ui-scale; height: 34px * root.ui-scale; y: (parent.height - self.height)/2;
         spacing: 4px * root.ui-scale; alignment: end;
-        TouchArea {
-            width: 170px * root.ui-scale; height: 34px * root.ui-scale;
-            mouse-cursor: pointer; accessible-role: button; accessible-label: "Quick Jump, Control K";
-            accessible-action-default => { root.quick-jump(); }
-            clicked => { root.quick-jump(); }
-            Rectangle {
-                border-radius: 7px * root.ui-scale; background: Tokens.well; border-width: 1px;
-                border-color: parent.has-hover ? Tokens.violet : Tokens.border;
-                Image { source: @image-url("../icons/search.svg"); colorize: Tokens.muted; x: 8px * root.ui-scale; width: 16px * root.ui-scale; height: self.width; }
-                Text { x: 30px * root.ui-scale; width: 84px * root.ui-scale; height: parent.height; text: "Quick Jump…"; color: Tokens.muted; font-size: 12px * root.ui-scale; vertical-alignment: center; overflow: elide; }
-                Rectangle {
-                    x: parent.width - self.width - 6px * root.ui-scale; width: 47px * root.ui-scale; height: 22px * root.ui-scale; border-radius: 4px;
-                    background: Tokens.surface-2; border-width: 1px; border-color: Tokens.border;
-                    Text { text: "Ctrl+K"; font-size: 10px * root.ui-scale; color: Tokens.muted; vertical-alignment: center; horizontal-alignment: center; }
-                }
-            }
-        }
+        HeaderIcon { ui-scale: root.ui-scale; icon: @image-url("../icons/plus.svg"); label: "New instance"; clicked => { NewInstanceState.show(0, ""); } }
+        HeaderIcon { ui-scale: root.ui-scale; icon: @image-url("../icons/rotate-cw.svg"); label: "Refresh"; clicked => { root.window-action("refresh"); } }
         HeaderIcon { ui-scale: root.ui-scale; icon: @image-url("../icons/download.svg"); label: "Downloads"; dot: Chrome.download-progress >= 0; active: Nav.active-panel == "downloads"; clicked => { root.navigate("downloads"); } }
         HeaderIcon { ui-scale: root.ui-scale; icon: @image-url("../icons/bell.svg"); label: "Notifications"; dot: root.has-unread; active: Nav.active-panel == "notifications"; clicked => { root.navigate("notifications"); } }
-        HeaderIcon { ui-scale: root.ui-scale; icon: @image-url("../icons/rotate-cw.svg"); label: "Refresh"; clicked => { root.window-action("refresh"); } }
-        HeaderIcon { ui-scale: root.ui-scale; icon: Tokens.light-mode ? @image-url("../icons/moon.svg") : @image-url("../icons/sun.svg"); label: Tokens.light-mode ? "Dark mode" : "Light mode"; clicked => { Tokens.light-mode = !Tokens.light-mode; } }
         account := TouchArea {
             width: 120px * root.ui-scale; height: 34px * root.ui-scale;
             mouse-cursor: pointer; accessible-role: button; accessible-label: root.account-name;
@@ -103,10 +115,11 @@ export component Header inherits Rectangle {
             clicked => { root.navigate("account"); }
             Rectangle {
                 border-radius: 7px * root.ui-scale; background: account.has-hover || Nav.active-panel == "account" ? Tokens.surface-3 : Tokens.surface;
-                border-width: 1px; border-color: Tokens.border;
+                border-width: 1px; border-color: account.has-hover || Nav.active-panel == "account" ? Tokens.border-strong : #FFFFFF1A;
+                animate background, border-color { duration: ControlStyle.fast; }
                 Rectangle {
-                    x: 7px * root.ui-scale; width: 23px * root.ui-scale; height: self.width; border-radius: 5px * root.ui-scale; background: Tokens.violet-soft; clip: true;
-                    Image { source: root.has-avatar ? root.avatar : @image-url("../icons/user-round.svg"); width: parent.width; height: parent.height; image-fit: contain; colorize: root.has-avatar ? #00000000 : Tokens.violet-hi; }
+                    x: 7px * root.ui-scale; width: 23px * root.ui-scale; height: self.width; border-radius: 5px * root.ui-scale; background: Tokens.accent.with-alpha(0.16); clip: true;
+                    Image { source: root.has-avatar ? root.avatar : @image-url("../icons/user-round.svg"); width: parent.width; height: parent.height; image-fit: contain; colorize: root.has-avatar ? #00000000 : Tokens.accent; }
                 }
                 Text { x: 36px * root.ui-scale; width: parent.width - self.x - 17px * root.ui-scale; height: parent.height; text: root.account-name; color: Tokens.ink; font-size: 12px * root.ui-scale; vertical-alignment: center; overflow: elide; }
                 Image { x: parent.width - 15px * root.ui-scale; width: 11px * root.ui-scale; height: self.width; source: @image-url("../icons/chevron-down.svg"); colorize: Tokens.muted; }

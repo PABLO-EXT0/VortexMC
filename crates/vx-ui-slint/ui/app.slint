@@ -76,7 +76,9 @@ export component AppWindow inherits Window {
     property<length> status-height: 28px * root.ui-scale;
     property<bool> rail-collapsed: false;
     property<length> rail-width: (root.rail-collapsed ? 64px : 220px) * root.ui-scale;
+    animate rail-width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     property<bool> palette-open: false;
+    property<length> slide-distance: 24px * root.ui-scale;
     in-out property<image> wallpaper: @image-url("../assets/wallpaper-placeholder.png");
     // Blurred copy the glass reads. Rust sets it with `wallpaper`; Backdrop.blurred takes it at the crossfade midpoint.
     in-out property<image> blurred-wallpaper: @image-url("../assets/wallpaper-placeholder.png");
@@ -169,50 +171,52 @@ export component AppWindow inherits Window {
             reject
         }
         Image {
-            visible: Nav.route == "home" && SettingsState.scenery && root.wall-a-loaded;
+            visible: SettingsState.scenery && root.wall-a-loaded;
             source: root.wall-a; image-fit: cover;
             x: 0px; y: 0px; width: root.width; height: root.height;
         }
         Image {
-            visible: Nav.route == "home" && SettingsState.scenery && root.wall-b-loaded;
+            visible: SettingsState.scenery && root.wall-b-loaded;
             source: root.wall-b; image-fit: cover;
             x: 0px; y: 0px; width: root.width; height: root.height;
             opacity: root.wall-b-top ? 1 : 0;
             animate opacity { duration: ControlStyle.slow * 2; easing: ControlStyle.ease; }
         }
-        // A single atmospheric wallpaper and lightweight scrims behind Home only.
+        // Off Home a translucent veil keeps the wallpaper visible behind the pages; Home stays sharp and clear.
         Rectangle {
-            visible: Nav.route == "home" && SettingsState.scenery && root.wallpaper-ready;
-            x: root.rail-width; y: root.chrome-height; width: root.width - self.x; height: root.height - self.y - root.status-height;
-            background: @linear-gradient(180deg, #080A1055 0%, #080A1000 35%, #080A10C4 100%);
+            x: 0px; y: 0px; width: root.width; height: root.height;
+            background: #080B12FF;
+            opacity: root.route == "home" ? 0.0 : 0.44;
+            animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
         }
+        // The user's "Background dimming" setting.
         Rectangle {
-            visible: Nav.route == "home" && SettingsState.scenery && root.wallpaper-ready;
-            x: root.rail-width; y: root.chrome-height; width: root.width - self.x; height: root.height - self.y - root.status-height;
+            visible: SettingsState.scenery && root.wallpaper-ready;
+            x: 0px; y: 0px; width: root.width; height: root.height;
             background: #000000FF.with-alpha(clamp(SettingsState.dimming * SettingsState.dimming * SettingsState.dimming * 0.0000008, 0, 0.8));
         }
         workspace := Rectangle {
             x: root.rail-width; y: root.chrome-height; width: max(0px, root.width - self.x); height: max(0px, root.height - self.y - root.status-height);
             clip: true;
-            background: Nav.route == "home" ? #00000000 : Tokens.bg;
+            background: #00000000;
             // Home's existing internal canvas starts at (-87, -60). Offset it until those page-local offsets are migrated.
-            HomeHost { visible: Nav.route == "home"; x: 87px; y: 60px; width: max(0px, parent.width - 174px); height: max(0px, parent.height - 60px); ui-scale: root.ui-scale; }
-            DiscoverPage { visible: Nav.route == "discover"; x: 0px; y: 0px; width: parent.width; height: parent.height; }
-            InstancesHost { visible: Nav.route == "instances"; x: 0px; y: 0px; width: parent.width; height: parent.height; }
-            ServersPage { visible: Nav.route == "servers"; x: 0px; y: 0px; width: parent.width; height: parent.height; }
-            TrashPage { visible: Nav.route == "trash"; x: 0px; y: 0px; width: parent.width; height: parent.height; }
-            SkinPage { visible: Nav.route == "skin"; x: 0px; y: 0px; width: parent.width; height: parent.height; }
-            AccountsHost { visible: Nav.route == "accounts"; x: 0px; y: 0px; width: parent.width; height: parent.height; }
-            HorizonHost { visible: Nav.route == "horizon"; x: 0px; y: 0px; width: parent.width; height: parent.height; }
-            SettingsPage { visible: Nav.route == "settings"; x: 0px; y: 0px; width: parent.width; height: parent.height; }
+            HomeHost { visible: Nav.route == "home"; x: 87px + (Nav.route == "home" ? 0px : root.slide-distance); y: 60px; animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } width: max(0px, parent.width - 174px); height: max(0px, parent.height - 60px); ui-scale: root.ui-scale; }
+            DiscoverPage { visible: Nav.route == "discover"; x: Nav.route == "discover" ? 0px : root.slide-distance; animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } y: 0px; width: parent.width; height: parent.height; }
+            InstancesHost { visible: Nav.route == "instances"; x: Nav.route == "instances" ? 0px : root.slide-distance; animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } y: 0px; width: parent.width; height: parent.height; }
+            ServersPage { visible: Nav.route == "servers"; x: Nav.route == "servers" ? 0px : root.slide-distance; animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } y: 0px; width: parent.width; height: parent.height; }
+            TrashPage { visible: Nav.route == "trash"; x: Nav.route == "trash" ? 0px : root.slide-distance; animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } y: 0px; width: parent.width; height: parent.height; }
+            SkinPage { visible: Nav.route == "skin"; x: Nav.route == "skin" ? 0px : root.slide-distance; animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } y: 0px; width: parent.width; height: parent.height; }
+            AccountsHost { visible: Nav.route == "accounts"; x: Nav.route == "accounts" ? 0px : root.slide-distance; animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } y: 0px; width: parent.width; height: parent.height; }
+            HorizonHost { visible: Nav.route == "horizon"; x: Nav.route == "horizon" ? 0px : root.slide-distance; animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } y: 0px; width: parent.width; height: parent.height; }
+            SettingsPage { visible: Nav.route == "settings"; x: Nav.route == "settings" ? 0px : root.slide-distance; animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } y: 0px; width: parent.width; height: parent.height; }
             InstanceHost {
-                visible: Nav.route == "instance"; x: 0px; y: 0px; width: parent.width; height: parent.height;
+                visible: Nav.route == "instance"; x: Nav.route == "instance" ? 0px : root.slide-distance; animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } y: 0px; width: parent.width; height: parent.height;
                 selected-tab: Nav.instance-tab;
                 navigate-tab(tab) => { Nav.instance-tab = tab; InstanceMoreState.tab-changed(tab); }
             }
             InstanceMoreHost {
                 visible: Nav.route == "instance" && (Nav.instance-tab == "saves" || Nav.instance-tab == "diagnostics" || Nav.instance-tab == "settings");
-                x: -86px; y: -200px; width: parent.width + 86px; height: parent.height + 200px; instance-id: Nav.instance-id;
+                x: -86px + (Nav.route == "instance" ? 0px : root.slide-distance); animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } y: -200px; width: parent.width + 86px; height: parent.height + 200px; instance-id: Nav.instance-id;
             }
         }
         LeftRail {
@@ -245,8 +249,8 @@ export component AppWindow inherits Window {
             // The current panel components use fixed reference-canvas anchors. Keep the popovers within
             // the live window while extending their input scrim over the entire shell.
             property<length> reference-right: Nav.active-panel == "account" ? 1685px :
-                Nav.active-panel == "notifications" ? 1544px :
-                Nav.active-panel == "downloads" ? 1484px : 0px;
+                Nav.active-panel == "notifications" ? 1620px :
+                Nav.active-panel == "downloads" ? 1560px : 0px;
             x: min(0px, root.width - 12px - self.reference-right);
             y: Nav.active-panel == "instances" ? 0px : min(0px, root.chrome-height + 6px - 96px);
             width: root.width - self.x; height: root.height - self.y;

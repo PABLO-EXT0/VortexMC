@@ -5,6 +5,7 @@ import { Button, PillTabs } from "../controls/buttons.slint";
 import { EmptyState } from "../controls/indicators.slint";
 import { Icons } from "../icons/icons.slint";
 import { ControlStyle } from "../controls/style.slint";
+import { FrostPanel } from "../widgets/frost.slint";
 import { ScrollView } from "std-widgets.slint";
 import { Nav } from "../host/nav.slint";
 
@@ -14,7 +15,7 @@ export component TrashPage inherits Rectangle {
     width: 1356px;
     // The host places the page 58 px down (app.slint), so the content area is the window less that offset.
     height: 800px;
-    background: Tokens.bg;
+    background: transparent;
 
     property<int> count: TrashState.tab == "worlds" ? TrashState.worlds.length : TrashState.items.length;
 
@@ -25,9 +26,9 @@ export component TrashPage inherits Rectangle {
         q == "" || haystack.replace-all(q, "") != haystack
     }
 
-    Rectangle {
+    FrostPanel {
         x: 16px; y: 16px; width: root.width - 32px; height: 110px;
-        border-radius: 12px; background: Tokens.surface; border-width: 1px; border-color: Tokens.border;
+        border-radius: 12px; tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha;
         Text { x: 18px; y: 12px; width: parent.width - 36px; height: 32px; text: "Trash"; color: Tokens.ink; font-size: 26px; font-weight: 700; }
         Text { x: 18px; y: 48px; width: parent.width - 36px; height: 22px; text: TrashState.summary; color: Tokens.muted; font-size: 14px; overflow: elide; }
         Text { x: 18px; y: 80px; width: parent.width - 36px; height: 20px; text: TrashState.notice; color: Tokens.warn; font-size: 13px; overflow: elide; }
@@ -42,9 +43,9 @@ export component TrashPage inherits Rectangle {
         }
     }
 
-    Rectangle {
+    FrostPanel {
         x: 16px; y: 138px; width: root.width - 32px; height: 52px;
-        background: Tokens.rail; border-width: 1px; border-color: Tokens.border; border-radius: 10px;
+        border-radius: 10px; tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha-strong;
         PillTabs {
             x: 8px; y: 5px; width: min(250px, parent.width * 0.44); height: 42px;
             items: ["Items", "Worlds"]; selected: TrashState.tab == "worlds" ? 1 : 0;

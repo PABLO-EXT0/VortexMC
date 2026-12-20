@@ -18,6 +18,7 @@ export component InstanceActionButton inherits Rectangle {
         : root.danger ? Tokens.error.with-alpha(0.45) : Tokens.border;
     border-width: root.focused ? 2px : 1px;
     border-radius: 7px;
+    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     accessible-role: button;
     accessible-label: root.label;
     accessible-action-default => { if (!root.disabled) { root.clicked(); } }

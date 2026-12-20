@@ -54,10 +54,14 @@ export component Button inherits Rectangle {
         Rectangle {
             width: parent.width;
             height: parent.height;
+            // Primary lifts on hover and settles on press; the focus ring follows.
+            y: root.disabled ? 0px : root.held ? 1px : (root.primary && root.lit) ? -2px : 0px;
+            animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             border-radius: ControlStyle.radius-control;
             background: root.body-fill;
             border-width: 1px;
             border-color: root.body-edge;
+            animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             drop-shadow-blur: root.primary ? 14px : 0px;
             drop-shadow-color: (root.primary && root.lit && !root.disabled) ? ControlStyle.accent.with-alpha(0.32) : #00000000;
 
@@ -84,6 +88,7 @@ export component Button inherits Rectangle {
             }
         }
         FocusRing {
+            y: !root.disabled && root.primary && root.lit && !root.held ? -2px : 0px;
             width: parent.width;
             height: parent.height;
             active: root.focused || action.has-focus;
@@ -122,6 +127,7 @@ export component IconButton inherits Rectangle {
             border-radius: ControlStyle.radius-control;
             background: root.held ? ControlStyle.pressed
                 : (root.lit ? (root.danger ? Tokens.error.with-alpha(0.14) : Tokens.hover) : #00000000);
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             Text {
                 width: parent.width;
                 height: parent.height;
@@ -158,6 +164,7 @@ export component PillTabs inherits Rectangle {
     border-radius: 17px;
     border-width: 1px;
     border-color: (root.focused || tabs-focus.has-focus) ? Tokens.accent : Tokens.border;
+    animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     opacity: root.disabled ? 0.45 : 1;
     animate opacity { duration: ControlStyle.normal; }
     // The selection highlight slides from segment to segment; the segments only draw hover and press.

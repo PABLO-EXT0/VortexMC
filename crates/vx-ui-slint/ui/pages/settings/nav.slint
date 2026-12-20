@@ -12,6 +12,7 @@ export component SettingsNav inherits Pressable {
     in property<bool> own-highlight: false;
     width: 330px; height: 46px;
     background: (root.active && root.own-highlight) ? Tokens.violet-soft : (root.has-hover ? Tokens.hover : transparent);
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
     Rectangle { x: 1px; y: 8px; width: 3px; height: root.height - 16px; background: (root.active && root.own-highlight) ? Tokens.violet : transparent; border-radius: 2px; }
     // Filled glyphs where the set has one (the mockup's nav), outline elsewhere. They sit 3 px above the text centre.

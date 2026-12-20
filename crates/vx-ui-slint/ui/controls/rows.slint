@@ -27,6 +27,7 @@ export component ListRow inherits Rectangle {
         background: row-area.pressed ? #FFFFFF20 : (root.selected ? Tokens.accent.with-alpha(0.14) : ((root.hovered || row-area.has-hover) ? Tokens.hover : #00000000));
         border-width: (root.focused || kbd.has-focus) ? 1px : 0px;
         border-color: ControlStyle.accent;
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         Ripple {
             width: parent.width; height: parent.height; radius: 10px;
             pressed: row-area.pressed;
@@ -80,6 +81,7 @@ export component SettingsRow inherits Rectangle {
     in property<bool> focused: false;
     height: 80px;
     background: root.hovered ? Tokens.hover : #00000000;
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     border-radius: 12px;
     opacity: root.disabled ? 0.48 : 1;
     animate opacity { duration: ControlStyle.normal; }

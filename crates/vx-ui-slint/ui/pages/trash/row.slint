@@ -1,5 +1,6 @@
 import { TrashRow, TrashState } from "state.slint";
 import { ControlStyle } from "../../controls/style.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
 import { Tokens } from "../../tokens.slint";
 
 
@@ -14,6 +15,7 @@ component TrashAction inherits Rectangle {
     background: root.disabled ? Tokens.surface-2 : area.has-hover ? root.tone.with-alpha(0.20) : root.danger ? Tokens.surface-2 : Tokens.cyan-soft;
     border-width: 1px;
     border-color: keys.has-focus ? root.tone : root.tone.with-alpha(0.45);
+    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     Text { width: parent.width; height: parent.height; text: root.label; color: root.disabled ? Tokens.muted : root.tone; font-size: 14px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
     area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { keys.focus(); root.clicked(); } }
     keys := FocusScope {
@@ -31,8 +33,11 @@ export component TrashRowView inherits Rectangle {
     height: 76px;
     background: transparent;
 
-    Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 10px; background: Tokens.surface; border-width: 1px; border-color: Tokens.border;
+    FrostPanel {
+        x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 10px;
+        tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha;
+        hovered: row-hover.has-hover;
+        row-hover := TouchArea { width: parent.width; height: parent.height; }
         Text {
             x: 24px; y: 12px; width: parent.width - 286px; height: 24px;
             text: root.entry.title; color: Tokens.ink; font-family: "Inter"; font-size: 17px; font-weight: 700; overflow: elide;

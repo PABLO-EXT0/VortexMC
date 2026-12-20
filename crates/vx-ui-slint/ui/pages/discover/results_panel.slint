@@ -37,10 +37,10 @@ export component DiscoverResultsPanel inherits Rectangle {
     property <length> bento-top: 0px;
     property <length> results-head: 0px;
     property <length> grid-top: 36px;
-    // Select the number of columns from the available page width.
-    property <int> columns: min(3, max(1, floor((root.width - 40px + 12px) / 330px)));
-    property <length> card-w: (root.width - 40px - (root.columns - 1) * 12px) / root.columns;
-    property <length> card-pitch: 174px;
+    // Select the number of columns from the available centered column width.
+    property <int> columns: min(3, max(1, floor((root.width + 12px) / 330px)));
+    property <length> card-w: (root.width - (root.columns - 1) * 12px) / root.columns;
+    property <length> card-pitch: 134px;
 
     // Loading: a centred spinner and a line of text.
     if root.result-state == "loading": Rectangle {
@@ -51,7 +51,7 @@ export component DiscoverResultsPanel inherits Rectangle {
             Path {
                 width: 44px; height: 44px;
                 commands: "M 22 4 A 18 18 0 1 1 40 22";
-                stroke: Tokens.violet; stroke-width: 3px; fill: transparent;
+                stroke: Tokens.accent; stroke-width: 3px; fill: transparent;
                 opacity: ControlStyle.reduced-motion ? 1 : 0.6 + 0.4 * sin(animation-tick() / 1ms / 5 * 1deg);
             }
         }
@@ -96,14 +96,14 @@ export component DiscoverResultsPanel inherits Rectangle {
         changed room-for-more => { if self.room-for-more && root.auto-asked != root.results.length { root.auto-asked = root.results.length; root.load-more-request(); } }
         init => { if self.room-for-more && root.auto-asked != root.results.length { root.auto-asked = root.results.length; root.load-more-request(); } }
         grid := BouncyScroll {
-            x: 20px; y: 0px; width: parent.width - 40px; height: parent.height;
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
             content-width: self.width;
             property<int> visible-count: rank-layout.preferred-height / 1px;
             property<length> cards-height: self.visible-count == 0 ? 74px : ceil(self.visible-count / root.columns) * root.card-pitch;
             content-height: root.grid-top + self.cards-height + (root.has-more || root.loading-more ? 64px : 0px);
 
-            // Backs the heading and the count, so both stay readable over bright scenery.
-            Rectangle { x: 0px; y: root.results-head; width: parent.width; height: 38px; border-radius: 10px; background: Tokens.bg; }
+            // Soft smoked pill backs the heading and the count, keeping the wallpaper glowing behind.
+            Rectangle { x: 0px; y: root.results-head; width: parent.width; height: 32px; border-radius: 10px; background: Tokens.frost-tint.with-alpha(0.38); border-width: 1px; border-color: Tokens.border; }
             Text {
                 x: 14px; y: root.results-head; width: parent.width - 334px; height: 30px; text: root.installed-only ? "Installed in loaded results" : "All results";
                 color: Style.text; font-size: 21px; font-weight: 650; vertical-alignment: center;

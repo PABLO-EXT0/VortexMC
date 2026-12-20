@@ -1,4 +1,5 @@
 import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
 import { Pressable } from "../../widgets/motion.slint";
 
 export component FilterChip inherits Pressable {
@@ -12,6 +13,7 @@ export component FilterChip inherits Pressable {
         border-width: 1px;
         border-color: root.selected || root.has-focus ? Tokens.violet : Tokens.border;
         background: root.selected ? Tokens.violet-soft : root.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         Text {
             width: parent.width; height: parent.height;
             text: root.label; color: root.selected ? Tokens.violet-hi : Tokens.muted;
@@ -49,6 +51,7 @@ export component ServerAction inherits Pressable {
         background: root.disabled ? Tokens.surface-3
             : root.primary ? (root.has-hover ? Tokens.violet.darker(0.10) : Tokens.violet)
             : root.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         Text {
             x: 8px; width: parent.width - 16px; height: parent.height;
             text: root.label;

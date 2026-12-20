@@ -9,7 +9,7 @@ export global ButtonStyle {
     out property<color> surface-press: Tokens.well;
     // Uniform 1 px hairline, brighter on hover. Focus uses the accent ring.
     out property<color> edge: Tokens.border;
-    out property<color> edge-hover: Tokens.border-strong;
+    out property<color> edge-hover: ControlStyle.accent.with-alpha(0.55);
     // Top inner highlight disabled (zero top white gradient/bar on buttons).
     out property<color> top-highlight: #FFFFFF00;
     out property<color> ink: Tokens.ink;

@@ -1,6 +1,7 @@
 import { ServerCard, SavedServer } from "types.slint";
 import { ServersState } from "state.slint";
 import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
 import { Button } from "../../controls/buttons.slint";
 import { TextField } from "../../controls/inputs.slint";
 import { FrostPanel } from "../../widgets/frost.slint";
@@ -45,7 +46,8 @@ component BoardRow inherits Rectangle {
 
     property<bool> shown: true;
     height: 76px;
-    background: root.chosen ? Tokens.violet-soft : tap.has-hover ? Tokens.surface-2 : Tokens.surface;
+    background: root.chosen ? Tokens.violet-soft : tap.has-hover ? Tokens.surface-2 : transparent;
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     tap := Pressable {
         scale-down: 1; ripple-color: #00000000;
         width: parent.width; height: parent.height;

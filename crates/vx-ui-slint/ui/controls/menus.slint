@@ -10,7 +10,8 @@ export global MenuLook {
     // Uniform 1 px hairline at rest, Amber Dusk edge while interacting.
     out property<color> trigger-edge: Tokens.border;
     out property<color> trigger-edge-hover: Tokens.accent.with-alpha(0.65);
-    out property<color> surface: Tokens.surface-2;
+    // Near-opaque: popups have no blur behind them.
+    out property<color> surface: Tokens.popover;
     out property<color> edge: Tokens.border;
     out property<color> accent-edge: ControlStyle.accent.with-alpha(0.30);
     out property<color> accent-edge-strong: ControlStyle.accent.with-alpha(0.60);
@@ -45,6 +46,7 @@ export component Dropdown inherits Rectangle {
     border-width: 1px;
     border-color: (root.focused || kbd.has-focus) ? ControlStyle.accent
         : ((root.open || root.hovered || trigger.has-hover) ? MenuLook.trigger-edge-hover : MenuLook.trigger-edge);
+    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     opacity: root.disabled ? 0.45 : 1;
     animate opacity { duration: ControlStyle.normal; easing: ease-in-out; }
 

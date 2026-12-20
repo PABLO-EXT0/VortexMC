@@ -8,7 +8,7 @@ export component DiscoverTileIcon inherits Rectangle {
     in property <string> name;
     in property <length> size: 44px;
     width: root.size; height: root.size;
-    border-radius: 10px; background: Tokens.violet-soft; clip: true;
+    border-radius: 10px; background: Tokens.accent.with-alpha(0.18); clip: true;
     ItemIcon { size: root.size; name: root.name; opacity: root.icon.width > 0 ? 0 : 1; animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; } }
     if root.icon.width > 0: Image {
         width: parent.width; height: parent.height; source: root.icon; image-fit: ImageFit.cover;
