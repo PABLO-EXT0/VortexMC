@@ -1,5 +1,6 @@
 import { SettingRow, SectionHeader } from "common.slint";
 import { Type } from "../../tokens.slint";
+import { SettingsStyle } from "../settings/style.slint";
 
 // "ask", "auto" or "off" as stored, shown as the menu labels; the menu uses the same labels back.
 export component DownloadsSection inherits Rectangle {
@@ -11,9 +12,9 @@ export component DownloadsSection inherits Rectangle {
     // Derived so Rust updates always show.
     private property <string> resume-label: root.resume == "auto" ? "Resume automatically" : root.resume == "off" ? "Leave paused" : "Ask me";
     SectionHeader { x: 0px; y: 0px; width: parent.width; text: "Network"; }
-    // The help text sits under the row it explains, as its sub-label.
-    SettingRow { y: 28px; width: parent.width; label: "Parallel downloads"; value: root.parallel; key: "downloads.max_parallel"; action: "step:downloads.max_parallel:increment"; step-down: "step:downloads.max_parallel:decrement"; hint: "Fewer parallel downloads can help on slower connections."; accent: root.accent; activated(key) => { root.action-requested(key); } }
-    SettingRow { y: 80px; width: parent.width; label: "Interrupted downloads after restart"; value: root.resume-label; key: "downloads.resume"; dropdown: true; options: ["Ask me", "Resume automatically", "Leave paused"]; accent: root.accent; last: true;
+    // The help text sits under the row it explains, as its sub-label: that row is 68 px, so the next row starts at 96.
+    SettingRow { y: SettingsStyle.header-height + SettingsStyle.header-gap-below; width: parent.width; label: "Parallel downloads"; value: root.parallel; key: "downloads.max_parallel"; action: "step:downloads.max_parallel:increment"; step-down: "step:downloads.max_parallel:decrement"; hint: "Fewer parallel downloads can help on slower connections."; accent: root.accent; activated(key) => { root.action-requested(key); } }
+    SettingRow { y: SettingsStyle.header-height + SettingsStyle.header-gap-below + SettingsStyle.row-pitch-hint; width: parent.width; label: "Interrupted downloads after restart"; value: root.resume-label; key: "downloads.resume"; dropdown: true; options: ["Ask me", "Resume automatically", "Leave paused"]; accent: root.accent; last: true;
         changed(key, choice) => { root.setting-changed("downloads.resume", choice == "Resume automatically" ? "auto" : (choice == "Leave paused" ? "off" : "ask")); }
     }
 }

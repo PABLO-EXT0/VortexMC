@@ -1,17 +1,18 @@
 import { SettingRow, SectionHeader } from "common.slint";
 import { Icons } from "../../icons/icons.slint";
 import { Type } from "../../tokens.slint";
+import { SettingsStyle } from "../settings/style.slint";
 
-// One detected or managed runtime. Rows are read-only: removing a runtime needs its own confirmation.
+// One detected or managed runtime, on the 56 px row pitch. Rows are read-only: removing a runtime needs its own confirmation.
 component RuntimeRow inherits Rectangle {
     in property<string> name; in property<string> subtitle; in property<color> accent;
-    height: 56px;
-    Rectangle { x: 0px; y: 4px; width: 40px; height: 40px; border-radius: 10px; background: #d9874b28; border-color: #ffbc7940; border-width: 1px;
-        Image { x: 8px; y: 8px; width: 22px; height: 22px; source: Icons.cpu; colorize: root.accent; }
+    height: SettingsStyle.row-pitch;
+    Rectangle { x: 0px; y: 8px; width: 40px; height: 40px; border-radius: 10px; background: #d9874b28; border-color: #ffbc7940; border-width: 1px;
+        Image { x: 9px; y: 9px; width: 22px; height: 22px; source: Icons.cpu; colorize: root.accent; }
     }
-    Text { x: 56px; y: 6px; height: 20px; text: root.name; color: #f0f0f2FF; font-family: Type.ui-family; font-size: 15px; font-weight: 600; vertical-alignment: center; }
-    Text { x: 56px; y: 28px; height: 16px; text: root.subtitle; color: #B4B7BEFF; font-family: Type.ui-family; font-size: 12px; vertical-alignment: center; }
-    Text { x: parent.width - 132px; y: 6px; width: 132px; height: 20px; horizontal-alignment: right; text: "Installed"; color: #7ED69AFF; font-family: Type.ui-family; font-size: 13px; font-weight: 600; vertical-alignment: center; }
+    Text { x: 56px; y: 8px; width: parent.width - 180px; height: SettingsStyle.row-label-height; text: root.name; color: SettingsStyle.row-label-ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: 600; vertical-alignment: center; overflow: elide; }
+    Text { x: 56px; y: 30px; width: parent.width - 180px; height: SettingsStyle.hint-height; text: root.subtitle; color: SettingsStyle.hint-ink; font-family: Type.ui-family; font-size: SettingsStyle.hint-size; vertical-alignment: center; overflow: elide; }
+    Text { x: parent.width - 120px; y: 8px; width: 120px; height: SettingsStyle.row-label-height; horizontal-alignment: right; text: "Installed"; color: #7ED69AFF; font-family: Type.ui-family; font-size: SettingsStyle.hint-size; font-weight: 600; vertical-alignment: center; }
 }
 
 // The Java version menu is an ActionControl popup (opaque, above the rows below it).
@@ -25,8 +26,9 @@ export component JavaSection inherits Rectangle {
     SettingRow { y: 0px; width: parent.width; label: "Java version"; value: root.selected-major; key: "java.major"; dropdown: true; options: ["21", "17", "8"]; accent: root.accent;
         changed(key, choice) => { root.selected-major = choice; root.setting-changed("home.java_major", choice); }
     }
-    SettingRow { y: 52px; width: parent.width; label: "Managed runtime"; value: "Install"; key: "install_java"; action: "install_java:" + root.selected-major; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
-    SectionHeader { x: 0px; y: 124px; width: parent.width; text: "Detected runtimes"; }
-    for name[index] in root.names : RuntimeRow { y: 152px + index * 64px; width: parent.width; name: name; subtitle: root.subtitles[index]; accent: root.accent; }
-    Text { x: 0px; y: 152px; height: 20px; text: "No runtimes detected"; visible: root.names.length == 0; color: #B4B7BEFF; font-family: Type.ui-family; font-size: 13px; vertical-alignment: center; }
+    SettingRow { y: SettingsStyle.row-pitch; width: parent.width; label: "Managed runtime"; value: "Install"; key: "install_java"; action: "install_java:" + root.selected-major; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
+    // Caption 28 px below the rows above; the runtime list starts 8 px below the caption.
+    SectionHeader { x: 0px; y: 2 * SettingsStyle.row-pitch + SettingsStyle.header-gap-above; width: parent.width; text: "Detected runtimes"; }
+    for name[index] in root.names : RuntimeRow { y: 2 * SettingsStyle.row-pitch + SettingsStyle.header-gap-above + SettingsStyle.header-height + SettingsStyle.header-gap-below + index * SettingsStyle.row-pitch; width: parent.width; name: name; subtitle: root.subtitles[index]; accent: root.accent; }
+    Text { x: 0px; y: 2 * SettingsStyle.row-pitch + SettingsStyle.header-gap-above + SettingsStyle.header-height + SettingsStyle.header-gap-below; height: SettingsStyle.header-height; text: "No runtimes detected"; visible: root.names.length == 0; color: SettingsStyle.hint-ink; font-family: Type.ui-family; font-size: SettingsStyle.hint-size; vertical-alignment: center; }
 }

@@ -1,5 +1,6 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
+import { SettingsStyle } from "style.slint";
 
 // A segmented switch at the settings control height (36 px) with 13 px labels. One pill slides under the
 // selected segment. Same callbacks as the shared Segmented; it is sized for the settings rows.
@@ -8,7 +9,7 @@ export component SettingsSegmented inherits Rectangle {
     in-out property<int> selected: 0;
     property<length> seg: (root.width - 6px) / max(1, root.items.length);
     callback selected-changed(int);
-    width: 212px; height: 36px; background: #1C2029FF; border-radius: 8px; border-width: 1px; border-color: #FFFFFF1F;
+    width: SettingsStyle.control-width; height: SettingsStyle.control-height; background: SettingsStyle.field; border-radius: 8px; border-width: 1px; border-color: SettingsStyle.field-edge;
     Rectangle {
         x: 3px + root.selected * root.seg; y: 3px; width: root.seg; height: root.height - 6px; border-radius: 6px;
         background: Tokens.accent.with-alpha(0.22);
@@ -18,7 +19,7 @@ export component SettingsSegmented inherits Rectangle {
         x: 3px + index * root.seg; y: 3px; width: root.seg; height: root.height - 6px; border-radius: 6px;
         background: seg-area.pressed ? #FFFFFF1C : (seg-area.has-hover ? #FFFFFF0E : transparent);
         animate background { duration: ControlStyle.fast; easing: ease-out; }
-        Text { width: parent.width; height: parent.height; text: item; color: root.selected == index ? Tokens.accent : #C7C7CBFF; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+        Text { width: parent.width; height: parent.height; text: item; color: root.selected == index ? Tokens.accent : #C7C7CBFF; font-size: SettingsStyle.control-font; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
         seg-area := TouchArea { mouse-cursor: pointer;
             clicked => { root.selected = index; root.selected-changed(index); }
         }

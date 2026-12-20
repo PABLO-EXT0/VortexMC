@@ -69,17 +69,17 @@ export component SettingsPage inherits Rectangle {
     Rectangle {
         x: 0px; y: 0px; width: 372px; height: 850px; background: transparent;
         Text { x: 35px; y: 35px; text: "Settings"; color: #F7F5F2FF; font-family: "Inter"; font-size: 34px; font-weight: 700; }
-        // Same surface as the other inputs: opaque field, 1 px edge, 8 px radius, 36 px tall.
+        // Same surface as the other inputs: opaque field, 1 px edge, 8 px radius, 40 px tall, 18 px icon.
         Rectangle {
-            x: 21px; y: 96px; width: 330px; height: 36px; border-radius: 8px;
+            x: 21px; y: 96px; width: 330px; height: SettingsStyle.search-height; border-radius: 8px;
             background: #1C2029F2; border-color: field.has-focus ? Tokens.accent.with-alpha(0.6) : #FFFFFF1F; border-width: 1px;
-            Image { x: 12px; y: 10px; width: 16px; height: 16px; source: Icons.search-filled; colorize: #FFFFFF80; }
+            Image { x: 12px; y: (parent.height - SettingsStyle.search-icon) / 2; width: SettingsStyle.search-icon; height: SettingsStyle.search-icon; source: Icons.search-filled; colorize: SettingsStyle.placeholder-ink; }
             field := TextInput {
-                x: 36px; y: 0px; width: parent.width - 48px; height: parent.height; text <=> root.search;
-                color: #F0F0F2FF; font-size: 14px; vertical-alignment: center;
+                x: 40px; y: 0px; width: parent.width - 52px; height: parent.height; text <=> root.search;
+                color: #F0F0F2FF; font-size: SettingsStyle.search-font; vertical-alignment: center;
                 edited => { SettingsState.search-changed(self.text); }
             }
-            if root.search == "": Text { x: 36px; y: 0px; width: parent.width - 48px; height: parent.height; text: "Search settings"; color: #FFFFFF80; font-size: 14px; vertical-alignment: center; }
+            if root.search == "": Text { x: 40px; y: 0px; width: parent.width - 52px; height: parent.height; text: "Search settings"; color: SettingsStyle.placeholder-ink; font-size: SettingsStyle.search-font; vertical-alignment: center; }
         }
         if SettingsState.no-search-results: Text { x: 34px; y: 190px; width: 300px; text: "No settings found"; color: Tokens.muted; font-size: 16px; }
         if root.search == "": Text { x: 34px; y: 170px; text: "PERSONALIZATION"; color: #B4B7BEFF; font-family: "Inter"; font-size: 13px; font-weight: 600; }

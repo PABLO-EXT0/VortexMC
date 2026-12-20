@@ -1,7 +1,9 @@
 import { SettingRow } from "common.slint";
 import { Tokens } from "../../tokens.slint";
+import { SettingsStyle } from "../settings/style.slint";
 
-// Five switches in 52 px rows, then the Discord detail menu.
+// Five switches in 56 px rows, then the Discord detail menu. "Keep running on close" (row 3) carries a hint while the
+// tray icon is off, which makes it 68 px tall, so the rows below it move down by the 12 px difference.
 export component LauncherSection inherits Rectangle {
     in property<color> accent;
     in property<bool> minimize: false;
@@ -13,7 +15,8 @@ export component LauncherSection inherits Rectangle {
     callback setting-changed(string, string);
     callback action-requested(string);
     for label[index] in ["Minimize while playing", "Prefetch version information", "System tray icon", "Keep running on close", "Discord Rich Presence"] : SettingRow {
-        y: index * 52px; width: parent.width; label: label;
+        y: index * SettingsStyle.row-pitch + (index > 3 && !root.tray ? SettingsStyle.row-pitch-hint - SettingsStyle.row-pitch : 0px);
+        width: parent.width; label: label;
         key: ["launcher.minimize_on_launch", "launcher.prefetch", "launcher.tray", "launcher.close_to_tray", "launcher.discord_rpc"][index];
         toggle: true; checked: [root.minimize, root.prefetch, root.tray, root.close-to-tray, root.discord-rpc][index]; accent: root.accent; last: index == 4;
         // "Keep running on close" only works with the tray icon on (window_ctl on_closing needs both).
@@ -22,7 +25,7 @@ export component LauncherSection inherits Rectangle {
         changed(key, value) => { root.setting-changed(key, value); }
     }
     SettingRow {
-        y: 260px; width: parent.width; label: "Show on Discord"; dropdown: true; accent: root.accent; last: true; disabled: !root.discord-rpc;
+        y: 5 * SettingsStyle.row-pitch + (root.tray ? 0px : SettingsStyle.row-pitch-hint - SettingsStyle.row-pitch); width: parent.width; label: "Show on Discord"; dropdown: true; accent: root.accent; last: true; disabled: !root.discord-rpc;
         options: ["Just that I am playing", "Instance and version"];
         value: root.discord-detail == "full" ? "Instance and version" : "Just that I am playing";
         key: "launcher.discord_detail";

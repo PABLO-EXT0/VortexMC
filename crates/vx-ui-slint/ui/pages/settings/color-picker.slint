@@ -72,7 +72,7 @@ export component AccentColorControl inherits Rectangle {
     }
 
     Rectangle { x: 12px; y: 11px; width: 22px; height: 22px; background: root.current; border-color: #FFFFFF60; border-width: 1px; border-radius: 11px; }
-    Text { x: 46px; y: 0px; width: root.width - 58px; height: root.height; text: root.to-hex(root.current); color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.control-value; font-weight: Type.label-weight; vertical-alignment: center; }
+    Text { x: 46px; y: 0px; width: root.width - 58px; height: root.height; text: root.to-hex(root.current); color: #F0F0F2FF; font-family: Type.ui-family; font-size: SettingsStyle.control-font; font-weight: 500; vertical-alignment: center; }
     keys := FocusScope { width: parent.width; height: parent.height;
         key-pressed(event) => {
             if (event.text == Key.Return || event.text == " ") { root.activate(); return accept; }
@@ -127,7 +127,7 @@ export component AccentColorControl inherits Rectangle {
         Rectangle { x: 14px; y: 212px; width: 34px; height: 34px; border-radius: 8px; background: root.picked; border-color: #FFFFFF40; border-width: 1px; }
         Rectangle { x: 58px; y: 212px; width: 216px; height: 34px; border-radius: 8px; background: #282726FF;
             border-color: hex-input.has-focus ? Tokens.accent : #FFFFFF30; border-width: 1px;
-            hex-input := TextInput { x: 10px; width: 196px; height: 32px; text <=> root.hex-text; color: #F0F0F2FF; font-size: 16px;
+            hex-input := TextInput { x: 10px; width: 196px; height: 32px; text <=> root.hex-text; color: #F0F0F2FF; font-size: SettingsStyle.control-font;
                 horizontal-alignment: left; vertical-alignment: center;
                 accepted => { root.set-from-hex(self.text); }
             }
@@ -143,6 +143,6 @@ export component AccentColorControl inherits Rectangle {
                 }
             }
         }
-        Text { x: 14px; y: 286px; width: 260px; height: 16px; text: "Default: #FFBC79"; color: Tokens.muted; font-size: 12px; }
+        Text { x: 14px; y: 284px; width: 260px; height: 18px; text: "Default: #FFBC79"; color: SettingsStyle.hint-ink; font-size: SettingsStyle.hint-size; }
     }
 }

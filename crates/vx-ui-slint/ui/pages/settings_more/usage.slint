@@ -1,13 +1,14 @@
 import { Type, Tokens } from "../../tokens.slint";
 import { Button } from "../../controls/buttons.slint";
 import { SectionHeader } from "common.slint";
+import { SettingsStyle } from "../settings/style.slint";
 component UsageLegendRow inherits Rectangle {
     in property<string> label; in property<string> value; in property<color> tint;
     height: 36px;
     // Rounded square swatch, centred on the label line.
     Rectangle { x: 0px; y: (parent.height - 12px) / 2; width: 12px; height: 12px; border-radius: 3px; background: root.tint; }
-    Text { x: 28px; y: 0px; height: parent.height; text: root.label; color: #f0f0f2FF; font-family: Type.ui-family; font-size: 15px; font-weight: 500; vertical-alignment: center; }
-    Text { x: parent.width - 202px; y: 0px; width: 200px; height: parent.height; horizontal-alignment: right; vertical-alignment: center; text: root.value; color: #f0f0f2FF; font-family: Type.ui-family; font-size: 14px; font-weight: 600; }
+    Text { x: 28px; y: 0px; height: parent.height; text: root.label; color: SettingsStyle.row-label-ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.row-label-weight; vertical-alignment: center; }
+    Text { x: parent.width - SettingsStyle.control-width; y: 0px; width: SettingsStyle.control-width; height: parent.height; horizontal-alignment: right; vertical-alignment: center; text: root.value; color: #f0f0f2FF; font-family: Type.ui-family; font-size: SettingsStyle.control-font; font-weight: 600; }
 }
 
 // Six segments, left to right. Shares are normalised by their sum so the bar always fills its track;
@@ -50,7 +51,7 @@ export component UsageSection inherits Rectangle {
     UsageLegendRow { y: 168px; width: parent.width; label: "Backups"; value: root.backups-size; tint: #7fd6b0FF; }
     UsageLegendRow { y: 204px; width: parent.width; label: "Screenshots"; value: root.screenshots-size; tint: #e8d890FF; }
     UsageLegendRow { y: 240px; width: parent.width; label: "Trash"; value: root.trash-size; tint: #b0b4bcFF; }
-    Button { x: parent.width - 212px; y: 296px; width: 212px; height: 36px; label: "Open data folder"; kind: "secondary";
+    Button { x: parent.width - SettingsStyle.control-width; y: 296px; width: SettingsStyle.control-width; height: SettingsStyle.control-height; label: "Open data folder"; kind: "secondary";
         clicked => { root.action-requested("open_folder:data"); }
     }
 }

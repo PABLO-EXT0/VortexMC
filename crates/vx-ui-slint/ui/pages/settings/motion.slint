@@ -14,7 +14,7 @@ export component MotionView inherits Rectangle {
     // Motion style: Lively (springs and overshoot) or Subtle (half distances, no overshoot). Stored as ui.motion_style.
     Rectangle {
         x: 24px; y: 108px; width: SettingsStyle.content-width; height: SettingsStyle.row-pitch; background: transparent;
-        Text { x: 0px; y: 0px; width: 400px; height: parent.height; text: "Motion style"; color: #F0F0F2FF; font-family: Type.ui-family; font-size: 15px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; }
+        Text { x: 0px; y: 0px; width: SettingsStyle.control-left - 24px; height: parent.height; text: "Motion style"; color: SettingsStyle.row-label-ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.row-label-weight; horizontal-alignment: left; vertical-alignment: center; }
         SettingsSegmented {
             x: SettingsStyle.control-left; y: (parent.height - SettingsStyle.control-height) / 2; width: SettingsStyle.control-width;
             items: ["Lively", "Subtle"];

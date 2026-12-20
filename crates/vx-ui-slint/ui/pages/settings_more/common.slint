@@ -5,15 +5,15 @@ import { SettingsMoreStyle } from "style.slint";
 import { Tokens, Type } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
 
-// A section caption: 13 px semibold. Place it with a 20 px gap above the rows it names.
+// A section caption: 14 px semibold, 28 px below the block above and 8 px above the rows it names.
 export component SectionHeader inherits Text {
-    font-family: Type.ui-family; font-size: 13px; font-weight: 600; color: SettingsStyle.muted-ink;
-    height: 20px; vertical-alignment: center; overflow: elide;
+    font-family: Type.ui-family; font-size: SettingsStyle.header-size; font-weight: SettingsStyle.header-weight; color: SettingsStyle.header-ink;
+    height: SettingsStyle.header-height; vertical-alignment: center; overflow: elide;
 }
 
-// The settings_more rows use the same controls as the Appearance and Interface pages (settings/controls.slint):
-// a value button or dropdown on the right, a stepper (− value +), or a toggle. Rows are 52 px tall; a hint sits
-// directly under the 15 px label at 12 px. Sections keep their own row API (key, action, activated).
+// The settings_more rows use the same metric and controls as the Appearance and Interface pages (settings/style.slint,
+// settings/controls.slint): 56 px tall, or 68 px with a hint; a 16 px label; a hint at 13 px directly under it; a value
+// button or dropdown, a stepper (− value +) or a toggle on the right. Sections keep their own row API (key, action).
 export component SettingRow inherits Rectangle {
     in property<string> label;
     in property<string> value: "";
@@ -23,14 +23,13 @@ export component SettingRow inherits Rectangle {
     in-out property<bool> checked: false;
     in property<bool> disabled: false;
     in property<bool> last: false;
-    // Optional small note under the label, e.g. "Needs the system tray icon".
+    // Optional small note under the label, e.g. "Needs the system tray icon". A hint makes the row 68 px tall.
     in property<string> hint: "";
     in property<string> action: "";
     // A stepped value: when set, the row shows "−" and "+" around the value; "+" runs `action`, "−" runs this.
     in property<string> step-down: "";
     in property<bool> dropdown: false;
     in property<[string]> options: [];
-    in property<length> row-height: SettingsStyle.row-pitch;
     in property<length> control-width: SettingsStyle.control-width;
     property<bool> stepped: root.step-down != "";
     callback changed(string, string);
@@ -38,14 +37,14 @@ export component SettingRow inherits Rectangle {
     // Rows stagger in when their section is shown (delay follows the row's height on the page).
     property<bool> shown: false;
     init => { root.shown = true; }
-    height: root.row-height;
+    height: root.hint == "" ? SettingsStyle.row-pitch : SettingsStyle.row-pitch-hint;
     body := Rectangle {
         width: parent.width; height: parent.height; background: transparent;
         opacity: root.shown ? 1 : 0;
         y: root.shown ? 0px : 6px;
         animate opacity, y { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(floor(root.y / 80px), 10) * ControlStyle.stagger; }
-        Text { x: 0px; y: root.hint == "" ? 0px : 9px; width: root.width - root.control-width - 40px; height: root.hint == "" ? root.height : 20px; text: root.label; color: root.disabled ? #888A90FF : #F0F0F2FF; font-family: Type.ui-family; font-size: 15px; font-weight: 500; vertical-alignment: root.hint == "" ? center : top; overflow: elide; }
-        if root.hint != "": Text { x: 0px; y: 29px; width: root.width - root.control-width - 40px; height: 16px; text: root.hint; color: SettingsStyle.muted-ink; font-family: Type.ui-family; font-size: 12px; vertical-alignment: top; overflow: elide; }
+        Text { x: 0px; y: root.hint == "" ? 0px : SettingsStyle.label-top-hint; width: root.width - root.control-width - 40px; height: root.hint == "" ? root.height : SettingsStyle.row-label-height; text: root.label; color: root.disabled ? #888A90FF : SettingsStyle.row-label-ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.row-label-weight; vertical-alignment: root.hint == "" ? center : top; overflow: elide; }
+        if root.hint != "": Text { x: 0px; y: SettingsStyle.hint-top; width: root.width - root.control-width - 40px; height: SettingsStyle.hint-height; text: root.hint; color: SettingsStyle.hint-ink; font-family: Type.ui-family; font-size: SettingsStyle.hint-size; vertical-alignment: top; overflow: elide; }
         if !root.toggle && !root.stepped : ActionControl {
             x: root.width - root.control-width; y: (root.height - SettingsStyle.control-height) / 2; width: root.control-width;
             label: root.label; value: root.value; dropdown: root.dropdown; options: root.options; disabled: root.disabled; accent: root.accent;
@@ -55,15 +54,15 @@ export component SettingRow inherits Rectangle {
         if !root.toggle && root.stepped : Rectangle {
             x: root.width - root.control-width; y: (root.height - SettingsStyle.control-height) / 2; width: root.control-width; height: SettingsStyle.control-height;
             opacity: root.disabled ? 0.5 : 1;
-            Rectangle { x: 0px; y: 2px; width: 32px; height: 32px; border-radius: 8px; border-width: 1px; border-color: SettingsStyle.field-edge;
+            Rectangle { x: 0px; y: 0px; width: SettingsStyle.control-height; height: SettingsStyle.control-height; border-radius: 8px; border-width: 1px; border-color: SettingsStyle.field-edge;
                 background: down-area.pressed ? #2E323CFF : (down-area.has-hover ? SettingsStyle.field-hover : SettingsStyle.field); animate background { duration: ControlStyle.fast; easing: ease-out; }
-                Text { width: parent.width; height: parent.height; text: "−"; color: #F0F0F2FF; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+                Text { width: parent.width; height: parent.height; text: "−"; color: #F0F0F2FF; font-size: SettingsStyle.control-font; horizontal-alignment: center; vertical-alignment: center; }
                 down-area := TouchArea { width: parent.width; height: parent.height; enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.activated(root.step-down); } }
             }
-            Text { x: 40px; y: 0px; width: 132px; height: parent.height; text: root.value; color: #F0F0F2FF; font-family: Type.ui-family; font-size: 14px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-            Rectangle { x: 180px; y: 2px; width: 32px; height: 32px; border-radius: 8px; border-width: 1px; border-color: SettingsStyle.field-edge;
+            Text { x: SettingsStyle.control-height; y: 0px; width: parent.width - 2 * SettingsStyle.control-height; height: parent.height; text: root.value; color: #F0F0F2FF; font-family: Type.ui-family; font-size: SettingsStyle.control-font; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+            Rectangle { x: parent.width - SettingsStyle.control-height; y: 0px; width: SettingsStyle.control-height; height: SettingsStyle.control-height; border-radius: 8px; border-width: 1px; border-color: SettingsStyle.field-edge;
                 background: up-area.pressed ? #2E323CFF : (up-area.has-hover ? SettingsStyle.field-hover : SettingsStyle.field); animate background { duration: ControlStyle.fast; easing: ease-out; }
-                Text { width: parent.width; height: parent.height; text: "+"; color: #F0F0F2FF; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+                Text { width: parent.width; height: parent.height; text: "+"; color: #F0F0F2FF; font-size: SettingsStyle.control-font; horizontal-alignment: center; vertical-alignment: center; }
                 up-area := TouchArea { width: parent.width; height: parent.height; enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.activated(root.action); } }
             }
         }
