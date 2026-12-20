@@ -10,9 +10,9 @@ component FilterChip inherits Rectangle {
     background: transparent;
     face := Rectangle {
         x: 0px;
-        y: (area.has-hover && root.available) ? 0px : 2px;
+        y: (area.has-hover && root.available) ? 0px : 1px;
         width: parent.width;
-        height: parent.height - 2px;
+        height: parent.height - 1px;
         border-radius: 8px;
         background: root.selected ? Tokens.accent.with-alpha(0.18) : (area.has-hover || focus.has-focus ? Tokens.surface-2 : Tokens.surface);
         border-width: 1px;
@@ -20,27 +20,38 @@ component FilterChip inherits Rectangle {
         animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         Text {
-            x: 5px;
-            width: parent.width - self.x - 5px; height: parent.height;
+            x: 6px;
+            width: parent.width - 12px; height: parent.height;
             text: root.label; color: root.selected ? Tokens.accent : root.available ? Tokens.ink : Tokens.muted.with-alpha(0.52);
-            font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+            font-family: "Inter"; font-size: 12.5px; font-weight: 600;
+            horizontal-alignment: center; vertical-alignment: center; overflow: elide;
         }
     }
-    area := TouchArea { width: parent.width; height: parent.height; enabled: root.available; mouse-cursor: pointer; clicked => { focus.focus(); root.chosen(); } }
+    area := TouchArea {
+        width: parent.width; height: parent.height;
+        enabled: root.available; mouse-cursor: pointer;
+        clicked => { focus.focus(); root.chosen(); }
+    }
     focus := FocusScope {
         enabled: root.available; focus-on-click: false;
-        key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.chosen(); return accept; } reject }
+        key-pressed(e) => {
+            if e.text == Key.Return || e.text == " " { root.chosen(); return accept; }
+            reject
+        }
     }
 }
 
 export component InstancesChips inherits Rectangle {
     in property<[string]> labels: [];
     in property<int> selected: 0;
+    in property<length> min-chip-width: 66px;
+    in property<length> max-chip-width: 112px;
     callback chosen(int);
-    property<length> gap: InstancesPageStyle.chip-gap;
-    property<length> chip-w: min(InstancesPageStyle.chip-max-width, max(85px, (root.width - 7 * root.gap) / 8));
+    property<length> gap: 6px;
+    property<int> count: max(1, root.labels.length);
+    property<length> chip-w: min(root.max-chip-width, max(root.min-chip-width, (root.width - (root.count - 1) * root.gap) / root.count));
     background: transparent;
-    height: 2 * InstancesPageStyle.chip-height + root.gap;
+    height: InstancesPageStyle.chip-height;
 
     Flickable {
         width: root.width; height: root.height;

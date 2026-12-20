@@ -1,0 +1,182 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
+import { ItemIcon } from "../../controls/item_icon.slint";
+import { PlayButton } from "../../controls/play_button.slint";
+import { Button } from "../../controls/buttons.slint";
+import { InstancePill, LoaderPalette } from "style.slint";
+
+// Right-column live cover preview & quick-launch card for Design C.
+export component InstancePreviewCard inherits Rectangle {
+    in property<string> instance-id;
+    in property<string> name;
+    in property<string> loader;
+    in property<string> version;
+    in property<string> playtime;
+    in property<string> last-played;
+    in property<image> cover;
+    in property<bool> running: false;
+    in property<bool> installing: false;
+    in property<bool> downloading: false;
+    in property<bool> broken: false;
+    in property<int> worlds: 0;
+    in property<int> screenshots: 0;
+    in property<string> play-kind: "idle";
+    in property<string> play-label: "Play";
+    callback launch-requested(string);
+    callback stop-requested(string);
+    callback settings-requested(string);
+    callback open-requested(string);
+
+    property<bool> has-cover: root.cover.width > 0;
+    property<bool> busy: root.installing || root.downloading;
+    property<color> loader-tone: LoaderPalette.tone(root.loader);
+    property<string> status-text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.downloading ? "Downloading…" : root.running ? "Running" : "Ready";
+    property<color> status-color: root.broken ? Tokens.error : (root.busy ? Tokens.cyan : Tokens.success);
+    // Keep 16:9 cover artwork whenever height allows, reserving room for title, pills & actions.
+    property<length> cover-h: max(150px, min(round(root.width * 9 / 16), root.height - 216px));
+
+    background: transparent;
+
+    FrostPanel {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha-strong;
+        border-radius: 16px; hovered: preview-area.has-hover;
+
+        // 16:9 Cover artwork with subtle bottom gradient scrim & tight status badge.
+        Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: root.cover-h;
+            clip: true;
+            background: root.loader-tone.with-alpha(0.14);
+
+            if root.has-cover : Image {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                source: root.cover; image-fit: ImageFit.cover;
+            }
+            if !root.has-cover : Rectangle {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                background: @linear-gradient(135deg,
+                    root.loader-tone.with-alpha(0.28) 0%,
+                    Tokens.accent.with-alpha(0.14) 55%,
+                    Tokens.frost-tint.with-alpha(0.90) 100%);
+                Rectangle {
+                    x: (parent.width - 96px) / 2; y: (parent.height - 96px) / 2 - 8px;
+                    width: 96px; height: 96px; border-radius: 22px;
+                    background: Tokens.frost-tint.with-alpha(0.72);
+                    border-width: 1px; border-color: Tokens.border-strong;
+                    ItemIcon { x: 14px; y: 14px; size: 68px; name: root.name; }
+                }
+            }
+
+            // Bottom gradient scrim blending cover into card body.
+            Rectangle {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                background: @linear-gradient(180deg,
+                    #00000000 0%,
+                    #00000000 42%,
+                    Tokens.frost-tint.with-alpha(0.62) 78%,
+                    Tokens.frost-tint.with-alpha(0.96) 100%);
+            }
+
+            // Tight status badge.
+            Rectangle {
+                x: 20px; y: parent.height - 34px;
+                height: 24px; width: status-lbl.preferred-width + 28px;
+                border-radius: 12px;
+                background: Tokens.frost-tint.with-alpha(0.84);
+                border-width: 1px; border-color: root.status-color.with-alpha(0.55);
+                Rectangle {
+                    x: 9px; y: 8.5px; width: 7px; height: 7px; border-radius: 3.5px;
+                    background: root.status-color;
+                    opacity: root.busy ? (ControlStyle.reduced-motion ? 1 : 0.4 + 0.6 * (1 + sin(mod(animation-tick() / 1ms, 1600) / 1600 * 360deg)) / 2) : 1;
+                }
+                status-lbl := Text {
+                    x: 21px; y: 0px; width: self.preferred-width; height: parent.height;
+                    text: root.status-text; color: root.status-color;
+                    font-family: "Inter"; font-size: 11.5px; font-weight: 700;
+                    vertical-alignment: center;
+                }
+            }
+
+            preview-area := TouchArea {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                mouse-cursor: pointer;
+                clicked => { root.open-requested(root.instance-id); }
+            }
+        }
+
+        // Metadata body below cover.
+        property<length> body-y: root.cover-h + 12px;
+        property<length> pad-x: 22px;
+        property<length> inner-w: max(0px, parent.width - 44px);
+
+        // Bold instance title.
+        Text {
+            x: parent.pad-x; y: parent.body-y;
+            width: parent.inner-w; height: 34px;
+            text: root.name; color: Tokens.ink;
+            font-family: "Inter"; font-size: 26px; font-weight: 700;
+            letter-spacing: -0.35px; vertical-alignment: center; overflow: elide;
+        }
+
+        // Last played line.
+        Text {
+            x: parent.pad-x; y: parent.body-y + 34px;
+            width: parent.inner-w; height: 18px;
+            text: root.last-played != "" ? "Last played " + root.last-played : "Ready to launch";
+            color: Tokens.muted;
+            font-family: "Inter"; font-size: 12.5px; font-weight: 500;
+            vertical-alignment: center; overflow: elide;
+        }
+
+        // Clean metadata pills row.
+        Flickable {
+            x: parent.pad-x; y: parent.body-y + 62px;
+            width: parent.inner-w; height: 26px;
+            content-width: max(self.width, meta-row.preferred-width);
+            content-height: 26px;
+            meta-row := HorizontalLayout {
+                x: 0px; y: 0px; height: 26px;
+                spacing: 7px; alignment: start;
+                InstancePill { height: 26px; label: root.loader; tone: root.loader-tone; }
+                InstancePill { height: 26px; label: root.version; }
+                InstancePill { height: 26px; label: root.playtime + " played"; }
+                InstancePill { height: 26px; label: root.worlds + (root.worlds == 1 ? " world" : " worlds"); }
+                InstancePill { height: 26px; label: root.screenshots + (root.screenshots == 1 ? " shot" : " shots"); }
+            }
+        }
+
+        // Subtle divider above action bar.
+        Rectangle {
+            x: parent.pad-x; y: parent.height - 76px;
+            width: parent.inner-w; height: 1px;
+            background: Tokens.border;
+        }
+
+        // Bottom action bar: prominent Play CTA in Tokens.accent + Open & Settings buttons.
+        property<length> action-y: self.height - 62px;
+        property<length> sec-w: 94px;
+        property<length> set-w: 102px;
+        property<length> play-w: max(120px, self.inner-w - self.sec-w - self.set-w - 20px);
+
+        PlayButton {
+            x: parent.pad-x; y: parent.action-y;
+            width: parent.play-w; height: 42px;
+            state: root.play-kind; label: root.play-label;
+            play => { root.launch-requested(root.instance-id); }
+            stop => { root.stop-requested(root.instance-id); }
+        }
+        Button {
+            x: parent.pad-x + parent.play-w + 10px; y: parent.action-y;
+            width: parent.sec-w; height: 42px;
+            label: "Open"; kind: "secondary";
+            clicked => { root.open-requested(root.instance-id); }
+        }
+        Button {
+            x: parent.pad-x + parent.play-w + 10px + parent.sec-w + 10px; y: parent.action-y;
+            width: parent.set-w; height: 42px;
+            label: "Settings"; kind: "secondary";
+            clicked => { root.settings-requested(root.instance-id); }
+        }
+    }
+}

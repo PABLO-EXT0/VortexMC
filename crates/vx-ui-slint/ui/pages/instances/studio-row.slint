@@ -1,0 +1,195 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { ItemIcon } from "../../controls/item_icon.slint";
+import { Icons } from "../../icons/icons.slint";
+import { LoaderPalette } from "style.slint";
+
+// Crisp 58px row for the Design C left studio list.
+// Single click selects in the live preview pane; double click or hover Play launches/stops.
+export component InstanceStudioRow inherits Rectangle {
+    in property<string> instance-id;
+    in property<string> name;
+    in property<string> loader;
+    in property<string> version;
+    in property<string> playtime;
+    in property<string> last-played;
+    in property<image> cover;
+    in property<bool> selected: false;
+    in property<bool> running: false;
+    in property<bool> installing: false;
+    in property<bool> downloading: false;
+    in property<bool> broken: false;
+    in property<string> play-kind: "idle";
+    in property<string> play-label: "Play";
+    in property<int> row-index: 0;
+    callback selected-requested(string);
+    callback launch-requested(string);
+    callback stop-requested(string);
+    callback menu-requested(string, length, length);
+
+    property<bool> hovered: row-area.has-hover || play-area.has-hover;
+    property<bool> busy: root.installing || root.downloading;
+    property<bool> can-play: root.play-kind == "idle" || root.play-kind == "failed" || root.play-kind == "broken";
+    property<bool> can-stop: root.play-kind == "running";
+    property<color> loader-tone: LoaderPalette.tone(root.loader);
+    property<color> status-tone: root.broken ? Tokens.error : root.running ? Tokens.success : root.busy ? Tokens.cyan : Tokens.success;
+
+    height: 58px;
+    background: transparent;
+
+    face := Rectangle {
+        x: 0px; y: 0px;
+        width: parent.width; height: parent.height;
+        border-radius: 10px;
+        background: root.selected
+            ? Tokens.accent.with-alpha(0.14)
+            : (root.hovered ? Tokens.surface-2.with-alpha(0.68) : #00000000);
+        border-width: 1px;
+        border-color: root.selected
+            ? Tokens.accent.with-alpha(0.38)
+            : (root.hovered ? Tokens.border : #00000000);
+        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+
+        // Active Tokens.accent left indicator bar.
+        Rectangle {
+            x: 0px; y: (parent.height - 30px) / 2;
+            width: 3px; height: 30px;
+            border-radius: 1.5px;
+            background: Tokens.accent;
+            opacity: root.selected ? 1 : 0;
+            animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        }
+
+        // Slideable inner row content.
+        inner := Rectangle {
+            x: root.hovered && !root.selected ? 3px : 0px;
+            y: 0px;
+            width: parent.width - 3px;
+            height: parent.height;
+            background: transparent;
+            animate x { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+
+            // 36x36 rounded cover thumbnail.
+            Rectangle {
+                x: 12px; y: (parent.height - 36px) / 2;
+                width: 36px; height: 36px;
+                border-radius: 8px; clip: true;
+                background: root.loader-tone.with-alpha(0.18);
+                border-width: 1px;
+                border-color: root.selected ? Tokens.accent.with-alpha(0.45) : Tokens.border;
+                if root.cover.width > 0 : Image {
+                    width: parent.width; height: parent.height;
+                    source: root.cover; image-fit: ImageFit.cover;
+                }
+                if root.cover.width == 0 : ItemIcon {
+                    x: 4px; y: 4px; size: 28px; name: root.name;
+                }
+            }
+
+            // Bold instance name.
+            Text {
+                x: 58px; y: 11px;
+                width: max(0px, parent.width - 144px);
+                height: 20px;
+                text: root.name;
+                color: root.selected ? Tokens.ink : Tokens.ink.with-alpha(0.94);
+                font-family: "Inter"; font-size: 14px; font-weight: 700;
+                vertical-alignment: center; overflow: elide;
+            }
+
+            // Loader dot + loader · MC version.
+            Rectangle {
+                x: 58px; y: 37px;
+                width: 7px; height: 7px;
+                border-radius: 3.5px;
+                background: root.loader-tone;
+            }
+            Text {
+                x: 70px; y: 31px;
+                width: max(0px, parent.width - 156px);
+                height: 18px;
+                text: root.loader + " · " + root.version;
+                color: Tokens.muted;
+                font-family: "Inter"; font-size: 12px; font-weight: 500;
+                vertical-alignment: center; overflow: elide;
+            }
+
+            // Resting right column: status dot (when running/busy/broken) + playtime.
+            if !root.hovered && (root.running || root.busy || root.broken) : Rectangle {
+                x: parent.width - 80px; y: (parent.height - 7px) / 2;
+                width: 7px; height: 7px; border-radius: 3.5px;
+                background: root.status-tone;
+                opacity: root.busy ? (ControlStyle.reduced-motion ? 1 : 0.4 + 0.6 * (1 + sin(mod(animation-tick() / 1ms, 1600) / 1600 * 360deg)) / 2) : 1;
+            }
+            Text {
+                x: parent.width - 70px; y: 0px;
+                width: 58px; height: parent.height;
+                text: root.broken ? "Issue" : root.running ? "Live" : root.busy ? "Busy" : root.playtime;
+                color: root.broken ? Tokens.error : root.running ? Tokens.success : root.busy ? Tokens.cyan : Tokens.muted;
+                font-family: "Inter"; font-size: 12px; font-weight: root.broken || root.running || root.busy ? 600 : 500;
+                horizontal-alignment: right; vertical-alignment: center;
+                overflow: elide;
+                opacity: root.hovered ? 0 : 1;
+                animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            }
+        }
+
+        // Main row touch target: click selects, double-click launches/stops, right-click opens menu.
+        row-area := TouchArea {
+            x: 0px; y: 0px;
+            width: parent.width - 44px; height: parent.height;
+            mouse-cursor: pointer;
+            clicked => { root.selected-requested(root.instance-id); }
+            double-clicked => {
+                root.selected-requested(root.instance-id);
+                if root.can-stop {
+                    root.stop-requested(root.instance-id);
+                } else if root.can-play {
+                    root.launch-requested(root.instance-id);
+                }
+            }
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
+                    root.selected-requested(root.instance-id);
+                    root.menu-requested(root.instance-id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                }
+            }
+        }
+
+        // Hover Play/Stop quick-launch button.
+        play-btn := Rectangle {
+            x: parent.width - 42px; y: (parent.height - 30px) / 2;
+            width: 30px; height: 30px;
+            border-radius: 8px;
+            background: root.can-stop
+                ? (play-area.pressed ? Tokens.surface-3 : Tokens.surface-2)
+                : (root.can-play
+                    ? (play-area.pressed ? Tokens.accent.darker(0.12) : (play-area.has-hover ? Tokens.accent.brighter(0.08) : Tokens.accent))
+                    : Tokens.surface-2);
+            border-width: 1px;
+            border-color: root.can-stop ? Tokens.accent.with-alpha(0.55) : (root.can-play ? Tokens.accent.brighter(0.20) : Tokens.border);
+            opacity: root.hovered ? 1 : 0;
+            animate opacity, background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+
+            Image {
+                x: 8px; y: 8px; width: 14px; height: 14px;
+                source: root.can-stop ? Icons.square : (root.can-play ? Icons.play-filled : Icons.loader-circle);
+                colorize: root.can-stop ? Tokens.ink : (root.can-play ? Tokens.cyan-ink : Tokens.muted);
+            }
+        }
+        play-area := TouchArea {
+            x: parent.width - 44px; y: 0px;
+            width: 44px; height: parent.height;
+            enabled: root.can-play || root.can-stop;
+            mouse-cursor: pointer;
+            clicked => {
+                root.selected-requested(root.instance-id);
+                if root.can-stop {
+                    root.stop-requested(root.instance-id);
+                } else if root.can-play {
+                    root.launch-requested(root.instance-id);
+                }
+            }
+        }
+    }
+}

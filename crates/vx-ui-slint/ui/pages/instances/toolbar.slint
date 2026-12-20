@@ -1,11 +1,9 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
-import { FrostPanel } from "../../widgets/frost.slint";
 import { ToolFace } from "press.slint";
 
-// Header of the Instances studio column. Row A: title, count, Import and New instance.
-// Row B: search field, sort dropdown trigger and grid / list segmented toggle.
+// Compact top header bar for Design C: title + count pill + search input + Import + New instance.
 export component InstancesToolbar inherits Rectangle {
     in-out property<string> query: "";
     in-out property<string> sort-key: "recent";
@@ -20,20 +18,26 @@ export component InstancesToolbar inherits Rectangle {
     callback import-requested();
     background: transparent;
 
-    property<length> toggle-w: 84px;
-    property<length> sort-w: 174px;
-    property<length> sort-x: root.width - root.toggle-w - 10px - root.sort-w;
-    property<length> row-b-y: 44px;
+    property<length> import-w: 88px;
+    property<length> new-w: 148px;
+    property<length> right-w: root.import-w + 8px + root.new-w;
+    property<length> title-w: 128px;
+    property<length> count-x: root.title-w + 2px;
+    property<length> count-w: count-lbl.preferred-width + 18px;
+    property<length> search-x: root.count-x + root.count-w + 14px;
+    property<length> search-w: max(120px, root.width - root.search-x - root.right-w - 14px);
 
-    // Row A: Title + count pill + right-aligned Import & + New instance
+    // Title
     Text {
-        x: 0px; y: 0px; width: 136px; height: 36px;
+        x: 0px; y: 0px; width: root.title-w; height: 38px;
         text: "Instances"; color: Tokens.ink;
         font-family: "Inter"; font-size: 26px; font-weight: 700;
-        letter-spacing: -0.3px; vertical-alignment: center;
+        letter-spacing: -0.35px; vertical-alignment: center;
     }
+
+    // Count pill
     Rectangle {
-        x: 138px; y: 7px; height: 22px; width: count-lbl.preferred-width + 18px;
+        x: root.count-x; y: 8px; height: 22px; width: root.count-w;
         border-radius: 11px; background: Tokens.surface-2;
         border-width: 1px; border-color: Tokens.border;
         count-lbl := Text {
@@ -44,13 +48,38 @@ export component InstancesToolbar inherits Rectangle {
         }
     }
 
+    // Inline search input
+    Rectangle {
+        x: root.search-x; y: 1px; width: root.search-w; height: 36px;
+        border-radius: 10px; clip: true;
+        background: search-input.has-focus ? Tokens.surface-3 : Tokens.well;
+        border-color: search-input.has-focus ? Tokens.accent : Tokens.border-strong;
+        border-width: search-input.has-focus ? 2px : 1px;
+        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        Image {
+            x: 11px; y: 9px; width: 18px; height: 18px;
+            source: Icons.search; colorize: search-input.has-focus ? Tokens.accent : Tokens.muted;
+        }
+        if root.query == "" : Text {
+            x: 36px; y: 0px; width: max(0px, parent.width - 46px); height: parent.height;
+            text: "Search instances…"; color: Tokens.muted;
+            font-family: "Inter"; font-size: 13.5px; vertical-alignment: center; overflow: elide;
+        }
+        search-input := TextInput {
+            x: 36px; y: 0px; width: max(0px, parent.width - 46px); height: parent.height;
+            text <=> root.query; color: Tokens.ink; font-family: "Inter";
+            font-size: 13.5px; single-line: true; vertical-alignment: center;
+            edited => { root.search-changed(self.text); }
+        }
+    }
+
     // Import (secondary)
     ToolFace {
-        x: root.width - 156px - 10px - 96px; y: 0px; width: 96px; height: 36px;
+        x: root.width - root.right-w; y: 1px; width: root.import-w; height: 36px;
         pressed: import-area.pressed; radius: 10px;
         Rectangle {
             width: parent.width; height: parent.height; border-radius: 10px;
-            background: import-area.pressed ? Tokens.surface-3 : import-area.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+            background: import-area.pressed || import-area.has-hover ? Tokens.surface-3 : Tokens.surface-2;
             border-color: import-focus.has-focus || import-area.has-hover ? Tokens.accent : Tokens.border-strong;
             border-width: import-focus.has-focus ? 2px : 1px;
             animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
@@ -58,177 +87,52 @@ export component InstancesToolbar inherits Rectangle {
         Text {
             x: 0px; y: 0px; width: parent.width; height: parent.height;
             text: "Import"; color: Tokens.ink; font-family: "Inter";
-            font-size: 14px; font-weight: 600;
+            font-size: 13.5px; font-weight: 600;
             horizontal-alignment: center; vertical-alignment: center;
         }
-        import-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.import-requested(); } }
+        import-area := TouchArea {
+            width: parent.width; height: parent.height; mouse-cursor: pointer;
+            clicked => { root.import-requested(); }
+        }
         import-focus := FocusScope {
             width: parent.width; height: parent.height; focus-on-click: false;
-            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.import-requested(); return accept; } reject }
-        }
-    }
-
-    // + New instance (primary accent)
-    ToolFace {
-        x: root.width - 156px; y: 0px; width: 156px; height: 36px;
-        pressed: new-area.pressed; radius: 10px;
-        Rectangle {
-            width: parent.width; height: parent.height; border-radius: 10px;
-            background: root.loading ? Tokens.accent.with-alpha(0.45) : new-area.pressed ? Tokens.accent.darker(0.12) : new-area.has-hover ? Tokens.accent.brighter(0.10) : Tokens.accent;
-            border-color: new-focus.has-focus ? #FFFFFFFF : #FFFFFF40;
-            border-width: new-focus.has-focus ? 2px : 1px;
-            animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-        }
-        Image { x: 14px; y: 10px; width: 16px; height: 16px; source: Icons.plus; colorize: #FFFFFFFF; }
-        Text {
-            x: 36px; y: 0px; width: parent.width - 48px; height: parent.height;
-            text: "New instance"; color: #FFFFFFFF; font-family: "Inter";
-            font-size: 14px; font-weight: 700; vertical-alignment: center;
-        }
-        new-area := TouchArea { width: parent.width; height: parent.height; enabled: !root.loading; mouse-cursor: pointer; clicked => { root.create-requested(); } }
-        new-focus := FocusScope {
-            width: parent.width; height: parent.height; focus-on-click: false;
-            key-pressed(e) => { if (e.text == Key.Return || e.text == " ") && !root.loading { root.create-requested(); return accept; } reject }
-        }
-    }
-
-    // Row B: Search field
-    Rectangle {
-        x: 0px; y: root.row-b-y; width: max(0px, root.sort-x - 10px); height: 36px;
-        border-radius: 10px; clip: true;
-        background: search-input.has-focus ? Tokens.surface-3 : Tokens.well;
-        border-color: search-input.has-focus ? Tokens.accent : Tokens.border-strong;
-        border-width: search-input.has-focus ? 2px : 1px;
-        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-        Image { x: 12px; y: 9px; width: 18px; height: 18px; source: Icons.search; colorize: search-input.has-focus ? Tokens.accent : Tokens.muted; }
-        if root.query == "": Text {
-            x: 38px; y: 0px; width: parent.width - 48px; height: parent.height;
-            text: "Search instances"; color: Tokens.muted;
-            font-family: "Inter"; font-size: 14px; vertical-alignment: center;
-        }
-        search-input := TextInput {
-            x: 38px; y: 0px; width: parent.width - 48px; height: parent.height;
-            text <=> root.query; color: Tokens.ink; font-family: "Inter";
-            font-size: 14px; single-line: true; vertical-alignment: center;
-            edited => { root.search-changed(self.text); }
-        }
-    }
-
-    // Sort trigger
-    ToolFace {
-        x: root.sort-x; y: root.row-b-y; width: root.sort-w; height: 36px;
-        pressed: sort-area.pressed; radius: 10px;
-        Rectangle {
-            width: parent.width; height: parent.height; border-radius: 10px;
-            background: root.sort-open ? Tokens.accent.with-alpha(0.16) : sort-area.pressed || sort-area.has-hover ? Tokens.surface-3 : Tokens.surface;
-            border-color: sort-focus.has-focus || root.sort-open ? Tokens.accent : Tokens.border-strong;
-            border-width: sort-focus.has-focus ? 2px : 1px;
-            animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-        }
-        Text {
-            x: 14px; y: 0px; width: parent.width - 40px; height: parent.height;
-            text: root.sort-key == "name" ? "Name" : root.sort-key == "played" ? "Most played" : "Recently played";
-            color: root.loading ? Tokens.muted : Tokens.ink; font-family: "Inter";
-            font-size: 13.5px; font-weight: 500; vertical-alignment: center; overflow: elide;
-        }
-        Image { x: parent.width - 26px; y: 10px; width: 16px; height: 16px; source: Icons.chevron-down; colorize: Tokens.ink; }
-        sort-area := TouchArea { width: parent.width; height: parent.height; enabled: !root.loading; mouse-cursor: pointer; clicked => { root.sort-open = !root.sort-open; } }
-        sort-focus := FocusScope {
-            width: parent.width; height: parent.height; focus-on-click: false;
             key-pressed(e) => {
-                if e.text == Key.Escape { root.sort-open = false; return accept; }
-                if (e.text == Key.Return || e.text == " " || e.text == Key.DownArrow) && !root.loading { root.sort-open = !root.sort-open; return accept; }
+                if e.text == Key.Return || e.text == " " { root.import-requested(); return accept; }
                 reject
             }
         }
     }
 
-    // View toggle frame: Grid / List
-    Rectangle {
-        x: root.width - root.toggle-w; y: root.row-b-y; width: root.toggle-w; height: 36px;
-        border-radius: 10px; background: Tokens.surface; border-width: 1px; border-color: Tokens.border-strong;
-    }
+    // + New instance (primary accent)
     ToolFace {
-        x: root.width - root.toggle-w + 3px; y: root.row-b-y + 3px; width: 38px; height: 30px;
-        radius: 7px; pressed: grid-area.pressed;
+        x: root.width - root.new-w; y: 1px; width: root.new-w; height: 36px;
+        pressed: new-area.pressed; radius: 10px;
         Rectangle {
-            width: parent.width; height: parent.height; border-radius: 7px;
-            background: !root.compact ? Tokens.accent.with-alpha(0.18) : grid-area.has-hover ? Tokens.hover : transparent;
-            border-color: grid-focus.has-focus ? Tokens.accent : transparent;
-            border-width: grid-focus.has-focus ? 2px : 0px;
+            width: parent.width; height: parent.height; border-radius: 10px;
+            background: root.loading
+                ? Tokens.accent.with-alpha(0.45)
+                : new-area.pressed ? Tokens.accent.darker(0.12)
+                : new-area.has-hover ? Tokens.accent.brighter(0.10)
+                : Tokens.accent;
+            border-color: new-focus.has-focus ? #FFFFFFFF : #FFFFFF40;
+            border-width: new-focus.has-focus ? 2px : 1px;
             animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         }
-        for dot[index] in [0, 1, 2, 3, 4, 5, 6, 7, 8] : Rectangle {
-            x: 10px + mod(index, 3) * 6px; y: 6px + floor(index / 3) * 6px;
-            width: 4.5px; height: 4.5px; border-radius: 1px;
-            background: root.compact ? Tokens.muted : Tokens.accent;
+        Image { x: 12px; y: 10px; width: 16px; height: 16px; source: Icons.plus; colorize: Tokens.cyan-ink; }
+        Text {
+            x: 33px; y: 0px; width: parent.width - 43px; height: parent.height;
+            text: "New instance"; color: Tokens.cyan-ink; font-family: "Inter";
+            font-size: 13.5px; font-weight: 700; vertical-alignment: center; overflow: elide;
         }
-        grid-area := TouchArea { width: parent.width; height: parent.height; enabled: !root.loading; mouse-cursor: pointer; clicked => { root.compact = false; root.view-changed(false); } }
-        grid-focus := FocusScope {
+        new-area := TouchArea {
+            width: parent.width; height: parent.height; enabled: !root.loading; mouse-cursor: pointer;
+            clicked => { root.create-requested(); }
+        }
+        new-focus := FocusScope {
             width: parent.width; height: parent.height; focus-on-click: false;
-            key-pressed(e) => { if (e.text == Key.Return || e.text == " ") && !root.loading { root.compact = false; root.view-changed(false); return accept; } reject }
-        }
-    }
-    ToolFace {
-        x: root.width - root.toggle-w + 43px; y: root.row-b-y + 3px; width: 38px; height: 30px;
-        radius: 7px; pressed: list-area.pressed;
-        Rectangle {
-            width: parent.width; height: parent.height; border-radius: 7px;
-            background: root.compact ? Tokens.accent.with-alpha(0.18) : list-area.has-hover ? Tokens.hover : transparent;
-            border-color: list-focus.has-focus ? Tokens.accent : transparent;
-            border-width: list-focus.has-focus ? 2px : 0px;
-            animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-        }
-        for bar[index] in [0, 1, 2] : Rectangle {
-            x: 10px; y: 7.5px + index * 6.5px; width: 4px; height: 3.5px; border-radius: 1px;
-            background: root.compact ? Tokens.accent : Tokens.muted;
-        }
-        for bar[index] in [0, 1, 2] : Rectangle {
-            x: 16px; y: 7.5px + index * 6.5px; width: 12px; height: 3.5px; border-radius: 1px;
-            background: root.compact ? Tokens.accent : Tokens.muted;
-        }
-        list-area := TouchArea { width: parent.width; height: parent.height; enabled: !root.loading; mouse-cursor: pointer; clicked => { root.compact = true; root.view-changed(true); } }
-        list-focus := FocusScope {
-            width: parent.width; height: parent.height; focus-on-click: false;
-            key-pressed(e) => { if (e.text == Key.Return || e.text == " ") && !root.loading { root.compact = true; root.view-changed(true); return accept; } reject }
-        }
-    }
-
-    // Sort popup: drawn below the sort trigger, over everything else on the page.
-    if (root.sort-open) : FrostPanel {
-        x: root.sort-x; y: root.row-b-y + 42px; width: root.sort-w; height: 132px;
-        tint-alpha: 0.94; border-radius: 12px; light: false;
-        sort-popup-keys := FocusScope {
-            focus-on-click: false;
-            init => { sort-popup-keys.focus(); }
-            key-pressed(e) => { if e.text == Key.Escape { root.sort-open = false; return accept; } reject }
-        }
-        for option[index] in ["Name", "Recently played", "Most played"] : Rectangle {
-            x: 6px; y: 6px + index * 40px; width: parent.width - 12px; height: 38px; border-radius: 8px;
-            background: option-area.pressed ? Tokens.surface-3 : option-area.has-hover ? Tokens.hover : transparent;
-            Text {
-                x: 12px; y: 0px; width: parent.width - 38px; height: parent.height;
-                text: option;
-                color: ((root.sort-key == "name" && index == 0) || (root.sort-key == "recent" && index == 1) || (root.sort-key == "played" && index == 2)) ? Tokens.accent : Tokens.ink;
-                font-size: 13.5px; font-weight: 500; vertical-alignment: center;
-            }
-            if ((root.sort-key == "name" && index == 0) || (root.sort-key == "recent" && index == 1) || (root.sort-key == "played" && index == 2)) : Image {
-                x: parent.width - 28px; y: 11px; width: 16px; height: 16px;
-                source: Icons.check; colorize: Tokens.accent;
-            }
-            option-area := TouchArea {
-                width: parent.width; height: parent.height; mouse-cursor: pointer;
-                clicked => { root.sort-key = index == 0 ? "name" : index == 1 ? "recent" : "played"; root.sort-changed(root.sort-key); root.sort-open = false; }
-            }
-            FocusScope {
-                width: parent.width; height: parent.height; focus-on-click: false;
-                key-pressed(e) => {
-                    if e.text == Key.Return || e.text == " " {
-                        root.sort-key = index == 0 ? "name" : index == 1 ? "recent" : "played";
-                        root.sort-changed(root.sort-key); root.sort-open = false; return accept;
-                    }
-                    reject
-                }
+            key-pressed(e) => {
+                if (e.text == Key.Return || e.text == " ") && !root.loading { root.create-requested(); return accept; }
+                reject
             }
         }
     }
