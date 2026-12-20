@@ -16,7 +16,11 @@ const GREY_SATURATION: f32 = 0.08;
 /// Keeps the hue of `rgb` and clamps its lightness and saturation into a clear, readable band.
 pub(crate) fn readable_accent(rgb: (u8, u8, u8)) -> (u8, u8, u8) {
     let (h, s, l) = rgb_to_hsl(rgb.0, rgb.1, rgb.2);
-    let min_s = if s < GREY_SATURATION { s } else { ACCENT_MIN_SATURATION };
+    let min_s = if s < GREY_SATURATION {
+        s
+    } else {
+        ACCENT_MIN_SATURATION
+    };
     let s2 = s.clamp(min_s, ACCENT_MAX_SATURATION);
     let l2 = l.clamp(ACCENT_MIN_LIGHTNESS, ACCENT_MAX_LIGHTNESS);
     if (s2 - s).abs() < f32::EPSILON && (l2 - l).abs() < f32::EPSILON {
