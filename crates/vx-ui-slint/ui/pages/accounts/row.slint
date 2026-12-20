@@ -2,16 +2,16 @@ import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { AccountRow } from "account_row.slint";
 
-// Compact inline pill action button inside a vertical profile list row.
+// Compact inline pill action button inside a roster account row.
 component RowPill inherits Rectangle {
     in property<string> label: "";
     in property<bool> primary: false;
     in property<bool> danger: false;
     callback clicked();
 
-    height: 30px;
-    width: max(54px, pill-txt.preferred-width + 22px);
-    border-radius: 8px;
+    height: 28px;
+    width: max(50px, pill-txt.preferred-width + 20px);
+    border-radius: 7px;
     background: root.primary
         ? (pill-touch.pressed ? Tokens.accent.darker(0.10) : pill-touch.has-hover ? Tokens.accent.with-alpha(0.32) : Tokens.accent.with-alpha(0.18))
         : root.danger
@@ -33,7 +33,7 @@ component RowPill inherits Rectangle {
             : root.danger
                 ? (pill-touch.has-hover ? Tokens.error : Tokens.muted)
                 : (pill-touch.has-hover ? Tokens.ink : Tokens.ink.with-alpha(0.88));
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 600;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -45,27 +45,24 @@ component RowPill inherits Rectangle {
     }
 }
 
-// Single sleek 68px profile row for the vertical Accounts list.
+// Single sleek 64px account row for the Split Account Studio roster.
 export component AccountListRow inherits Rectangle {
     in property<AccountRow> account;
     in property<bool> selected: false;
     callback picked();
     callback make-active(string);
-    callback change-skin(string);
-    callback sign-out(string);
     callback remove(string);
 
     property<bool> is-ms: root.account.provider == "Microsoft";
-    property<bool> is-offline: root.account.provider == "Offline";
     property<bool> hovered: row-area.has-hover;
 
-    height: 68px;
+    height: 64px;
     background: transparent;
 
     surface := Rectangle {
         x: root.hovered ? 3px : 0px;
         y: 0px;
-        width: max(0px, parent.width - 4px);
+        width: max(0px, parent.width - 6px);
         height: parent.height;
         border-radius: 12px;
         background: root.account.active
@@ -75,9 +72,9 @@ export component AccountListRow inherits Rectangle {
                 : (root.hovered ? #FFFFFF12 : #FFFFFF08);
         border-width: 1px;
         border-color: root.account.active
-            ? (root.hovered ? Tokens.accent.with-alpha(0.70) : Tokens.accent.with-alpha(0.45))
+            ? (root.hovered ? Tokens.accent.with-alpha(0.72) : Tokens.accent.with-alpha(0.46))
             : root.selected
-                ? (root.hovered ? Tokens.border-strong : Tokens.accent.with-alpha(0.32))
+                ? (root.hovered ? Tokens.border-strong : Tokens.accent.with-alpha(0.34))
                 : (root.hovered ? Tokens.border-strong : Tokens.border);
         animate x { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
@@ -90,12 +87,12 @@ export component AccountListRow inherits Rectangle {
             double-clicked => { if !root.account.active { root.make-active(root.account.id); } }
         }
 
-        // Sharp 44x44 avatar well (zero clipping)
+        // Sharp 40x40 avatar well
         Rectangle {
             x: 12px;
             y: (parent.height - self.height) / 2;
-            width: 44px;
-            height: 44px;
+            width: 40px;
+            height: 40px;
             border-radius: 10px;
             background: #06090F88;
             border-width: 1px;
@@ -116,35 +113,64 @@ export component AccountListRow inherits Rectangle {
                 height: parent.height;
                 text: root.account.avatar_fallback;
                 color: Tokens.accent.brighter(0.28);
-                font-size: 18px;
+                font-size: 16px;
                 font-weight: 700;
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }
         }
 
-        // Right-side uniform inline action pills
+        // Right-side compact action pills: Active dot or Use + Remove
         actions := HorizontalLayout {
-            x: max(180px, parent.width - self.preferred-width - 14px);
-            y: (parent.height - 30px) / 2;
+            x: max(160px, parent.width - self.preferred-width - 12px);
+            y: (parent.height - 28px) / 2;
             width: self.preferred-width;
-            height: 30px;
+            height: 28px;
             spacing: 6px;
             alignment: end;
+
+            if root.account.active: Rectangle {
+                width: active-dot-row.preferred-width + 16px;
+                height: 28px;
+                border-radius: 7px;
+                background: Tokens.accent.with-alpha(0.18);
+                border-width: 1px;
+                border-color: Tokens.accent.with-alpha(0.46);
+                active-dot-row := HorizontalLayout {
+                    x: 8px;
+                    y: 0px;
+                    height: parent.height;
+                    spacing: 5px;
+                    alignment: center;
+                    Rectangle {
+                        width: 6px;
+                        height: parent.height;
+                        background: transparent;
+                        Rectangle {
+                            x: 0px;
+                            y: (parent.height - 6px) / 2;
+                            width: 6px;
+                            height: 6px;
+                            border-radius: 3px;
+                            background: Tokens.accent;
+                        }
+                    }
+                    Text {
+                        text: "Active";
+                        color: Tokens.accent.brighter(0.36);
+                        font-size: 11px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                }
+            }
 
             if !root.account.active: RowPill {
                 label: "Use";
                 primary: true;
                 clicked => { root.picked(); root.make-active(root.account.id); }
             }
-            if root.is-offline: RowPill {
-                label: "Skin";
-                clicked => { root.picked(); root.change-skin(root.account.id); }
-            }
-            if root.is-ms: RowPill {
-                label: "Sign out";
-                clicked => { root.picked(); root.sign-out(root.account.id); }
-            }
+
             RowPill {
                 label: "Remove";
                 danger: true;
@@ -152,19 +178,19 @@ export component AccountListRow inherits Rectangle {
             }
         }
 
-        // Middle: bold username + compact provider pill + Active indicator
+        // Middle: bold username + compact provider pill
         VerticalLayout {
-            x: 68px;
-            y: 12px;
-            width: max(60px, actions.x - 80px);
-            height: parent.height - 24px;
+            x: 64px;
+            y: 10px;
+            width: max(60px, actions.x - 76px);
+            height: parent.height - 20px;
             spacing: 4px;
             alignment: center;
 
             Text {
                 text: root.account.name;
                 color: Tokens.ink;
-                font-size: 15px;
+                font-size: 14px;
                 font-weight: 700;
                 height: 20px;
                 overflow: elide;
@@ -172,18 +198,18 @@ export component AccountListRow inherits Rectangle {
             }
 
             HorizontalLayout {
-                height: 19px;
+                height: 18px;
                 spacing: 6px;
                 alignment: start;
 
                 // Provider pill
                 Rectangle {
                     width: prov-txt.preferred-width + 14px;
-                    height: 19px;
+                    height: 18px;
                     border-radius: 5px;
-                    background: root.is-ms ? Tokens.accent.with-alpha(0.18) : #FFFFFF10;
+                    background: root.is-ms ? Tokens.accent.with-alpha(0.16) : #FFFFFF10;
                     border-width: 1px;
-                    border-color: root.is-ms ? Tokens.accent.with-alpha(0.36) : #FFFFFF18;
+                    border-color: root.is-ms ? Tokens.accent.with-alpha(0.34) : #FFFFFF18;
                     prov-txt := Text {
                         text: root.account.provider;
                         color: root.is-ms ? Tokens.accent.brighter(0.32) : Tokens.muted;
@@ -191,43 +217,6 @@ export component AccountListRow inherits Rectangle {
                         font-weight: 600;
                         horizontal-alignment: center;
                         vertical-alignment: center;
-                    }
-                }
-
-                // Active dot + pill in dynamic Tokens.accent
-                if root.account.active: Rectangle {
-                    width: act-row.preferred-width + 14px;
-                    height: 19px;
-                    border-radius: 5px;
-                    background: Tokens.accent.with-alpha(0.20);
-                    border-width: 1px;
-                    border-color: Tokens.accent.with-alpha(0.50);
-                    act-row := HorizontalLayout {
-                        x: 7px;
-                        y: 0px;
-                        height: parent.height;
-                        spacing: 5px;
-                        alignment: center;
-                        Rectangle {
-                            width: 6px;
-                            height: parent.height;
-                            background: transparent;
-                            Rectangle {
-                                x: 0px;
-                                y: (parent.height - 6px) / 2;
-                                width: 6px;
-                                height: 6px;
-                                border-radius: 3px;
-                                background: Tokens.accent;
-                            }
-                        }
-                        Text {
-                            text: "Active";
-                            color: Tokens.accent.brighter(0.36);
-                            font-size: 10px;
-                            font-weight: 700;
-                            vertical-alignment: center;
-                        }
                     }
                 }
             }
