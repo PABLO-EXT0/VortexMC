@@ -31,6 +31,8 @@ export component InstanceCard inherits Rectangle {
     callback stop-requested(string);
     callback settings-requested(string);
     callback open-requested(string);
+    // Right-click (or Shift+F10) asks the page for the context menu: id, window-absolute x and y.
+    callback menu-requested(string, length, length);
     property<bool> hovered: card-area.has-hover || open-area.has-hover || settings-area.has-hover;
     // Busy states (preparing, downloading) get a soft pulsing dot. Idle states draw nothing.
     property<bool> busy: root.installing || root.downloading;
@@ -111,7 +113,12 @@ export component InstanceCard inherits Rectangle {
         }
 
         card-area := TouchArea { x: 0; y: 0; width: parent.width; height: 158px;
-            pointer-event(event) => { if (event.kind == PointerEventKind.down) { root.press-x = self.mouse-x; root.press-y = self.mouse-y; } }
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) { root.press-x = self.mouse-x; root.press-y = self.mouse-y; }
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                    root.menu-requested(root.instance-id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                }
+            }
             clicked => { root.open-requested(root.instance-id); }
         }
 
@@ -155,9 +162,19 @@ export component InstanceCard inherits Rectangle {
 
         open-scope := FocusScope {
             x: 0; y: 158px; width: parent.width - 100px; height: 130px; focus-on-click: false;
-            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.open-requested(root.instance-id); return accept; } reject }
+            key-pressed(e) => {
+                if e.modifiers.shift && e.text == Key.F10 { root.menu-requested(root.instance-id, root.absolute-position.x + 24px, root.absolute-position.y + 24px); return accept; }
+                if e.text == Key.Return || e.text == " " { root.open-requested(root.instance-id); return accept; }
+                reject
+            }
         }
-        open-area := TouchArea { x: 0; y: 158px; width: parent.width - 100px; height: 130px; clicked => { root.open-requested(root.instance-id); } }
+        open-area := TouchArea { x: 0; y: 158px; width: parent.width - 100px; height: 130px; clicked => { root.open-requested(root.instance-id); }
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                    root.menu-requested(root.instance-id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                }
+            }
+        }
         if open-scope.has-focus: Rectangle { x: 2px; y: 160px; width: parent.width - 104px; height: 126px; border-width: 2px; border-color: Tokens.accent; border-radius: 12px; background: transparent; }
 
         settings-focus := FocusScope {

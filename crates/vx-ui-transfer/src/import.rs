@@ -1,5 +1,5 @@
 //! Import flow (TransferState step "sources", "review", "running", "done"): lists the launcher sources, adds a
-//! folder, reviews a launcher source or a zip, installs it as a NEW instance and follows the install task.
+//! folder, reviews a launcher source, a zip or a modpack file, installs it as a NEW instance and follows the install task.
 //! The backend holds a reviewed source until it is installed or discarded; `forget_review` discards it.
 use crate::tasks;
 use serde_json::{json, Value};
@@ -9,11 +9,12 @@ use vx_ui_bridge::Bridge;
 use vx_ui_core::model;
 use vx_ui_slint::{AppWindow, TransferItem, TransferState};
 
-/// What the review screen is about: a launcher source id, or the handle of an uploaded zip.
+/// What the review screen is about: a launcher source id, or the handle of an uploaded zip or modpack file.
 #[derive(Clone)]
 enum Pending {
     Source(String),
     Zip(String),
+    Modpack(String),
 }
 
 /// The reviewed item and the review answer the backend gave for it (install needs its categories).
@@ -51,6 +52,12 @@ pub(crate) fn attach(ui: &AppWindow, bridge: &Bridge) {
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_pick_modpack(move || {
+        if let Some(ui) = w.upgrade() {
+            pick_modpack(&ui, &b);
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_review_source(move |id: SharedString| {
         if let Some(ui) = w.upgrade() {
             review_source(&ui, &b, id.to_string());
@@ -81,12 +88,18 @@ pub(crate) fn forget_review() {
     let Some(review) = REVIEW.with(|r| r.borrow_mut().take()) else {
         return;
     };
-    if let Pending::Source(id) = review.pending {
-        BRIDGE.with(|b| {
+    match review.pending {
+        Pending::Source(id) => BRIDGE.with(|b| {
             if let Some(bridge) = b.borrow().as_ref() {
                 bridge.spawn("discard_source_import", vec![json!(id)], |_| {});
             }
-        });
+        }),
+        Pending::Modpack(handle) => BRIDGE.with(|b| {
+            if let Some(bridge) = b.borrow().as_ref() {
+                bridge.spawn("discard_modpack", vec![json!(handle)], |_| {});
+            }
+        }),
+        Pending::Zip(_) => {}
     }
 }
 
@@ -164,6 +177,32 @@ fn pick_zip(ui: &AppWindow, bridge: &Bridge) {
     );
 }
 
+/// Reviews a local modpack file (`pick_modpack_file`, then `review_modpack`), like `pick_zip`.
+fn pick_modpack(ui: &AppWindow, bridge: &Bridge) {
+    let b = bridge.clone();
+    call(
+        ui,
+        bridge,
+        "pick_modpack_file",
+        vec![],
+        move |ui, answer| {
+            let Some(handle) = answer["handle"].as_str().map(str::to_string) else {
+                return; // cancelled
+            };
+            call(
+                ui,
+                &b,
+                "review_modpack",
+                vec![json!(handle)],
+                move |ui, review| {
+                    let title = format!("Import a modpack: {}", text(&review, "source_name"));
+                    show_review(ui, Pending::Modpack(handle), title, review);
+                },
+            );
+        },
+    );
+}
+
 fn review_source(ui: &AppWindow, bridge: &Bridge, id: String) {
     let key = id.clone();
     call(
@@ -207,6 +246,12 @@ fn install(ui: &AppWindow, bridge: &Bridge) {
         Pending::Zip(handle) => {
             let options = json!({"name": name, "mc_version": mc, "accept_programs": accept, "use_args": use_args});
             ("install_instance_import", vec![json!(handle), options])
+        }
+        Pending::Modpack(handle) => {
+            let options = json!({
+                "name": name, "accept_skipped": s.get_confirmed(), "accept_programs": accept,
+            });
+            ("install_modpack", vec![json!(handle), options])
         }
     };
     s.set_error("".into());
@@ -262,8 +307,15 @@ fn show_review(ui: &AppWindow, pending: Pending, title: String, review: Value) {
     let kind = match pending {
         Pending::Source(_) => "source",
         Pending::Zip(_) => "zip",
+        Pending::Modpack(_) => "modpack",
+    };
+    let skipped = if matches!(pending, Pending::Modpack(_)) {
+        skipped_count(&review)
+    } else {
+        0
     };
     s.set_review_kind(kind.into());
+    s.set_skipped_count(skipped);
     s.set_review_title(title.into());
     s.set_review_summary(review_summary(&review).into());
     s.set_name(text(&review, "name").into());
@@ -333,6 +385,11 @@ pub(crate) fn review_summary(r: &Value) -> String {
         files,
         human_size(r["total_bytes"].as_u64().unwrap_or(0)),
     ])
+}
+
+/// Files of a modpack that can't be downloaded (`skipped` in the review answer); 0 when missing.
+pub(crate) fn skipped_count(r: &Value) -> i32 {
+    r["skipped"].as_array().map_or(0, |a| a.len() as i32)
 }
 
 /// Review warnings: the backend level maps to a tone ("warning" amber, "error"/"danger" red, else plain).
@@ -481,6 +538,16 @@ mod tests {
         let r = json!({"mc_version": "", "loader_label": "Vanilla", "loader_version": "",
             "total_files": 1, "total_bytes": 0});
         assert_eq!(review_summary(&r), "Vanilla · 1 file · 0 B");
+    }
+
+    #[test]
+    fn skipped_count_is_the_length_of_the_skipped_list() {
+        assert_eq!(
+            skipped_count(&json!({"skipped": [{"name": "a.jar"}, {"name": "b.jar"}]})),
+            2
+        );
+        assert_eq!(skipped_count(&json!({"skipped": []})), 0);
+        assert_eq!(skipped_count(&json!({})), 0);
     }
 
     #[test]

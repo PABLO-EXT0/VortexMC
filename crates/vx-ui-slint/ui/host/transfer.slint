@@ -32,8 +32,8 @@ export global TransferState {
     in-out property<[TransferItem]> sources;
     in-out property<bool> sources-loading: false;
 
-    // --- import: step "review" (a launcher source or a zip) ---
-    in-out property<string> review-kind: "";      // "source" | "zip"
+    // --- import: step "review" (a launcher source, a zip or a modpack file) ---
+    in-out property<string> review-kind: "";      // "source" | "zip" | "modpack"
     in-out property<string> review-title: "";     // e.g. "Import from Prism Launcher" / "Import a zip"
     in-out property<string> review-summary: "";   // e.g. "1.20.1 · Fabric 0.15.11 · 312 files · 1.2 GB"
     in-out property<string> name: "";             // instance name (editable)
@@ -42,10 +42,11 @@ export global TransferState {
     in-out property<[TransferItem]> problems;     // review warnings: title = message, tone from level
     in-out property<[string]> programs;           // program/script paths (first few)
     in-out property<int> program-count: 0;
+    in-out property<int> skipped-count: 0;        // modpack files that can't be downloaded; non-zero shows the accept box
     in-out property<[string]> risky-args;         // risky JVM arguments found
     in-out property<bool> accept-programs: false; // "I trust these programs"
     in-out property<bool> use-args: false;        // "Keep these JVM arguments"
-    in-out property<bool> confirmed: false;       // final "Import" confirm checkbox (source imports only)
+    in-out property<bool> confirmed: false;       // final "Import" confirm checkbox (source imports, and modpacks with skipped files)
     in-out property<string> blocked: "";          // non-empty: install is impossible, with the reason
 
     // --- world transfer: step "pick" ---
@@ -73,6 +74,7 @@ export global TransferState {
     callback open-import();
     callback add-folder();              // pick_import_folder, then reload sources
     callback pick-zip();                // pick_instance_zip, then review it
+    callback pick-modpack();            // pick_modpack_file, then review it (.mrpack or CurseForge zip)
     callback review-source(string);     // source id -> review step
     callback install();                 // install the reviewed source or zip
     callback back();                    // review -> sources
