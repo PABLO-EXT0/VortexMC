@@ -283,6 +283,8 @@ impl Job {
 
 /// Windows: a copy made from a read-only source must stay writable for the check that follows the move.
 #[cfg(windows)]
+// On Windows this only clears the read-only attribute, which is the point (the lint is about Unix modes).
+#[allow(clippy::permissions_set_readonly_false)]
 fn clear_read_only(path: &Path) -> std::io::Result<()> {
     let mut perms = std::fs::metadata(path)?.permissions();
     if perms.readonly() {
