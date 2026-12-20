@@ -2,7 +2,9 @@ import { ServersState } from "state.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
-import { Button, PillTabs } from "../../controls/buttons.slint";
+import { Button } from "../../controls/buttons.slint";
+import { DangerButton } from "danger-button.slint";
+import { ServerTabs } from "server-tabs.slint";
 import { Badge } from "../../controls/indicators.slint";
 import { ConsolePanel } from "console.slint";
 import { AddonsPanel } from "addons.slint";
@@ -93,14 +95,16 @@ export component ServerDetail inherits Rectangle {
         label: ServersState.detail-can-stop ? "Stop" : "Start";
         kind: ServersState.detail-can-stop ? "secondary" : "primary";
         disabled: !ServersState.detail-can-start && !ServersState.detail-can-stop;
+        // A stop in progress shows a spinner and ignores clicks until the server has stopped.
+        busy: ServersState.detail-state-label == "Stopping";
         clicked => {
             if ServersState.detail-can-stop { ServersState.stop-server(ServersState.selected-id); }
             else { ServersState.start-server(ServersState.selected-id); }
         }
     }
-    Button {
-        x: parent.width - 286px; y: 56px; width: 140px; height: 44px;
-        label: "Delete"; kind: "secondary"; disabled: ServersState.detail-live;
+    DangerButton {
+        x: parent.width - 286px; y: 56px; width: 140px;
+        label: "Delete"; disabled: ServersState.detail-live;
         clicked => { ServersState.delete-ask(); }
     }
 
@@ -111,8 +115,9 @@ export component ServerDetail inherits Rectangle {
         horizontal-alignment: right; overflow: elide;
     }
 
-    PillTabs {
-        x: 28px; y: 190px; width: 440px; height: 40px;
+    // Text tabs with an accent underline that slides under the selected one. Sits inside the header card, under the uptime line.
+    ServerTabs {
+        x: 28px; y: 196px;
         items: ServersState.addon-label == "" ? ["Console", "Settings", "Join"]
             : ["Console", ServersState.addon-label, "Settings", "Join"];
         selected: root.tab-index(ServersState.detail-tab);
