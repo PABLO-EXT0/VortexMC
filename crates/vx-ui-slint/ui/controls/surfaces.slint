@@ -145,8 +145,9 @@ export component CardFrame inherits Rectangle {
     }
 }
 
-// Scrollable viewport with an overlay scrollbar that shows on hover or while dragging.
-// Wheel scrolls; drag the thin rail on the right. Place content as children.
+// Scrollable viewport with an overlay thumb (no track). The thumb shows while scrolling, while the pointer is over
+// the area, or while dragging, and fades out 800 ms after the last move.
+// Wheel scrolls; drag the thumb strip on the right. Place content as children.
 export component ScrollArea inherits Rectangle {
     in property<length> content-height: 800px;
     in-out property<length> scroll-y: 0px;
@@ -161,6 +162,12 @@ export component ScrollArea inherits Rectangle {
     // What is drawn. Follows scroll-y, gliding for wheel steps and snapping while dragging the rail.
     property<length> shown-y: root.scroll-y;
     animate shown-y { duration: root.drag-active ? 0ms : ControlStyle.fast; easing: ease-out; }
+    // Any move wakes the thumb; it stays up for 800 ms after the last one.
+    changed scroll-y => { bar-timer.restart(); }
+    bar-timer := Timer {
+        interval: 800ms;
+        triggered => { self.running = false; }
+    }
     clip: true;
     background: #00000000;
     viewport := TouchArea {
@@ -177,17 +184,13 @@ export component ScrollArea inherits Rectangle {
         height: max(parent.height, root.content-height);
         @children
     }
+    // Overlay thumb only (no track). Same behaviour as BouncyScroll's thumb.
     Rectangle {
-        x: parent.width - 6px; y: 4px; width: 4px; height: parent.height - 8px; border-radius: 2px;
-        background: ControlStyle.hover;
-        opacity: (root.max-scroll > 0px && (root.hovered || viewport.has-hover || rail.has-hover || rail.pressed)) ? 1 : 0;
-        animate opacity { duration: ControlStyle.normal; easing: ease-out; }
-    }
-    Rectangle {
-        x: parent.width - 2px - self.width; y: 4px + root.thumb-top;
-        width: (rail.has-hover || rail.pressed) ? 6px : 4px; height: root.thumb-len; border-radius: 3px;
-        background: rail.pressed ? #FFFFFFFF : #FFFFFF9E;
-        opacity: (root.max-scroll > 0px && (root.hovered || viewport.has-hover || rail.has-hover || rail.pressed)) ? 1 : 0;
+        x: parent.width - 3px - self.width; y: 4px + root.thumb-top;
+        width: (rail.has-hover || rail.pressed) ? 6px : 4px; height: root.thumb-len;
+        border-radius: self.width / 2;
+        background: (rail.has-hover || rail.pressed) ? #FFFFFF8C : #FFFFFF59;
+        opacity: (root.max-scroll > 0px && (root.hovered || bar-timer.running || viewport.has-hover || rail.has-hover || rail.pressed)) ? 1 : 0;
         animate background, opacity, width { duration: ControlStyle.fast; easing: ease-out; }
     }
     // Wide hit strip over the rail. Drag deltas are taken from pressed frames so the
