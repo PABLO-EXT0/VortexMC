@@ -15,18 +15,18 @@ component TabOrderRow inherits Rectangle {
     in property<bool> last: false;
     callback toggled(bool);
     callback moved(string);
-    width: 889px; height: SettingsStyle.row-pitch; background: transparent;
+    width: 926px; height: SettingsStyle.row-pitch; background: transparent;
     // Home can be moved but never hidden.
     property<bool> locked: root.title == "Home";
     Rectangle { width: parent.width; height: parent.height - 1px; background: hover.has-hover ? #FFFFFF0E : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 8px; }
     hover := TouchArea { width: 600px; height: root.height; }
     for bar in 3: Rectangle { x: 6px; y: root.height / 2 - 10px + bar * 5px; width: 17px; height: 2px; border-radius: 1px; background: #C4C6CAFF; }
     Text { x: 55px; height: root.height; text: root.title; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; vertical-alignment: center; }
-    up := Rectangle { x: 654px; y: (root.height - 44px) / 2; width: 42px; height: 44px; border-radius: 8px; background: up-area.has-hover && !root.first ? Tokens.hairline : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } 
+    up := Rectangle { x: 730px; y: (root.height - 44px) / 2; width: 42px; height: 44px; border-radius: 8px; background: up-area.has-hover && !root.first ? Tokens.hairline : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } 
         Chevron { x: 13px; y: 10px; size: 16px; direction: "up"; tint: #E4E5E9FF; }
         up-area := TouchArea { enabled: !root.first; mouse-cursor: root.first ? default : pointer; clicked => { root.moved("up"); } }
     }
-    down := Rectangle { x: 716px; y: (root.height - 44px) / 2; width: 42px; height: 44px; border-radius: 8px; background: down-area.has-hover && !root.last ? Tokens.hairline : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } 
+    down := Rectangle { x: 778px; y: (root.height - 44px) / 2; width: 42px; height: 44px; border-radius: 8px; background: down-area.has-hover && !root.last ? Tokens.hairline : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } 
         Chevron { x: 13px; y: 10px; size: 16px; direction: "down"; tint: #E4E5E9FF; }
         down-area := TouchArea { enabled: !root.last; mouse-cursor: root.last ? default : pointer; clicked => { root.moved("down"); } }
     }
@@ -34,22 +34,22 @@ component TabOrderRow inherits Rectangle {
     Rule { y: root.height - 1px; }
 }
 
-// Linux/51: hairline at abs y 252, heading at 315, six rows at the 86.4 px pitch from abs y 357.
+// Six rows at the 52 px pitch under a 13 px section header.
 export component TabOrderView inherits Rectangle {
     callback changed(string, string);
     callback action(string, string);
     // Back to the Interface section this view was opened from.
     callback back();
     width: 973px; height: 850px; background: transparent;
-    back-area := TouchArea { x: 36px; y: 6px; width: 120px; height: 30px; mouse-cursor: pointer; clicked => { root.back(); } }
-    Rectangle { x: 36px; y: 6px; width: 120px; height: 30px; border-radius: 8px; background: back-area.pressed ? ControlStyle.pressed : (back-area.has-hover ? ControlStyle.hover : transparent); animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; } }
-    Image { x: 42px; y: 13px; width: 16px; height: 16px; source: Icons.chevron-left; colorize: Tokens.muted; }
-    Text { x: 62px; y: 6px; height: 30px; text: "Interface"; color: Tokens.muted; font-family: Type.ui-family; font-size: 16px; vertical-alignment: center; }
-    PageTitle { value: "Tab order"; }
-    Rule { x: 42px; y: 109px; }
-    Text { x: 42px; y: 157px; height: 30px; text: "Tab order and visibility"; color: Tokens.ink; font-family: Type.ui-family; font-size: Type.section-heading; font-weight: Type.heading-weight; vertical-alignment: center; }
+    back-area := TouchArea { x: 24px; y: 8px; width: 120px; height: 28px; mouse-cursor: pointer; clicked => { root.back(); } }
+    Rectangle { x: 24px; y: 8px; width: 120px; height: 28px; border-radius: 8px; background: back-area.pressed ? ControlStyle.pressed : (back-area.has-hover ? ControlStyle.hover : transparent); animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; } }
+    Image { x: 30px; y: 14px; width: 16px; height: 16px; source: Icons.chevron-left; colorize: Tokens.muted; }
+    Text { x: 50px; y: 8px; height: 28px; text: "Interface"; color: Tokens.muted; font-family: Type.ui-family; font-size: 16px; vertical-alignment: center; }
+    PageTitle { value: "Tab order"; y: 46px; }
+    Rule { x: 24px; y: 92px; }
+    Text { x: 24px; y: 110px; height: 20px; text: "Tab order and visibility"; color: SettingsStyle.muted-ink; font-family: Type.ui-family; font-size: 13px; font-weight: 600; vertical-alignment: center; }
     for label[index] in SettingsState.tab-labels: TabOrderRow {
-        x: 42px; y: 214px + index * SettingsStyle.row-pitch; title: label; shown: SettingsState.tab-visible[index];
+        x: 24px; y: 140px + index * SettingsStyle.row-pitch; title: label; shown: SettingsState.tab-visible[index];
         first: index == 0; last: index == SettingsState.tab-labels.length - 1;
         toggled(value) => { root.changed("ui.tabs_hidden", label + ":" + (value ? "visible" : "hidden")); }
         moved(direction) => { root.action("move_tab", label + ":" + direction); }

@@ -1,31 +1,36 @@
 import { SettingRow } from "common.slint";
-import { Icons } from "../../icons/icons.slint";
 import { ControlStyle } from "../../controls/style.slint";
+import { Button } from "../../controls/buttons.slint";
 import { CheckMark } from "../../controls/glyphs.slint";
+import { Icons } from "../../icons/icons.slint";
 import { Type } from "../../tokens.slint";
+import { SettingsStyle } from "../settings/style.slint";
 
 export component UpdatesSection inherits Rectangle {
     in property<color> accent;
     in property<string> status: "Checking for updates…";
     in property<bool> status-ok: false;
     in property<bool> status-error: false;
-    // True while a check runs: the button shows "Checking…" and ignores presses
+    // True while a check runs: the Check now button shows its busy spinner and ignores presses
     in property<bool> checking: false;
     in property<string> last-checked: "Never";
     in property<bool> check-automatically: false;
     callback setting-changed(string, string);
     callback action-requested(string);
-    // Success: a filled mint circle with a dark check. Error: the outline warning icon.
-    Rectangle { x: 9px; y: 59px; width: 32px; height: 32px; border-radius: 16px; background: #99DFB1FF; visible: root.status-ok;
-        CheckMark { x: -1px; y: -1.5px; size: 34px; weight: 3; tint: #101216FF; }
+    // Status line: a filled mint circle with a check on success, the outline warning icon on error.
+    Rectangle { x: 0px; y: 8px; width: 20px; height: 20px; border-radius: 10px; background: #99DFB1FF; visible: root.status-ok;
+        CheckMark { x: 0px; y: 0px; size: 20px; weight: 2.6; tint: #101216FF; }
     }
-    Image { x: 6px; y: 58px; width: 34px; height: 34px; source: Icons.circle-x; colorize: #f08a7aFF; visible: root.status-error; }
-    Text { x: (root.status-ok || root.status-error) ? 70px : 6px; y: 68px; text: root.status; color: #f5f5f6FF; font-family: Type.ui-family; font-size: 24px; font-weight: Type.heading-weight; }
-    SettingRow { y: 152px; row-height: 98px; width: parent.width; label: "Check automatically"; key: "launcher.check_updates"; toggle: true; checked: root.check-automatically; accent: root.accent; changed(key, value) => { root.setting-changed(key, value); } }
-    Rectangle { y: 250px; width: parent.width; height: 98px;
-        Text { x: 0px; y: 27px; height: 44px; text: "Last checked   /   " + root.last-checked; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; vertical-alignment: center; }
-        Rectangle { x: parent.width - 212px; y: 25px; width: 212px; height: 44px; border-radius: 9px; background: check-area.pressed ? #34363cFF : (check-area.has-hover ? #303238FF : #25272cFF); animate background { duration: ControlStyle.fast; easing: ease-out; } border-color: #ffffff1c; border-width: 1px; Text { width: parent.width; height: parent.height; text: root.checking ? "Checking…" : "Check now"; color: root.checking ? #b0b0b6FF : #f3f3f4FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } check-area := TouchArea { enabled: !root.checking; mouse-cursor: root.checking ? default : pointer; clicked => { root.action-requested("check_for_updates"); } } }
-        Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: #ffffff14; }
+    Image { x: 0px; y: 8px; width: 20px; height: 20px; source: Icons.circle-x; colorize: #f08a7aFF; visible: root.status-error; }
+    Text { x: (root.status-ok || root.status-error) ? 28px : 0px; y: 0px; width: parent.width - 28px; height: 36px; text: root.status; color: #f5f5f6FF; font-family: Type.ui-family; font-size: 15px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+    SettingRow { y: 52px; width: parent.width; label: "Check automatically"; key: "launcher.check_updates"; toggle: true; checked: root.check-automatically; accent: root.accent; changed(key, value) => { root.setting-changed(key, value); } }
+    Rectangle { x: 0px; y: 104px; width: parent.width; height: SettingsStyle.row-pitch;
+        Text { x: 0px; y: 9px; width: parent.width - 252px; height: 20px; text: "Last checked"; color: #F0F0F2FF; font-family: Type.ui-family; font-size: 15px; font-weight: 500; vertical-alignment: center; }
+        Text { x: 0px; y: 29px; width: parent.width - 252px; height: 16px; text: root.last-checked; color: #B4B7BEFF; font-family: Type.ui-family; font-size: 12px; vertical-alignment: center; overflow: elide; }
+        Button { x: parent.width - 212px; y: 8px; width: 212px; height: 36px; label: "Check now"; kind: "secondary"; busy: root.checking;
+            clicked => { root.action-requested("check_for_updates"); }
+        }
+        Rectangle { x: 0px; y: parent.height - 1px; width: parent.width; height: 1px; background: #FFFFFF0F; }
     }
-    SettingRow { y: 348px; row-height: 98px; width: parent.width; label: "Release notes"; value: "What changed"; action: "get_release_notes"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
+    SettingRow { y: 156px; width: parent.width; label: "Release notes"; value: "What changed"; action: "get_release_notes"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
 }

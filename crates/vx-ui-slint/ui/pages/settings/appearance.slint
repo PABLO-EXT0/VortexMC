@@ -13,11 +13,11 @@ export component AppearanceView inherits Rectangle {
     PageTitle { value: "Appearance"; }
     // Tab x and underline widths are measured from Linux/37-39: Theme 520, Wallpapers 622, Presets 763 (page x 478).
     for tab[index] in ["Theme", "Wallpapers", "Presets"]: Rectangle {
-        x: index == 0 ? 42px : (index == 1 ? 144px : 285px);
-        y: 109px; width: index == 0 ? 65px : (index == 1 ? 106px : 70px); height: 43px;
+        x: index == 0 ? 24px : (index == 1 ? 126px : 267px);
+        y: 80px; width: index == 0 ? 65px : (index == 1 ? 106px : 70px); height: 36px;
         background: tab-area.has-hover && SettingsState.subsection != tab ? #FFFFFF12 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 6px;
-        Text { width: parent.width; height: 38px; text: tab; color: SettingsState.subsection == tab ? Tokens.accent : #C7C7CBFF; font-family: Type.ui-family; font-size: 19px; font-weight: SettingsState.subsection == tab ? 700 : 500; vertical-alignment: center; }
-        Rectangle { y: 46px; width: parent.width; height: 3px; background: SettingsState.subsection == tab ? Tokens.accent : transparent; }
+        Text { width: parent.width; height: 36px; text: tab; color: SettingsState.subsection == tab ? Tokens.accent : #C7C7CBFF; font-family: Type.ui-family; font-size: 16px; font-weight: SettingsState.subsection == tab ? 700 : 500; vertical-alignment: center; }
+        Rectangle { y: 33px; width: parent.width; height: 3px; background: SettingsState.subsection == tab ? Tokens.accent : transparent; }
         tab-area := TouchArea { mouse-cursor: pointer; clicked => { SettingsState.subsection = tab; } }
     }
     if SettingsState.subsection == "Theme": ThemePanel { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }

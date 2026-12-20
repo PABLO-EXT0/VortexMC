@@ -16,6 +16,8 @@ export component AccentColorControl inherits Rectangle {
     in-out property<float> sat: 0.5;
     in-out property<float> val: 1;
     in-out property<string> hex-text: "";
+    // Follows the popup itself, so it drops back to false on every close route (outside click, Escape).
+    property<bool> open: popup.is-open;
     property<color> picked: hsv(root.hue, root.sat, root.val);
 
     width: SettingsStyle.control-width; height: SettingsStyle.control-height;
@@ -83,7 +85,12 @@ export component AccentColorControl inherits Rectangle {
     // A popup draws above the rows below it, so the picker is not covered by them.
     popup := PopupWindow {
         x: root.width - 288px; y: root.height + 6px; width: 288px; height: 310px;
-        Rectangle { background: Tokens.popover; border-color: Tokens.divider; border-width: 1px; border-radius: 10px; }
+        // Opaque menu surface with a 1 px edge and a soft shadow. Each open fades and slides it in.
+        Rectangle { background: #181B22FA; border-color: #FFFFFF1F; border-width: 1px; border-radius: 10px;
+            drop-shadow-blur: 16px; drop-shadow-color: #00000080; drop-shadow-offset-y: 6px;
+            opacity: root.open ? 1 : 0; y: root.open ? 0px : -8px;
+            animate opacity, y { duration: ControlStyle.normal; easing: ease-out; }
+        }
 
         sv := Rectangle { x: 14px; y: 14px; width: 260px; height: 160px; border-radius: 6px; clip: true;
             background: hsv(root.hue, 1, 1);

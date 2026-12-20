@@ -1,17 +1,25 @@
 import { Tokens } from "../../tokens.slint";
-// Page-local sizes measured from Linux/37-53 at 1920x1080. Origin: content panel (478, 143).
-// Both settings modules (settings/ and settings_more/) read the same panel surface and control sizes from here.
+// Page-local sizes for both settings modules (settings/ and settings_more/). The content panel is 974 px wide
+// with a 24 px inset on each side, so every row, rule and title shares the same left and right edges.
+// Rows are 52 px tall; the controls inside them are 36 px.
 export global SettingsStyle {
     out property<color> panel: Tokens.panel;
-    out property<length> row-pitch: 86.4px;
-    out property<length> row-pitch-tight: 80px;
-    out property<length> row-pitch-presets: 97px;
-    out property<length> content-width: 890px;
+    out property<length> pad: 24px;
+    out property<length> row-pitch: 52px;
+    out property<length> row-pitch-tight: 52px;
+    out property<length> row-pitch-presets: 52px;
+    out property<length> content-width: 926px;
     out property<length> control-width: 212px;
-    out property<length> control-height: 44px;
-    out property<length> control-left: 678px;
-    out property<length> toggle-left: 842px;
+    out property<length> control-height: 36px;
+    // Controls sit flush right: the control starts `content-width - control-width` into the row.
+    out property<length> control-left: 714px;
+    out property<length> toggle-left: 878px;
     out property<length> toggle-width: 48px;
     out property<length> toggle-height: 26px;
     out property<length> label-left: 0px;
+    // Field surface shared by every input, stepper and button in the page.
+    out property<color> field: #1C2029FF;
+    out property<color> field-hover: #262A34FF;
+    out property<color> field-edge: #FFFFFF1F;
+    out property<color> muted-ink: #B4B7BEFF;
 }
