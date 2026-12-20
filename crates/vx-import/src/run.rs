@@ -288,8 +288,6 @@ impl Job {
 fn clear_read_only(path: &Path) -> std::io::Result<()> {
     let mut perms = std::fs::metadata(path)?.permissions();
     if perms.readonly() {
-        // Windows-only: clearing the read-only attribute does not make the file world writable there.
-        #[allow(clippy::permissions_set_readonly_false)]
         perms.set_readonly(false);
         std::fs::set_permissions(path, perms)?;
     }

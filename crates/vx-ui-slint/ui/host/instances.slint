@@ -48,4 +48,5 @@ export component InstancesHost inherits InstancesPage {
     stop-requested(id) => { InstancesState.stop(id); }
     settings-requested(id) => { Nav.open-instance(id, "settings"); }
     open-requested(id) => { Nav.open-instance(id, "overview"); }
+    duplicate-requested(id) => { NewInstanceState.show(1, id); }
 }

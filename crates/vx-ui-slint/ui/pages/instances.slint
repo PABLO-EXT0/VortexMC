@@ -1,4 +1,5 @@
 import { FrostPanel } from "../widgets/frost.slint";
+import { ContextMenu } from "../controls/menus.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { Tokens } from "../tokens.slint";
 import { InstancesToolbar } from "instances/toolbar.slint";
@@ -55,6 +56,11 @@ export component InstancesPage inherits Rectangle {
     callback remove-requested(string);
     // The broken row whose Remove was clicked once; a second click on it removes the folder.
     in-out property<string> confirm-remove: "";
+    callback duplicate-requested(string);
+    // Context menu state: the instance it belongs to ("" = closed) and its position inside the page.
+    property<string> menu-id: "";
+    property<length> menu-x: 0px;
+    property<length> menu-y: 0px;
 
 
     background: transparent;
@@ -92,6 +98,7 @@ export component InstancesPage inherits Rectangle {
                     stop-requested(id) => { root.sort-open = false; root.stop-requested(id); }
                     settings-requested(id) => { root.sort-open = false; root.settings-requested(id); }
                     open-requested(id) => { root.sort-open = false; root.open-requested(id); }
+                    menu-requested(id, x, y) => { root.sort-open = false; root.menu-id = id; root.menu-x = x - root.absolute-position.x; root.menu-y = y - root.absolute-position.y; }
                 }
                 for item[index] in (root.compact ? root.instances : []) : InstanceCompactRow {
                     x: 0px; y: 10px + index * InstancesPageStyle.row-height; width: InstancesPageStyle.panel-width; height: InstancesPageStyle.row-height;
@@ -103,10 +110,10 @@ export component InstancesPage inherits Rectangle {
                     stop-requested(id) => { root.sort-open = false; root.stop-requested(id); }
                     settings-requested(id) => { root.sort-open = false; root.settings-requested(id); }
                     open-requested(id) => { root.sort-open = false; root.open-requested(id); }
+                    menu-requested(id, x, y) => { root.sort-open = false; root.menu-id = id; root.menu-x = x - root.absolute-position.x; root.menu-y = y - root.absolute-position.y; }
                 }
             }
-            // Broken folders, inside the scroll content below the instances. Repair and Remove stay disabled until the
-            // bridge returns structured ids (today the id is only the folder name, so nothing is wired).
+            // Broken folders, inside the scroll content below the instances. Remove asks once ("Sure?") first.
             for broken[index] in root.broken-instances : Rectangle {
                 x: 28px; y: root.compact ? 10px + root.instances.length * InstancesPageStyle.row-height + index * 64px : 26px + ceil(root.instances.length / 3.0) * InstancesPageStyle.card-row-pitch + index * 64px;
                 width: parent.width - 56px; height: 56px; background: #281C1012; border-color: #FF777745; border-width: 1px; border-radius: 9px;
@@ -149,5 +156,23 @@ export component InstancesPage inherits Rectangle {
         view-changed(value) => { root.sort-open = false; root.view-changed(value); }
         create-requested => { root.sort-open = false; root.create-requested(); }
         import-requested => { root.sort-open = false; root.import-requested(); }
+    }
+
+    // Context menu: a scrim closes it on any click (right-click included), then the menu sits above the scrim.
+    if root.menu-id != "" : TouchArea {
+        width: parent.width; height: parent.height;
+        pointer-event(e) => { if e.kind == PointerEventKind.down { root.menu-id = ""; } }
+    }
+    if root.menu-id != "" : ContextMenu {
+        x: min(root.menu-x, root.width - self.width - 8px);
+        y: min(root.menu-y, root.height - self.height - 8px);
+        items: ["Open", "Settings", "Duplicate"];
+        chosen(i) => {
+            if i == 0 { root.open-requested(root.menu-id); }
+            if i == 1 { root.settings-requested(root.menu-id); }
+            if i == 2 { root.duplicate-requested(root.menu-id); }
+            root.menu-id = "";
+        }
+        changed shown => { if !self.shown { root.menu-id = ""; } }
     }
 }
