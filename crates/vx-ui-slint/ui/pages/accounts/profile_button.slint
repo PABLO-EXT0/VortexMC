@@ -1,9 +1,11 @@
 import { ControlStyle } from "../../controls/style.slint";
+import { ButtonStyle } from "../../controls/button-style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Pressable } from "../../widgets/motion.slint";
 
-// Account-page button. Pressable shrinks it while held and ripples from the pointer; the face is a child so it
-// shrinks with the press. Colours step on hover and press.
+// Account-page button. primary is the accent fill (light top, 1px highlight); otherwise secondary (opaque, accent-tinted).
+// Pressable shrinks it while held and ripples from the pointer; the face is a child so it shrinks with the press.
+// Disabled is opaque and muted.
 export component ProfileButton inherits Pressable {
     in property<string> label;
     in property<bool> primary: false;
@@ -13,13 +15,31 @@ export component ProfileButton inherits Pressable {
     Rectangle {
         width: parent.width;
         height: parent.height;
-        border-radius: 9px;
-        background: root.disabled ? #26241FFF : (root.pressed ? (root.primary ? #E5A75FFF : #211E20FF) : (root.has-hover ? (root.primary ? #FFC98CFF : #3A3638FF) : (root.primary ? Tokens.accent : #2D2A2CFF)));
+        border-radius: 10px;
+        background: root.disabled ? ButtonStyle.disabled-fill
+            : root.primary ? (root.pressed ? Tokens.accent.darker(0.12) : (root.has-hover ? Tokens.accent.brighter(0.08) : Tokens.accent))
+            : (root.pressed ? ButtonStyle.surface-press : (root.has-hover ? ButtonStyle.surface-hover : ButtonStyle.surface));
         animate background { duration: ControlStyle.fast; easing: ease-out; }
-        border-width: root.primary ? 0px : 1px;
-        border-color: root.has-hover && !root.disabled ? #5A5359FF : #443F42FF;
+        border-width: 1px;
+        border-color: root.disabled ? ButtonStyle.disabled-edge
+            : root.primary ? Tokens.accent.darker(0.20)
+            : (root.has-hover ? ButtonStyle.edge-hover : ButtonStyle.edge);
         animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        // Light top of the accent fill and a 1px highlight inset from the corners.
+        Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            border-radius: 10px;
+            background: @linear-gradient(180deg, ButtonStyle.primary-light 0%, #FFFFFF00 100%);
+            opacity: (root.primary && !root.disabled) ? 1 : 0;
+            animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+        }
+        Rectangle {
+            x: 8px; y: 0px; width: parent.width - 16px; height: 1px;
+            background: ButtonStyle.primary-highlight;
+            opacity: (root.primary && !root.disabled) ? 1 : 0;
+            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        }
     }
-    Text { width: parent.width; height: parent.height; text: root.label; color: root.disabled ? #777B84FF : (root.primary ? #1A1208FF : Tokens.ink); font-size: 17px; font-weight: root.label-weight; horizontal-alignment: center; vertical-alignment: center; }
-    if root.has-focus: Rectangle { width: parent.width; height: parent.height; border-radius: 9px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
+    Text { width: parent.width; height: parent.height; text: root.label; color: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? #17191DFF : ButtonStyle.ink); animate color { duration: ControlStyle.normal; easing: ease-in-out; } font-size: 17px; font-weight: root.label-weight; horizontal-alignment: center; vertical-alignment: center; }
+    if root.has-focus: Rectangle { width: parent.width; height: parent.height; border-radius: 10px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
 }

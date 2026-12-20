@@ -1,9 +1,10 @@
 import { ControlStyle } from "../../controls/style.slint";
+import { ButtonStyle } from "../../controls/button-style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Pressable } from "../../widgets/motion.slint";
-import { SkinStyle } from "style.slint";
 
-// Skin page button. Pressable gives the press: the body insets while held and springs back on release,
+// Skin page button. primary is the accent fill (light top, 1px highlight); otherwise secondary (opaque, accent-tinted).
+// Pressable gives the press: the body insets while held and springs back on release,
 // with a ripple from the pointer-down point. Return and Space click it too.
 export component SkinButton inherits Rectangle {
     in property<string> label: "";
@@ -22,20 +23,39 @@ export component SkinButton inherits Rectangle {
 
         Rectangle {
             width: parent.width; height: parent.height;
-            border-radius: 9px;
-            background: !root.enabled ? SkinStyle.disabled
-                : root.kind == "primary" ? Tokens.accent
-                : press.pressed ? SkinStyle.control-pressed
-                : press.has-hover ? SkinStyle.control-hover
-                : SkinStyle.control;
+            border-radius: 10px;
+            background: !root.enabled ? ButtonStyle.disabled-fill
+                : root.kind == "primary" ? (press.pressed ? Tokens.accent.darker(0.12) : (press.has-hover ? Tokens.accent.brighter(0.08) : Tokens.accent))
+                : press.pressed ? ButtonStyle.surface-press
+                : press.has-hover ? ButtonStyle.surface-hover
+                : ButtonStyle.surface;
             animate background { duration: ControlStyle.fast; easing: ease-out; }
-            border-width: press.has-focus ? 2px : (root.kind == "primary" ? 0px : 1px);
-            border-color: press.has-focus ? Tokens.accent : SkinStyle.border;
+            border-width: press.has-focus ? 2px : 1px;
+            border-color: press.has-focus ? Tokens.accent
+                : !root.enabled ? ButtonStyle.disabled-edge
+                : root.kind == "primary" ? Tokens.accent.darker(0.20)
+                : (press.has-hover ? ButtonStyle.edge-hover : ButtonStyle.edge);
+            animate border-color { duration: ControlStyle.fast; easing: ease-out; }
+            // Light top of the accent fill and a 1px highlight inset from the corners.
+            Rectangle {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                border-radius: 10px;
+                background: @linear-gradient(180deg, ButtonStyle.primary-light 0%, #FFFFFF00 100%);
+                opacity: (root.kind == "primary" && root.enabled) ? 1 : 0;
+                animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+            }
+            Rectangle {
+                x: 8px; y: 0px; width: parent.width - 16px; height: 1px;
+                background: ButtonStyle.primary-highlight;
+                opacity: (root.kind == "primary" && root.enabled) ? 1 : 0;
+                animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            }
 
             Text {
                 width: parent.width; height: parent.height;
                 text: root.label;
-                color: !root.enabled ? #777A82FF : root.kind == "primary" ? #1A1208FF : Tokens.ink;
+                color: !root.enabled ? ButtonStyle.disabled-ink : root.kind == "primary" ? #17191DFF : ButtonStyle.ink;
+                animate color { duration: ControlStyle.normal; easing: ease-in-out; }
                 font-size: 17px; font-weight: root.kind == "primary" ? 600 : 500;
                 horizontal-alignment: center; vertical-alignment: center;
             }
