@@ -24,19 +24,20 @@ export component HomeShelfCard inherits Rectangle {
     in property<bool> active: false;
     property<color> tone-top: [#2B3A67FF, #5A2D5CFF, #22524AFF, #6B3A22FF, #2E4A2AFF, #3A3F66FF][mod(root.palette, 6)];
     property<color> tone-bottom: [#0F1A33FF, #1E0F22FF, #0B1D1AFF, #20110AFF, #0F1A0EFF, #12142AFF][mod(root.palette, 6)];
-    height: 106px;
+    height: 200px;
     background: transparent;
     animate x { duration: ControlStyle.page; easing: ease-in-out; }
     Rectangle {
-        x: 0px; y: action.has-hover ? 0px : 3px;
-        width: parent.width; height: parent.height - 3px;
-        animate y, background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        x: 0px; y: action.has-hover ? 0px : 4px;
+        width: parent.width; height: max(0px, parent.height - 4px);
+        opacity: root.active || action.has-hover || action.has-focus ? 1.0 : 0.94;
+        animate y, background, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         border-radius: 12px; clip: true;
         background: action.has-hover
-            ? Tokens.frost-tint.with-alpha(root.active ? 0.68 : 0.56)
-            : Tokens.frost-tint.with-alpha(root.active ? 0.60 : 0.44);
+            ? Tokens.frost-tint.with-alpha(root.active ? 0.72 : 0.60)
+            : Tokens.frost-tint.with-alpha(root.active ? 0.64 : 0.48);
         Rectangle {
-            x: 0px; y: 0px; width: parent.width; height: max(0px, parent.height - 60px);
+            x: 0px; y: 0px; width: parent.width; height: max(0px, parent.height - 72px);
             background: @linear-gradient(135deg, root.tone-top 0%, root.tone-bottom 100%);
             clip: true;
             if root.has-cover: Image {
@@ -44,27 +45,37 @@ export component HomeShelfCard inherits Rectangle {
             }
             if !root.has-cover: ItemIcon {
                 x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
-                size: min(48px, parent.height - 8px);
+                size: min(56px, max(28px, parent.height - 20px));
                 name: root.instance-name; has-image: root.has-icon; image-source: root.icon;
             }
-        }
-        Text {
-            x: 12px; y: parent.height - 54px; width: max(0px, parent.width - 24px); height: 23px;
-            text: root.instance-name; color: Tokens.ink; font-size: 15px; font-weight: 700;
-            vertical-alignment: center; overflow: elide;
+            Rectangle {
+                x: 0px; y: parent.height - 32px; width: parent.width; height: 32px;
+                background: @linear-gradient(180deg, #00000000 0%, #06091058 100%);
+            }
         }
         Rectangle {
-            x: 12px; y: parent.height - 27px; width: min(104px, parent.width * 0.48); height: 20px;
-            border-radius: 5px; background: Tokens.accent.with-alpha(0.20);
-            Text {
-                x: 6px; width: parent.width - 12px; height: parent.height;
+            x: 0px; y: parent.height - 72px; width: parent.width; height: 1px;
+            background: #FFFFFF14;
+        }
+        Text {
+            x: 14px; y: parent.height - 62px; width: max(0px, parent.width - 28px); height: 24px;
+            text: root.instance-name; color: Tokens.ink; font-size: 16px; font-weight: 700;
+            vertical-alignment: center; overflow: elide;
+        }
+        loader-pill := Rectangle {
+            x: 14px; y: parent.height - 32px;
+            width: min(max(64px, loader-text.preferred-width + 18px), parent.width * 0.48);
+            height: 22px;
+            border-radius: 6px; background: Tokens.accent.with-alpha(0.20);
+            loader-text := Text {
+                x: 9px; width: max(0px, parent.width - 18px); height: parent.height;
                 text: root.loader; color: Tokens.accent.brighter(0.22); font-size: 11px; font-weight: 700;
-                vertical-alignment: center; overflow: elide;
+                horizontal-alignment: center; vertical-alignment: center; overflow: elide;
             }
         }
         Text {
-            x: 12px + min(104px, parent.width * 0.48) + 10px; y: parent.height - 27px;
-            width: max(0px, parent.width - self.x - 12px); height: 20px;
+            x: loader-pill.x + loader-pill.width + 10px; y: parent.height - 32px;
+            width: max(0px, parent.width - self.x - 14px); height: 22px;
             text: "MC " + root.version; color: Tokens.muted; font-size: 12px;
             vertical-alignment: center; overflow: elide;
         }
@@ -72,7 +83,7 @@ export component HomeShelfCard inherits Rectangle {
             width: parent.width; height: parent.height; border-radius: 12px;
             background: #00000000; border-width: root.active || action.has-focus ? 2px : 1px;
             border-color: root.active || action.has-focus ? Tokens.accent : action.has-hover ? Tokens.accent.brighter(0.22) : Tokens.frost-edge;
-            animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            animate border-color, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         }
     }
     action := Pressable {

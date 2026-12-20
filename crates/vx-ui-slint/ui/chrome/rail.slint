@@ -16,7 +16,7 @@ component RailItem inherits Rectangle {
     height: 40px * root.ui-scale;
     border-radius: 7px * root.ui-scale;
     background: area.has-hover ? #FFFFFF12 : #FFFFFF00;
-    animate background { duration: ControlStyle.fast; }
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     property<length> nudge: area.has-hover ? 3px * root.ui-scale : 0px;
     animate nudge { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     Image {
@@ -61,7 +61,7 @@ export component LeftRail inherits Rectangle {
     }
     Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
-        background: Tokens.frost-tint.with-alpha(clamp(Tokens.frost-alpha-strong * Tokens.glass-strength, 0.36, 0.86));
+        background: Tokens.frost-tint.with-alpha(clamp(Tokens.frost-alpha-strong * Tokens.glass-strength, 0.50, 0.90));
     }
     property<string> active-route: Nav.route == "instance" ? "instances" : Nav.route;
     property<length> row-width: root.width - 16px * root.ui-scale;

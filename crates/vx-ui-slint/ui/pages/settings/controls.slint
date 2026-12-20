@@ -175,10 +175,12 @@ export component SettingRow inherits Rectangle {
     init => { root.shown = true; }
     width: SettingsStyle.content-width; height: root.hint == "" ? SettingsStyle.row-pitch : SettingsStyle.row-pitch-hint; background: transparent;
     body := Rectangle {
-        width: parent.width; height: parent.height; background: transparent;
+        width: parent.width; height: parent.height; background: row-hover.has-hover ? Tokens.hover : transparent;
+        border-radius: 8px;
         opacity: 1;
         y: 0px;
-        animate opacity, y { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(floor(root.y / 80px), 10) * ControlStyle.stagger; }
+        animate opacity, y, background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        row-hover := TouchArea { }
         Text { x: 0px; y: root.hint == "" ? 0px : SettingsStyle.label-top-hint; width: SettingsStyle.control-left - 24px; height: root.hint == "" ? root.height : SettingsStyle.row-label-height; text: root.label; color: SettingsStyle.row-label-ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.row-label-weight; horizontal-alignment: left; vertical-alignment: root.hint == "" ? center : top; overflow: elide; }
         if root.hint != "": Text { x: 0px; y: SettingsStyle.hint-top; width: SettingsStyle.control-left - 24px; height: SettingsStyle.hint-height; text: root.hint; color: SettingsStyle.hint-ink; font-family: Type.ui-family; font-size: SettingsStyle.hint-size; horizontal-alignment: left; vertical-alignment: top; overflow: elide; }
         if root.kind == "toggle": ToggleSwitch { x: SettingsStyle.toggle-left; y: (root.height - SettingsStyle.toggle-height) / 2; checked <=> root.checked; disabled: root.disabled; accent: root.accent;

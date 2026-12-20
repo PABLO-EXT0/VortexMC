@@ -20,7 +20,7 @@ component HeaderIcon inherits TouchArea {
         border-radius: 7px * root.ui-scale;
         background: root.pressed || root.active ? Tokens.surface-3 : root.has-hover ? Tokens.surface-2 : #00000000;
         border-width: 1px; border-color: root.has-hover || root.active ? Tokens.border : #00000000;
-        animate background, border-color { duration: ControlStyle.fast; }
+        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     }
     Image { source: root.icon; colorize: root.active ? Tokens.accent : Tokens.ink; width: 19px * root.ui-scale; height: self.width; }
     Rectangle {
@@ -60,7 +60,7 @@ export component Header inherits Rectangle {
     }
     Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
-        background: Tokens.frost-tint.with-alpha(clamp(Tokens.frost-alpha-strong * Tokens.glass-strength, 0.36, 0.86));
+        background: Tokens.frost-tint.with-alpha(clamp(Tokens.frost-alpha-strong * Tokens.glass-strength, 0.50, 0.90));
     }
 
     TouchArea {
@@ -89,7 +89,7 @@ export component Header inherits Rectangle {
         clicked => { root.quick-jump(); }
         Rectangle {
             border-radius: self.height / 2; background: parent.has-hover ? #FFFFFF1A : #FFFFFF0F; border-width: 1px;
-            animate background, border-color { duration: ControlStyle.fast; }
+            animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             border-color: parent.has-hover ? Tokens.accent : #FFFFFF1A;
             Image { source: @image-url("../icons/search.svg"); colorize: Tokens.muted; x: 12px * root.ui-scale; width: 16px * root.ui-scale; height: self.width; }
             Text { x: 36px * root.ui-scale; width: 150px * root.ui-scale; height: parent.height; text: "Quick Jump…"; color: Tokens.muted; font-size: 12px * root.ui-scale; vertical-alignment: center; overflow: elide; }
@@ -116,7 +116,7 @@ export component Header inherits Rectangle {
             Rectangle {
                 border-radius: 7px * root.ui-scale; background: account.has-hover || Nav.active-panel == "account" ? Tokens.surface-3 : Tokens.surface;
                 border-width: 1px; border-color: account.has-hover || Nav.active-panel == "account" ? Tokens.border-strong : #FFFFFF1A;
-                animate background, border-color { duration: ControlStyle.fast; }
+                animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
                 Rectangle {
                     x: 7px * root.ui-scale; width: 23px * root.ui-scale; height: self.width; border-radius: 5px * root.ui-scale; background: Tokens.accent.with-alpha(0.16); clip: true;
                     Image { source: root.has-avatar ? root.avatar : @image-url("../icons/user-round.svg"); width: parent.width; height: parent.height; image-fit: contain; colorize: root.has-avatar ? #00000000 : Tokens.accent; }

@@ -38,28 +38,28 @@ component AddonRowView inherits Rectangle {
     callback removed();
     callback cancel-remove();
     height: 64px;
-    border-radius: 6px;
+    border-radius: 8px;
     background: row-area.has-hover ? Tokens.surface-3 : Tokens.surface-2;
-    border-width: 1px; border-color: Tokens.border;
-
+    border-width: 1px; border-color: row-area.has-hover ? Tokens.border-strong : Tokens.border;
+    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
     Text {
-        x: 28px; y: 8px; width: parent.width - (root.confirming ? 266px : 236px); height: 24px;
+        x: 28px; y: 10px; width: max(0px, parent.width - (root.confirming ? 268px : 228px)); height: 22px;
         text: root.title; color: root.enabled ? Tokens.ink : Tokens.muted;
-        font-family: "Inter"; font-size: 17px; font-weight: 600; overflow: elide;
+        font-family: "Inter"; font-size: 16px; font-weight: 600; overflow: elide;
     }
     Text {
-        x: 28px; y: 34px; width: parent.width - (root.confirming ? 266px : 236px); height: 20px;
-        text: root.detail; color: Tokens.muted; font-family: "Inter"; font-size: 14px; overflow: elide;
+        x: 28px; y: 34px; width: max(0px, parent.width - (root.confirming ? 268px : 228px)); height: 20px;
+        text: root.detail; color: Tokens.muted; font-family: "Inter"; font-size: 13px; overflow: elide;
     }
     Rectangle {
-        x: 12px; y: 15px; width: 8px; height: 8px; border-radius: 4px;
+        x: 12px; y: 17px; width: 8px; height: 8px; border-radius: 4px;
         background: root.enabled ? Tokens.success : Tokens.muted;
     }
-    ToggleSwitch { visible: !root.confirming; x: parent.width - 196px; y: 19px; checked: root.enabled; disabled: root.locked; changed(v) => { root.toggled(v); } }
+    ToggleSwitch { visible: !root.confirming; x: parent.width - 188px; y: 19px; checked: root.enabled; disabled: root.locked; changed(v) => { root.toggled(v); } }
     Button {
         visible: !root.confirming;
-        x: parent.width - 116px; y: 12px; width: 104px; height: 40px;
+        x: parent.width - 112px; y: 12px; width: 100px; height: 40px;
         label: "Remove"; kind: "ghost"; disabled: root.locked;
         clicked => { root.ask-remove(); }
     }
@@ -70,7 +70,7 @@ component AddonRowView inherits Rectangle {
         ConfirmChip { x: 90px; y: 4px; width: 60px; height: 32px; label: "Yes"; danger: true; clicked => { root.removed(); } }
         ConfirmChip { x: 156px; y: 4px; width: 60px; height: 32px; label: "Cancel"; clicked => { root.cancel-remove(); } }
     }
-    row-area := TouchArea { x: 0px; y: 0px; width: parent.width - 220px; height: parent.height; }
+    row-area := TouchArea { x: 0px; y: 0px; width: max(0px, parent.width - (root.confirming ? 240px : 204px)); height: parent.height; }
 }
 
 component HitRowView inherits Rectangle {
@@ -81,34 +81,34 @@ component HitRowView inherits Rectangle {
     callback install-newest();
     callback open-versions();
     height: 76px;
-    border-radius: 6px;
+    border-radius: 8px;
     background: hit-area.has-hover ? Tokens.surface-3 : Tokens.surface-2;
-    border-width: 1px; border-color: Tokens.border;
-
+    border-width: 1px; border-color: hit-area.has-hover ? Tokens.border-strong : Tokens.border;
+    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
     Text {
-        x: 12px; y: 8px; width: parent.width - 244px; height: 22px;
-        text: root.title; color: Tokens.ink; font-family: "Inter"; font-size: 17px; font-weight: 600; overflow: elide;
+        x: 12px; y: 8px; width: max(0px, parent.width - 252px); height: 22px;
+        text: root.title; color: Tokens.ink; font-family: "Inter"; font-size: 16px; font-weight: 600; overflow: elide;
     }
     Text {
-        x: 12px; y: 32px; width: parent.width - 244px; height: 20px;
-        text: root.summary; color: Tokens.muted; font-family: "Inter"; font-size: 14px; overflow: elide;
+        x: 12px; y: 31px; width: max(0px, parent.width - 252px); height: 20px;
+        text: root.summary; color: Tokens.muted; font-family: "Inter"; font-size: 13px; overflow: elide;
     }
     Text {
-        x: 12px; y: 52px; width: parent.width - 244px; height: 18px;
-        text: root.meta; color: Tokens.muted; font-family: "Inter"; font-size: 13px; overflow: elide;
+        x: 12px; y: 51px; width: max(0px, parent.width - 252px); height: 18px;
+        text: root.meta; color: Tokens.muted; font-family: "Inter"; font-size: 12px; overflow: elide;
     }
     Button {
-        x: parent.width - 226px; y: 18px; width: 104px; height: 40px;
+        x: parent.width - 228px; y: 18px; width: 104px; height: 40px;
         label: "Install"; kind: "primary"; disabled: root.locked;
         clicked => { root.install-newest(); }
     }
     Button {
-        x: parent.width - 114px; y: 18px; width: 104px; height: 40px;
+        x: parent.width - 116px; y: 18px; width: 104px; height: 40px;
         label: "Versions"; kind: "secondary"; disabled: root.locked;
         clicked => { root.open-versions(); }
     }
-    hit-area := TouchArea { x: 0px; y: 0px; width: parent.width - 244px; height: parent.height; }
+    hit-area := TouchArea { x: 0px; y: 0px; width: max(0px, parent.width - 240px); height: parent.height; }
 }
 
 // The Mods (Fabric) or Plugins (Paper, Purpur) tab: what is installed on the left, search on the right. Installing
@@ -123,7 +123,7 @@ export component AddonsPanel inherits Rectangle {
         color: Tokens.warn; font-family: "Inter"; font-size: 15px;
     }
 
-    property<bool> compact: root.width < 950px;
+    property<bool> compact: root.width < 920px;
     property<length> installed-width: root.compact ? root.width : (root.width - 16px) * 0.48;
     property<length> installed-top: root.live ? 30px : 0px;
     property<length> installed-bottom: root.compact ? root.height * 0.5 : root.height;

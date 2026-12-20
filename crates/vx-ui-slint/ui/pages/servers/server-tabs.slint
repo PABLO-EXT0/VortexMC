@@ -7,10 +7,10 @@ export component ServerTabs inherits Rectangle {
     in property<[string]> items: ["Console", "Settings", "Join Info"];
     in-out property<int> selected: 0;
     callback selected-changed(int);
-    property<length> cell: 104px;
+    property<length> cell: 112px;
     height: 36px;
     width: root.items.length * root.cell;
-    background: Tokens.surface;
+    background: Tokens.surface-2;
     border-radius: 10px; border-width: 1px; border-color: Tokens.border;
 
     for item[index] in root.items: Rectangle {
@@ -19,13 +19,13 @@ export component ServerTabs inherits Rectangle {
         width: root.cell;
         height: parent.height;
         border-radius: 8px;
-        background: root.selected == index ? Tokens.violet-soft : area.pressed ? Tokens.surface-3 : (area.has-hover ? Tokens.surface-2 : #00000000);
+        background: root.selected == index ? Tokens.accent.with-alpha(0.18) : area.pressed ? Tokens.surface-3 : (area.has-hover ? Tokens.surface-2 : #00000000);
         animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
         Text {
             width: parent.width; height: parent.height;
             text: item;
-            color: root.selected == index ? Tokens.violet-hi : (area.has-hover ? Tokens.ink : Tokens.muted);
+            color: root.selected == index ? Tokens.accent.brighter(0.22) : (area.has-hover ? Tokens.ink : Tokens.muted);
             font-family: "Inter"; font-size: 14px; font-weight: 600;
             horizontal-alignment: center; vertical-alignment: center;
 
@@ -41,7 +41,7 @@ export component ServerTabs inherits Rectangle {
         x: root.selected * root.cell + (root.cell - self.width) / 2;
         y: root.height - 3px;
         width: 56px; height: 3px; border-radius: 1.5px;
-        background: Tokens.violet-hi;
+        background: Tokens.accent;
         animate x { duration: ControlStyle.release; easing: ControlStyle.spring; }
     }
 
@@ -56,6 +56,6 @@ export component ServerTabs inherits Rectangle {
     }
     if keys.has-focus: Rectangle {
         x: -2px; y: -2px; width: parent.width + 4px; height: parent.height + 4px; border-radius: 10px;
-        border-width: 2px; border-color: Tokens.violet-hi; background: transparent;
+        border-width: 2px; border-color: Tokens.accent.brighter(0.22); background: transparent;
     }
 }

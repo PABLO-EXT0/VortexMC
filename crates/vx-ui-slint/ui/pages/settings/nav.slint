@@ -12,9 +12,14 @@ export component SettingsNav inherits Pressable {
     in property<bool> own-highlight: false;
     width: 330px; height: 46px;
     background: (root.active && root.own-highlight) ? Tokens.violet-soft : (root.has-hover ? Tokens.hover : transparent);
-    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    border-width: 1px;
+    border-color: (root.active && root.own-highlight) ? Tokens.accent.with-alpha(0.35) : (root.has-hover ? Tokens.border : transparent);
+    border-radius: 9px;
+    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
-    Rectangle { x: 1px; y: 8px; width: 3px; height: root.height - 16px; background: (root.active && root.own-highlight) ? Tokens.violet : transparent; border-radius: 2px; }
+    Rectangle { x: 1px; y: 7px; width: 3px; height: root.height - 14px; background: (root.active && root.own-highlight) ? Tokens.accent : transparent; border-radius: 2px;
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    }
     // Filled glyphs where the set has one (the mockup's nav), outline elsewhere. They sit 3 px above the text centre.
     // The icon and label dip 2 px while pressed, then spring back.
     Image { x: 13px; y: (root.height - 20px) / 2 + (root.pressed ? 2px : 0px); width: 20px; height: 20px; colorize: root.active ? Tokens.violet : Tokens.muted;

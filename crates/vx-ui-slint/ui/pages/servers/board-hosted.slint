@@ -16,94 +16,103 @@ export component HostedTile inherits FrostPanel {
     callback stop-requested();
 
     tint-alpha: Tokens.frost-alpha;
-    border-radius: 10px;
+    border-radius: Tokens.radius-panel;
     hovered: false;
 
     // The solid status dot keeps runtime state legible.
     Rectangle {
-        x: 22px; y: 26px; width: 12px; height: 12px; border-radius: 6px;
+        x: 20px; y: 24px; width: 10px; height: 10px; border-radius: 5px;
         background: root.server.state == "crashed" ? Tokens.error : root.server.live ? Tokens.success : Tokens.muted;
     }
     Text {
-        x: 44px; y: 20px; width: parent.width * 0.5 - 64px; height: 24px;
+        x: 38px; y: 18px; width: max(0px, parent.width * 0.5 - 46px); height: 22px;
         text: "LOCAL HOSTING · " + root.server.state-label.to-uppercase();
-        color: Tokens.muted; font-family: "Inter"; font-size: 13px; font-weight: 600; overflow: elide;
+        color: Tokens.muted; font-family: "Inter"; font-size: 12px; font-weight: 700; overflow: elide; vertical-alignment: center;
     }
     Text {
-        x: 22px; y: 52px; width: parent.width * 0.5 - 44px; height: 36px;
-        text: root.server.name; color: Tokens.ink; font-family: "Inter"; font-size: 28px; font-weight: 700; overflow: elide;
+        x: 20px; y: 46px; width: max(0px, parent.width * 0.5 - 28px); height: 34px;
+        text: root.server.name; color: Tokens.ink; font-family: "Inter"; font-size: 26px; font-weight: 700; overflow: elide;
     }
     Text {
-        x: 22px; y: 94px; width: parent.width * 0.5 - 44px; height: 44px;
+        x: 20px; y: 84px; width: max(0px, parent.width * 0.5 - 28px); height: 48px;
         text: "Port " + root.server.port + " · " + root.server.version
             + (root.server.players == "" ? "" : " · " + root.server.players)
             + (root.server.uptime == "" ? "" : " · " + root.server.uptime);
-        color: Tokens.muted; font-family: "Inter"; font-size: 15px; wrap: word-wrap;
+        color: Tokens.muted; font-family: "Inter"; font-size: 14px; wrap: word-wrap;
     }
-    Button {
-        x: 22px; y: parent.height - 66px; width: min(124px, (parent.width * 0.5 - 56px) / 2); height: 40px;
-        label: root.server.can-stop ? "Stop" : "Start";
-        kind: root.server.can-stop ? "secondary" : "primary";
-        disabled: !root.server.can-start && !root.server.can-stop;
-        clicked => { if root.server.can-stop { root.stop-requested(); } else { root.start-requested(); } }
-    }
-    Button {
-        x: 34px + min(124px, (parent.width * 0.5 - 56px) / 2); y: parent.height - 66px; width: min(124px, (parent.width * 0.5 - 56px) / 2); height: 40px;
-        label: "Open"; kind: "secondary";
-        clicked => { root.open-requested(); }
+    HorizontalLayout {
+        x: 20px; y: parent.height - 60px; width: max(0px, min(260px, parent.width * 0.5 - 28px)); height: 40px;
+        spacing: 12px;
+        Button {
+            horizontal-stretch: 1; height: 40px;
+            label: root.server.can-stop ? "Stop" : "Start";
+            kind: root.server.can-stop ? "secondary" : "primary";
+            disabled: !root.server.can-start && !root.server.can-stop;
+            clicked => { if root.server.can-stop { root.stop-requested(); } else { root.start-requested(); } }
+        }
+        Button {
+            horizontal-stretch: 1; height: 40px;
+            label: "Open"; kind: "secondary";
+            clicked => { root.open-requested(); }
+        }
     }
 
     // The console: the last lines the server printed, on a dark strip so the text reads over any wallpaper.
     Rectangle {
-        x: parent.width * 0.5 + 8px; y: 22px; width: parent.width * 0.5 - 30px; height: parent.height - 44px;
-        border-radius: 8px; background: Tokens.well;
+        x: parent.width * 0.5 + 8px; y: 20px; width: max(0px, parent.width * 0.5 - 28px); height: parent.height - 40px;
+        border-radius: 10px; background: Tokens.well;
         border-width: 1px; border-color: Tokens.border;
         clip: true;
         Text {
-            x: 14px; y: 12px; width: parent.width - 28px; height: 18px;
-            text: "CONSOLE"; color: Tokens.muted; font-family: "Inter"; font-size: 12px; font-weight: 600;
+            x: 14px; y: 10px; width: parent.width - 28px; height: 18px;
+            text: "CONSOLE"; color: Tokens.muted; font-family: "Inter"; font-size: 11px; font-weight: 700;
+        }
+        Rectangle {
+            x: 0px; y: 34px; width: parent.width; height: 1px; background: Tokens.border;
         }
         VerticalLayout {
-            x: 14px; y: 38px; width: parent.width - 28px; height: parent.height - 50px; spacing: 4px;
+            x: 14px; y: 40px; width: parent.width - 28px; height: max(0px, parent.height - 50px); spacing: 3px;
             alignment: end;
             for line in root.snippet : Text {
-                text: line; color: Tokens.ink; font-family: "monospace"; font-size: 12px; overflow: elide;
+                text: line; color: Tokens.ink.with-alpha(0.92); font-family: "monospace"; font-size: 12px; overflow: elide;
             }
         }
         if root.snippet.length == 0 : Text {
-            x: 14px; y: parent.height / 2 - 12px; width: parent.width - 28px; height: 40px;
+            x: 14px; y: 40px; width: parent.width - 28px; height: max(0px, parent.height - 50px);
             text: root.server.live ? "Waiting for output…" : "Start the server to see its console.";
-            color: Tokens.muted; font-family: "Inter"; font-size: 14px; wrap: word-wrap;
-            horizontal-alignment: center;
+            color: Tokens.muted; font-family: "Inter"; font-size: 13px; wrap: word-wrap;
+            horizontal-alignment: center; vertical-alignment: center;
         }
     }
 }
 
 // The hosting entry point remains available before any worlds have been created.
 export component HostingEmpty inherits FrostPanel {
-    border-radius: 10px;
+    border-radius: Tokens.radius-panel;
 
     Text {
-        x: 22px; y: 14px; width: parent.width - 44px; height: 22px;
-        text: "LOCAL HOSTING"; color: Tokens.cyan; font-family: "Inter"; font-size: 13px; font-weight: 700;
+        x: 20px; y: 18px; width: parent.width - 40px; height: 22px;
+        text: "LOCAL HOSTING"; color: Tokens.accent.brighter(0.22); font-family: "Inter"; font-size: 12px; font-weight: 700;
     }
     Text {
-        x: 22px; y: 40px; width: parent.width - 44px; height: 32px;
-        text: "Host your own world"; color: Tokens.ink; font-family: "Inter"; font-size: 27px; font-weight: 700;
+        x: 20px; y: 44px; width: parent.width - 40px; height: 32px;
+        text: "Host your own world"; color: Tokens.ink; font-family: "Inter"; font-size: 26px; font-weight: 700; overflow: elide;
     }
     Text {
-        x: 22px; y: 76px; width: parent.width - 44px; height: 54px;
+        x: 20px; y: 80px; width: parent.width - 40px; height: 52px;
         text: "Run a Minecraft server here for friends on your network. Local servers stop when VortexMC closes.";
-        color: Tokens.muted; font-family: "Inter"; font-size: 15px; wrap: word-wrap;
+        color: Tokens.muted; font-family: "Inter"; font-size: 14px; wrap: word-wrap;
     }
     HorizontalLayout {
-        x: 22px; y: parent.height - 60px; width: parent.width - 44px; height: 44px;
-        spacing: 10px;
+        x: 20px; y: parent.height - 60px; width: parent.width - 40px; height: 40px;
+        spacing: 12px;
         for kind in ["Vanilla", "Fabric", "Paper"] : Button {
+            horizontal-stretch: 1; height: 40px;
             label: kind; kind: "secondary";
             clicked => { ServersState.create-preset = kind; ServersState.open-create(); }
         }
         Button {
+            horizontal-stretch: 1; height: 40px;
             label: "Create server"; kind: "primary";
             clicked => { ServersState.create-preset = ""; ServersState.open-create(); }
         }

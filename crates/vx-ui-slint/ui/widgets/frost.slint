@@ -47,7 +47,7 @@ export component FrostPanel inherits Rectangle {
         border-radius: root.border-radius;
         // Slint's color.mix(other, f) keeps `f` of self.
         background: root.tint.mix(LogoTint.tint, 1 - Tokens.frost-wallpaper-mix).mix(#FFFFFF12, 1 - root.lift * 0.5)
-            .with-alpha(clamp(root.tint-alpha * Tokens.glass-strength + root.lift, 0.30, 0.86));
+            .with-alpha(clamp(root.tint-alpha * Tokens.glass-strength + root.lift, 0.50, 0.90));
     }
     @children
     // (d) Crisp, uniform 1 px Smoked Obsidian border.

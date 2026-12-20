@@ -46,7 +46,7 @@ component BoardRow inherits Rectangle {
 
     property<bool> shown: true;
     height: 76px;
-    background: root.chosen ? Tokens.violet-soft : tap.has-hover ? Tokens.surface-2 : transparent;
+    background: root.chosen ? Tokens.accent.with-alpha(0.16) : tap.has-hover ? Tokens.surface-2 : transparent;
     animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     tap := Pressable {
         scale-down: 1; ripple-color: #00000000;
@@ -55,29 +55,32 @@ component BoardRow inherits Rectangle {
     }
     Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: Tokens.border; }
     HorizontalLayout {
-        x: 14px; width: parent.width - 28px; height: parent.height; spacing: 8px;
+        x: 16px; width: parent.width - 32px; height: parent.height; spacing: 12px;
         Rectangle {
             horizontal-stretch: 3; min-width: 0px; preferred-width: 0px;
-            Cell { x: 0px; y: 8px; width: parent.width; height: 21px; text: root.name; color: Tokens.ink; font-size: 15px; font-weight: 700; }
-            Cell { x: 0px; y: 29px; width: parent.width; height: 17px; text: root.address; font-family: "monospace"; font-size: 12px; }
-            Cell { x: 0px; y: 48px; width: parent.width; height: 19px; text: root.motd; }
+            Cell { x: 0px; y: 9px; width: parent.width; height: 22px; text: root.name; color: Tokens.ink; font-size: 15px; font-weight: 700; }
+            Cell { x: 0px; y: 32px; width: parent.width; height: 17px; text: root.address; font-family: "monospace"; font-size: 12px; }
+            Cell { x: 0px; y: 50px; width: parent.width; height: 17px; text: root.motd; }
         }
         Rectangle {
-            width: 94px;
-            ServerBadge { y: 12px; width: parent.width; label: root.status-label; tone: root.status-color; }
-            Cell { y: 40px; width: parent.width; height: 24px; text: root.players; horizontal-alignment: center; }
+            width: 112px;
+            ServerBadge { x: 0px; y: (parent.height - 24px) / 2; width: parent.width; label: root.version == "" ? "—" : root.version; tone: Tokens.accent.brighter(0.22); }
+        }
+        Cell {
+            width: 84px; height: parent.height;
+            text: root.players; color: Tokens.ink; horizontal-alignment: center;
         }
         Rectangle {
-            width: 77px;
-            PingBars { x: 3px; y: 30px; bars: root.bars; }
-            Cell { x: 31px; width: parent.width - 31px; height: parent.height; text: root.ping; color: root.bars > 0 ? Tokens.cyan : Tokens.muted; font-size: 12px; }
+            width: 88px;
+            PingBars { x: 4px; y: (parent.height - 15px) / 2; bars: root.bars; }
+            Cell { x: 33px; width: parent.width - 33px; height: parent.height; text: root.ping; color: root.bars > 0 ? Tokens.cyan : Tokens.muted; font-size: 12px; }
         }
         Rectangle {
-            horizontal-stretch: 1; min-width: 0px; preferred-width: 0px;
-            ServerBadge { x: 0px; y: 26px; width: min(112px, parent.width); label: root.version == "" ? "—" : root.version; tone: Tokens.violet-hi; }
+            width: 96px;
+            ServerBadge { x: 0px; y: (parent.height - 24px) / 2; width: parent.width; label: root.status-label; tone: root.status-color; }
         }
         Rectangle {
-            width: 120px;
+            width: 116px;
             ServerAction {
                 y: root.removable ? 8px : 20px; width: parent.width; height: 34px;
                 label: root.action-label; primary: root.action-primary;
@@ -85,7 +88,7 @@ component BoardRow inherits Rectangle {
                 clicked => { root.action(); }
             }
             if root.removable : Button {
-                y: 44px; width: parent.width; height: 26px;
+                y: 44px; width: parent.width; height: 24px;
                 label: "Remove"; kind: "ghost";
                 clicked => { root.remove(); }
             }
@@ -101,14 +104,14 @@ export component ServerTable inherits FrostPanel {
     callback open-hosted(string);
     callback join(string, string);
 
-    border-radius: 10px;
+    border-radius: Tokens.radius-panel;
     hovered: false;
     property<bool> adding: false;
     property<int> total: root.hosted.length + root.saved.length;
     in-out property<string> filter: "All";
     in-out property<string> query: "";
-    property<length> row-top: root.adding ? 170px : 120px;
-    height: root.row-top + 32px + max(76px, rows.preferred-height) + 10px;
+    property<length> row-top: root.adding ? 178px : 130px;
+    height: root.row-top + 34px + max(76px, rows.preferred-height) + 12px;
 
     pure function matches(text: string) -> bool {
         let q = root.query.to-lowercase();
@@ -124,24 +127,24 @@ export component ServerTable inherits FrostPanel {
     }
 
     Text {
-        x: 14px; y: 9px; width: parent.width - 272px; height: 34px;
+        x: 16px; y: 12px; width: max(0px, parent.width - 284px); height: 34px;
         text: "My servers · " + root.total; color: Tokens.ink; font-family: "Inter"; font-size: 18px; font-weight: 700; vertical-alignment: center; overflow: elide;
     }
     Button {
-        x: parent.width - 258px; y: 9px; width: 118px; height: 34px;
+        x: parent.width - 260px; y: 12px; width: 116px; height: 34px;
         label: "Ping again"; kind: "secondary"; disabled: root.saved.length == 0;
         clicked => { ServersState.saved-ping(); }
     }
     ServerAction {
-        x: parent.width - 132px; y: 9px; width: 118px; height: 34px;
+        x: parent.width - 132px; y: 12px; width: 116px; height: 34px;
         label: root.adding ? "Close" : "Add server";
         clicked => { root.adding = !root.adding; }
     }
     Flickable {
-        x: 14px; y: 48px; width: parent.width - 28px; height: 32px;
+        x: 16px; y: 54px; width: parent.width - 32px; height: 30px;
         content-width: max(self.width, filters.preferred-width);
         filters := HorizontalLayout {
-            x: 0px; width: self.preferred-width; height: 30px; spacing: 6px;
+            x: 0px; width: self.preferred-width; height: 30px; spacing: 8px;
             for choice in ["All", "Saved", "Online", "Offline", "Checking", "Hosted"] : FilterChip {
                 width: choice == "Checking" ? 90px : 74px;
                 label: choice; selected: root.filter == choice;
@@ -150,19 +153,19 @@ export component ServerTable inherits FrostPanel {
         }
     }
     TextField {
-        x: 14px; y: 84px; width: parent.width - 28px; height: 32px;
+        x: 16px; y: 92px; width: parent.width - 32px; height: 32px;
         placeholder: "Search name, address, version or description"; text <=> root.query;
     }
     name-field := TextField {
-        x: 14px; y: 124px; width: (parent.width - 160px) * 0.38; height: 36px;
+        x: 16px; y: 132px; width: max(0px, (parent.width - 168px) * 0.38); height: 36px;
         placeholder: "Server name"; visible: root.adding;
     }
     address-field := TextField {
-        x: 22px + name-field.width; y: 124px; width: parent.width - name-field.width - 160px; height: 36px;
+        x: 28px + name-field.width; y: 132px; width: max(0px, (parent.width - 168px) * 0.62); height: 36px;
         placeholder: "play.example.net:25565"; visible: root.adding;
     }
     save-button := Button {
-        x: parent.width - 126px; y: 124px; width: 112px; height: 36px;
+        x: parent.width - 128px; y: 132px; width: 112px; height: 36px;
         label: "Save"; kind: "primary"; visible: root.adding;
         disabled: name-field.text == "" || address-field.text == "";
         clicked => {
@@ -171,18 +174,19 @@ export component ServerTable inherits FrostPanel {
         }
     }
     Rectangle {
-        y: root.row-top; width: parent.width; height: 32px; background: Tokens.surface-2;
+        y: root.row-top; width: parent.width; height: 34px; background: Tokens.surface-2;
         HorizontalLayout {
-            x: 14px; width: parent.width - 28px; height: parent.height; spacing: 8px;
+            x: 16px; width: parent.width - 32px; height: parent.height; spacing: 12px;
             Title { horizontal-stretch: 3; text: "SERVER"; }
-            Title { width: 94px; text: "STATUS"; horizontal-alignment: center; }
-            Title { width: 77px; text: "PING"; }
-            Title { horizontal-stretch: 1; text: "VERSION"; }
-            Title { width: 120px; text: "ACTION"; horizontal-alignment: center; }
+            Title { width: 112px; text: "VERSION"; horizontal-alignment: center; }
+            Title { width: 84px; text: "PLAYERS"; horizontal-alignment: center; }
+            Title { width: 88px; text: "PING"; }
+            Title { width: 96px; text: "STATUS"; horizontal-alignment: center; }
+            Title { width: 116px; text: "ACTION"; horizontal-alignment: center; }
         }
     }
     rows := VerticalLayout {
-        y: root.row-top + 32px; width: parent.width; height: self.preferred-height; spacing: 0px;
+        y: root.row-top + 34px; width: parent.width; height: self.preferred-height; spacing: 0px;
         for server[i] in root.hosted : Rectangle {
             height: root.matches-hosted(server) ? 76px : 0px;
             if root.matches-hosted(server) : BoardRow {
@@ -215,8 +219,8 @@ export component ServerTable inherits FrostPanel {
         }
     }
     if rows.preferred-height == 0px : Text {
-        x: 14px; y: root.row-top + 44px; width: parent.width - 28px; height: 48px;
+        x: 16px; y: root.row-top + 34px; width: parent.width - 32px; height: 76px;
         text: root.total == 0 ? "No servers yet. Add a multiplayer address or create a local server." : "No servers match your filters.";
-        color: Tokens.muted; font-family: "Inter"; font-size: 14px; wrap: word-wrap; vertical-alignment: center;
+        color: Tokens.muted; font-family: "Inter"; font-size: 14px; wrap: word-wrap; horizontal-alignment: center; vertical-alignment: center;
     }
 }

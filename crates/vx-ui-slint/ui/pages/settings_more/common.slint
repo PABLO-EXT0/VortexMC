@@ -41,8 +41,13 @@ export component SettingRow inherits Rectangle {
     height: root.hint == "" ? SettingsStyle.row-pitch : SettingsStyle.row-pitch-hint;
     background: transparent;
     body := Rectangle {
-        x: 0px; y: 0px; width: root.width; height: root.height - 4px; background: Tokens.surface-2; border-radius: 8px; border-width: 1px; border-color: Tokens.border;
+        x: 0px; y: 0px; width: root.width; height: root.height - 4px;
+        background: row-hover.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+        border-radius: 8px; border-width: 1px;
+        border-color: row-hover.has-hover ? Tokens.border-strong : Tokens.border;
         opacity: 1;
+        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        row-hover := TouchArea { }
 
         Text { x: 12px; y: root.hint == "" ? 0px : SettingsStyle.label-top-hint; width: root.width - root.trailing-width - 36px; height: root.hint == "" ? root.height : SettingsStyle.row-label-height; text: root.label; color: root.disabled ? Tokens.muted : SettingsStyle.row-label-ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.row-label-weight; vertical-alignment: root.hint == "" ? center : top; overflow: elide; }
         if root.hint != "": Text { x: 12px; y: SettingsStyle.hint-top; width: root.width - root.trailing-width - 36px; height: SettingsStyle.hint-height; text: root.hint; color: SettingsStyle.hint-ink; font-family: Type.ui-family; font-size: SettingsStyle.hint-size; vertical-alignment: top; overflow: elide; }

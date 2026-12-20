@@ -16,7 +16,7 @@ export component HorizonHeader inherits Rectangle {
     Text {
         x: 0px; y: 0px; width: root.width - 320px; height: 20px; overflow: elide;
         text: root.instance-name == "" ? "HORIZON" : "HORIZON · " + root.instance-name + root.version-text;
-        color: Tokens.horizon; font-family: "Inter"; font-size: 14px; font-weight: 600; letter-spacing: 1.6px;
+        color: Tokens.accent; font-family: "Inter"; font-size: 14px; font-weight: 600; letter-spacing: 1.6px;
         vertical-alignment: center;
     }
     Text {
@@ -41,7 +41,7 @@ export component HorizonHeader inherits Rectangle {
     }
     // A spinner just left of the update button while Horizon works on the network. Clicks are ignored then.
     BusySpinner {
-        x: root.width - 280px; y: 59px; ink: Tokens.horizon;
+        x: root.width - 280px; y: 59px; ink: Tokens.accent;
         opacity: (root.busy || root.loading) ? 1 : 0;
         animate opacity { duration: ControlStyle.normal; easing: ease-out; }
     }

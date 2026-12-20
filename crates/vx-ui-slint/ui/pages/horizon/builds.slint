@@ -50,55 +50,62 @@ export component BuildRow inherits Rectangle {
     property<bool> shown: false;
     init => { self.shown = true; }
     height: 72px;
-    border-radius: 9px;
-    border-width: 1px; border-color: row-area.has-hover || root.pending ? Tokens.border-strong : Tokens.border;
-    background: row-area.pressed ? Tokens.surface-3 : (row-area.has-hover || pending ? Tokens.surface-3 : Tokens.surface-2);
-    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-
+    background: transparent;
     row-area := TouchArea {}
-    // Press ripple from the pointer-down point, under the row's content.
-    Ripple {
-        width: parent.width; height: parent.height; radius: 14px;
-        pressed: row-area.pressed; origin-x: row-area.pressed-x; origin-y: row-area.pressed-y;
-    }
-    body := Rectangle {
-        width: parent.width; height: parent.height;
-        opacity: root.shown ? 1 : 0;
-        x: root.shown ? 0px : 10px;
-        animate opacity, x { duration: ControlStyle.normal; delay: min(root.slot, 8) * ControlStyle.stagger; easing: ease-out; }
-        ItemIcon { x: 12px; y: 10px; size: 40px; name: root.build.name; }
-        Text {
-            x: 64px; y: 10px; width: parent.width - 180px; height: 22px; text: root.build.name;
-            color: Tokens.ink; font-family: "Inter"; font-size: 17px; font-weight: 600; overflow: elide; vertical-alignment: center;
+    card := Rectangle {
+        x: 0px;
+        y: row-area.has-hover ? -2px : 0px;
+        width: parent.width;
+        height: parent.height;
+        border-radius: 9px;
+        border-width: 1px;
+        border-color: row-area.has-hover || root.pending ? Tokens.accent.with-alpha(0.55) : Tokens.border;
+        background: row-area.pressed ? Tokens.surface-3 : (row-area.has-hover || pending ? Tokens.surface-3 : Tokens.surface-2);
+        animate y, background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        // Press ripple from the pointer-down point, under the row's content.
+        Ripple {
+            width: parent.width; height: parent.height; radius: 9px;
+            pressed: row-area.pressed; origin-x: row-area.pressed-x; origin-y: row-area.pressed-y;
         }
-        Text {
-            x: 64px; y: 30px; width: parent.width - 180px; height: 18px; text: root.build.version;
-            color: Tokens.muted; font-family: "Inter"; font-size: 14px; overflow: elide; vertical-alignment: center;
-        }
-        // Disk size sits under the build version.
-        if !root.pending: Text {
-            x: 64px; y: 48px; width: 112px; height: 14px;
-            text: root.build.size == "" ? "—" : root.build.size;
-            color: Tokens.muted; font-family: "Inter"; font-size: 11px; horizontal-alignment: left; vertical-alignment: center;
-        }
-        // The same action slot holds either the In use badge or the Remove action.
-        if root.build.in-use && !root.pending: Rectangle {
-            x: parent.width - 108px; y: 18px; width: 84px; height: 24px; border-radius: 12px;
-            background: Tokens.cyan.with-alpha(0.16); border-width: 1px; border-color: Tokens.cyan.with-alpha(0.4);
-            Text { width: 100%; height: 100%; text: "In use"; color: Tokens.cyan; font-family: "Inter"; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-        }
-        remove-chip := RowChip {
-            x: parent.width - 108px; y: 13px; width: 84px; height: 34px;
-            label: "Remove";
-            live: !root.build.in-use && !root.pending;
-            clicked => { root.ask-remove(); }
-        }
-        if root.pending: Rectangle {
-            x: parent.width - 236px; y: 10px; width: 224px; height: 40px; border-radius: 12px;
-            background: Tokens.surface-3; border-width: 1px; border-color: Tokens.border-strong;
-            Text { x: 14px; width: 76px; height: parent.height; text: "Remove?"; color: Tokens.ink; font-family: "Inter"; font-size: 15px; font-weight: 600; vertical-alignment: center; }
-            RowChip { x: 90px; y: 4px; width: 60px; height: 32px; label: "Yes"; tone: "danger"; clicked => { root.confirm-remove(); } }
-            RowChip { x: 156px; y: 4px; width: 60px; height: 32px; label: "Cancel"; clicked => { root.cancel-remove(); } }
+        body := Rectangle {
+            width: parent.width; height: parent.height;
+            opacity: root.shown ? 1 : 0;
+            x: root.shown ? 0px : 10px;
+            animate opacity, x { duration: ControlStyle.normal; delay: min(root.slot, 8) * ControlStyle.stagger; easing: ease-out; }
+            ItemIcon { x: 12px; y: 10px; size: 40px; name: root.build.name; }
+            Text {
+                x: 64px; y: 10px; width: parent.width - 180px; height: 22px; text: root.build.name;
+                color: Tokens.ink; font-family: "Inter"; font-size: 17px; font-weight: 600; overflow: elide; vertical-alignment: center;
+            }
+            Text {
+                x: 64px; y: 30px; width: parent.width - 180px; height: 18px; text: root.build.version;
+                color: Tokens.muted; font-family: "Inter"; font-size: 14px; overflow: elide; vertical-alignment: center;
+            }
+            // Disk size sits under the build version.
+            if !root.pending: Text {
+                x: 64px; y: 48px; width: 112px; height: 14px;
+                text: root.build.size == "" ? "—" : root.build.size;
+                color: Tokens.muted; font-family: "Inter"; font-size: 11px; horizontal-alignment: left; vertical-alignment: center;
+            }
+            // The same action slot holds either the In use badge or the Remove action.
+            if root.build.in-use && !root.pending: Rectangle {
+                x: parent.width - 108px; y: 18px; width: 84px; height: 24px; border-radius: 12px;
+                background: Tokens.accent.with-alpha(0.16); border-width: 1px; border-color: Tokens.accent.with-alpha(0.45);
+                Text { width: 100%; height: 100%; text: "In use"; color: Tokens.accent; font-family: "Inter"; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            }
+            remove-chip := RowChip {
+                x: parent.width - 108px; y: 13px; width: 84px; height: 34px;
+                label: "Remove";
+                live: !root.build.in-use && !root.pending;
+                clicked => { root.ask-remove(); }
+            }
+            if root.pending: Rectangle {
+                x: parent.width - 236px; y: 10px; width: 224px; height: 40px; border-radius: 12px;
+                background: Tokens.surface-3; border-width: 1px; border-color: Tokens.border-strong;
+                Text { x: 14px; width: 76px; height: parent.height; text: "Remove?"; color: Tokens.ink; font-family: "Inter"; font-size: 15px; font-weight: 600; vertical-alignment: center; }
+                RowChip { x: 90px; y: 4px; width: 60px; height: 32px; label: "Yes"; tone: "danger"; clicked => { root.confirm-remove(); } }
+                RowChip { x: 156px; y: 4px; width: 60px; height: 32px; label: "Cancel"; clicked => { root.cancel-remove(); } }
+            }
         }
     }
 }

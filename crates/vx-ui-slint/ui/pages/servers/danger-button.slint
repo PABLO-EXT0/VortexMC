@@ -7,13 +7,14 @@ export component DangerButton inherits Rectangle {
     in property<string> label: "Delete";
     in property<bool> disabled: false;
     callback clicked();
-    height: 44px;
+    height: 36px;
     min-width: 112px;
     border-radius: ControlStyle.radius-control;
     border-width: 1px;
     border-color: root.disabled ? Tokens.border : Tokens.error.with-alpha(0.7);
     background: root.disabled ? Tokens.surface-2 : area.pressed ? Tokens.error.with-alpha(0.25)
         : area.has-hover ? Tokens.error.with-alpha(0.17) : Tokens.error.with-alpha(0.09);
+    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
     Text {
         width: parent.width; height: parent.height;

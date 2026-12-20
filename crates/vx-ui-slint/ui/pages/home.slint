@@ -68,7 +68,7 @@ export component HomePage inherits Rectangle {
         cover-clicked(instance-id) => { root.pick-cover(instance-id); }
         cover-reset(instance-id) => { root.reset-cover(instance-id); }
     }
-    // Greeting and skin preview share the workspace canvas with the launch hero.
+    // Greeting shares the workspace canvas with the launch hero.
     HomeHero {
         x: -87px; y: -60px; width: parent.width + 174px; height: parent.height + 60px;
         account-name: root.account-name;

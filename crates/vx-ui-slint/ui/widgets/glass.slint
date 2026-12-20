@@ -30,7 +30,7 @@ export component Glass inherits Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         border-radius: root.border-radius;
         background: root.tint.mix(LogoTint.tint, 1 - Tokens.frost-wallpaper-mix)
-            .with-alpha(clamp(root.tint.alpha / 255.0 * root.tint-scale * Tokens.glass-strength, 0.30, 0.86));
+            .with-alpha(clamp(root.tint.alpha / 255.0 * root.tint-scale * Tokens.glass-strength, 0.50, 0.90));
     }
     @children
     // Crisp uniform 1px hairline border over the fill.

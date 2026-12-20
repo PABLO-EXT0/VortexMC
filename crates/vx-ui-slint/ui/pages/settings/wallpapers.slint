@@ -30,7 +30,7 @@ export component WallpapersPanel inherits Rectangle {
     property<length> card-width: (root.width - (root.columns - 1) * 12px) / root.columns;
     BouncyScroll {
         // Starts 6 px higher with the cards 6 px lower, so a lifted card is not clipped; the rest layout is unchanged.
-        x: 0px; y: 224px; width: SettingsStyle.content-width; height: 460px;
+        x: 0px; y: 224px; width: SettingsStyle.content-width; height: max(220px, parent.height - 236px);
         content-width: SettingsStyle.content-width; content-height: max(220px, ceil(SettingsState.wallpaper-ids.length / root.columns) * 218px);
         for id[i] in SettingsState.wallpaper-ids: WallpaperCard {
             x: mod(i, root.columns) * (root.card-width + 12px); y: floor(i / root.columns) * 218px; width: root.card-width;

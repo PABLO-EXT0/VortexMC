@@ -11,12 +11,12 @@ export component FilterChip inherits Pressable {
         width: parent.width; height: parent.height;
         border-radius: 6px;
         border-width: 1px;
-        border-color: root.selected || root.has-focus ? Tokens.violet : Tokens.border;
-        background: root.selected ? Tokens.violet-soft : root.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+        border-color: root.selected || root.has-focus ? Tokens.accent : Tokens.border;
+        background: root.selected ? Tokens.accent.with-alpha(0.18) : root.has-hover ? Tokens.surface-3 : Tokens.surface-2;
         animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         Text {
             width: parent.width; height: parent.height;
-            text: root.label; color: root.selected ? Tokens.violet-hi : Tokens.muted;
+            text: root.label; color: root.selected ? Tokens.accent.brighter(0.22) : Tokens.muted;
             font-family: "Inter"; font-size: 13px; font-weight: 600;
             horizontal-alignment: center; vertical-alignment: center;
         }
@@ -47,9 +47,9 @@ export component ServerAction inherits Pressable {
     Rectangle {
         width: parent.width; height: parent.height;
         border-radius: 6px; border-width: 1px;
-        border-color: root.disabled ? Tokens.border : root.has-focus ? Tokens.cyan : root.primary ? Tokens.violet : Tokens.border-strong;
+        border-color: root.disabled ? Tokens.border : root.has-focus ? Tokens.cyan : root.primary ? Tokens.accent : Tokens.border-strong;
         background: root.disabled ? Tokens.surface-3
-            : root.primary ? (root.has-hover ? Tokens.violet.darker(0.10) : Tokens.violet)
+            : root.primary ? (root.has-hover ? Tokens.accent.darker(0.10) : Tokens.accent)
             : root.has-hover ? Tokens.surface-3 : Tokens.surface-2;
         animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         Text {

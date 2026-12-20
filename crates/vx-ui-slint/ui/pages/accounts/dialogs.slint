@@ -1,0 +1,329 @@
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
+import { ProfileButton } from "profile_button.slint";
+
+// Modal for adding a new Microsoft, Ely.by, or Offline account (smoked FrostPanel).
+export component AddAccountDialog inherits Rectangle {
+    in-out property<string> offline-name: "";
+    in property<bool> ms-busy: false;
+    callback sign-in-microsoft();
+    callback open-elyby();
+    callback submit-offline();
+    callback close();
+
+    x: 0px;
+    y: 0px;
+    width: 100%;
+    height: 100%;
+    background: #000000A8;
+
+    TouchArea { clicked => { root.close(); } }
+    add-keys := FocusScope {
+        focus-on-click: false;
+        init => { add-keys.focus(); }
+        key-pressed(e) => { if e.text == Key.Escape { root.close(); return accept; } reject }
+    }
+
+    FrostPanel {
+        x: (parent.width - self.width) / 2;
+        y: max(16px, (parent.height - self.height) / 2);
+        width: min(parent.width - 48px, 460px);
+        height: 318px;
+        border-radius: 20px;
+        tint-alpha: 0.78;
+        TouchArea { }
+
+        Rectangle {
+            x: 24px; y: 0px; width: parent.width - 48px; height: 1px;
+            background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF28 50%, #FFFFFF00 100%);
+        }
+
+        Text {
+            x: 24px; y: 22px; width: parent.width - 96px; height: 32px;
+            text: "Add account";
+            color: Tokens.ink; font-size: 21px; font-weight: 700;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            x: parent.width - 54px; y: 23px; width: 30px; height: 30px;
+            border-radius: 8px;
+            background: close-touch.has-hover ? #FFFFFF18 : #FFFFFF0A;
+            border-width: 1px;
+            border-color: close-touch.has-hover ? Tokens.border-strong : Tokens.border;
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            Text {
+                text: "×"; color: Tokens.muted; font-size: 18px; font-weight: 600;
+                horizontal-alignment: center; vertical-alignment: center;
+            }
+            close-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.close(); }
+            }
+        }
+
+        Text {
+            x: 24px; y: 62px; width: parent.width - 48px; height: 22px;
+            text: "Online account";
+            color: Tokens.muted; font-size: 12px; font-weight: 600;
+            vertical-alignment: center;
+        }
+        HorizontalLayout {
+            x: 24px; y: 90px; width: parent.width - 48px; height: 42px; spacing: 10px;
+            ProfileButton {
+                horizontal-stretch: 1; height: 42px;
+                label: "Microsoft sign-in"; primary: true; busy: root.ms-busy;
+                clicked => { root.sign-in-microsoft(); }
+            }
+            ProfileButton {
+                horizontal-stretch: 1; height: 42px;
+                label: "Ely.by sign-in";
+                clicked => { root.open-elyby(); }
+            }
+        }
+
+        Rectangle {
+            x: 24px; y: 152px; width: parent.width - 48px; height: 1px;
+            background: #FFFFFF14;
+        }
+
+        Text {
+            x: 24px; y: 168px; width: parent.width - 48px; height: 22px;
+            text: "Offline profile";
+            color: Tokens.muted; font-size: 12px; font-weight: 600;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            x: 24px; y: 196px; width: parent.width - 48px; height: 42px;
+            border-radius: 10px;
+            background: #06090F88;
+            border-width: 1px;
+            border-color: offline-input.has-focus ? Tokens.accent : Tokens.border;
+            animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+
+            if root.offline-name == "": Text {
+                x: 14px; width: parent.width - 28px; height: parent.height;
+                text: "Username…"; color: Tokens.muted; font-size: 14px;
+                vertical-alignment: center;
+            }
+            offline-input := TextInput {
+                x: 14px; width: parent.width - 28px; height: parent.height;
+                text <=> root.offline-name; single-line: true;
+                color: Tokens.ink; font-size: 14px; vertical-alignment: center;
+                accepted => { root.submit-offline(); }
+            }
+        }
+
+        HorizontalLayout {
+            x: 24px; y: 254px; width: parent.width - 48px; height: 40px; spacing: 10px;
+            ProfileButton {
+                horizontal-stretch: 1; height: 40px;
+                label: "Cancel";
+                clicked => { root.close(); }
+            }
+            ProfileButton {
+                horizontal-stretch: 1; height: 40px;
+                label: "Add offline"; primary: root.offline-name != "";
+                disabled: root.offline-name == "";
+                clicked => { root.submit-offline(); }
+            }
+        }
+    }
+}
+
+// Ely.by sign-in modal (smoked FrostPanel).
+export component ElybyDialog inherits Rectangle {
+    in-out property<string> username: "";
+    in-out property<string> password: "";
+    in-out property<string> code: "";
+    in property<string> error: "";
+    in property<bool> busy: false;
+    callback submit();
+    callback close();
+
+    x: 0px;
+    y: 0px;
+    width: 100%;
+    height: 100%;
+    background: #000000A8;
+
+    TouchArea { clicked => { root.close(); } }
+    elyby-keys := FocusScope {
+        focus-on-click: false;
+        init => { elyby-keys.focus(); }
+        key-pressed(e) => { if e.text == Key.Escape { root.close(); return accept; } reject }
+    }
+
+    FrostPanel {
+        x: (parent.width - self.width) / 2;
+        y: max(16px, (parent.height - self.height) / 2);
+        width: min(parent.width - 48px, 468px);
+        height: 452px;
+        border-radius: 20px;
+        tint-alpha: 0.78;
+        TouchArea { }
+
+        Rectangle {
+            x: 24px; y: 0px; width: parent.width - 48px; height: 1px;
+            background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF28 50%, #FFFFFF00 100%);
+        }
+
+        Text {
+            x: 24px; y: 24px; width: parent.width - 48px; height: 34px;
+            text: "Sign in with Ely.by";
+            color: Tokens.ink; font-size: 21px; font-weight: 700; vertical-alignment: center;
+        }
+        Text {
+            x: 24px; y: 68px; width: parent.width - 48px; height: 26px;
+            text: "Username or email"; color: Tokens.muted; font-size: 13px; vertical-alignment: center;
+        }
+        Rectangle {
+            x: 24px; y: 96px; width: parent.width - 48px; height: 42px; border-radius: 10px;
+            background: #06090F88; border-width: 1px;
+            border-color: ely-user.has-focus ? Tokens.accent : Tokens.border;
+            animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            if root.username == "": Text {
+                x: 14px; width: parent.width - 28px; height: parent.height;
+                text: "Username or email"; color: Tokens.muted; font-size: 14px; vertical-alignment: center;
+            }
+            ely-user := TextInput {
+                x: 14px; width: parent.width - 28px; height: parent.height;
+                vertical-alignment: center; enabled: !root.busy;
+                text <=> root.username; color: Tokens.ink; font-size: 14px;
+                accepted => { root.submit(); }
+            }
+        }
+        Text {
+            x: 24px; y: 148px; width: parent.width - 48px; height: 26px;
+            text: "Password"; color: Tokens.muted; font-size: 13px; vertical-alignment: center;
+        }
+        Rectangle {
+            x: 24px; y: 176px; width: parent.width - 48px; height: 42px; border-radius: 10px;
+            background: #06090F88; border-width: 1px;
+            border-color: ely-pass.has-focus ? Tokens.accent : Tokens.border;
+            animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            if root.password == "": Text {
+                x: 14px; width: parent.width - 28px; height: parent.height;
+                text: "Password"; color: Tokens.muted; font-size: 14px; vertical-alignment: center;
+            }
+            ely-pass := TextInput {
+                x: 14px; width: parent.width - 28px; height: parent.height;
+                vertical-alignment: center; text <=> root.password;
+                input-type: InputType.password; enabled: !root.busy;
+                color: Tokens.ink; font-size: 14px;
+                accepted => { root.submit(); }
+            }
+        }
+        Text {
+            x: 24px; y: 228px; width: parent.width - 48px; height: 26px;
+            text: "Authenticator code (optional)"; color: Tokens.muted; font-size: 13px; vertical-alignment: center;
+        }
+        Rectangle {
+            x: 24px; y: 256px; width: parent.width - 48px; height: 42px; border-radius: 10px;
+            background: #06090F88; border-width: 1px;
+            border-color: ely-code.has-focus ? Tokens.accent : Tokens.border;
+            animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            if root.code == "": Text {
+                x: 14px; width: parent.width - 28px; height: parent.height;
+                text: "6-digit code"; color: Tokens.muted; font-size: 14px; vertical-alignment: center;
+            }
+            ely-code := TextInput {
+                x: 14px; width: parent.width - 28px; height: parent.height;
+                vertical-alignment: center; enabled: !root.busy;
+                text <=> root.code; color: Tokens.ink; font-size: 14px;
+                accepted => { root.submit(); }
+            }
+        }
+        Text {
+            x: 24px; y: 312px; width: parent.width - 48px; height: 52px;
+            text: root.busy ? "Signing in to Ely.by…" : root.error;
+            color: root.busy ? Tokens.muted : Tokens.error;
+            font-size: 13px; wrap: word-wrap; vertical-alignment: center;
+        }
+        HorizontalLayout {
+            x: 24px; y: 382px; width: parent.width - 48px; height: 44px; spacing: 10px;
+            ProfileButton {
+                horizontal-stretch: 1; height: 44px; label: "Cancel";
+                clicked => { root.close(); }
+            }
+            ProfileButton {
+                horizontal-stretch: 1; height: 44px; label: "Sign in";
+                primary: true; busy: root.busy;
+                disabled: root.username == "" || root.password == "";
+                clicked => { root.submit(); }
+            }
+        }
+    }
+}
+
+// Microsoft device-code sign-in modal (smoked FrostPanel).
+export component MicrosoftDialog inherits Rectangle {
+    in property<string> user-code: "";
+    callback open-login();
+    callback cancel();
+
+    x: 0px;
+    y: 0px;
+    width: 100%;
+    height: 100%;
+    background: #000000A8;
+
+    TouchArea { clicked => { root.cancel(); } }
+    ms-keys := FocusScope {
+        focus-on-click: false;
+        init => { ms-keys.focus(); }
+        key-pressed(e) => { if e.text == Key.Escape { root.cancel(); return accept; } reject }
+    }
+
+    FrostPanel {
+        x: (parent.width - self.width) / 2;
+        y: max(16px, (parent.height - self.height) / 2);
+        width: min(parent.width - 48px, 468px);
+        height: 368px;
+        border-radius: 20px;
+        tint-alpha: 0.78;
+        TouchArea { }
+
+        Rectangle {
+            x: 24px; y: 0px; width: parent.width - 48px; height: 1px;
+            background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF28 50%, #FFFFFF00 100%);
+        }
+
+        Text {
+            x: 24px; y: 24px; width: parent.width - 48px; height: 34px;
+            text: "Sign in with Microsoft";
+            color: Tokens.ink; font-size: 21px; font-weight: 700; vertical-alignment: center;
+        }
+        Text {
+            x: 24px; y: 68px; width: parent.width - 48px; height: 38px;
+            text: "Open the sign-in page and enter this code:";
+            color: Tokens.muted; font-size: 14px; wrap: word-wrap; vertical-alignment: center;
+        }
+        Rectangle {
+            x: 24px; y: 118px; width: parent.width - 48px; height: 68px; border-radius: 12px;
+            background: #06090F88; border-width: 1px; border-color: Tokens.accent.with-alpha(0.48);
+            Text {
+                width: parent.width; height: parent.height;
+                text: root.user-code; color: Tokens.ink; font-size: 30px; font-weight: 700;
+                horizontal-alignment: center; vertical-alignment: center;
+            }
+        }
+        Text {
+            x: 24px; y: 204px; width: parent.width - 48px; height: 64px;
+            text: "Waiting for you to finish in the browser. This closes automatically when sign-in completes.";
+            color: Tokens.muted; font-size: 13px; wrap: word-wrap; vertical-alignment: center;
+        }
+        HorizontalLayout {
+            x: 24px; y: 298px; width: parent.width - 48px; height: 44px; spacing: 10px;
+            ProfileButton {
+                horizontal-stretch: 1; height: 44px; label: "Cancel";
+                clicked => { root.cancel(); }
+            }
+            ProfileButton {
+                horizontal-stretch: 1; height: 44px; label: "Open sign-in page";
+                primary: true; clicked => { root.open-login(); }
+            }
+        }
+    }
+}

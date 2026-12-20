@@ -59,7 +59,7 @@ export component ProfileButton inherits Pressable {
     }
     label-text := Text {
         property<length> lead: root.busy ? 22px : 0px;
-        width: min(self.preferred-width, parent.width - 32px);
+        width: min(self.preferred-width, max(0px, parent.width - 16px));
         height: parent.height;
         x: (parent.width - self.width - self.lead) / 2 + self.lead;
         animate x { duration: ControlStyle.normal; easing: ease-out; }

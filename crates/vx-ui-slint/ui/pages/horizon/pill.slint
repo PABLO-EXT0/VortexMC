@@ -6,7 +6,7 @@ import { Tokens } from "../../tokens.slint";
 export component HorizonPill inherits Rectangle {
     in property<string> label;
     in property<string> tone: "muted";
-    property<color> ink: root.tone == "accent" ? Tokens.horizon
+    property<color> ink: root.tone == "accent" ? Tokens.accent
         : root.tone == "success" ? ControlStyle.success
         : root.tone == "warning" ? ControlStyle.warning
         : root.tone == "danger" ? Tokens.error

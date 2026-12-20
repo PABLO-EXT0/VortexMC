@@ -20,55 +20,64 @@ component StepNode inherits Rectangle {
     out property<string> caption: root.state == "done" ? root.completion
         : root.state == "run" ? (root.progress >= 0 ? "Running · \{root.pct}%" : "Running")
         : root.state == "blocked" ? "Needs attention" : root.state == "next" ? "Up next" : "Waiting";
-    property<color> state-ink: root.state == "blocked" ? Tokens.error : root.state == "wait" ? Tokens.muted : root.state == "done" ? Tokens.success : Tokens.horizon;
+    property<color> state-ink: root.state == "blocked" ? Tokens.error : root.state == "wait" ? Tokens.muted : root.state == "done" ? Tokens.success : Tokens.accent;
     property<bool> shown: false;
     init => { root.shown = true; }
     opacity: root.shown ? 1 : 0;
     animate opacity { duration: ControlStyle.slow; delay: min(root.slot, 8) * ControlStyle.stagger; easing: ControlStyle.ease; }
-    border-radius: 12px;
-    border-width: 1px;
-    border-color: root.state == "next" || root.state == "run" ? Tokens.horizon.with-alpha(0.55) : Tokens.hairline;
-    background: Tokens.surface-2;
+    background: transparent;
     area := TouchArea { }
-    Rectangle {
-        width: parent.width; height: parent.height; border-radius: 12px;
-        background: @linear-gradient(145deg, Tokens.horizon.with-alpha(0.15) 0%, #FFFFFF00 75%);
-        opacity: area.has-hover ? 1 : 0;
-        animate opacity { duration: ControlStyle.fast; easing: ease-out; }
-    }
-    Rectangle {
-        x: 16px; y: 16px; width: 36px; height: 36px; border-radius: 10px;
-        background: root.state == "done" ? Tokens.horizon.with-alpha(0.24) : Tokens.surface-3;
-        border-width: 1px; border-color: root.state-ink.with-alpha(0.45);
-        Text {
-            text: "0\{root.slot + 1}"; color: root.state-ink; font-family: "Inter";
-            font-size: 15px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center;
-        }
-    }
-    Text {
-        x: 62px; y: 16px; width: parent.width - 78px; height: 36px; text: root.title;
-        color: Tokens.ink; font-family: "Inter"; font-size: 15px; font-weight: 700;
-        vertical-alignment: center; wrap: word-wrap;
-    }
-    Text {
-        x: 16px; y: 64px; width: parent.width - 32px; height: parent.height - 108px;
-        text: root.instructions; color: Tokens.ink; font-family: "Inter"; font-size: 13px;
-        wrap: word-wrap; vertical-alignment: top;
-    }
-    Rectangle { x: 16px; y: parent.height - 40px; width: parent.width - 32px; height: 1px; background: Tokens.hairline; }
-    Text {
-        x: 16px; y: parent.height - 33px; width: parent.width - 32px; height: 24px;
-        text: root.caption; color: root.state-ink; font-family: "Inter"; font-size: 13px;
-        font-weight: 600; vertical-alignment: center;
-    }
-    if root.state == "run": Rectangle {
-        x: parent.width - 88px; y: parent.height - 24px; width: 72px; height: 4px; border-radius: 2px;
-        background: Tokens.border-strong; clip: true;
+    card := Rectangle {
+        x: 0px;
+        y: area.has-hover ? -2px : 0px;
+        width: parent.width;
+        height: parent.height;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: area.has-hover ? Tokens.accent.with-alpha(0.70) : (root.state == "next" || root.state == "run" ? Tokens.accent.with-alpha(0.55) : Tokens.hairline);
+        background: area.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+        animate y, background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         Rectangle {
-            x: root.progress >= 0 ? 0px : parent.width * 1.35 * (mod(animation-tick() / 1ms, 1400) / 1400) - parent.width * 0.35;
-            height: parent.height; border-radius: 2px;
-            width: root.progress >= 0 ? parent.width * min(1, root.progress) : parent.width * 0.35;
-            background: Tokens.horizon;
+            width: parent.width; height: parent.height; border-radius: 12px;
+            background: @linear-gradient(145deg, Tokens.accent.with-alpha(0.15) 0%, #FFFFFF00 75%);
+            opacity: area.has-hover ? 1 : 0;
+            animate opacity { duration: ControlStyle.fast; easing: ease-out; }
+        }
+        Rectangle {
+            x: 16px; y: 16px; width: 36px; height: 36px; border-radius: 10px;
+            background: root.state == "done" ? Tokens.accent.with-alpha(0.24) : Tokens.surface-3;
+            border-width: 1px; border-color: root.state-ink.with-alpha(0.45);
+            animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            Text {
+                text: "0\{root.slot + 1}"; color: root.state-ink; font-family: "Inter";
+                font-size: 15px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center;
+            }
+        }
+        Text {
+            x: 62px; y: 16px; width: parent.width - 78px; height: 36px; text: root.title;
+            color: Tokens.ink; font-family: "Inter"; font-size: 15px; font-weight: 700;
+            vertical-alignment: center; wrap: word-wrap;
+        }
+        Text {
+            x: 16px; y: 64px; width: parent.width - 32px; height: parent.height - 108px;
+            text: root.instructions; color: Tokens.ink; font-family: "Inter"; font-size: 13px;
+            wrap: word-wrap; vertical-alignment: top;
+        }
+        Rectangle { x: 16px; y: parent.height - 40px; width: parent.width - 32px; height: 1px; background: Tokens.hairline; }
+        Text {
+            x: 16px; y: parent.height - 33px; width: parent.width - 32px; height: 24px;
+            text: root.caption; color: root.state-ink; font-family: "Inter"; font-size: 13px;
+            font-weight: 600; vertical-alignment: center;
+        }
+        if root.state == "run": Rectangle {
+            x: parent.width - 88px; y: parent.height - 24px; width: 72px; height: 4px; border-radius: 2px;
+            background: Tokens.border-strong; clip: true;
+            Rectangle {
+                x: root.progress >= 0 ? 0px : parent.width * 1.35 * (mod(animation-tick() / 1ms, 1400) / 1400) - parent.width * 0.35;
+                height: parent.height; border-radius: 2px;
+                width: root.progress >= 0 ? parent.width * min(1, root.progress) : parent.width * 0.35;
+                background: Tokens.accent;
+            }
         }
     }
 }
@@ -90,7 +99,7 @@ export component HorizonStepTip inherits Rectangle {
     animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     Text {
         x: 16px; y: 14px; width: root.width - 32px; height: 22px; text: root.title;
-        color: Tokens.horizon; font-family: "Inter"; font-size: 16px; font-weight: 700; overflow: elide; vertical-alignment: center;
+        color: Tokens.accent; font-family: "Inter"; font-size: 16px; font-weight: 700; overflow: elide; vertical-alignment: center;
     }
     body-text := Text {
         x: 16px; y: 40px; width: root.width - 32px; text: root.body; wrap: word-wrap;
@@ -118,7 +127,7 @@ export component HorizonPipeline inherits GlassCard {
     callback run-next();
     property<length> node-top: 52px;
     property<length> node-h: (root.height - root.node-top - root.pad - (root.columns == 2 ? root.gap : 0px)) / (root.columns == 2 ? 2 : 1);
-    Text { x: root.pad; y: 16px; height: 24px; text: "Setup instructions"; color: Tokens.horizon; font-size: 15px; font-weight: 700; }
+    Text { x: root.pad; y: 16px; height: 24px; text: "Setup instructions"; color: Tokens.accent; font-size: 15px; font-weight: 700; }
     Text { x: root.width - 150px; y: 16px; width: 132px; height: 24px; horizontal-alignment: right; text: "\{root.done-count}/4 complete"; color: Tokens.muted; font-size: 13px; }
     if root.next-label != "": ActionButton {
         x: max(170px, root.width - 350px); y: 10px; width: min(190px, root.width - self.x - 150px); height: 32px;

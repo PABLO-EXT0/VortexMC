@@ -48,7 +48,7 @@ export component CreateServerDialog inherits Rectangle {
         width: min(640px, parent.width - 40px);
         height: min(720px, parent.height - 40px);
         tint-alpha: Tokens.frost-alpha-strong;
-        border-radius: 10px;
+        border-radius: Tokens.radius-panel;
         border-width: 1px;
         border-color: Tokens.border;
         clip: true;
@@ -165,7 +165,7 @@ export component CreateServerDialog inherits Rectangle {
                         Text {
                             x: 0px; y: 0px; width: parent.width; height: parent.height;
                             text: "https://aka.ms/MinecraftEULA";
-                            color: eula-link.has-hover ? Tokens.violet-hi : Tokens.cyan;
+                            color: eula-link.has-hover ? Tokens.accent.brighter(0.22) : Tokens.cyan;
                             font-family: "Inter"; font-size: 14px; vertical-alignment: center; overflow: elide;
                         }
                     }

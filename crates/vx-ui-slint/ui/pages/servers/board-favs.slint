@@ -58,11 +58,12 @@ export component FavTile inherits Rectangle {
         }
         if root.selected : Rectangle {
             width: parent.width; height: parent.height; border-radius: root.border-radius;
-            background: transparent; border-width: 2px; border-color: Tokens.violet;
+            background: transparent; border-width: 2px; border-color: Tokens.accent;
+            animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         }
         tap := Pressable {
             x: 0px; y: 0px; width: parent.width; height: parent.height;
-            ripple-color: Tokens.violet-soft;
+            ripple-color: Tokens.accent.with-alpha(0.18);
             clicked => { root.clicked(); }
         }
     }

@@ -11,39 +11,46 @@ export component ActionButton inherits Rectangle {
     in property<bool> disabled: false;
     in property<length> label-size: 16px;
     callback clicked();
-    background: root.disabled ? ButtonStyle.disabled-fill
-        : root.primary ? (area.pressed ? Tokens.horizon.darker(0.12) : (area.has-hover ? Tokens.horizon.brighter(0.08) : Tokens.horizon))
-        : (area.pressed ? ButtonStyle.surface-press : (area.has-hover ? ButtonStyle.surface-hover : ButtonStyle.surface));
-
-    border-color: root.disabled ? ButtonStyle.disabled-edge
-        : root.primary ? Tokens.horizon.darker(0.20)
-        : (area.has-hover ? ButtonStyle.edge-hover : ButtonStyle.edge);
-
-    border-width: 1px;
+    background: transparent;
+    border-width: 0px;
     border-radius: 10px;
-    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-    // Light top of the accent fill, and a 1px highlight inset from the corners.
-    Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
+    face := Rectangle {
+        x: 0px;
+        y: (!root.disabled && area.has-hover && !area.pressed) ? -2px : 0px;
+        width: parent.width;
+        height: parent.height;
+        background: root.disabled ? ButtonStyle.disabled-fill
+            : root.primary ? (area.pressed ? Tokens.accent.darker(0.12) : (area.has-hover ? Tokens.accent.brighter(0.20) : Tokens.accent))
+            : (area.pressed ? ButtonStyle.surface-press : (area.has-hover ? ButtonStyle.surface-hover : ButtonStyle.surface));
+        border-color: root.disabled ? ButtonStyle.disabled-edge
+            : root.primary ? (area.has-hover ? Tokens.accent.brighter(0.20) : Tokens.accent.darker(0.18))
+            : (area.has-hover ? Tokens.accent.with-alpha(0.55) : ButtonStyle.edge);
+        border-width: 1px;
         border-radius: 10px;
-        background: @linear-gradient(180deg, ButtonStyle.primary-light 0%, #FFFFFF00 100%);
-        opacity: (root.primary && !root.disabled) ? 1 : 0;
-        animate opacity { duration: ControlStyle.normal; easing: ease-out; }
-    }
-    Rectangle {
-        x: 8px; y: 0px; width: parent.width - 16px; height: 1px;
-        background: ButtonStyle.primary-highlight;
-        opacity: (root.primary && !root.disabled) ? 1 : 0;
-        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-    }
-    // Press ripple from the pointer-down point (Start, Stop and the update button).
-    Ripple { width: parent.width; height: parent.height; radius: 10px; pressed: area.pressed; origin-x: area.pressed-x; origin-y: area.pressed-y; fill: root.primary ? #00000026 : #FFFFFF24; }
-    Text {
-        text: root.label;
-        color: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? #17191DFF : ButtonStyle.ink);
-
-        font-family: "Inter"; font-size: root.label-size; font-weight: 600;
-        horizontal-alignment: center; vertical-alignment: center; overflow: elide; width: root.width - 12px; x: 6px;
+        animate y, background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        // Light top of the accent fill, and a 1px highlight inset from the corners.
+        Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            border-radius: 10px;
+            background: @linear-gradient(180deg, ButtonStyle.primary-light 0%, #FFFFFF00 100%);
+            opacity: (root.primary && !root.disabled) ? 1 : 0;
+            animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+        }
+        Rectangle {
+            x: 8px; y: 0px; width: parent.width - 16px; height: 1px;
+            background: ButtonStyle.primary-highlight;
+            opacity: (root.primary && !root.disabled) ? 1 : 0;
+            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        }
+        // Press ripple from the pointer-down point (Start, Stop and the update button).
+        Ripple { width: parent.width; height: parent.height; radius: 10px; pressed: area.pressed; origin-x: area.pressed-x; origin-y: area.pressed-y; fill: root.primary ? #00000026 : #FFFFFF24; }
+        Text {
+            text: root.label;
+            color: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? #17191DFF : ButtonStyle.ink);
+            font-family: "Inter"; font-size: root.label-size; font-weight: 600;
+            horizontal-alignment: center; vertical-alignment: center; overflow: elide; width: parent.width - 12px; x: 6px;
+        }
+        if focus.has-focus: Rectangle { border-radius: 10px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
     }
     area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { focus.focus(); root.clicked(); } }
     focus := FocusScope {
@@ -53,5 +60,4 @@ export component ActionButton inherits Rectangle {
             reject
         }
     }
-    if focus.has-focus: Rectangle { border-radius: 10px; border-width: 2px; border-color: Tokens.horizon; background: transparent; }
 }

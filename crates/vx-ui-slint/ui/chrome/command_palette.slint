@@ -16,6 +16,8 @@ export component CommandPalette inherits Rectangle {
     callback dismissed();
     visible: root.shown;
     background: #070911A8;
+    opacity: root.shown ? 1 : 0;
+    animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     property<string> query: "";
     property<int> selection: 0;
     property<int> activation: 0;
@@ -105,6 +107,7 @@ export component CommandPalette inherits Rectangle {
                     property<int> activation: root.activation;
                     visible: self.matches; min-height: self.matches ? root.row-height : 0px; max-height: self.min-height;
                     border-radius: 5px * root.ui-scale; background: self.selected || row-area.has-hover ? Tokens.accent.with-alpha(0.16) : #00000000;
+                    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
                     changed activation => { if root.shown && self.selected { root.run(self.item); } }
                     Text {
                         x: 12px * root.ui-scale; width: parent.width - 110px * root.ui-scale; height: parent.height;

@@ -34,20 +34,19 @@ export global ControlStyle {
     in-out property<bool> reduced-motion: false;
     // Motion style "Subtle" (Settings > Motion): half distances, no overshoot, smaller press scale.
     in-out property<bool> subtle: false;
-    out property<duration> fast: root.reduced-motion ? 0ms : 120ms;
-    out property<duration> normal: root.reduced-motion ? 0ms : 200ms;
-    out property<duration> page: root.reduced-motion ? 0ms : 240ms;
-    out property<duration> slow: root.reduced-motion ? 0ms : 320ms;
-    // Press-in (90 ms) and release with overshoot (240 ms), per-item list stagger (28 ms).
+    out property<duration> fast: root.reduced-motion ? 0ms : 130ms;
+    out property<duration> normal: root.reduced-motion ? 0ms : 220ms;
+    out property<duration> page: root.reduced-motion ? 0ms : 260ms;
+    out property<duration> slow: root.reduced-motion ? 0ms : 340ms;
+    // Press-in (90 ms) and release with overshoot (240 ms), per-item list stagger (30 ms).
     out property<duration> press: root.reduced-motion ? 0ms : 90ms;
     out property<duration> release: root.reduced-motion ? 0ms : 240ms;
-    out property<duration> stagger: root.reduced-motion ? 0ms : 28ms;
+    out property<duration> stagger: root.reduced-motion ? 0ms : 30ms;
     // How far a page or popover travels as it appears: 10 px, 5 px when subtle.
     out property<length> rise: root.subtle ? 5px : 10px;
-    // Easing for every page and popover move.
-    out property<easing> ease: ease-out-quart;
-    // Overshoot curve for releases, pop-ins and pills; ease-out-quart when subtle (no overshoot).
-    out property<easing> spring: root.subtle ? ease-out-quart : cubic-bezier(0.34, 1.56, 0.64, 1);
+    // Smooth Apple/Fluent-style ease-out curves.
+    out property<easing> ease: cubic-bezier(0.22, 1.0, 0.36, 1.0);
+    out property<easing> spring: cubic-bezier(0.16, 1.0, 0.3, 1.0);
     // Press scales: buttons 0.96 (0.98 subtle), cards 0.98 (0.99 subtle).
     out property<float> press-scale: root.subtle ? 0.98 : 0.96;
     out property<float> card-press-scale: root.subtle ? 0.99 : 0.98;

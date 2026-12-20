@@ -88,7 +88,8 @@ export component Button inherits Rectangle {
             }
         }
         FocusRing {
-            y: !root.disabled && root.primary && root.lit && !root.held ? -2px : 0px;
+            y: root.disabled ? 0px : root.held ? 1px : (root.primary && root.lit) ? -2px : 0px;
+            animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             width: parent.width;
             height: parent.height;
             active: root.focused || action.has-focus;
@@ -166,7 +167,7 @@ export component PillTabs inherits Rectangle {
     border-color: (root.focused || tabs-focus.has-focus) ? Tokens.accent : Tokens.border;
     animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     opacity: root.disabled ? 0.45 : 1;
-    animate opacity { duration: ControlStyle.normal; }
+    animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     // The selection highlight slides from segment to segment; the segments only draw hover and press.
     Rectangle {
         x: root.selected * (parent.width / max(1, root.items.length));
@@ -185,6 +186,7 @@ export component PillTabs inherits Rectangle {
         border-radius: 16px;
         background: tab.pressed || root.pressed-index == index ? (root.selected == index ? #FFFFFF30 : #FFFFFF1C)
             : (tab.has-hover || root.hovered-index == index ? ControlStyle.hover : #00000000);
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         Ripple {
             width: parent.width;
             height: parent.height;
@@ -240,7 +242,7 @@ export component Segmented inherits Rectangle {
     border-width: 1px;
     border-color: Tokens.border;
     opacity: root.disabled ? 0.45 : 1;
-    animate opacity { duration: ControlStyle.normal; }
+    animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     // The selection highlight springs from segment to segment; the segments only draw hover and press.
     Rectangle {
         x: root.selected * (parent.width / max(1, root.items.length));
@@ -259,6 +261,7 @@ export component Segmented inherits Rectangle {
         border-radius: 8px;
         background: tab.pressed || root.pressed-index == index ? (root.selected == index ? Tokens.divider : #FFFFFF1C)
             : (tab.has-hover || root.hovered-index == index ? ControlStyle.hover : #00000000);
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         Ripple {
             width: parent.width;
             height: parent.height;

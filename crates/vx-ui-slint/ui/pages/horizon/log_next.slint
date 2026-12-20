@@ -33,7 +33,7 @@ export component HorizonLogPanel inherits GlassCard {
     }
     Text {
         x: root.width - 224px; y: 20px; width: 200px; height: 26px;
-        text: root.busy ? "Streaming" : "Idle"; color: root.busy ? Tokens.horizon : Tokens.muted;
+        text: root.busy ? "Streaming" : "Idle"; color: root.busy ? Tokens.accent : Tokens.muted;
         font-family: "Inter"; font-size: 14px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center;
     }
     Rectangle {
@@ -69,7 +69,7 @@ export component HorizonNextPanel inherits GlassCard {
     callback primary-clicked();
     callback secondary-clicked();
     Text {
-        x: 28px; y: 24px; width: root.width - 56px; height: 20px; text: "Next action"; color: Tokens.horizon;
+        x: 28px; y: 24px; width: root.width - 56px; height: 20px; text: "Next action"; color: Tokens.accent;
         font-family: "Inter"; font-size: 14px; font-weight: 600;  vertical-alignment: center;
     }
     Text {

@@ -44,7 +44,7 @@ export component AppearanceView inherits Rectangle {
             tab-presets := SubTab { label: "Presets"; selected: SettingsState.subsection == "Presets"; clicked => { SettingsState.subsection = "Presets"; } }
         }
     }
-    if SettingsState.subsection == "Theme": ThemePanel { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
-    if SettingsState.subsection == "Wallpapers": WallpapersPanel { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
-    if SettingsState.subsection == "Presets": PresetsPanel { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
+    if SettingsState.subsection == "Theme": ThemePanel { height: max(500px, parent.height - 128px); changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
+    if SettingsState.subsection == "Wallpapers": WallpapersPanel { height: max(500px, parent.height - 128px); changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
+    if SettingsState.subsection == "Presets": PresetsPanel { height: max(400px, parent.height - 128px); changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
 }
