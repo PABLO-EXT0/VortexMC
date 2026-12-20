@@ -13,13 +13,18 @@ use crate::{
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::Arc;
 use vx_ui_bridge::Bridge;
-use vx_ui_core::upgrade_in_event_loop;
 use vx_ui_skin::cover::Picture;
 use vx_ui_slint::{AppWindow, DiscoverResult, DiscoverState, Nav, NewInstanceState};
+
+#[path = "icon_load.rs"]
+mod icon_load;
+#[path = "icon_pool.rs"]
+mod icon_pool;
 
 /// Resolves a picture URL to a cached local file (blocking). None leaves the card icon blank.
 /// Only http(s) URLs are passed in; the shell's resolver returns files from the launcher's own icon cache.
@@ -44,6 +49,13 @@ pub(crate) struct Ctl {
     /// Keyed by picture URL. A present key with None means requested and blank (or still loading).
     /// The picture is decoded on the icon worker, so the UI thread only wraps it.
     pub(crate) icon_pictures: HashMap<String, Option<Picture>>,
+    /// Icon URLs with a fetch running now, so a re-render does not start the same fetch twice.
+    pub(crate) icon_inflight: HashSet<String>,
+    /// Keys of `icon_pictures` in arrival order, for the `ICON_MEMORY` limit.
+    pub(crate) icon_order: VecDeque<String>,
+    /// The rows on screen and the icon URL behind each one ("" for none), so an arriving icon updates only its row.
+    pub(crate) results_model: Option<Rc<VecModel<DiscoverResult>>>,
+    pub(crate) row_urls: Vec<String>,
     /// The raw category list (`[{slug, name, sources}]`) for the content kind on the page. The menu names and the
     /// slug sent to the search both come from it.
     pub(crate) category_rows: serde_json::Value,
@@ -273,6 +285,9 @@ pub fn tour(ui: &AppWindow, name: &str) -> bool {
     let shown = f.results.items.len();
     tour_paging(ui, &f.results, shown);
     let rows: Vec<DiscoverResult> = with(|c| {
+        // The screenshot rows are not the live model, so an icon arriving later must not patch them.
+        c.results_model = None;
+        c.row_urls.clear();
         f.results
             .items
             .iter()
@@ -374,17 +389,27 @@ pub(crate) fn push(ui: &AppWindow) {
             }
         }
         let modpack = c.vm.filters.kind == "modpack";
-        let rows: Vec<DiscoverResult> =
-            c.vm.visible_results()
-                .iter()
-                .map(|item| {
-                    row(
-                        item,
-                        &c.icon_pictures,
-                        modpack.then(|| c.picks.label(&item.id)),
-                    )
-                })
-                .collect();
+        let visible = c.vm.visible_results();
+        let rows: Vec<DiscoverResult> = visible
+            .iter()
+            .map(|item| {
+                row(
+                    item,
+                    &c.icon_pictures,
+                    modpack.then(|| c.picks.label(&item.id)),
+                )
+            })
+            .collect();
+        c.row_urls = visible
+            .iter()
+            .map(|item| {
+                if is_url(&item.icon) {
+                    item.icon.clone()
+                } else {
+                    String::new()
+                }
+            })
+            .collect();
         let err = c.vm.install_error.clone();
         let paging = Paging {
             has_more: more_pages(&c.vm.filters, &c.vm.results, &c.vm.result_state),
@@ -408,8 +433,11 @@ pub(crate) fn push(ui: &AppWindow) {
         )
     });
     paging.apply(ui);
+    // Kept, so an icon that arrives later can update its own row without rebuilding the list.
+    let model = Rc::new(VecModel::from(rows));
+    with(|c| c.results_model = Some(model.clone()));
     ui.global::<DiscoverState>()
-        .set_results(ModelRc::new(VecModel::from(rows)));
+        .set_results(ModelRc::new(model));
     ui.global::<DiscoverState>().set_result_state(state.into());
     ui.global::<DiscoverState>().set_error_source(source.into());
     ui.global::<DiscoverState>()
@@ -424,55 +452,11 @@ pub(crate) fn push(ui: &AppWindow) {
     if !mc.is_empty() {
         ui.global::<DiscoverState>().set_minecraft_value(mc.into());
     }
-    fetch_missing_icons(ui);
+    icon_load::fetch_missing_icons(ui);
 }
 
-fn is_url(icon: &str) -> bool {
+pub(super) fn is_url(icon: &str) -> bool {
     icon.starts_with("https://") || icon.starts_with("http://")
-}
-
-/// Resolves picture URLs on a worker thread, then re-renders. Each URL is requested once, so a
-/// failed picture stays blank instead of retrying on every push.
-fn fetch_missing_icons(ui: &AppWindow) {
-    let Some((icons, urls)) = with(|c| {
-        let icons = c.icons.clone()?;
-        let mut urls: Vec<String> =
-            c.vm.visible_results()
-                .iter()
-                .map(|i| i.icon.clone())
-                .filter(|u| is_url(u) && !c.icon_pictures.contains_key(u))
-                .collect();
-        urls.sort();
-        urls.dedup();
-        for u in &urls {
-            c.icon_pictures.insert(u.clone(), None);
-        }
-        Some((icons, urls))
-    }) else {
-        return;
-    };
-    if urls.is_empty() {
-        return;
-    }
-    let weak = ui.as_weak();
-    std::thread::Builder::new()
-        .name("vx-discover-icons".into())
-        .spawn(move || {
-            let found: Vec<(String, Option<Picture>)> = urls
-                .into_iter()
-                .map(|u| {
-                    let picture = icons(&u).map(|path| {
-                        Picture::decode(&path.to_string_lossy(), vx_ui_skin::cover::DISCOVER_ICON)
-                    });
-                    (u, picture)
-                })
-                .collect();
-            upgrade_in_event_loop(weak, move |ui| {
-                with(|c| c.icon_pictures.extend(found));
-                push(&ui);
-            });
-        })
-        .ok();
 }
 
 fn apply_bootstrap(
