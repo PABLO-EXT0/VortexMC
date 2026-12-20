@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VortexMC · Home — three directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- page chrome (not part of the app) ---------- */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#0e0c10;color:#f3efe9}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.55;padding:40px 24px 96px;-webkit-font-smoothing:antialiased}
+.doc{max-width:1280px;margin:0 auto}
+.doc>h1{font-size:28px;font-weight:600;letter-spacing:-.01em}
+.doc>p.sub{color:#a8a097;margin-top:4px}
+.dir{margin-top:56px}
+.dir h2{font-size:22px;font-weight:600;letter-spacing:-.01em;display:flex;gap:10px;align-items:baseline}
+.dir h2 .k{color:#FFBC79;font-variant-numeric:tabular-nums}
+.dir ul{list-style:none;margin:12px 0 20px;display:grid;gap:6px}
+.dir li{color:#cfc8be;padding-left:20px;position:relative}
+.dir li::before{content:"";position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:50%;background:#FFBC79;opacity:.85}
+.dir li.mo::before{background:transparent;border:1.5px solid #FFBC79;opacity:1}
+.dir li b{color:#f3efe9;font-weight:600}
+.frame{position:relative;width:100%;max-width:1280px;aspect-ratio:16/9;container-type:inline-size;border-radius:14px;overflow:hidden;isolation:isolate;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 90px -20px rgba(0,0,0,.85)}
+
+/* ---------- app window (scales with the frame via --px) ---------- */
+.screen{position:absolute;inset:0;--px:calc(100cqw / 1920);overflow:hidden;font-size:calc(var(--px)*16);color:#f3efe9;background:#1a1418 center/cover no-repeat;font-family:Inter,system-ui,sans-serif;line-height:1.4}
+.screen .shade{position:absolute;inset:0;z-index:0}
+.s-a{background-image:url(assets/cherry-dusk.jpg)}
+.s-b{background-image:url(assets/aurora.jpg)}
+.s-c{background-image:url(assets/lakeside.jpg)}
+.s-a .shade{background:linear-gradient(180deg,rgba(10,8,12,.35),rgba(10,8,12,.78))}
+.s-b .shade{background:radial-gradient(120% 90% at 50% 0%,rgba(14,12,16,.55),rgba(10,8,12,.9))}
+.s-c .shade{background:radial-gradient(90% 80% at 50% 45%,rgba(10,8,12,.25),rgba(10,8,12,.85))}
+
+.ic{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;width:calc(var(--px)*22);height:calc(var(--px)*22);flex:none}
+
+/* header (identical in all three) */
+.hdr{position:absolute;top:0;left:0;right:0;height:calc(var(--px)*86);z-index:5;display:flex;align-items:center;padding:0 calc(var(--px)*28) 0 calc(var(--px)*36);background:linear-gradient(180deg,rgba(20,17,22,.74),rgba(20,17,22,.5));backdrop-filter:blur(calc(var(--px)*24)) saturate(1.2);-webkit-backdrop-filter:blur(calc(var(--px)*24)) saturate(1.2);border-bottom:1px solid rgba(255,255,255,.07)}
+.brand{display:flex;align-items:center;gap:calc(var(--px)*14);margin-right:calc(var(--px)*52);font-size:calc(var(--px)*22);font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.logo{width:calc(var(--px)*38);height:calc(var(--px)*38);filter:sepia(1) saturate(6) hue-rotate(-8deg) brightness(1.1)}
+.tabs{display:flex;align-items:stretch;height:100%;gap:calc(var(--px)*36)}
+.tabs a{position:relative;display:flex;align-items:center;font-size:calc(var(--px)*18);font-weight:500;color:#d7d0c6;white-space:nowrap}
+.tabs a.on{color:#FFBC79}
+.tabs a.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--px)*3);border-radius:calc(var(--px)*3) calc(var(--px)*3) 0 0;background:#FFBC79}
+.tools{margin-left:auto;display:flex;align-items:center;gap:calc(var(--px)*6)}
+.ib{position:relative;width:calc(var(--px)*42);height:calc(var(--px)*42);border-radius:calc(var(--px)*12);display:grid;place-items:center;color:#d7d0c6}
+.ib .ic{width:calc(var(--px)*22);height:calc(var(--px)*22)}
+.ib .dt{position:absolute;top:calc(var(--px)*10);right:calc(var(--px)*11);width:calc(var(--px)*7);height:calc(var(--px)*7);border-radius:50%;background:#FFBC79}
+.acct{display:flex;align-items:center;gap:calc(var(--px)*12);margin-left:calc(var(--px)*20);padding:calc(var(--px)*6) calc(var(--px)*14) calc(var(--px)*6) calc(var(--px)*6);border-radius:calc(var(--px)*14);border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);font-size:calc(var(--px)*18);font-weight:500}
+.acct .ic{width:calc(var(--px)*18);height:calc(var(--px)*18);color:#b9b1a6}
+.win{display:flex;gap:calc(var(--px)*6);margin-left:calc(var(--px)*22)}
+.win span{width:calc(var(--px)*38);height:calc(var(--px)*34);border-radius:calc(var(--px)*10);display:grid;place-items:center;color:#d7d0c6}
+.win .ic{width:calc(var(--px)*18);height:calc(var(--px)*18)}
+
+/* Minecraft skin heads: 8x8 face at (8,8) and hat at (40,8) of a 64x64 texture */
+.head{position:relative;flex:none;background:url(assets/skin-scout.png) 14.2857% 14.2857%/800% 800% no-repeat;image-rendering:pixelated}
+.head::after{content:"";position:absolute;inset:0;background:inherit;background-position:71.4286% 14.2857%}
+.face{width:calc(var(--px)*38);height:calc(var(--px)*38);border-radius:calc(var(--px)*9);overflow:hidden}
+.k-copper{background-image:url(assets/skin-copper.png)}
+.k-frost{background-image:url(assets/skin-frost.png)}
+.k-raven{background-image:url(assets/skin-raven.png)}
+.k-birch{background-image:url(assets/skin-birch.png)}
+.k-endman{background-image:url(assets/skin-endman.png)}
+.k-nightfall{background-image:url(assets/skin-nightfall.png)}
+
+/* page body sits under the header */
+.page{position:absolute;top:calc(var(--px)*86);left:0;right:0;bottom:0;z-index:2}
+.rise{animation:rise .8s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:var(--d,0s)}
+@keyframes rise{from{opacity:0;transform:translateY(calc(var(--px)*16))}}
+.kicker{font-size:calc(var(--px)*15);font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#FFBC79}
+.muted{color:#a79f95}
+.num{font-variant-numeric:tabular-nums}
+
+/* buttons: 1px light outlines, no heavy borders */
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:calc(var(--px)*12);height:calc(var(--px)*60);padding:0 calc(var(--px)*28);border-radius:calc(var(--px)*16);font:600 calc(var(--px)*20)/1 Inter,sans-serif;color:#f3efe9;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);transition:background .3s,border-color .3s,transform .3s,box-shadow .3s;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.24);transform:translateY(calc(var(--px)*-2))}
+.btn .ic{width:calc(var(--px)*20);height:calc(var(--px)*20)}
+.btn.play{background:linear-gradient(180deg,#FFCB8F 0%,#F3A86E 100%);color:#2a1505;border-color:rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 calc(var(--px)*14) calc(var(--px)*30) calc(var(--px)*-10) rgba(255,160,90,.7)}
+.btn.play:hover{background:linear-gradient(180deg,#FFD7A3 0%,#F6B57C 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 calc(var(--px)*18) calc(var(--px)*40) calc(var(--px)*-10) rgba(255,160,90,.95)}
+.btn.play::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);transition:left 1s cubic-bezier(.2,.7,.2,1)}
+.btn.play:hover::after{left:120%}
+.btn.sm{height:calc(var(--px)*44);padding:0 calc(var(--px)*18);font-size:calc(var(--px)*16);border-radius:calc(var(--px)*12)}
+.btn.ghost-icon{width:calc(var(--px)*48);padding:0}
+
+.pill{position:absolute;display:flex;align-items:center;gap:calc(var(--px)*4);padding:calc(var(--px)*4);border-radius:calc(var(--px)*999);background:rgba(14,12,16,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(calc(var(--px)*16));-webkit-backdrop-filter:blur(calc(var(--px)*16));box-shadow:0 calc(var(--px)*12) calc(var(--px)*30) calc(var(--px)*-12) rgba(0,0,0,.8)}
+.pill button{width:calc(var(--px)*40);height:calc(var(--px)*40);border-radius:50%;display:grid;place-items:center;color:#e9e2d8;background:transparent;border:0;transition:background .25s}
+.pill button:hover{background:rgba(255,255,255,.1)}
+.pill button .ic{width:calc(var(--px)*20);height:calc(var(--px)*20)}
+.pill .sep{width:1px;height:calc(var(--px)*20);background:rgba(255,255,255,.12)}
+
+/* ============ A · Cinematic shelf ============ */
+.a-hero{position:absolute;left:0;right:0;top:0;height:calc(var(--px)*640);overflow:hidden}
+.a-img{position:absolute;inset:-2%;background:url(assets/windmill-dusk.jpg) center 40%/cover no-repeat;animation:kb 26s ease-in-out infinite alternate}
+@keyframes kb{from{transform:scale(1.02) translate3d(0,0,0)}to{transform:scale(1.1) translate3d(-1.5%,-1%,0)}}
+.a-fade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,10,13,.94) 0%,rgba(12,10,13,.6) 42%,rgba(12,10,13,.08) 78%),linear-gradient(180deg,rgba(12,10,13,0) 55%,rgba(12,10,13,.95) 100%)}
+.a-hero:hover .a-img{filter:brightness(1.08)}
+.a-img{transition:filter .8s}
+.a-greet{position:absolute;left:calc(var(--px)*88);top:calc(var(--px)*52);display:flex;align-items:center;gap:calc(var(--px)*12);font-size:calc(var(--px)*20);color:#e9e2d8}
+.a-greet .od{width:calc(var(--px)*8);height:calc(var(--px)*8);border-radius:50%;background:#8d8577;box-shadow:0 0 0 calc(var(--px)*4) rgba(141,133,119,.22)}
+.a-txt{position:absolute;left:calc(var(--px)*88);top:calc(var(--px)*150);width:calc(var(--px)*980)}
+.a-title{font-size:calc(var(--px)*128);font-weight:600;letter-spacing:-.035em;line-height:1;margin:calc(var(--px)*8) 0 calc(var(--px)*10)}
+.a-meta{font-size:calc(var(--px)*20);color:#d6cec4}
+.a-stats{display:flex;gap:calc(var(--px)*40);margin:calc(var(--px)*26) 0 calc(var(--px)*30)}
+.a-stats div{display:flex;flex-direction:column;gap:calc(var(--px)*2)}
+.a-stats b{font-size:calc(var(--px)*26);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.a-stats span{font-size:calc(var(--px)*14);color:#a79f95}
+.a-stats div+div{padding-left:calc(var(--px)*40);border-left:1px solid rgba(255,255,255,.12)}
+.a-actions{display:flex;gap:calc(var(--px)*12);align-items:center}
+.a-actions .btn.play{width:calc(var(--px)*260)}
+.a-sh{position:absolute;left:calc(var(--px)*88);right:calc(var(--px)*88);top:calc(var(--px)*668);display:flex;justify-content:space-between;align-items:baseline}
+.a-sh h4{font-size:calc(var(--px)*24);font-weight:600;letter-spacing:-.01em}
+.a-sh span{font-size:calc(var(--px)*16);color:#FFBC79}
+.a-shelf{position:absolute;left:calc(var(--px)*88);right:calc(var(--px)*88);top:calc(var(--px)*712);display:flex;gap:calc(var(--px)*24)}
+.cov{position:relative;flex:1;height:calc(var(--px)*220);border-radius:calc(var(--px)*18);overflow:hidden;isolation:isolate;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 calc(var(--px)*24) calc(var(--px)*44) calc(var(--px)*-22) rgba(0,0,0,.9);transition:transform .6s cubic-bezier(.2,.8,.2,1),box-shadow .6s;animation:rise .8s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:var(--d,0s)}
+.cov .img{position:absolute;inset:0;background:center/cover no-repeat;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.cov:hover .img{transform:scale(1.08)}
+.cov:hover{transform:translateY(calc(var(--px)*-8));box-shadow:0 0 0 1px rgba(255,188,121,.55),0 calc(var(--px)*36) calc(var(--px)*60) calc(var(--px)*-24) rgba(0,0,0,.95)}
+.cov .lbl{position:absolute;left:0;right:0;bottom:0;padding:calc(var(--px)*44) calc(var(--px)*22) calc(var(--px)*18);background:linear-gradient(0deg,rgba(10,8,12,.92),rgba(10,8,12,0))}
+.cov h5{font-size:calc(var(--px)*22);font-weight:600;letter-spacing:-.01em}
+.cov p{font-size:calc(var(--px)*15);color:#c9c1b6;font-variant-numeric:tabular-nums;margin-top:calc(var(--px)*2)}
+.cov::after{content:"";position:absolute;left:0;top:0;height:calc(var(--px)*3);width:0;background:#FFBC79;transition:width .6s cubic-bezier(.2,.8,.2,1);z-index:2}
+.cov:hover::after{width:100%}
+
+/* ============ B · Bento dashboard ============ */
+.bento{position:absolute;left:calc(var(--px)*56);right:calc(var(--px)*56);top:calc(var(--px)*40);display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:calc(var(--px)*320) calc(var(--px)*240) calc(var(--px)*240);gap:calc(var(--px)*20)}
+.tile{position:relative;border-radius:calc(var(--px)*20);overflow:hidden;isolation:isolate;padding:calc(var(--px)*24);background:linear-gradient(180deg,rgba(32,28,34,.74),rgba(18,15,20,.72));backdrop-filter:blur(calc(var(--px)*24));-webkit-backdrop-filter:blur(calc(var(--px)*24));box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px rgba(255,255,255,.08),0 calc(var(--px)*30) calc(var(--px)*60) calc(var(--px)*-30) rgba(0,0,0,.85);animation:rise .9s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:var(--d,0s)}
+.tile::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(calc(var(--px)*360) circle at var(--mx,50%) var(--my,0%),rgba(255,188,121,.16),transparent 62%);opacity:0;transition:opacity .45s;pointer-events:none}
+.tile:hover::before{opacity:1}
+.t-hero{grid-column:1/8;grid-row:1;padding:0;border-radius:calc(var(--px)*22)}
+.t-profile{grid-column:8/13;grid-row:1}
+.t-stats{grid-column:1/6;grid-row:2}
+.t-news{grid-column:6/10;grid-row:2}
+.t-health{grid-column:10/13;grid-row:2}
+.t-recent{grid-column:1/8;grid-row:3}
+.t-servers{grid-column:8/13;grid-row:3}
+.tl{font-size:calc(var(--px)*15);color:#b9b1a6;letter-spacing:.01em}
+.tl-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:calc(var(--px)*14)}
+.tl-h h6{font-size:calc(var(--px)*18);font-weight:600}
+.tl-h span{font-size:calc(var(--px)*15);color:#FFBC79}
+.t-hero .img{position:absolute;inset:0;background:url(assets/windmill-dusk.jpg) center 40%/cover no-repeat;transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.t-hero:hover .img{transform:scale(1.05)}
+.t-hero .shade2{position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,8,12,.94) 0%,rgba(10,8,12,.3) 55%,rgba(10,8,12,.1) 100%)}
+.t-hero .in{position:absolute;left:calc(var(--px)*32);right:calc(var(--px)*32);bottom:calc(var(--px)*28)}
+.chip{display:inline-flex;align-items:center;gap:calc(var(--px)*8);padding:calc(var(--px)*6) calc(var(--px)*12);border-radius:calc(var(--px)*999);background:rgba(14,12,16,.55);border:1px solid rgba(255,255,255,.14);font-size:calc(var(--px)*14);color:#e9e2d8;backdrop-filter:blur(calc(var(--px)*12))}
+.chip.warn{background:rgba(255,188,121,.12);border-color:rgba(255,188,121,.4);color:#FFD2A6}
+.chip i{width:calc(var(--px)*7);height:calc(var(--px)*7);border-radius:50%;background:currentColor;display:block}
+.t-hero h3{font-size:calc(var(--px)*64);font-weight:600;letter-spacing:-.03em;line-height:1;margin:calc(var(--px)*14) 0 calc(var(--px)*10)}
+.t-hero .m{font-size:calc(var(--px)*18);color:#d6cec4;margin-bottom:calc(var(--px)*22)}
+.t-hero .row{display:flex;gap:calc(var(--px)*12);align-items:center}
+.t-hero .row .btn.play{width:calc(var(--px)*240)}
+.t-profile{background:linear-gradient(180deg,rgba(32,28,34,.74),rgba(18,15,20,.72))}
+.t-profile .glow{position:absolute;right:calc(var(--px)*-80);top:calc(var(--px)*-80);width:calc(var(--px)*360);height:calc(var(--px)*360);border-radius:50%;background:radial-gradient(circle,rgba(255,188,121,.28),transparent 65%);pointer-events:none}
+.t-profile .who{position:absolute;left:calc(var(--px)*24);bottom:calc(var(--px)*24);right:calc(var(--px)*24);display:flex;gap:calc(var(--px)*24);align-items:flex-end}
+.big{width:calc(var(--px)*168);height:calc(var(--px)*168);border-radius:calc(var(--px)*16);animation:bob 4.5s ease-in-out infinite;filter:drop-shadow(0 calc(var(--px)*18) calc(var(--px)*20) rgba(0,0,0,.55))}
+@keyframes bob{50%{transform:translateY(calc(var(--px)*-8))}}
+.who h2{font-size:calc(var(--px)*34);font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.who .st{font-size:calc(var(--px)*16);color:#a79f95;margin:calc(var(--px)*6) 0 calc(var(--px)*16);display:flex;align-items:center;gap:calc(var(--px)*8)}
+.who .st i{width:calc(var(--px)*8);height:calc(var(--px)*8);border-radius:50%;background:#8d8577;display:block}
+.who .row{display:flex;gap:calc(var(--px)*8);flex-wrap:wrap}
+.stat-v{font-size:calc(var(--px)*56);font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+.delta{font-size:calc(var(--px)*15);color:#FFD2A6;margin-top:calc(var(--px)*8)}
+.bars{position:absolute;left:calc(var(--px)*24);right:calc(var(--px)*24);bottom:calc(var(--px)*34);height:calc(var(--px)*56);display:flex;align-items:flex-end;gap:calc(var(--px)*14)}
+.bar{flex:1;height:var(--h);border-radius:calc(var(--px)*8) calc(var(--px)*8) calc(var(--px)*4) calc(var(--px)*4);background:linear-gradient(180deg,#FFD9A8,#E8945C);opacity:.85;transform-origin:50% 100%;animation:grow .9s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:var(--d,0s);transition:opacity .3s,filter .3s}
+.bar:hover{opacity:1;filter:brightness(1.12)}
+@keyframes grow{from{transform:scaleY(0)}}
+.days{position:absolute;left:calc(var(--px)*24);right:calc(var(--px)*24);bottom:calc(var(--px)*18);display:flex;justify-content:space-between;font-size:calc(var(--px)*13);color:#8f877c;padding:0 calc(var(--px)*2)}
+.t-stats{padding-bottom:calc(var(--px)*24)}
+.t-servers{padding:calc(var(--px)*20) calc(var(--px)*24)}
+.news-i{display:flex;gap:calc(var(--px)*14);align-items:center;padding:calc(var(--px)*10);margin:0 calc(var(--px)*-10);border-radius:calc(var(--px)*14);transition:background .3s,transform .3s}
+.news-i:hover{background:rgba(255,255,255,.05);transform:translateX(calc(var(--px)*4))}
+.news-i .th{width:calc(var(--px)*72);height:calc(var(--px)*72);border-radius:calc(var(--px)*12);background:center/cover no-repeat;flex:none}
+.news-i b{font-size:calc(var(--px)*17);font-weight:600;display:block}
+.news-i small{font-size:calc(var(--px)*14);color:#a79f95}
+.meter{height:calc(var(--px)*10);border-radius:calc(var(--px)*6);background:rgba(255,255,255,.08);overflow:hidden;margin:calc(var(--px)*16) 0 calc(var(--px)*12);position:relative}
+.meter i{position:absolute;left:0;top:0;bottom:0;width:99%;background:linear-gradient(90deg,#FFBC79,#FFE0B8);border-radius:calc(var(--px)*6);transform-origin:0 50%;animation:fill 1.4s cubic-bezier(.2,.7,.2,1) .3s backwards}
+.meter i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);background-size:200% 100%;animation:shine 3.2s linear infinite}
+@keyframes fill{from{transform:scaleX(0)}}
+@keyframes shine{from{background-position:150% 0}to{background-position:-50% 0}}
+.hv{font-size:calc(var(--px)*40);font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.05}
+.hv span{font-size:calc(var(--px)*18);color:#a79f95;font-weight:500}
+.t-health .chip{margin-top:calc(var(--px)*6)}
+.t-health .btn{margin-top:calc(var(--px)*16)}
+.rc-row{display:flex;gap:calc(var(--px)*16);height:calc(100% - calc(var(--px)*42))}
+.rc{flex:1;border-radius:calc(var(--px)*14);overflow:hidden;background:rgba(0,0,0,.3);box-shadow:0 0 0 1px rgba(255,255,255,.08);transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s;display:flex;flex-direction:column}
+.rc:hover{transform:translateY(calc(var(--px)*-5));box-shadow:0 0 0 1px rgba(255,188,121,.5),0 calc(var(--px)*20) calc(var(--px)*30) calc(var(--px)*-18) rgba(0,0,0,.9)}
+.rc .im{flex:1;background:center/cover no-repeat;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.rc:hover .im{transform:scale(1.06)}
+.rc .tx{padding:calc(var(--px)*12) calc(var(--px)*14) calc(var(--px)*14)}
+.rc .tx b{display:block;font-size:calc(var(--px)*17);font-weight:600}
+.rc .tx span{font-size:calc(var(--px)*14);color:#a79f95}
+.srv{display:flex;align-items:center;gap:calc(var(--px)*14);padding:calc(var(--px)*8) calc(var(--px)*14);margin:0 calc(var(--px)*-14);border-radius:calc(var(--px)*14);transition:background .3s}
+.srv:hover{background:rgba(255,255,255,.05)}
+.srv .dot{width:calc(var(--px)*9);height:calc(var(--px)*9);border-radius:50%;background:#9fd3a0;box-shadow:0 0 0 calc(var(--px)*4) rgba(159,211,160,.18);flex:none}
+.srv .nm{flex:1;min-width:0}
+.srv .nm b{display:block;font-size:calc(var(--px)*17);font-weight:600}
+.srv .nm span{font-size:calc(var(--px)*14);color:#a79f95}
+.stack{display:flex}
+.stack .head{width:calc(var(--px)*28);height:calc(var(--px)*28);border-radius:calc(var(--px)*7);margin-left:calc(var(--px)*-8);box-shadow:0 0 0 calc(var(--px)*2) #15121a}
+.stack .head:first-child{margin-left:0}
+
+/* ============ C · Launch stage ============ */
+.c-stage{position:absolute;left:0;right:0;top:calc(var(--px)*24);height:calc(var(--px)*480);perspective:calc(var(--px)*1400)}
+.cf{position:absolute;left:50%;top:calc(var(--px)*60);width:calc(var(--px)*600);height:calc(var(--px)*360);margin-left:calc(var(--px)*-300);border-radius:calc(var(--px)*24);overflow:hidden;isolation:isolate;background:center/cover no-repeat;transition:transform 1s cubic-bezier(.2,.8,.2,1),opacity 1s,box-shadow 1s;transform-origin:50% 50%}
+.cf.c{transform:translateX(0) scale(1);z-index:4;box-shadow:0 0 0 1px rgba(255,188,121,.55),0 calc(var(--px)*44) calc(var(--px)*90) calc(var(--px)*-24) rgba(0,0,0,.92),0 0 calc(var(--px)*70) rgba(255,188,121,.18)}
+.cf.l1{transform:translateX(calc(var(--px)*-500)) rotateY(32deg) scale(.8);opacity:.85;z-index:3}
+.cf.r1{transform:translateX(calc(var(--px)*500)) rotateY(-32deg) scale(.8);opacity:.85;z-index:3}
+.cf.l2{transform:translateX(calc(var(--px)*-860)) rotateY(48deg) scale(.62);opacity:.45;z-index:2}
+.cf.r2{transform:translateX(calc(var(--px)*860)) rotateY(-48deg) scale(.62);opacity:.45;z-index:2}
+.cf.l1:hover{transform:translateX(calc(var(--px)*-480)) rotateY(22deg) scale(.88);opacity:1}
+.cf.r1:hover{transform:translateX(calc(var(--px)*480)) rotateY(-22deg) scale(.88);opacity:1}
+.cf.l2:hover,.cf.r2:hover{opacity:.8}
+.cf.c::after{content:"";position:absolute;inset:-40%;z-index:2;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.2) 50%,transparent 60%);transform:translateX(-60%);animation:sheen 5s ease-in-out infinite}
+@keyframes sheen{0%,35%{transform:translateX(-60%)}75%,100%{transform:translateX(60%)}}
+.cf .cap{position:absolute;left:0;right:0;bottom:0;padding:calc(var(--px)*48) calc(var(--px)*24) calc(var(--px)*18);background:linear-gradient(0deg,rgba(10,8,12,.9),transparent);font-size:calc(var(--px)*18);font-weight:600;z-index:3}
+.cf.c .cap{display:none}
+.c-title{position:absolute;left:0;right:0;top:calc(var(--px)*486);text-align:center;display:flex;flex-direction:column;align-items:center}
+.c-title h3{font-size:calc(var(--px)*84);font-weight:600;letter-spacing:-.03em;line-height:1;margin:calc(var(--px)*10) 0 calc(var(--px)*12)}
+.c-title .m{font-size:calc(var(--px)*18);color:#d6cec4}
+.c-title .btn.play{width:calc(var(--px)*320);margin-top:calc(var(--px)*24)}
+.c-dock{position:absolute;left:calc(var(--px)*88);right:calc(var(--px)*88);bottom:calc(var(--px)*72);height:calc(var(--px)*112);display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;border-radius:calc(var(--px)*22);overflow:hidden;background:rgba(18,15,20,.68);backdrop-filter:blur(calc(var(--px)*24));-webkit-backdrop-filter:blur(calc(var(--px)*24));box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px rgba(255,255,255,.08),0 calc(var(--px)*30) calc(var(--px)*60) calc(var(--px)*-30) rgba(0,0,0,.9);animation:rise .9s .25s cubic-bezier(.2,.7,.2,1) backwards}
+.c-prog{position:absolute;left:0;top:0;height:calc(var(--px)*4);width:100%;background:linear-gradient(90deg,#FFBC79,#FFE2BD);transform-origin:0 50%;animation:fill 1.8s cubic-bezier(.2,.7,.2,1) .4s backwards}
+.cell{display:flex;flex-direction:column;justify-content:center;gap:calc(var(--px)*4);padding:calc(var(--px)*20) calc(var(--px)*28);border-left:1px solid rgba(255,255,255,.07);transition:background .3s}
+.cell:first-child{border-left:0}
+.cell:hover{background:rgba(255,255,255,.035)}
+.cell .lb{font-size:calc(var(--px)*13);font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#a79f95}
+.cell .v{font-size:calc(var(--px)*22);font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.cell .sb{font-size:calc(var(--px)*14);color:#a79f95}
+.cell .sb.warn{color:#FFD2A6}
+.segs{display:flex;gap:calc(var(--px)*6);margin-top:calc(var(--px)*8)}
+.segs i{flex:1;height:calc(var(--px)*6);border-radius:calc(var(--px)*3);background:rgba(255,255,255,.1);transform-origin:0 50%;animation:fill .5s backwards;animation-delay:var(--d,0s)}
+.segs i.on{background:linear-gradient(90deg,#FFBC79,#FFDDB0)}
+.c-pill{position:absolute;top:calc(var(--px)*30);right:calc(var(--px)*88)}
+
+/* motion preferences */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>Home — three directions</h1>
+  <p class="sub">Same window chrome in all three; only the page body changes. Hover inside the frames to see the motion.</p>
+
+  <!-- ============ A ============ -->
+  <section class="dir">
+    <h2><span class="k">A</span> Cinematic shelf</h2>
+    <ul>
+      <li><b>One hero for the last-played instance.</b> A full-bleed cover of Northstar replaces the five equal cards, so Home opens on a single focal point.</li>
+      <li><b>Display title and one amber Play.</b> A 128px title, a stat row (hours played, mods, backup age) and a single primary action make the page read like a game launcher, not a dashboard.</li>
+      <li><b>Jump back in shelf.</b> Five covers of one size in a row under the hero. The selected-card size trick goes away, so there is no "which one is selected" confusion.</li>
+      <li><b>Quiet corners.</b> Greeting top left, wallpaper switcher as a small pill top right, both kept out of the hero's way.</li>
+      <li class="mo"><b>Motion:</b> the hero image drifts slowly (Ken Burns), text rises in sequence on load, and covers lift 8px with a zoom and an amber top edge on hover.</li>
+    </ul>
+    <div class="frame">
+      <div class="screen s-a">
+        <div class="shade"></div>
+        <div class="page">
+          <div class="a-hero">
+            <div class="a-img"></div>
+            <div class="a-fade"></div>
+          </div>
+          <div class="a-greet rise" style="--d:.1s"><span class="od"></span>Good evening, Pablo <span class="muted">· Offline</span></div>
+          <div class="pill" style="right:calc(var(--px)*88);top:calc(var(--px)*44);animation:rise .8s .2s backwards">
+            <button aria-label="Previous wallpaper"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+            <button aria-label="Random wallpaper"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></svg></button>
+            <button aria-label="Next wallpaper"><svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
+          <div class="a-txt">
+            <div class="kicker rise" style="--d:.15s">Last played · 12 min ago</div>
+            <h3 class="a-title rise" style="--d:.22s">Northstar</h3>
+            <p class="a-meta rise" style="--d:.3s">Horizon 26.3 &nbsp;·&nbsp; Minecraft 1.21.4 &nbsp;·&nbsp; Fabric 0.16</p>
+            <div class="a-stats rise" style="--d:.36s">
+              <div><b>42 h</b><span>played</span></div>
+              <div><b class="num">148</b><span>mods loaded</span></div>
+              <div><b>2 days</b><span>since last backup</span></div>
+            </div>
+            <div class="a-actions rise" style="--d:.42s">
+              <button class="btn play"><svg class="ic" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M7 5v14l12-7z"/></svg>Play</button>
+              <button class="btn">Instance settings</button>
+              <button class="btn">Open folder</button>
+            </div>
+          </div>
+          <div class="a-sh rise" style="--d:.5s"><h4>Jump back in</h4><span>All instances</span></div>
+          <div class="a-shelf">
+            <div class="cov" style="--d:.56s"><div class="img" style="background-image:url(assets/cherry-grove.jpg)"></div><div class="lbl"><h5>Cherry Grove</h5><p>Yesterday · Fabric 0.16</p></div></div>
+            <div class="cov" style="--d:.64s"><div class="img" style="background-image:url(assets/tropical-cove.jpg)"></div><div class="lbl"><h5>Better Adventures</h5><p>3 days ago · Forge 47</p></div></div>
+            <div class="cov" style="--d:.72s"><div class="img" style="background-image:url(assets/lakeside.jpg)"></div><div class="lbl"><h5>Sky Factory</h5><p>5 days ago · NeoForge</p></div></div>
+            <div class="cov" style="--d:.8s"><div class="img" style="background-image:url(assets/aurora.jpg)"></div><div class="lbl"><h5>Winterhold</h5><p>1 week ago · Fabric 26.3</p></div></div>
+            <div class="cov" style="--d:.88s"><div class="img" style="background-image:url(assets/cherry-dusk.jpg)"></div><div class="lbl"><h5>Cherry SMP</h5><p>2 weeks ago · Paper 1.21</p></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ B ============ -->
+  <section class="dir">
+    <h2><span class="k">B</span> Bento control panel</h2>
+    <ul>
+      <li><b>Home becomes a bento grid.</b> Launch hero, profile, playtime, news, mod health, recent and servers each get a fixed tile, so every piece of information has a predictable place.</li>
+      <li><b>Real skin, real account state.</b> The profile tile shows Pablo's skin head at 168px with the Offline state and a switch action, replacing the small greeting.</li>
+      <li><b>Numbers you can read at a glance.</b> Playtime this week as bars, mod health as a meter, and a conflict chip with a Review action. The "where do I fix it" problem is answered on Home itself.</li>
+      <li><b>Servers that are online.</b> The servers tile shows live counts and stacked player heads, so Home carries social context without another page.</li>
+      <li class="mo"><b>Motion:</b> tiles rise in sequence on load, playtime bars grow from the baseline, the meter shimmers, and an amber spotlight follows the cursor across each tile.</li>
+    </ul>
+    <div class="frame">
+      <div class="screen s-b">
+        <div class="shade"></div>
+        <div class="page">
+          <div class="bento">
+            <div class="tile t-hero" style="--d:.05s">
+              <div class="img"></div>
+              <div class="shade2"></div>
+              <div class="in">
+                <div class="chip" style="margin-bottom:0"><i></i>Continue playing</div>
+                <h3 class="rise" style="--d:.2s">Northstar</h3>
+                <div class="m">Horizon 26.3 · Minecraft 1.21.4 · 12 min ago</div>
+                <div class="row">
+                  <button class="btn play"><svg class="ic" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M7 5v14l12-7z"/></svg>Play</button>
+                  <button class="btn ghost-icon" aria-label="Open folder"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+                  <button class="btn ghost-icon" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="tile t-profile" style="--d:.12s">
+              <div class="glow"></div>
+              <div class="who">
+                <div class="head big k-copper"></div>
+                <div style="padding-bottom:calc(var(--px)*4)">
+                  <h2>Pablo</h2>
+                  <div class="st"><i></i>Offline · Mojang account</div>
+                  <div class="row"><button class="btn sm">Switch account</button><button class="btn sm">Edit skin</button></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="tile t-stats" style="--d:.2s">
+              <div class="tl-h"><h6>Playtime this week</h6><span>Mon–Sun</span></div>
+              <div class="stat-v">14h 20m</div>
+              <div class="delta">+2h 10m vs last week</div>
+              <div class="bars">
+                <div class="bar" style="--h:46%;--d:.35s"></div>
+                <div class="bar" style="--h:62%;--d:.42s"></div>
+                <div class="bar" style="--h:30%;--d:.49s"></div>
+                <div class="bar" style="--h:78%;--d:.56s"></div>
+                <div class="bar" style="--h:54%;--d:.63s"></div>
+                <div class="bar" style="--h:100%;--d:.7s"></div>
+                <div class="bar" style="--h:88%;--d:.77s"></div>
+              </div>
+              <div class="days"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+            </div>
+
+            <div class="tile t-news" style="--d:.28s">
+              <div class="tl-h"><h6>What's new</h6><span>Changelog</span></div>
+              <div class="news-i"><div class="th" style="background-image:url(assets/cherry-grove.jpg)"></div><div><small>Today</small><b>Horizon 26.3 is out</b><small>Faster chunk loading, 3 fixes</small></div></div>
+              <div class="news-i"><div class="th" style="background-image:url(assets/tropical-cove.jpg)"></div><div><small>Yesterday</small><b>Fabric 0.16 released</b><small>Mod compatibility update</small></div></div>
+            </div>
+
+            <div class="tile t-health" style="--d:.36s">
+              <div class="tl-h"><h6>Mod health</h6><span>Northstar</span></div>
+              <div class="hv">148 <span>of 149 ok</span></div>
+              <div class="meter"><i></i></div>
+              <div class="chip warn"><i></i>Sodium conflicts with Embeddium</div>
+              <button class="btn sm" style="margin-top:calc(var(--px)*14)">Review conflict</button>
+            </div>
+
+            <div class="tile t-recent" style="--d:.44s">
+              <div class="tl-h"><h6>Recently played</h6><span>All instances</span></div>
+              <div class="rc-row">
+                <div class="rc"><div class="im" style="background-image:url(assets/cherry-grove.jpg)"></div><div class="tx"><b>Cherry Grove</b><span>Yesterday</span></div></div>
+                <div class="rc"><div class="im" style="background-image:url(assets/tropical-cove.jpg)"></div><div class="tx"><b>Better Adventures</b><span>3 days ago</span></div></div>
+                <div class="rc"><div class="im" style="background-image:url(assets/lakeside.jpg)"></div><div class="tx"><b>Sky Factory</b><span>5 days ago</span></div></div>
+                <div class="rc"><div class="im" style="background-image:url(assets/aurora.jpg)"></div><div class="tx"><b>Winterhold</b><span>1 week ago</span></div></div>
+              </div>
+            </div>
+
+            <div class="tile t-servers" style="--d:.52s">
+              <div class="tl-h"><h6>Servers</h6><span>Online now</span></div>
+              <div class="srv"><span class="dot"></span><div class="nm"><b>Cherry SMP</b><span>Paper 1.21 · 14 online</span></div><div class="stack"><span class="head k-copper"></span><span class="head k-frost"></span><span class="head k-raven"></span></div></div>
+              <div class="srv"><span class="dot"></span><div class="nm"><b>Skyblock Plus</b><span>Fabric · 6 online</span></div><div class="stack"><span class="head k-birch"></span><span class="head k-endman"></span></div></div>
+              <div class="srv"><span class="dot" style="background:#8d8577;box-shadow:none"></span><div class="nm"><b>Friends Realm</b><span>Offline</span></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ C ============ -->
+  <section class="dir">
+    <h2><span class="k">C</span> Launch stage</h2>
+    <ul>
+      <li><b>Home is a stage.</b> A tilted carousel (CSS perspective only) centres the selected instance, so "selected" is shown by position and depth, not by a badge or a bigger card.</li>
+      <li><b>Action sits under the focus.</b> Title and Play are centred under the cover, so the primary action is the biggest thing after the artwork.</li>
+      <li><b>Launch readiness dock.</b> Java, assets, mods and account in one glass strip with an amber progress line. The state of a launch is visible before you press Play, and the mod conflict is listed here too.</li>
+      <li><b>Clean backdrop.</b> A dimmed, vignetted lakeside wallpaper keeps the stage clear; the wallpaper switcher stays as a small pill top right.</li>
+      <li class="mo"><b>Motion:</b> side covers swing toward the centre on hover, a light sheen crosses the focused cover, the Play button gets a light sweep, and the dock's progress line fills on load.</li>
+    </ul>
+    <div class="frame">
+      <div class="screen s-c">
+        <div class="shade"></div>
+        <div class="page">
+          <div class="c-stage">
+            <div class="cf l2" style="background-image:url(assets/aurora.jpg)"></div>
+            <div class="cf l1" style="background-image:url(assets/cherry-grove.jpg)"></div>
+            <div class="cf c" style="background-image:url(assets/windmill-dusk.jpg)"></div>
+            <div class="cf r1" style="background-image:url(assets/tropical-cove.jpg)"></div>
+            <div class="cf r2" style="background-image:url(assets/lakeside.jpg)"></div>
+          </div>
+          <div class="pill c-pill">
+            <button aria-label="Previous wallpaper"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+            <button aria-label="Random wallpaper"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></svg></button>
+            <button aria-label="Next wallpaper"><svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
+          <div class="c-title rise" style="--d:.15s">
+            <div class="kicker">Ready to launch · Horizon 26.3</div>
+            <h3>Northstar</h3>
+            <div class="m">Minecraft 1.21.4 &nbsp;·&nbsp; Fabric 0.16 &nbsp;·&nbsp; 42 h played</div>
+            <button class="btn play"><svg class="ic" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M7 5v14l12-7z"/></svg>Play Northstar</button>
+          </div>
+          <div class="c-dock">
+            <div class="c-prog"></div>
+            <div class="cell">
+              <span class="lb">Launch</span>
+              <span class="v">Ready · 4 of 4</span>
+              <div class="segs"><i class="on" style="--d:.5s"></i><i class="on" style="--d:.6s"></i><i class="on" style="--d:.7s"></i><i class="on" style="--d:.8s"></i></div>
+            </div>
+            <div class="cell">
+              <span class="lb">Java</span>
+              <span class="v">Temurin 21</span>
+              <span class="sb">Chosen automatically</span>
+            </div>
+            <div class="cell">
+              <span class="lb">Mods</span>
+              <span class="v">148 loaded</span>
+              <span class="sb warn">1 conflict · review</span>
+            </div>
+            <div class="cell">
+              <span class="lb">Account</span>
+              <span class="v">Pablo</span>
+              <span class="sb">Offline · Mojang account</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- shared window header, injected into each frame so all three are identical -->
+<template id="hdr">
+  <div class="hdr">
+    <div class="brand"><img class="logo" src="assets/vortex-swirl.png" alt=""><span>VortexMC</span></div>
+    <nav class="tabs">
+      <a class="on">Home</a><a>Discover</a><a>Instances</a><a>Accounts</a><a>Horizon</a><a>Skin</a><a>My servers</a>
+    </nav>
+    <div class="tools">
+      <span class="ib" title="Settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
+      <span class="ib" title="Refresh"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></span>
+      <span class="ib" title="Downloads"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></span>
+      <span class="ib" title="Notifications"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 14 6 8z"/><path d="M10.3 19a2 2 0 0 0 3.4 0"/></svg><span class="dt"></span></span>
+    </div>
+    <div class="acct">
+      <span class="face head"></span>
+      <span>Pablo</span>
+      <svg class="ic" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="win">
+      <span><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></span>
+      <span><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></span>
+      <span><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+    </div>
+  </div>
+</template>
+
+<script>
+  // inject the shared header into every window frame
+  const tpl = document.getElementById('hdr');
+  document.querySelectorAll('.screen').forEach(s => s.prepend(tpl.content.cloneNode(true)));
+  // amber spotlight that follows the cursor on bento tiles
+  document.querySelectorAll('.tile').forEach(el => {
+    el.addEventListener('mousemove', e => {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+  });
+</script>
+</body>
+</html>

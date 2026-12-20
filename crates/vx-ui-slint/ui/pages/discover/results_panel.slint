@@ -1,15 +1,17 @@
-import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
-import { FrostPanel } from "../../widgets/frost.slint";
+import { Tokens } from "../../tokens.slint";
 import { DiscoverStyle as Style } from "style.slint";
 import { DiscoverResult } from "model.slint";
 import { DiscoverResultCard } from "result_card.slint";
 import { DiscoverButton } from "filter_panel.slint";
+import { DiscoverHeroBand } from "hero_band.slint";
+import { DiscoverBento } from "bento.slint";
 import { Button } from "../../controls/buttons.slint";
 import { BouncyScroll } from "../../widgets/scroll.slint";
-import { BusySpinner } from "../../controls/busy-spinner.slint";
 
-export component DiscoverResultsPanel inherits FrostPanel {
+// The lower half of Discover, one scroll: the featured band, the bento, then the full results grid (every
+// result, paged by "Load more" and by scrolling). Loading, error and empty answers replace the scroll's content.
+export component DiscoverResultsPanel inherits Rectangle {
     in property <[DiscoverResult]> results: [];
     in property <string> result-state: "ready";
     in property <string> error-source: "";
@@ -24,21 +26,26 @@ export component DiscoverResultsPanel inherits FrostPanel {
     in property <string> installing-id: "";
     in property <string> install-error-id: "";
     in property <string> install-error-message: "Install failed. Try again.";
+    in property <string> sort-value: "Relevance";
     callback install-request(string);
     callback version-request(string, length, length);
     callback load-more-request;
     callback retry-request;
     callback create-horizon-request;
     callback clear-filters-request;
-    tint: Style.frost-tint; tint-alpha: Tokens.frost-alpha-strong; border-radius: Style.radius-panel;
+    background: transparent;
     // Length of results the auto-fill last asked for. Stops a page that adds nothing from asking again.
     property <int> auto-asked: -1;
+    // Layout, in the scroll's coordinates: the band (0), the bento (336), the "All results" heading (600), the cards (646).
+    property <length> bento-top: 336px;
+    property <length> results-head: 600px;
+    property <length> grid-top: 646px;
+    // Three columns with 24px gaps inside the 39px page margins.
+    property <length> card-w: (root.width - 126px) / 3;
 
-    Rectangle { x: 471px; y: 27px; width: 1px; height: 505px; background: #FFFFFF1A; visible: root.result-state == "ready" && root.results.length > 0; }
-    Rectangle { x: 929px; y: 27px; width: 1px; height: 505px; background: #FFFFFF1A; visible: root.result-state == "ready" && root.results.length > 0; }
-    // Loading: a centred spinner and a line of text in the empty panel.
+    // Loading: a centred spinner and a line of text.
     if root.result-state == "loading": Rectangle {
-        x: 26px; y: 16px; width: parent.width - 44px; height: parent.height - 34px; background: transparent;
+        x: 26px; y: 16px; width: parent.width - 52px; height: parent.height - 34px; background: transparent;
         Rectangle {
             x: (parent.width - self.width) / 2; y: parent.height / 2 - 52px; width: 44px; height: 44px; background: transparent;
             // A 270 degree arc, turning once every 900 ms. Still under reduced motion.
@@ -90,30 +97,52 @@ export component DiscoverResultsPanel inherits FrostPanel {
         changed room-for-more => { if self.room-for-more && root.auto-asked != root.results.length { root.auto-asked = root.results.length; root.load-more-request(); } }
         init => { if self.room-for-more && root.auto-asked != root.results.length { root.auto-asked = root.results.length; root.load-more-request(); } }
         grid := BouncyScroll {
-        x: 26px; y: 16px; width: parent.width - 44px; height: parent.height - 34px;
-        content-width: self.width; content-height: floor((root.results.length + 2) / 3) * 108px + 102px;
+            x: 39px; y: 0px; width: parent.width - 78px; height: parent.height;
+            content-width: self.width;
+            content-height: root.grid-top + floor((root.results.length + 2) / 3) * 108px + 102px;
 
-        for item[i] in root.results: DiscoverResultCard {
-            x: Math.mod(i, 3) * 458px; y: floor(i / 3) * 108px; item: item; index: i; result-count: root.results.length;
-            wave-start: root.wave-start;
-            install-enabled: root.install-enabled; installing: root.installing-id == item.id; show-incompatible: root.show-incompatible;
-            install-request(id) => { root.install-request(id); }
-            version-request(id, x, y) => { root.version-request(id, x, y); }
-        }
-        footer := Rectangle {
-            x: 0px; y: floor((root.results.length + 2) / 3) * 108px + 6px; width: grid.width; height: 96px; background: transparent;
+            DiscoverHeroBand {
+                x: 0px; y: 0px; width: parent.width; height: 318px;
+                items: root.results; install-enabled: root.install-enabled; show-incompatible: root.show-incompatible;
+                installing-id: root.installing-id;
+                install-request(id) => { root.install-request(id); }
+                details-request(i) => { grid.content-y = -(root.grid-top + floor(i / 3) * 108px); }
+            }
+            DiscoverBento {
+                x: 0px; y: root.bento-top; width: parent.width; height: 250px;
+                items: root.results; install-enabled: root.install-enabled; show-incompatible: root.show-incompatible;
+                installing-id: root.installing-id; sort-value: root.sort-value; results-summary: root.results-summary;
+                install-request(id) => { root.install-request(id); }
+                show-all-request => { grid.content-y = -root.results-head; }
+            }
             Text {
-                x: 0px; y: 4px; width: parent.width; height: 22px; text: root.results-summary; color: Style.muted; font-size: 15px;
-                horizontal-alignment: center; vertical-alignment: center; visible: root.results-summary != "";
+                x: 0px; y: root.results-head; width: parent.width - 320px; height: 30px; text: "All results";
+                color: Style.text; font-size: 21px; font-weight: 650; vertical-alignment: center;
             }
-            // While a page loads, the button keeps its label, shows a spinner and ignores clicks.
-            if root.has-more || root.loading-more: Button {
-                x: parent.width / 2 - 95px; y: 36px; width: 190px; height: 44px;
-                label: "Load more"; kind: "secondary"; busy: root.loading-more;
-                clicked => { root.load-more-request(); }
+            Text {
+                x: parent.width - 320px; y: root.results-head; width: 320px; height: 30px; text: root.results-summary;
+                color: Style.muted; font-size: 15px; horizontal-alignment: right; vertical-alignment: center;
             }
+
+            for item[i] in root.results: DiscoverResultCard {
+                x: Math.mod(i, 3) * (root.card-w + 24px); y: root.grid-top + floor(i / 3) * 108px;
+                card-w: root.card-w;
+                item: item; index: i; result-count: root.results.length;
+                wave-start: root.wave-start;
+                install-enabled: root.install-enabled; installing: root.installing-id == item.id; show-incompatible: root.show-incompatible;
+                install-request(id) => { root.install-request(id); }
+                version-request(id, x, y) => { root.version-request(id, x, y); }
+            }
+            footer := Rectangle {
+                x: 0px; y: root.grid-top + floor((root.results.length + 2) / 3) * 108px + 6px; width: grid.width; height: 96px; background: transparent;
+                // While a page loads, the button keeps its label, shows a spinner and ignores clicks.
+                if root.has-more || root.loading-more: Button {
+                    x: parent.width / 2 - 95px; y: 36px; width: 190px; height: 44px;
+                    label: "Load more"; kind: "secondary"; busy: root.loading-more;
+                    clicked => { root.load-more-request(); }
+                }
+            }
+            changed content-y => { if self.content-y + self.height >= self.content-height - 120px { root.load-more-request(); } }
         }
-        changed content-y => { if self.content-y + self.height >= self.content-height - 120px { root.load-more-request(); } }
-    }
     }
 }

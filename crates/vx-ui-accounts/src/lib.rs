@@ -5,10 +5,7 @@ pub mod header;
 pub mod page;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use serde_json::{json, Value};
-use std::{
-    cmp::{max, min},
-    io::Cursor,
-};
+use std::cmp::{max, min};
 use vx_ui_bridge::{ApiError, Bridge};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -158,6 +155,31 @@ impl AccountsModel {
     }
 }
 
+/// The carousel slot selected before a reload.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Previous {
+    Nothing,
+    Add,
+    Account(String),
+}
+
+/// The carousel index to show after a reload. Slots run through the accounts in backend order, then the add slot.
+/// The same account stays selected while it exists, the add slot stays selected, and otherwise the active account
+/// (or the first slot) is shown.
+pub fn selection_index(previous: &Previous, accounts: &[Account], active: Option<&str>) -> usize {
+    let active_index = active
+        .and_then(|id| accounts.iter().position(|a| a.id == id))
+        .unwrap_or(0);
+    match previous {
+        Previous::Add => accounts.len(),
+        Previous::Account(id) => accounts
+            .iter()
+            .position(|a| &a.id == id)
+            .unwrap_or(active_index),
+        Previous::Nothing => active_index,
+    }
+}
+
 pub const fn screenshot_states() -> &'static [&'static str] {
     &[
         "default",
@@ -277,97 +299,22 @@ pub fn action(
     bridge.spawn(method, args, done);
 }
 
-/// Decode a 64×64 backend skin texture to an 8×8 front-face pixel buffer.
-/// The buffer is Send; Slint::Image itself must be constructed on the UI thread.
-pub fn decode_avatar(
+/// Decodes the account's skin (the base64 PNG from `get_account_skin`) into the whole front-view figure the carousel
+/// shows. The buffer is Send; Slint::Image itself must be constructed on the UI thread. Ok(None) for a picture that is
+/// not a skin, so that account keeps its initial.
+pub fn decode_figure(
     data: &str,
 ) -> Result<Option<slint::SharedPixelBuffer<slint::Rgba8Pixel>>, String> {
     const MAX_ENCODED: usize = 4 * 1024 * 1024;
-    const MAX_DECODED: usize = 8 * 1024 * 1024;
-    const MAX_DIMENSION: u32 = 512;
-
     let encoded = STANDARD
         .decode(data)
-        .map_err(|_| "Invalid account avatar encoding".to_owned())?;
+        .map_err(|_| "Invalid account skin encoding".to_owned())?;
     if encoded.len() > MAX_ENCODED {
-        return Err("Account avatar is too large".into());
+        return Err("Account skin is too large".into());
     }
-    let mut decoder = png::Decoder::new(Cursor::new(encoded));
-    decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
-    let mut reader = decoder
-        .read_info()
-        .map_err(|_| "Could not read account avatar".to_owned())?;
-    let input_info = reader.info();
-    if input_info.width != 64 || input_info.height != 64 {
-        return Ok(None);
-    }
-    let output_size = reader
-        .output_buffer_size()
-        .ok_or_else(|| "Account avatar is too large".to_owned())?;
-    if output_size > MAX_DECODED {
-        return Err("Account avatar is too large".into());
-    }
-    let mut decoded = vec![0; output_size];
-    let info = reader
-        .next_frame(&mut decoded)
-        .map_err(|_| "Could not decode account avatar".to_owned())?;
-    if info.width == 0
-        || info.height == 0
-        || info.width > MAX_DIMENSION
-        || info.height > MAX_DIMENSION
-    {
-        return Err("Account avatar dimensions are invalid".into());
-    }
-    let source = &decoded[..info.buffer_size()];
-    let mut rgba = Vec::with_capacity(info.width as usize * info.height as usize * 4);
-    match info.color_type {
-        png::ColorType::Rgba => rgba.extend_from_slice(source),
-        png::ColorType::Rgb => {
-            for pixel in source.as_chunks::<3>().0.iter() {
-                rgba.extend_from_slice(&[pixel[0], pixel[1], pixel[2], 255]);
-            }
-        }
-        png::ColorType::Grayscale => {
-            for gray in source {
-                rgba.extend_from_slice(&[*gray, *gray, *gray, 255]);
-            }
-        }
-        png::ColorType::GrayscaleAlpha => {
-            for pixel in source.as_chunks::<2>().0.iter() {
-                rgba.extend_from_slice(&[pixel[0], pixel[0], pixel[0], pixel[1]]);
-            }
-        }
-        png::ColorType::Indexed => return Err("Unsupported account avatar format".into()),
-    }
-
-    // Minecraft skin front face: base layer (8,8), with the hat/overlay face (40,8).
-    let mut face = Vec::with_capacity(8 * 8 * 4);
-    for y in 8..16 {
-        for x in 8..16 {
-            let base_index = (y * 64 + x) * 4;
-            let overlay_index = (y * 64 + x + 32) * 4;
-            let base = &rgba[base_index..base_index + 4];
-            let overlay = &rgba[overlay_index..overlay_index + 4];
-            let alpha = overlay[3] as u32;
-            let inverse = 255 - alpha;
-            let out_alpha = alpha + (base[3] as u32 * inverse + 127) / 255;
-            let mut out = [0u8; 4];
-            if out_alpha > 0 {
-                for channel in 0..3 {
-                    let premultiplied = overlay[channel] as u32 * alpha
-                        + (base[channel] as u32 * base[3] as u32 * inverse + 127) / 255;
-                    let value = (premultiplied + out_alpha / 2)
-                        .checked_div(out_alpha)
-                        .unwrap_or(0);
-                    out[channel] = value.min(255) as u8;
-                }
-            }
-            out[3] = out_alpha.min(255) as u8;
-            face.extend_from_slice(&out);
-        }
-    }
-    let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(&face, 8, 8);
-    Ok(Some(buffer))
+    let texture = vx_ui_skin::Texture::decode_png(&encoded)
+        .map_err(|_| "Could not read account skin".to_owned())?;
+    Ok(vx_ui_skin::head::body_pixels(&texture))
 }
 
 /// Fetch and decode the account head texture on a bridge worker; offline/missing textures use the initials fallback.
@@ -381,7 +328,7 @@ where
             Ok(value) => value
                 .get("data")
                 .and_then(Value::as_str)
-                .map_or(Ok(None), decode_avatar),
+                .map_or(Ok(None), decode_figure),
             Err(error) => Err(error.message),
         };
         let id = id.clone();
@@ -554,6 +501,29 @@ mod tests {
         assert!(model("off").active_can_change_skin());
         assert!(!model("missing").active_can_change_skin());
         assert!(!AccountsModel::default().active_can_change_skin());
+    }
+
+    #[test]
+    fn selection_follows_the_account_or_the_add_slot() {
+        let accounts: Vec<Account> = ["a", "b", "c"]
+            .iter()
+            .map(|id| Account {
+                id: (*id).into(),
+                ..Account::default()
+            })
+            .collect();
+        assert_eq!(selection_index(&Previous::Nothing, &accounts, Some("b")), 1);
+        assert_eq!(selection_index(&Previous::Nothing, &accounts, None), 0);
+        assert_eq!(
+            selection_index(&Previous::Account("c".into()), &accounts, Some("a")),
+            2
+        );
+        assert_eq!(
+            selection_index(&Previous::Account("gone".into()), &accounts, Some("b")),
+            1
+        );
+        assert_eq!(selection_index(&Previous::Add, &accounts, Some("a")), 3);
+        assert_eq!(selection_index(&Previous::Add, &[], None), 0);
     }
 
     #[test]

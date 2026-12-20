@@ -13,6 +13,11 @@ export global InstancesState {
     in-out property<string> query: "";
     in-out property<string> sort-key: "recent";
     in-out property<string> filter-key: "all";
+    in-out property<int> filter-index: 0;
+    in-out property<[string]> filter-keys: [];
+    in-out property<[string]> filter-labels: [];
+    in-out property<InstanceRow> hero;
+    in-out property<bool> has-hero: false;
     in-out property<bool> compact: false;
     in-out property<bool> sort-open: false;
     callback changed(string, string);
@@ -30,13 +35,22 @@ export component InstancesHost inherits InstancesPage {
     installing: InstancesState.installing;
     error-message: InstancesState.error-message;
     play-error: InstancesState.play-error;
+    hero: InstancesState.hero;
+    has-hero: InstancesState.has-hero;
+    filter-keys: InstancesState.filter-keys;
+    filter-labels: InstancesState.filter-labels;
     query <=> InstancesState.query;
     sort-key <=> InstancesState.sort-key;
     filter-key <=> InstancesState.filter-key;
+    filter-index <=> InstancesState.filter-index;
     compact <=> InstancesState.compact;
     sort-open <=> InstancesState.sort-open;
     search-changed(text) => { InstancesState.changed("search", text); }
-    filter-changed(value) => { InstancesState.changed("filter", value); }
+    filter-chosen(index) => {
+        InstancesState.filter-key = InstancesState.filter-keys[index];
+        InstancesState.filter-index = index;
+        InstancesState.changed("filter", InstancesState.filter-keys[index]);
+    }
     sort-changed(value) => { InstancesState.changed("sort", value); }
     view-changed(compact) => { InstancesState.changed("view", compact ? "compact" : "cards"); }
     retry-requested => { InstancesState.retry(); }

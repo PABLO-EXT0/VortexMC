@@ -1,9 +1,9 @@
-import { PageEnter } from "../widgets/page-enter.slint";
-import { FrostPanel } from "../widgets/frost.slint";
 import { ContextMenu } from "../controls/menus.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { Tokens } from "../tokens.slint";
 import { InstancesToolbar } from "instances/toolbar.slint";
+import { InstancesChips } from "instances/chips.slint";
+import { InstancesHero } from "instances/hero.slint";
 import { InstanceCard } from "instances/card.slint";
 import { InstanceCompactRow } from "instances/compact-row.slint";
 import { InstancesPageStyle } from "instances/style.slint";
@@ -26,6 +26,8 @@ export struct InstanceRow {
     broken: bool,
     play_kind: string,
     play_label: string,
+    worlds: int,
+    screenshots: int,
 }
 export struct BrokenRow { id: string, name: string, actionable: bool }
 
@@ -42,8 +44,14 @@ export component InstancesPage inherits Rectangle {
     in property<bool> installing: false;
     in property<string> error-message: "";
     in property<string> play-error: "";
+    // The hero (last played) and the filter chips; filter-index is the selected chip's position.
+    in property<InstanceRow> hero;
+    in property<bool> has-hero: false;
+    in property<[string]> filter-keys: [];
+    in property<[string]> filter-labels: [];
+    in-out property<int> filter-index: 0;
     callback search-changed(string);
-    callback filter-changed(string);
+    callback filter-chosen(int);
     callback sort-changed(string);
     callback view-changed(bool);
     callback create-requested();
@@ -63,100 +71,122 @@ export component InstancesPage inherits Rectangle {
     // The broken row whose Remove was clicked once; a second click on it removes the folder.
     in-out property<string> confirm-remove: "";
 
-
     background: transparent;
-    width: InstancesPageStyle.panel-width;
+    width: 100%;
     height: 100%;
+
+    // Column geometry: the hero takes a left column when there is one; the list fills the rest.
+    property<length> list-x: root.has-hero ? InstancesPageStyle.right-x : InstancesPageStyle.pad;
+    property<length> list-w: max(0px, root.width - root.list-x - InstancesPageStyle.pad);
+    property<float> cols: max(1, floor((root.list-w + InstancesPageStyle.card-gap) / (InstancesPageStyle.card-min-width + InstancesPageStyle.card-gap)));
+    property<length> card-w: (root.list-w - (root.cols - 1) * InstancesPageStyle.card-gap) / root.cols;
+    property<length> grid-h: max(0px, root.height - InstancesPageStyle.grid-y - InstancesPageStyle.pad);
+    property<length> broken-h: root.broken-instances.length * 64px;
+    property<length> grid-content-h: 10px + ceil(root.instances.length / root.cols) * InstancesPageStyle.card-row-pitch + root.broken-h;
+    property<length> list-content-h: 10px + root.instances.length * InstancesPageStyle.row-height + root.broken-h;
+
+    // Hero (left column). Its own fade-in comes from the Rust side's page route, like the other pages.
+    InstancesHero {
+        x: InstancesPageStyle.pad; y: InstancesPageStyle.pad;
+        width: InstancesPageStyle.hero-width; height: max(0px, root.height - 2 * InstancesPageStyle.pad);
+        visible: root.has-hero;
+        instance-id: root.hero.id; name: root.hero.name; loader: root.hero.loader; version: root.hero.version;
+        playtime: root.hero.playtime; last-played: root.hero.last_played; cover: root.hero.cover;
+        running: root.hero.running; installing: root.hero.installing || root.installing; downloading: root.hero.downloading; broken: root.hero.broken;
+        worlds: root.hero.worlds; screenshots: root.hero.screenshots;
+        play-kind: root.hero.play_kind; play-label: root.hero.play_label;
+        launch-requested(id) => { root.launch-requested(id); }
+        stop-requested(id) => { root.stop-requested(id); }
+        settings-requested(id) => { root.settings-requested(id); }
+        open-requested(id) => { root.open-requested(id); }
+    }
 
     // A Play or Stop error, above the list.
     if root.play-error != "" : Text {
-        x: 36px; y: 176px; width: InstancesPageStyle.panel-width - 72px; height: 18px;
+        x: root.list-x; y: 228px; width: root.list-w; height: 18px;
         text: root.play-error; color: Tokens.error; font-size: 13px; overflow: elide;
     }
-    // List panel: grid view shows cards, compact view shows rows. Both top-align at y 25 / 10.
-    PageEnter { page: "instances"; index: 1; x: 0px; y: 0px; width: parent.width; height: parent.height; FrostPanel {
-        x: 0; y: 197px; width: InstancesPageStyle.panel-width; height: InstancesPageStyle.list-height;
-        tint-alpha: Tokens.frost-alpha-strong; border-radius: 22px;
-        BouncyScroll {
-            x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
-            // Broken-folder rows sit below the instances, so each one adds 64 px to the scroll height.
-            content-height: root.compact
-                ? 10px + root.instances.length * InstancesPageStyle.row-height + root.broken-instances.length * 64px
-                : max(InstancesPageStyle.list-height, 51px + ceil(root.instances.length / 3.0) * InstancesPageStyle.card-row-pitch + root.broken-instances.length * 64px);
-            // One ViewFade per view, sort and filter: a change makes a new one, so the view fades in and the items
-            // stagger again (cards: Reveal wave; rows: row stagger). Search keystrokes keep the same key.
-            for view-key in [(root.compact ? "compact" : "cards") + root.sort-key + root.filter-key] : ViewFade {
-                x: 0px; y: 0px; width: parent.width; height: parent.height;
-                for item[index] in (root.compact ? [] : root.instances) : InstanceCard {
-                    x: 27px + mod(index, 3) * (InstancesPageStyle.card-width + InstancesPageStyle.card-gap-x);
-                    y: 26px + floor(index / 3.0) * InstancesPageStyle.card-row-pitch;
-                    width: InstancesPageStyle.card-width; height: InstancesPageStyle.card-height;
-                    instance-id: item.id; name: item.name; loader: item.loader; version: item.version;
-                    playtime: item.playtime; last-played: item.last_played; cover: item.cover;
-                    running: item.running; installing: item.installing || root.installing; downloading: item.downloading; broken: item.broken;
-                    play-kind: item.play_kind; play-label: item.play_label; slot: index;
-                    launch-requested(id) => { root.sort-open = false; root.launch-requested(id); }
-                    stop-requested(id) => { root.sort-open = false; root.stop-requested(id); }
-                    settings-requested(id) => { root.sort-open = false; root.settings-requested(id); }
-                    open-requested(id) => { root.sort-open = false; root.open-requested(id); }
-                    menu-requested(id, x, y) => { root.sort-open = false; root.menu-id = id; root.menu-x = x - root.absolute-position.x; root.menu-y = y - root.absolute-position.y; }
-                }
-                for item[index] in (root.compact ? root.instances : []) : InstanceCompactRow {
-                    x: 0px; y: 10px + index * InstancesPageStyle.row-height; width: InstancesPageStyle.panel-width; height: InstancesPageStyle.row-height;
-                    row-index: index; instance-id: item.id; name: item.name; loader: item.loader; version: item.version;
-                    playtime: item.playtime; last-played: item.last_played; cover: item.cover;
-                    running: item.running; installing: item.installing || root.installing; downloading: item.downloading; broken: item.broken;
-                    play-kind: item.play_kind; play-label: item.play_label;
-                    launch-requested(id) => { root.sort-open = false; root.launch-requested(id); }
-                    stop-requested(id) => { root.sort-open = false; root.stop-requested(id); }
-                    settings-requested(id) => { root.sort-open = false; root.settings-requested(id); }
-                    open-requested(id) => { root.sort-open = false; root.open-requested(id); }
-                    menu-requested(id, x, y) => { root.sort-open = false; root.menu-id = id; root.menu-x = x - root.absolute-position.x; root.menu-y = y - root.absolute-position.y; }
-                }
-            }
-            // Broken folders, inside the scroll content below the instances. Remove asks once ("Sure?") first.
-            for broken[index] in root.broken-instances : Rectangle {
-                x: 28px; y: root.compact ? 10px + root.instances.length * InstancesPageStyle.row-height + index * 64px : 26px + ceil(root.instances.length / 3.0) * InstancesPageStyle.card-row-pitch + index * 64px;
-                width: parent.width - 56px; height: 56px; background: #281C1012; border-color: #FF777745; border-width: 1px; border-radius: 9px;
-                Text { x: 16px; y: 0; width: parent.width - 190px; height: parent.height; text: broken.name + "  ·  Needs repair"; color: #FF9A9AFF; font-size: 15px; vertical-alignment: center; overflow: elide; }
-                Text { x: parent.width - 166px; y: 0; width: 68px; height: parent.height; text: "Repair"; color: broken.actionable ? Tokens.accent : #777777FF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
-                Text { x: parent.width - 82px; y: 0; width: 68px; height: parent.height; text: root.confirm-remove == broken.id ? "Sure?" : "Remove"; color: broken.actionable ? #FF9999FF : #777777FF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
-                TouchArea { x: parent.width - 166px; y: 4px; width: 68px; height: 48px; enabled: broken.actionable; clicked => { root.repair-requested(broken.id); } }
-                TouchArea { x: parent.width - 82px; y: 4px; width: 68px; height: 48px; enabled: broken.actionable; clicked => { if (root.confirm-remove == broken.id) { root.confirm-remove = ""; root.remove-requested(broken.id); } else { root.confirm-remove = broken.id; } } }
-            }
-        }
-        // Loading shows skeleton cards; empty and error states use EmptyState. The copy depends on whether a search or filter is active.
-        if root.instances.length == 0 && root.broken-instances.length == 0 : Rectangle {
-            x: 36px; y: 0; width: parent.width - 72px; height: parent.height; background: transparent;
-            if root.loading : Rectangle {
-                x: 0px; y: 25px; width: parent.width; height: InstancesPageStyle.card-height; background: transparent;
-                for row[index] in [0, 1, 2]: Skeleton { x: index * (InstancesPageStyle.card-width + InstancesPageStyle.card-gap-x); y: 0px; width: InstancesPageStyle.card-width; height: InstancesPageStyle.card-height; radius: 12px; }
-            }
-            if !root.loading : EmptyState {
-                x: 0px; y: 150px; width: parent.width; height: 190px;
-                icon: root.error-message != "" ? Icons.triangle-exclamation-point : Icons.box;
-                title: root.error-message != "" ? "Could not load instances" : (root.query == "" && root.filter-key == "all") ? "No instances yet" : "No instances match your search";
-                description: root.error-message != "" ? root.error-message : (root.query == "" && root.filter-key == "all") ? "Create an instance to get started." : "Try a different search or filter.";
-                action-label: root.error-message != "" ? "Try again" : "";
-                action => { root.retry-requested(); }
-            }
-        }
-    } }
 
-    // While the sort popup is open, a full-page scrim over the list closes it on any outside click.
-    // It sits under the toolbar (declared after), so the sort trigger and the popup still get their own clicks.
+    // While the sort popup is open, a full-page scrim closes it on any outside click. It sits under the header.
     if root.sort-open: TouchArea { width: parent.width; height: parent.height; clicked => { root.sort-open = false; } }
 
+    // Shelves of covers (or list rows). Each new view, sort or filter is a new ViewFade, so the items enter again.
+    BouncyScroll {
+        x: root.list-x; y: InstancesPageStyle.grid-y; width: root.list-w; height: root.grid-h;
+        content-height: root.compact ? root.list-content-h : max(root.grid-h, root.grid-content-h);
+        for view-key in [(root.compact ? "compact" : "cards") + root.sort-key + root.filter-key] : ViewFade {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            for item[index] in (root.compact ? [] : root.instances) : InstanceCard {
+                x: mod(index, root.cols) * (root.card-w + InstancesPageStyle.card-gap);
+                y: 10px + floor(index / root.cols) * InstancesPageStyle.card-row-pitch;
+                width: root.card-w; height: InstancesPageStyle.card-height;
+                instance-id: item.id; name: item.name; loader: item.loader; version: item.version;
+                playtime: item.playtime; last-played: item.last_played; cover: item.cover;
+                running: item.running; installing: item.installing || root.installing; downloading: item.downloading; broken: item.broken;
+                play-kind: item.play_kind; play-label: item.play_label; slot: index;
+                launch-requested(id) => { root.sort-open = false; root.launch-requested(id); }
+                stop-requested(id) => { root.sort-open = false; root.stop-requested(id); }
+                settings-requested(id) => { root.sort-open = false; root.settings-requested(id); }
+                open-requested(id) => { root.sort-open = false; root.open-requested(id); }
+                menu-requested(id, x, y) => { root.sort-open = false; root.menu-id = id; root.menu-x = x - root.absolute-position.x; root.menu-y = y - root.absolute-position.y; }
+            }
+            for item[index] in (root.compact ? root.instances : []) : InstanceCompactRow {
+                x: 0px; y: 10px + index * InstancesPageStyle.row-height; width: parent.width; height: InstancesPageStyle.row-height;
+                row-index: index; instance-id: item.id; name: item.name; loader: item.loader; version: item.version;
+                playtime: item.playtime; last-played: item.last_played; cover: item.cover;
+                running: item.running; installing: item.installing || root.installing; downloading: item.downloading; broken: item.broken;
+                play-kind: item.play_kind; play-label: item.play_label;
+                launch-requested(id) => { root.sort-open = false; root.launch-requested(id); }
+                stop-requested(id) => { root.sort-open = false; root.stop-requested(id); }
+                settings-requested(id) => { root.sort-open = false; root.settings-requested(id); }
+                open-requested(id) => { root.sort-open = false; root.open-requested(id); }
+                menu-requested(id, x, y) => { root.sort-open = false; root.menu-id = id; root.menu-x = x - root.absolute-position.x; root.menu-y = y - root.absolute-position.y; }
+            }
+        }
+        // Broken folders, below the instances. Remove asks once ("Sure?") first.
+        for broken[index] in root.broken-instances : Rectangle {
+            x: 0px; y: (root.compact ? 10px + root.instances.length * InstancesPageStyle.row-height : 10px + ceil(root.instances.length / root.cols) * InstancesPageStyle.card-row-pitch) + index * 64px;
+            width: parent.width; height: 56px; background: #281C1012; border-color: #FF777745; border-width: 1px; border-radius: 9px;
+            Text { x: 16px; y: 0; width: parent.width - 190px; height: parent.height; text: broken.name + "  ·  Needs repair"; color: #FF9A9AFF; font-size: 15px; vertical-alignment: center; overflow: elide; }
+            Text { x: parent.width - 166px; y: 0; width: 68px; height: parent.height; text: "Repair"; color: broken.actionable ? Tokens.accent : #777777FF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
+            Text { x: parent.width - 82px; y: 0; width: 68px; height: parent.height; text: root.confirm-remove == broken.id ? "Sure?" : "Remove"; color: broken.actionable ? #FF9999FF : #777777FF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { x: parent.width - 166px; y: 4px; width: 68px; height: 48px; enabled: broken.actionable; clicked => { root.repair-requested(broken.id); } }
+            TouchArea { x: parent.width - 82px; y: 4px; width: 68px; height: 48px; enabled: broken.actionable; clicked => { if (root.confirm-remove == broken.id) { root.confirm-remove = ""; root.remove-requested(broken.id); } else { root.confirm-remove = broken.id; } } }
+        }
+    }
+
+    // Loading shows skeleton cards; empty and error states use EmptyState. The copy depends on search and filter.
+    if root.instances.length == 0 && root.broken-instances.length == 0 : Rectangle {
+        x: root.list-x; y: InstancesPageStyle.grid-y; width: root.list-w; height: root.grid-h; background: transparent;
+        if root.loading : Rectangle {
+            x: 0px; y: 10px; width: parent.width; height: InstancesPageStyle.card-height; background: transparent;
+            for row[index] in [0, 1, 2]: Skeleton { x: index * (root.card-w + InstancesPageStyle.card-gap); y: 0px; width: root.card-w; height: InstancesPageStyle.card-height; radius: 18px; }
+        }
+        if !root.loading : EmptyState {
+            x: 0px; y: 120px; width: parent.width; height: 190px;
+            icon: root.error-message != "" ? Icons.triangle-exclamation-point : Icons.box;
+            title: root.error-message != "" ? "Could not load instances" : (root.query == "" && root.filter-key == "all") ? "No instances yet" : "No instances match your search";
+            description: root.error-message != "" ? root.error-message : (root.query == "" && root.filter-key == "all") ? "Create an instance to get started." : "Try a different search or filter.";
+            action-label: root.error-message != "" ? "Try again" : "";
+            action => { root.retry-requested(); }
+        }
+    }
+
+    // The header and the filter chips sit above the cards, so the sort popup (in the header) draws over them.
     InstancesToolbar {
-        x: 0px; y: 7px; width: InstancesPageStyle.panel-width; height: InstancesPageStyle.header-height;
-        query <=> root.query; sort-key <=> root.sort-key; filter-key <=> root.filter-key;
-        compact <=> root.compact; sort-open <=> root.sort-open; loading: root.loading;
+        x: root.list-x; y: InstancesPageStyle.header-a-y; width: root.list-w; height: 124px;
+        query <=> root.query; sort-key <=> root.sort-key; compact <=> root.compact; sort-open <=> root.sort-open; loading: root.loading;
+        count: root.instances.length;
         search-changed(text) => { root.sort-open = false; root.search-changed(text); }
-        filter-changed(value) => { root.sort-open = false; root.filter-changed(value); }
         sort-changed(value) => { root.sort-open = false; root.sort-changed(value); }
         view-changed(value) => { root.sort-open = false; root.view-changed(value); }
         create-requested => { root.sort-open = false; root.create-requested(); }
         import-requested => { root.sort-open = false; root.import-requested(); }
+    }
+    InstancesChips {
+        x: root.list-x; y: InstancesPageStyle.chips-y; width: root.list-w;
+        labels: root.filter-labels; selected: root.filter-index;
+        chosen(index) => { root.sort-open = false; root.filter-chosen(index); }
     }
 
     // Context menu: a scrim closes it on any click (right-click included), then the menu sits above the scrim.

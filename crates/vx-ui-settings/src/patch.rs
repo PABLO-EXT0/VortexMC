@@ -94,6 +94,7 @@ pub fn config_patch(key: &str, value: &str) -> SettingPatch {
         | "appearance.wallpaper_match_accent"
         | "appearance.scenery"
         | "appearance.player_model"
+        | "appearance.home_greeting"
         | "ui.splash"
         | "ui.reduced_motion"
         | "ui.lite" => match value.parse::<bool>() {

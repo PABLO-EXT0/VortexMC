@@ -2,7 +2,7 @@ use super::model;
 use super::play_flow::{self, Base};
 use super::route::RouteDispatch;
 use super::tour;
-use slint::{ComponentHandle, Model};
+use slint::{ComponentHandle, Model, SharedString};
 use std::cell::RefCell;
 use vx_ui_bridge::Bridge;
 use vx_ui_instances as inst;
@@ -25,8 +25,10 @@ fn play_base(i: &inst::Instance) -> Base {
 }
 
 /// Re-draw the Play buttons of the rows on screen, in place, so the list keeps its scroll and focus.
+/// The hero's Play button is redrawn the same way.
 pub(crate) fn refresh_play(ui: &AppWindow) {
-    let rows = ui.global::<InstancesState>().get_instances();
+    let s = ui.global::<InstancesState>();
+    let rows = s.get_instances();
     MODEL.with(|m| {
         let m = m.borrow();
         for idx in 0..rows.row_count() {
@@ -40,6 +42,13 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
                 rows.set_row_data(idx, row);
             }
         }
+        let mut hero = s.get_hero();
+        if m.instances.iter().any(|i| i.id == hero.id.as_str()) {
+            let (kind, label) = play_flow::cached_fields(hero.id.as_str());
+            hero.play_kind = kind.into();
+            hero.play_label = label.into();
+            s.set_hero(hero);
+        }
     });
 }
 
@@ -48,38 +57,71 @@ fn play_notice(ui: &AppWindow, message: String) {
     ui.global::<InstancesState>().set_play_error(message.into());
 }
 
-/// Rebuilds the visible rows from the stored model and the toolbar state.
+/// One instance as a list or card row, with its Play button state.
+fn row(i: &inst::Instance) -> InstanceRow {
+    let (play_kind, play_label) = play_flow::play_fields(&i.id, &play_base(i));
+    InstanceRow {
+        id: i.id.clone().into(),
+        name: i.name.clone().into(),
+        loader: i.loader.clone().into(),
+        version: i.version.clone().into(),
+        playtime: i.playtime.clone().into(),
+        last_played: i.last_played.clone().into(),
+        cover: i
+            .cover_image(vx_ui_skin::cover::INSTANCE_CARD_COVER)
+            .unwrap_or_default(),
+        running: i.running,
+        installing: i.installing,
+        downloading: i.downloading,
+        broken: i.broken,
+        play_kind: play_kind.into(),
+        play_label: play_label.into(),
+        worlds: i.world_count as i32,
+        screenshots: i.screenshot_count as i32,
+    }
+}
+
+/// Rebuilds the visible rows, the hero and the filter chips from the stored model and the toolbar state.
+/// A chip key that no longer has a chip (its instances were removed) falls back to All.
 fn show(ui: &AppWindow) {
     let s = ui.global::<InstancesState>();
-    let filter = inst::filter_from_key(&s.get_filter_key());
-    let sort = inst::sort_from_key(&s.get_sort_key());
     MODEL.with(|m| {
         let m = m.borrow();
+        let chips = m.filter_chips();
+        let mut key = s.get_filter_key().to_string();
+        if !chips.iter().any(|(k, _)| *k == key) {
+            key = "all".into();
+            s.set_filter_key("all".into());
+        }
+        let index = chips.iter().position(|(k, _)| *k == key).unwrap_or(0);
+        s.set_filter_index(index as i32);
+        s.set_filter_keys(model(
+            chips
+                .iter()
+                .map(|(k, _)| SharedString::from(k.as_str()))
+                .collect(),
+        ));
+        s.set_filter_labels(model(
+            chips
+                .iter()
+                .map(|(_, l)| SharedString::from(l.as_str()))
+                .collect(),
+        ));
+        let filter = inst::filter_from_key(&key);
+        let sort = inst::sort_from_key(&s.get_sort_key());
         let rows: Vec<InstanceRow> = m
             .visible(s.get_query().as_str(), filter, sort)
             .iter()
-            .map(|i| {
-                let (play_kind, play_label) = play_flow::play_fields(&i.id, &play_base(i));
-                InstanceRow {
-                    id: i.id.clone().into(),
-                    name: i.name.clone().into(),
-                    loader: i.loader.clone().into(),
-                    version: i.version.clone().into(),
-                    playtime: i.playtime.clone().into(),
-                    last_played: i.last_played.clone().into(),
-                    cover: i
-                        .cover_image(vx_ui_skin::cover::INSTANCE_CARD_COVER)
-                        .unwrap_or_default(),
-                    running: i.running,
-                    installing: i.installing,
-                    downloading: i.downloading,
-                    broken: i.broken,
-                    play_kind: play_kind.into(),
-                    play_label: play_label.into(),
-                }
-            })
+            .map(row)
             .collect();
         s.set_instances(model(rows));
+        match m.hero() {
+            Some(hero) => {
+                s.set_hero(row(hero));
+                s.set_has_hero(true);
+            }
+            None => s.set_has_hero(false),
+        }
         s.set_broken_instances(model(
             m.broken_rows()
                 .into_iter()

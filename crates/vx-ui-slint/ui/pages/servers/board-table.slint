@@ -1,0 +1,192 @@
+import { ServerCard, SavedServer } from "types.slint";
+import { ServersState } from "state.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { Button } from "../../controls/buttons.slint";
+import { TextField } from "../../controls/inputs.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
+import { Pressable } from "../../widgets/motion.slint";
+import { Icons } from "../../icons/icons.slint";
+
+// Four signal bars; `bars` of them lit. Zero bars (no answer) lights none.
+component PingBars inherits Rectangle {
+    in property<int> bars: 0;
+    width: 28px; height: 18px; background: transparent;
+    for h[i] in [6px, 10px, 14px, 18px] : Rectangle {
+        x: i * 7px; y: parent.height - h; width: 4px; height: h; border-radius: 1px;
+        background: root.bars > i ? Tokens.accent : #FFFFFF33;
+    }
+}
+
+// One table row. The row click (behind the cells) selects or opens it; the action button takes its own click.
+component BoardRow inherits Rectangle {
+    in property<string> name;
+    in property<string> address;
+    in property<string> motd;
+    in property<int> bars: 0;
+    in property<string> players;
+    in property<string> version;
+    in property<string> instance;
+    in property<string> action-label;
+    in property<bool> action-primary: false;
+    in property<bool> action-disabled: false;
+    in property<bool> chosen: false;
+    in property<int> stagger: 0;
+    in property<bool> removable: false;
+    callback row-clicked();
+    callback action();
+    callback remove();
+
+    property<bool> shown: false;
+    init => { root.shown = true; }
+    height: 60px;
+    background: chosen ? ControlStyle.accent.with-alpha(0.08) : transparent;
+    opacity: root.shown ? 1 : 0;
+    animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(root.stagger, 8) * ControlStyle.stagger; }
+
+    tap := Pressable {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        clicked => { root.row-clicked(); }
+    }
+    Rectangle {
+        x: 0px; y: parent.height - 1px; width: parent.width; height: 1px; background: #FFFFFF14;
+    }
+    HorizontalLayout {
+        x: 24px; y: 0px; width: parent.width - 48px; height: parent.height; spacing: 14px;
+        padding-top: 0px;
+        HorizontalLayout {
+            horizontal-stretch: 2.4; spacing: 10px;
+            Image { width: 20px; height: 20px; source: Icons.server; colorize: Tokens.accent; }
+            Text { text: root.name; color: Tokens.ink; font-family: "Inter"; font-size: 17px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+        }
+        Text { horizontal-stretch: 1.8; text: root.address; color: #C4BDC3FF; font-family: "Inter"; font-size: 15px; vertical-alignment: center; overflow: elide; }
+        Text { horizontal-stretch: 2.6; text: root.motd; color: #C4BDC3FF; font-family: "Inter"; font-size: 15px; vertical-alignment: center; overflow: elide; }
+        HorizontalLayout {
+            horizontal-stretch: 0.9; min-width: 28px; alignment: start;
+            PingBars { bars: root.bars; }
+        }
+        Text { horizontal-stretch: 1.1; text: root.players; color: Tokens.ink; font-family: "Inter"; font-size: 15px; vertical-alignment: center; overflow: elide; }
+        Text { horizontal-stretch: 1.4; text: root.version; color: #C4BDC3FF; font-family: "Inter"; font-size: 15px; vertical-alignment: center; overflow: elide; }
+        Text { horizontal-stretch: 1.4; text: root.instance; color: #C4BDC3FF; font-family: "Inter"; font-size: 15px; vertical-alignment: center; overflow: elide; }
+        Rectangle {
+            width: 112px;
+            Button {
+                x: 0px; y: (parent.height - self.height) / 2; width: 112px; height: 36px;
+                label: root.action-label; kind: root.action-primary ? "primary" : "secondary";
+                disabled: root.action-disabled;
+                clicked => { root.action(); }
+            }
+        }
+        if root.removable : Rectangle {
+            width: 96px;
+            Button {
+                x: 0px; y: (parent.height - self.height) / 2; width: 96px; height: 36px;
+                label: "Remove"; kind: "ghost";
+                clicked => { root.remove(); }
+            }
+        }
+    }
+}
+
+// The server table: the hosted servers (row opens their detail) and the saved servers (row picks it for Quick join;
+// Join starts the game with the chosen instance). Add and Ping again live in its toolbar.
+export component ServerTable inherits FrostPanel {
+    in property<[ServerCard]> hosted;
+    in property<[SavedServer]> saved;
+    in property<string> instance-name;
+    in property<string> instance-id;
+    callback open-hosted(string);
+    callback join(string, string);
+
+    tint-alpha: 0.8;
+    border-radius: 18px;
+    hovered: false;
+    property<bool> adding: false;
+    property<int> total: root.hosted.length + root.saved.length;
+    height: 52px + 30px + (root.adding ? 66px : 0px) + max(1, root.total) * 60px + 12px;
+
+    // Toolbar.
+    Text {
+        x: 24px; y: 14px; width: 300px; height: 26px;
+        text: "All servers"; color: Tokens.ink; font-family: "Inter"; font-size: 18px; font-weight: 700;
+    }
+    Button {
+        x: parent.width - 330px; y: 10px; width: 150px; height: 36px;
+        label: "Ping again"; kind: "ghost";
+        disabled: ServersState.saved.length == 0;
+        clicked => { ServersState.saved-ping(); }
+    }
+    Button {
+        x: parent.width - 168px; y: 10px; width: 144px; height: 36px;
+        label: root.adding ? "Close" : "Add server"; kind: "secondary";
+        clicked => { root.adding = !root.adding; }
+    }
+
+    // Add a saved server: a name and an address. Save needs both.
+    name-field := TextField {
+        x: 24px; y: 60px; width: (parent.width - 48px) * 0.36; height: 36px;
+        placeholder: "Name, for example Cherry SMP"; visible: root.adding;
+    }
+    address-field := TextField {
+        x: 24px + (parent.width - 48px) * 0.36 + 12px; y: 60px; width: (parent.width - 48px) * 0.5; height: 36px;
+        placeholder: "Address, for example play.example.net:25565"; visible: root.adding;
+    }
+    save-button := Button {
+        x: parent.width - 24px - 110px; y: 60px; width: 110px; height: 36px;
+        label: "Save"; kind: "primary"; visible: root.adding;
+        disabled: name-field.text == "" || address-field.text == "";
+        clicked => {
+            ServersState.saved-add(name-field.text, address-field.text);
+            name-field.text = ""; address-field.text = ""; root.adding = false;
+        }
+    }
+
+    // Column titles.
+    Rectangle {
+        x: 0px; y: root.adding ? 118px : 52px; width: parent.width; height: 30px;
+        HorizontalLayout {
+            x: 24px; width: parent.width - 48px; height: parent.height; spacing: 14px;
+            Text { horizontal-stretch: 2.4; text: "SERVER"; color: Tokens.muted; font-family: "Inter"; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+            Text { horizontal-stretch: 1.8; text: "ADDRESS"; color: Tokens.muted; font-family: "Inter"; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+            Text { horizontal-stretch: 2.6; text: "MOTD"; color: Tokens.muted; font-family: "Inter"; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+            Text { horizontal-stretch: 0.9; text: "PING"; color: Tokens.muted; font-family: "Inter"; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+            Text { horizontal-stretch: 1.1; text: "PLAYERS"; color: Tokens.muted; font-family: "Inter"; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+            Text { horizontal-stretch: 1.4; text: "VERSION"; color: Tokens.muted; font-family: "Inter"; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+            Text { horizontal-stretch: 1.4; text: "INSTANCE"; color: Tokens.muted; font-family: "Inter"; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+            Rectangle { width: 226px; }
+        }
+    }
+
+    // Rows: the hosted servers first, then the saved ones.
+    Rectangle {
+        x: 0px; y: (root.adding ? 118px : 52px) + 30px; width: parent.width; height: parent.height - (root.adding ? 118px : 52px) - 30px;
+        background: transparent;
+        for server[i] in root.hosted : BoardRow {
+            y: i * 60px; width: parent.width;
+            name: server.name; address: "localhost:" + server.port; motd: server.kind + " · hosted here";
+            bars: 0; players: server.live ? server.players : server.state-label; version: server.version;
+            instance: "—"; action-label: "Open"; stagger: i;
+            row-clicked => { root.open-hosted(server.id); }
+            action => { root.open-hosted(server.id); }
+        }
+        for item[j] in root.saved : BoardRow {
+            y: (root.hosted.length + j) * 60px; width: parent.width;
+            name: item.name; address: item.address; motd: item.motd;
+            bars: item.bars;
+            players: item.status == "online" ? item.online + " / " + item.max : item.status == "checking" ? "…" : "Offline";
+            version: item.version; instance: root.instance-name;
+            action-label: "Join"; action-primary: true;
+            action-disabled: root.instance-id == "";
+            chosen: ServersState.saved-selected == j; stagger: root.hosted.length + j;
+            removable: true;
+            row-clicked => { ServersState.saved-selected = j; }
+            action => { root.join(item.address, root.instance-id); }
+            remove => { ServersState.saved-remove(item.id); }
+        }
+        if root.total == 0 : Text {
+            x: 24px; y: 14px; width: parent.width - 48px; height: 44px;
+            text: "No saved servers yet. Add one above with its address, then Join it with any instance.";
+            color: Tokens.muted; font-family: "Inter"; font-size: 15px; wrap: word-wrap;
+        }
+    }
+}

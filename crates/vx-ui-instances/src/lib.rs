@@ -5,6 +5,9 @@ use serde_json::{json, Value};
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_skin::cover::{Picture, INSTANCE_CARD_COVER};
 
+pub mod filter;
+pub use filter::{filter_from_key, Filter};
+
 /// The generated cover (a bundled wallpaper picked by id) for an instance with no picture, as a Slint image.
 fn generated_cover(id: &str, size: (u32, u32)) -> Option<slint::Image> {
     vx_ui_home::cover_art::picture(id, size).into_image()
@@ -35,6 +38,8 @@ pub struct Instance {
     pub playtime: String,
     pub playtime_s: i64,
     pub last_played: String,
+    /// Unix seconds of the last play, or 0 when never played. Drives the Recent chip and the hero.
+    pub last_played_s: i64,
     pub cover: Option<String>,
     /// The cover, decoded off the UI thread by `Model::decode_covers`. None when there is no cover file.
     pub cover_picture: Option<CoverPicture>,
@@ -69,14 +74,6 @@ impl Instance {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Filter {
-    #[default]
-    All,
-    Modded,
-    Vanilla,
-    Horizon,
-}
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Sort {
     #[default]
@@ -114,6 +111,8 @@ pub struct Model {
     pub broken: Vec<String>,
     pub loading: bool,
     pub error: Option<String>,
+    /// The clock the Recent filter counts from (unix seconds).
+    pub now_seconds: i64,
 }
 
 impl Model {
@@ -124,6 +123,8 @@ impl Model {
             .flatten()
             .map(|v| {
                 let playtime = v["playtime_s"].as_i64().unwrap_or(0).max(0);
+                // The backend writes `last_played` as a float; `as_i64` would drop every value.
+                let played_at = v["last_played"].as_f64().map(|t| t as i64);
                 let loader = text(v, "loader");
                 Instance {
                     id: text(v, "id"),
@@ -136,11 +137,8 @@ impl Model {
                     version: text(v, "mc_version"),
                     playtime: format_duration(playtime),
                     playtime_s: playtime,
-                    // The backend writes `last_played` as a float; `as_i64` would drop every value.
-                    last_played: relative_time(
-                        v["last_played"].as_f64().map(|t| t as i64),
-                        now_seconds,
-                    ),
+                    last_played: relative_time(played_at, now_seconds),
+                    last_played_s: played_at.filter(|t| *t > 0).unwrap_or(0),
                     cover: v["cover"]
                         .as_str()
                         .filter(|s| !s.is_empty())
@@ -172,6 +170,7 @@ impl Model {
                 .collect(),
             loading: false,
             error: None,
+            now_seconds,
         }
     }
 
@@ -197,13 +196,7 @@ impl Model {
             .iter()
             .filter(|i| {
                 let text_match = needle.is_empty() || i.name.to_lowercase().contains(&needle);
-                let kind_match = match filter {
-                    Filter::All => true,
-                    Filter::Vanilla => i.loader == "Vanilla",
-                    Filter::Horizon => i.loader == "Horizon",
-                    Filter::Modded => i.loader != "Vanilla" && i.loader != "Horizon",
-                };
-                text_match && kind_match
+                text_match && filter.matches(i, self.now_seconds)
             })
             .cloned()
             .collect();
@@ -213,6 +206,20 @@ impl Model {
             Sort::RecentlyPlayed => {} // API provides this order.
         }
         rows
+    }
+
+    /// The chips the filter row offers for the current instances: (key, label). See `filter::chips`.
+    pub fn filter_chips(&self) -> Vec<(String, String)> {
+        filter::chips(&self.instances, self.now_seconds)
+    }
+
+    /// The instance the hero card features: the most recently played (the first one when none was played).
+    pub fn hero(&self) -> Option<&Instance> {
+        self.instances
+            .iter()
+            .enumerate()
+            .max_by_key(|(index, i)| (i.last_played_s, std::cmp::Reverse(*index)))
+            .map(|(_, i)| i)
     }
 
     /// Broken folders as rows. The id is the folder name, passed back to repair_broken_instance / remove_broken_instance.
@@ -401,8 +408,10 @@ pub fn screenshot_fixture(state: &str) -> Model {
                 busy_task: None,
                 broken: false,
                 fixture_cover: FIXTURE_COVERS[i],
+                last_played_s: unix_now() - age,
             })
             .collect(),
+        now_seconds: unix_now(),
         ..Model::default()
     };
     match state {
@@ -471,20 +480,18 @@ fn unix_now() -> i64 {
         .unwrap_or(0)
 }
 
-/// The toolbar's saved view, sort and filter: (compact, sort key, filter key), in the toolbar's own spelling.
-/// Filter keys are stored lowercase in config and shown capitalised by the toolbar.
+/// The toolbar's saved view, sort and filter: (compact, sort key, filter key). Filter keys are lowercase
+/// (the chip keys), as stored in config.
 pub fn saved_toolbar(config: &Value) -> (bool, String, String) {
     let compact = config["ui"]["instances_view"].as_str() == Some("list");
     let sort = config["ui"]["instances_sort"]
         .as_str()
         .unwrap_or("recent")
         .to_owned();
-    let filter = match config["ui"]["instances"]["filter_tab"].as_str() {
-        Some("modded") => "Modded",
-        Some("vanilla") => "Vanilla",
-        Some("horizon") => "Horizon",
-        _ => "all",
-    };
+    let filter = config["ui"]["instances"]["filter_tab"]
+        .as_str()
+        .filter(|key| !key.is_empty())
+        .unwrap_or("all");
     (compact, sort, filter.to_owned())
 }
 
@@ -522,15 +529,6 @@ pub fn load_saved_toolbar<T: slint::ComponentHandle + 'static>(
     });
 }
 
-pub fn filter_from_key(key: &str) -> Filter {
-    match key.to_ascii_lowercase().as_str() {
-        "modded" => Filter::Modded,
-        "vanilla" => Filter::Vanilla,
-        "horizon" => Filter::Horizon,
-        _ => Filter::All,
-    }
-}
-
 pub fn sort_from_key(key: &str) -> Sort {
     match key {
         "name" => Sort::Name,
@@ -549,7 +547,7 @@ mod toolbar_prefs_tests {
             "instances": {"filter_tab": "horizon"}}});
         assert_eq!(
             saved_toolbar(&saved),
-            (true, "played".to_owned(), "Horizon".to_owned())
+            (true, "played".to_owned(), "horizon".to_owned())
         );
         let defaults = json!({"ui": {"instances_view": "grid", "instances_sort": "recent",
             "instances": {"filter_tab": "all"}}});
@@ -740,5 +738,24 @@ mod tests {
         assert!(empty.cover.is_none() && empty.cover_image(INSTANCE_CARD_COVER).is_some());
         assert!(gone.cover_image(INSTANCE_CARD_COVER).is_some());
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn hero_is_the_most_recently_played_instance_or_the_first() {
+        let m = Model::from_response(
+            &json!({"instances":[
+                {"id":"a","name":"Old","loader":"fabric","mc_version":"1.20","last_played":100.0},
+                {"id":"b","name":"Newest","loader":"forge","mc_version":"1.20","last_played":900.0},
+                {"id":"c","name":"Never","loader":"vanilla","mc_version":"1.21"}]}),
+            1000,
+        );
+        assert_eq!(m.hero().map(|i| i.id.as_str()), Some("b"));
+        assert_eq!(m.visible("", Filter::Recent, Sort::RecentlyPlayed).len(), 2);
+        let unplayed = Model::from_response(
+            &json!({"instances":[{"id":"x","name":"X","loader":"vanilla","mc_version":"1.21"}]}),
+            1000,
+        );
+        assert_eq!(unplayed.hero().map(|i| i.id.as_str()), Some("x"));
+        assert!(Model::default().hero().is_none());
     }
 }

@@ -10,6 +10,9 @@ use vx_ui_core::route::RouteDispatch;
 use vx_ui_skin::tour;
 use vx_ui_slint::{AppWindow, HorizonBuild, HorizonDiskRow, HorizonInstance, HorizonState, Nav};
 
+/// Most build output lines the live log keeps; older ones drop off the top.
+const MAX_LOG_LINES: usize = 40;
+
 thread_local! {
     // Task watchers by task id, kept on the UI thread until the task reports its end (BE-HZN-09).
     static TASKS: RefCell<HashMap<String, vx_core::events::Subscription>> = RefCell::new(HashMap::new());
@@ -171,15 +174,56 @@ fn follow(ui: &AppWindow, c: &Controller, result: Result<serde_json::Value, ApiE
         reload(ui, c);
         return;
     };
+    start_log(ui);
+    // Live output: the task's messages and progress, into the log and the running step.
+    let log_key = format!("{id}#log");
+    let log = c.on_task_in_event_loop(ui.as_weak(), id.clone(), apply_task_event);
+    keep_task(log_key.clone(), log);
     let (c2, key) = (c.clone(), id.clone());
     let sub = c.on_task_end(ui.as_weak(), id.clone(), move |ui: AppWindow| {
         drop_task(&key);
+        drop_task(&log_key);
         // the build changed, so the last check is stale (BE-HZN-04)
         LAST_CHECK.with(|c| *c.borrow_mut() = None);
         ui.global::<HorizonState>().set_busy(false);
         reload(&ui, &c2);
     });
     keep_task(id, sub);
+}
+
+/// Clears the live log for a task that is starting, then shows its progress and messages as they arrive.
+fn start_log(ui: &AppWindow) {
+    let s = ui.global::<HorizonState>();
+    s.set_build_log(model(Vec::new()));
+    s.set_build_progress(-1.0);
+    s.set_build_message("".into());
+}
+
+/// One update from a build task: its progress (-1 when it reports none) and its newest message, added to the log.
+fn apply_task_event(ui: AppWindow, event: serde_json::Value) {
+    let s = ui.global::<HorizonState>();
+    let progress = event["progress"]
+        .as_f64()
+        .map_or(-1.0, |p| p.clamp(0.0, 1.0) as f32);
+    s.set_build_progress(progress);
+    let message = event["message"].as_str().unwrap_or("").trim().to_owned();
+    if message.is_empty() {
+        return;
+    }
+    s.set_build_message(message.clone().into());
+    let lines: Vec<String> = s.get_build_log().iter().map(|l| l.to_string()).collect();
+    let lines = with_log_line(lines, &message);
+    s.set_build_log(model(lines.into_iter().map(Into::into).collect()));
+}
+
+/// Appends a line unless it repeats the last one, and keeps only the newest `MAX_LOG_LINES`.
+fn with_log_line(mut lines: Vec<String>, message: &str) -> Vec<String> {
+    if lines.last().map(String::as_str) != Some(message) {
+        lines.push(message.to_owned());
+    }
+    let excess = lines.len().saturating_sub(MAX_LOG_LINES);
+    lines.drain(..excess);
+    lines
 }
 
 /// After a dedicated server start or stop returns a task, show it as busy until the task ends, then reload.
@@ -397,7 +441,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
 
 #[cfg(test)]
 mod tests {
-    use super::tick_due;
+    use super::{tick_due, with_log_line, MAX_LOG_LINES};
 
     #[test]
     fn a_running_server_is_read_every_fifth_tick_and_a_transition_every_tick() {
@@ -407,5 +451,18 @@ mod tests {
         assert!(!tick_due(false, true, 4));
         assert!(tick_due(false, true, 5));
         assert!(tick_due(false, true, 10));
+    }
+
+    #[test]
+    fn the_log_skips_a_repeated_line_and_keeps_only_the_newest() {
+        let lines = with_log_line(vec!["a".into()], "a");
+        assert_eq!(lines, vec!["a".to_string()]);
+        let lines = with_log_line(lines, "b");
+        assert_eq!(lines, vec!["a".to_string(), "b".to_string()]);
+        let full: Vec<String> = (0..MAX_LOG_LINES).map(|n| n.to_string()).collect();
+        let lines = with_log_line(full, "new");
+        assert_eq!(lines.len(), MAX_LOG_LINES);
+        assert_eq!(lines.last().map(String::as_str), Some("new"));
+        assert_eq!(lines.first().map(String::as_str), Some("1"));
     }
 }

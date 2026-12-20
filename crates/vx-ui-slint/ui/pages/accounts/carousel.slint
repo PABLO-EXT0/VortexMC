@@ -1,0 +1,115 @@
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Icons } from "../../icons/icons.slint";
+
+// One slot of the account carousel, sized to the stage. `offset` is its distance from the selected slot: 0 is centre
+// stage, 1 a smaller faded neighbour, 2 and beyond hidden. Changing the selection changes offset, so x, y, size and
+// opacity ease to the new place (the slide and fade). The pedestal under the centre slot glows with `glow` (0..1).
+export component CarouselSlot inherits Rectangle {
+    in property<int> offset: 0;
+    in property<image> figure;
+    in property<bool> has-figure: false;
+    in property<string> initials: "";
+    in property<bool> is-add: false;
+    in property<float> glow: 1;
+    callback picked();
+
+    // Centre figure: two thirds of the stage height (220-500 px), half as wide. Neighbours are 80% and 60% of it.
+    property<length> big-h: max(220px, min(root.height * 0.66, 500px));
+    property<float> size-f: abs(root.offset) == 0 ? 1 : (abs(root.offset) == 1 ? 0.8 : 0.6);
+    property<length> fig-h: root.big-h * root.size-f;
+    property<length> fig-w: root.fig-h / 2;
+    property<length> spacing: 320px;
+    // The figures stand on this line, 84 px above the stage bottom, so the position dots sit below the pedestal.
+    property<length> floor-y: root.height - 84px;
+    property<length> cx: root.width / 2 + root.offset * root.spacing;
+    property<float> op: abs(root.offset) == 0 ? 1 : (abs(root.offset) == 1 ? 0.42 : 0);
+
+    // Pedestal: a soft accent ellipse under the slot. Only the centre one breathes.
+    Rectangle {
+        property<length> pw: 300px * root.size-f;
+        width: self.pw;
+        height: 84px * root.size-f;
+        x: root.cx - self.width / 2;
+        y: root.floor-y - self.height / 2;
+        border-radius: self.height / 2;
+        background: @radial-gradient(circle, Tokens.accent.with-alpha(0.5) 0%, Tokens.accent.with-alpha(0) 70%);
+        opacity: abs(root.offset) == 0 ? root.glow : (abs(root.offset) == 1 ? 0.3 : 0);
+        animate x, y, width, height, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+    }
+    // The whole skin figure (nearest-neighbour scaled, so its pixels stay crisp).
+    if root.has-figure && !root.is-add : Image {
+        x: root.cx - root.fig-w / 2;
+        y: root.floor-y - root.fig-h + 8px;
+        width: root.fig-w;
+        height: root.fig-h;
+        source: root.figure;
+        image-fit: contain;
+        image-rendering: pixelated;
+        opacity: root.op;
+        animate x, y, width, height, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+    }
+    // No skin yet: a dim figure-shaped slot with the account's initial.
+    if !root.has-figure && !root.is-add : Rectangle {
+        x: root.cx - root.fig-w / 2;
+        y: root.floor-y - root.fig-h + 8px;
+        width: root.fig-w;
+        height: root.fig-h;
+        border-radius: 16px;
+        background: #37333BFF;
+        border-width: 1px;
+        border-color: #FFFFFF1F;
+        opacity: root.op;
+        animate x, y, width, height, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        Text { width: parent.width; height: parent.height; text: root.initials; color: #E5E8EEFF; font-size: root.fig-h * 0.22; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    // Add account: an accent ring with a plus, last in the carousel.
+    if root.is-add : Rectangle {
+        property<length> d: 160px * root.size-f;
+        width: self.d;
+        height: self.d;
+        x: root.cx - self.width / 2;
+        y: root.floor-y - root.fig-h / 2 - self.height / 2;
+        border-radius: self.d / 2;
+        border-width: 1.5px;
+        border-color: Tokens.accent.with-alpha(0.55);
+        background: touch.has-hover ? Tokens.accent.with-alpha(0.14) : Tokens.accent.with-alpha(0.05);
+        opacity: root.op;
+        animate x, y, width, height, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        Image { x: parent.width * 0.32; y: parent.height * 0.32; width: parent.width * 0.36; height: parent.width * 0.36; source: Icons.plus; colorize: Tokens.accent; }
+        Text { x: (parent.width - 180px) / 2; y: -40px; width: 180px; height: 26px; text: "Add account"; color: Tokens.muted; font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    // The figure column is the click target. Only the centre and its two neighbours can be picked.
+    touch := TouchArea {
+        enabled: abs(root.offset) <= 1;
+        mouse-cursor: pointer;
+        x: root.cx - root.fig-w / 2 - 24px;
+        width: root.fig-w + 48px;
+        y: 0px;
+        height: root.height;
+        clicked => { root.picked(); }
+    }
+}
+
+// Round arrow button at the stage edge. It fades out when there is nothing to step to.
+export component CarouselArrow inherits Rectangle {
+    in property<image> glyph;
+    in property<bool> available: true;
+    callback clicked();
+    width: 48px;
+    height: 48px;
+    border-radius: 24px;
+    background: arrow-touch.has-hover && root.available ? #FFFFFF24 : #FFFFFF12;
+    border-width: 1px;
+    border-color: arrow-touch.has-hover && root.available ? Tokens.accent.with-alpha(0.5) : #FFFFFF26;
+    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    opacity: root.available ? 1 : 0.35;
+    animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    Image { x: 14px; y: 14px; width: 20px; height: 20px; source: root.glyph; colorize: ControlStyle.text; }
+    arrow-touch := TouchArea {
+        enabled: root.available;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}

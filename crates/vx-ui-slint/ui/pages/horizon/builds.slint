@@ -1,10 +1,11 @@
 import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
-import { EmptyState, Skeleton } from "../../controls/indicators.slint";
-import { Icons } from "../../icons/icons.slint";
+import { Skeleton } from "../../controls/indicators.slint";
 import { GlassCard } from "./glass_card.slint";
-import { Ripple, CountUp } from "../../widgets/motion.slint";
+import { Ripple } from "../../widgets/motion.slint";
+import { BouncyScroll } from "../../widgets/scroll.slint";
+import { ActionButton } from "./action_button.slint";
 import { HorizonBuild } from "./types.slint";
 
 // Small text button for the build rows. tone "danger" is the red confirm; live false hides and disables it.
@@ -39,7 +40,7 @@ component RowChip inherits Rectangle {
 }
 
 // One installed build. Hover shows Remove; a pending remove swaps the right side for "Remove? Yes / Cancel".
-component BuildRow inherits Rectangle {
+export component BuildRow inherits Rectangle {
     in property<HorizonBuild> build;
     in property<int> slot;
     in property<bool> pending: false;
@@ -100,39 +101,64 @@ component BuildRow inherits Rectangle {
     }
 }
 
-// Installed builds: every build in a scrolling list, with an empty state and skeleton rows while loading.
+// Installed builds: a scrolling list of rows (BuildRow, with Remove), the disk share in the footer, and an empty state.
 export component HorizonBuildsCard inherits GlassCard {
     in property<[HorizonBuild]> builds: [];
     in property<bool> loading: false;
+    in property<float> disk-used-fraction: 0;
+    in property<string> free-space: "—";
     in-out property<string> pending-id: "";
     callback remove(string);
     callback install();
+    property<int> used-pct: round(max(0, min(1, root.disk-used-fraction)) * 100.0);
     Text {
-        x: 36px; y: 22px; width: 300px; height: 34px; text: "Installed builds"; color: Tokens.ink;
-        font-family: "Inter"; font-size: 22px; font-weight: 700; vertical-alignment: center;
+        x: 24px; y: 18px; width: 260px; height: 30px; text: "Installed builds"; color: Tokens.ink;
+        font-family: "Inter"; font-size: 20px; font-weight: 700; vertical-alignment: center;
     }
-    // The count eases up from 0 when the list appears.
-    if root.builds.length > 0 && !root.loading: CountUp {
-        x: root.width - 196px; y: 22px; width: 160px; height: 34px;
-        value: root.builds.length;
-        suffix: root.builds.length == 1 ? " build" : " builds";
+    Text {
+        x: root.width - 224px; y: 18px; width: 200px; height: 30px;
+        text: root.builds.length == 1 ? "1 build" : "\{root.builds.length} builds";
         color: Tokens.muted; font-family: "Inter"; font-size: 15px; horizontal-alignment: right; vertical-alignment: center;
     }
-    for placeholder[index] in [0, 1, 2]: Skeleton {
-        visible: root.loading; x: 16px; y: 84px + index * 66px; width: root.width - 32px; height: 60px; radius: 14px;
+    for placeholder[index] in [0, 1]: Skeleton {
+        visible: root.loading; x: 12px; y: 58px + index * 66px; width: root.width - 24px; height: 60px; radius: 14px;
     }
-    if root.builds.length == 0 && !root.loading: EmptyState {
-        x: 0px; y: 96px; width: root.width; height: 220px;
-        title: "No installed builds"; description: "Builds you install for Horizon will appear here.";
-        icon: Icons.cloud-download; action-label: "Install build";
-        action => { root.install(); }
+    if root.builds.length == 0 && !root.loading: Text {
+        x: 24px; y: 60px; width: root.width - 48px; height: 44px; wrap: word-wrap;
+        text: "No installed builds yet. Install one to prepare Horizon.";
+        color: Tokens.muted; font-family: "Inter"; font-size: 15px; vertical-alignment: top;
     }
-    for build[index] in root.builds: BuildRow {
-        x: 16px; y: 84px + index * 66px; width: root.width - 32px;
-        build: build; slot: index;
-        pending: root.pending-id == build.id;
-        ask-remove => { root.pending-id = build.id; }
-        confirm-remove => { root.pending-id = ""; root.remove(build.id); }
-        cancel-remove => { root.pending-id = ""; }
+    if root.builds.length == 0 && !root.loading: ActionButton {
+        x: 24px; y: 110px; width: 180px; height: 40px; label: "Install build"; primary: true; label-size: 15px;
+        clicked => { root.install(); }
+    }
+    BouncyScroll {
+        x: 12px; y: 56px; width: root.width - 24px; height: root.height - 56px - 50px;
+        content-width: root.width - 24px;
+        content-height: max(1px, root.builds.length * 66px);
+        for build[index] in root.builds: BuildRow {
+            x: 0px; y: index * 66px; width: parent.width;
+            build: build; slot: index;
+            pending: root.pending-id == build.id;
+            ask-remove => { root.pending-id = build.id; }
+            confirm-remove => { root.pending-id = ""; root.remove(build.id); }
+            cancel-remove => { root.pending-id = ""; }
+        }
+    }
+    // Disk share: Horizon's part of the disk, with the free space beside it.
+    Rectangle {
+        x: 24px; y: root.height - 30px; width: root.width - 48px; height: 6px; border-radius: 3px;
+        background: #FFFFFF1F; clip: true;
+        Rectangle {
+            x: 0px; y: 0px; height: parent.height; border-radius: 3px;
+            width: parent.width * max(0, min(1, root.disk-used-fraction));
+            background: Tokens.accent;
+            animate width { duration: ControlStyle.slow; easing: ease-out-quart; }
+        }
+    }
+    Text {
+        x: 24px; y: root.height - 22px; width: root.width - 48px; height: 18px;
+        text: "Horizon uses \{root.used-pct}% of disk · \{root.free-space} free";
+        color: Tokens.muted; font-family: "Inter"; font-size: 13px; overflow: elide; vertical-alignment: center;
     }
 }

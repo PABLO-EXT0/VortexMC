@@ -47,7 +47,7 @@ export { AccountRow } from "pages/accounts.slint";
 export { HorizonBuild, HorizonDiskRow, HorizonInstance } from "pages/horizon.slint";
 export { InstanceRow, BrokenRow } from "pages/instances.slint";
 export { BlockedFinding, BlockedFix } from "controls/launch_blocked_dialog.slint";
-export { ServerCard, ConsoleLine, AddonItem, AddonHit, AddonVersion } from "pages/servers/types.slint";
+export { ServerCard, ConsoleLine, AddonItem, AddonHit, AddonVersion, SavedServer, JoinInstance } from "pages/servers/types.slint";
 export { TrashRow } from "pages/trash/state.slint";
 export { PanelInstance, PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "pages/panels/types.slint";
 export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult, SettingsState, InstanceState, InstanceMoreState, SettingsMoreState, ServersState, TrashState, CloseState, NewInstanceState }
@@ -195,11 +195,11 @@ export component AppWindow inherits Window {
         background: transparent;
         HomeHost { visible: Nav.route == "home"; x: 87px * root.ui-scale + root.slide; y: 60px * root.ui-scale; opacity: root.fade(Nav.route == "home"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } width: max(0px, parent.width - 174px); height: max(0px, parent.height - 60px); ui-scale: root.ui-scale; }
         DiscoverPage { visible: Nav.route == "discover"; x: 87px * root.ui-scale + root.slide; y: 60px * root.ui-scale; opacity: root.fade(Nav.route == "discover"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
-        InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale + root.slide; y: 58px * root.ui-scale; opacity: root.fade(Nav.route == "instances"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
+        InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale + root.slide; y: 58px * root.ui-scale; width: max(0px, parent.width - 172px); height: max(0px, parent.height - 58px); opacity: root.fade(Nav.route == "instances"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         ServersPage { visible: Nav.route == "servers"; x: 86px * root.ui-scale + root.slide; y: 58px * root.ui-scale; opacity: root.fade(Nav.route == "servers"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         TrashPage { visible: Nav.route == "trash"; x: 86px * root.ui-scale + root.slide; y: 58px * root.ui-scale; opacity: root.fade(Nav.route == "trash"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale + root.slide; y: 60px * root.ui-scale; opacity: root.fade(Nav.route == "skin"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
-        AccountsHost { visible: Nav.route == "accounts"; x: 86px * root.ui-scale + root.slide; y: 75px * root.ui-scale; opacity: root.fade(Nav.route == "accounts"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
+        AccountsHost { visible: Nav.route == "accounts"; x: 86px * root.ui-scale + root.slide; y: 75px * root.ui-scale; width: max(0px, parent.width - 172px * root.ui-scale); height: max(0px, parent.height - 99px * root.ui-scale); opacity: root.fade(Nav.route == "accounts"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         HorizonHost { visible: Nav.route == "horizon"; x: 86px * root.ui-scale + root.slide; y: 75px * root.ui-scale; opacity: root.fade(Nav.route == "horizon"); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         SettingsPage { visible: Nav.route == "settings"; x: 86px * root.ui-scale + root.slide; y: 57px * root.ui-scale; opacity: root.fade(self.visible); animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; } }
         InstanceHost {

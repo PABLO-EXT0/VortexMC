@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skin — three directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#0e0c10;color:#f4efe9;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:48px 32px 96px}
+.page-head{max-width:1280px;margin:0 auto 32px}
+.page-head h1{font-size:28px;font-weight:600;letter-spacing:-.01em}
+.page-head p{font-size:15px;color:rgba(244,239,233,.6);margin-top:6px}
+.dir{max-width:1280px;margin:0 auto 64px}
+.dir-head{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:20px}
+.dir-head h2{font-size:22px;font-weight:600;color:#FFBC79;letter-spacing:-.01em;margin-bottom:8px}
+.dir-head ul{list-style:none;font-size:15px;line-height:1.5;color:rgba(244,239,233,.84)}
+.dir-head li{padding-left:16px;position:relative;margin-bottom:6px}
+.dir-head li::before{content:"";position:absolute;left:0;top:.6em;width:6px;height:6px;border-radius:50%;background:#FFBC79;opacity:.8}
+.dir-head .motion li::before{background:transparent;border:1.5px solid #FFBC79;width:7px;height:7px}
+.dir-head .motion-label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:rgba(244,239,233,.5);margin-bottom:6px;grid-column:span 2}
+
+/* ---------- frame (whole window, 16:9) ---------- */
+.frame{position:relative;width:100%;max-width:1280px;aspect-ratio:16/9;container-type:inline-size;overflow:hidden;border-radius:1.2cqw;background:#0e0c10;box-shadow:0 40px 80px -30px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.06);font-size:1.15cqw}
+.wall{position:absolute;inset:0;background:url(assets/cherry-dusk.jpg) center/cover no-repeat;transform:scale(1.04);animation:drift 26s ease-in-out infinite alternate}
+.wall::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,12,16,.45),rgba(14,12,16,.12) 38%,rgba(14,12,16,.55))}
+
+/* ---------- header (identical across directions) ---------- */
+.hdr{position:absolute;left:0;right:0;top:0;height:4.4cqw;display:flex;align-items:center;padding:0 1.6cqw;gap:1.2cqw;z-index:5;background:linear-gradient(180deg,rgba(18,16,20,.86),rgba(18,16,20,.6));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.06)}
+.brand{display:flex;align-items:center;gap:.7cqw;font-weight:600;font-size:1.3cqw;letter-spacing:.005em;margin-left:.4cqw}
+.logo{width:2.4cqw;height:2.4cqw;background:#FFBC79;-webkit-mask:url(assets/vortex-swirl.png) center/contain no-repeat;mask:url(assets/vortex-swirl.png) center/contain no-repeat;filter:drop-shadow(0 0 .8cqw rgba(255,188,121,.35))}
+.tabs{display:flex;gap:1.9cqw;margin-left:3cqw;font-size:1.15cqw;color:rgba(244,239,233,.66)}
+.tab{position:relative;padding:.6cqw 0;white-space:nowrap}
+.tab.on{color:#f4efe9}
+.tab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1.05cqw;height:.2cqw;border-radius:.2cqw;background:#FFBC79;box-shadow:0 0 1.2cqw rgba(255,188,121,.6)}
+.hicons{margin-left:auto;display:flex;align-items:center;gap:.4cqw}
+.hic{position:relative;width:2.2cqw;height:2.2cqw;border:0;background:transparent;color:rgba(244,239,233,.8);border-radius:.8cqw;display:grid;place-items:center}
+.hic svg{width:1.3cqw;height:1.3cqw}
+.hic.bell::after{content:"";position:absolute;top:.45cqw;right:.5cqw;width:.5cqw;height:.5cqw;border-radius:50%;background:#FF7A6B}
+.sep{width:1px;height:2.4cqw;background:rgba(255,255,255,.1);margin:0 .7cqw}
+.chip{display:flex;align-items:center;gap:.7cqw;padding:.3cqw .9cqw .3cqw .3cqw;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:1.15cqw}
+.chip svg{width:1.1cqw;height:1.1cqw;color:rgba(244,239,233,.6)}
+.chip .head{--u:.28cqw;border-radius:.3cqw}
+.wnd{display:flex;gap:.3cqw;margin-left:.6cqw}
+.wnd button{width:2.2cqw;height:2.2cqw;border:0;background:transparent;color:rgba(244,239,233,.7);border-radius:.6cqw;display:grid;place-items:center;transition:background .2s,color .2s}
+.wnd button:hover{background:rgba(255,255,255,.08)}
+.wnd button:last-child:hover{background:#c94c4c;color:#fff}
+.wnd svg{width:1.1cqw;height:1.1cqw}
+.hic svg,.wnd svg,.chip svg,.btn svg,.seg svg,.ul-tabs svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- shared body + components ---------- */
+.body{position:absolute;left:0;right:0;top:4.4cqw;bottom:0;padding:2.4cqw;z-index:1;color:#f4efe9}
+.glass{position:relative;background:linear-gradient(180deg,rgba(30,26,32,.74),rgba(20,18,22,.6));backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);border:1px solid rgba(255,255,255,.09);border-radius:1.2cqw;box-shadow:0 2cqw 4cqw -1.2cqw rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.05);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,border-color .35s}
+.glass:hover{box-shadow:0 2.4cqw 5cqw -1.2cqw rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.07)}
+.rise{animation:rise .75s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+.kick{font-size:.95cqw;letter-spacing:.14em;text-transform:uppercase;color:rgba(244,239,233,.5);font-weight:500}
+h3,h4{font-weight:600;letter-spacing:-.01em}
+.muted{color:rgba(244,239,233,.58)}
+.num{font-variant-numeric:tabular-nums}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.6cqw;height:3.2cqw;padding:0 1.4cqw;border-radius:.9cqw;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#f4efe9;font:inherit;font-size:1.05cqw;font-weight:500;cursor:pointer;transition:transform .25s cubic-bezier(.2,.8,.2,1),background .25s,border-color .25s,box-shadow .25s}
+.btn svg{width:1.1cqw;height:1.1cqw}
+.btn:hover{transform:translateY(-1px);border-color:rgba(255,188,121,.5);background:rgba(255,188,121,.08)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn.primary{background:linear-gradient(180deg,#FFCB92,#FFBC79);color:#2a1d10;border-color:rgba(255,255,255,.35);box-shadow:0 .6cqw 1.6cqw -.6cqw rgba(255,188,121,.55),inset 0 1px 0 rgba(255,255,255,.4)}
+.btn.primary:hover{box-shadow:0 .9cqw 2.2cqw -.6cqw rgba(255,188,121,.7),inset 0 1px 0 rgba(255,255,255,.5);background:linear-gradient(180deg,#FFD6A4,#FFC585)}
+.btn.ghost{height:2.6cqw;font-size:.98cqw;padding:0 1cqw;border-color:rgba(255,255,255,.1);background:transparent}
+
+.seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:.3cqw;border-radius:1cqw;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.1)}
+.seg>button{position:relative;z-index:1;height:2.5cqw;padding:0 1.2cqw;border:0;background:none;color:rgba(244,239,233,.66);font:inherit;font-size:1.05cqw;font-weight:500;cursor:pointer;transition:color .3s;white-space:nowrap}
+.seg>button:hover{color:#f4efe9}
+.seg>button.on{color:#2a1d10}
+.seg::before{content:"";position:absolute;top:.3cqw;bottom:.3cqw;left:.3cqw;width:calc((100% - .6cqw) / var(--n,3));border-radius:.75cqw;background:linear-gradient(180deg,#FFCB92,#FFBC79);box-shadow:0 .4cqw 1cqw -.4cqw rgba(255,188,121,.6),inset 0 1px 0 rgba(255,255,255,.45);transform:translateX(calc(var(--i,0) * 100%));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+
+.ul-tabs{display:flex;gap:2cqw;font-size:1.1cqw;color:rgba(244,239,233,.6)}
+.ul-tabs button{position:relative;padding:.6cqw 0;border:0;background:none;color:inherit;font:inherit;font-weight:500;cursor:pointer;transition:color .25s}
+.ul-tabs button::after{content:"";position:absolute;left:0;right:0;bottom:-.1cqw;height:.22cqw;border-radius:.2cqw;background:#FFBC79;transform:scaleX(0);transform-origin:left;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.ul-tabs button.on{color:#f4efe9}
+.ul-tabs button.on::after{transform:scaleX(1)}
+.ul-tabs button:hover{color:#f4efe9}
+
+.field{display:flex;align-items:center;gap:.7cqw;height:3cqw;padding:0 1cqw;border-radius:.9cqw;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);color:rgba(244,239,233,.5);font-size:1.05cqw;transition:border-color .25s,box-shadow .25s}
+.field:focus-within,.field:hover{border-color:rgba(255,188,121,.45);box-shadow:0 0 0 .25cqw rgba(255,188,121,.12)}
+.field svg{width:1.1cqw;height:1.1cqw;flex:none}
+.field input{flex:1;background:none;border:0;outline:0;color:#f4efe9;font:inherit;min-width:0}
+.field input::placeholder{color:rgba(244,239,233,.42)}
+
+.drop{display:grid;place-items:center;text-align:center;border:1px dashed rgba(255,188,121,.38);background:linear-gradient(180deg,rgba(255,188,121,.05),rgba(0,0,0,.12));border-radius:1.2cqw;transition:border-color .3s,background .3s,box-shadow .3s;cursor:pointer;padding:1.6cqw}
+.drop:hover{border-color:#FFBC79;background:linear-gradient(180deg,rgba(255,188,121,.1),rgba(0,0,0,.12));box-shadow:inset 0 0 0 1px rgba(255,188,121,.18)}
+.drop .ring{width:3.6cqw;height:3.6cqw;margin:0 auto .8cqw;border-radius:50%;display:grid;place-items:center;background:rgba(255,188,121,.12);color:#FFBC79;animation:float 3.6s ease-in-out infinite}
+.drop .ring svg{width:1.5cqw;height:1.5cqw}
+.drop b{display:block;font-weight:600;font-size:1.1cqw}
+.drop span{font-size:.98cqw;color:rgba(244,239,233,.55)}
+
+/* ---------- skin head + figure ---------- */
+.head{position:relative;display:inline-block;flex:none;--u:.3cqw;width:calc(8 * var(--u));height:calc(8 * var(--u));background-image:var(--tex);background-size:calc(64 * var(--u)) calc(64 * var(--u));background-position:calc(-8 * var(--u)) calc(-8 * var(--u));image-rendering:pixelated;image-rendering:pixelated;border-radius:calc(.5 * var(--u));box-shadow:0 .3cqw .8cqw -.3cqw rgba(0,0,0,.6)}
+.head::after{content:"";position:absolute;inset:0;background-image:var(--tex);background-size:calc(64 * var(--u)) calc(64 * var(--u));background-position:calc(-40 * var(--u)) calc(-8 * var(--u));image-rendering:pixelated}
+.fig{position:relative;width:calc(16 * var(--u));height:calc(32 * var(--u));--u:1cqw;animation:bob 4.2s ease-in-out infinite;transform-origin:50% 100%}
+.fig .limb{position:absolute;left:calc(var(--l) * var(--u));top:calc(var(--t) * var(--u));width:calc(var(--w) * var(--u));height:calc(var(--h) * var(--u));transform-origin:50% 0}
+.fig .p{position:absolute;inset:0;background-image:var(--tex);background-size:calc(64 * var(--u)) calc(64 * var(--u));background-position:calc(var(--x) * var(--u) * -1) calc(var(--y) * var(--u) * -1);image-rendering:pixelated}
+.fig .cape{position:absolute;left:calc(3 * var(--u));top:calc(8 * var(--u));width:calc(10 * var(--u));height:calc(16 * var(--u));background:linear-gradient(180deg,#8a3f2b,#3f1d17 70%,#2a1310);clip-path:polygon(0 0,100% 0,100% 92%,50% 100%,0 92%);transform-origin:50% 0;animation:sway 3.2s ease-in-out infinite alternate;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.fig .limb.rarm,.fig .limb.larm,.fig .limb.rleg,.fig .limb.lleg{transform-origin:50% 0}
+.fig[data-pose=idle] .rarm,.fig[data-pose=idle] .larm{animation:breathe 3s ease-in-out infinite alternate}
+.fig[data-pose=walk] .rarm,.fig[data-pose=walk] .lleg{animation:swA 1s ease-in-out infinite alternate}
+.fig[data-pose=walk] .larm,.fig[data-pose=walk] .rleg{animation:swB 1s ease-in-out infinite alternate}
+.fig[data-pose=wave] .larm{animation:wave 1.3s ease-in-out infinite alternate}
+.fig[data-pose=wave] .rarm{transform:rotate(3deg)}
+.fig[data-pose=sneak] .body{transform:scaleY(.94);transform-origin:50% 0}
+.fig[data-pose=sneak] .rarm,.fig[data-pose=sneak] .larm{transform:rotate(14deg)}
+.fig[data-pose=sneak] .rleg,.fig[data-pose=sneak] .lleg{transform:rotate(-6deg)}
+.floor{width:14cqw;height:2cqw;margin:-.6cqw auto 0;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent)}
+
+/* ---------- motion keyframes ---------- */
+@keyframes rise{from{opacity:0;transform:translateY(1.2cqw)}to{opacity:1;transform:none}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-.45cqw)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-.4cqw)}}
+@keyframes pulse{0%,100%{opacity:.7;transform:translate(-50%,-50%) scale(1)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
+@keyframes sway{from{transform:skewX(-2deg)}to{transform:skewX(3deg)}}
+@keyframes swA{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
+@keyframes swB{from{transform:rotate(28deg)}to{transform:rotate(-28deg)}}
+@keyframes wave{from{transform:rotate(-150deg)}to{transform:rotate(-172deg)}}
+@keyframes breathe{from{transform:rotate(0)}to{transform:rotate(2.5deg)}}
+@keyframes drift{from{transform:scale(1.04) translate(0,0)}to{transform:scale(1.08) translate(-.6cqw,-.3cqw)}}
+@keyframes sheen{0%{transform:translateX(-120%) skewX(-18deg)}60%,100%{transform:translateX(260%) skewX(-18deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* =========================================================
+   A · DRESSING ROOM
+   ========================================================= */
+.body.a{display:flex;flex-direction:column;gap:1.6cqw}
+.a-top{display:flex;align-items:center;justify-content:space-between}
+.a-top .seg{width:31cqw}
+.a-main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 25cqw;gap:1.6cqw}
+.stage{display:flex;flex-direction:column;align-items:center;padding:1.8cqw 2cqw 1.6cqw;overflow:hidden}
+.spot{position:absolute;left:50%;top:44%;width:56cqw;height:56cqw;border-radius:50%;background:radial-gradient(closest-side,rgba(255,188,121,.22),rgba(255,188,121,.04) 60%,transparent);transform:translate(-50%,-50%);animation:pulse 5s ease-in-out infinite;pointer-events:none}
+.stage-top{position:relative;width:100%;display:flex;align-items:flex-start;justify-content:space-between}
+.stage-top h3{font-size:2.5cqw;line-height:1.1}
+.stage-top p{font-size:1cqw;color:rgba(244,239,233,.55);margin-top:.4cqw}
+.stage-top .seg{width:21cqw}
+.fig-wrap{position:relative;flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4cqw}
+.fig-wrap .fig{--u:1.02cqw}
+.pose-row{position:relative;width:100%;display:flex;align-items:center;justify-content:space-between;gap:1.2cqw;padding-top:1cqw;border-top:1px solid rgba(255,255,255,.07)}
+.pose-row .label{font-size:1cqw;color:rgba(244,239,233,.55);letter-spacing:.02em}
+.pose-row .seg{flex:1;max-width:34cqw}
+.a-side{display:flex;flex-direction:column;gap:1.6cqw;min-height:0}
+.hist{padding:1.4cqw 1.2cqw;display:flex;flex-direction:column;gap:.4cqw}
+.hist h4{font-size:1.2cqw;padding:.2cqw .4cqw .8cqw}
+.hi{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:1cqw;align-items:center;padding:.8cqw .6cqw;border-radius:.9cqw;transition:background .3s}
+.hi:hover{background:rgba(255,255,255,.05)}
+.hi b{font-weight:500;font-size:1.05cqw;display:block}
+.hi small{font-size:.9cqw;color:rgba(244,239,233,.5)}
+.hi .btn{opacity:0;transform:translateX(.8cqw);transition:opacity .3s,transform .4s cubic-bezier(.2,.8,.2,1),background .25s}
+.hi:hover .btn{opacity:1;transform:none}
+.a-side .drop{flex:1}
+.a-side .drop .ring{animation-duration:4s}
+
+/* =========================================================
+   B · EDITORIAL LOOKBOOK
+   ========================================================= */
+.body.b{display:grid;grid-template-columns:29cqw 1fr;gap:1.6cqw}
+.b-profile{display:flex;flex-direction:column;padding:2cqw;overflow:hidden}
+.b-profile::before{content:"";position:absolute;inset:0;background:radial-gradient(90% 55% at 50% 0%,rgba(255,188,121,.18),transparent 70%);pointer-events:none}
+.b-profile h3{font-family:inherit;font-size:3cqw;line-height:1.05;margin-top:.6cqw;letter-spacing:-.02em}
+.b-profile .fig-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.b-profile .fig{--u:.98cqw}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:.8cqw;margin:1.2cqw 0 1.4cqw}
+.facts div{padding:.9cqw .8cqw;border-radius:.9cqw;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.07)}
+.facts dt{font-size:.85cqw;color:rgba(244,239,233,.5)}
+.facts dd{font-size:1.05cqw;font-weight:500;margin-top:.3cqw;font-variant-numeric:tabular-nums}
+.b-actions{display:flex;gap:.8cqw}
+.b-actions .btn{flex:1}
+.b-main{display:flex;flex-direction:column;gap:1.6cqw;min-height:0}
+.b-feature{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2cqw;padding:1.8cqw 2.2cqw;overflow:hidden}
+.b-feature::after{content:"";position:absolute;top:0;bottom:0;width:18%;left:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent);animation:sheen 7s ease-in-out infinite;pointer-events:none}
+.b-feature .head{--u:1.55cqw;border-radius:.9cqw}
+.b-feature h3{font-size:2.2cqw;margin-top:.3cqw}
+.b-feature p{font-size:1.05cqw;color:rgba(244,239,233,.6);margin-top:.4cqw}
+.b-bar{display:flex;align-items:center;justify-content:space-between;gap:2cqw;padding:0 .4cqw}
+.b-bar .field{width:28cqw}
+.b-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:1.2cqw}
+.tile{position:relative;display:flex;flex-direction:column;overflow:hidden;padding:1cqw;border-radius:1.2cqw;background:linear-gradient(180deg,rgba(32,28,34,.8),rgba(18,16,20,.7));border:1px solid rgba(255,255,255,.08);box-shadow:0 1.2cqw 2.4cqw -1.4cqw rgba(0,0,0,.7);animation:rise .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s);transition:transform .45s cubic-bezier(.2,.8,.2,1),border-color .35s,box-shadow .45s}
+.tile:hover{transform:translateY(-.5cqw);border-color:rgba(255,188,121,.4);box-shadow:0 2cqw 3.4cqw -1.4cqw rgba(0,0,0,.8),0 0 2.4cqw -.6cqw rgba(255,188,121,.3)}
+.tile-art{position:relative;flex:1;display:grid;place-items:center;border-radius:.9cqw;background:radial-gradient(70% 70% at 50% 35%,rgba(255,188,121,.16),rgba(0,0,0,.22) 70%);overflow:hidden}
+.tile-art .head{--u:1.75cqw;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.tile:hover .tile-art .head{transform:translateY(-.4cqw) scale(1.06)}
+.tile-meta{display:flex;align-items:center;justify-content:space-between;gap:.6cqw;padding:.9cqw .3cqw .2cqw}
+.tile-meta b{font-weight:600;font-size:1.1cqw;display:block}
+.tile-meta small{font-size:.9cqw;color:rgba(244,239,233,.5);font-variant-numeric:tabular-nums}
+.tile .tile-apply{position:absolute;left:1cqw;right:1cqw;bottom:1cqw;height:2.8cqw;opacity:0;transform:translateY(1cqw);transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1);justify-content:center}
+.tile:hover .tile-apply{opacity:1;transform:none}
+.tile.add{border-style:dashed;border-color:rgba(255,188,121,.38);background:rgba(255,188,121,.03);align-items:center;justify-content:center;text-align:center}
+.tile.add .ring{width:3.6cqw;height:3.6cqw;border-radius:50%;display:grid;place-items:center;background:rgba(255,188,121,.12);color:#FFBC79;margin:0 auto .8cqw}
+.tile.add .ring svg{width:1.5cqw;height:1.5cqw}
+.tile.add b{font-size:1.1cqw;font-weight:600}
+.tile.add span{font-size:.95cqw;color:rgba(244,239,233,.55)}
+.tile-stack{position:absolute;inset:0;background:linear-gradient(120deg,transparent 40%,rgba(255,255,255,.05) 50%,transparent 60%);transform:translateX(-100%);transition:transform .9s}
+.tile:hover .tile-stack{transform:translateX(100%)}
+
+/* =========================================================
+   C · WARDROBE TIMELINE
+   ========================================================= */
+.body.c{display:grid;grid-template-columns:20cqw 1fr 24cqw;grid-template-rows:1fr 14.5cqw;gap:1.6cqw}
+.c-rail{display:flex;flex-direction:column;padding:1.8cqw 1.2cqw;gap:.5cqw}
+.c-rail .kick{padding:0 .6cqw .8cqw}
+.c-item{position:relative;display:flex;align-items:center;justify-content:space-between;gap:1cqw;padding:.95cqw 1cqw;border-radius:.9cqw;border:0;background:none;color:rgba(244,239,233,.66);font:inherit;font-size:1.1cqw;text-align:left;cursor:pointer;transition:background .3s,color .3s,transform .3s}
+.c-item:hover{background:rgba(255,255,255,.05);color:#f4efe9;transform:translateX(.3cqw)}
+.c-item.on{background:rgba(255,188,121,.1);color:#f4efe9}
+.c-item.on::before{content:"";position:absolute;left:-.6cqw;top:25%;bottom:25%;width:.22cqw;border-radius:.2cqw;background:#FFBC79;box-shadow:0 0 1cqw rgba(255,188,121,.6)}
+.c-item .count{font-size:1cqw;color:rgba(244,239,233,.45);font-variant-numeric:tabular-nums}
+.c-rail .sub{margin-top:auto;padding:1.2cqw .4cqw 0;border-top:1px solid rgba(255,255,255,.07)}
+.c-rail .sub .seg{margin-top:.8cqw;grid-auto-flow:row;grid-auto-columns:auto;grid-auto-rows:1fr}
+.c-rail .sub .seg::before{width:calc(100% - .6cqw);height:calc((100% - .6cqw) / 2);transform:translateY(calc(var(--i,0) * 100%));top:.3cqw;left:.3cqw}
+.c-rail .sub .seg>button{text-align:left;padding:0 1cqw}
+.c-stage{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:1.6cqw;overflow:hidden}
+.c-stage-top{width:100%;display:flex;justify-content:space-between;align-items:baseline}
+.c-stage-top h3{font-size:2.2cqw}
+.c-stage-top .muted{font-size:1cqw}
+.c-center{position:relative;flex:1;width:100%;display:grid;place-items:center}
+.c-ring{position:absolute;width:30cqw;height:30cqw;border-radius:50%;border:1px dashed rgba(255,188,121,.28);animation:spin 40s linear infinite}
+.c-ring::after{content:"";position:absolute;left:50%;top:-.3cqw;width:.6cqw;height:.6cqw;margin-left:-.3cqw;border-radius:50%;background:#FFBC79;box-shadow:0 0 1.2cqw #FFBC79}
+.c-disc{position:absolute;width:21cqw;height:21cqw;border-radius:50%;background:radial-gradient(closest-side,rgba(255,188,121,.2),rgba(255,188,121,.03) 70%,transparent);animation:pulse 5s ease-in-out infinite}
+.c-center .fig{--u:.98cqw;position:relative;z-index:1}
+.c-tools{width:100%;display:flex;align-items:center;justify-content:space-between;gap:1cqw}
+.c-tools .turn{display:flex;gap:.6cqw}
+.turn .btn{width:3.2cqw;padding:0;border-radius:50%}
+.turn .btn svg{width:1.2cqw;height:1.2cqw}
+.c-tools .seg{width:30cqw}
+.c-side{display:flex;flex-direction:column;gap:1.6cqw;min-height:0}
+.c-drop{flex:1.1}
+.capes{padding:1.4cqw;display:flex;flex-direction:column;gap:.8cqw}
+.capes h4{font-size:1.2cqw;margin-bottom:.2cqw}
+.swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:.8cqw}
+.sw{position:relative;display:flex;flex-direction:column;align-items:center;gap:.6cqw;padding:.8cqw .4cqw;border-radius:.9cqw;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08);font-size:.92cqw;color:rgba(244,239,233,.7);cursor:pointer;transition:transform .3s cubic-bezier(.2,.8,.2,1),border-color .3s}
+.sw:hover{transform:translateY(-.3cqw);border-color:rgba(255,188,121,.4)}
+.sw.on{border-color:#FFBC79;color:#f4efe9;box-shadow:0 0 1.4cqw -.4cqw rgba(255,188,121,.6)}
+.sw i{display:block;width:3.2cqw;height:4cqw;clip-path:polygon(0 0,100% 0,100% 92%,50% 100%,0 92%);transform-origin:50% 0;animation:sway 3s ease-in-out infinite alternate}
+.sw.none i{background:rgba(255,255,255,.06);clip-path:none;border-radius:.4cqw;animation:none;border:1px dashed rgba(255,255,255,.2);height:3cqw;width:2.4cqw}
+.sw.dusk i{background:linear-gradient(180deg,#c26a3a,#5b2a1d 70%)}
+.sw.frost i{background:linear-gradient(180deg,#8fb6d8,#2f4a68 70%)}
+.c-strip{grid-column:1 / span 3;display:flex;flex-direction:column;gap:1cqw;padding:1.4cqw 1.6cqw}
+.c-strip-head{display:flex;justify-content:space-between;align-items:center}
+.track{position:relative;display:flex;gap:1.2cqw;align-items:flex-start;overflow:hidden}
+.track::before{content:"";position:absolute;left:1.2cqw;right:1.2cqw;top:2.2cqw;height:1px;background:linear-gradient(90deg,#FFBC79,rgba(255,188,121,.1))}
+.look{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:.6cqw;animation:rise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+.look .dot{position:relative;width:4.4cqw;height:4.4cqw;border-radius:50%;display:grid;place-items:center;background:rgba(20,18,22,.9);border:1px solid rgba(255,255,255,.14);transition:transform .4s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s}
+.look:hover .dot{transform:translateY(-.4cqw) scale(1.06);border-color:rgba(255,188,121,.6);box-shadow:0 0 1.6cqw -.4cqw rgba(255,188,121,.6)}
+.look.now .dot{border-color:#FFBC79;box-shadow:0 0 1.6cqw -.2cqw rgba(255,188,121,.7)}
+.look b{font-weight:500;font-size:1cqw}
+.look small{font-size:.9cqw;color:rgba(244,239,233,.5);font-variant-numeric:tabular-nums;margin-top:-.3cqw}
+.look.now small{color:#FFBC79}
+</style>
+</head>
+<body>
+
+<div class="page-head">
+  <h1>Skin — three directions</h1>
+  <p>Same window chrome in all three. Hover and interact with the mockups to see the motion.</p>
+</div>
+
+<!-- ============================ A ============================ -->
+<section class="dir" id="A">
+  <div class="dir-head">
+    <div>
+      <h2>A · Dressing room</h2>
+      <ul>
+        <li>The figure is the hero: one centred stage with a warm spotlight, instead of a small preview beside a form.</li>
+        <li>Pose and Classic / Slim now sit under the figure, so the controls are next to what they change. The file picker, Apply and Reset form goes away.</li>
+        <li>A right rail holds recent looks and a drop zone, so history and upload are one glance away.</li>
+        <li>Sub-tabs become one sliding segmented control with the amber pill, aligned with the page.</li>
+      </ul>
+    </div>
+    <ul class="motion">
+      <li class="motion-label">Motion</li>
+      <li>Figure bobs gently and the spotlight breathes; idle arms sway.</li>
+      <li>Click Walk or Wave in the pose control to see the figure animate. The segment pill slides between options.</li>
+      <li>Hovering a recent look slides its Apply button in. Panels rise in on entrance.</li>
+    </ul>
+  </div>
+
+  <div class="frame" data-active="skin">
+    <div class="body a">
+      <div class="a-top rise">
+        <div class="seg" style="--n:3">
+          <button class="on">Catalog</button><button>My skins</button><button>Capes</button>
+        </div>
+        <button class="btn primary"><i data-ic="upload"></i>Upload skin</button>
+      </div>
+
+      <div class="a-main">
+        <div class="glass stage rise" style="--d:.08s">
+          <div class="spot"></div>
+          <div class="stage-top">
+            <div>
+              <span class="kick">Current skin</span>
+              <h3 style="margin-top:.4cqw">Pablo</h3>
+              <p class="num">Nightfall · 64 × 64 PNG · applied 2 days ago</p>
+            </div>
+            <div class="seg" style="--n:2">
+              <button class="on" data-slim="0">Classic</button><button data-slim="1">Slim</button>
+            </div>
+          </div>
+          <div class="fig-wrap">
+            <div class="fig" data-skin="nightfall" data-slim="0" data-pose="idle"></div>
+            <div class="floor"></div>
+          </div>
+          <div class="pose-row">
+            <span class="label">Pose</span>
+            <div class="seg" style="--n:4">
+              <button class="on" data-pose="idle">Idle</button><button data-pose="walk">Walk</button><button data-pose="wave">Wave</button><button data-pose="sneak">Sneak</button>
+            </div>
+            <button class="btn ghost" data-cape><i data-ic="plus"></i>Cape</button>
+          </div>
+        </div>
+
+        <aside class="a-side">
+          <div class="glass hist rise" style="--d:.16s">
+            <h4>Recent looks</h4>
+            <div class="hi"><span class="head" data-skin="nightfall" style="--u:.36cqw"></span><div><b>Nightfall</b><small>Classic · 2 days ago</small></div><button class="btn ghost">Apply</button></div>
+            <div class="hi"><span class="head" data-skin="copper" style="--u:.36cqw"></span><div><b>Copper</b><small>Slim · 1 week ago</small></div><button class="btn ghost">Apply</button></div>
+            <div class="hi"><span class="head" data-skin="frost" style="--u:.36cqw"></span><div><b>Frost</b><small>Classic · 2 weeks ago</small></div><button class="btn ghost">Apply</button></div>
+            <div class="hi"><span class="head" data-skin="raven" style="--u:.36cqw"></span><div><b>Raven</b><small>Classic · 1 month ago</small></div><button class="btn ghost">Apply</button></div>
+          </div>
+          <div class="glass drop rise" style="--d:.24s">
+            <div>
+              <div class="ring"><i data-ic="upload"></i></div>
+              <b>Drop a 64 × 64 PNG</b>
+              <span>or browse your files</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ B ============================ -->
+<section class="dir" id="B">
+  <div class="dir-head">
+    <div>
+      <h2>B · Editorial lookbook</h2>
+      <ul>
+        <li>Catalog-first: the browsing area takes most of the window, and the current skin lives in a tall profile column.</li>
+        <li>A featured banner with a large head render gives the page one focal point and a reason to browse.</li>
+        <li>Underline tabs with a sliding amber line replace the pill sub-tabs; search sits on the same baseline.</li>
+        <li>Four-up tiles with big heads; Apply appears on hover so the grid reads like a gallery, not a list of forms.</li>
+      </ul>
+    </div>
+    <ul class="motion">
+      <li class="motion-label">Motion</li>
+      <li>Tiles stagger in on entrance, lift with an amber glow on hover, and the head rises inside its tile.</li>
+      <li>The featured banner has a slow light sweep. Click the underline tabs to see the line slide.</li>
+      <li>The profile figure bobs; hover a tile to see Apply slide up.</li>
+    </ul>
+  </div>
+
+  <div class="frame" data-active="skin">
+    <div class="body b">
+      <aside class="glass b-profile rise" style="--d:.04s">
+        <span class="kick">Current skin</span>
+        <h3>Pablo</h3>
+        <div class="fig-wrap">
+          <div class="fig" data-skin="nightfall" data-slim="0" data-pose="idle"></div>
+          <div class="floor"></div>
+        </div>
+        <dl class="facts">
+          <div><dt>Model</dt><dd>Classic</dd></div>
+          <div><dt>Applied</dt><dd>2 days</dd></div>
+          <div><dt>Saved</dt><dd class="num">7 looks</dd></div>
+        </dl>
+        <div class="b-actions">
+          <button class="btn primary">Apply to Pablo</button>
+          <button class="btn">Undo</button>
+        </div>
+      </aside>
+
+      <section class="b-main">
+        <div class="glass b-feature rise" style="--d:.1s">
+          <span class="head" data-skin="nightfall"></span>
+          <div>
+            <span class="kick">Featured this week</span>
+            <h3>Nightfall</h3>
+            <p>Dark wool jacket with amber trims. 12.4k players wear it.</p>
+          </div>
+          <button class="btn primary">Preview</button>
+        </div>
+
+        <div class="b-bar rise" style="--d:.16s">
+          <div class="ul-tabs">
+            <button class="on">Catalog</button><button>My skins</button><button>Capes</button>
+          </div>
+          <label class="field"><i data-ic="search"></i><input placeholder="Search skins"></label>
+        </div>
+
+        <div class="b-grid">
+          <article class="tile" style="--d:.2s"><div class="tile-art"><span class="head" data-skin="raven"></span></div><div class="tile-meta"><div><b>Raven</b><small>Classic · 8.1k</small></div></div><button class="btn primary tile-apply">Apply</button></article>
+          <article class="tile" style="--d:.26s"><div class="tile-art"><span class="head" data-skin="frost"></span></div><div class="tile-meta"><div><b>Frost</b><small>Classic · 5.3k</small></div></div><button class="btn primary tile-apply">Apply</button></article>
+          <article class="tile" style="--d:.32s"><div class="tile-art"><span class="head" data-skin="copper"></span></div><div class="tile-meta"><div><b>Copper</b><small>Slim · 3.9k</small></div></div><button class="btn primary tile-apply">Apply</button></article>
+          <article class="tile" style="--d:.38s"><div class="tile-art"><span class="head" data-skin="endman"></span></div><div class="tile-meta"><div><b>Endman</b><small>Slim · 2.7k</small></div></div><button class="btn primary tile-apply">Apply</button></article>
+          <article class="tile" style="--d:.44s"><div class="tile-art"><span class="head" data-skin="birch"></span></div><div class="tile-meta"><div><b>Birch</b><small>Classic · 1.6k</small></div></div><button class="btn primary tile-apply">Apply</button></article>
+          <article class="tile" style="--d:.5s"><div class="tile-art"><span class="head" data-skin="scout"></span></div><div class="tile-meta"><div><b>Scout</b><small>Classic · 940</small></div></div><button class="btn primary tile-apply">Apply</button></article>
+          <article class="tile" style="--d:.56s"><div class="tile-art"><span class="head" data-skin="nightfall"></span></div><div class="tile-meta"><div><b>Nightfall</b><small>Classic · 12.4k</small></div></div><button class="btn primary tile-apply">Apply</button></article>
+          <article class="tile add" style="--d:.62s"><div><div class="ring"><i data-ic="upload"></i></div><b>Upload your own</b><br><span>64 × 64 PNG</span></div></article>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ C ============================ -->
+<section class="dir" id="C">
+  <div class="dir-head">
+    <div>
+      <h2>C · Wardrobe timeline</h2>
+      <ul>
+        <li>The left rail becomes a wardrobe menu with counts, and the Classic / Slim choice moves into the rail.</li>
+        <li>The centre is one spotlight ring for the figure, with a cape visible beside it.</li>
+        <li>Capes get a real picker with swatches on the right instead of a hidden menu.</li>
+        <li>A bottom looks timeline shows every applied skin in order, so history reads as a log of your looks.</li>
+      </ul>
+    </div>
+    <ul class="motion">
+      <li class="motion-label">Motion</li>
+      <li>The spotlight ring turns slowly around the figure; the disc breathes.</li>
+      <li>Turn buttons step through poses; the cape sways and the swatches lift on hover.</li>
+      <li>Timeline entries rise in one after another; hovering one lifts its dot.</li>
+    </ul>
+  </div>
+
+  <div class="frame" data-active="skin">
+    <div class="body c">
+      <nav class="glass c-rail rise" style="--d:.04s">
+        <span class="kick">Wardrobe</span>
+        <button class="c-item on">Catalog <span class="count">214</span></button>
+        <button class="c-item">My skins <span class="count">14</span></button>
+        <button class="c-item">Capes <span class="count">3</span></button>
+        <div class="sub">
+          <span class="kick">Model</span>
+          <div class="seg" style="--n:2">
+            <button data-slim="0">Classic</button><button class="on" data-slim="1">Slim</button>
+          </div>
+        </div>
+      </nav>
+
+      <section class="glass c-stage rise" style="--d:.1s">
+        <div class="c-stage-top">
+          <h3>Pablo</h3>
+          <span class="muted num">Slim · Copper · cape: Dusk</span>
+        </div>
+        <div class="c-center">
+          <div class="c-disc"></div>
+          <div class="c-ring"></div>
+          <div class="fig" data-skin="copper" data-slim="1" data-cape="1" data-pose="idle"></div>
+        </div>
+        <div class="c-tools">
+          <div class="turn">
+            <button class="btn" data-step="-1"><i data-ic="left"></i></button>
+            <button class="btn" data-step="1"><i data-ic="right"></i></button>
+          </div>
+          <div class="seg" style="--n:4">
+            <button class="on" data-pose="idle">Idle</button><button data-pose="walk">Walk</button><button data-pose="wave">Wave</button><button data-pose="sneak">Sneak</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="c-side">
+        <div class="glass drop c-drop rise" style="--d:.16s">
+          <div>
+            <div class="ring"><i data-ic="upload"></i></div>
+            <b>Upload a skin</b>
+            <span>Drop a 64 × 64 PNG, or browse</span>
+          </div>
+        </div>
+        <div class="glass capes rise" style="--d:.22s">
+          <h4>Cape</h4>
+          <div class="swatches">
+            <div class="sw none"><i></i>None</div>
+            <div class="sw dusk on"><i></i>Dusk</div>
+            <div class="sw frost"><i></i>Frost</div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="glass c-strip rise" style="--d:.26s">
+        <div class="c-strip-head"><h4>Looks timeline</h4><span class="muted num" style="font-size:1cqw">6 applied this season</span></div>
+        <div class="track">
+          <div class="look now" style="--d:.3s"><div class="dot"><span class="head" data-skin="birch" style="--u:.42cqw"></span></div><b>Birch</b><small>Today</small></div>
+          <div class="look" style="--d:.36s"><div class="dot"><span class="head" data-skin="copper" style="--u:.42cqw"></span></div><b>Copper · Slim</b><small>Dec 14</small></div>
+          <div class="look" style="--d:.42s"><div class="dot"><span class="head" data-skin="nightfall" style="--u:.42cqw"></span></div><b>Nightfall</b><small>Dec 9</small></div>
+          <div class="look" style="--d:.48s"><div class="dot"><span class="head" data-skin="frost" style="--u:.42cqw"></span></div><b>Frost</b><small>Nov 30</small></div>
+          <div class="look" style="--d:.54s"><div class="dot"><span class="head" data-skin="scout" style="--u:.42cqw"></span></div><b>Scout</b><small>Nov 22</small></div>
+          <div class="look" style="--d:.6s"><div class="dot"><span class="head" data-skin="raven" style="--u:.42cqw"></span></div><b>Raven</b><small>Nov 3</small></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<script>
+const ICONS = {
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  refresh:'<path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 4v5h-5"/>',
+  download:'<path d="M12 4v11"/><path d="m7 9 5 5 5-5"/><path d="M5 20h14"/>',
+  bell:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  chev:'<path d="m6 9 6 6 6-6"/>',
+  upload:'<path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 20h16"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  left:'<path d="m15 6-6 6 6 6"/>',
+  right:'<path d="m9 6 6 6-6 6"/>',
+  search:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4.2-4.2"/>',
+  min:'<path d="M5 12h14"/>',
+  max:'<rect x="5" y="5" width="14" height="14" rx="2"/>',
+  close:'<path d="m6 6 12 12M18 6 6 18"/>'
+};
+const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const HDR = `<header class="hdr">
+  <div class="brand"><span class="logo"></span><span>VortexMC</span></div>
+  <nav class="tabs">${['Home','Discover','Instances','Accounts','Horizon','Skin','My servers'].map(t=>`<a class="tab${t==='Skin'?' on':''}">${t}</a>`).join('')}</nav>
+  <div class="hicons">
+    <button class="hic" data-ic="gear" aria-label="Settings"></button>
+    <button class="hic" data-ic="refresh" aria-label="Refresh"></button>
+    <button class="hic" data-ic="download" aria-label="Downloads"></button>
+    <button class="hic bell" data-ic="bell" aria-label="Notifications"></button>
+  </div>
+  <span class="sep"></span>
+  <div class="chip"><span class="head" data-skin="birch" style="--u:.28cqw"></span><span>Pablo</span><i data-ic="chev"></i></div>
+  <div class="wnd"><button data-ic="min" aria-label="Minimise"></button><button data-ic="max" aria-label="Maximise"></button><button data-ic="close" aria-label="Close"></button></div>
+</header>`;
+
+// Build the window chrome (wallpaper + header) into every frame.
+document.querySelectorAll('.frame').forEach(f => f.insertAdjacentHTML('afterbegin', '<div class="wall"></div>' + HDR));
+
+// Icons
+document.querySelectorAll('[data-ic]').forEach(el => { el.innerHTML = svg(ICONS[el.dataset.ic] || ''); });
+
+// Skin textures
+document.querySelectorAll('[data-skin]').forEach(el => el.style.setProperty('--tex', `url(assets/skin-${el.dataset.skin}.png)`));
+
+// Figure builder: 16 x 32 unit figure from the 64x64 texture (1.8 layout).
+function renderFig(el){
+  const slim = el.dataset.slim === '1';
+  const aw = slim ? 3 : 4;
+  const limbs = [
+    ['head', 4, 0, 8, 8,   8, 8,   40, 8],
+    ['body', 4, 8, 8, 12,  20, 20, 20, 36],
+    ['rarm', slim ? .5 : 0, 8, aw, 12, 44, 20, 44, 36],
+    ['larm', slim ? 12.5 : 12, 8, aw, 12, 36, 52, 52, 52],
+    ['rleg', 4, 20, 4, 12, 4, 20, 4, 36],
+    ['lleg', 8, 20, 4, 12, 20, 52, 4, 52]
+  ];
+  const cape = el.hasAttribute('data-cape') ? '<div class="cape"></div>' : '';
+  el.innerHTML = cape + limbs.map(([n,l,t,w,h,bx,by,ox,oy]) =>
+    `<div class="limb ${n}" style="--l:${l};--t:${t};--w:${w};--h:${h}"><i class="p" style="--x:${bx};--y:${by}"></i><i class="p ov" style="--x:${ox};--y:${oy}"></i></div>`
+  ).join('');
+}
+document.querySelectorAll('.fig').forEach(renderFig);
+
+// Interactions: segmented controls slide, pose / model / cape / turn buttons drive the figure in their section.
+const POSES = ['idle','walk','wave','sneak'];
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || !b.closest('.frame')) return;
+  const seg = b.closest('.seg');
+  if (seg) {
+    seg.querySelectorAll(':scope > button').forEach(x => x.classList.toggle('on', x === b));
+    seg.style.setProperty('--i', [...seg.children].indexOf(b));
+  }
+  const fig = b.closest('.dir')?.querySelector('.fig');
+  if (!fig) return;
+  if (b.hasAttribute('data-cape')) { b.classList.toggle('on'); fig.toggleAttribute('data-cape'); renderFig(fig); }
+  if (b.dataset.slim !== undefined) { fig.dataset.slim = b.dataset.slim; renderFig(fig); }
+  if (b.dataset.pose) fig.dataset.pose = b.dataset.pose;
+  if (b.dataset.step) fig.dataset.pose = POSES[(POSES.indexOf(fig.dataset.pose) + Number(b.dataset.step) + 4) % 4];
+  if (b.closest('.c-rail') && b.classList.contains('c-item')) {
+    b.parentElement.querySelectorAll('.c-item').forEach(x => x.classList.toggle('on', x === b));
+  }
+  if (b.closest('.capes') && b.classList.contains('sw')) {
+    b.parentElement.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b));
+  }
+});
+</script>
+</body>
+</html>

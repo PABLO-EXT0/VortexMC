@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VortexMC · Discover v2 — two refined directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e0c10; --ink:#f4efea; --ink2:#c9c0b7; --ink3:#948b82;
+  --amber:#FFBC79; --amber-deep:#EFA05A;
+  --line:rgba(255,255,255,.12); --line2:rgba(255,255,255,.07);
+  --glass:rgba(14,12,16,.62);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;-webkit-font-smoothing:antialiased}
+body{padding:48px 40px 96px}
+.page-h{max-width:1280px;margin:0 auto 48px}
+.kicker-p{margin:0 0 8px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);font-weight:600}
+.page-h h1{margin:0;font-size:36px;font-weight:650;letter-spacing:-.02em}
+.page-h p{margin:10px 0 0;color:var(--ink2);max-width:760px;line-height:1.55}
+.dir{max-width:1280px;margin:0 auto 88px}
+.dir-head{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-bottom:20px}
+.dir-head h2{grid-column:1/-1;margin:0 0 6px;font-size:24px;font-weight:650;letter-spacing:-.015em}
+.dir-head h6{margin:0 0 8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+.dir-head h6.mo{color:var(--amber)}
+.dir-head ul{margin:0;padding:0 0 0 18px;color:var(--ink2);line-height:1.55;font-size:15px}
+.dir-head li{margin-bottom:4px}
+
+/* ---------- window frame ---------- */
+.win{
+  --fs-body:max(15px,1.2cqw); --fs-sm:max(13px,1.02cqw); --fs-xs:max(12px,.92cqw);
+  position:relative; width:100%; max-width:1280px; aspect-ratio:16/9;
+  container-type:inline-size; overflow:hidden; border-radius:14px;
+  background:var(--wall) center/cover no-repeat;
+  box-shadow:0 36px 90px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,255,255,.08);
+  color:var(--ink); font-size:var(--fs-body);
+}
+.win::before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(10,8,12,.32) 0%,rgba(10,8,12,.66) 60%,rgba(10,8,12,.8) 100%)}
+.ico{width:1.3cqw;height:1.3cqw;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.ico.sm{width:1cqw;height:1cqw}
+.num{font-variant-numeric:tabular-nums}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:perspective(900px) scale(.94)}to{opacity:1;transform:perspective(900px) scale(1)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(127,211,154,.6)}70%{box-shadow:0 0 0 .9cqw rgba(127,211,154,0)}100%{box-shadow:0 0 0 0 rgba(127,211,154,0)}}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes sheen{0%{left:-60%}100%{left:130%}}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* header — identical to the other directions */
+.hdr{position:absolute;top:0;left:0;right:0;height:4.5cqw;z-index:5;display:flex;align-items:center;gap:1.4cqw;padding:0 1.4cqw;background:rgba(12,10,14,.6);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);border-bottom:1px solid var(--line2)}
+.brand{display:flex;align-items:center;gap:.7cqw;font-weight:650;font-size:1.2cqw;letter-spacing:-.01em;white-space:nowrap}
+.logo{width:2.3cqw;height:2.3cqw;background:var(--amber);-webkit-mask:url(assets/vortex-swirl.png) center/contain no-repeat;mask:url(assets/vortex-swirl.png) center/contain no-repeat}
+.tabs{display:flex;gap:.2cqw;margin-left:1cqw}
+.tab{position:relative;padding:.8cqw .9cqw;font-size:1.05cqw;color:var(--ink2);white-space:nowrap;border-radius:.6cqw;transition:color .25s}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--amber)}
+.tab.on::after{content:"";position:absolute;left:.9cqw;right:.9cqw;bottom:-.7cqw;height:.22cqw;border-radius:2px;background:var(--amber)}
+.hright{margin-left:auto;display:flex;align-items:center;gap:.5cqw}
+.ib{position:relative;width:2.5cqw;height:2.5cqw;display:grid;place-items:center;border-radius:.8cqw;color:var(--ink2);transition:background .25s,color .25s}
+.ib:hover{background:rgba(255,255,255,.07);color:var(--ink)}
+.ib.dot::after{content:"";position:absolute;top:.55cqw;right:.6cqw;width:.45cqw;height:.45cqw;border-radius:50%;background:var(--amber-deep)}
+.hsep{width:1px;height:2cqw;background:var(--line);margin:0 .5cqw}
+.acct{display:flex;align-items:center;gap:.6cqw;height:2.8cqw;padding:0 .8cqw 0 .35cqw;border-radius:999px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--line);font-size:1.05cqw;font-weight:500;margin-left:.4cqw}
+.head{position:relative;width:2.2cqw;height:2.2cqw;border-radius:.5cqw;overflow:hidden;background:url(assets/skin-raven.png) 14.2857% 14.2857%/800% 800% no-repeat;image-rendering:pixelated}
+.head::after{content:"";position:absolute;inset:0;background:url(assets/skin-raven.png) 71.4286% 14.2857%/800% 800% no-repeat;image-rendering:pixelated}
+.wb{width:1.9cqw;height:1.9cqw;border-radius:50%;background:rgba(255,255,255,.1);margin-left:.3cqw}
+.wb:first-of-type{margin-left:.8cqw}
+
+/* body region */
+.body{position:absolute;top:4.5cqw;left:0;right:0;bottom:0;z-index:1;overflow:hidden;display:flex;flex-direction:column;gap:1.3cqw;padding:1.8cqw 2.2cqw;animation:rise .6s backwards}
+
+/* shared controls */
+.ttl{margin:0;font-size:2.4cqw;font-weight:650;letter-spacing:-.025em;line-height:1;white-space:nowrap;flex:none}
+.sbox{position:relative;flex:1;min-width:0;height:4.4cqw;display:flex;align-items:center;gap:.9cqw;padding:0 1.1cqw 0 1.3cqw;border-radius:999px;background:rgba(20,18,24,.72);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 14px 34px rgba(0,0,0,.4);color:var(--ink2);font-size:var(--fs-body);transition:box-shadow .35s,background .35s;cursor:text}
+.sbox .ico{color:var(--ink2);transition:color .35s}
+.sbox .ph{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink2)}
+.sbox .ph i{font-style:normal;color:var(--ink3)}
+.sbox:hover,.sbox.focus{background:rgba(24,21,28,.82);box-shadow:inset 0 0 0 1px rgba(255,188,121,.75),0 0 0 .4cqw rgba(255,188,121,.2),0 14px 34px rgba(0,0,0,.4)}
+.sbox:hover .ico,.sbox.focus .ico{color:var(--amber)}
+.sbox.focus .ph::after{content:"";display:inline-block;width:2px;height:1.1em;margin-left:3px;vertical-align:-.2em;background:var(--amber);animation:blink 1s steps(1) infinite}
+.kbd{display:inline-grid;place-items:center;min-width:2.1cqw;height:2.1cqw;padding:0 .5cqw;border-radius:.5cqw;font-size:var(--fs-xs);color:var(--ink2);box-shadow:inset 0 0 0 1px var(--line);background:rgba(255,255,255,.05)}
+.target{position:relative;flex:none;display:flex;align-items:center;gap:.8cqw;height:4.4cqw;padding:0 1.1cqw 0 .6cqw;border-radius:999px;background:rgba(255,188,121,.12);box-shadow:inset 0 0 0 1px rgba(255,188,121,.5);white-space:nowrap;cursor:pointer;transition:background .3s,box-shadow .3s,transform .3s}
+.target:hover{background:rgba(255,188,121,.2);box-shadow:inset 0 0 0 1px rgba(255,188,121,.8);transform:translateY(-1px)}
+.target .tg{width:2.9cqw;height:2.9cqw;min-width:28px;min-height:28px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,#FFD2A6,#FFBC79);color:#2a1607;box-shadow:0 4px 12px rgba(255,160,90,.3)}
+.target .tg .ico{width:1.5cqw;height:1.5cqw}
+.target .tl{display:flex;flex-direction:column;line-height:1.2}
+.target small{font-size:var(--fs-xs);color:var(--ink2)}
+.target b{font-weight:600;font-size:var(--fs-body)}
+.target .ico{color:var(--ink2)}
+.target .tg .ico{color:#2a1607}
+.pulse{width:.65cqw;height:.65cqw;min-width:8px;min-height:8px;border-radius:50%;background:#7fd39a;animation:pulse 2.4s infinite}
+
+/* category tabs — real tabs with an indicator */
+.tabs2{position:relative;display:flex;align-items:stretch;gap:2cqw;height:3.8cqw;flex:none;box-shadow:inset 0 -1px 0 var(--line2)}
+.tab2{position:relative;display:flex;align-items:center;gap:.6cqw;padding:0 .2cqw;font-size:var(--fs-body);color:var(--ink2);cursor:pointer;white-space:nowrap;transition:color .3s}
+.tab2 small{font-size:var(--fs-xs);color:var(--ink3);font-variant-numeric:tabular-nums;padding:.15cqw .55cqw;border-radius:999px;background:rgba(255,255,255,.07);transition:background .3s,color .3s}
+.tab2::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--amber);transform:scaleX(0);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.tab2:hover{color:var(--ink)}
+.tab2:hover::after{transform:scaleX(.35)}
+.tab2.on{color:var(--ink);font-weight:600}
+.tab2.on::after{transform:scaleX(1)}
+.tab2.on small{background:rgba(255,188,121,.18);color:var(--amber)}
+
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:.6cqw;height:3.4cqw;padding:0 1.4cqw;border-radius:999px;font-size:var(--fs-sm);font-weight:600;white-space:nowrap;cursor:pointer;flex:none;transition:transform .2s,box-shadow .3s,background .3s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#FFD2A6,#FFBC79 55%,var(--amber-deep));color:#2a1607;box-shadow:0 10px 24px rgba(255,160,90,.3),inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,220,180,.5)}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 16px 30px rgba(255,160,90,.4),inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,220,180,.5)}
+.btn.primary::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);transform:skewX(-20deg)}
+.btn.primary:hover::after{animation:sheen .9s ease}
+.btn.ghost{background:rgba(20,18,24,.55);color:var(--ink);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.btn.ghost:hover{background:rgba(255,255,255,.14)}
+.btn.sm{height:2.9cqw;padding:0 1.1cqw;font-size:var(--fs-xs)}
+.btn.sm .ico{width:1.1cqw;height:1.1cqw}
+.link{color:var(--amber);font-size:var(--fs-sm);white-space:nowrap}
+.glass-chip{display:inline-flex;align-items:center;gap:.5cqw;height:2.8cqw;padding:0 1cqw;border-radius:999px;font-size:var(--fs-xs);color:var(--ink);background:rgba(14,12,16,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.glass-chip .ok{color:#8fe0a8}
+
+/* surfaces */
+.panel{position:relative;min-height:0;display:flex;flex-direction:column;border-radius:1.4cqw;background:rgba(14,12,16,.62);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:inset 0 0 0 1px var(--line),0 18px 40px rgba(0,0,0,.3);padding:1.4cqw 1.5cqw}
+.tile{position:relative;min-height:0;overflow:hidden;isolation:isolate;border-radius:1.4cqw;box-shadow:inset 0 0 0 1px var(--line),0 18px 40px rgba(0,0,0,.35);transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .45s cubic-bezier(.2,.7,.2,1),box-shadow .45s;animation:pop .7s backwards;will-change:transform}
+.tile:hover{box-shadow:inset 0 0 0 1px rgba(255,188,121,.45),0 28px 52px rgba(0,0,0,.5)}
+.bgz{position:absolute;inset:0;z-index:-2;background-size:cover;background-position:center;transition:transform 1.4s cubic-bezier(.2,.6,.2,1)}
+.shade{position:absolute;inset:0;z-index:-1}
+.kick{font-size:var(--fs-xs);letter-spacing:.14em;text-transform:uppercase;color:var(--amber);font-weight:600}
+.muted{color:var(--ink2)}
+.mini-h{display:flex;justify-content:space-between;align-items:center;gap:1cqw;flex:none}
+.mini-h h4{margin:0;font-size:1.7cqw;font-weight:650;letter-spacing:-.01em}
+
+/* mod glyph icon (coloured letter tile) */
+.gl{position:relative;width:3.6cqw;height:3.6cqw;min-width:34px;min-height:34px;flex:none;border-radius:.9cqw;display:grid;place-items:center;background:linear-gradient(145deg,var(--g1),var(--g2));color:#1a0f06;font-weight:700;font-size:1.5cqw;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 14px rgba(0,0,0,.35);transition:transform .45s cubic-bezier(.3,1.5,.5,1)}
+.gl.lg{width:4.6cqw;height:4.6cqw;min-width:44px;min-height:44px;font-size:1.9cqw;border-radius:1.1cqw}
+.prow:hover .gl{transform:rotate(-7deg) scale(1.08)}
+
+/* popular / trending rows */
+.rows{display:flex;flex-direction:column;gap:.5cqw;flex:1;min-height:0}
+.prow{position:relative;flex:1 1 0;min-height:0;display:flex;align-items:center;gap:1cqw;padding:0 .8cqw 0 .6cqw;border-radius:1cqw;background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px var(--line2);transition:background .3s,box-shadow .3s,transform .4s cubic-bezier(.2,.7,.2,1);animation:rise .6s backwards}
+.prow:nth-child(2){animation-delay:.06s}.prow:nth-child(3){animation-delay:.12s}.prow:nth-child(4){animation-delay:.18s}
+.prow:hover{background:rgba(255,188,121,.08);box-shadow:inset 0 0 0 1px rgba(255,188,121,.38);transform:translateX(4px)}
+.rk{width:1.4cqw;min-width:14px;font-size:var(--fs-sm);color:var(--ink3);font-variant-numeric:tabular-nums;text-align:center}
+.ptx{flex:1;min-width:0;display:flex;flex-direction:column;gap:.3cqw}
+.ptx b{font-size:var(--fs-body);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptx small{font-size:var(--fs-sm);color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.ptx small i{font-style:normal;color:var(--ink3)}
+.trend{font-size:var(--fs-xs);color:#8fe0a8;font-variant-numeric:tabular-nums;white-space:nowrap}
+.prow .btn{opacity:.92;transition:opacity .3s,transform .3s}
+.prow:hover .btn{opacity:1}
+
+/* =============== C2 · Hero left + side column =============== */
+.c2-top{display:flex;align-items:center;gap:1.4cqw;height:4.4cqw;flex:none}
+.c2-grid{flex:1;min-height:0;display:grid;grid-template-columns:1.55fr 1fr;gap:1.2cqw}
+.c2-hero{position:relative;min-height:0;overflow:hidden;isolation:isolate;border-radius:1.6cqw;display:flex;flex-direction:column;justify-content:flex-end;padding:2.4cqw;box-shadow:0 26px 60px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.12);animation:pop .8s backwards}
+.c2-hero .bgz{z-index:-2}
+.c2-hero:hover .bgz{transform:scale(1.06)}
+.c2-hero .shade{background:linear-gradient(0deg,rgba(8,6,10,.95) 0%,rgba(8,6,10,.68) 42%,rgba(8,6,10,.08) 78%),linear-gradient(90deg,rgba(8,6,10,.55),transparent 66%)}
+.c2-hero .badge{position:absolute;top:2.2cqw;left:2.4cqw}
+.c2-hero h3{margin:.6cqw 0 0;font-size:5.4cqw;font-weight:650;letter-spacing:-.03em;line-height:1}
+.c2-hero .lead{margin:1cqw 0 0;max-width:40cqw;color:var(--ink);font-size:var(--fs-body);line-height:1.5;opacity:.92}
+.c2-hero .meta{display:flex;flex-wrap:wrap;gap:1.4cqw;margin-top:1.4cqw;font-size:var(--fs-sm);color:var(--ink2);font-variant-numeric:tabular-nums}
+.c2-hero .meta span{display:flex;align-items:center;gap:.5cqw}
+.c2-hero .chips{display:flex;gap:.6cqw;margin-top:1.4cqw}
+.c2-hero .row{display:flex;gap:.8cqw;margin-top:1.8cqw}
+.c2-side{display:flex;flex-direction:column;gap:1.2cqw;min-height:0}
+.c2-shader{flex:0 0 11.6cqw;display:flex;flex-direction:column;justify-content:flex-end;gap:.5cqw;padding:1.4cqw 1.5cqw}
+.c2-shader .shade{background:linear-gradient(90deg,rgba(8,6,10,.92) 0%,rgba(8,6,10,.6) 60%,rgba(8,6,10,.2) 100%)}
+.c2-shader .fl{display:flex;align-items:flex-end;justify-content:space-between;gap:1cqw}
+.c2-shader h4{margin:0;font-size:2.4cqw;font-weight:650;letter-spacing:-.02em;line-height:1.05}
+.c2-shader p{margin:0;color:var(--ink);font-size:var(--fs-sm);max-width:24cqw;line-height:1.45}
+.c2-pop{flex:1;min-height:0;gap:1cqw}
+.c2-pop .rows{margin-top:.2cqw}
+
+/* =============== C3 · Hero carousel band + bento below =============== */
+.c3-top{display:flex;align-items:center;gap:2.4cqw;height:4.2cqw;flex:none}
+.c3-top .tabs2{flex:1;justify-content:flex-start;gap:2.2cqw;text-shadow:0 1px 10px rgba(0,0,0,.85)}
+.c3-top .tab2{color:var(--ink)}
+.c3-top .tab2 small{background:rgba(10,8,12,.7);color:var(--ink)}
+.c3-search{display:flex;align-items:center;gap:1.2cqw;height:4.4cqw;flex:none}
+.car{position:relative;flex:none;height:16.6cqw;border-radius:1.6cqw;overflow:hidden;isolation:isolate;box-shadow:0 26px 60px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.12);cursor:pointer}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity .9s ease;z-index:0}
+.slide.on{opacity:1;z-index:1}
+.slide .bgz{transform:scale(1.1);transition:transform 6s linear}
+.slide.on .bgz{transform:scale(1)}
+.car:hover .slide.on .bgz{transform:scale(1.05);transition-duration:1.6s}
+.slide .shade{z-index:1;background:linear-gradient(90deg,rgba(8,6,10,.93) 0%,rgba(8,6,10,.62) 46%,rgba(8,6,10,.08) 100%),linear-gradient(0deg,rgba(8,6,10,.5),transparent 42%)}
+.slide .sc{position:absolute;left:3.2cqw;bottom:2.6cqw;width:62cqw;z-index:2;display:flex;flex-direction:column;gap:.9cqw}
+.slide.on .sc>*{animation:rise .8s backwards}
+.slide.on .sc>*:nth-child(2){animation-delay:.08s}.slide.on .sc>*:nth-child(3){animation-delay:.16s}.slide.on .sc>*:nth-child(4){animation-delay:.24s}
+.slide h3{margin:0;font-size:3.6cqw;font-weight:650;letter-spacing:-.025em;line-height:1}
+.slide .lead{margin:0;color:var(--ink);font-size:var(--fs-body);line-height:1.45;max-width:60cqw;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slide .meta{display:flex;flex-wrap:wrap;gap:1.4cqw;font-size:var(--fs-sm);color:var(--ink2);font-variant-numeric:tabular-nums}
+.slide .row{display:flex;gap:.8cqw;margin-top:.2cqw}
+.car-bars{position:absolute;right:2.4cqw;top:2.4cqw;display:flex;gap:.6cqw;z-index:3}
+.car-bars i{position:relative;width:5cqw;height:.3cqw;min-width:28px;min-height:3px;border-radius:9px;background:rgba(255,255,255,.3);overflow:hidden}
+.car-bars i::after{content:"";position:absolute;inset:0;background:var(--amber);transform:scaleX(0);transform-origin:left}
+.car-bars i.done::after{transform:scaleX(1)}
+.car-bars i.on::after{animation:fill 6s linear forwards}
+.car:hover .car-bars i.on::after{animation-play-state:paused}
+.car-nav{position:absolute;right:2.4cqw;bottom:2.4cqw;display:flex;gap:.6cqw;z-index:3}
+.car-nav span{width:3.2cqw;height:3.2cqw;min-width:30px;min-height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(14,12,16,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);color:var(--ink);transition:background .3s,transform .3s}
+.car-nav span:hover{background:rgba(255,188,121,.22);transform:scale(1.06)}
+.c3-bottom{flex:1;min-height:0;display:grid;grid-template-columns:1.45fr 1fr;gap:1.2cqw}
+.c3-trend{gap:.8cqw}
+.c3-trend .rows{margin-top:.2cqw}
+.c3-col{position:relative;min-height:0;overflow:hidden;isolation:isolate;border-radius:1.4cqw;display:flex;flex-direction:column;justify-content:flex-end;padding:1.6cqw;gap:.6cqw;box-shadow:inset 0 0 0 1px var(--line),0 18px 40px rgba(0,0,0,.35)}
+.c3-col .shade{background:linear-gradient(0deg,rgba(8,6,10,.94) 0%,rgba(8,6,10,.55) 55%,rgba(8,6,10,.2) 100%)}
+.c3-col h4{margin:0;font-size:2.2cqw;font-weight:650;letter-spacing:-.02em;line-height:1}
+.c3-col p{margin:0;font-size:var(--fs-sm);color:var(--ink);line-height:1.45}
+.c3-col .fan{position:absolute;right:1.8cqw;top:1.6cqw;width:11cqw;height:7cqw}
+.c3-col .fan i{position:absolute;top:0;width:5.2cqw;height:5.2cqw;border-radius:.9cqw;background-size:cover;background-position:center;box-shadow:0 12px 26px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.22);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.c3-col .fan i:nth-child(1){left:0;transform:rotate(-8deg)}
+.c3-col .fan i:nth-child(2){left:2.9cqw;top:.6cqw;transform:rotate(2deg)}
+.c3-col .fan i:nth-child(3){left:5.8cqw;top:0;transform:rotate(10deg)}
+.c3-col:hover .fan i:nth-child(1){transform:rotate(-16deg) translate(-.8cqw,.3cqw)}
+.c3-col:hover .fan i:nth-child(2){transform:translateY(-.8cqw)}
+.c3-col:hover .fan i:nth-child(3){transform:rotate(16deg) translate(.8cqw,.3cqw)}
+.c3-col:hover .bgz{transform:scale(1.06)}
+
+/* motion for the C2 hero: hover zoom is on .bgz above */
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4.5V9h-4.5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10.5 5 5 5-5"/><path d="M5 20h14"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v10"/><path d="m8 10.5 4 4 4-4"/><path d="M5 19.5h14"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+</svg>
+
+<header class="page-h">
+  <p class="kicker-p">VortexMC · Discover mockups · v2</p>
+  <h1>Discover — two refined directions</h1>
+  <p>Both keep bento collections as the base and fix the feedback: one install-target control only, a real storefront hero, readable text on every image, clear tabs and a proper search field. Hover the frames to see the motion.</p>
+</header>
+
+<!-- ============ C2 ============ -->
+<section class="dir">
+  <div class="dir-head">
+    <h2>C2 · Hero left + side column</h2>
+    <div>
+      <h6>What changes</h6>
+      <ul>
+        <li>One install target, in the command row: the "Install to" pill. Every Install button uses it and shows the target in its tooltip.</li>
+        <li>A tall featured hero on the left with a real wallpaper, dark gradient under the title and compatibility chips.</li>
+        <li>A side column pairs a shader feature with a numbered Popular list of mod glyphs, download counts and Install buttons.</li>
+        <li>Category tabs are underlined tabs with counts; the search field has a 72% glass fill, blur and a 1px edge.</li>
+      </ul>
+    </div>
+    <div>
+      <h6 class="mo">Motion</h6>
+      <ul>
+        <li>The hero wallpaper zooms slowly on hover; the Install button lifts and sheens on hover.</li>
+        <li>Tab underlines grow in; the search ring glows on hover and focus, with a blinking caret.</li>
+        <li>Popular rows slide right and tilt their mod glyph on hover; shader and collection tiles tilt toward the pointer.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="win" data-active="Discover" style="--wall:url(assets/windmill-dusk.jpg)">
+    <div class="body">
+      <div class="c2-top">
+        <h2 class="ttl">Discover</h2>
+        <div class="sbox focus">
+          <svg class="ico"><use href="#i-search"/></svg>
+          <span class="ph">Search 12,480 mods, modpacks and shaders<i></i></span>
+          <span class="kbd">/</span>
+        </div>
+        <div class="target" title="Install target: every Install button installs here">
+          <span class="tg"><svg class="ico"><use href="#i-cube"/></svg></span>
+          <span class="pulse"></span>
+          <span class="tl"><small>Install to</small><b>Horizon 26.3</b></span>
+          <svg class="ico sm"><use href="#i-chev"/></svg>
+        </div>
+      </div>
+
+      <div class="tabs2" role="tablist">
+        <span class="tab2 on" role="tab">Mods <small>12,480</small></span>
+        <span class="tab2" role="tab">Modpacks <small>1,936</small></span>
+        <span class="tab2" role="tab">Shaders <small>874</small></span>
+        <span class="tab2" role="tab">Resource packs <small>3,102</small></span>
+      </div>
+
+      <div class="c2-grid">
+        <article class="c2-hero">
+          <div class="bgz" style="background-image:url(assets/windmill-dusk.jpg)"></div>
+          <div class="shade"></div>
+          <span class="glass-chip badge"><svg class="ico sm"><use href="#i-check"/></svg>Staff pick</span>
+          <div class="kick">Modpack · Modrinth</div>
+          <h3>Skyblock Plus</h3>
+          <p class="lead">Sixty curated mods, a fresh island progression and a tuned economy, built for Horizon 26.3.</p>
+          <div class="meta">
+            <span>by Oakfield Studio</span>
+            <span class="num"><svg class="ico sm"><use href="#i-dl"/></svg>640K downloads</span>
+            <span class="num"><svg class="ico sm"><use href="#i-clock"/></svg>Updated 2 days ago</span>
+          </div>
+          <div class="chips">
+            <span class="glass-chip"><svg class="ico sm ok"><use href="#i-check"/></svg>Fabric 0.16.9</span>
+            <span class="glass-chip"><svg class="ico sm ok"><use href="#i-check"/></svg>Minecraft 1.21.5</span>
+            <span class="glass-chip">60 mods</span>
+          </div>
+          <div class="row">
+            <span class="btn primary" title="Install to Horizon 26.3"><svg class="ico sm"><use href="#i-dl"/></svg>Install</span>
+            <span class="btn ghost">Gallery</span>
+          </div>
+        </article>
+
+        <div class="c2-side">
+          <article class="tile c2-shader tilt" style="--_:0">
+            <div class="bgz" style="background-image:url(assets/tropical-cove.jpg)"></div>
+            <div class="shade"></div>
+            <div class="kick">Shader of the week</div>
+            <div class="fl">
+              <div style="display:flex;flex-direction:column;gap:.5cqw">
+                <h4>Lumen Tide</h4>
+                <p>Water caustics and warm haze. Runs with Iris on Horizon 26.3.</p>
+              </div>
+              <span class="btn primary sm" title="Install to Horizon 26.3"><svg class="ico sm"><use href="#i-dl"/></svg>Install</span>
+            </div>
+          </article>
+
+          <section class="panel c2-pop">
+            <div class="mini-h"><h4>Popular for Horizon 26.3</h4><span class="link">See all →</span></div>
+            <div class="rows">
+              <div class="prow">
+                <span class="rk">1</span>
+                <span class="gl" style="--g1:#F6C98B;--g2:#C7743A">L</span>
+                <div class="ptx"><b>Lithe Lighting</b><small>Mirelane · <i>8.2M downloads</i></small></div>
+                <span class="btn sm primary" title="Install to Horizon 26.3">Install</span>
+              </div>
+              <div class="prow">
+                <span class="rk">2</span>
+                <span class="gl" style="--g1:#8FB5E0;--g2:#395B8A">T</span>
+                <div class="ptx"><b>Terrain Dusk</b><small>Kestrel Works · <i>2.4M downloads</i></small></div>
+                <span class="btn sm primary" title="Install to Horizon 26.3">Install</span>
+              </div>
+              <div class="prow">
+                <span class="rk">3</span>
+                <span class="gl" style="--g1:#9BD6B0;--g2:#3D7A56">W</span>
+                <div class="ptx"><b>Waystone Routes</b><small>Pell &amp; Co · <i>980K downloads</i></small></div>
+                <span class="btn sm primary" title="Install to Horizon 26.3">Install</span>
+              </div>
+              <div class="prow">
+                <span class="rk">4</span>
+                <span class="gl" style="--g1:#E7A6A0;--g2:#8A4343">M</span>
+                <div class="ptx"><b>Millstone Crafts</b><small>Harrow Lane · <i>412K downloads</i></small></div>
+                <span class="btn sm primary" title="Install to Horizon 26.3">Install</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ C3 ============ -->
+<section class="dir">
+  <div class="dir-head">
+    <h2>C3 · Carousel band + bento below</h2>
+    <div>
+      <h6>What changes</h6>
+      <ul>
+        <li>Title and category tabs share one row; the search field sits full width with the single "Install to" pill at its right end.</li>
+        <li>A full-width featured carousel band replaces the single hero: three picks, each with a real wallpaper and a dark gradient behind its text.</li>
+        <li>Below it, a bento pairs a Trending list of mod glyphs with download counts and a collection tile. All tiles share one height.</li>
+      </ul>
+    </div>
+    <div>
+      <h6 class="mo">Motion</h6>
+      <ul>
+        <li>The carousel cross-fades every 6 s with a progress bar and a Ken Burns zoom; hovering pauses it.</li>
+        <li>Slide text rises in staggered; trending rows slide right on hover; the glyph tilts.</li>
+        <li>The collection covers fan out on hover; tiles tilt toward the pointer.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="win" data-active="Discover" style="--wall:url(assets/cherry-dusk.jpg)">
+    <div class="body">
+      <div class="c3-top">
+        <h2 class="ttl">Discover</h2>
+        <div class="tabs2" role="tablist">
+          <span class="tab2 on" role="tab">Mods <small>12,480</small></span>
+          <span class="tab2" role="tab">Modpacks <small>1,936</small></span>
+          <span class="tab2" role="tab">Shaders <small>874</small></span>
+          <span class="tab2" role="tab">Resource packs <small>3,102</small></span>
+        </div>
+      </div>
+
+      <div class="c3-search">
+        <div class="sbox">
+          <svg class="ico"><use href="#i-search"/></svg>
+          <span class="ph">Search by name, author or feature<i></i></span>
+          <span class="kbd">/</span>
+        </div>
+        <div class="target" title="Install target: every Install button installs here">
+          <span class="tg"><svg class="ico"><use href="#i-cube"/></svg></span>
+          <span class="pulse"></span>
+          <span class="tl"><small>Install to</small><b>Horizon 26.3</b></span>
+          <svg class="ico sm"><use href="#i-chev"/></svg>
+        </div>
+      </div>
+
+      <div class="car" id="car3">
+        <div class="car-bars"><i class="on"></i><i></i><i></i></div>
+        <div class="slide on">
+          <div class="bgz" style="background-image:url(assets/cherry-grove.jpg)"></div>
+          <div class="shade"></div>
+          <div class="sc">
+            <div class="kick">Featured mod · Modrinth</div>
+            <h3>Terrain Dusk</h3>
+            <p class="lead">Golden-hour biomes, hand-placed villages and a worldgen pass that stays out of your modpack's way.</p>
+            <div class="meta"><span>by Kestrel Works</span><span class="num">2.4M downloads</span><span>Requires Fabric API</span></div>
+            <div class="row">
+              <span class="btn primary" title="Install to Horizon 26.3"><svg class="ico sm"><use href="#i-dl"/></svg>Install</span>
+              <span class="btn ghost">Details</span>
+            </div>
+          </div>
+        </div>
+        <div class="slide">
+          <div class="bgz" style="background-image:url(assets/aurora.jpg)"></div>
+          <div class="shade"></div>
+          <div class="sc">
+            <div class="kick">Resource pack · Staff pick</div>
+            <h3>Aurora Sky Pack</h3>
+            <p class="lead">Northern lights over every biome, with a sky that changes with the season and the weather.</p>
+            <div class="meta"><span>by Northwind</span><span class="num">3.1M downloads</span><span>Works with Horizon 26.3</span></div>
+            <div class="row">
+              <span class="btn primary" title="Install to Horizon 26.3"><svg class="ico sm"><use href="#i-dl"/></svg>Install</span>
+              <span class="btn ghost">Details</span>
+            </div>
+          </div>
+        </div>
+        <div class="slide">
+          <div class="bgz" style="background-image:url(assets/tropical-cove.jpg)"></div>
+          <div class="shade"></div>
+          <div class="sc">
+            <div class="kick">Shader of the week</div>
+            <h3>Lumen Tide</h3>
+            <p class="lead">Water caustics and warm haze, tuned for Iris on Horizon 26.3 without tanking the frame rate.</p>
+            <div class="meta"><span>by Lagoon Works</span><span class="num">1.1M downloads</span><span>Requires Iris</span></div>
+            <div class="row">
+              <span class="btn primary" title="Install to Horizon 26.3"><svg class="ico sm"><use href="#i-dl"/></svg>Install</span>
+              <span class="btn ghost">Details</span>
+            </div>
+          </div>
+        </div>
+        <div class="car-nav">
+          <span><svg class="ico sm"><use href="#i-left"/></svg></span>
+          <span><svg class="ico sm"><use href="#i-arrow"/></svg></span>
+        </div>
+      </div>
+
+      <div class="c3-bottom">
+        <section class="panel c3-trend">
+          <div class="mini-h"><h4>Trending this week</h4><span class="link">See all →</span></div>
+          <div class="rows">
+            <div class="prow">
+              <span class="gl lg" style="--g1:#F6C98B;--g2:#C7743A">L</span>
+              <div class="ptx"><b>Lithe Lighting</b><small>Mirelane · <i>8.2M downloads</i></small></div>
+              <span class="trend">+38%</span>
+              <span class="btn sm primary" title="Install to Horizon 26.3">Install</span>
+            </div>
+            <div class="prow">
+              <span class="gl lg" style="--g1:#9BD6B0;--g2:#3D7A56">W</span>
+              <div class="ptx"><b>Waystone Routes</b><small>Pell &amp; Co · <i>980K downloads</i></small></div>
+              <span class="trend">+21%</span>
+              <span class="btn sm primary" title="Install to Horizon 26.3">Install</span>
+            </div>
+            <div class="prow">
+              <span class="gl lg" style="--g1:#7FD3D6;--g2:#2F7E86">C</span>
+              <div class="ptx"><b>Cove Biomes Plus</b><small>Lagoon Works · <i>640K downloads</i></small></div>
+              <span class="trend">+12%</span>
+              <span class="btn sm primary" title="Install to Horizon 26.3">Install</span>
+            </div>
+          </div>
+        </section>
+
+        <article class="c3-col tile tilt">
+          <div class="bgz" style="background-image:url(assets/cherry-dusk.jpg)"></div>
+          <div class="shade"></div>
+          <div class="fan">
+            <i style="background-image:url(assets/cherry-grove.jpg)"></i><i style="background-image:url(assets/lakeside.jpg)"></i><i style="background-image:url(assets/windmill-dusk.jpg)"></i>
+          </div>
+          <div class="kick">Collection · Hearthline</div>
+          <h4>Cozy worldgen</h4>
+          <p class="num">6 mods · install all together</p>
+          <div><span class="btn primary" title="Install to Horizon 26.3"><svg class="ico sm"><use href="#i-plus"/></svg>Install collection</span></div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+// Shared header, identical across frames; only the active tab differs.
+(function(){
+  var tabs=["Home","Discover","Instances","Accounts","Horizon","Skin","My servers"];
+  document.querySelectorAll('.win').forEach(function(win){
+    var active=win.getAttribute('data-active');
+    var h=document.createElement('header');
+    h.className='hdr';
+    h.innerHTML=
+      '<div class="brand"><span class="logo"></span>VortexMC</div>'+
+      '<nav class="tabs">'+tabs.map(function(t){return '<span class="tab'+(t===active?' on':'')+'">'+t+'</span>';}).join('')+'</nav>'+
+      '<div class="hright">'+
+        '<span class="ib"><svg class="ico"><use href="#i-gear"/></svg></span>'+
+        '<span class="ib"><svg class="ico"><use href="#i-refresh"/></svg></span>'+
+        '<span class="ib"><svg class="ico"><use href="#i-download"/></svg></span>'+
+        '<span class="ib dot"><svg class="ico"><use href="#i-bell"/></svg></span>'+
+        '<span class="hsep"></span>'+
+        '<div class="acct"><span class="head"></span>Pablo<svg class="ico sm"><use href="#i-chev"/></svg></div>'+
+        '<span class="wb"></span><span class="wb"></span><span class="wb"></span>'+
+      '</div>';
+    win.insertBefore(h,win.firstChild);
+  });
+
+  // Category tabs: one selected tab per row.
+  document.querySelectorAll('.tabs2').forEach(function(bar){
+    bar.querySelectorAll('.tab2').forEach(function(t){
+      t.addEventListener('click',function(){
+        bar.querySelectorAll('.tab2').forEach(function(x){x.classList.remove('on');});
+        t.classList.add('on');
+      });
+    });
+  });
+
+  // C3 carousel: cross-fade every 6 s, pauses on hover.
+  var car=document.getElementById('car3');
+  if(car){
+    var slides=car.querySelectorAll('.slide'), bars=car.querySelectorAll('.car-bars i'), idx=0, timer=null;
+    function go(n){
+      idx=(n+slides.length)%slides.length;
+      slides.forEach(function(s,i){s.classList.toggle('on',i===idx);});
+      bars.forEach(function(b,i){b.classList.remove('on','done'); if(i<idx){b.classList.add('done');} if(i===idx){b.classList.add('on');}});
+    }
+    function start(){ stop(); timer=setInterval(function(){go(idx+1);},6000); }
+    function stop(){ if(timer){clearInterval(timer);timer=null;} }
+    var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    car.querySelectorAll('.car-nav span').forEach(function(b,i){
+      b.addEventListener('click',function(e){e.stopPropagation(); go(i===0?idx-1:idx+1); start();});
+    });
+    bars.forEach(function(b,i){b.addEventListener('click',function(e){e.stopPropagation(); go(i); start();});});
+    car.addEventListener('mouseenter',stop);
+    car.addEventListener('mouseleave',function(){ if(!reduce) start(); });
+    if(!reduce) start();
+  }
+
+  // 3D pointer tilt for tiles (disabled for reduced motion).
+  var reduceMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!reduceMotion){
+    document.querySelectorAll('.tilt').forEach(function(t){
+      t.addEventListener('pointermove',function(e){
+        var r=t.getBoundingClientRect();
+        var x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+        t.style.setProperty('--ry',(x*7).toFixed(2)+'deg');
+        t.style.setProperty('--rx',(-y*5).toFixed(2)+'deg');
+      });
+      t.addEventListener('pointerleave',function(){
+        t.style.setProperty('--rx','0deg');t.style.setProperty('--ry','0deg');
+      });
+    });
+  }
+})();
+</script>
+</body>
+</html>

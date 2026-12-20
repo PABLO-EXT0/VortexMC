@@ -1,35 +1,29 @@
 import { PageEnter } from "../widgets/page-enter.slint";
 import { Tokens } from "../tokens.slint";
-import { AccountLine, AccountRow } from "accounts/account_line.slint";
+import { AccountRow } from "accounts/account_row.slint";
+import { CarouselSlot, CarouselArrow } from "accounts/carousel.slint";
+import { AccountInfoBar } from "accounts/info_bar.slint";
 import { ProfileButton } from "accounts/profile_button.slint";
-import { EmptyState, Skeleton } from "../controls/indicators.slint";
+import { Skeleton } from "../controls/indicators.slint";
 import { Icons } from "../icons/icons.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { FrostPanel } from "../widgets/frost.slint";
 import { ConfirmDialog } from "../controls/confirm-dialog.slint";
-import { BouncyScroll } from "../widgets/scroll.slint";
-export { AccountRow } from "accounts/account_line.slint";
+export { AccountRow } from "accounts/account_row.slint";
 
-// Coordinates are on the 1920x1080 canvas, measured from mockups 23 and 24 with the page origin at (86, 161).
-// Layout: header 0-115, 24 px to the active card (139-259), 20 px to "Other players" (279). Cards sit at x 0 and
-// their content is inset 24 px. Cards use the panel radius and a 1px #FFFFFF1F outline.
+// Character select: the chosen account stands centre stage on a glowing pedestal, its neighbours smaller and faded, and
+// "Add account" is the last slot. Arrows and the Left and Right keys move the selection. The bar under the stage holds
+// the selected account's actions, or the three sign-in routes when the add slot is selected.
+// Layout is in px on the 1920x1080 canvas: header 96 px, 16 px gap, the stage, a 16 px gap, then the 112 px info bar.
 export component AccountsPage inherits Rectangle {
     in property<float> ui-scale: 1;
     in property<[AccountRow]> accounts: [];
-    in property<string> active-name: "";
-    in property<string> active-id: "";
-    // The provider label of the active account: "Microsoft", "Ely.by" or "Offline". Only Offline gets Change skin.
-    in property<string> active-provider: "";
-    in property<image> active-avatar;
-    in property<bool> has-active-avatar: false;
-    in property<string> active-avatar-fallback: "";
-    in property<bool> has-active: false;
+    // Carousel slot on screen: 0 to accounts.length - 1 is an account, accounts.length is the add slot.
+    in-out property<int> selected: 0;
     in property<string> message: "";
-    // Shown in the header bar when sign-ins are memory-only or a keychain write was refused. Empty hides it.
+    // Shown in the header when sign-ins are memory-only or a keychain write was refused. Empty hides it.
     in property<string> token-warning: "";
     in property<int> total-count: 0;
-    // First visible player row (1-based) of the list; the host sets it to show a scrolled state.
-    in property<int> first-visible: 1;
     in property<bool> loading: false;
     in-out property<bool> show-elyby-dialog: false;
     in property<bool> confirm-remove: false;
@@ -69,6 +63,14 @@ export component AccountsPage inherits Rectangle {
     function submit-offline() {
         if root.offline-name != "" { root.add-offline(root.offline-name); }
     }
+    // Selects a slot and gives the stage the keyboard, so Left and Right keep working after a click.
+    function pick(slot: int) {
+        root.selected = slot;
+        stage-keys.focus();
+    }
+    function step(delta: int) {
+        root.pick(max(0, min(root.accounts.length, root.selected + delta)));
+    }
     callback add-offline(string);
     callback make-active(string);
     callback change-skin(string);
@@ -77,134 +79,91 @@ export component AccountsPage inherits Rectangle {
     callback confirm-remove-account(string);
     callback cancel-remove();
 
-    // Player rows are 68 px apart (56 px row, 12 px gap). The list shows five rows at a time.
-    property <int> first-row: list.content-y < 0px ? round(-list.content-y / 68px) + 1 : 1;
-    property <int> others-count: root.accounts.length;
-    // A message takes a 30 px line above the list; the card grows by the same amount and the list keeps its size.
-    property <length> msg-shift: root.message != "" ? 30px : 0px;
-    // Card: 72 px to the list, the list (up to five rows), then 24 px of bottom padding. Empty keeps room for its message.
-    property <length> content-h: max(0px, root.others-count * 68px - 12px);
-    property <length> list-h: min(328px, root.content-h);
-    property <length> base-card-h: root.others-count == 0 ? 260px : 72px + root.list-h + 24px;
-    property <length> others-card-h: root.base-card-h + root.msg-shift;
-    // 0 at the top of the list, 1 at the bottom; drives the scrollbar thumb.
-    property <float> scroll-frac: root.content-h > root.list-h ? clamp(-list.content-y / (root.content-h - root.list-h), 0, 1) : 0;
-    property <int> last-row: min(root.first-row + 4, root.others-count);
-    property <string> range-text: root.others-count > 5 ? root.first-row + "–" + root.last-row + " of " + root.others-count : "";
-    // The add panel stretches to the bottom of the "Other players" card, but never shrinks below its content.
-    property <length> add-h: max(420px, 279px + root.others-card-h);
-    changed first-visible => { list.content-y = -(root.first-visible - 1) * 68px; }
-
-    // Active-profile marker: nudges down 12 px and springs back whenever the active account changes.
-    property <length> marker-dy: 0px;
-    changed active-id => { root.marker-dy = 12px; }
-    marker-timer := Timer { interval: ControlStyle.reduced-motion ? 1ms : ControlStyle.fast; running: root.marker-dy != 0px; triggered => { root.marker-dy = 0px; } }
+    // 0 to 1 breathing of the pedestal glow: a 3.2 s triangle wave, steady under reduced motion.
+    property<float> glow: ControlStyle.reduced-motion ? 0.85 : 0.6 + 0.4 * (1 - abs(2 * mod(animation-tick() / 1ms, 3200) / 3200 - 1));
 
     width: 100%; height: 100%; background: transparent;
     // Header card.
     PageEnter { page: "accounts"; index: 0; x: 0px; y: 0px; width: parent.width; height: parent.height; FrostPanel {
-        x: 0px; y: 0px; width: 1144px; height: 115px; tint-alpha: Tokens.frost-alpha-strong;
-        Text { x: 24px; y: 0px; width: 500px; height: 100%; text: "Accounts"; color: Tokens.ink; font-size: 35px; font-family: "Inter"; font-weight: 700; vertical-alignment: center; }
-        if root.token-warning != "" : Text { x: 260px; y: 0px; width: 440px; height: 100%; text: root.token-warning; color: Tokens.accent; font-size: 16px; wrap: word-wrap; vertical-alignment: center; }
-        Text { x: 741px; y: 0px; width: 379px; height: 100%; text: root.total-count == 1 ? "1 player" : root.total-count + " players"; color: Tokens.muted; font-size: 20px; horizontal-alignment: right; vertical-alignment: center; }
+        x: 0px; y: 0px; width: parent.width; height: 96px; tint-alpha: Tokens.frost-alpha-strong;
+        Text { x: 24px; y: 12px; width: 420px; height: 46px; text: "Accounts"; color: Tokens.ink; font-family: "Inter"; font-size: 35px; font-weight: 700; vertical-alignment: center; }
+        Text { x: 24px; y: 56px; width: 420px; height: 24px; text: "Choose who launches Minecraft"; color: Tokens.muted; font-size: 16px; vertical-alignment: center; }
+        // Keychain notice: a small accent pill, elided when the window is narrow.
+        if root.token-warning != "" : Rectangle {
+            x: 460px; y: 28px; width: max(200px, min(640px, root.width - 800px)); height: 40px; border-radius: 10px;
+            background: Tokens.accent.with-alpha(0.10); border-width: 1px; border-color: Tokens.accent.with-alpha(0.4);
+            Text { x: 14px; width: parent.width - 28px; height: parent.height; text: root.token-warning; color: Tokens.accent; font-size: 15px; vertical-alignment: center; overflow: elide; }
+        }
+        Text { x: parent.width - 324px; y: 0px; width: 300px; height: 96px; text: root.total-count == 1 ? "1 player" : root.total-count + " players"; color: Tokens.muted; font-size: 20px; horizontal-alignment: right; vertical-alignment: center; }
         outline-header := Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Tokens.radius-panel; border-width: 1px; border-color: #FFFFFF1F; background: transparent; }
     } }
-    // Active profile card: 120 px tall, starts 24 px under the header.
-    PageEnter { page: "accounts"; index: 1; x: 0px; y: 0px; width: parent.width; height: parent.height; FrostPanel {
-        x: 0px; y: 139px; width: 1144px; height: 120px; tint-alpha: Tokens.frost-alpha-strong; hovered: head-area.has-hover;
-        // Hover target for the card. It sits under the buttons (declared first), so Change skin still gets its clicks.
-        head-area := TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; }
-        // Marker bar at the card's left edge; it fades in when an account becomes active and nudges on every switch.
-        Rectangle { x: 10px; y: 28px + root.marker-dy; width: 4px; height: 64px; border-radius: 2px; background: #99DFB1FF;
-            opacity: root.has-active ? 1 : 0;
-            animate opacity, y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    // Stage: the carousel, its arrows and the position dots.
+    PageEnter { page: "accounts"; index: 1; x: 0px; y: 112px; width: parent.width; height: max(0px, root.height - 240px); FrostPanel {
+        x: 0px; y: 0px; width: parent.width; height: parent.height; tint-alpha: Tokens.frost-alpha-strong;
+        stage-keys := FocusScope {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            focus-on-click: false;
+            key-pressed(e) => {
+                if e.text == Key.LeftArrow { root.step(-1); return accept; }
+                if e.text == Key.RightArrow { root.step(1); return accept; }
+                reject
+            }
         }
-        // Keyed by the active id: a change re-creates the head, which fades in while its avatar ring springs on.
-        for head-key in [root.active-id]: Rectangle {
-            x: 0px; y: 0px; width: 1144px; height: 120px; background: transparent;
-            property<bool> shown: false;
-            init => { self.shown = true; }
-            opacity: self.shown ? 1 : 0;
-            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-            if root.has-active : Rectangle { x: 24px; y: 28px; width: 64px; height: 64px; border-radius: 4px; clip: true; background: #37333BFF;
-                if root.has-active-avatar : Image { width: 64px; height: 64px; source: root.active-avatar; image-fit: contain; image-rendering: pixelated; }
-                if !root.has-active-avatar : Text { text: root.active-avatar-fallback; color: #E5E8EEFF; font-size: 24px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-            }
-            // Active ring around the head avatar: springs from 10 px inside to the edge.
-            if root.has-active : Rectangle {
-                property<length> ring-inset: parent.shown ? 0px : 10px;
-                x: 24px + self.ring-inset; y: 28px + self.ring-inset;
-                width: 64px - 2 * self.ring-inset; height: 64px - 2 * self.ring-inset;
-                border-radius: 4px; border-width: 2px; border-color: #99DFB1FF; background: transparent;
-                animate x, y, width, height { duration: ControlStyle.slow; easing: ControlStyle.spring; }
-            }
-            // Name (22 px) and sub-line (14 px) form a 52 px block, centred in the 120 px card.
-            if root.has-active : Text { x: 108px; y: 34px; width: 600px; height: 28px; text: root.active-name; color: Tokens.ink; font-size: 22px; font-weight: 600; vertical-alignment: center; overflow: elide; }
-            // Provider, slash and status share the mockup green (#99DFB1); 8 px spacing, so a short provider leaves no gap.
-            if root.has-active : HorizontalLayout { x: 108px; y: 66px; width: 600px; height: 20px; spacing: 8px; alignment: start;
-                Text { text: root.active-provider; color: #99DFB1FF; font-size: 14px; vertical-alignment: center; }
-                Text { text: "/"; color: #99DFB1FF; font-size: 14px; vertical-alignment: center; }
-                Text { text: "Active for launch"; color: #99DFB1FF; font-size: 14px; vertical-alignment: center; }
-            }
-            // Change skin exists only for offline profiles: Microsoft and Ely.by skins are changed on their websites.
-            if root.has-active && root.active-provider == "Offline" : ProfileButton { x: 906px; y: 36px; width: 214px; height: 48px; label: "Change skin"; clicked => { root.change-skin(root.active-id); } }
-            if !root.has-active : Text { x: 24px; y: 0px; width: 1096px; height: 100%; text: "No active profile selected"; color: Tokens.muted; font-size: 22px; vertical-alignment: center; }
+        for account[index] in root.accounts : CarouselSlot {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            offset: index - root.selected;
+            figure: account.figure;
+            has-figure: account.has_figure;
+            initials: account.avatar_fallback;
+            glow: root.glow;
+            picked => { root.pick(index); }
         }
-        outline-active := Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Tokens.radius-panel; border-width: 1px; border-color: #FFFFFF1F; background: transparent; }
+        CarouselSlot {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            visible: !(root.loading && root.accounts.length == 0);
+            is-add: true;
+            offset: root.accounts.length - root.selected;
+            glow: root.glow;
+            picked => { root.pick(root.accounts.length); }
+        }
+        if root.loading && root.accounts.length == 0 : Skeleton { x: parent.width / 2 - 110px; y: parent.height - 84px - 300px; width: 220px; height: 300px; radius: 16px; }
+        if root.message != "" : Text { x: 24px; y: 14px; width: parent.width - 48px; height: 24px; text: root.message; color: Tokens.error; font-size: 16px; horizontal-alignment: center; overflow: elide; }
+        CarouselArrow { x: 20px; y: (parent.height - 48px) / 2 - 40px; glyph: Icons.chevron-left; available: root.selected > 0; clicked => { root.step(-1); } }
+        CarouselArrow { x: parent.width - 68px; y: (parent.height - 48px) / 2 - 40px; glyph: Icons.chevron-right; available: root.selected < root.accounts.length; clicked => { root.step(1); } }
+        // Position dots: one per slot, the selected one stretched. Clicking a dot selects its slot.
+        for account[index] in root.accounts : Rectangle {
+            x: parent.width / 2 - (root.accounts.length + 1) * 7px + index * 14px; y: parent.height - 26px;
+            width: root.selected == index ? 22px : 6px; height: 6px; border-radius: 3px;
+            background: root.selected == index ? Tokens.accent : #FFFFFF3D;
+            animate width, background { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            TouchArea { x: -6px; y: -8px; width: parent.width + 12px; height: 22px; clicked => { root.pick(index); } }
+        }
+        Rectangle {
+            x: parent.width / 2 - (root.accounts.length + 1) * 7px + root.accounts.length * 14px; y: parent.height - 26px;
+            width: root.selected == root.accounts.length ? 22px : 6px; height: 6px; border-radius: 3px;
+            background: root.selected == root.accounts.length ? Tokens.accent : #FFFFFF3D;
+            animate width, background { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            TouchArea { x: -6px; y: -8px; width: parent.width + 12px; height: 22px; clicked => { root.pick(root.accounts.length); } }
+        }
+        outline-stage := Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Tokens.radius-panel; border-width: 1px; border-color: #FFFFFF1F; background: transparent; }
     } }
-    // Other players card: starts 20 px under the active card.
-    PageEnter { page: "accounts"; index: 2; x: 0px; y: 0px; width: parent.width; height: parent.height; FrostPanel {
-        x: 0px; y: 279px; width: 1144px; height: root.others-card-h; tint-alpha: Tokens.frost-alpha-strong;
-        Text { x: 24px; y: 24px; width: 500px; height: 35px; text: "Other players"; color: Tokens.ink; font-family: "Inter"; font-size: 23px; font-weight: 600; vertical-alignment: center; }
-        Text { x: 820px; y: 27px; width: 300px; height: 30px; text: root.range-text; color: Tokens.muted; font-size: 17px; horizontal-alignment: right; vertical-alignment: center; }
-        if root.message != "" : Text { x: 24px; y: 66px; width: 1096px; height: 26px; text: root.message; color: Tokens.error; font-size: 17px; vertical-alignment: center; overflow: elide; }
-        if root.loading && root.message == "" && root.accounts.length == 0 : Rectangle {
-            x: 24px; y: 72px; width: 1096px; height: 124px; background: transparent;
-            for row[index] in [0, 1]: Skeleton { x: 0px; y: index * 68px; width: 1096px; height: 56px; radius: 12px; }
+    // Info bar: the selected account's name, badge, status and actions, or the add-profile sign-in row.
+    PageEnter { page: "accounts"; index: 2; x: 0px; y: root.height - 112px; width: parent.width; height: 112px;
+        AccountInfoBar {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            account: root.accounts[root.selected];
+            add-mode: root.selected >= root.accounts.length;
+            ms-busy: root.ms-starting;
+            offline-name <=> root.offline-name;
+            make-active(id) => { root.make-active(id); }
+            change-skin(id) => { root.change-skin(id); }
+            sign-out(id) => { root.sign-out(id); }
+            remove(id) => { root.request-remove(id); }
+            sign-in-microsoft => { root.ms-starting = true; root.sign-in-microsoft(); }
+            open-elyby => { root.show-elyby-dialog = true; }
+            submit-offline => { root.submit-offline(); }
         }
-        if !root.loading && root.message == "" && root.accounts.length == 0 : EmptyState {
-            x: 0px; y: 72px; width: parent.width; height: 180px;
-            title: "No other profiles yet"; description: "Sign in or add an offline profile →"; icon: Icons.users-round;
-        }
-        list := BouncyScroll {
-            x: 24px; y: 72px + root.msg-shift; width: 1096px; height: root.list-h; visible: root.accounts.length > 0;
-            content-height: root.content-h;
-            interactive: root.content-h > root.list-h;
-            for account[index] in root.accounts : AccountLine {
-                x: 0px; y: index * 68px; width: 1096px; height: 56px; account: account; index: index;
-                make-active(id) => { root.make-active(id); }
-                sign-out(id) => { root.sign-out(id); }
-                remove(id) => { root.request-remove(id); }
-            }
-        }
-        // Scrollbar: drawn only when the list overflows, so short lists show none.
-        if root.content-h > root.list-h : Rectangle {
-            x: 1125px; y: 72px + root.msg-shift; width: 6px; height: root.list-h; border-radius: 3px; background: #22252BFF;
-            Rectangle {
-                y: (parent.height - self.height) * root.scroll-frac;
-                width: 6px; height: max(40px, parent.height * root.list-h / root.content-h); border-radius: 3px; background: #4A4E57FF;
-            }
-        }
-        outline-others := Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Tokens.radius-panel; border-width: 1px; border-color: #FFFFFF1F; background: transparent; }
-    } }
-    // Add profile card: right column, bottom aligned with the Other players card.
-    PageEnter { page: "accounts"; index: 3; x: 0px; y: 0px; width: parent.width; height: parent.height; FrostPanel {
-        x: 1167px; y: 0px; width: 502px; height: root.add-h; tint-alpha: Tokens.frost-alpha-strong; hovered: add-area.has-hover;
-        add-area := TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; }
-        Text { x: 24px; y: 24px; width: 454px; height: 42px; text: "Add a profile"; color: Tokens.ink; font-family: "Inter"; font-size: 28px; font-weight: 700; vertical-alignment: center; }
-        ProfileButton { x: 24px; y: 84px; width: 454px; height: 48px; label: "Sign in with Microsoft"; busy: root.ms-starting; clicked => { root.ms-starting = true; root.sign-in-microsoft(); } }
-        ProfileButton { x: 24px; y: 148px; width: 454px; height: 48px; label: "Sign in with Ely.by"; clicked => { root.show-elyby-dialog = true; } }
-        Rectangle { x: 24px; y: 220px; width: 454px; height: 1px; background: #FFFFFF1F; }
-        Text { x: 24px; y: 244px; width: 454px; height: 28px; text: "Offline profile"; color: Tokens.ink; font-size: 20px; font-weight: 600; vertical-alignment: center; }
-        // Outlined text input: the standard field edge, accent when focused.
-        Rectangle { x: 24px; y: 284px; width: 454px; height: 48px; border-radius: Tokens.radius-control; background: #101216FF; border-width: 1px; border-color: offline-input.has-focus ? Tokens.accent : ControlStyle.edge;
-            animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-            if root.offline-name == "": Text { x: 14px; width: parent.width - 28px; height: parent.height; text: "Offline username"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
-            offline-input := TextInput { x: 14px; width: parent.width - 28px; height: parent.height; text <=> root.offline-name; color: Tokens.ink; font-size: 17px; vertical-alignment: center; accepted => { root.submit-offline(); } }
-        }
-        ProfileButton { x: 24px; y: 348px; width: 454px; height: 48px; label: "Use offline profile"; primary: true; label-weight: 600; clicked => { root.submit-offline(); } }
-        outline-add := Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Tokens.radius-panel; border-width: 1px; border-color: #FFFFFF1F; background: transparent; }
-    } }
+    }
     if root.show-elyby-dialog : Rectangle {
         x: -86px; y: -161px; width: 1920px; height: 1080px; background: #000000B9;
         TouchArea { clicked => { root.close-elyby(); } }

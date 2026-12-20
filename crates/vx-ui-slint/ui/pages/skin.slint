@@ -1,44 +1,83 @@
 import { PageEnter } from "../widgets/page-enter.slint";
 import { SkinPreview } from "skin/preview.slint";
+import { SkinRail } from "skin/rail.slint";
 import { SkinBrowser } from "skin/browser.slint";
+import { SkinSegment } from "skin/segment.slint";
+import { SkinButton } from "skin/button.slint";
 import { SkinState } from "skin/state.slint";
 
+// Dressing room. The sub-tabs (Catalog / My skins / Capes) open the grid over the main area; with none picked
+// the centre stage shows the account's figure and the right rail shows recent looks and the upload zone.
 export component SkinPage inherits Rectangle {
     in property<float> ui-scale: 1;
+    // "" = dressing room; otherwise the sub-tab whose grid is showing.
+    in-out property<string> section: "";
 
     width: 1334px; height: 852px; background: transparent;
 
-    PageEnter { page: "skin"; index: 0; x: 0px; y: 0px; width: parent.width; height: parent.height; SkinPreview {
-        x: 0px; y: -4px;
-        player-name: SkinState.player-name; arm-model: SkinState.arm-model;
-        preview-image: SkinState.preview-image; has-preview: SkinState.has-preview;
-        account-ready: SkinState.account-ready; busy: SkinState.busy;
-        profile-state: SkinState.profile-state; profile-message: SkinState.profile-message;
-        has-custom: SkinState.has-custom; custom-name: SkinState.custom-name; file-error: SkinState.file-error;
-        choose-png => { SkinState.choose-png(); }
-        apply-current => { SkinState.apply-current(); }
-        reset-current => { SkinState.reset-current(); }
-        choose-model(model) => { SkinState.choose-model(model); }
-        rotate(degrees) => { SkinState.rotate(degrees); }
-        drag-start(x, y) => { SkinState.preview-drag-start(x, y); }
-        drag-move(x, y) => { SkinState.preview-drag-move(x, y); }
-        drag-end => { SkinState.preview-drag-end(); }
-        hover-changed(on) => { SkinState.preview-hover(on); }
-    } }
-    PageEnter { page: "skin"; index: 1; x: 0px; y: 0px; width: parent.width; height: parent.height; SkinBrowser {
-        x: 0px; y: 408px;
-        view: SkinState.view; category: SkinState.category; source: SkinState.source;
-        content-state: SkinState.content-state; status: SkinState.status;
-        card-names: SkinState.card-names; card-saved: SkinState.card-saved; card-active: SkinState.card-active; card-images: SkinState.card-images;
-        has-more: SkinState.has-more; has-back: SkinState.has-back; busy: SkinState.busy; account-ready: SkinState.account-ready;
-        category-menu-open <=> SkinState.category-menu-open;
-        change-view(value) => { SkinState.change-view(value); }
-        change-category(value) => { SkinState.change-category(value); }
-        change-source(value) => { SkinState.change-source(value); }
-        apply-card(index) => { SkinState.apply-card(index); }
-        toggle-saved(index) => { SkinState.toggle-saved(index); }
-        load-more => { SkinState.load-more(); }
-        go-back => { SkinState.go-back(); }
-        retry => { SkinState.retry(); }
-    } }
+    // Top row: sub-tabs on the left, upload on the right.
+    PageEnter { page: "skin"; index: 0; x: 32px; y: 32px; width: 1270px; height: 48px;
+        SkinSegment {
+            x: 0px; y: 0px; width: 432px; height: 48px;
+            items: ["Catalog", "My skins", "Capes"];
+            selected: root.section == "Catalog" ? 0 : root.section == "My skins" ? 1 : root.section == "Capes" ? 2 : -1;
+            picked(i) => {
+                root.section = root.section == (i == 0 ? "Catalog" : i == 1 ? "My skins" : "Capes") ? "" : (i == 0 ? "Catalog" : i == 1 ? "My skins" : "Capes");
+                if root.section != "" { SkinState.change-section(root.section); }
+            }
+        }
+        SkinButton {
+            x: parent.width - 196px; y: 0px; width: 196px; label: "Upload skin"; kind: "primary";
+            enabled: SkinState.account-ready && !SkinState.busy;
+            clicked => { root.section = ""; SkinState.choose-png(); }
+        }
+    }
+
+    // Dressing room: centre stage and right rail.
+    PageEnter { page: "skin"; index: 1; x: 32px; y: 101px; width: 916px; height: 719px; visible: root.section == "";
+        SkinPreview {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            player-name: SkinState.player-name; arm-model: SkinState.arm-model;
+            preview-image: SkinState.preview-image; has-preview: SkinState.has-preview;
+            account-ready: SkinState.account-ready; busy: SkinState.busy;
+            profile-state: SkinState.profile-state; profile-message: SkinState.profile-message;
+            has-custom: SkinState.has-custom; custom-name: SkinState.custom-name; file-error: SkinState.file-error;
+            choose-model(model) => { SkinState.choose-model(model); }
+            pose-picked(pose) => { SkinState.pose-picked(pose); }
+            reset-current => { SkinState.reset-current(); }
+            rotate(degrees) => { SkinState.rotate(degrees); }
+            drag-start(x, y) => { SkinState.preview-drag-start(x, y); }
+            drag-move(x, y) => { SkinState.preview-drag-move(x, y); }
+            drag-end => { SkinState.preview-drag-end(); }
+            hover-changed(on) => { SkinState.preview-hover(on); }
+        }
+    }
+    PageEnter { page: "skin"; index: 2; x: 969px; y: 101px; width: 333px; height: 719px; visible: root.section == "";
+        SkinRail {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            recent-names: SkinState.recent-names; recent-meta: SkinState.recent-meta; recent-heads: SkinState.recent-heads;
+            account-ready: SkinState.account-ready; busy: SkinState.busy;
+            has-custom: SkinState.has-custom; custom-name: SkinState.custom-name;
+            choose-png => { SkinState.choose-png(); }
+            apply-current => { SkinState.apply-current(); }
+            apply-recent(index) => { SkinState.apply-recent(index); }
+        }
+    }
+
+    // Grid mode: the browser fills the main area.
+    PageEnter { page: "skin"; index: 1; x: 32px; y: 101px; width: 1270px; height: 719px; visible: root.section != "";
+        SkinBrowser {
+            x: 0px; y: 0px;
+            view: SkinState.view; category: SkinState.category; source: SkinState.source;
+            content-state: SkinState.content-state; status: SkinState.status;
+            card-names: SkinState.card-names; card-saved: SkinState.card-saved; card-active: SkinState.card-active; card-images: SkinState.card-images;
+            has-more: SkinState.has-more; has-back: SkinState.has-back; busy: SkinState.busy; account-ready: SkinState.account-ready;
+            change-source(value) => { SkinState.change-source(value); }
+            apply-card(index) => { SkinState.apply-card(index); }
+            toggle-saved(index) => { SkinState.toggle-saved(index); }
+            load-more => { SkinState.load-more(); }
+            go-back => { SkinState.go-back(); }
+            retry => { SkinState.retry(); }
+        }
+    }
 }

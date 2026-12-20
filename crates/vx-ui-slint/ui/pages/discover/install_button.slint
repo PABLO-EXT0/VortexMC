@@ -6,18 +6,20 @@ import { DiscoverStyle as Style } from "style.slint";
 import { Icons } from "../../icons/icons.slint";
 
 // The Install button on a result card. It is a secondary button (opaque, accent-tinted). It morphs into the progress
-// state while the install runs: the box narrows or widens (its right edge stays on the card's column edge at 421px)
+// state while the install runs: the box narrows or widens (its right edge stays 37px in from the card's right edge)
 // and the label and icon crossfade between "Install" with the plus and "Installing…" with a spinning arc.
 // Reduced motion swaps the arc for a still "...". The card keeps this element while the install runs,
 // so the busy flip animates in place rather than rebuilding the button.
 export component DiscoverInstallButton inherits Rectangle {
     in property <bool> busy: false;
+    // Where the button's right edge sits, set by the card (its column edge less 37px).
+    in property <length> right-edge: 421px;
     callback clicked;
     property <bool> shown: false;
     init => { root.shown = true; }
     width: root.busy ? 124px : 105px;
     height: 44px;
-    x: 421px - self.width;
+    x: root.right-edge - self.width;
     y: 25px;
     opacity: root.shown ? 1 : 0;
     animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }

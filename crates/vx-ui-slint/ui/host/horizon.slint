@@ -49,6 +49,9 @@ export global HorizonState {
     in-out property<bool> server-console-busy: false;
     in-out property<string> subtitle: "";
     in-out property<float> disk-used-fraction: 0;
+    in-out property<float> build-progress: -1;
+    in-out property<string> build-message: "";
+    in-out property<[string]> build-log: [];
     in-out property<bool> server-busy: false;
     in-out property<bool> server-polling: false;
     in-out property<bool> scroll-to-end: false;
@@ -107,6 +110,9 @@ export component HorizonHost inherits HorizonPage {
     server-can-console: HorizonState.server-can-console;
     subtitle: HorizonState.subtitle;
     disk-used-fraction: HorizonState.disk-used-fraction;
+    build-progress: HorizonState.build-progress;
+    build-message: HorizonState.build-message;
+    build-log: HorizonState.build-log;
     server-start => { HorizonState.server-start(); }
     server-stop => { HorizonState.server-stop(); }
     check-update => { HorizonState.check-update(); }

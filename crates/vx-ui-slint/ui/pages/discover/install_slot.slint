@@ -1,0 +1,33 @@
+import { Tokens } from "../../tokens.slint";
+import { DiscoverResult } from "model.slint";
+import { DiscoverButton } from "filter_panel.slint";
+import { Icons } from "../../icons/icons.slint";
+
+// The install slot of a Discover row or card: Install (to the one target instance), Installing (busy),
+// Installed, or why it cannot install here. Every Install in Discover goes to the same target.
+export component DiscoverInstallSlot inherits Rectangle {
+    in property <DiscoverResult> item;
+    in property <bool> install-enabled: false;
+    in property <bool> show-incompatible: false;
+    in property <bool> installing: false;
+    in property <bool> accent: false;
+    in property <length> slot-width: 104px;
+    in property <length> slot-height: 36px;
+    callback clicked;
+    width: root.slot-width; height: root.slot-height; background: transparent;
+
+    if root.item.installed: DiscoverButton { width: parent.width; height: parent.height; label: "Installed"; icon: Icons.check; disabled: true; }
+    if !root.item.installed && root.installing: DiscoverButton { width: parent.width; height: parent.height; label: "Installing…"; busy: true; }
+    if !root.item.installed && !root.installing && !root.install-enabled: Text {
+        width: parent.width; height: parent.height; text: "Choose instance"; color: #AAA197FF; font-size: 13px;
+        horizontal-alignment: right; vertical-alignment: center; overflow: elide;
+    }
+    if !root.item.installed && !root.installing && root.install-enabled && !root.item.can-install && root.show-incompatible: Text {
+        width: parent.width; height: parent.height; text: "Incompatible"; color: #AAA197FF; font-size: 13px;
+        horizontal-alignment: right; vertical-alignment: center; overflow: elide;
+    }
+    if !root.item.installed && !root.installing && root.install-enabled && (root.item.can-install || !root.show-incompatible): DiscoverButton {
+        width: parent.width; height: parent.height; label: "Install"; icon: Icons.plus; accent: root.accent;
+        clicked => { root.clicked(); }
+    }
+}

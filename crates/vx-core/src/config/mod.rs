@@ -92,6 +92,7 @@ pub const APPEARANCE: &[(&str, Node)] = &[
     ("corner_radius", V(Int(0, 24))),
     ("scenery", V(Bool)),
     ("player_model", V(Bool)),
+    ("home_greeting", V(Bool)),
     ("skin_source", V(Enum(&["active_account", "default"]))),
     ("sound_enabled", V(Bool)),
     ("sound_volume", V(Int(0, 100))),
@@ -173,7 +174,7 @@ pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
             "wallpaper": "lakeside", "wallpaper_rotate": "daily", "wallpaper_match_accent": true,
             "wallpaper_dimming": 35, "layout": "vortexmc", "navigation": "top_tabs",
             "density": "comfortable", "font": "inter", "corner_radius": 12,
-            "scenery": true, "player_model": true, "skin_source": "active_account",
+            "scenery": true, "player_model": true, "home_greeting": true, "skin_source": "active_account",
             "sound_enabled": true, "sound_volume": 45
         },
         "launcher": {"minimize_on_launch": false, "check_updates": true, "tray": false, "close_to_tray": false,

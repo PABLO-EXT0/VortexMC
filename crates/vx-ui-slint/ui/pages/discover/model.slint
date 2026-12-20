@@ -12,4 +12,8 @@ export struct DiscoverResult {
     // True for a modpack card: its build picker label (the default label when nothing is picked).
     modpack: bool,
     pack-version: string,
+    // The project's one-line description (empty when the source gives none).
+    summary: string,
+    // "8.2M downloads" (empty when the source reports none).
+    downloads: string,
 }

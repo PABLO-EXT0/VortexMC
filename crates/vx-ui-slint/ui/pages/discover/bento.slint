@@ -1,0 +1,98 @@
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { DiscoverStyle as Style } from "style.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
+import { DiscoverResult } from "model.slint";
+import { DiscoverButton } from "filter_panel.slint";
+import { DiscoverInstallSlot } from "install_slot.slint";
+import { DiscoverTileIcon } from "tile_icon.slint";
+
+// The bento under the band: the next four results as a list (Trending when the search sorts by downloads, else
+// Top results), and a "More results" tile. The data has no collections, so the tile counts real results and
+// scrolls to the full list instead of inventing a grouping.
+export component DiscoverBento inherits Rectangle {
+    in property <[DiscoverResult]> items: [];
+    in property <bool> install-enabled: false;
+    in property <bool> show-incompatible: false;
+    in property <string> installing-id: "";
+    in property <string> sort-value: "Relevance";
+    in property <string> results-summary: "";
+    callback install-request(string);
+    callback show-all-request;
+
+    // Fades in a beat after the band when it is built.
+    property <bool> shown: false;
+    init => { root.shown = true; }
+    opacity: root.shown ? 1 : 0;
+    animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; delay: ControlStyle.stagger * 2; }
+    property <length> gap: 16px;
+    property <length> left-w: (root.width - root.gap) * 0.6;
+
+    FrostPanel {
+        x: 0px; y: 0px; width: root.left-w; height: root.height;
+        tint: Style.frost-tint; tint-alpha: Tokens.frost-alpha-strong; border-radius: Style.radius-panel;
+        Text {
+            x: 24px; y: 16px; width: parent.width - 48px; height: 26px;
+            text: root.sort-value == "Downloads" ? "Trending" : "Top results";
+            color: Style.text; font-size: 20px; font-weight: 650; vertical-alignment: center;
+        }
+        Text {
+            x: 24px; y: 16px; width: parent.width - 48px; height: 26px;
+            text: root.sort-value == "Downloads" ? "Most downloaded" : "Sorted by " + root.sort-value.to-lowercase();
+            color: Style.subtle; font-size: 14px; horizontal-alignment: right; vertical-alignment: center; overflow: elide;
+        }
+        for item[i] in root.items: Rectangle {
+            visible: i >= 3 && i < 7;
+            x: 10px; y: 58px + (i - 3) * 46px; width: parent.width - 20px; height: 44px; border-radius: 10px;
+            background: row-area.pressed ? #FFFFFF14 : (row-area.has-hover ? #FFFFFF0C : transparent);
+            animate background { duration: ControlStyle.fast; easing: ease-out; }
+            DiscoverTileIcon { x: 8px; y: 3px; size: 38px; icon: item.icon; name: item.title; }
+            Text {
+                x: 58px; y: 3px; width: parent.width - 58px - 128px; height: 22px; text: item.title;
+                color: #FFFFFFFF; font-size: 16px; font-weight: 600; vertical-alignment: center; overflow: elide;
+            }
+            Text {
+                x: 58px; y: 22px; width: parent.width - 58px - 128px; height: 19px;
+                text: (item.horizon ? "Horizon native" : (item.author == "" ? "Unknown author" : item.author)) + (item.downloads == "" ? "" : "   ·   " + item.downloads);
+                color: #B8BCC4FF; font-size: 13px; vertical-alignment: center; overflow: elide;
+            }
+            DiscoverInstallSlot {
+                x: parent.width - 8px - self.width; y: 4px; item: item; install-enabled: root.install-enabled;
+                show-incompatible: root.show-incompatible; installing: root.installing-id == item.id;
+                slot-width: 104px; slot-height: 36px;
+                clicked => { root.install-request(item.id); }
+            }
+            row-area := TouchArea { }
+        }
+        if root.items.length <= 3: Text {
+            x: 24px; y: 64px; width: parent.width - 48px; height: 24px;
+            text: "No more results for this search yet."; color: Style.muted; font-size: 15px; vertical-alignment: center;
+        }
+    }
+
+    Rectangle {
+        x: root.left-w + root.gap; y: 0px; width: root.width - root.left-w - root.gap; height: root.height;
+        border-radius: 22px; clip: true; background: #0B0A0DFF;
+        Image {
+            width: parent.width; height: parent.height;
+            source: @image-url("../settings/assets/cherry-dusk.png"); image-fit: ImageFit.cover;
+        }
+        Rectangle { width: parent.width; height: parent.height; background: @linear-gradient(0deg, #08060AF0 0%, #08060A88 60%, #08060A40 100%); }
+        // The next results as a row of icons, a quiet preview of the list.
+        for item[i] in root.items: DiscoverTileIcon {
+            visible: i >= 7 && i < 10;
+            x: parent.width - 28px - 3 * 58px + (i - 7) * 58px; y: 22px; size: 48px; icon: item.icon; name: item.title;
+        }
+        Text {
+            x: 26px; y: parent.height - 152px; width: parent.width - 52px; height: 40px;
+            text: "More results"; color: #FFFFFFFF; font-size: 28px; font-weight: 650; vertical-alignment: center;
+        }
+        Text {
+            x: 26px; y: parent.height - 110px; width: parent.width - 52px; height: 24px;
+            text: root.results-summary == "" ? "Scroll down for the full list" : root.results-summary + " in the full list";
+            color: #E6E1D8FF; font-size: 16px; vertical-alignment: center; overflow: elide;
+        }
+        DiscoverButton { x: 26px; y: parent.height - 66px; width: 170px; height: 40px; label: "Show all results"; clicked => { root.show-all-request(); } }
+        Rectangle { width: parent.width; height: parent.height; border-radius: 22px; border-width: 1px; border-color: #FFFFFF1F; background: transparent; }
+    }
+}

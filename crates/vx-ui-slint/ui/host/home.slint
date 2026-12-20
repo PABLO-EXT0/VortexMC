@@ -29,6 +29,7 @@ export global HomeState {
     callback retry();
     callback pick-cover(string);
     callback reset-cover(string);
+    callback open-folder(string);
 }
 
 export component HomeHost inherits HomePage {
@@ -75,4 +76,7 @@ export component HomeHost inherits HomePage {
     retry => { HomeState.retry(); }
     pick-cover(id) => { HomeState.pick-cover(id); }
     reset-cover(id) => { HomeState.reset-cover(id); }
+    // Instance settings opens the instance page on its settings tab (the same as the launch-blocked dialog's button).
+    open-settings(id) => { Nav.open-instance(id, "settings"); }
+    open-folder(id) => { HomeState.open-folder(id); }
 }

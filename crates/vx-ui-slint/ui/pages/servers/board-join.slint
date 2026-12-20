@@ -1,0 +1,82 @@
+import { SavedServer, JoinInstance } from "types.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { Button } from "../../controls/buttons.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
+import { Pressable } from "../../widgets/motion.slint";
+
+// One instance choice. Chips scroll sideways when there are more instances than fit.
+component InstanceChip inherits Pressable {
+    in property<string> label;
+    in property<bool> chosen: false;
+    height: 34px;
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 17px;
+        background: root.chosen ? ControlStyle.accent.with-alpha(0.18) : root.has-hover ? #FFFFFF14 : #FFFFFF0A;
+        border-width: 1px;
+        border-color: root.chosen ? ControlStyle.accent.with-alpha(0.55) : #FFFFFF24;
+        animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
+        Text {
+            x: 14px; y: 0px; width: parent.width - 28px; height: parent.height;
+            text: root.label; color: root.chosen ? ControlStyle.accent : Tokens.ink;
+            font-family: "Inter"; font-size: 14px; font-weight: root.chosen ? 700 : 500;
+            vertical-alignment: center; overflow: elide;
+        }
+    }
+}
+
+// Quick join: pick an instance, see the saved server it will join, and press Join with that instance.
+export component QuickJoinTile inherits FrostPanel {
+    in property<[JoinInstance]> instances;
+    in-out property<int> index: 0;
+    in property<SavedServer> target;
+    in property<bool> has-target: false;
+    callback join(string, string);
+
+    tint-alpha: 0.8;
+    border-radius: 18px;
+    hovered: false;
+
+    Text {
+        x: 22px; y: 20px; width: parent.width - 44px; height: 20px;
+        text: "QUICK JOIN"; color: Tokens.muted; font-family: "Inter"; font-size: 13px; font-weight: 600;
+    }
+    Flickable {
+        x: 18px; y: 50px; width: parent.width - 36px; height: 34px;
+        content-width: max(self.width, chips.preferred-width);
+        chips := HorizontalLayout {
+            spacing: 8px; height: 34px;
+            for instance[i] in root.instances : InstanceChip {
+                horizontal-stretch: 0;
+                width: min(200px, max(96px, self.preferred-width));
+                label: instance.name; chosen: root.index == i;
+                clicked => { root.index = i; }
+            }
+        }
+    }
+    if root.instances.length == 0 : Text {
+        x: 22px; y: 54px; width: parent.width - 44px; height: 24px;
+        text: "No instances yet. Create one to join a server."; color: Tokens.muted; font-family: "Inter"; font-size: 14px;
+        overflow: elide;
+    }
+
+    // The server it joins: its name and address, or a line saying to save one first.
+    Text {
+        x: 22px; y: 102px; width: parent.width - 44px; height: 30px;
+        text: root.has-target ? root.target.name : "No saved server selected";
+        color: Tokens.ink; font-family: "Inter"; font-size: 22px; font-weight: 700; overflow: elide;
+    }
+    Text {
+        x: 22px; y: 136px; width: parent.width - 44px; height: 22px;
+        text: root.has-target ? root.target.address : "Save a server below, then click it.";
+        color: #C4BDC3FF; font-family: "Inter"; font-size: 15px; overflow: elide;
+    }
+
+    Button {
+        x: 22px; y: parent.height - 66px; width: parent.width - 44px; height: 46px;
+        label: root.instances.length == 0 ? "Join" : "Join with " + root.instances[root.index].name;
+        kind: "primary";
+        disabled: !root.has-target || root.instances.length == 0;
+        clicked => { root.join(root.target.address, root.instances[root.index].id); }
+    }
+}

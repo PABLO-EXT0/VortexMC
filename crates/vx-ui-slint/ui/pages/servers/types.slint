@@ -25,3 +25,21 @@ export struct AddonItem {
 }
 export struct AddonHit { project-id: string, title: string, summary: string, meta: string }
 export struct AddonVersion { version-id: string, label: string, downloadable: bool }
+// A saved server (added on Home, kept in home_servers.json) with its last ping. status: checking | online | offline.
+// bars is the signal strength (0 to 4) and latency-ms the round trip; both are 0 until a ping has answered.
+export struct SavedServer {
+    id: string,
+    name: string,
+    address: string,
+    motd: string,
+    version: string,
+    status: string,
+    online: string,
+    max: string,
+    latency-ms: int,
+    bars: int,
+    // A hash of the id: picks the banner's tint, so a server keeps its colour between polls.
+    seed: int,
+}
+// An instance a server can be joined with: the Quick join choice.
+export struct JoinInstance { id: string, name: string }

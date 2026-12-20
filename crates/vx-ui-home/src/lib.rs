@@ -13,7 +13,9 @@ use vx_ui_slint::AppWindow;
 
 pub mod cover_art;
 mod rail;
-pub use rail::{page_offset, rail_page, rail_reset, rail_select, set_slots, slots};
+pub use rail::{
+    can_page, page_offset, rail_page, rail_reset, rail_select, set_slots, slots, SHELF_SLOTS,
+};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct HomeViewModel {

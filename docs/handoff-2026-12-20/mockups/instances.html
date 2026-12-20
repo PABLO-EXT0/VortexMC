@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VortexMC · Instances — three directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --amber:#FFBC79;--ink:#F4EFEA;--ink2:rgba(244,239,234,.7);--ink3:rgba(244,239,234,.45);
+  --line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
+  --green:#7fd39a;--red:#ff9b8c;--ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0e0c10;color:var(--ink);font-family:Inter,system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5;padding:56px 24px 120px;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+/* ---------- page intro + copy ---------- */
+.intro{max-width:1280px;margin:0 auto 48px}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);font-weight:600}
+.intro h1{font-size:34px;font-weight:650;letter-spacing:-.02em;margin-top:8px}
+.intro .lede{color:var(--ink2);margin-top:8px;max-width:720px}
+.dir{max-width:1280px;margin:0 auto 88px;display:grid;gap:24px}
+.copy h2{font-size:24px;font-weight:650;letter-spacing:-.015em}
+.copy ul{margin:12px 0 0 18px;color:var(--ink2);display:grid;gap:6px}
+.copy li b{color:var(--ink);font-weight:600}
+.copy .mo{color:var(--ink)}
+.copy .mo b{color:var(--amber);font-weight:600}
+
+/* ---------- frame = 16:9 window ---------- */
+.frame{position:relative;width:100%;max-width:1280px;aspect-ratio:16/9;container-type:inline-size;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 36px 80px rgba(0,0,0,.6),0 0 0 1px var(--line2)}
+.win{position:absolute;inset:0;overflow:hidden;font-size:1.12cqw;color:var(--ink)}
+.wall{position:absolute;inset:0;background:var(--img) center/cover no-repeat;transform:scale(1.02)}
+.scrim{position:absolute;inset:0;background:
+  radial-gradient(120% 90% at 80% 0%,rgba(255,188,121,.08),transparent 60%),
+  linear-gradient(180deg,rgba(14,12,16,.38),rgba(14,12,16,.82))}
+.page{position:absolute;top:4.5cqw;left:0;right:0;bottom:0;z-index:2}
+
+/* ---------- shared header (injected identically) ---------- */
+.hdr{position:absolute;top:0;left:0;right:0;height:4.5cqw;z-index:5;display:flex;align-items:center;gap:1.1cqw;padding:0 1.6cqw;background:rgba(16,14,18,.62);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:.7cqw;font-weight:650;font-size:1.3cqw;letter-spacing:-.01em;margin-right:1.4cqw;white-space:nowrap}
+.logo{width:2.5cqw;height:2.5cqw;flex:none;background:var(--amber);-webkit-mask:url(assets/vortex-swirl.png) center/contain no-repeat;mask:url(assets/vortex-swirl.png) center/contain no-repeat}
+.tabs{align-self:stretch;display:flex;align-items:center;gap:1.6cqw;font-size:1.1cqw;color:var(--ink2);white-space:nowrap}
+.tabs span{position:relative;height:100%;display:flex;align-items:center}
+.tabs .on{color:var(--amber);font-weight:600}
+.tabs .on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:var(--amber)}
+.hbs{margin-left:auto;display:flex;gap:.3cqw}
+.hb{position:relative;width:2.3cqw;height:2.3cqw;display:grid;place-items:center;border-radius:50%;color:var(--ink2)}
+.hb.dot::after{content:"";position:absolute;top:.5cqw;right:.55cqw;width:.45cqw;height:.45cqw;border-radius:50%;background:var(--amber)}
+.acct{display:flex;align-items:center;gap:.6cqw;height:2.9cqw;padding:0 .9cqw 0 .35cqw;margin-left:.6cqw;border-radius:999px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--line);font-size:1.12cqw;font-weight:500;white-space:nowrap}
+.wbs{display:flex;gap:.5cqw;margin-left:1cqw}
+.wbs span{width:2.1cqw;height:2.1cqw;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.06);color:var(--ink2)}
+.skin{display:block;flex:none;width:var(--s,2.2cqw);aspect-ratio:1;border-radius:.35cqw;background-image:var(--skin);background-size:800% 800%;background-position:14.2857% 14.2857%;image-rendering:pixelated;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+
+/* ---------- primitives ---------- */
+.ic{width:1.3cqw;height:1.3cqw;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.ic.sm{width:1cqw;height:1cqw}
+.glass{background:linear-gradient(180deg,rgba(30,27,33,.68),rgba(16,14,19,.6));backdrop-filter:blur(22px) saturate(1.15);-webkit-backdrop-filter:blur(22px) saturate(1.15);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 2cqw 4cqw rgba(0,0,0,.4);border-radius:1.3cqw}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.6cqw;height:3.3cqw;padding:0 1.3cqw;border-radius:.9cqw;font-size:1.12cqw;font-weight:600;white-space:nowrap;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.035));box-shadow:inset 0 0 0 1px rgba(255,255,255,.17),0 .4cqw 1.2cqw rgba(0,0,0,.25);transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+.btn .ic{width:1.2cqw;height:1.2cqw}
+.btn:hover{transform:translateY(-1px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),0 .7cqw 1.6cqw rgba(0,0,0,.35)}
+.btn.pri{color:#1c130b;background:linear-gradient(180deg,#ffd3a4,#f2a663);box-shadow:inset 0 0 0 1px rgba(255,240,220,.75),inset 0 1px 0 rgba(255,255,255,.6),0 .6cqw 1.8cqw rgba(255,160,90,.3)}
+.btn.pri:hover{box-shadow:inset 0 0 0 1px rgba(255,240,220,.95),inset 0 1px 0 rgba(255,255,255,.6),0 1cqw 2.4cqw rgba(255,160,90,.42)}
+.btn.big{height:4cqw;padding:0 2cqw;font-size:1.3cqw;border-radius:1cqw}
+.field{display:flex;align-items:center;gap:.7cqw;height:3.3cqw;padding:0 1cqw;border-radius:.9cqw;background:rgba(0,0,0,.34);box-shadow:inset 0 0 0 1px rgba(255,255,255,.15),inset 0 1px 2px rgba(0,0,0,.4);color:var(--ink3);font-size:1.12cqw;white-space:nowrap}
+.field.grow{flex:1;min-width:0}
+.field .ic{width:1.2cqw;height:1.2cqw}
+.field .caret{margin-left:auto}
+.seg{display:flex;padding:.3cqw;border-radius:.9cqw;background:rgba(0,0,0,.32);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.seg span{padding:.6cqw 1.1cqw;border-radius:.6cqw;font-size:1.08cqw;color:var(--ink2);white-space:nowrap}
+.seg .on{color:var(--amber);background:rgba(255,188,121,.14);box-shadow:inset 0 0 0 1px rgba(255,188,121,.38)}
+.badge{display:inline-flex;align-items:center;gap:.45cqw;height:2.1cqw;padding:0 .8cqw;border-radius:999px;font-size:1cqw;font-weight:600;white-space:nowrap;border:1px solid;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.badge i{width:.5cqw;height:.5cqw;border-radius:50%;background:currentColor;flex:none}
+.badge.run{color:#a8ebc0;background:rgba(90,190,130,.18);border-color:rgba(127,211,154,.4)}
+.badge.run i{animation:pulse 2s var(--ease) infinite}
+.badge.upd{color:var(--amber);background:rgba(255,188,121,.15);border-color:rgba(255,188,121,.4)}
+.badge.bad{color:#ffb2a4;background:rgba(255,110,90,.16);border-color:rgba(255,120,100,.42)}
+.spark{width:100%;height:100%;overflow:visible}
+.spark path{fill:none;stroke:var(--amber);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:0;animation:draw 1.4s var(--ease) both}
+.dim{color:var(--ink3)}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- keyframes ---------- */
+@keyframes rise{from{opacity:0;transform:translateY(1.2cqw)}to{opacity:1;transform:none}}
+@keyframes slideIn{from{opacity:0;transform:translateX(2.6cqw)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(127,211,154,.55)}100%{box-shadow:0 0 0 .7cqw rgba(127,211,154,0)}}
+@keyframes draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes drift{from{transform:scale(1.04) translate3d(0,0,0)}to{transform:scale(1.11) translate3d(-1.2cqw,0,0)}}
+@keyframes sweep{from{transform:translateX(-120%)}to{transform:translateX(120%)}}
+@keyframes lineGlow{0%,100%{opacity:.55}50%{opacity:1}}
+
+/* ==========================================================
+   A · CINEMATIC SHELF
+   ========================================================== */
+.win.a .page{padding:2.2cqw 2.4cqw;display:grid;grid-template-columns:33cqw 1fr;gap:2.2cqw}
+.a .hero{position:relative;border-radius:1.4cqw;overflow:hidden;box-shadow:0 2cqw 4cqw rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.12);animation:rise .9s var(--ease) both}
+.a .hero .cov{position:absolute;inset:0;background:url(assets/aurora.jpg) center/cover;transform:scale(1.04);animation:drift 16s ease-in-out infinite alternate}
+.a .hero .fade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,9,12,.05) 20%,rgba(10,9,12,.55) 55%,rgba(10,9,12,.95) 90%)}
+.a .hero .badge{position:absolute;top:1.6cqw;left:1.6cqw}
+.a .hero .txt{position:absolute;left:0;right:0;bottom:0;padding:2.2cqw}
+.a .kicker{font-size:1cqw;color:var(--amber);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.a .hero h3{font-size:3.2cqw;font-weight:650;letter-spacing:-.025em;line-height:1.05;margin-top:.6cqw}
+.a .meta{color:var(--ink2);font-size:1.2cqw;margin-top:.7cqw}
+.a .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.9cqw;margin:2cqw 0}
+.a .stat{padding:1cqw 1.1cqw;border-radius:.9cqw;background:rgba(10,9,12,.45);box-shadow:inset 0 0 0 1px var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.a .stat b{display:block;font-size:1.6cqw;font-weight:650;font-variant-numeric:tabular-nums}
+.a .stat span{font-size:1cqw;color:var(--ink3)}
+.a .acts{display:flex;gap:.8cqw}
+
+.a .right{display:flex;flex-direction:column;gap:2.2cqw;min-width:0}
+.a .tb{display:flex;align-items:center;gap:1cqw}
+.a .tb h1{font-size:2.5cqw;font-weight:650;letter-spacing:-.02em;margin-right:auto;white-space:nowrap}
+.a .tb h1 small{font-size:1.1cqw;color:var(--ink3);font-weight:500;margin-left:.8cqw;letter-spacing:0}
+.a .shelves{display:flex;flex-direction:column;gap:2.2cqw}
+.a .shelf{display:grid;gap:1cqw;animation:rise .9s var(--ease) both}
+.a .shelf:nth-child(2){animation-delay:.14s}
+.a .shelf h2{display:flex;align-items:center;gap:.8cqw;font-size:1.25cqw;font-weight:600;color:var(--ink2)}
+.a .shelf h2 em{font-style:normal;color:var(--ink3);font-weight:500;font-size:1.05cqw}
+.a .shelf h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
+.a .row{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4cqw}
+.a .tile{position:relative;height:11.5cqw;border-radius:1.1cqw;overflow:hidden;box-shadow:0 .8cqw 2cqw rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.1);transition:transform .5s var(--ease),box-shadow .5s var(--ease);animation:rise .8s var(--ease) both}
+.a .tile:nth-child(2){animation-delay:.06s}
+.a .tile:nth-child(3){animation-delay:.12s}
+.a .tile .img{position:absolute;inset:0;background:var(--c) center/cover;transition:transform .9s var(--ease)}
+.a .tile .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(8,7,10,.88))}
+.a .tile .badge{position:absolute;top:1cqw;left:1cqw}
+.a .tile .lbl{position:absolute;left:1.2cqw;right:5.4cqw;bottom:1.1cqw;display:flex;flex-direction:column;gap:.2cqw}
+.a .tile .lbl b{font-size:1.45cqw;font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a .tile .lbl span{font-size:1cqw;color:rgba(244,239,234,.74);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a .tile .play{position:absolute;right:1.1cqw;bottom:1.1cqw;width:3.2cqw;height:3.2cqw;border-radius:50%;display:grid;place-items:center;color:#1c130b;background:linear-gradient(180deg,#ffd3a4,#f2a663);box-shadow:0 .6cqw 1.6cqw rgba(255,160,90,.45);opacity:0;transform:translateY(1cqw) scale(.85);transition:opacity .4s var(--ease),transform .5s var(--ease)}
+.a .tile .play .ic{width:1.3cqw;height:1.3cqw;stroke:none;fill:currentColor}
+.a .tile:hover{transform:translateY(-.6cqw);box-shadow:0 2.2cqw 4cqw rgba(0,0,0,.55),0 0 0 1px rgba(255,188,121,.4)}
+.a .tile:hover .img{transform:scale(1.08)}
+.a .tile:hover .play{opacity:1;transform:none}
+.a .tile:hover .lbl{transform:translateY(-.4cqw)}
+.a .tile .lbl{transition:transform .5s var(--ease)}
+.a .week{display:grid;grid-template-columns:14cqw 1fr;gap:2cqw;align-items:end;padding:1.3cqw 1.8cqw;animation:rise .9s var(--ease) .25s both}
+.a .week .k{font-size:1cqw;color:var(--ink3)}
+.a .week .v{font-size:1.9cqw;font-weight:650;font-variant-numeric:tabular-nums;margin-top:.2cqw}
+.a .bars{display:grid;grid-template-columns:repeat(7,1fr);gap:1.2cqw;align-items:end;height:6.2cqw}
+.a .bars div{position:relative;height:100%;display:flex;align-items:flex-end}
+.a .bars i{display:block;width:100%;border-radius:.5cqw .5cqw .25cqw .25cqw;background:linear-gradient(180deg,#ffcf9c,rgba(255,188,121,.25));transform-origin:bottom;animation:grow 1s var(--ease) both}
+.a .bars div:nth-child(n){--d:0s}
+.a .bars div:nth-child(2) i{animation-delay:.05s}.a .bars div:nth-child(3) i{animation-delay:.1s}.a .bars div:nth-child(4) i{animation-delay:.15s}.a .bars div:nth-child(5) i{animation-delay:.2s}.a .bars div:nth-child(6) i{animation-delay:.25s}.a .bars div:nth-child(7) i{animation-delay:.3s}
+
+/* ==========================================================
+   B · LIBRARY + DETAIL PANEL
+   ========================================================== */
+.win.b .page{padding:2.2cqw 2.4cqw;display:grid;grid-template-columns:1fr 30cqw;gap:2cqw}
+.b .list{display:flex;flex-direction:column;min-width:0;overflow:hidden;animation:rise .8s var(--ease) both}
+.b .lh{display:flex;align-items:center;gap:.9cqw;padding:1.5cqw 1.6cqw 1.2cqw}
+.b .lh h1{font-size:2.2cqw;font-weight:650;letter-spacing:-.02em;margin-right:auto;white-space:nowrap}
+.b .lh h1 small{font-size:1.05cqw;color:var(--ink3);font-weight:500;margin-left:.6cqw;letter-spacing:0}
+.b .grp{display:flex;align-items:center;gap:.7cqw;padding:1.1cqw 1.6cqw .5cqw;font-size:.98cqw;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+.b .grp .ic{width:1.1cqw;height:1.1cqw}
+.b .grp em{font-style:normal;color:var(--ink3);letter-spacing:0;font-weight:500;text-transform:none}
+.b .grp::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent);margin-left:.4cqw}
+.b .rows{display:flex;flex-direction:column}
+.b .row{position:relative;display:grid;grid-template-columns:1.2cqw 4.2cqw minmax(0,1fr) 9.2cqw 8cqw 8.6cqw 2.6cqw;align-items:center;gap:1.1cqw;height:5.4cqw;padding:0 1.6cqw;transition:background .35s var(--ease);animation:rise .7s var(--ease) both}
+.b .rows .row:nth-child(2){animation-delay:.05s}.b .rows .row:nth-child(3){animation-delay:.1s}.b .rows .row:nth-child(4){animation-delay:.15s}.b .rows .row:nth-child(5){animation-delay:.2s}.b .rows .row:nth-child(6){animation-delay:.25s}
+.b .grip{color:var(--ink3);opacity:.3;transition:opacity .3s}
+.b .grip .ic{width:1.1cqw;height:1.1cqw;stroke-width:2.6}
+.b .thumb{width:4.2cqw;height:4.2cqw;border-radius:.8cqw;background:var(--c) center/cover;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 .6cqw 1.2cqw rgba(0,0,0,.35)}
+.b .nm{min-width:0}
+.b .nm b{display:block;font-size:1.3cqw;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b .nm span{font-size:1cqw;color:var(--ink3);white-space:nowrap}
+.b .spk{height:2.4cqw}
+.b .last{font-size:1cqw;color:var(--ink2);white-space:nowrap}
+.b .play{width:2.6cqw;height:2.6cqw;border-radius:50%;display:grid;place-items:center;color:#1c130b;background:linear-gradient(180deg,#ffd3a4,#f2a663);box-shadow:inset 0 0 0 1px rgba(255,240,220,.6),0 .4cqw 1cqw rgba(255,160,90,.25);opacity:.85;transition:transform .35s var(--ease),opacity .3s}
+.b .play .ic{width:1.1cqw;height:1.1cqw;fill:currentColor;stroke:none}
+.b .row:hover{background:rgba(255,255,255,.04)}
+.b .row:hover .grip{opacity:1}
+.b .row:hover .play{transform:scale(1.08);opacity:1}
+.b .row.sel{background:linear-gradient(90deg,rgba(255,188,121,.15),rgba(255,188,121,.02) 70%)}
+.b .row.sel::before{content:"";position:absolute;left:0;top:20%;bottom:20%;width:2px;border-radius:2px;background:var(--amber);box-shadow:0 0 1.2cqw rgba(255,188,121,.7);animation:fadeIn .4s var(--ease)}
+.b .row.sel .grip{opacity:1}
+.b .row+.row{border-top:1px solid rgba(255,255,255,.05)}
+
+.b .detail{display:flex;flex-direction:column;overflow:hidden;animation:slideIn .8s var(--ease) .1s both}
+.b .dcov{position:relative;height:11.5cqw;background:url(assets/aurora.jpg) center/cover;flex:none}
+.b .dcov::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(22,19,25,1))}
+.b .dcov .badge{position:absolute;top:1.3cqw;right:1.3cqw;z-index:1}
+.b .dbody{position:relative;padding:0 1.8cqw 1.8cqw;margin-top:-2.2cqw;display:flex;flex-direction:column;gap:1.2cqw;flex:1}
+.b .dbody h2{font-size:2.2cqw;font-weight:650;letter-spacing:-.02em;line-height:1.1}
+.b .dbody .sub{color:var(--ink2);font-size:1.05cqw;margin-top:.3cqw}
+.b .dstats{display:grid;grid-template-columns:repeat(3,1fr);gap:.8cqw}
+.b .dstats div{padding:.9cqw;border-radius:.8cqw;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line)}
+.b .dstats b{display:block;font-size:1.35cqw;font-weight:650;font-variant-numeric:tabular-nums}
+.b .dstats span{font-size:.92cqw;color:var(--ink3)}
+.b .chart{position:relative;height:9cqw;margin-top:.2cqw}
+.b .chart svg{width:100%;height:100%;overflow:visible}
+.b .chart .area{fill:url(#ga);animation:fadeIn 1.2s var(--ease) .4s both}
+.b .chart .cap{display:flex;justify-content:space-between;font-size:.92cqw;color:var(--ink3);margin-top:.4cqw}
+.b .dacts{display:flex;gap:.7cqw;margin-top:auto}
+.b .dacts .btn{flex:1}
+.b .dacts .btn.icon{flex:none;width:3.3cqw;padding:0}
+
+/* ==========================================================
+   C · SHELVES OF COVERS (bookshelf)
+   ========================================================== */
+.win.c .page{padding:2.2cqw 2.6cqw;display:flex;flex-direction:column;gap:2.2cqw}
+.c .tb{display:flex;align-items:center;gap:1.1cqw;animation:rise .8s var(--ease) both}
+.c .tb h1{font-size:2.4cqw;font-weight:650;letter-spacing:-.02em;white-space:nowrap}
+.c .tb h1 small{font-size:1.05cqw;color:var(--ink3);font-weight:500;margin-left:.6cqw;letter-spacing:0}
+.c .now{display:flex;align-items:center;gap:.9cqw;height:3.3cqw;padding:0 1.2cqw 0 .6cqw;border-radius:999px;background:rgba(127,211,154,.08);box-shadow:inset 0 0 0 1px rgba(127,211,154,.3);font-size:1.05cqw;color:var(--ink2);white-space:nowrap;margin-left:auto}
+.c .now b{color:var(--ink);font-weight:600}
+.c .now .dotg{width:1.6cqw;height:1.6cqw;border-radius:50%;display:grid;place-items:center;background:rgba(127,211,154,.2)}
+.c .now .dotg i{width:.6cqw;height:.6cqw;border-radius:50%;background:var(--green);animation:pulse 2s var(--ease) infinite}
+.c .shelves{display:flex;flex-direction:column;gap:2.4cqw;flex:1;justify-content:center}
+.c .shelf{display:grid;grid-template-columns:13cqw 1fr;gap:2cqw;align-items:end;animation:rise .9s var(--ease) both}
+.c .shelf:nth-child(2){animation-delay:.12s}
+.c .shelf:nth-child(3){animation-delay:.24s}
+.c .plaque{align-self:end;padding:1.1cqw 1.3cqw;border-radius:1cqw;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));box-shadow:inset 0 0 0 1px var(--line2),0 1cqw 2cqw rgba(0,0,0,.3);margin-bottom:1.2cqw}
+.c .plaque b{display:block;font-size:1.55cqw;font-weight:650;letter-spacing:-.01em}
+.c .plaque span{display:block;font-size:1cqw;color:var(--ink3);margin-top:.3cqw;font-variant-numeric:tabular-nums}
+.c .books{position:relative;display:flex;align-items:flex-end;gap:1.5cqw;padding:0 0 1.3cqw .4cqw;perspective:90cqw}
+.c .books::after{content:"";position:absolute;left:-1.4cqw;right:-1.4cqw;bottom:0;height:.5cqw;border-radius:.3cqw;background:linear-gradient(90deg,transparent,rgba(255,188,121,.7) 20%,rgba(255,188,121,.7) 80%,transparent);box-shadow:0 .5cqw 2.4cqw rgba(255,188,121,.35);animation:lineGlow 4s ease-in-out infinite}
+.c .book{position:relative;flex:none;width:6.6cqw;height:9.6cqw;border-radius:.7cqw .7cqw .25cqw .25cqw;overflow:hidden;background:var(--c) center/cover;box-shadow:0 1cqw 2cqw rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.16);transform-origin:left bottom;transition:transform .6s var(--ease),box-shadow .6s var(--ease);animation:rise .8s var(--ease) both}
+.c .book::before{content:"";position:absolute;left:0;top:0;bottom:0;width:.5cqw;background:linear-gradient(90deg,rgba(0,0,0,.55),rgba(255,255,255,.28),rgba(0,0,0,.35));z-index:1}
+.c .book::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(8,7,10,.9));pointer-events:none}
+.c .book .nm{position:absolute;left:.9cqw;right:.5cqw;bottom:.8cqw;z-index:2;font-size:1cqw;font-weight:650;line-height:1.2;white-space:normal;overflow:hidden;max-height:2.6em}
+.c .book .nm span{display:block;font-size:.85cqw;color:rgba(244,239,234,.7);font-weight:500;margin-top:.2cqw}
+.c .book .badge{position:absolute;top:.8cqw;right:.8cqw;z-index:2;height:1.9cqw;padding:0 .55cqw;font-size:.85cqw}
+.c .book .badge i{width:.4cqw;height:.4cqw}
+.c .book:hover{transform:translateY(-1.6cqw) rotateY(-14deg);box-shadow:0 3cqw 3.6cqw rgba(0,0,0,.65),0 0 0 1px rgba(255,188,121,.55),0 0 3cqw rgba(255,188,121,.22)}
+.c .book.ghost{background:rgba(255,255,255,.02);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);display:grid;place-items:center;color:var(--ink3);border-style:dashed;animation:rise .8s var(--ease) both}
+.c .book.ghost::before,.c .book.ghost::after{display:none}
+.c .book.ghost .ic{width:1.8cqw;height:1.8cqw}
+.c .book.ghost:hover{transform:translateY(-1cqw);color:var(--amber);box-shadow:inset 0 0 0 1px rgba(255,188,121,.6),0 0 2cqw rgba(255,188,121,.15)}
+.c .book.ghost .lbl{position:absolute;bottom:.8cqw;font-size:.9cqw;color:var(--ink3)}
+.c .book:nth-child(2){animation-delay:.05s}.c .book:nth-child(3){animation-delay:.1s}.c .book:nth-child(4){animation-delay:.15s}.c .book:nth-child(5){animation-delay:.2s}
+
+/* ---------- responsive shimmer for sweep (used on hero hover in A) ---------- */
+.a .tile::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.12) 50%,transparent 65%);transform:translateX(-120%);pointer-events:none}
+.a .tile:hover::after{animation:sweep 1.1s var(--ease)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFBC79" stop-opacity=".38"/><stop offset="1" stop-color="#FFBC79" stop-opacity="0"/></linearGradient>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a.6.6 0 0 0 .9.5l10-6.5a.6.6 0 0 0 0-1L8.9 5a.6.6 0 0 0-.9.5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2.8 12h2.6M18.6 12h2.6M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11.5A8 8 0 1 0 17.6 17"/><path d="M20 5v6.5h-6.5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" stroke-width="2.6"/></symbol>
+    <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M4.5 15v4.5h15V15"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2.2h8a1.5 1.5 0 0 1 1.5 1.5v7.8a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 21 20H3z"/><path d="M12 10v4.5M12 17.2v.01" stroke-width="2.2"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  </defs>
+</svg>
+
+<header class="intro">
+  <p class="eyebrow">VortexMC · Instances mockups</p>
+  <h1>Instances — three directions</h1>
+  <p class="lede">Same window, same header, three different bodies. Hover the frames to see each direction's motion. Pick one and I'll build it in Slint.</p>
+</header>
+
+<!-- ============ A ============ -->
+<section class="dir" id="a">
+  <div class="copy">
+    <h2>A · Cinematic shelf</h2>
+    <ul>
+      <li><b>One hero focal point:</b> the last-played instance gets a full-height cover card with a single large Play button and three stats, so the page has an obvious first action.</li>
+      <li><b>Shelves instead of a grid:</b> instances are grouped into named shelves (Recent, Modded), which reads like a library rather than a grid of identical boxes.</li>
+      <li><b>Name and status live on the cover:</b> the bordered card frame is gone; text sits on a bottom gradient, so the artwork carries the page.</li>
+      <li><b>Weekly playtime strip</b> closes the page with a small bar rhythm, replacing the empty space under the grid.</li>
+      <li class="mo"><b>Motion:</b> the hero cover drifts slowly (Ken Burns); tiles lift, zoom the cover and reveal Play from below on hover, with a light sweep across the tile; shelves and bars rise and grow on entry.</li>
+    </ul>
+  </div>
+  <div class="frame">
+    <div class="win a">
+      <div class="wall" style="--img:url(assets/lakeside.jpg)"></div>
+      <div class="scrim"></div>
+      <div class="hdr" data-hdr></div>
+      <main class="page">
+        <aside class="hero">
+          <div class="cov"></div>
+          <div class="fade"></div>
+          <span class="badge run"><i></i>Running · 00:42:18</span>
+          <div class="txt">
+            <div class="kicker">Last played · 12 min ago</div>
+            <h3>Horizon 26.3</h3>
+            <p class="meta">Horizon loader · Minecraft 1.21.4 · Java 21</p>
+            <div class="stats">
+              <div class="stat"><b>84h 12m</b><span>Played</span></div>
+              <div class="stat"><b>142</b><span>Mods</span></div>
+              <div class="stat"><b>6.4 GB</b><span>On disk</span></div>
+            </div>
+            <div class="acts">
+              <button class="btn pri big"><svg class="ic"><use href="#i-play"/></svg>Play</button>
+              <button class="btn big"><svg class="ic"><use href="#i-gear"/></svg>Settings</button>
+            </div>
+          </div>
+        </aside>
+
+        <section class="right">
+          <div class="tb">
+            <h1>Instances<small>6 installed</small></h1>
+            <div class="field" style="width:15cqw"><svg class="ic"><use href="#i-search"/></svg>Search instances</div>
+            <div class="field" style="width:12cqw">Recently played<svg class="ic sm caret"><use href="#i-chev"/></svg></div>
+            <button class="btn pri"><svg class="ic"><use href="#i-plus"/></svg>New instance</button>
+          </div>
+
+          <div class="shelves">
+            <div class="shelf">
+              <h2>Recent <em>3</em></h2>
+              <div class="row">
+                <div class="tile" style="--c:url(assets/cherry-dusk.jpg)"><div class="img"></div><div class="shade"></div>
+                  <span class="badge upd"><i></i>Update 1.21.5</span>
+                  <div class="lbl"><b>Cherry SMP</b><span>Fabric · 1.21.5 · 32h played</span></div>
+                  <span class="play"><svg class="ic"><use href="#i-play"/></svg></span></div>
+                <div class="tile" style="--c:url(assets/cherry-grove.jpg)"><div class="img"></div><div class="shade"></div>
+                  <div class="lbl"><b>Fabric 26.3</b><span>Fabric · 1.21.1 · 18h played</span></div>
+                  <span class="play"><svg class="ic"><use href="#i-play"/></svg></span></div>
+                <div class="tile" style="--c:url(assets/windmill-dusk.jpg)"><div class="img"></div><div class="shade"></div>
+                  <div class="lbl"><b>Winterhold</b><span>Quilt · 1.20.1 · 6h played</span></div>
+                  <span class="play"><svg class="ic"><use href="#i-play"/></svg></span></div>
+              </div>
+            </div>
+            <div class="shelf">
+              <h2>Modded <em>3</em></h2>
+              <div class="row">
+                <div class="tile" style="--c:url(assets/tropical-cove.jpg)"><div class="img"></div><div class="shade"></div>
+                  <span class="badge bad"><i></i>Broken</span>
+                  <div class="lbl"><b>Skyblock Plus</b><span>Forge · 1.20.1 · 9h played</span></div>
+                  <span class="play"><svg class="ic"><use href="#i-play"/></svg></span></div>
+                <div class="tile" style="--c:url(assets/lakeside.jpg)"><div class="img"></div><div class="shade"></div>
+                  <div class="lbl"><b>Create Workshop</b><span>NeoForge · 1.21.1 · 2h played</span></div>
+                  <span class="play"><svg class="ic"><use href="#i-play"/></svg></span></div>
+                <div class="tile" style="--c:url(assets/windmill-dusk.jpg)"><div class="img"></div><div class="shade"></div>
+                  <div class="lbl"><b>Sky Factory</b><span>Forge · 1.20.1 · 9h played</span></div>
+                  <span class="play"><svg class="ic"><use href="#i-play"/></svg></span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass week">
+            <div><div class="k">This week</div><div class="v">6h 40m</div></div>
+            <div class="bars">
+              <div><i style="height:30%"></i></div><div><i style="height:55%"></i></div><div><i style="height:20%"></i></div><div><i style="height:80%"></i></div><div><i style="height:45%"></i></div><div><i style="height:65%"></i></div><div><i style="height:92%"></i></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+</section>
+
+<!-- ============ B ============ -->
+<section class="dir" id="b">
+  <div class="copy">
+    <h2>B · Library with a detail panel</h2>
+    <ul>
+      <li><b>Dense, scannable list</b> grouped by folder (Modpacks, Other), with a 4 cqw cover thumb, name, loader and version on one line instead of stacked card text.</li>
+      <li><b>Playtime sparkline per row</b> shows how often each instance is used at a glance, which the cards could never show.</li>
+      <li><b>Persistent detail panel</b> on the right: selecting a row fills it with the cover, status, 14-day playtime chart, mods and disk, and the actions you need next.</li>
+      <li><b>Status as badges</b> (Running, Update, Broken) that sit in the row and the panel, so a problem is visible before you open anything.</li>
+      <li class="mo"><b>Motion:</b> rows rise in a short stagger; the selected row gets an amber edge that fades in; the detail panel slides in from the right and its sparkline draws itself; the drag grip brightens on hover for reordering.</li>
+    </ul>
+  </div>
+  <div class="frame">
+    <div class="win b">
+      <div class="wall" style="--img:url(assets/windmill-dusk.jpg)"></div>
+      <div class="scrim"></div>
+      <div class="hdr" data-hdr></div>
+      <main class="page">
+        <section class="glass list">
+          <div class="lh">
+            <h1>Instances<small>6</small></h1>
+            <div class="field" style="width:17cqw"><svg class="ic"><use href="#i-search"/></svg>Search instances</div>
+            <div class="field" style="width:12cqw">Last played<svg class="ic sm caret"><use href="#i-chev"/></svg></div>
+            <button class="btn pri"><svg class="ic"><use href="#i-plus"/></svg>New</button>
+          </div>
+
+          <div class="grp"><svg class="ic"><use href="#i-folder"/></svg>Modpacks <em>4</em></div>
+          <div class="rows">
+            <div class="row sel" data-row>
+              <span class="grip"><svg class="ic"><use href="#i-grip"/></svg></span>
+              <span class="thumb" style="--c:url(assets/aurora.jpg)"></span>
+              <div class="nm"><b>Horizon 26.3</b><span>Horizon · 1.21.4</span></div>
+              <div class="spk"><svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><path pathLength="100" d="M0 22 L14 18 L28 24 L42 12 L56 16 L70 8 L84 11 L100 4"/></svg></div>
+              <span class="last">12 min ago</span>
+              <span class="badge run"><i></i>Running</span>
+              <span class="play"><svg class="ic"><use href="#i-play"/></svg></span>
+            </div>
+            <div class="row" data-row>
+              <span class="grip"><svg class="ic"><use href="#i-grip"/></svg></span>
+              <span class="thumb" style="--c:url(assets/cherry-dusk.jpg)"></span>
+              <div class="nm"><b>Cherry SMP</b><span>Fabric · 1.21.5</span></div>
+              <div class="spk"><svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><path pathLength="100" d="M0 26 L14 22 L28 20 L42 21 L56 14 L70 15 L84 9 L100 6"/></svg></div>
+              <span class="last">Yesterday</span>
+              <span class="badge upd"><i></i>Update</span>
+              <span class="play"><svg class="ic"><use href="#i-play"/></svg></span>
+            </div>
+            <div class="row" data-row>
+              <span class="grip"><svg class="ic"><use href="#i-grip"/></svg></span>
+              <span class="thumb" style="--c:url(assets/tropical-cove.jpg)"></span>
+              <div class="nm"><b>Skyblock Plus</b><span>Forge · 1.20.1</span></div>
+              <div class="spk"><svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><path pathLength="100" d="M0 14 L14 17 L28 12 L42 18 L56 20 L70 22 L84 24 L100 26"/></svg></div>
+              <span class="last">5 days ago</span>
+              <span class="badge bad"><i></i>Broken</span>
+              <span class="play"><svg class="ic"><use href="#i-play"/></svg></span>
+            </div>
+            <div class="row" data-row>
+              <span class="grip"><svg class="ic"><use href="#i-grip"/></svg></span>
+              <span class="thumb" style="--c:url(assets/lakeside.jpg)"></span>
+              <div class="nm"><b>Create Workshop</b><span>NeoForge · 1.21.1</span></div>
+              <div class="spk"><svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><path pathLength="100" d="M0 26 L14 25 L28 26 L42 24 L56 25 L70 23 L84 24 L100 23"/></svg></div>
+              <span class="last">2 weeks ago</span>
+              <span></span>
+              <span class="play"><svg class="ic"><use href="#i-play"/></svg></span>
+            </div>
+          </div>
+
+          <div class="grp"><svg class="ic"><use href="#i-folder"/></svg>Other <em>2</em></div>
+          <div class="rows">
+            <div class="row" data-row>
+              <span class="grip"><svg class="ic"><use href="#i-grip"/></svg></span>
+              <span class="thumb" style="--c:url(assets/windmill-dusk.jpg)"></span>
+              <div class="nm"><b>Winterhold</b><span>Quilt · 1.20.1</span></div>
+              <div class="spk"><svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><path pathLength="100" d="M0 24 L14 22 L28 23 L42 20 L56 21 L70 19 L84 20 L100 18"/></svg></div>
+              <span class="last">1 week ago</span>
+              <span></span>
+              <span class="play"><svg class="ic"><use href="#i-play"/></svg></span>
+            </div>
+            <div class="row" data-row>
+              <span class="grip"><svg class="ic"><use href="#i-grip"/></svg></span>
+              <span class="thumb" style="--c:url(assets/cherry-grove.jpg)"></span>
+              <div class="nm"><b>Fabric 26.3</b><span>Fabric · 1.21.1</span></div>
+              <div class="spk"><svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><path pathLength="100" d="M0 20 L14 18 L28 22 L42 16 L56 17 L70 13 L84 15 L100 12"/></svg></div>
+              <span class="last">3 days ago</span>
+              <span></span>
+              <span class="play"><svg class="ic"><use href="#i-play"/></svg></span>
+            </div>
+          </div>
+        </section>
+
+        <aside class="glass detail">
+          <div class="dcov" style="background-image:url(assets/aurora.jpg)"><span class="badge run"><i></i>Running</span></div>
+          <div class="dbody">
+            <div>
+              <h2>Horizon 26.3</h2>
+              <div class="sub">Horizon loader · Minecraft 1.21.4 · Java 21</div>
+            </div>
+            <div class="dstats">
+              <div><b>84h 12m</b><span>Played</span></div>
+              <div><b>142</b><span>Mods</span></div>
+              <div><b>6.4 GB</b><span>On disk</span></div>
+            </div>
+            <div>
+              <div class="chart">
+                <svg viewBox="0 0 300 90" preserveAspectRatio="none">
+                  <path class="area" d="M0 62 L23 55 L46 58 L69 40 L92 44 L115 30 L138 36 L161 22 L184 28 L207 18 L230 24 L253 12 L276 16 L300 8 L300 90 L0 90Z"/>
+                  <path class="spark" pathLength="100" style="stroke-width:2.4" d="M0 62 L23 55 L46 58 L69 40 L92 44 L115 30 L138 36 L161 22 L184 28 L207 18 L230 24 L253 12 L276 16 L300 8"/>
+                </svg>
+              </div>
+              <div class="cap"><span>14 days ago</span><span>Today · 2h 10m</span></div>
+            </div>
+            <div class="dacts">
+              <button class="btn pri"><svg class="ic"><use href="#i-play"/></svg>Play</button>
+              <button class="btn"><svg class="ic"><use href="#i-folder"/></svg>Folder</button>
+              <button class="btn icon" aria-label="Settings"><svg class="ic"><use href="#i-gear"/></svg></button>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+  </div>
+</section>
+
+<!-- ============ C ============ -->
+<section class="dir" id="c">
+  <div class="copy">
+    <h2>C · Shelves of covers</h2>
+    <ul>
+      <li><b>Instances as standing covers</b> on glass shelves, so the library feels physical and collectible; each shelf is labelled with a plaque for its loader family.</li>
+      <li><b>Portrait covers with a spine edge</b> and a frosted name strip, which makes each instance more distinct than a landscape card.</li>
+      <li><b>Live state in the header strip:</b> a green pulsing chip shows what is running and for how long, so a launch always has feedback.</li>
+      <li><b>Ghost slot at the end of each shelf</b> is the New instance affordance, placed where you would add a book.</li>
+      <li class="mo"><b>Motion:</b> shelves rise in sequence and the amber shelf light breathes; hovering pulls a cover forward and turns it slightly on its spine, with a warm glow; running and update dots pulse.</li>
+    </ul>
+  </div>
+  <div class="frame">
+    <div class="win c">
+      <div class="wall" style="--img:url(assets/cherry-dusk.jpg)"></div>
+      <div class="scrim"></div>
+      <div class="hdr" data-hdr></div>
+      <main class="page">
+        <div class="tb glass" style="padding:1.2cqw 1.4cqw;border-radius:1.2cqw">
+          <h1>Library<small>6 instances · 3 shelves</small></h1>
+          <div class="now"><span class="dotg"><i></i></span>Running <b>Horizon 26.3</b><span class="num">00:42:18</span></div>
+          <div class="seg"><span class="on">Shelves</span><span>List</span></div>
+          <div class="field" style="width:14cqw"><svg class="ic"><use href="#i-search"/></svg>Search</div>
+          <button class="btn pri"><svg class="ic"><use href="#i-plus"/></svg>New</button>
+        </div>
+
+        <div class="shelves">
+          <div class="shelf">
+            <div class="plaque"><b>Horizon</b><span>2 instances · 84h</span></div>
+            <div class="books">
+              <div class="book" style="--c:url(assets/aurora.jpg)"><span class="badge run"><i></i>Live</span><div class="nm">Horizon 26.3<span>1.21.4</span></div></div>
+              <div class="book" style="--c:url(assets/lakeside.jpg)"><div class="nm">Horizon Lite<span>1.21.4</span></div></div>
+              <div class="book ghost"><svg class="ic"><use href="#i-plus"/></svg><span class="lbl">New</span></div>
+            </div>
+          </div>
+          <div class="shelf">
+            <div class="plaque"><b>Fabric &amp; Quilt</b><span>3 instances · 56h</span></div>
+            <div class="books">
+              <div class="book" style="--c:url(assets/cherry-dusk.jpg)"><span class="badge upd"><i></i>Update</span><div class="nm">Cherry SMP<span>Fabric 1.21.5</span></div></div>
+              <div class="book" style="--c:url(assets/cherry-grove.jpg)"><div class="nm">Fabric 26.3<span>Fabric 1.21.1</span></div></div>
+              <div class="book" style="--c:url(assets/windmill-dusk.jpg)"><div class="nm">Winterhold<span>Quilt 1.20.1</span></div></div>
+              <div class="book ghost"><svg class="ic"><use href="#i-plus"/></svg><span class="lbl">New</span></div>
+            </div>
+          </div>
+          <div class="shelf">
+            <div class="plaque"><b>Forge &amp; NeoForge</b><span>2 instances · 11h</span></div>
+            <div class="books">
+              <div class="book" style="--c:url(assets/tropical-cove.jpg)"><span class="badge bad"><i></i>Broken</span><div class="nm">Skyblock Plus<span>Forge 1.20.1</span></div></div>
+              <div class="book" style="--c:url(assets/lakeside.jpg)"><div class="nm">Create Workshop<span>NeoForge 1.21.1</span></div></div>
+              <div class="book ghost"><svg class="ic"><use href="#i-plus"/></svg><span class="lbl">New</span></div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Inject one identical header into every window so only the page body differs.
+  const HDR = `
+    <div class="brand"><span class="logo" aria-hidden="true"></span>VortexMC</div>
+    <nav class="tabs">
+      <span>Home</span><span>Discover</span><span class="on">Instances</span><span>Accounts</span><span>Horizon</span><span>Skin</span><span>My servers</span>
+    </nav>
+    <div class="hbs">
+      <span class="hb"><svg class="ic"><use href="#i-gear"/></svg></span>
+      <span class="hb"><svg class="ic"><use href="#i-refresh"/></svg></span>
+      <span class="hb"><svg class="ic"><use href="#i-download"/></svg></span>
+      <span class="hb dot"><svg class="ic"><use href="#i-bell"/></svg></span>
+    </div>
+    <div class="acct"><span class="skin" style="--s:2.1cqw;--skin:url(assets/skin-birch.png)"></span>Pablo<svg class="ic sm"><use href="#i-chev"/></svg></div>
+    <div class="wbs"><span><svg class="ic sm"><path d="M6 12h12"/></svg></span><span><svg class="ic sm"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></span><span><svg class="ic sm"><path d="M7 7l10 10M17 7 7 17"/></svg></span></div>`;
+  document.querySelectorAll('[data-hdr]').forEach(h => { h.innerHTML = HDR; });
+
+  // Light selection behaviour for direction B rows (visual only).
+  document.querySelectorAll('[data-row]').forEach(row => {
+    row.addEventListener('click', () => {
+      document.querySelectorAll('[data-row]').forEach(r => r.classList.remove('sel'));
+      row.classList.add('sel');
+    });
+  });
+</script>
+</body>
+</html>

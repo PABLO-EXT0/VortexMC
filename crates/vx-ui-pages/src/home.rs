@@ -109,7 +109,7 @@ fn apply(ui: &AppWindow, vm: HomeViewModel, images: &HomeImages) {
     for (card, slot) in recent.iter_mut().zip(slots) {
         card.slot = slot;
     }
-    state.set_can_page(vm.recent.len() > 5);
+    state.set_can_page(vx_ui_home::can_page(vm.recent.len()));
     state.set_recent(model(recent));
     state.set_instances(model(vm.instances.iter().map(|v| row(v, images)).collect()));
     state.set_loading(false);
@@ -251,7 +251,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
                     card.slot = slot;
                 }
                 state.set_recent(model(rows));
-                state.set_can_page(state.get_recent().row_count() > 5);
+                state.set_can_page(vx_ui_home::can_page(state.get_recent().row_count()));
             }
             // Re-apply the crash reason of the newly selected card (the notice was just cleared).
             refresh_play(&ui);
@@ -278,6 +278,22 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let (b, w) = (bridge.clone(), ui.as_weak());
     state.on_reset_cover(move |id| {
         vx_ui_home::clear_cover(&b, id.as_str(), cover_done(w.clone(), b.clone()));
+    });
+    // Open folder on a hero card: the same intent the instance page's button runs, with a failure as the rail notice.
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    state.on_open_folder(move |id| {
+        let intent = vx_ui_instance::InstanceIntent::OpenInstanceFolder {
+            instance_id: id.to_string(),
+        };
+        vx_ui_instance::InstanceController::new(b.clone()).perform(
+            w.clone(),
+            intent,
+            |ui, result| {
+                if let Err(vx_ui_instance::ViewError::Backend(message)) = result {
+                    play_notice(&ui, message);
+                }
+            },
+        );
     });
     state.on_random_wallpaper(wallpaper_step(bridge, ui, "random_wallpaper"));
     state.on_prev_wallpaper(wallpaper_step(bridge, ui, "prev_wallpaper"));

@@ -1,5 +1,7 @@
-use crate::header::{self, face};
-use slint::ComponentHandle;
+use crate::header;
+use crate::Previous;
+use slint::{ComponentHandle, Model};
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use vx_ui_bridge::Bridge;
 use vx_ui_core::model;
@@ -18,66 +20,59 @@ fn initials(name: &str) -> String {
         .unwrap_or_default()
 }
 
+/// The carousel slot selected now, read before a reload replaces the rows.
+fn previous_selection(state: &AccountsState<'_>) -> Previous {
+    let rows = state.get_accounts();
+    let count = rows.row_count();
+    if count == 0 {
+        return Previous::Nothing;
+    }
+    let index = state.get_selected().max(0) as usize;
+    if index >= count {
+        return Previous::Add;
+    }
+    rows.row_data(index).map_or(Previous::Nothing, |row| {
+        Previous::Account(row.id.to_string())
+    })
+}
+
 fn apply(ui: &AppWindow, bridge: &Bridge, m: crate::AccountsModel) {
     let state = ui.global::<AccountsState>();
     // A fresh successful load replaces any error left by an earlier failed action.
     state.set_message("".into());
     state.set_token_warning(m.token_warning().into());
-    let active = m.active().cloned();
     CHANGE_SKIN_ALLOWED.store(m.active_can_change_skin(), Ordering::SeqCst);
-    // The list shows the other players; the active one has its own card. The header counts everyone.
+    let active_id = m.active().map(|a| a.id.clone());
+    let previous = previous_selection(&state);
+    // Figures that already arrived stay on screen while the list reloads, so the carousel does not flicker.
+    let known: HashMap<String, (slint::Image, bool)> = slint::Model::iter(&state.get_accounts())
+        .map(|row| (row.id.to_string(), (row.figure, row.has_figure)))
+        .collect();
+    // Every account is a carousel slot, the active one included.
     let rows: Vec<AccountRow> = m
-        .others()
-        .map(|a| AccountRow {
-            id: a.id.clone().into(),
-            name: a.name.clone().into(),
-            provider: a.kind.label().into(),
-            avatar: face(&a.name),
-            has_avatar: true,
-            avatar_fallback: initials(&a.name).into(),
-            active: false,
+        .accounts
+        .iter()
+        .map(|a| {
+            let (figure, has_figure) = known.get(&a.id).cloned().unwrap_or_default();
+            AccountRow {
+                id: a.id.clone().into(),
+                name: a.name.clone().into(),
+                provider: a.kind.label().into(),
+                figure,
+                has_figure,
+                avatar_fallback: initials(&a.name).into(),
+                active: active_id.as_deref() == Some(a.id.as_str()),
+            }
         })
         .collect();
-    // The header counts every account, the active one included.
+    let selected = crate::selection_index(&previous, &m.accounts, active_id.as_deref());
     state.set_total_count(m.accounts.len() as i32);
-    state.set_has_active(active.is_some());
-    state.set_active_name(
-        active
-            .as_ref()
-            .map(|a| a.name.clone())
-            .unwrap_or_default()
-            .into(),
-    );
-    state.set_active_id(
-        active
-            .as_ref()
-            .map(|a| a.id.clone())
-            .unwrap_or_default()
-            .into(),
-    );
-    state.set_active_provider(
-        active
-            .as_ref()
-            .map(|a| a.kind.label())
-            .unwrap_or_default()
-            .into(),
-    );
-    state.set_active_avatar_fallback(
-        active
-            .as_ref()
-            .map(|a| initials(&a.name))
-            .unwrap_or_default()
-            .into(),
-    );
-    if let Some(a) = active.as_ref() {
-        state.set_active_avatar(face(&a.name));
-        state.set_has_active_avatar(true);
-    }
     state.set_accounts(model(rows));
+    state.set_selected(selected as i32);
     state.set_loading(false);
     let token = header::begin();
     header::show_account(ui, &m);
-    // Live accounts load their real skin heads; the tour has no skin bridge and keeps its fixture heads.
+    // Live accounts load their real skins; the tour has no skin bridge and keeps its fixture heads.
     if !tour::enabled() {
         if let Some((id, name)) = header::head_target(&m) {
             header::load_head(bridge, ui, id, name, token);
@@ -86,15 +81,11 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: crate::AccountsModel) {
             crate::load_avatar(bridge, ui.as_weak(), a.id.clone(), |ui, id, result| {
                 let Ok(Some(img)) = result else { return };
                 let state = ui.global::<AccountsState>();
-                if state.get_active_id() == id.as_str() {
-                    state.set_active_avatar(img.clone());
-                    state.set_has_active_avatar(true);
-                }
                 let rows: Vec<AccountRow> = slint::Model::iter(&state.get_accounts())
                     .map(|mut r| {
                         if r.id == id.as_str() {
-                            r.avatar = img.clone();
-                            r.has_avatar = true;
+                            r.figure = img.clone();
+                            r.has_figure = true;
                         }
                         r
                     })
@@ -118,8 +109,6 @@ fn tour_show(ui: &AppWindow, bridge: &Bridge, state: &str) {
         s.set_message(f.message.as_str().into());
     } else {
         apply(ui, bridge, f.model);
-        // Mockup 24 is scrolled to the 8th player; the page scrolls its list to this row.
-        s.set_first_visible(f.first_visible as i32);
     }
 }
 

@@ -47,11 +47,12 @@ export component PickGhostView inherits Rectangle {
     in property<length> origin-x: 0px;
     in property<length> origin-y: 0px;
     property<bool> go: false;
-    // Big card's body in host coordinates: the rail's first slot (card top 457 px, body 4 px lower).
+    // The hero's title in host coordinates (the host sits 87 px in from the canvas and 60 px down): the ghost lands
+    // on the name and fades there.
     property<length> to-x: 0px;
-    property<length> to-y: 461px;
-    property<length> to-w: HomeStyle.selected-width;
-    property<length> to-h: HomeStyle.card-height - 4px;
+    property<length> to-y: 206px;
+    property<length> to-w: 560px;
+    property<length> to-h: 64px;
 
     background: transparent;
     visible: PickGhost.freeze >= 0 || (PickGhost.active && !ControlStyle.reduced-motion);

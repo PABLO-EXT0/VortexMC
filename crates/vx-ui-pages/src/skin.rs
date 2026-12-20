@@ -16,15 +16,17 @@ use vx_ui_skin::page::{
 };
 use vx_ui_skin::upload::{self, PickedSkin};
 
+mod dressing;
+
 /// Tour only: the bundled skin of the tour account, used as the pending file.
 const TOUR_PENDING_SKIN: &[u8] = include_bytes!("../../vx-ui-skin/fixtures/skin-endman.png");
 use vx_ui_slint::{AppWindow, Nav, SkinState};
 
 /// Accent used to rim-light the figure; matches Tokens.accent.
 const ACCENT: &str = "#FFBC79";
-/// Figure size in logical pixels; matches the preview panel in skin/preview.slint.
-const FIGURE_W: f64 = 240.0;
-const FIGURE_H: f64 = 320.0;
+/// Figure size in logical pixels; matches the figure frame in skin/preview.slint.
+const FIGURE_W: f64 = 300.0;
+const FIGURE_H: f64 = 400.0;
 const FRAME: Duration = Duration::from_millis(16);
 
 thread_local! {
@@ -135,6 +137,7 @@ fn show(ui: &AppWindow) {
         );
         s.set_file_error(FILE_ERROR.with(|e| e.borrow().clone()).into());
     });
+    dressing::push(ui);
 }
 
 /// Starts a fresh load of the current tab. Older replies are ignored from now on.
@@ -308,6 +311,7 @@ fn after_profile_change(ui: &AppWindow, bridge: &Bridge, result: Result<Value, A
         Ok(_) => {
             load_profile(ui, bridge);
             vx_ui_accounts::header::skin_changed(ui, bridge, None);
+            dressing::refresh(ui, bridge);
         }
         Err(e) => fail(e),
     }
@@ -437,8 +441,11 @@ fn save_card(ui: &AppWindow, bridge: &Bridge, card: Card, png: String) {
         return;
     };
     let id = card.id.clone();
-    act(ui, bridge, intent, move |_, _, result| match result {
-        Ok(_) => mark_saved(&id, true),
+    act(ui, bridge, intent, move |ui, b, result| match result {
+        Ok(_) => {
+            mark_saved(&id, true);
+            dressing::refresh(ui, b);
+        }
         Err(e) => fail(e),
     });
 }
@@ -500,8 +507,14 @@ fn toggle_saved(ui: &AppWindow, bridge: &Bridge, index: i32) {
             bridge,
             Model::delete_call(&card),
             move |ui, b, result| match result {
-                Ok(_) if mine => reload(ui, b),
-                Ok(_) => mark_saved(&id, false),
+                Ok(_) if mine => {
+                    reload(ui, b);
+                    dressing::refresh(ui, b);
+                }
+                Ok(_) => {
+                    mark_saved(&id, false);
+                    dressing::refresh(ui, b);
+                }
                 Err(e) => fail(e),
             },
         );
@@ -604,28 +617,6 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
-    s.on_change_view(move |value| {
-        let Some(ui) = w.upgrade() else { return };
-        let view = if value.as_str() == "My Skins" {
-            View::Mine
-        } else {
-            View::Catalog
-        };
-        MODEL.with(|m| m.borrow_mut().set_view(view));
-        reload(&ui, &b);
-    });
-    let (w, b) = (ui.as_weak(), bridge.clone());
-    s.on_change_category(move |value| {
-        let Some(ui) = w.upgrade() else { return };
-        let category = if value.as_str() == "Capes" {
-            Category::Capes
-        } else {
-            Category::Skins
-        };
-        MODEL.with(|m| m.borrow_mut().set_category(category));
-        reload(&ui, &b);
-    });
-    let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_change_source(move |value| {
         let Some(ui) = w.upgrade() else { return };
         MODEL.with(|m| m.borrow_mut().set_source(value.as_str()));
@@ -708,7 +699,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         with_figure(|f, now| f.drag_move(now, f64::from(x), f64::from(y)))
     });
     s.on_preview_drag_end(|| with_figure(|f, now| f.drag_end(now)));
-    s.on_preview_hover(|on| with_figure(|f, now| f.set_walking(now, on)));
+    s.on_preview_hover(dressing::hover);
     let w = ui.as_weak();
     s.on_choose_png(move || {
         if let Some(ui) = w.upgrade() {
@@ -722,6 +713,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         }
     });
 
+    dressing::attach(ui, bridge);
     show(ui);
     start_figure(ui);
     reload(ui, bridge);

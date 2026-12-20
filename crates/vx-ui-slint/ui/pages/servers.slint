@@ -1,9 +1,13 @@
 import { PageEnter } from "../widgets/page-enter.slint";
 import { ServersState } from "servers/state.slint";
-import { ServerCardView } from "servers/card.slint";
+import { SavedServer } from "servers/types.slint";
 import { ServersWelcome } from "servers/welcome.slint";
 import { ServerDetail } from "servers/detail.slint";
 import { CreateServerDialog } from "servers/create.slint";
+import { FavTile, FavEmpty } from "servers/board-favs.slint";
+import { HostedTile } from "servers/board-hosted.slint";
+import { QuickJoinTile } from "servers/board-join.slint";
+import { ServerTable } from "servers/board-table.slint";
 import { Tokens } from "../tokens.slint";
 import { Button } from "../controls/buttons.slint";
 import { EmptyState } from "../controls/indicators.slint";
@@ -11,17 +15,19 @@ import { Icons } from "../icons/icons.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { FrostPanel } from "../widgets/frost.slint";
 
-// The Servers page: the grid of hosted servers (glass cards), the welcome card when there are none, or one server's
-// detail. The New server dialog sits on top of all of them.
+// The Servers page: the status board (saved servers as favourites, the hosted server, Quick join and the server
+// table), the welcome card when there is nothing yet, or one server's detail. The New server dialog sits on top.
 export component ServersPage inherits Rectangle {
     width: 1356px;
     // The host places the page 58 px down (app.slint), so the content area is the window less that offset.
     height: 100%;
     background: transparent;
 
-    // Grid geometry: cards are at least 340 px wide, with 20 px gaps and 28 px side margins.
-    property<float> cols: max(1, floor((root.width - 56px + 20px) / 340px));
-    property<length> card-width: (root.width - 56px - (root.cols - 1) * 20px) / root.cols;
+    // Board geometry: three columns with 16 px gaps and 28 px side margins.
+    property<length> slot: (root.width - 56px - 32px) / 3;
+    property<bool> has-target: ServersState.saved-selected >= 0 && ServersState.saved-selected < ServersState.saved.length;
+    property<bool> has-instance: ServersState.join-index >= 0 && ServersState.join-index < ServersState.join-instances.length;
+    property<bool> has-hosted: ServersState.hosted-focus >= 0 && ServersState.hosted-focus < ServersState.servers.length;
 
     if ServersState.selected-id == "" : Rectangle {
         x: 0px; y: 0px; width: parent.width; height: root.height - 58px; background: transparent;
@@ -49,26 +55,65 @@ export component ServersPage inherits Rectangle {
             }
         } }
 
-        // The grid of cards, straight on the wallpaper.
-        Flickable {
+        // The board, straight on the wallpaper. It scrolls when the window is short.
+        board := Flickable {
             x: 0px; y: 124px; width: parent.width; height: parent.height - 124px;
-            content-height: max(self.height, 26px + ceil(ServersState.servers.length / root.cols) * 234px);
-            for item[index] in ServersState.servers : ServerCardView {
-                x: 28px + mod(index, root.cols) * (root.card-width + 20px);
-                y: 10px + floor(index / root.cols) * 234px;
-                width: root.card-width;
-                card: item;
+            content-width: parent.width;
+            content-height: table.y + table.height + 28px;
+
+            // Favourites: up to three saved servers, each with its live count and ping.
+            if ServersState.saved.length == 0 : FavEmpty {
+                x: 28px; y: 4px; width: parent.width - 56px; height: 184px;
+            }
+            for item[index] in ServersState.saved : FavTile {
+                x: 28px + mod(index, 3) * (root.slot + 16px); y: 4px; width: root.slot; height: 184px;
+                visible: index < 3;
+                server: item;
                 stagger: index;
-                open-requested => { ServersState.open-server(item.id); }
-                start-requested => { ServersState.start-server(item.id); }
-                stop-requested => { ServersState.stop-server(item.id); }
+                selected: ServersState.saved-selected == index;
+                clicked => { ServersState.saved-selected = index; }
+            }
+
+            // Middle row: Hosted by you (when a server is hosted here), then Quick join.
+            if root.has-hosted : HostedTile {
+                x: 28px; y: 204px; width: root.slot * 2 + 16px; height: 264px;
+                server: ServersState.servers[ServersState.hosted-focus];
+                snippet: ServersState.hosted-snippet;
+                open-requested => { ServersState.open-server(self.server.id); }
+                start-requested => { ServersState.start-server(self.server.id); }
+                stop-requested => { ServersState.stop-server(self.server.id); }
+            }
+            QuickJoinTile {
+                x: root.has-hosted ? 28px + root.slot * 2 + 32px : 28px;
+                y: 204px;
+                width: root.has-hosted ? root.slot : parent.width - 56px;
+                height: 264px;
+                instances: ServersState.join-instances;
+                index <=> ServersState.join-index;
+                target: root.has-target ? ServersState.saved[ServersState.saved-selected] : {
+                    id: "", name: "", address: "", motd: "", version: "", status: "", online: "", max: "",
+                    latency-ms: 0, bars: 0, seed: 0 };
+                has-target: root.has-target;
+                join(address, id) => { ServersState.join-requested(address, id); }
+            }
+
+            // The full server table: hosted servers and saved ones.
+            table := ServerTable {
+                x: 28px; y: 488px; width: parent.width - 56px;
+                hosted: ServersState.servers;
+                saved: ServersState.saved;
+                instance-name: root.has-instance ? ServersState.join-instances[ServersState.join-index].name : "";
+                instance-id: root.has-instance ? ServersState.join-instances[ServersState.join-index].id : "";
+                open-hosted(id) => { ServersState.open-server(id); }
+                join(address, id) => { ServersState.join-requested(address, id); }
             }
         }
-        if ServersState.servers.length == 0 && ServersState.page-status == "loading" : Text {
+
+        if ServersState.servers.length == 0 && ServersState.saved.length == 0 && ServersState.page-status == "loading" : Text {
             x: 0px; y: 124px + (parent.height - 124px) / 2 - 14px; width: parent.width; height: 28px;
             text: "Loading servers…"; color: Tokens.muted; font-family: "Inter"; font-size: 17px; horizontal-alignment: center;
         }
-        if ServersState.servers.length == 0 && ServersState.page-status == "ready" : ServersWelcome {
+        if ServersState.servers.length == 0 && ServersState.saved.length == 0 && ServersState.page-status == "ready" : ServersWelcome {
             x: 0px; y: 124px; width: parent.width; height: parent.height - 124px;
         }
         if ServersState.page-status == "error" : FrostPanel {

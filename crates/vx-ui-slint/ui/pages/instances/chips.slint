@@ -1,0 +1,34 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { InstancesPageStyle } from "style.slint";
+
+// The filter row under the header. One accent pill slides under the selected chip (ControlStyle.normal).
+// The chips split the row evenly up to a maximum width. The view model gives the labels; a click reports the index.
+export component InstancesChips inherits Rectangle {
+    in property<[string]> labels: [];
+    in property<int> selected: 0;
+    callback chosen(int);
+    property<length> gap: InstancesPageStyle.chip-gap;
+    property<length> chip-w: max(60px, min(InstancesPageStyle.chip-max-width, (root.width - (root.labels.length - 1) * root.gap) / max(1, root.labels.length)));
+    background: transparent;
+    height: InstancesPageStyle.chip-height;
+
+    Rectangle {
+        x: root.selected * (root.chip-w + root.gap); y: 0px; width: root.chip-w; height: parent.height;
+        visible: root.labels.length > 0;
+        border-radius: 12px; background: Tokens.accent.with-alpha(0.16);
+        border-width: 1px; border-color: Tokens.accent.with-alpha(0.5);
+        animate x { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    }
+    for label[index] in root.labels : Rectangle {
+        x: index * (root.chip-w + root.gap); y: 0px; width: root.chip-w; height: parent.height;
+        border-radius: 12px;
+        background: root.selected != index && area.has-hover ? #FFFFFF12 : transparent;
+        animate background { duration: ControlStyle.fast; easing: ease-out; }
+        Text { x: 8px; y: 0px; width: parent.width - 16px; height: parent.height; text: label;
+            color: root.selected == index ? Tokens.accent : Tokens.ink;
+            font-family: "Inter"; font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+            animate color { duration: ControlStyle.normal; easing: ControlStyle.ease; } }
+        area := TouchArea { width: parent.width; height: parent.height; clicked => { root.chosen(index); } }
+    }
+}

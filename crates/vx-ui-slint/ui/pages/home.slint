@@ -34,16 +34,15 @@ export component HomePage inherits Rectangle {
     callback retry();
     callback pick-cover(string);
     callback reset-cover(string);
+    callback open-settings(string);
+    callback open-folder(string);
 
     background: transparent;
 
     HomeBackground { visible: SettingsState.scenery; width: parent.width + 174px; height: parent.height + 60px; wallpaper: root.wallpaper; }
-    HomeHero {
-        account-name: root.account-name;
-        account-type: root.account-type;
-        player: root.player;
-    }
+    // The hero, shelf and states share the whole canvas (the page is inset 87 px from the window edges).
     RecentRail {
+        x: -87px; y: -60px; width: parent.width + 174px; height: parent.height + 60px;
         recent: root.recent;
         rail-serial: root.rail-serial;
         can-page: root.can-page;
@@ -62,9 +61,18 @@ export component HomePage inherits Rectangle {
         random-wallpaper => { root.random-wallpaper(); }
         prev-wallpaper => { root.prev-wallpaper(); }
         next-wallpaper => { root.next-wallpaper(); }
+        settings(instance-id) => { root.open-settings(instance-id); }
+        open-folder(instance-id) => { root.open-folder(instance-id); }
         open-picker => { root.toggle-picker(); }
         cover-clicked(instance-id) => { root.pick-cover(instance-id); }
         cover-reset(instance-id) => { root.reset-cover(instance-id); }
+    }
+    // Greeting above the hero and the skin figure at its right edge (both behind the Home greeting setting).
+    HomeHero {
+        x: -87px; y: -60px; width: parent.width + 174px; height: parent.height + 60px;
+        account-name: root.account-name;
+        account-type: root.account-type;
+        player: root.player;
     }
     if root.picker-open: InstancePicker {
         instances: root.instances;

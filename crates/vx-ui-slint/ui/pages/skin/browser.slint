@@ -1,14 +1,12 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { FrostPanel } from "../../widgets/frost.slint";
-import { GlassControl } from "../../widgets/glass-control.slint";
-import { Pop, Ripple } from "../../widgets/motion.slint";
-import { Icons } from "../../icons/icons.slint";
-import { SkinStyle } from "style.slint";
 import { SkinCard } from "skin-card.slint";
 import { SkinTab } from "tab.slint";
 import { SkinButton } from "button.slint";
 
+// The grid for Catalog / My skins / Capes. It fills the main area when one of the sub-tabs is picked (the
+// dressing room is hidden meanwhile). The sub-tabs live on the page, so this keeps the source tabs and the grid.
 export component SkinBrowser inherits FrostPanel {
     in-out property<string> view: "Catalog";
     in-out property<string> category: "Skins";
@@ -23,9 +21,6 @@ export component SkinBrowser inherits FrostPanel {
     in property<bool> has-back: false;
     in property<bool> busy: false;
     in property<bool> account-ready: false;
-    in-out property<bool> category-menu-open: false;
-    callback change-view(string);
-    callback change-category(string);
     callback change-source(string);
     callback apply-card(int);
     callback toggle-saved(int);
@@ -33,33 +28,13 @@ export component SkinBrowser inherits FrostPanel {
     callback go-back();
     callback retry();
 
-    width: 1334px; height: 444px;
+    width: 1270px; height: 719px;
     border-radius: 22px;
 
-    SkinTab {
-        x: 38px; y: 20px; width: 90px; label: "Catalog"; selected: root.view == "Catalog"; underline-width: 72px;
-        clicked => { root.change-view("Catalog"); }
-    }
-    SkinTab {
-        x: 149px; y: 20px; width: 118px; label: "My Skins"; selected: root.view == "My Skins"; underline-width: 87px;
-        clicked => { root.change-view("My Skins"); }
-    }
-
-    // The category trigger keeps its mockup position: a glass control with the chevron-down icon.
-    category-trigger := GlassControl {
-        x: 769px; y: 20px; width: 157px; height: 48px; radius: 10px;
-        hovered: category-area.has-hover; pressed: category-area.pressed;
-        Text { x: 20px; y: 0px; width: 110px; height: parent.height; text: root.category; color: Tokens.ink;
-            font-size: 16px; vertical-alignment: center; }
-        Image { x: 124px; y: (parent.height - self.height) / 2; width: 14px; height: 14px;
-            source: Icons.chevron-down; colorize: Tokens.muted; }
-        category-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer;
-            clicked => { root.category-menu-open = !root.category-menu-open; }
-        }
-    }
+    // Source tabs (Skins category only), top right.
     for provider[i] in ["laby", "critical"]: SkinTab {
-        visible: root.view == "Catalog" && root.category == "Skins";
-        x: 961px + i * 127px; y: 20px; width: 112px;
+        visible: root.category == "Skins";
+        x: 960px + i * 127px; y: 22px; width: 112px;
         label: provider == "laby" ? "LabyMod" : "Critical"; selected: root.source == provider; underline-width: 88px; underline-y: 50px;
         clicked => { root.change-source(provider); }
     }
@@ -68,20 +43,20 @@ export component SkinBrowser inherits FrostPanel {
     for section-key in [root.view + "/" + root.category + "/" + root.source]: Rectangle {
         property<bool> shown: false;
         init => { self.shown = true; }
-        x: 0px; y: 0px; width: 1334px; height: 444px; background: transparent;
+        x: 0px; y: 0px; width: 1270px; height: 719px; background: transparent;
         opacity: self.shown ? 1 : 0;
         animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
 
         Text {
-            x: 38px; y: 104px;
+            x: 28px; y: 26px;
             text: root.category == "Capes" ? "Available capes" : (root.view == "Catalog" ? "Suggested skins" : "Saved skins");
             color: Tokens.ink; font-family: "Space Grotesk"; font-size: 23.5px; font-weight: 700;
         }
         if root.content-state != "ready" || root.card-names.length == 0: Rectangle {
-            x: 38px; y: 156px; width: 1258px; height: 258px; border-radius: 15px;
+            x: 28px; y: 200px; width: 1214px; height: 258px; border-radius: 15px;
             background: #181A2099; border-color: #33363DFF; border-width: 1px;
             Text {
-                x: 40px; y: 84px; width: 1178px; height: 42px;
+                x: 40px; y: 84px; width: 1134px; height: 42px;
                 text: root.content-state == "loading" ? root.status
                     : root.content-state == "error" ? root.status
                     : root.content-state == "empty" ? root.status : root.status;
@@ -97,7 +72,7 @@ export component SkinBrowser inherits FrostPanel {
         }
         for title[i] in root.card-names: SkinCard {
             visible: root.content-state == "ready" && root.card-names.length > 0;
-            x: 38px + i * 212px; y: 156px; index: i; title: title;
+            x: 28px + i * 203px; y: 200px; index: i; title: title;
             cape: root.category == "Capes";
             has-art: root.card-images.length > i && root.card-images[i].width > 0;
             // Read only when has-art is true, so the out-of-range default is never shown.
@@ -112,53 +87,16 @@ export component SkinBrowser inherits FrostPanel {
         }
 
         if root.has-back && (root.view == "Catalog" || root.view == "My Skins"): TouchArea {
-            x: 1040px; y: 104px; width: 120px; height: 32px; enabled: !root.busy;
+            x: 1010px; y: 650px; width: 120px; height: 32px; enabled: !root.busy;
             clicked => { root.go-back(); }
             Text { text: "← Back"; color: Tokens.accent; font-size: 14px; horizontal-alignment: right; }
         }
         if root.has-more && (root.view == "Catalog" || root.view == "My Skins"): TouchArea {
-            x: 1172px; y: 104px; width: 120px; height: 32px; enabled: !root.busy;
+            x: 1138px; y: 650px; width: 120px; height: 32px; enabled: !root.busy;
             clicked => { root.load-more(); }
             Text { text: root.busy ? "Loading…" : root.view == "Catalog" ? "Load more →" : "More saved →";
                 color: root.busy ? Tokens.muted : Tokens.accent;
                 font-size: 14px; horizontal-alignment: right; }
-        }
-    }
-
-    // The category menu is last, so it draws over the cards (it used to sit under them). While it is open a
-    // full-size transparent TouchArea under the menu catches outside clicks and closes it.
-    if root.category-menu-open: TouchArea {
-        x: 0px; y: 0px; width: root.width; height: root.height;
-        clicked => { root.category-menu-open = false; }
-    }
-    if root.category-menu-open: Pop {
-        x: 769px; y: 72px; width: 157px; height: 100px;
-        origin-x: 0px; origin-y: 0px;
-        // Takes focus when the menu opens, so Escape closes it.
-        category-keys := FocusScope {
-            focus-on-click: false;
-            init => { category-keys.focus(); }
-            key-pressed(e) => { if e.text == Key.Escape { root.category-menu-open = false; return accept; } reject }
-        }
-        GlassControl {
-            x: 0px; y: 0px; width: parent.width; height: parent.height; radius: 12px;
-            tint: ControlStyle.menu; tint-alpha: 0.9;
-            for choice[i] in ["Skins", "Capes"]: TouchArea {
-                x: 6px; y: 6px + i * 44px; width: parent.width - 12px; height: 40px; mouse-cursor: pointer;
-                clicked => { root.category-menu-open = false; root.change-category(choice); }
-                Rectangle {
-                    width: parent.width; height: parent.height; border-radius: 8px;
-                    background: parent.has-hover ? ControlStyle.hover : #00000000;
-                    animate background { duration: ControlStyle.fast; easing: ease-out; }
-                }
-                Ripple { width: parent.width; height: parent.height; radius: 8px;
-                    pressed: parent.pressed; origin-x: parent.pressed-x; origin-y: parent.pressed-y; }
-                Text { x: 12px; y: 0px; width: parent.width - 40px; height: parent.height; text: choice;
-                    color: root.category == choice ? Tokens.accent : Tokens.ink;
-                    font-size: 16px; vertical-alignment: center; }
-                if root.category == choice: Image { x: parent.width - 24px; y: (parent.height - self.height) / 2;
-                    width: 14px; height: 14px; source: Icons.check; colorize: Tokens.accent; }
-            }
         }
     }
 }

@@ -14,6 +14,8 @@ export component DiscoverResultCard inherits Rectangle {
     in property <bool> install-enabled: false;
     in property <bool> installing: false;
     in property <bool> show-incompatible: false;
+    // The card's width: the grid divides the page into three columns.
+    in property <length> card-w: 458px;
     callback install-request(string);
     callback version-request(string, length, length);
     // The first index of the newest page (the wave). Cards before it were already on screen, so they show at once.
@@ -25,7 +27,7 @@ export component DiscoverResultCard inherits Rectangle {
     property <bool> entered: root.shown || root.index < root.wave-start;
     // A press shrinks the card surface by the card press inset (1px at 0.98 scale).
     property <length> press-inset: (1 - ControlStyle.card-press-scale) * 50px;
-    width: 458px; height: 108px; background: transparent;
+    width: root.card-w; height: 108px; background: transparent;
     hover := TouchArea { }
 
     enter := Rectangle {
@@ -65,19 +67,19 @@ export component DiscoverResultCard inherits Rectangle {
                     animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
                 }
             }
-            Text { x: 75px; y: 12px; width: 233px; height: 25px; text: root.item.title; color: #FFFFFFFF; font-size: 19px; font-weight: 700; vertical-alignment: center; overflow: elide; }
-            Text { x: 75px; y: 38px; width: 233px; height: 22px; text: root.item.horizon ? "Horizon native" : (root.item.author == "" ? "Unknown author" : root.item.author); color: #B8BCC4FF; font-size: 16px; vertical-alignment: center; overflow: elide; }
-            Text { x: 75px; y: 63px; width: 233px; height: 21px; text: root.item.horizon ? root.item.updated : root.item.category + "   ·   " + root.item.updated; color: #B8BCC4FF; font-size: 15px; vertical-alignment: center; overflow: elide; }
+            Text { x: 75px; y: 12px; width: root.card-w - 225px; height: 25px; text: root.item.title; color: #FFFFFFFF; font-size: 19px; font-weight: 700; vertical-alignment: center; overflow: elide; }
+            Text { x: 75px; y: 38px; width: root.card-w - 225px; height: 22px; text: root.item.horizon ? "Horizon native" : (root.item.author == "" ? "Unknown author" : root.item.author); color: #B8BCC4FF; font-size: 16px; vertical-alignment: center; overflow: elide; }
+            Text { x: 75px; y: 63px; width: root.card-w - 225px; height: 21px; text: root.item.horizon ? root.item.updated : root.item.category + "   ·   " + root.item.updated; color: #B8BCC4FF; font-size: 15px; vertical-alignment: center; overflow: elide; }
 
             // Install-slot states fade in when they are built (see DiscoverButton and DiscoverFadeText).
-            if root.item.installed: DiscoverButton { x: 316px; y: 25px; width: 105px; height: 44px; label: "Installed"; icon: Icons.check; disabled: true; }
-            if !root.item.installed && !root.installing && !root.install-enabled: DiscoverFadeText { x: 316px; y: 25px; width: 105px; height: 44px; text: "Choose instance"; color: #AAA197FF; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-            if !root.item.installed && !root.installing && root.install-enabled && !root.item.can-install && root.show-incompatible: DiscoverFadeText { x: 316px; y: 25px; width: 105px; height: 44px; text: "Incompatible"; color: #AAA197FF; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+            if root.item.installed: DiscoverButton { x: root.card-w - 142px; y: 25px; width: 105px; height: 44px; label: "Installed"; icon: Icons.check; disabled: true; }
+            if !root.item.installed && !root.installing && !root.install-enabled: DiscoverFadeText { x: root.card-w - 142px; y: 25px; width: 105px; height: 44px; text: "Choose instance"; color: #AAA197FF; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+            if !root.item.installed && !root.installing && root.install-enabled && !root.item.can-install && root.show-incompatible: DiscoverFadeText { x: root.card-w - 142px; y: 25px; width: 105px; height: 44px; text: "Incompatible"; color: #AAA197FF; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
             // Install morphs into the progress state while this card's install runs (the same element, so it animates).
-            if root.installing || (!root.item.installed && root.install-enabled && (root.item.can-install || !root.show-incompatible)): DiscoverInstallButton { busy: root.installing; clicked => { root.install-request(root.item.id); } }
+            if root.installing || (!root.item.installed && root.install-enabled && (root.item.can-install || !root.show-incompatible)): DiscoverInstallButton { right-edge: root.card-w - 37px; busy: root.installing; clicked => { root.install-request(root.item.id); } }
             // Modpacks: the build picker, under Install. Opens the page's menu anchored under this button.
             if root.item.modpack && !root.item.installed && !root.installing && root.install-enabled: Rectangle {
-                x: 316px; y: 73px; width: 105px; height: 22px; border-radius: 7px; clip: true;
+                x: root.card-w - 142px; y: 73px; width: 105px; height: 22px; border-radius: 7px; clip: true;
                 background: pack-area.has-hover ? #FFFFFF18 : #FFFFFF0C; border-width: 1px; border-color: #FFFFFF24;
                 property <bool> shown: false;
                 init => { self.shown = true; }
@@ -90,7 +92,7 @@ export component DiscoverResultCard inherits Rectangle {
                     clicked => { root.version-request(root.item.id, self.absolute-position.x, self.absolute-position.y + self.height); }
                 }
             }
-            if floor(root.index / 3) < floor((root.result-count - 1) / 3): Rectangle { x: 0px; y: 101px; width: 421px; height: 1px; background: #FFFFFF12; }
+            if floor(root.index / 3) < floor((root.result-count - 1) / 3): Rectangle { x: 0px; y: 101px; width: root.card-w - 37px; height: 1px; background: #FFFFFF12; }
         }
     }
 }

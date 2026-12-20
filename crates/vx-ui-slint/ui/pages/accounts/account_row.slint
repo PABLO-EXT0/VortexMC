@@ -1,0 +1,11 @@
+// One account in the carousel. `figure` is the whole front-view skin (the same picture the skin cards use). has_figure
+// stays false until it loads, or when the account has no skin; the slot then shows the account's initial.
+export struct AccountRow {
+    id: string,
+    name: string,
+    provider: string,
+    figure: image,
+    has_figure: bool,
+    avatar_fallback: string,
+    active: bool,
+}

@@ -22,14 +22,14 @@ export global SkinState {
     in property<bool> has-custom: false;
     in property<string> custom-name: "";
     in property<string> file-error: "";
-    // Category menu open state. In-out so the screenshot tour can open it (Skin@category-open).
-    in-out property<bool> category-menu-open: false;
+    // Recent looks (the account's saved skins, newest first, up to four): name, "Classic · 2 days ago", head art.
+    in property<[string]> recent-names: [];
+    in property<[string]> recent-meta: [];
+    in property<[image]> recent-heads: [];
 
     callback choose-png();
     callback apply-current();
     callback reset-current();
-    callback change-view(string);
-    callback change-category(string);
     callback change-source(string);
     callback choose-model(string);
     callback rotate(float);
@@ -38,6 +38,11 @@ export global SkinState {
     callback load-more();
     callback go-back();
     callback retry();
+    // Catalog / My skins / Capes: picks the view and category, then loads it.
+    callback change-section(string);
+    callback apply-recent(int);
+    // Idle / Walk / Wave for the figure.
+    callback pose-picked(string);
     callback preview-drag-start(float, float);
     callback preview-drag-move(float, float);
     callback preview-drag-end();

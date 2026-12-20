@@ -1,4 +1,4 @@
-import { ServerCard, ConsoleLine, AddonItem, AddonHit, AddonVersion } from "types.slint";
+import { ServerCard, ConsoleLine, AddonItem, AddonHit, AddonVersion, SavedServer, JoinInstance } from "types.slint";
 
 // Shared state of the Servers page. Rust (vx-ui-pages/src/servers.rs) fills it and answers the callbacks.
 // Strings that are shown as they are are already text; empty strings mean "nothing to show".
@@ -9,6 +9,14 @@ export global ServersState {
     in-out property<string> notice: "";                    // one line under the header: progress, saved, failures
     in-out property<[ServerCard]> servers: [];
     in-out property<string> selected-id: "";               // "" shows the list, an id shows that server's detail
+    // The board: saved servers (Quick join and the table), the instances to join with, and the hosted server the
+    // board features (-1 when none is hosted) with the last lines of its console.
+    in-out property<[SavedServer]> saved: [];
+    in-out property<int> saved-selected: -1;               // the saved server Quick join targets
+    in-out property<[JoinInstance]> join-instances: [];
+    in-out property<int> join-index: 0;
+    in-out property<int> hosted-focus: -1;
+    in-out property<[string]> hosted-snippet: [];
     in-out property<bool> create-open: false;
     in-out property<bool> delete-open: false;
     in-out property<bool> delete-permanent: false;       // true after the trash refused the server: the dialog deletes it for good
@@ -105,6 +113,10 @@ export global ServersState {
     callback addon-toggle(string, bool);
     callback addon-remove(string);
     callback copy-address();
+    callback saved-ping();
+    callback saved-add(string, string);                     // name, address
+    callback saved-remove(string);                          // saved server id
+    callback join-requested(string, string);                // address, instance id
     callback accept-eula(string);
     callback open-link(string);
 }

@@ -327,6 +327,7 @@ fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs, bridge: &Bridge) {
     s.set_splash(flag(&c["ui"]["splash"], true));
     s.set_scenery(flag(&ap["scenery"], true));
     s.set_player_model(flag(&ap["player_model"], true));
+    s.set_home_greeting(flag(&ap["home_greeting"], true));
     s.set_skin_source(
         label_for("appearance.skin_source", c)
             .unwrap_or("Active account")

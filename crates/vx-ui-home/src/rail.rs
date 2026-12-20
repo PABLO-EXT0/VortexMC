@@ -1,11 +1,19 @@
-//! The Home rail's slots. The model keeps its last-played order and never moves on a selection:
-//! each card gets a slot number, and Slint animates the card to it. Slot 0 is the selected card,
-//! slots 1 to 4 hold the next cards in order, and slots 5 and up are off the rail.
-//! Paging rotates which cards fill slots 1 to 4, four at a time.
+//! The Home slots. The model keeps its last-played order and never moves on a selection:
+//! each card gets a slot number, and Slint animates the card to it. Slot 0 is the selected card (the hero),
+//! slots 1 to 5 hold the next cards in order (the Jump back in shelf), and slots 6 and up are off the page.
+//! Paging rotates which cards fill slots 1 to 5, five at a time.
 
 use slint::Model;
 use std::cell::Cell;
 use vx_ui_slint::HomeInstance;
+
+/// How many cards the shelf shows at once (slots 1 to 5). Paging moves the shelf by this many.
+pub const SHELF_SLOTS: usize = 5;
+
+/// Paging needs more cards than the hero plus one shelf: with fewer, every card already has a slot.
+pub fn can_page(len: usize) -> bool {
+    len > SHELF_SLOTS + 1
+}
 
 thread_local! {
     /// How far the rail has paged, in cards. Reset whenever the rail is rebuilt or a card is selected.
@@ -34,12 +42,12 @@ pub fn slots<T>(rows: &[T], id_of: impl Fn(&T) -> &str, selected: &str, offset: 
         .collect()
 }
 
-/// The offset after one page: four cards per step, wrapping around the `others` cards.
+/// The offset after one page: five cards (one shelf) per step, wrapping around the `others` cards.
 pub fn page_offset(current: usize, delta: i32, others: usize) -> usize {
     if others == 0 {
         return 0;
     }
-    let step = delta.signum() as isize * 4;
+    let step = delta.signum() as isize * SHELF_SLOTS as isize;
     (current as isize + step).rem_euclid(others as isize) as usize
 }
 
@@ -62,7 +70,7 @@ pub fn rail_page<T>(
     selected: &str,
     delta: i32,
 ) -> Option<Vec<i32>> {
-    if rows.len() <= 5 {
+    if !can_page(rows.len()) {
         return None;
     }
     let next = OFFSET.with(|o| {
@@ -122,22 +130,22 @@ mod tests {
     }
 
     #[test]
-    fn page_offset_steps_four_and_wraps() {
-        assert_eq!(page_offset(0, 1, 6), 4);
-        assert_eq!(page_offset(4, 1, 6), 2);
-        assert_eq!(page_offset(2, -1, 6), 4);
+    fn page_offset_steps_five_and_wraps() {
+        assert_eq!(page_offset(0, 1, 7), 5);
+        assert_eq!(page_offset(5, 1, 7), 3);
+        assert_eq!(page_offset(2, -1, 7), 4);
         assert_eq!(page_offset(0, 1, 0), 0);
     }
 
     #[test]
-    fn rail_page_needs_more_than_five_cards_and_moves_the_window() {
-        let rows = strings(&["a", "b", "c", "d", "e"]);
+    fn rail_page_needs_more_than_the_shelf_and_moves_the_window() {
+        let rows = strings(&["a", "b", "c", "d", "e", "f"]);
         assert_eq!(rail_page(&rows, String::as_str, "a", 1), None);
         let rows = strings(&["a", "b", "c", "d", "e", "f", "g"]);
         rail_reset(&rows, String::as_str, "a");
-        // Forward one step: others b..g, window starts at f.
+        // Forward one step: others b..g, the shelf window starts at f.
         let paged = rail_page(&rows, String::as_str, "a", 1).expect("pages");
-        assert_eq!(paged, slots(&rows, String::as_str, "a", 4));
+        assert_eq!(paged, slots(&rows, String::as_str, "a", 5));
         // Selecting again starts the paging over.
         assert_eq!(
             rail_select(&rows, String::as_str, "a"),

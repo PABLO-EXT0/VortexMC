@@ -6,6 +6,7 @@ mod addons;
 mod create;
 mod detail;
 mod fixture;
+mod saved;
 
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
@@ -162,6 +163,7 @@ pub(super) fn show_list(ui: &AppWindow) {
     }
     let cards = with(|p| p.servers.iter().map(server_card).collect::<Vec<_>>());
     let state = ui.global::<ServersState>();
+    state.set_hosted_focus(with(|p| saved::focus_index(&p.servers)));
     let same_length = CARDS.with(|c| {
         let c = c.borrow();
         c.as_ref()
@@ -239,6 +241,7 @@ pub(super) fn show_console(ui: &AppWindow) {
 /// Reloads the list. The first load shows "Loading"; later ones keep the cards on screen.
 pub(super) fn reload(ui: &AppWindow, bridge: &Bridge) {
     let seq = with(|p| p.list_seq.begin());
+    let b = bridge.clone();
     glue::load_list(bridge, ui.as_weak(), move |ui, result| {
         if !with(|p| p.list_seq.accept(seq)) {
             return;
@@ -250,6 +253,7 @@ pub(super) fn reload(ui: &AppWindow, bridge: &Bridge) {
                 s.set_page_status("ready".into());
                 show_list(&ui);
                 show_detail(&ui);
+                saved::reload(&ui, &b);
             }
             Err(e) => {
                 s.set_page_status("error".into());
@@ -305,6 +309,7 @@ fn poll_status(ui: &AppWindow, bridge: &Bridge) {
     for id in live {
         refresh_status(ui, bridge, id);
     }
+    saved::poll_snippet(ui, bridge);
 }
 
 /// Every 500 ms, while the console tab of an open server shows: the lines after the last one seen.
@@ -536,6 +541,7 @@ pub fn attach(
     }));
 
     load_kinds(ui, bridge);
+    saved::attach(ui, bridge);
 
     let console_timer = Timer::default();
     let (w, b) = (ui.as_weak(), bridge.clone());

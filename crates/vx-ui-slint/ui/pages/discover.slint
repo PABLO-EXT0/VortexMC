@@ -1,4 +1,3 @@
-import { PageEnter } from "../widgets/page-enter.slint";
 import { Tokens } from "../tokens.slint";
 import { DiscoverStyle as Style } from "discover/style.slint";
 import { DiscoverFilterPanel } from "discover/filter_panel.slint";
@@ -39,27 +38,45 @@ export component DiscoverPage inherits Rectangle {
     // Where the modpack picker opens: under the Version button that was pressed, in this page's coordinates.
     property <length> pack-menu-x: 0px;
     property <length> pack-menu-y: 0px;
+    // Where the open filter menu hangs, in this page's coordinates: under the chip or pill that was pressed.
+    property <length> menu-x: 0px;
+    property <length> menu-y: 0px;
+    // Where each menu opens when no press has placed it (the screenshot tour opens them directly): under its control.
+    property <length> menu-x-at: root.menu-x > 0px ? root.menu-x : (root.open-menu == "content" ? 770px : root.open-menu == "loader" ? 39px : root.open-menu == "minecraft" ? 239px : root.open-menu == "category" ? 449px : root.open-menu == "source" ? 729px : root.open-menu == "sort" ? 939px : 1407px);
+    property <length> menu-y-at: root.menu-y > 0px ? root.menu-y : (root.open-menu == "content" ? 66px : root.open-menu == "instance" ? 134px : 186px);
     width: 1746px; height: 934px; background: transparent;
 
     TouchArea { width: root.width; height: root.height; clicked => { root.open-menu = ""; } }
-    PageEnter { page: "discover"; index: 0; x: 0px; y: 0px; width: parent.width; height: parent.height; DiscoverFilterPanel {
-        x: -1px; y: 4px; width: 1428px; height: 262px;
+    // Header and results are placed directly: the page as a whole already fades in with its route (app.slint),
+    // and the band and bento rise in themselves, like the result cards. A PageEnter wrapper here stayed hidden.
+    DiscoverFilterPanel {
+        x: 0px; y: 0px; width: parent.width; height: 184px;
         search-text: root.search-text; instance-name: root.instance-name;
         content-value: root.content-value; loader-value: root.loader-value; minecraft-value: root.minecraft-value;
         category-value: root.category-value; source-value: root.source-value; sort-value: root.sort-value;
         open-menu: root.open-menu; show-incompatible: root.show-incompatible;
         instance-disabled: root.loader-value == "Horizon" && root.horizon-instances.length == 0;
+        searching: DiscoverState.result-state == "loading";
         search-edited(value) => { root.search-text = value; }
         search-request(query) => { root.result-state = "loading"; DiscoverState.search-request(query); }
-        filter-open(menu) => { root.open-menu = root.open-menu == menu ? "" : menu; }
-        instance-open => { root.open-menu = root.open-menu == "instance" ? "" : "instance"; }
+        filter-open(menu, x, y) => {
+            root.menu-x = x - root.absolute-position.x;
+            root.menu-y = y - root.absolute-position.y;
+            root.open-menu = root.open-menu == menu ? "" : menu;
+        }
+        instance-open(x, y) => {
+            root.menu-x = x - root.absolute-position.x;
+            root.menu-y = y - root.absolute-position.y;
+            root.open-menu = root.open-menu == "instance" ? "" : "instance";
+        }
+        content-pick(option) => { root.select-option("content", option); }
         toggle-incompatible(value) => { root.show-incompatible = value; DiscoverState.filter-changed("show-incompatible", value ? "true" : "false"); root.result-state = "loading"; DiscoverState.search-request(root.search-text); }
-    } }
-    PageEnter { page: "discover"; index: 1; x: 0px; y: 0px; width: parent.width; height: parent.height; DiscoverResultsPanel {
-        x: -1px; y: 285px; width: 1428px; height: 575px;
+    }
+    DiscoverResultsPanel {
+        x: 0px; y: 200px; width: parent.width; height: parent.height - 200px;
         results: root.results; result-state: root.result-state; loading-more: root.loading-more;
         has-more: DiscoverState.has-more; results-summary: DiscoverState.results-summary; wave-start: DiscoverState.wave-start;
-        error-source: DiscoverState.error-source;
+        error-source: DiscoverState.error-source; sort-value: root.sort-value;
         filters-active: root.search-text != "" || root.category-value != "All categories" || root.sort-value != "Relevance" || root.show-incompatible;
         install-enabled: root.instance-id != "" && !(root.loader-value == "Horizon" && root.horizon-instances.length == 0);
         show-incompatible: root.show-incompatible; installing-id: root.installing-id;
@@ -84,15 +101,15 @@ export component DiscoverPage inherits Rectangle {
             DiscoverState.search-request("");
         }
         create-horizon-request => { DiscoverState.create-horizon-request(); }
-    } }
+    }
 
     if root.open-menu != "": TouchArea {
         x: 0px; y: 0px; width: root.width; height: root.height; clicked => { root.open-menu = ""; }
     }
     if root.open-menu != "": DiscoverFilterMenu {
-        anchor-x: root.open-menu == "pack-version" ? max(0px, min(root.pack-menu-x, root.width - 272px)) : root.open-menu == "content" ? 37px : root.open-menu == "loader" ? 277px : root.open-menu == "minecraft" ? 471px : root.open-menu == "category" ? 657px : root.open-menu == "source" ? 934px : root.open-menu == "sort" ? 1152px : 1054px;
-        anchor-y: root.open-menu == "pack-version" ? min(root.pack-menu-y + 4px, root.height - 396px) : root.open-menu == "instance" ? 87px : 186px;
-        menu-width: root.open-menu == "pack-version" ? 260px : root.open-menu == "content" ? 223px : root.open-menu == "loader" ? 176px : root.open-menu == "minecraft" ? 168px : root.open-menu == "category" ? 259px : root.open-menu == "source" ? 200px : root.open-menu == "sort" ? 237px : 335px;
+        anchor-x: root.open-menu == "pack-version" ? max(0px, min(root.pack-menu-x, root.width - 272px)) : max(0px, min(root.menu-x-at, root.width - root.menu-w));
+        anchor-y: root.open-menu == "pack-version" ? min(root.pack-menu-y + 4px, root.height - 396px) : root.menu-y-at + 4px;
+        menu-width: root.menu-w;
         panel-max-height: 392px;
         menu-kind: root.open-menu;
         options: root.menu-options;
@@ -122,6 +139,7 @@ export component DiscoverPage inherits Rectangle {
     changed open-menu => { if root.open-menu != "" { esc.focus(); } }
     esc := FocusScope { focus-on-click: false; key-pressed(event) => { if event.text == Key.Escape && root.open-menu != "" { root.open-menu = ""; accept } else { reject } } }
 
+    property <length> menu-w: root.open-menu == "pack-version" ? 260px : root.open-menu == "content" ? 223px : root.open-menu == "loader" ? 176px : root.open-menu == "minecraft" ? 168px : root.open-menu == "category" ? 259px : root.open-menu == "source" ? 200px : root.open-menu == "sort" ? 237px : 335px;
     property <[string]> menu-options: root.open-menu == "pack-version" ? root.pack-versions
         : root.open-menu == "content" ? ["Mods", "Modpacks", "Shaders", "Resource packs", "Data packs", "Worlds", "Horizon mods"]
         : root.open-menu == "loader" ? ["Fabric", "Quilt", "Forge", "NeoForge", "Horizon"]

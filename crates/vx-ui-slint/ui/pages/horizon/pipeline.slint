@@ -1,0 +1,175 @@
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { GlassCard } from "./glass_card.slint";
+
+// One pipeline step: a 56 px dot (number, check, "!" when blocked, a pulsing ring while running), title and caption.
+// state is "done", "run", "blocked", "next" (the step to do now) or "wait". The body lifts 6 px on hover.
+component StepNode inherits Rectangle {
+    in property<string> title;
+    in property<string> state: "wait";
+    in property<int> slot;
+    // 0 to 1 while a task reports progress, -1 when it does not.
+    in property<float> progress: -1;
+    // Tooltip detail: the error when blocked, the latest task message while running.
+    in property<string> detail: "";
+    out property<bool> hovered: area.has-hover;
+    out property<string> tip-title: root.title + (root.state == "done" ? " · Done" : root.state == "run" ? " · Running"
+        : root.state == "blocked" ? " · Blocked" : root.state == "next" ? " · Up next" : " · Waiting");
+    out property<string> tip-body: root.state == "done" ? "Finished. Nothing to do here."
+        : root.state == "run" ? (root.detail == "" ? "Horizon is working on this step. The pipeline updates when it finishes." : root.detail)
+        : root.state == "blocked" ? (root.detail == "" ? "This step stopped. Try again from Next action." : root.detail)
+        : root.state == "next" ? "Use Next action to start this step." : "Finish the earlier steps first.";
+    property<int> pct: round(max(0, min(1, root.progress)) * 100.0);
+    out property<string> caption: root.state == "done" ? "Done"
+        : root.state == "run" ? (root.progress >= 0 ? "Running · \{root.pct}%" : "Running")
+        : root.state == "blocked" ? "Blocked" : root.state == "next" ? "Up next" : "Waiting";
+    property<bool> shown: false;
+    init => { root.shown = true; }
+    opacity: root.shown ? 1 : 0;
+    animate opacity { duration: ControlStyle.slow; delay: min(root.slot, 8) * ControlStyle.stagger; easing: ControlStyle.ease; }
+    // The hit area stays put while the body lifts, so the hover cannot flicker at the edge.
+    area := TouchArea { x: 0px; y: 0px; width: root.width; height: root.height; mouse-cursor: pointer; }
+    body := Rectangle {
+        x: 0px; y: (root.shown ? 0px : 12px) - (area.has-hover ? 6px : 0px);
+        width: parent.width; height: parent.height; background: transparent;
+        animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        dot := Rectangle {
+            x: (parent.width - 56px) / 2; y: 0px; width: 56px; height: 56px; border-radius: 28px;
+            background: root.state == "done" ? Tokens.accent : #1C2029F2;
+            border-width: 1.5px;
+            border-color: root.state == "blocked" ? Tokens.error
+                : (root.state == "wait" ? #FFFFFF2E : Tokens.accent);
+            animate background, border-color { duration: ControlStyle.normal; easing: ease-out; }
+            if root.state == "run": Rectangle {
+                x: -7px; y: -7px; width: 70px; height: 70px; border-radius: 35px;
+                border-width: 2px; border-color: Tokens.accent; background: transparent;
+                opacity: 0.1 + 0.3 * (1 + sin(mod(animation-tick() / 1ms, 1800) / 1800 * 360deg)) / 2;
+            }
+            if root.state == "done": Path {
+                x: 17px; y: 19px; width: 22px; height: 18px; commands: "M 0 9 L 7 16 L 22 1";
+                stroke: #17191EFF; stroke-width: 3px; fill: transparent;
+            }
+            if root.state == "blocked": Text {
+                width: 100%; height: 100%; text: "!"; color: Tokens.error;
+                font-family: "Inter"; font-size: 26px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center;
+            }
+            if root.state == "run" || root.state == "next" || root.state == "wait": Text {
+                width: 100%; height: 100%; text: "\{root.slot + 1}";
+                color: root.state == "wait" ? Tokens.muted : Tokens.accent;
+                font-family: "Inter"; font-size: 20px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center;
+            }
+        }
+        Text {
+            x: 0px; y: 82px; width: parent.width; height: 26px; text: root.title;
+            color: root.state == "wait" ? Tokens.muted : Tokens.ink;
+            font-family: "Inter"; font-size: 18px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center;
+        }
+        Text {
+            x: 0px; y: 110px; width: parent.width; height: 20px; text: root.caption;
+            color: root.state == "blocked" ? Tokens.error : (root.state == "wait" ? Tokens.muted : Tokens.accent);
+            font-family: "Inter"; font-size: 14px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center;
+        }
+        // Progress of the running step: the real fraction when the task reports one, otherwise a sliding band.
+        if root.state == "run": Rectangle {
+            x: (parent.width - 150px) / 2; y: 138px; width: 150px; height: 6px; border-radius: 3px;
+            background: #FFFFFF1F; clip: true;
+            Rectangle {
+                x: root.progress >= 0 ? 0px : parent.width * 1.35 * (mod(animation-tick() / 1ms, 1400) / 1400) - parent.width * 0.35;
+                y: 0px; height: parent.height; border-radius: 3px;
+                width: root.progress >= 0 ? parent.width * root.progress : parent.width * 0.35;
+                background: Tokens.accent;
+                animate width { duration: ControlStyle.normal; easing: ease-out; }
+            }
+        }
+    }
+}
+
+// Tooltip for a pipeline step. It is declared last in the page, so it draws above every other panel.
+export component HorizonStepTip inherits Rectangle {
+    in property<string> title;
+    in property<string> body;
+    in property<bool> shown: false;
+    width: 380px;
+    height: 44px + body-text.preferred-height;
+    border-radius: 14px;
+    background: #141116F7;
+    border-width: 1px;
+    border-color: Tokens.error.with-alpha(0.4);
+    opacity: root.shown ? 1 : 0;
+    y: root.shown ? 0px : 6px;
+    animate opacity { duration: ControlStyle.fast; easing: ease-out; }
+    animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    Text {
+        x: 16px; y: 14px; width: root.width - 32px; height: 22px; text: root.title;
+        color: Tokens.error; font-family: "Inter"; font-size: 16px; font-weight: 700; overflow: elide; vertical-alignment: center;
+    }
+    body-text := Text {
+        x: 16px; y: 40px; width: root.width - 32px; text: root.body; wrap: word-wrap;
+        color: #D9D2CB; font-family: "Inter"; font-size: 14px;
+    }
+}
+
+// The four-step build pipeline strip: Check base, Build mods, Prepare game, Verify. Each state comes from the
+// real setup flags, installed builds, the page's error text and the running task. The first step not yet done is
+// the current one: blocked when there is an error, running while a task works, otherwise up next.
+export component HorizonPipeline inherits GlassCard {
+    in property<bool> player-done: false;
+    in property<bool> tools-done: false;
+    in property<bool> builds-installed: false;
+    in property<bool> prepared-done: false;
+    in property<bool> played-done: false;
+    in property<bool> busy: false;
+    in property<string> error-text: "";
+    in property<float> build-progress: -1;
+    in property<string> build-message: "";
+
+    property<length> pad: 28px;
+    property<length> col-w: (root.width - 2 * root.pad) / 4;
+    property<bool> d0: root.player-done && root.tools-done;
+    property<bool> d1: root.builds-installed;
+    property<bool> d2: root.prepared-done;
+    property<bool> d3: root.played-done;
+    property<int> current: !root.d0 ? 0 : (!root.d1 ? 1 : (!root.d2 ? 2 : (!root.d3 ? 3 : -1)));
+    property<string> current-state: root.error-text != "" ? "blocked" : (root.busy ? "run" : "next");
+    property<float> done-count: (root.d0 ? 1 : 0) + (root.d1 ? 1 : 0) + (root.d2 ? 1 : 0) + (root.d3 ? 1 : 0);
+    property<bool> shown: false;
+    init => { root.shown = true; }
+    // Which step the pointer is on (-1 for none), and where its column centre sits inside the strip.
+    out property<int> hot: n0.hovered ? 0 : (n1.hovered ? 1 : (n2.hovered ? 2 : (n3.hovered ? 3 : -1)));
+    out property<length> hot-center: root.pad + (1.0 * root.hot + 0.5) * root.col-w;
+    out property<string> hot-title: root.hot == 0 ? n0.tip-title : (root.hot == 1 ? n1.tip-title : (root.hot == 2 ? n2.tip-title : n3.tip-title));
+    out property<string> hot-body: root.hot == 0 ? n0.tip-body : (root.hot == 1 ? n1.tip-body : (root.hot == 2 ? n2.tip-body : n3.tip-body));
+
+    // Track between the first and last column centres; it fills as steps complete.
+    Rectangle {
+        x: root.pad + root.col-w / 2; y: 40.5px; width: root.col-w * 3; height: 3px; border-radius: 2px;
+        background: #FFFFFF1F; clip: true;
+        Rectangle {
+            x: 0px; y: 0px; height: parent.height; border-radius: 2px;
+            width: root.shown ? parent.width * min(1, root.done-count / 3) : 0px;
+            background: @linear-gradient(90deg, #F2A964 0%, #FFD3A0 100%);
+            animate width { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        }
+    }
+    n0 := StepNode {
+        x: root.pad; y: 14px; width: root.col-w; height: 150px; slot: 0; title: "Check base";
+        state: root.d0 ? "done" : (root.current == 0 ? root.current-state : "wait");
+        detail: root.current-state == "blocked" ? root.error-text : root.build-message;
+    }
+    n1 := StepNode {
+        x: root.pad + root.col-w; y: 14px; width: root.col-w; height: 150px; slot: 1; title: "Build mods";
+        state: root.d1 ? "done" : (root.current == 1 ? root.current-state : "wait");
+        detail: root.current-state == "blocked" ? root.error-text : root.build-message;
+    }
+    n2 := StepNode {
+        x: root.pad + 2 * root.col-w; y: 14px; width: root.col-w; height: 150px; slot: 2; title: "Prepare game";
+        state: root.d2 ? "done" : (root.current == 2 ? root.current-state : "wait");
+        progress: root.build-progress;
+        detail: root.current-state == "blocked" ? root.error-text : root.build-message;
+    }
+    n3 := StepNode {
+        x: root.pad + 3 * root.col-w; y: 14px; width: root.col-w; height: 150px; slot: 3; title: "Verify";
+        state: root.d3 ? "done" : (root.current == 3 ? root.current-state : "wait");
+        detail: root.current-state == "blocked" ? root.error-text : root.build-message;
+    }
+}

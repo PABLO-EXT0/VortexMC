@@ -6,10 +6,10 @@ use crate::cascade::{
 };
 use crate::{
     advance_page, can_load_more, category_slug, kind_from_label, loader_from_label, mark_installed,
-    more_pages, results_summary, review, sort_from_label, source_from_label, spawn_bootstrap,
-    spawn_categories, spawn_install, spawn_installed, spawn_pack_versions, spawn_search,
-    DiscoverViewModel, Instance, PackPicks, ResultItem, ResultState, SearchGate, SearchResults,
-    DEFAULT_VERSION_LABEL,
+    model::format_downloads, more_pages, results_summary, review, sort_from_label,
+    source_from_label, spawn_bootstrap, spawn_categories, spawn_install, spawn_installed,
+    spawn_pack_versions, spawn_search, DiscoverViewModel, Instance, PackPicks, ResultItem,
+    ResultState, SearchGate, SearchResults, DEFAULT_VERSION_LABEL,
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
@@ -736,6 +736,12 @@ fn row(
         can_install: item.can_install,
         modpack: pack_version.is_some(),
         pack_version: pack_version.unwrap_or_default().into(),
+        summary: item.summary.as_str().into(),
+        downloads: if item.downloads > 0 {
+            format!("{} downloads", format_downloads(item.downloads)).into()
+        } else {
+            Default::default()
+        },
     }
 }
 

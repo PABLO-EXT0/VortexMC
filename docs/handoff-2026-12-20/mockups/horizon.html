@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horizon — three directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650&display=swap" rel="stylesheet">
+<style>
+@property --n { syntax: '<integer>'; inherits: false; initial-value: 0; }
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#0e0c10;color:#F3EFEA;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+svg.i{width:1.3cqw;height:1.3cqw;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- page chrome (outside the mockups) ---------- */
+.page{max-width:1280px;margin:0 auto;padding:44px 24px 96px}
+.page-head h1{font-size:32px;font-weight:600;letter-spacing:-.02em}
+.page-head p{color:#A9A29B;margin-top:8px;max-width:72ch}
+.dir{margin-top:72px;display:grid;gap:22px}
+.notes h2{font-size:22px;font-weight:600;letter-spacing:-.01em}
+.notes ul{margin:12px 0 0 18px;color:#CFC9C2;display:grid;gap:6px}
+.notes .motion{margin-top:12px;color:#FFBC79;font-size:14px}
+
+/* ---------- frame: the whole window, 16:9, scales in cqw ---------- */
+.frame{position:relative;width:100%;max-width:1280px;aspect-ratio:16/9;container-type:inline-size;overflow:hidden;border-radius:16px;border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 80px rgba(0,0,0,.6);background:#0a090b;isolation:isolate}
+.wall{position:absolute;inset:0;z-index:-2;overflow:hidden}
+.wall img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.05)}
+.scrim{position:absolute;inset:0;z-index:-1}
+
+/* window header — identical across all three */
+.win-head{position:absolute;top:0;left:0;right:0;height:4.4cqw;display:flex;align-items:center;gap:1.6cqw;padding:0 1.2cqw 0 1.6cqw;background:rgba(14,12,16,.62);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.07);z-index:5;box-shadow:0 .4cqw 1.6cqw -.6cqw rgba(0,0,0,.5)}
+.brand{display:flex;align-items:center;gap:.8cqw;margin-right:.6cqw}
+.logo{width:2.3cqw;height:2.3cqw;object-fit:contain;filter:sepia(1) saturate(5) hue-rotate(-8deg) brightness(1.08);animation:spin 26s linear infinite}
+.wordmark{font-size:1.5cqw;font-weight:650;letter-spacing:-.01em}
+.tabs{display:flex;height:4.4cqw;align-items:stretch;gap:.2cqw}
+.tabs a{position:relative;display:flex;align-items:center;padding:0 .9cqw;font-size:1.15cqw;color:#BDB6AF;text-decoration:none;transition:color .25s}
+.tabs a:hover{color:#F3EFEA}
+.tabs a.on{color:#FFBC79}
+.tabs a.on::after{content:"";position:absolute;left:.9cqw;right:.9cqw;bottom:0;height:.2cqw;border-radius:2px;background:#FFBC79}
+.hbtns{margin-left:auto;display:flex;align-items:center;gap:.3cqw}
+.ib{position:relative;width:2.6cqw;height:2.6cqw;display:grid;place-items:center;border-radius:.7cqw;background:none;border:1px solid transparent;color:#CFC9C2;cursor:pointer;transition:background .25s,border-color .25s,color .25s}
+.ib:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12);color:#fff}
+.ib .dot{position:absolute;top:.6cqw;right:.6cqw;width:.5cqw;height:.5cqw;border-radius:50%;background:#FFBC79}
+.sep{width:1px;height:2cqw;background:rgba(255,255,255,.12);margin:0 .6cqw}
+.chip{display:flex;align-items:center;gap:.7cqw;height:3.2cqw;padding:0 .9cqw 0 .5cqw;border-radius:.9cqw;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);font-size:1.2cqw;font-weight:500;cursor:pointer;transition:border-color .25s,background .25s}
+.chip:hover{border-color:rgba(255,188,121,.45);background:rgba(255,255,255,.08)}
+.head{width:2.3cqw;height:2.3cqw;border-radius:.4cqw;background-size:800% 800%;background-position:14.2857% 14.2857%;image-rendering:pixelated;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
+.wbtns{display:flex;gap:.2cqw;margin-left:.4cqw}
+.wbtns span{width:2.8cqw;height:3.4cqw;display:grid;place-items:center;color:#BDB6AF}
+.wbtns span:last-child:hover{background:#B5443A;color:#fff}
+.wbtns span:not(:last-child):hover{background:rgba(255,255,255,.07);color:#fff}
+
+/* body area */
+.body{position:absolute;top:4.4cqw;left:0;right:0;bottom:0;padding:2.6cqw 3.2cqw 2.4cqw;display:flex;flex-direction:column;gap:2cqw}
+
+/* shared primitives */
+.glass{position:relative;background:linear-gradient(180deg,rgba(32,28,34,.74),rgba(18,16,20,.62));backdrop-filter:blur(22px) saturate(1.15);-webkit-backdrop-filter:blur(22px) saturate(1.15);border:1px solid rgba(255,255,255,.09);border-radius:1.3cqw;box-shadow:0 2cqw 4cqw -2cqw rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06)}
+.eyebrow{font-size:1.05cqw;letter-spacing:.12em;text-transform:uppercase;color:#FFBC79;font-weight:600}
+.muted{color:#A9A29B}
+.h-title{font-size:2.1cqw;font-weight:600;letter-spacing:-.015em;line-height:1.2}
+.label{font-size:1.05cqw;color:#A9A29B;letter-spacing:.06em;text-transform:uppercase;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:.5cqw;height:2.2cqw;padding:0 1cqw;border-radius:99px;font-size:1.05cqw;font-weight:500;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04)}
+.pill.ok{color:#B9E2B0;border-color:rgba(185,226,176,.3);background:rgba(185,226,176,.08)}
+.pill.warn{color:#FFBC79;border-color:rgba(255,188,121,.35);background:rgba(255,188,121,.09)}
+.pill.bad{color:#F4A38F;border-color:rgba(244,163,143,.35);background:rgba(244,163,143,.09)}
+
+.btn{display:inline-flex;align-items:center;gap:.7cqw;height:3.4cqw;padding:0 1.6cqw;border-radius:.9cqw;font-size:1.2cqw;font-weight:550;border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));color:#F3EFEA;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 .4cqw 1cqw -.6cqw rgba(0,0,0,.6);transition:transform .28s cubic-bezier(.2,.8,.2,1),border-color .28s,background .28s,box-shadow .28s}
+.btn:hover{transform:translateY(-.15cqw);border-color:rgba(255,188,121,.55);background:linear-gradient(180deg,rgba(255,255,255,.11),rgba(255,255,255,.05))}
+.btn:active{transform:scale(.98)}
+.btn.primary{color:#1b1108;background:linear-gradient(180deg,#FFD3A0,#F2A964);border-color:rgba(255,236,210,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 .8cqw 2cqw -.8cqw rgba(255,160,80,.75)}
+.btn.primary:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 1.2cqw 2.6cqw -.8cqw rgba(255,160,80,.95)}
+.btn.sm{height:2.8cqw;padding:0 1.1cqw;font-size:1.1cqw}
+.btn svg.i{width:1.2cqw;height:1.2cqw}
+
+.seg{position:relative;display:inline-flex;padding:.3cqw;border-radius:1cqw;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+.seg button{position:relative;z-index:1;height:2.8cqw;padding:0 1.5cqw;border:0;background:none;border-radius:.75cqw;font-size:1.15cqw;font-weight:500;color:#BDB6AF;cursor:pointer;transition:color .35s}
+.seg button:hover{color:#F3EFEA}
+.seg button[aria-pressed=true]{color:#1b1108;font-weight:600}
+.seg .thumb{position:absolute;left:0;top:.3cqw;height:2.8cqw;border-radius:.75cqw;background:linear-gradient(180deg,#FFD3A0,#F2A964);box-shadow:0 .4cqw 1.2cqw -.4cqw rgba(255,160,80,.7);transition:transform .5s cubic-bezier(.2,.8,.2,1),width .5s cubic-bezier(.2,.8,.2,1)}
+
+.tgl{position:relative;width:3.4cqw;height:1.9cqw;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);transition:background .35s,border-color .35s}
+.tgl::after{content:"";position:absolute;top:.2cqw;left:.2cqw;width:1.3cqw;height:1.3cqw;border-radius:50%;background:#EDE7E0;box-shadow:0 .2cqw .5cqw rgba(0,0,0,.5);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.tgl.on{background:linear-gradient(180deg,#FFD3A0,#F2A964);border-color:rgba(255,236,210,.7)}
+.tgl.on::after{transform:translateX(1.5cqw);background:#1b1108}
+
+/* entrance + ambient keyframes */
+@keyframes rise{from{opacity:0;transform:translateY(1.2cqw)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes kb{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.1) translate(-1.2%,-.8%)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,188,121,.6)}100%{box-shadow:0 0 0 1.6cqw rgba(255,188,121,0)}}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes linefill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes countup{from{--n:0}to{--n:212}}
+@keyframes drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-.5cqw)}}
+.rise{animation:rise .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+.fade{animation:fade .9s ease both;animation-delay:var(--d,0s)}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+/* =========================================================
+   A · CINEMATIC SHELF
+   ========================================================= */
+.a .wall img{object-position:50% 40%}
+.a .scrim{background:linear-gradient(180deg,rgba(14,12,16,.25),rgba(14,12,16,.7) 70%,rgba(14,12,16,.92))}
+.a-hero{height:30cqw;overflow:hidden;display:flex;align-items:flex-end;justify-content:space-between;gap:2.4cqw;padding:2.6cqw 2.8cqw}
+.a-hero .art{position:absolute;inset:0;background:url(assets/windmill-dusk.jpg) 50% 45%/cover no-repeat;animation:kb 22s ease-in-out infinite alternate;z-index:0}
+.a-hero .art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,10,14,.92) 0%,rgba(12,10,14,.55) 48%,rgba(12,10,14,.15) 100%),linear-gradient(0deg,rgba(12,10,14,.8),transparent 45%)}
+.a-hero .copy{position:relative;z-index:1;max-width:46cqw;display:grid;gap:1cqw}
+.a-hero h1{font-size:4.6cqw;font-weight:650;letter-spacing:-.03em;line-height:1}
+.a-hero .lede{font-size:1.4cqw;color:#D9D2CB;max-width:40cqw}
+.a-cl{list-style:none;display:grid;gap:.5cqw;margin-top:.4cqw}
+.a-cl li{display:flex;gap:.9cqw;align-items:center;font-size:1.25cqw;color:#E8E2DC}
+.a-cl li::before{content:"";width:.5cqw;height:.5cqw;border-radius:50%;background:#FFBC79;box-shadow:0 0 1cqw rgba(255,188,121,.8);flex:none}
+.a-cl li span{color:#A9A29B;font-variant-numeric:tabular-nums}
+.a-row{display:flex;gap:1cqw;margin-top:.8cqw}
+.a-side{position:relative;z-index:1;width:27cqw;padding:1.7cqw;display:grid;gap:1.2cqw;background:rgba(10,9,12,.55);border:1px solid rgba(255,255,255,.1);border-radius:1.2cqw;backdrop-filter:blur(16px)}
+.a-side .seg{width:100%;display:flex}
+.a-side .seg button{flex:1}
+.a-meta{display:grid;grid-template-columns:1fr 1fr;gap:.9cqw;font-size:1.1cqw}
+.a-meta div{padding:.9cqw 1cqw;border-radius:.8cqw;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.a-meta b{display:block;font-size:1.6cqw;font-weight:600;font-variant-numeric:tabular-nums;margin-top:.2cqw}
+.a-prof{display:flex;gap:.6cqw;flex-wrap:wrap}
+.a-prof .pill{cursor:pointer;transition:transform .25s,border-color .25s,background .25s}
+.a-prof .pill:hover{transform:translateY(-.15cqw);border-color:rgba(255,188,121,.5)}
+.a-prof .pill.sel{color:#1b1108;background:linear-gradient(180deg,#FFD3A0,#F2A964);border-color:transparent}
+.a-shelf-h{display:flex;justify-content:space-between;align-items:baseline}
+.a-shelf-h h3{font-size:1.7cqw;font-weight:600}
+.a-shelf-h span{font-size:1.15cqw;color:#A9A29B}
+.a-shelf{display:grid;grid-template-columns:repeat(5,1fr);gap:1.2cqw;margin-top:1.2cqw}
+.a-tile{position:relative;overflow:hidden;padding:1.4cqw;display:grid;gap:1cqw;align-content:start;cursor:pointer;transition:transform .45s cubic-bezier(.2,.8,.2,1),border-color .45s,box-shadow .45s;animation:rise .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d)}
+.a-tile::before{content:"";position:absolute;left:0;right:0;top:0;height:.22cqw;background:linear-gradient(90deg,transparent,#FFBC79,transparent);transform:scaleX(0);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.a-tile:hover{transform:translateY(-.6cqw);border-color:rgba(255,188,121,.45);box-shadow:0 2cqw 3cqw -2cqw rgba(0,0,0,.8),0 0 0 .1cqw rgba(255,188,121,.12)}
+.a-tile:hover::before{transform:scaleX(1)}
+.mono{width:3.6cqw;height:3.6cqw;border-radius:.9cqw;display:grid;place-items:center;font-weight:650;font-size:1.25cqw;color:#1b1108;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 .6cqw 1.2cqw -.6cqw rgba(0,0,0,.6)}
+.a-tile h4{font-size:1.35cqw;font-weight:600}
+.a-tile p{font-size:1.05cqw;color:#A9A29B;margin-top:.1cqw}
+.a-tile .pill{justify-self:start;height:2cqw;font-size:.98cqw}
+
+/* =========================================================
+   B · BUILD PIPELINE CONTROL ROOM
+   ========================================================= */
+.b .wall img{object-position:50% 30%;filter:saturate(.9) brightness(.85)}
+.b .scrim{background:linear-gradient(180deg,rgba(12,10,14,.82),rgba(12,10,14,.6) 50%,rgba(12,10,14,.88))}
+.b-top{display:flex;justify-content:space-between;align-items:center;gap:2cqw}
+.b-top .title{display:grid;gap:.3cqw}
+.b-top .title .h-title{font-size:2.6cqw}
+.b-tools{display:flex;gap:1cqw;align-items:center}
+.b-pipe{position:relative;padding:2.6cqw 3cqw 2.4cqw;display:grid;grid-template-columns:repeat(4,1fr)}
+.track{position:absolute;top:calc(2.6cqw + 2cqw - .13cqw);left:calc(3cqw + 12.5%);right:calc(3cqw + 12.5%);height:.26cqw;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
+.track i{position:absolute;top:0;bottom:0;left:0;width:33.3%;background:linear-gradient(90deg,#F2A964,#FFD3A0);transform-origin:left;animation:linefill 1.8s .35s cubic-bezier(.4,0,.2,1) both}
+.node{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:.7cqw;text-align:center;cursor:default;transition:transform .35s cubic-bezier(.2,.8,.2,1);animation:rise .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d)}
+.node:hover{transform:translateY(-.5cqw)}
+.dot{position:relative;width:4cqw;height:4cqw;border-radius:50%;display:grid;place-items:center;background:rgba(10,9,12,.85);border:1px solid rgba(255,255,255,.18);color:#BDB6AF;transition:box-shadow .35s,border-color .35s}
+.node.done .dot{background:linear-gradient(180deg,#FFD3A0,#F2A964);color:#1b1108;border-color:transparent;box-shadow:0 .6cqw 1.6cqw -.6cqw rgba(255,160,80,.8)}
+.node.run .dot{border-color:#FFBC79;color:#FFBC79}
+.node.run .dot::after{content:"";position:absolute;inset:-.5cqw;border-radius:50%;animation:pulse 1.8s ease-out infinite}
+.node.warn .dot{border-color:#F4A38F;color:#F4A38F;background:rgba(244,163,143,.08)}
+.node b{font-size:1.5cqw;font-weight:600}
+.node small{font-size:1.15cqw;color:#A9A29B;font-variant-numeric:tabular-nums}
+.node.done small{color:#FFBC79}
+.node.warn small{color:#F4A38F}
+.pbar{width:13cqw;height:.4cqw;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:.2cqw}
+.pbar i{display:block;height:100%;width:62%;background:linear-gradient(90deg,#F2A964,#FFE2BC,#F2A964);background-size:200% 100%;animation:shimmer 2.6s linear infinite;border-radius:99px}
+.tip{position:absolute;top:calc(100% + .9cqw);left:50%;width:24cqw;padding:1.2cqw 1.3cqw;border-radius:1cqw;text-align:left;background:rgba(20,17,22,.96);border:1px solid rgba(244,163,143,.35);box-shadow:0 1.6cqw 3cqw -1cqw rgba(0,0,0,.8);font-size:1.1cqw;color:#D9D2CB;opacity:0;pointer-events:none;transform:translate(-50%,.6cqw);transition:opacity .3s,transform .4s cubic-bezier(.2,.8,.2,1);z-index:4}
+.node:hover .tip{opacity:1;transform:translate(-50%,0)}
+.tip b{display:block;font-size:1.2cqw;color:#F4A38F;margin-bottom:.4cqw}
+.b-low{display:grid;grid-template-columns:1.35fr 1fr;gap:2cqw;flex:1;min-height:0}
+.b-log{padding:1.6cqw 1.8cqw;display:flex;flex-direction:column;gap:.8cqw;overflow:hidden}
+.b-log .head-row{display:flex;justify-content:space-between;align-items:center}
+.logbox{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:1.1cqw;line-height:1.7;color:#BDB6AF;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.06);border-radius:.9cqw;padding:1cqw 1.2cqw;flex:1;overflow:hidden}
+.logbox p{white-space:nowrap;animation:rise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d)}
+.logbox .ok{color:#B9E2B0}
+.logbox .wn{color:#FFBC79}
+.logbox .er{color:#F4A38F}
+.logbox .live::after{content:"▍";color:#FFBC79;animation:fade 1s steps(2) infinite}
+.b-next{padding:1.8cqw;display:flex;flex-direction:column;gap:1.2cqw;background:linear-gradient(180deg,rgba(255,188,121,.08),rgba(32,28,34,.4)),rgba(20,17,22,.6)}
+.b-next h3{font-size:1.9cqw;font-weight:600;letter-spacing:-.01em}
+.b-next p{font-size:1.25cqw;color:#CFC9C2}
+.b-next .acts{display:flex;gap:.8cqw;margin-top:auto}
+.b-conf{display:grid;gap:.6cqw}
+.b-conf div{display:flex;justify-content:space-between;align-items:center;padding:.8cqw 1cqw;border-radius:.8cqw;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.07);font-size:1.15cqw;transition:transform .3s,border-color .3s}
+.b-conf div:hover{transform:translateX(.3cqw);border-color:rgba(244,163,143,.4)}
+.b-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2cqw}
+.b-stats div{padding:1cqw 1.2cqw}
+.b-stats b{display:block;font-size:1.9cqw;font-weight:600;font-variant-numeric:tabular-nums}
+.b-stats span{font-size:1.05cqw;color:#A9A29B}
+
+/* =========================================================
+   C · BENCHMARK LAB (data-led catalogue)
+   ========================================================= */
+.c .wall img{object-position:50% 55%;filter:saturate(.95) brightness(.78) blur(1px)}
+.c .scrim{background:linear-gradient(90deg,rgba(12,10,14,.6),rgba(12,10,14,.82) 60%,rgba(12,10,14,.9))}
+.c-grid{display:grid;grid-template-columns:.92fr 1.28fr;gap:2cqw;flex:1;min-height:0}
+.c-bench{padding:1.9cqw 2cqw;display:flex;flex-direction:column;gap:1.4cqw}
+.c-bench .top{display:flex;justify-content:space-between;align-items:center}
+.c-big{display:flex;align-items:flex-end;gap:1.2cqw}
+.c-big .count{font-size:5.6cqw;font-weight:650;letter-spacing:-.035em;line-height:.9;font-variant-numeric:tabular-nums;counter-reset:n var(--n);animation:countup 1.6s cubic-bezier(.2,.8,.2,1) both}
+.c-big .count::after{content:counter(n)}
+.c-big .unit{font-size:1.3cqw;color:#A9A29B;padding-bottom:.4cqw}
+.delta{display:inline-flex;align-items:center;gap:.5cqw;height:2.4cqw;padding:0 1cqw;border-radius:99px;font-size:1.1cqw;font-weight:600;color:#B9E2B0;background:rgba(185,226,176,.1);border:1px solid rgba(185,226,176,.3);font-variant-numeric:tabular-nums}
+.chart{position:relative;flex:1;min-height:0;display:flex;align-items:flex-end;gap:1.1cqw;padding:1cqw .4cqw 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.chart::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,transparent 0 4.4cqw,rgba(255,255,255,.04) 4.4cqw 4.5cqw);pointer-events:none}
+.col{position:relative;flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:.35cqw}
+.bar{width:38%;border-radius:.6cqw .6cqw 0 0;transform-origin:bottom;animation:grow 1.1s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d);transition:filter .3s,transform .4s cubic-bezier(.2,.8,.2,1)}
+.bar.n{background:linear-gradient(180deg,#FFE0B8,#E8934A 75%,#B8672C);height:var(--h);box-shadow:0 0 2cqw -.6cqw rgba(255,160,80,.55)}
+.bar.s{background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,.08));height:var(--s)}
+.col:hover .bar.n{filter:brightness(1.15);transform:scaleX(1.08)}
+.col .lab{position:absolute;bottom:-3.4cqw;left:50%;transform:translateX(-50%);font-size:1.02cqw;color:#A9A29B;white-space:nowrap}
+.col .val{position:absolute;top:.4cqw;left:50%;transform:translateX(-50%);font-size:1.1cqw;font-weight:600;font-variant-numeric:tabular-nums;opacity:0;transition:opacity .3s}
+.col:hover .val{opacity:1}
+.legend{display:flex;gap:1.4cqw;font-size:1.05cqw;color:#A9A29B;margin-top:3.8cqw}
+.legend i{display:inline-block;width:.9cqw;height:.9cqw;border-radius:.2cqw;margin-right:.5cqw;vertical-align:-.1cqw}
+.c-cat{padding:1.9cqw 2cqw;display:flex;flex-direction:column;gap:1.2cqw;min-height:0}
+.c-cat .top{display:flex;justify-content:space-between;align-items:center;gap:1cqw}
+.chips{display:flex;gap:.6cqw}
+.chips span{height:2.3cqw;padding:0 .9cqw;display:inline-flex;align-items:center;border-radius:99px;font-size:1.05cqw;color:#BDB6AF;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);cursor:pointer;transition:all .3s}
+.chips span:hover{color:#fff;border-color:rgba(255,188,121,.45)}
+.chips span.on{color:#1b1108;background:#FFBC79;border-color:transparent;font-weight:600}
+.tbl{display:flex;flex-direction:column;min-height:0;flex:1}
+.tr{display:grid;grid-template-columns:2.6fr 1fr 1.7fr 1fr;align-items:center;gap:1cqw;padding:.95cqw 1.1cqw;border-radius:.8cqw;position:relative;font-size:1.2cqw;transition:background .35s;animation:rise .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d)}
+.tr.hd{font-size:1cqw;color:#8F8880;text-transform:uppercase;letter-spacing:.08em;padding-top:.2cqw;padding-bottom:.4cqw;animation:none}
+.tr:not(.hd):hover{background:rgba(255,255,255,.05)}
+.tr:not(.hd)::before{content:"";position:absolute;left:0;top:22%;bottom:22%;width:.2cqw;border-radius:2px;background:#FFBC79;transform:scaleY(0);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.tr:not(.hd):hover::before{transform:scaleY(1)}
+.tr .nm{display:flex;align-items:center;gap:.9cqw;min-width:0}
+.tr .nm b{font-weight:600;white-space:nowrap}
+.tr .nm small{display:block;font-size:1.02cqw;color:#8F8880}
+.tr .mono{width:2.4cqw;height:2.4cqw;font-size:.95cqw;border-radius:.6cqw}
+.tr .vr{font-variant-numeric:tabular-nums;color:#CFC9C2}
+.tr .pill{height:2cqw;font-size:1cqw;justify-self:start}
+.tr .tgl{justify-self:end}
+.tr .tgl{width:3cqw;height:1.7cqw}.tr .tgl::after{width:1.15cqw;height:1.15cqw}.tr .tgl.on::after{transform:translateX(1.3cqw)}
+.c-foot{display:flex;justify-content:space-between;align-items:center;margin-top:auto}
+.c-foot span{font-size:1.1cqw;color:#A9A29B}
+
+/* ---------- row stagger helpers ---------- */
+.stagger > *:nth-child(1){--d:.10s}.stagger > *:nth-child(2){--d:.18s}.stagger > *:nth-child(3){--d:.26s}
+.stagger > *:nth-child(4){--d:.34s}.stagger > *:nth-child(5){--d:.42s}.stagger > *:nth-child(6){--d:.5s}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="page-head">
+    <h1>Horizon — three directions</h1>
+    <p>Same window, same header. Only the Horizon page body changes. Hover the mockups to see the motion.</p>
+  </header>
+
+  <!-- ============ A ============ -->
+  <section class="dir">
+    <div class="notes">
+      <h2>A · Cinematic shelf</h2>
+      <ul>
+        <li>Horizon becomes a product page: one large hero with the version (Horizon 26.3), a plain-language summary, and three changelog lines.</li>
+        <li>The setup checklist shrinks to a single status line inside the hero, so the page stops reading like a form.</li>
+        <li>Stable / Nightly moves into a glass side panel with version and age per channel; build profiles become selectable chips.</li>
+        <li>Native mods become a poster-style shelf of tiles. A conflict is shown on the tile itself, with a warning pill, not only in diagnostics.</li>
+      </ul>
+      <p class="motion">Motion: slow Ken Burns drift on the hero art; staggered rise on entrance; tiles lift with a sweeping amber top edge on hover; the channel thumb slides between options.</p>
+    </div>
+    <div class="frame a">
+      <div class="wall"><img src="assets/cherry-dusk.jpg" alt=""></div>
+      <div class="scrim"></div>
+      <div data-head></div>
+      <main class="body">
+        <section class="glass a-hero rise" style="--d:.05s">
+          <div class="art"></div>
+          <div class="copy">
+            <span class="eyebrow">Native client · Minecraft 1.21.4</span>
+            <h1>Horizon 26.3</h1>
+            <p class="lede">A native performance client that runs your instances. Nightly 26.3.14 is the newest build; Stable 26.2.9 is what most players run.</p>
+            <ul class="a-cl">
+              <li>Frame pacing rewrite <span>· steadier 1% lows</span></li>
+              <li>Chunk uploads moved off the main thread <span>· less stutter on load</span></li>
+              <li>Shader pass fixed on mixed-GPU laptops</li>
+            </ul>
+            <div class="a-row">
+              <button class="btn primary"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v10m-4-4 4 4 4-4"/><path d="M5 19h14"/></svg>Install build</button>
+              <button class="btn">Full changelog</button>
+            </div>
+          </div>
+          <aside class="a-side rise" style="--d:.25s">
+            <span class="label">Channel</span>
+            <div class="seg" data-seg>
+              <button aria-pressed="false">Stable</button>
+              <button aria-pressed="true">Nightly</button>
+              <span class="thumb"></span>
+            </div>
+            <div class="a-meta">
+              <div>Version<b class="num">26.3.14</b></div>
+              <div>Built<b>2 h ago</b></div>
+              <div>Size<b class="num">1.2 GB</b></div>
+              <div>Status<b style="color:#FFBC79">Needs build</b></div>
+            </div>
+            <div>
+              <span class="label">Build profile</span>
+              <div class="a-prof" style="margin-top:.7cqw">
+                <span class="pill sel">Performance</span><span class="pill">Dev</span><span class="pill">Release</span>
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        <div class="a-shelf-h rise" style="--d:.3s"><h3>Native mods</h3><span>14 compatible · 2 need attention</span></div>
+        <div class="a-shelf">
+          <div class="glass a-tile" style="--d:.35s"><span class="mono" style="background:linear-gradient(135deg,#FFE0B8,#E8934A)">LC</span><div><h4>Lumen Cache</h4><p>v3.2.0 · Chunks</p></div><span class="pill ok">Compatible</span></div>
+          <div class="glass a-tile" style="--d:.43s"><span class="mono" style="background:linear-gradient(135deg,#D9EBD0,#8FBF84)">FP</span><div><h4>Frame Pacer</h4><p>v1.8.1 · Timing</p></div><span class="pill ok">Compatible</span></div>
+          <div class="glass a-tile" style="--d:.51s"><span class="mono" style="background:linear-gradient(135deg,#F7D2C8,#E07A66)">SB</span><div><h4>Shader Bridge</h4><p>v2.0.0 · Conflicts with Frame Pacer</p></div><span class="pill bad">Conflict</span></div>
+          <div class="glass a-tile" style="--d:.59s"><span class="mono" style="background:linear-gradient(135deg,#CFE3F2,#6E9FC6)">CR</span><div><h4>Chunk Relay</h4><p>v0.9.7 · Assets</p></div><span class="pill warn">Update</span></div>
+          <div class="glass a-tile" style="--d:.67s"><span class="mono" style="background:linear-gradient(135deg,#E9DCF0,#A48BB8)">IS</span><div><h4>Input Smooth</h4><p>v1.1.4 · Input</p></div><span class="pill ok">Compatible</span></div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ============ B ============ -->
+  <section class="dir">
+    <div class="notes">
+      <h2>B · Build pipeline control room</h2>
+      <ul>
+        <li>The build is the page. A four-step pipeline (Check base, Prepare game, Build mods, Verify) shows real step states: done, running with progress, waiting, needs attention.</li>
+        <li>The blocked step explains itself. Hovering "Build mods" names the two conflicting mods and the fix, so the user never has to dig through diagnostics.</li>
+        <li>A live log sits under the pipeline; one "Next action" panel carries a single clear primary button.</li>
+        <li>Channel and build profile become segmented controls in the toolbar, not dropdowns that float over content.</li>
+      </ul>
+      <p class="motion">Motion: the progress track fills left to right on load; the running step pulses and its bar shimmers; log lines rise in sequence; steps lift on hover to reveal detail.</p>
+    </div>
+    <div class="frame b">
+      <div class="wall"><img src="assets/aurora.jpg" alt=""></div>
+      <div class="scrim"></div>
+      <div data-head></div>
+      <main class="body">
+        <div class="b-top rise" style="--d:.05s">
+          <div class="title">
+            <span class="eyebrow">Horizon · Northstar 1.21.4</span>
+            <h2 class="h-title">Build pipeline</h2>
+          </div>
+          <div class="b-tools">
+            <div class="seg" data-seg>
+              <button aria-pressed="false">Stable</button><button aria-pressed="true">Nightly 26.3.14</button><span class="thumb"></span>
+            </div>
+            <div class="seg" data-seg>
+              <button aria-pressed="true">Performance</button><button aria-pressed="false">Dev</button><button aria-pressed="false">Release</button><span class="thumb"></span>
+            </div>
+          </div>
+        </div>
+
+        <section class="glass b-pipe rise" style="--d:.15s">
+          <div class="track"><i></i></div>
+          <div class="node done" style="--d:.2s">
+            <div class="dot"><svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></div>
+            <b>Check base</b><small>Done · 4 s</small>
+          </div>
+          <div class="node run" style="--d:.3s">
+            <div class="dot"><svg class="i" viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg></div>
+            <b>Prepare game</b><small>Running · 62%</small>
+            <div class="pbar"><i></i></div>
+          </div>
+          <div class="node warn" style="--d:.4s">
+            <div class="dot"><svg class="i" viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div>
+            <b>Build mods</b><small>Blocked · 2 conflicts</small>
+            <div class="tip"><b>Shader Bridge and Frame Pacer both hook the chunk renderer.</b>Disable one of them for this build, or choose "Keep Frame Pacer" in the conflict review to continue.</div>
+          </div>
+          <div class="node" style="--d:.5s">
+            <div class="dot"><svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></div>
+            <b>Verify</b><small>Waiting</small>
+          </div>
+        </section>
+
+        <div class="b-low">
+          <section class="glass b-log rise" style="--d:.45s">
+            <div class="head-row"><span class="label">Live log</span><span class="pill ok" style="height:1.9cqw;font-size:1cqw">Streaming</span></div>
+            <div class="logbox stagger">
+              <p class="ok">[base] 1.21.4 verified against manifest</p>
+              <p class="ok">[game] assets indexed · 12,408 files</p>
+              <p>[game] preparing libraries · 62%</p>
+              <p class="wn">[mods] Shader Bridge 2.0.0 requires chunk renderer v3</p>
+              <p class="er">[mods] Frame Pacer 1.8.1 hooks the same renderer</p>
+              <p class="live">[mods] waiting for your choice</p>
+            </div>
+          </section>
+          <section class="glass b-next rise" style="--d:.55s">
+            <span class="eyebrow">Next action</span>
+            <h3>Resolve 2 conflicts to continue</h3>
+            <p>Build mods is paused. Choose which mod keeps the chunk renderer; the rest of the build will run on its own.</p>
+            <div class="b-conf">
+              <div><span>Shader Bridge 2.0.0</span><span class="pill bad">Conflict</span></div>
+              <div><span>Frame Pacer 1.8.1</span><span class="pill warn">Keep?</span></div>
+            </div>
+            <div class="acts">
+              <button class="btn primary sm">Review conflicts</button>
+              <button class="btn sm">Skip mods</button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ============ C ============ -->
+  <section class="dir">
+    <div class="notes">
+      <h2>C · Benchmark lab</h2>
+      <ul>
+        <li>Horizon becomes a measured product: a large average-FPS figure, the delta against Vanilla 26.2, and per-scene bars so the value is visible at a glance.</li>
+        <li>Native mods become a dense catalogue table with status pills, toggles and category filters. It reads like a tool, not a card grid.</li>
+        <li>Stable and Nightly sit in one toolbar segment; the same toggle drives the chart and the table.</li>
+        <li>Tabular numbers throughout so values align and the page feels precise.</li>
+      </ul>
+      <p class="motion">Motion: bars grow from the baseline on entrance; the headline FPS counts up; table rows rise in sequence; hovering a row slides in an amber edge and bars brighten on hover.</p>
+    </div>
+    <div class="frame c">
+      <div class="wall"><img src="assets/lakeside.jpg" alt=""></div>
+      <div class="scrim"></div>
+      <div data-head></div>
+      <main class="body">
+        <div class="c-grid">
+          <section class="glass c-bench rise" style="--d:.05s">
+            <div class="top"><span class="h-title" style="font-size:1.8cqw">Benchmark</span><span class="muted" style="font-size:1.15cqw">Northstar · 1080p · avg of 3 runs</span></div>
+            <div class="c-big">
+              <span class="count" aria-label="212"></span>
+              <span class="unit">avg FPS</span>
+              <span class="delta" style="margin-left:auto">+31% vs Vanilla 26.2</span>
+            </div>
+            <div class="chart">
+              <div class="col"><i class="bar s" style="--s:58%;--d:.35s"></i><i class="bar n" style="--h:72%;--d:.4s"></i><span class="val">214 · 166</span><span class="lab">Spawn</span></div>
+              <div class="col"><i class="bar s" style="--s:50%;--d:.45s"></i><i class="bar n" style="--h:64%;--d:.5s"></i><span class="val">188</span><span class="lab">Village</span></div>
+              <div class="col"><i class="bar s" style="--s:44%;--d:.55s"></i><i class="bar n" style="--h:58%;--d:.6s"></i><span class="val">176</span><span class="lab">Nether</span></div>
+              <div class="col"><i class="bar s" style="--s:66%;--d:.65s"></i><i class="bar n" style="--h:88%;--d:.7s"></i><span class="val">244</span><span class="lab">Shaders off</span></div>
+              <div class="col"><i class="bar s" style="--s:40%;--d:.75s"></i><i class="bar n" style="--h:52%;--d:.8s"></i><span class="val">152</span><span class="lab">Farm 2K</span></div>
+              <div class="col"><i class="bar s" style="--s:62%;--d:.85s"></i><i class="bar n" style="--h:80%;--d:.9s"></i><span class="val">226</span><span class="lab">Ocean</span></div>
+            </div>
+            <div class="legend" style="margin-top:3.6cqw"><span><i style="background:linear-gradient(#FFE0B8,#E8934A)"></i>Nightly 26.3.14</span><span><i style="background:rgba(255,255,255,.35)"></i>Stable 26.2.9</span></div>
+            <div class="c-foot"><span>Last run 2 h ago</span><button class="btn sm">Run benchmark</button></div>
+          </section>
+
+          <section class="glass c-cat rise" style="--d:.15s">
+            <div class="top">
+              <span class="h-title" style="font-size:1.8cqw">Native mods</span>
+              <div class="seg" data-seg><button aria-pressed="false">Stable</button><button aria-pressed="true">Nightly</button><span class="thumb"></span></div>
+            </div>
+            <div class="chips">
+              <span class="on">All 16</span><span>Rendering</span><span>Chunks</span><span>Input</span><span>Attention</span>
+            </div>
+            <div class="tbl stagger">
+              <div class="tr hd"><span>Mod</span><span>Version</span><span>Status</span><span style="justify-self:end">On</span></div>
+              <div class="tr" style="--d:.2s"><span class="nm"><span class="mono" style="background:linear-gradient(135deg,#FFE0B8,#E8934A)">LC</span><span><b>Lumen Cache</b><small>Chunks</small></span></span><span class="vr">3.2.0</span><span class="pill ok">Compatible</span><span class="tgl on"></span></div>
+              <div class="tr" style="--d:.28s"><span class="nm"><span class="mono" style="background:linear-gradient(135deg,#D9EBD0,#8FBF84)">FP</span><span><b>Frame Pacer</b><small>Timing</small></span></span><span class="vr">1.8.1</span><span class="pill ok">Compatible</span><span class="tgl on"></span></div>
+              <div class="tr" style="--d:.36s"><span class="nm"><span class="mono" style="background:linear-gradient(135deg,#F7D2C8,#E07A66)">SB</span><span><b>Shader Bridge</b><small>Rendering</small></span></span><span class="vr">2.0.0</span><span class="pill bad">Conflicts</span><span class="tgl"></span></div>
+              <div class="tr" style="--d:.44s"><span class="nm"><span class="mono" style="background:linear-gradient(135deg,#E9DCF0,#A48BB8)">IS</span><span><b>Input Smooth</b><small>Input</small></span></span><span class="vr">1.1.4</span><span class="pill ok">Compatible</span><span class="tgl on"></span></div>
+              <div class="tr" style="--d:.52s"><span class="nm"><span class="mono" style="background:linear-gradient(135deg,#CFE3F2,#6E9FC6)">EC</span><span><b>Entity Cull+</b><small>Rendering</small></span></span><span class="vr">4.0.2</span><span class="pill warn">Update</span><span class="tgl"></span></div>
+              <div class="tr" style="--d:.6s"><span class="nm"><span class="mono" style="background:linear-gradient(135deg,#F3E7C9,#C9A35A)">TR</span><span><b>Texture Relay</b><small>Assets</small></span></span><span class="vr">0.9.7</span><span class="pill ok">Compatible</span><span class="tgl on"></span></div>
+            </div>
+            <div class="c-foot"><span>6 of 16 shown · 2 need attention</span><button class="btn sm primary">Apply changes</button></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </section>
+</div>
+
+<!-- shared window header, cloned into each frame -->
+<template id="head-tpl">
+  <header class="win-head">
+    <div class="brand">
+      <img class="logo" src="assets/vortex-swirl.png" alt="">
+      <span class="wordmark">VortexMC</span>
+    </div>
+    <nav class="tabs">
+      <a href="#">Home</a><a href="#">Discover</a><a href="#">Instances</a><a href="#">Accounts</a><a href="#" class="on">Horizon</a><a href="#">Skin</a><a href="#">My servers</a>
+    </nav>
+    <div class="hbtns">
+      <button class="ib" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      <button class="ib" title="Refresh"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></button>
+      <button class="ib" title="Downloads"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></button>
+      <button class="ib" title="Notifications"><svg class="i" viewBox="0 0 24 24"><path d="M18 16V11a6 6 0 1 0-12 0v5l-2 2h16z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><span class="dot"></span></button>
+    </div>
+    <span class="sep"></span>
+    <div class="chip">
+      <span class="head" style="background-image:url(assets/skin-nightfall.png)"></span>
+      <span>Pablo</span>
+      <svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+    <div class="wbtns">
+      <span><svg class="i" viewBox="0 0 24 24" style="width:1.2cqw;height:1.2cqw"><path d="M5 12h14"/></svg></span>
+      <span><svg class="i" viewBox="0 0 24 24" style="width:1.2cqw;height:1.2cqw"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></span>
+      <span><svg class="i" viewBox="0 0 24 24" style="width:1.2cqw;height:1.2cqw"><path d="M6 6l12 12M18 6 6 18"/></svg></span>
+    </div>
+  </header>
+</template>
+
+<script>
+// Fill the shared window header into each frame.
+(function(){
+  var tpl = document.getElementById('head-tpl');
+  document.querySelectorAll('[data-head]').forEach(function(el){
+    el.replaceWith(tpl.content.firstElementChild.cloneNode(true));
+  });
+  // Segmented controls: sliding amber thumb.
+  function place(seg){
+    var on = seg.querySelector('[aria-pressed="true"]');
+    var t = seg.querySelector('.thumb');
+    if(!on || !t) return;
+    t.style.width = on.offsetWidth + 'px';
+    t.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+  }
+  var segs = document.querySelectorAll('[data-seg]');
+  segs.forEach(function(seg){
+    place(seg);
+    seg.querySelectorAll('button').forEach(function(b){
+      b.addEventListener('click', function(){
+        seg.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        place(seg);
+      });
+    });
+  });
+  window.addEventListener('resize', function(){ segs.forEach(place); });
+  // Toggles and profile chips respond to clicks.
+  document.querySelectorAll('.tgl').forEach(function(t){ t.addEventListener('click', function(){ t.classList.toggle('on'); }); });
+  document.querySelectorAll('.a-prof .pill').forEach(function(p){
+    p.addEventListener('click', function(){
+      p.parentNode.querySelectorAll('.pill').forEach(function(x){ x.classList.remove('sel'); });
+      p.classList.add('sel');
+    });
+  });
+})();
+</script>
+</body>
+</html>

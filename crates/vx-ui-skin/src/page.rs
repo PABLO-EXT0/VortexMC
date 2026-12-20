@@ -558,6 +558,10 @@ impl IdlePreview {
     pub fn set_walking(&mut self, now_ms: f64, on: bool) {
         self.figure.set_walking(now_ms, on);
     }
+    /// One wave of the arm (the Wave pose). Reduced motion shows nothing.
+    pub fn wave(&mut self, now_ms: f64) {
+        self.figure.do_wave(now_ms);
+    }
     pub fn tick(&mut self, now_ms: f64) -> bool {
         self.set_still(crate::is_motion_still());
         self.figure.tick(now_ms)

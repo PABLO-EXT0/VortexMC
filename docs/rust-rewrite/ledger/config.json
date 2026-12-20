@@ -1116,6 +1116,20 @@
   }
  },
  {
+  "id": "config/appearance.home_greeting",
+  "kind": "config",
+  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/src/config/mod.rs::tests::appearance_accepts_the_mockup_defaults_and_normalizes_accent",
+  "notes": "",
+  "shape": {
+   "default": true,
+   "rule": "_bool"
+  }
+ },
+ {
   "id": "config/appearance.skin_source",
   "kind": "config",
   "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",

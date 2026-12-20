@@ -1,12 +1,21 @@
+// Layout numbers for the Instances page, on the 1920x1080 canvas. The page fills its host width; the hero
+// takes a fixed column on the left and the shelves of cards fill the rest.
 export global InstancesPageStyle {
-    out property<length> panel-width: 1356px;
-    out property<length> header-height: 172px;
-    out property<length> list-height: 653px;
-    out property<length> card-width: 422px;
-    out property<length> card-height: 288px;
-    out property<length> card-cover-height: 158px;
-    out property<length> card-gap-x: 16px;
-    out property<length> card-gap-y: 22px;
-    out property<length> card-row-pitch: 309px;
-    out property<length> row-height: 104.5px;
+    out property<length> pad: 40px;
+    out property<length> hero-width: 620px;
+    out property<length> column-gap: 40px;
+    // Right column x when a hero sits on the left, and when it does not (no instances).
+    out property<length> right-x: 700px;
+    out property<length> header-a-y: 40px;
+    out property<length> header-b-y: 116px;
+    out property<length> chips-y: 180px;
+    out property<length> grid-y: 240px;
+    out property<length> card-min-width: 300px;
+    out property<length> card-gap: 18px;
+    out property<length> card-height: 221px;
+    out property<length> card-row-pitch: 243px;
+    out property<length> row-height: 96px;
+    out property<length> chip-height: 44px;
+    out property<length> chip-max-width: 136px;
+    out property<length> chip-gap: 8px;
 }
