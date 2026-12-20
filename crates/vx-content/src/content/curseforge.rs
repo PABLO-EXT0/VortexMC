@@ -214,10 +214,18 @@ fn sha1_of(hs: &HashMap<i64, Value>) -> Value {
         .map_or(Value::Null, |h| json!(h.to_lowercase()))
 }
 
-/// A file can be downloaded safely only with something to check it against: its SHA-1, else its listed size
-/// (the downloader then refuses a file of another size). Without either, the file is not offered.
-fn checkable(sha1: &Value, size: &Value) -> bool {
-    sha1.is_string() || size.as_u64().is_some_and(|s| s > 0)
+/// The MD5 CurseForge lists for a file (algo 2), when it is well formed (32 hex digits). Anything else is `null`.
+fn md5_of(hs: &HashMap<i64, Value>) -> Value {
+    hs.get(&2)
+        .and_then(Value::as_str)
+        .filter(|h| h.len() == 32 && h.bytes().all(|b| b.is_ascii_hexdigit()))
+        .map_or(Value::Null, |h| json!(h.to_lowercase()))
+}
+
+/// A file can be downloaded safely only with something to check it against: its SHA-1 or MD5, else its listed size
+/// (the downloader then refuses a file of another size). Without any of these, the file is not offered.
+fn checkable(sha1: &Value, md5: &Value, size: &Value) -> bool {
+    sha1.is_string() || md5.is_string() || size.as_u64().is_some_and(|s| s > 0)
 }
 
 pub fn version(f: &Value, project_id: &str) -> Value {
@@ -228,8 +236,9 @@ pub fn version(f: &Value, project_id: &str) -> Value {
         .map(crate::pystr)
         .collect();
     let sha1 = sha1_of(&hashes(f));
-    let file = (vx_core::bridge::truthy(&f["downloadUrl"]) && vx_core::bridge::truthy(&f["fileName"]) && checkable(&sha1, &f["fileLength"]))
-        .then(|| json!({"name": f["fileName"], "url": f["downloadUrl"], "mirrors": f["downloadUrl"].as_str().map(cf_mirrors).unwrap_or_default(), "size": f["fileLength"], "sha1": sha1}));
+    let md5 = md5_of(&hashes(f));
+    let file = (vx_core::bridge::truthy(&f["downloadUrl"]) && vx_core::bridge::truthy(&f["fileName"]) && checkable(&sha1, &md5, &f["fileLength"]))
+        .then(|| json!({"name": f["fileName"], "url": f["downloadUrl"], "mirrors": f["downloadUrl"].as_str().map(cf_mirrors).unwrap_or_default(), "size": f["fileLength"], "sha1": sha1, "md5": md5}));
     let deps: Vec<Value> = f["dependencies"].as_array().into_iter().flatten().filter(|d| d.is_object() && vx_core::bridge::truthy(&d["modId"]))
         .map(|d| json!({"project_id": crate::pystr(&d["modId"]), "version_id": null, "type": relation(&d["relationType"])})).collect();
     let name = if vx_core::bridge::truthy(&f["displayName"]) {
@@ -306,14 +315,15 @@ impl CurseForge {
                     continue;
                 }
                 let sha1 = sha1_of(&hashes(f));
+                let md5 = md5_of(&hashes(f));
                 // no hash and no size: nothing to verify the download against, so it is not offered
                 let url = f["downloadUrl"]
                     .as_str()
-                    .filter(|u| !u.is_empty() && checkable(&sha1, &f["fileLength"]))
+                    .filter(|u| !u.is_empty() && checkable(&sha1, &md5, &f["fileLength"]))
                     .map(|u| json!(u))
                     .unwrap_or(Value::Null);
                 out.insert(crate::pystr(&f["id"]), json!({"project_id": crate::pystr(&f["modId"]), "name": t(&f["fileName"]), "url": url,
-                    "size": f["fileLength"], "sha1": sha1, "available": f["isAvailable"] != false}));
+                    "size": f["fileLength"], "sha1": sha1, "md5": md5, "available": f["isAvailable"] != false}));
             }
         }
         Ok(out)
@@ -519,6 +529,18 @@ mod tests {
         let nothing = version(&file(json!([]), json!(0)), "9");
         assert_eq!(nothing["downloadable"], false);
         assert!(nothing["file"].is_null());
+    }
+
+    #[test]
+    fn an_md5_only_file_is_offered_and_checked_by_md5() {
+        let hex = "CD".repeat(16);
+        let v = version(&file(json!([{"algo": 2, "value": hex}]), json!(0)), "9");
+        assert_eq!(v["downloadable"], true);
+        assert!(v["file"]["sha1"].is_null());
+        assert_eq!(v["file"]["md5"], "cd".repeat(16));
+        // a malformed md5 with no size is refused
+        let bad = version(&file(json!([{"algo": 2, "value": "xyz"}]), json!(0)), "9");
+        assert_eq!(bad["downloadable"], false);
     }
 
     #[test]

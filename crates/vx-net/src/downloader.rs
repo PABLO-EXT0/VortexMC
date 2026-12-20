@@ -34,6 +34,8 @@ pub struct Item {
     pub sha256: Option<String>,
     /// the strongest hash given is the one checked
     pub sha512: Option<String>,
+    /// weakest hash, checked only when no sha1 or stronger one is given (CurseForge lists md5 for some files)
+    pub md5: Option<String>,
     /// backup links for the same file, tried in order after `url` (on a server error, a timeout, or a bad checksum)
     pub mirrors: Vec<String>,
 }
@@ -57,6 +59,7 @@ impl Item {
             .clone()
             .or(self.sha256.clone())
             .or(self.sha1.clone())
+            .or(self.md5.clone())
             .map(|h| h.to_lowercase())
     }
 
@@ -67,6 +70,8 @@ impl Item {
             (Some("sha256"), Some(d.to_lowercase()))
         } else if let Some(d) = &self.sha1 {
             (Some("sha1"), Some(d.to_lowercase()))
+        } else if let Some(d) = &self.md5 {
+            (Some("md5"), Some(d.to_lowercase()))
         } else {
             (None, None)
         };
@@ -131,6 +136,7 @@ pub enum Hasher {
     S1(sha1::Sha1),
     S256(sha2::Sha256),
     S512(sha2::Sha512),
+    Md5(md5::Md5),
 }
 
 impl Hasher {
@@ -139,6 +145,7 @@ impl Hasher {
             Hasher::S1(h) => h.update(b),
             Hasher::S256(h) => h.update(b),
             Hasher::S512(h) => h.update(b),
+            Hasher::Md5(h) => h.update(b),
         }
     }
     pub fn hex(self) -> String {
@@ -146,6 +153,7 @@ impl Hasher {
             Hasher::S1(h) => hex::encode(h.finalize()),
             Hasher::S256(h) => hex::encode(h.finalize()),
             Hasher::S512(h) => hex::encode(h.finalize()),
+            Hasher::Md5(h) => hex::encode(h.finalize()),
         }
     }
 }
@@ -155,8 +163,10 @@ pub fn new_hash(item: &Item) -> Option<Hasher> {
         Some(Hasher::S512(sha2::Sha512::new()))
     } else if item.sha256.is_some() {
         Some(Hasher::S256(sha2::Sha256::new()))
+    } else if item.sha1.is_some() {
+        Some(Hasher::S1(sha1::Sha1::new()))
     } else {
-        item.sha1.as_ref().map(|_| Hasher::S1(sha1::Sha1::new()))
+        item.md5.as_ref().map(|_| Hasher::Md5(md5::Md5::new()))
     }
 }
 
@@ -1197,5 +1207,24 @@ mod tests {
         assert_eq!(tracked.algo, Some("sha256"));
         assert_eq!(tracked.digest.as_deref(), Some("ab".repeat(32).as_str()));
         assert_eq!(item.expected().as_deref(), Some("ab".repeat(32).as_str()));
+    }
+
+    #[test]
+    fn md5_only_item_is_verified_against_the_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("a.jar");
+        std::fs::write(&dest, b"hello").unwrap();
+        // md5("hello")
+        let good = "5d41402abc4b2a76b9719d911017c592";
+        let mut item = Item {
+            url: "https://example.com/a.jar".into(),
+            dest: dest.clone(),
+            md5: Some(good.into()),
+            ..Default::default()
+        };
+        assert_eq!(item.tracked().algo, Some("md5"));
+        assert!(is_valid(&item, true));
+        item.md5 = Some("0".repeat(32));
+        assert!(!is_valid(&item, true));
     }
 }

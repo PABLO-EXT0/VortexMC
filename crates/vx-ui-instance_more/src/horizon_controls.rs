@@ -11,7 +11,7 @@ use crate::task_lines::{failure_line, progress_line};
 use serde_json::{json, Value};
 use slint::{ComponentHandle, SharedString};
 use std::cell::RefCell;
-use vx_core::events::Subscription;
+use vx_core::events::SubscriptionGuard;
 use vx_ui_bridge::Bridge;
 use vx_ui_core::{model, upgrade_in_event_loop};
 use vx_ui_slint::{AppWindow, InstanceState};
@@ -146,7 +146,7 @@ struct Watch {
     task_id: String,
     bridge: Bridge,
     hooks: Hooks,
-    _sub: Subscription,
+    _sub: SubscriptionGuard,
 }
 
 thread_local! {
@@ -401,7 +401,7 @@ fn watch(ui: &AppWindow, bridge: &Bridge, task: &Value, ending: Ending, hooks: H
             task_id: task_id.clone(),
             bridge: bridge.clone(),
             hooks,
-            _sub: sub,
+            _sub: sub.guard(),
         })
     });
     let w = ui.as_weak();

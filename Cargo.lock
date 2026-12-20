@@ -6670,6 +6670,7 @@ dependencies = [
  "base64 0.22.1",
  "futures-util",
  "hex",
+ "md-5",
  "regex",
  "reqwest",
  "rusqlite",

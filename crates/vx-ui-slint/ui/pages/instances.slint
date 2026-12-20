@@ -59,6 +59,8 @@ export component InstancesPage inherits Rectangle {
     property<string> menu-id: "";
     property<length> menu-x: 0px;
     property<length> menu-y: 0px;
+    // The broken row whose Remove was clicked once; a second click on it removes the folder.
+    in-out property<string> confirm-remove: "";
 
 
     background: transparent;
@@ -118,9 +120,9 @@ export component InstancesPage inherits Rectangle {
                 width: parent.width - 56px; height: 56px; background: #281C1012; border-color: #FF777745; border-width: 1px; border-radius: 9px;
                 Text { x: 16px; y: 0; width: parent.width - 190px; height: parent.height; text: broken.name + "  ·  Needs repair"; color: #FF9A9AFF; font-size: 15px; vertical-alignment: center; overflow: elide; }
                 Text { x: parent.width - 166px; y: 0; width: 68px; height: parent.height; text: "Repair"; color: broken.actionable ? Tokens.accent : #777777FF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
-                Text { x: parent.width - 82px; y: 0; width: 68px; height: parent.height; text: "Remove"; color: broken.actionable ? #FF9999FF : #777777FF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
+                Text { x: parent.width - 82px; y: 0; width: 68px; height: parent.height; text: root.confirm-remove == broken.id ? "Sure?" : "Remove"; color: broken.actionable ? #FF9999FF : #777777FF; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
                 TouchArea { x: parent.width - 166px; y: 4px; width: 68px; height: 48px; enabled: broken.actionable; clicked => { root.repair-requested(broken.id); } }
-                TouchArea { x: parent.width - 82px; y: 4px; width: 68px; height: 48px; enabled: broken.actionable; clicked => { root.remove-requested(broken.id); } }
+                TouchArea { x: parent.width - 82px; y: 4px; width: 68px; height: 48px; enabled: broken.actionable; clicked => { if (root.confirm-remove == broken.id) { root.confirm-remove = ""; root.remove-requested(broken.id); } else { root.confirm-remove = broken.id; } } }
             }
         }
         // Loading shows skeleton cards; empty and error states use EmptyState. The copy depends on whether a search or filter is active.
