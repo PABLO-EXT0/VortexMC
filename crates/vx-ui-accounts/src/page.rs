@@ -36,6 +36,17 @@ fn previous_selection(state: &AccountsState<'_>) -> Previous {
     })
 }
 
+/// The figure shown before an account's skin arrives. The screenshot tour has no skin bridge, so its fixture
+/// accounts show their own figure there (and the default figure otherwise). Live accounts start with the letter.
+fn tour_figure(name: &str) -> (slint::Image, bool) {
+    if !tour::enabled() {
+        return (slint::Image::default(), false);
+    }
+    let pixels = vx_ui_skin::head::fixture_figure_pixels(name)
+        .unwrap_or_else(|| crate::body_or_default(None));
+    (slint::Image::from_rgba8(pixels), true)
+}
+
 fn apply(ui: &AppWindow, bridge: &Bridge, m: crate::AccountsModel) {
     let state = ui.global::<AccountsState>();
     // A fresh successful load replaces any error left by an earlier failed action.
@@ -53,7 +64,10 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: crate::AccountsModel) {
         .accounts
         .iter()
         .map(|a| {
-            let (figure, has_figure) = known.get(&a.id).cloned().unwrap_or_default();
+            let (figure, has_figure) = known
+                .get(&a.id)
+                .cloned()
+                .unwrap_or_else(|| tour_figure(&a.name));
             AccountRow {
                 id: a.id.clone().into(),
                 name: a.name.clone().into(),
@@ -78,8 +92,8 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: crate::AccountsModel) {
             header::load_head(bridge, ui, id, name, token);
         }
         for a in m.accounts.iter() {
-            crate::load_avatar(bridge, ui.as_weak(), a.id.clone(), |ui, id, result| {
-                let Ok(Some(img)) = result else { return };
+            crate::load_avatar(bridge, ui.as_weak(), a.id.clone(), |ui, id, figure| {
+                let Some(img) = figure else { return };
                 let state = ui.global::<AccountsState>();
                 let rows: Vec<AccountRow> = slint::Model::iter(&state.get_accounts())
                     .map(|mut r| {

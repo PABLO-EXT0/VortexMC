@@ -3,7 +3,6 @@ pub const ROUTE_ID: &str = "accounts";
 pub const ROUTE_TITLE: &str = "Accounts";
 pub mod header;
 pub mod page;
-use base64::{engine::general_purpose::STANDARD, Engine as _};
 use serde_json::{json, Value};
 use std::cmp::{max, min};
 use vx_ui_bridge::{ApiError, Bridge};
@@ -299,42 +298,39 @@ pub fn action(
     bridge.spawn(method, args, done);
 }
 
-/// Decodes the account's skin (the base64 PNG from `get_account_skin`) into the whole front-view figure the carousel
-/// shows. The buffer is Send; Slint::Image itself must be constructed on the UI thread. Ok(None) for a picture that is
-/// not a skin, so that account keeps its initial.
-pub fn decode_figure(
-    data: &str,
-) -> Result<Option<slint::SharedPixelBuffer<slint::Rgba8Pixel>>, String> {
-    const MAX_ENCODED: usize = 4 * 1024 * 1024;
-    let encoded = STANDARD
-        .decode(data)
-        .map_err(|_| "Invalid account skin encoding".to_owned())?;
-    if encoded.len() > MAX_ENCODED {
-        return Err("Account skin is too large".into());
-    }
-    let texture = vx_ui_skin::Texture::decode_png(&encoded)
-        .map_err(|_| "Could not read account skin".to_owned())?;
-    Ok(vx_ui_skin::head::body_pixels(&texture))
+/// The figure the carousel shows for a `get_account_skin` reply: the account's own skin (its front view), else the
+/// default figure Home uses. Every account therefore gets a figure; only a skin that cannot be read falls back to it.
+/// Built on the bridge worker (the buffer is Send); Slint::Image is made on the UI thread.
+pub fn figure_for(value: &Value) -> slint::SharedPixelBuffer<slint::Rgba8Pixel> {
+    const MAX_ENCODED_B64: usize = 4 * 1024 * 1024;
+    let own = value["data"]
+        .as_str()
+        .filter(|data| data.len() <= MAX_ENCODED_B64)
+        .and_then(vx_ui_skin::decode_png_b64);
+    body_or_default(own)
 }
 
-/// Fetch and decode the account head texture on a bridge worker; offline/missing textures use the initials fallback.
+/// The front-view figure of `texture`, or the default figure when there is no texture or it is not a skin.
+pub fn body_or_default(
+    texture: Option<vx_ui_skin::Texture>,
+) -> slint::SharedPixelBuffer<slint::Rgba8Pixel> {
+    texture
+        .and_then(|texture| vx_ui_skin::head::body_pixels(&texture))
+        .or_else(|| vx_ui_skin::head::body_pixels(&vx_ui_home::default_texture()))
+        .unwrap_or_else(|| vx_ui_skin::head::default_face_pixels(64))
+}
+
+/// Fetch the account's skin on a bridge worker and decode its figure. A failed or empty reply gets the default figure.
 pub fn load_avatar<T, F>(bridge: &Bridge, weak: slint::Weak<T>, id: String, apply: F)
 where
     T: slint::ComponentHandle + 'static,
-    F: FnOnce(T, String, Result<Option<slint::Image>, String>) + Send + 'static,
+    F: FnOnce(T, String, Option<slint::Image>) + Send + 'static,
 {
     bridge.spawn("get_account_skin", vec![json!(id)], move |result| {
-        let avatar = match result {
-            Ok(value) => value
-                .get("data")
-                .and_then(Value::as_str)
-                .map_or(Ok(None), decode_figure),
-            Err(error) => Err(error.message),
-        };
+        let figure = figure_for(&result.unwrap_or(Value::Null));
         let id = id.clone();
         vx_ui_core::upgrade_in_event_loop(weak, move |ui| {
-            let avatar = avatar.map(|buffer| buffer.map(slint::Image::from_rgba8));
-            apply(ui, id, avatar);
+            apply(ui, id, Some(slint::Image::from_rgba8(figure)));
         });
     });
 }

@@ -45,7 +45,7 @@ export component HomeHeroSlide inherits Rectangle {
     visible: root.is-hero;
     opacity: root.live ? 1 : 0;
     animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-    width: 100%; height: 726px;
+    width: 100%; height: 100%;
     clip: true;
 
     // The picture: a little larger than the hero so the drift never shows an edge.
@@ -74,47 +74,47 @@ export component HomeHeroSlide inherits Rectangle {
 
     // Text rises in sequence on load and on every change of hero: kicker, title, stats, actions.
     kicker := Text {
-        x: 88px; y: root.live ? 236px : 236px + ControlStyle.rise; width: 900px; height: 24px;
+        x: 88px; y: root.live ? 370px : 370px + ControlStyle.rise; width: 900px; height: 24px;
         text: "Last played · " + root.played; overflow: elide;
         color: Tokens.accent; font-family: Type.ui-family; font-size: 16px; font-weight: 600;
         opacity: root.live ? 1 : 0;
         animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 0ms; }
     }
     title := Text {
-        x: 88px; y: root.live ? 266px : 266px + ControlStyle.rise; width: min(1040px, parent.width - 176px); height: 128px;
+        x: 88px; y: root.live ? 398px : 398px + ControlStyle.rise; width: min(1040px, parent.width - 176px); height: 112px;
         text: root.instance-name; overflow: elide;
-        color: #F3EFE9FF; font-family: "Space Grotesk"; font-size: 128px; font-weight: 700;
+        color: #F3EFE9FF; font-family: "Space Grotesk"; font-size: 104px; font-weight: 700;
         opacity: root.live ? 1 : 0;
         animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 2 * ControlStyle.stagger; }
     }
     // Stat row: loader, Minecraft version and status, each with a thin divider before it.
     stat-loader := Text {
-        x: 88px; y: root.live ? 418px : 418px + ControlStyle.rise; width: 230px; height: 30px;
+        x: 88px; y: root.live ? 532px : 532px + ControlStyle.rise; width: 230px; height: 30px;
         text: root.loader; overflow: elide; color: #F3EFE9FF; font-family: Type.ui-family; font-size: 26px; font-weight: 600;
         opacity: root.live ? 1 : 0;
         animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 4 * ControlStyle.stagger; }
     }
-    Text { x: 88px; y: root.live ? 452px : 452px + ControlStyle.rise; width: 230px; height: 18px; text: "Loader"; color: #A79F95FF; font-family: Type.ui-family; font-size: 14px; opacity: root.live ? 1 : 0; animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 4 * ControlStyle.stagger; } }
-    Rectangle { x: 326px; y: 420px; width: 1px; height: 44px; background: #FFFFFF1F; opacity: root.live ? 1 : 0; animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
+    Text { x: 88px; y: root.live ? 566px : 566px + ControlStyle.rise; width: 230px; height: 18px; text: "Loader"; color: #A79F95FF; font-family: Type.ui-family; font-size: 14px; opacity: root.live ? 1 : 0; animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 4 * ControlStyle.stagger; } }
+    Rectangle { x: 326px; y: 528px; width: 1px; height: 44px; background: #FFFFFF1F; opacity: root.live ? 1 : 0; animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
     stat-version := Text {
-        x: 350px; y: root.live ? 418px : 418px + ControlStyle.rise; width: 230px; height: 30px;
+        x: 350px; y: root.live ? 532px : 532px + ControlStyle.rise; width: 230px; height: 30px;
         text: root.version; overflow: elide; color: #F3EFE9FF; font-family: Type.ui-family; font-size: 26px; font-weight: 600;
         opacity: root.live ? 1 : 0;
         animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 5 * ControlStyle.stagger; }
     }
-    Text { x: 350px; y: root.live ? 452px : 452px + ControlStyle.rise; width: 230px; height: 18px; text: "Minecraft"; color: #A79F95FF; font-family: Type.ui-family; font-size: 14px; opacity: root.live ? 1 : 0; animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 5 * ControlStyle.stagger; } }
-    Rectangle { x: 588px; y: 420px; width: 1px; height: 44px; background: #FFFFFF1F; opacity: root.live ? 1 : 0; animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
+    Text { x: 350px; y: root.live ? 566px : 566px + ControlStyle.rise; width: 230px; height: 18px; text: "Minecraft"; color: #A79F95FF; font-family: Type.ui-family; font-size: 14px; opacity: root.live ? 1 : 0; animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 5 * ControlStyle.stagger; } }
+    Rectangle { x: 588px; y: 528px; width: 1px; height: 44px; background: #FFFFFF1F; opacity: root.live ? 1 : 0; animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
     stat-status := Text {
-        x: 612px; y: root.live ? 418px : 418px + ControlStyle.rise; width: 300px; height: 30px;
+        x: 612px; y: root.live ? 532px : 532px + ControlStyle.rise; width: 300px; height: 30px;
         text: root.status-text; overflow: elide; color: #F3EFE9FF; font-family: Type.ui-family; font-size: 26px; font-weight: 600;
         opacity: root.live ? 1 : 0;
         animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 6 * ControlStyle.stagger; }
     }
-    Text { x: 612px; y: root.live ? 452px : 452px + ControlStyle.rise; width: 300px; height: 18px; text: "Status"; color: #A79F95FF; font-family: Type.ui-family; font-size: 14px; opacity: root.live ? 1 : 0; animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 6 * ControlStyle.stagger; } }
+    Text { x: 612px; y: root.live ? 566px : 566px + ControlStyle.rise; width: 300px; height: 18px; text: "Status"; color: #A79F95FF; font-family: Type.ui-family; font-size: 14px; opacity: root.live ? 1 : 0; animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 6 * ControlStyle.stagger; } }
 
     // Actions: one accent Play (the real launch, stop and download state from Rust), then Instance settings and Open folder.
     play-area := Rectangle {
-        x: 88px; y: root.live ? 500px : 500px + ControlStyle.rise; width: 260px; height: 60px;
+        x: 88px; y: root.live ? 600px : 600px + ControlStyle.rise; width: 260px; height: 60px;
         opacity: root.live ? 1 : 0;
         animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 7 * ControlStyle.stagger; }
         PlayButton {
@@ -126,14 +126,14 @@ export component HomeHeroSlide inherits Rectangle {
         }
     }
     settings-button := Button {
-        x: 364px; y: root.live ? 500px : 500px + ControlStyle.rise; width: 210px; height: 60px;
+        x: 364px; y: root.live ? 600px : 600px + ControlStyle.rise; width: 210px; height: 60px;
         label: "Instance settings"; kind: "secondary";
         opacity: root.live ? 1 : 0;
         animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 8 * ControlStyle.stagger; }
         clicked => { root.settings(root.instance-id); }
     }
     folder-button := Button {
-        x: 590px; y: root.live ? 500px : 500px + ControlStyle.rise; width: 176px; height: 60px;
+        x: 590px; y: root.live ? 600px : 600px + ControlStyle.rise; width: 176px; height: 60px;
         label: "Open folder"; kind: "secondary";
         opacity: root.live ? 1 : 0;
         animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 9 * ControlStyle.stagger; }

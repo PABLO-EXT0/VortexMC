@@ -2,6 +2,7 @@
 pub mod cache;
 mod content_rules;
 mod model;
+pub mod modpack;
 mod screenshot;
 mod search;
 mod thumbnails;

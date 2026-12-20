@@ -34,7 +34,7 @@ export component CarouselSlot inherits Rectangle {
         y: root.floor-y - self.height / 2;
         border-radius: self.height / 2;
         background: @radial-gradient(circle, Tokens.accent.with-alpha(0.5) 0%, Tokens.accent.with-alpha(0) 70%);
-        opacity: abs(root.offset) == 0 ? root.glow : (abs(root.offset) == 1 ? 0.3 : 0);
+        opacity: root.is-add ? 0 : (abs(root.offset) == 0 ? root.glow : (abs(root.offset) == 1 ? 0.3 : 0));
         animate x, y, width, height, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
     }
     // The whole skin figure (nearest-neighbour scaled, so its pixels stay crisp).
@@ -63,21 +63,20 @@ export component CarouselSlot inherits Rectangle {
         animate x, y, width, height, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
         Text { width: parent.width; height: parent.height; text: root.initials; color: #E5E8EEFF; font-size: root.fig-h * 0.22; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
     }
-    // Add account: an accent ring with a plus, last in the carousel.
+    // Add account: the same card shape as an account figure (1px border, plus glyph), last in the carousel.
     if root.is-add : Rectangle {
-        property<length> d: 160px * root.size-f;
-        width: self.d;
-        height: self.d;
-        x: root.cx - self.width / 2;
-        y: root.floor-y - root.fig-h / 2 - self.height / 2;
-        border-radius: self.d / 2;
-        border-width: 1.5px;
-        border-color: Tokens.accent.with-alpha(0.55);
-        background: touch.has-hover ? Tokens.accent.with-alpha(0.14) : Tokens.accent.with-alpha(0.05);
+        x: root.cx - root.fig-w / 2;
+        y: root.floor-y - root.fig-h + 8px;
+        width: root.fig-w;
+        height: root.fig-h;
+        border-radius: 16px;
+        background: touch.has-hover ? #45404AFF : #37333BFF;
+        border-width: 1px;
+        border-color: #FFFFFF26;
         opacity: root.op;
         animate x, y, width, height, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
         animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-        Image { x: parent.width * 0.32; y: parent.height * 0.32; width: parent.width * 0.36; height: parent.width * 0.36; source: Icons.plus; colorize: Tokens.accent; }
+        Image { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: parent.width * 0.32; height: self.width; source: Icons.plus; colorize: Tokens.accent; }
         Text { x: (parent.width - 180px) / 2; y: -40px; width: 180px; height: 26px; text: "Add account"; color: Tokens.muted; font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
     }
     // The figure column is the click target. Only the centre and its two neighbours can be picked.

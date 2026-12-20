@@ -22,16 +22,16 @@ iframe{display:block;width:100%;height:calc(100vh - 120px);border:0}
 <body>
 <header>
 <h1>VortexMC: three directions per page</h1>
-<p>Pick a page. Each one shows options A, B and C; hover the mocks to see the motion. Round 2: the four redos come first. Tell me which Discover (C2 or C3) and whether the redos look right.</p>
+<p>Pick a page. Each one shows options A, B and C; hover the mocks to see the motion. Newest first: Discover round 3 (D1, D2, D3) and Skin with the online Catalog (S1, S2). Tell me a letter for each.</p>
 <nav id="tabs"></nav>
 </header>
 <iframe id="view" title="Mockups"></iframe>
 <script>
 {
-const pages=[["discover-v2","Discover (redo)"],["horizon-v2","Horizon (redo)"],["skin-v2","Skin (redo)"],["servers-v2","My servers (redo)"],["home","Home"],["discover","Discover"],["instances","Instances"],["accounts","Accounts"],["horizon","Horizon"],["skin","Skin"],["servers","My servers"]];
+const pages=[["discover-v3","Discover (round 3)"],["skin-v3","Skin + Catalog"],["discover-v2","Discover (redo)"],["horizon-v2","Horizon (redo)"],["skin-v2","Skin (redo)"],["servers-v2","My servers (redo)"],["home","Home"],["discover","Discover"],["instances","Instances"],["accounts","Accounts"],["horizon","Horizon"],["skin","Skin"],["servers","My servers"]];
 const tabs=document.getElementById('tabs'),view=document.getElementById('view');
 tabs.innerHTML=pages.map(([id,l])=>`<button id="t-${id}" data-id="${id}">${l}</button>`).join('');
-const show=id=>{if(!pages.some(p=>p[0]===id))id='discover-v2';view.src=id+'.html';for(const b of tabs.children)b.setAttribute('aria-pressed',b.dataset.id===id);if(location.hash.slice(1)!==id)history.replaceState(null,'','#'+id)};
+const show=id=>{if(!pages.some(p=>p[0]===id))id='discover-v3';view.src=id+'.html';for(const b of tabs.children)b.setAttribute('aria-pressed',b.dataset.id===id);if(location.hash.slice(1)!==id)history.replaceState(null,'','#'+id)};
 tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.id)});
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
 show(location.hash.slice(1));

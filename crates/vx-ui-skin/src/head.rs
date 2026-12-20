@@ -131,6 +131,12 @@ pub fn fixture_head_pixels(name: &str, size: u32) -> Option<SharedPixelBuffer<Rg
     head_pixels(&texture, size)
 }
 
+/// Screenshot tour only: the whole front-view figure of a fixture account (by name), or None without a fixture skin.
+pub fn fixture_figure_pixels(name: &str) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
+    let texture = crate::fixtures::account_texture(name)?;
+    body_pixels(&texture)
+}
+
 /// The face for an account with no skin: a plain 8x8 head (hair, eyes, mouth), scaled to `size` x `size`.
 pub fn default_face_pixels(size: u32) -> SharedPixelBuffer<Rgba8Pixel> {
     const GRID: [&str; 8] = [

@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skin — v3 · Catalog directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#0e0c10;color:#f4efe9;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:48px 32px 96px}
+.page-head{max-width:1280px;margin:0 auto 32px}
+.page-head h1{font-size:28px;font-weight:600;letter-spacing:-.01em}
+.page-head p{font-size:15px;color:rgba(244,239,233,.6);margin-top:6px}
+.dir{max-width:1280px;margin:0 auto 64px}
+.dir-head{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:20px}
+.dir-head h2{font-size:22px;font-weight:600;color:#FFBC79;letter-spacing:-.01em;margin-bottom:8px}
+.dir-head ul{list-style:none;font-size:15px;line-height:1.5;color:rgba(244,239,233,.84)}
+.dir-head li{padding-left:16px;position:relative;margin-bottom:6px}
+.dir-head li::before{content:"";position:absolute;left:0;top:.6em;width:6px;height:6px;border-radius:50%;background:#FFBC79;opacity:.8}
+.dir-head .motion li::before{background:transparent;border:1.5px solid #FFBC79;width:7px;height:7px}
+.dir-head .motion-label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:rgba(244,239,233,.5);margin-bottom:6px;list-style:none}
+.dir-head .motion-label::before{display:none}
+
+/* ---------- frame (whole window, 16:9) ---------- */
+.frame{position:relative;width:100%;max-width:1280px;aspect-ratio:16/9;container-type:inline-size;overflow:hidden;border-radius:1.2cqw;background:#0e0c10;box-shadow:0 40px 80px -30px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.06);font-size:1.15cqw}
+.wall{position:absolute;inset:0;background:url(assets/cherry-dusk.jpg) center/cover no-repeat;transform:scale(1.04);animation:drift 26s ease-in-out infinite alternate}
+.wall::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,12,16,.45),rgba(14,12,16,.12) 38%,rgba(14,12,16,.55))}
+
+/* ---------- header (identical across directions) ---------- */
+.hdr{position:absolute;left:0;right:0;top:0;height:4.4cqw;display:flex;align-items:center;padding:0 1.6cqw;gap:1.2cqw;z-index:5;background:linear-gradient(180deg,rgba(18,16,20,.86),rgba(18,16,20,.6));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.06)}
+.brand{display:flex;align-items:center;gap:.7cqw;font-weight:600;font-size:1.3cqw;letter-spacing:.005em;margin-left:.4cqw}
+.logo{width:2.4cqw;height:2.4cqw;background:#FFBC79;-webkit-mask:url(assets/vortex-swirl.png) center/contain no-repeat;mask:url(assets/vortex-swirl.png) center/contain no-repeat;filter:drop-shadow(0 0 .8cqw rgba(255,188,121,.35))}
+.tabs{display:flex;gap:1.9cqw;margin-left:3cqw;font-size:1.15cqw;color:rgba(244,239,233,.66)}
+.tab{position:relative;padding:.6cqw 0;white-space:nowrap}
+.tab.on{color:#f4efe9}
+.tab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1.05cqw;height:.2cqw;border-radius:.2cqw;background:#FFBC79;box-shadow:0 0 1.2cqw rgba(255,188,121,.6)}
+.hicons{margin-left:auto;display:flex;align-items:center;gap:.4cqw}
+.hic{position:relative;width:2.2cqw;height:2.2cqw;border:0;background:transparent;color:rgba(244,239,233,.8);border-radius:.8cqw;display:grid;place-items:center}
+.hic svg{width:1.3cqw;height:1.3cqw}
+.hic.bell::after{content:"";position:absolute;top:.45cqw;right:.5cqw;width:.5cqw;height:.5cqw;border-radius:50%;background:#FF7A6B}
+.sep{width:1px;height:2.4cqw;background:rgba(255,255,255,.1);margin:0 .7cqw}
+.chip-acc{display:flex;align-items:center;gap:.7cqw;padding:.3cqw .9cqw .3cqw .3cqw;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:1.15cqw}
+.chip-acc svg{width:1.1cqw;height:1.1cqw;color:rgba(244,239,233,.6)}
+.wnd{display:flex;gap:.3cqw;margin-left:.6cqw}
+.wnd button{width:2.2cqw;height:2.2cqw;border:0;background:transparent;color:rgba(244,239,233,.7);border-radius:.6cqw;display:grid;place-items:center;transition:background .2s,color .2s}
+.wnd button:hover{background:rgba(255,255,255,.08)}
+.wnd button:last-child:hover{background:#c94c4c;color:#fff}
+.wnd svg{width:1.1cqw;height:1.1cqw}
+.hic svg,.wnd svg,.chip-acc svg,.btn svg,.seg svg,.field svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- shared body + components ---------- */
+.body{position:absolute;left:0;right:0;top:4.4cqw;bottom:0;padding:2.4cqw;z-index:1;color:#f4efe9}
+.glass{position:relative;background:linear-gradient(180deg,rgba(30,26,32,.74),rgba(20,18,22,.6));backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);border:1px solid rgba(255,255,255,.09);border-radius:1.2cqw;box-shadow:0 2cqw 4cqw -1.2cqw rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.05)}
+.rise{animation:rise .75s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+.kick{font-size:.95cqw;letter-spacing:.14em;text-transform:uppercase;color:rgba(244,239,233,.5);font-weight:500}
+h3,h4,b{font-weight:600;letter-spacing:-.01em}
+.muted{color:rgba(244,239,233,.58)}
+.num{font-variant-numeric:tabular-nums}
+.swap{animation:swap .45s cubic-bezier(.2,.8,.2,1) backwards}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.6cqw;height:3.2cqw;padding:0 1.4cqw;border-radius:.9cqw;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#f4efe9;font:inherit;font-size:1.05cqw;font-weight:500;cursor:pointer;white-space:nowrap;transition:transform .25s cubic-bezier(.2,.8,.2,1),background .25s,border-color .25s,box-shadow .25s}
+.btn svg{width:1.1cqw;height:1.1cqw}
+.btn:hover{transform:translateY(-1px);border-color:rgba(255,188,121,.5);background:rgba(255,188,121,.08)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn.primary{background:linear-gradient(180deg,#FFCB92,#FFBC79);color:#2a1d10;border-color:rgba(255,255,255,.35);box-shadow:0 .6cqw 1.6cqw -.6cqw rgba(255,188,121,.55),inset 0 1px 0 rgba(255,255,255,.4)}
+.btn.primary:hover{box-shadow:0 .9cqw 2.2cqw -.6cqw rgba(255,188,121,.7),inset 0 1px 0 rgba(255,255,255,.5);background:linear-gradient(180deg,#FFD6A4,#FFC585)}
+.btn.ghost{height:2.6cqw;font-size:.98cqw;padding:0 1cqw;border-color:rgba(255,255,255,.1);background:transparent}
+.btn.block{width:100%}
+.btn.text{border-color:transparent;background:transparent;color:rgba(244,239,233,.66);height:2.4cqw}
+.btn.text:hover{color:#FFD6A4;background:transparent;border-color:transparent;transform:none}
+
+.seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:.3cqw;border-radius:1cqw;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.1)}
+.seg>button{position:relative;z-index:1;height:2.5cqw;padding:0 1.2cqw;border:0;background:none;color:rgba(244,239,233,.66);font:inherit;font-size:1.05cqw;font-weight:500;cursor:pointer;transition:color .3s;white-space:nowrap}
+.seg>button:hover{color:#f4efe9}
+.seg>button.on{color:#2a1d10}
+.seg::before{content:"";position:absolute;top:.3cqw;bottom:.3cqw;left:.3cqw;width:calc((100% - .6cqw) / var(--n,3));border-radius:.75cqw;background:linear-gradient(180deg,#FFCB92,#FFBC79);box-shadow:0 .4cqw 1cqw -.4cqw rgba(255,188,121,.6),inset 0 1px 0 rgba(255,255,255,.45);transform:translateX(calc(var(--i,0) * 100%));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.seg.sm>button{height:2.2cqw;font-size:.95cqw;padding:0 .9cqw}
+
+/* search: clearly a field, frosted and darker than the panel */
+.field{display:flex;align-items:center;gap:.7cqw;height:3cqw;padding:0 1cqw;border-radius:.9cqw;background:rgba(8,7,10,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.04);color:rgba(244,239,233,.6);font-size:1.05cqw;transition:border-color .25s,box-shadow .25s}
+.field:focus-within{border-color:rgba(255,188,121,.55);box-shadow:0 0 0 .2cqw rgba(255,188,121,.15)}
+.field svg{width:1.1cqw;height:1.1cqw;flex:none}
+.field input{flex:1;min-width:0;background:none;border:0;outline:none;color:#f4efe9;font:inherit;font-size:1.05cqw}
+.field input::placeholder{color:rgba(244,239,233,.5)}
+
+.tagc{height:2.4cqw;padding:0 1.1cqw;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.2);color:rgba(244,239,233,.7);font:inherit;font-size:.95cqw;cursor:pointer;white-space:nowrap;transition:background .25s,color .25s,border-color .25s,transform .25s}
+.tagc:hover{color:#f4efe9;border-color:rgba(255,188,121,.4);transform:translateY(-1px)}
+.tagc.on{background:rgba(255,188,121,.16);color:#FFD6A4;border-color:rgba(255,188,121,.55)}
+.pill{display:inline-flex;align-items:center;height:1.8cqw;padding:0 .6cqw;border-radius:999px;font-size:.8cqw;background:rgba(255,255,255,.07);color:rgba(244,239,233,.75);border:1px solid rgba(255,255,255,.08);white-space:nowrap}
+
+/* ---------- skin heads and figures (canvas, drawn from the 64x64 texture) ---------- */
+.head{position:relative;display:inline-block;flex:none;--u:.3cqw;width:calc(8 * var(--u));height:calc(8 * var(--u));border-radius:calc(.5 * var(--u));overflow:hidden}
+.head canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.fig{position:relative;width:calc(16 * var(--u));height:calc(32 * var(--u));--u:1cqw;animation:bob 4.2s ease-in-out infinite;transform-origin:50% 100%}
+.fig .limb{position:absolute;left:calc(var(--l) * var(--u));top:calc(var(--t) * var(--u));width:calc(var(--w) * var(--u));height:calc(var(--h) * var(--u));transform-origin:50% 0}
+.fig .limb canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.fig .cape{position:absolute;left:calc(3 * var(--u));top:calc(8 * var(--u));width:calc(10 * var(--u));height:calc(16 * var(--u));background:linear-gradient(180deg,#8a3f2b,#3f1d17 70%,#2a1310);clip-path:polygon(0 0,100% 0,100% 92%,50% 100%,0 92%);transform-origin:50% 0;animation:sway 3.2s ease-in-out infinite alternate;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);opacity:0}
+.fig[data-cape] .cape{opacity:1}
+.fig[data-pose=idle] .rarm,.fig[data-pose=idle] .larm{animation:breathe 3s ease-in-out infinite alternate}
+.fig[data-pose=walk] .rarm,.fig[data-pose=walk] .lleg{animation:swA 1s ease-in-out infinite alternate}
+.fig[data-pose=walk] .larm,.fig[data-pose=walk] .rleg{animation:swB 1s ease-in-out infinite alternate}
+.fig[data-pose=wave] .larm{animation:wave 1.3s ease-in-out infinite alternate}
+.fig[data-pose=wave] .rarm{transform:rotate(3deg)}
+.floor{position:absolute;left:50%;bottom:0;width:14cqw;height:2cqw;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent);pointer-events:none}
+.spot{position:absolute;left:50%;top:50%;width:52cqw;height:52cqw;border-radius:50%;background:radial-gradient(closest-side,rgba(255,188,121,.22),rgba(255,188,121,.04) 60%,transparent);transform:translate(-50%,-50%);animation:pulse 5s ease-in-out infinite;pointer-events:none}
+
+/* cape swatch (same clip shape as the in-world cape) */
+.cs{display:block;width:var(--cw,4cqw);height:var(--ch,6.4cqw);clip-path:polygon(0 0,100% 0,100% 92%,50% 100%,0 92%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);transition:transform .3s cubic-bezier(.2,.8,.2,1),filter .3s}
+.cs.none{background:none;box-shadow:none;border:1px dashed rgba(255,255,255,.3);clip-path:none;border-radius:.4cqw}
+
+/* ---------- motion keyframes ---------- */
+@keyframes rise{from{opacity:0;transform:translateY(1.2cqw)}to{opacity:1;transform:none}}
+@keyframes slidein{from{opacity:0;transform:translateX(3cqw)}to{opacity:1;transform:none}}
+@keyframes swap{from{opacity:0;transform:translateY(.6cqw)}to{opacity:1;transform:none}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-.45cqw)}}
+@keyframes pulse{0%,100%{opacity:.7;transform:translate(-50%,-50%) scale(1)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
+@keyframes sway{from{transform:skewX(-2deg)}to{transform:skewX(3deg)}}
+@keyframes swA{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
+@keyframes swB{from{transform:rotate(28deg)}to{transform:rotate(-28deg)}}
+@keyframes wave{from{transform:rotate(-150deg)}to{transform:rotate(-172deg)}}
+@keyframes breathe{from{transform:rotate(0)}to{transform:rotate(2.5deg)}}
+@keyframes drift{from{transform:scale(1.04) translate(0,0)}to{transform:scale(1.08) translate(-.6cqw,-.3cqw)}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* =========================================================
+   S1 · CATALOG DRAWER
+   ========================================================= */
+.s1{display:grid;grid-template-columns:1fr 38cqw;gap:1.6cqw}
+.s1 .stage{overflow:hidden}
+.s1 .stage-top{position:absolute;left:2cqw;right:2cqw;top:1.8cqw;z-index:2;display:flex;align-items:flex-start;justify-content:space-between}
+.s1 .stage-top h3{font-size:2.5cqw;line-height:1.1;margin-top:.4cqw}
+.s1 .stage-top p{font-size:1cqw;color:rgba(244,239,233,.6);margin-top:.4cqw}
+.s1 .stage-top .seg{width:21cqw}
+.s1 .fig-wrap{position:absolute;left:1cqw;right:1cqw;top:8cqw;bottom:6.4cqw;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.s1 .fig-wrap .fig{--u:.8cqw;margin-bottom:1.6cqw}
+.s1 .fig-wrap .floor{bottom:-.6cqw}
+.s1 .pose-row{position:absolute;left:2cqw;right:2cqw;bottom:1.8cqw;z-index:2;display:flex;align-items:center;gap:1.2cqw}
+.s1 .pose-row .label{font-size:1cqw;color:rgba(244,239,233,.6)}
+.s1 .pose-row .seg{flex:1;max-width:36cqw}
+.s1 .pose-row .btn{margin-left:auto}
+.s1 .preview-pill{position:absolute;left:50%;bottom:7.6cqw;z-index:3;transform:translate(-50%,.6cqw);opacity:0;transition:opacity .3s,transform .4s cubic-bezier(.2,.8,.2,1);padding:.5cqw 1.2cqw;border-radius:999px;background:rgba(10,9,12,.7);backdrop-filter:blur(10px);border:1px solid rgba(255,188,121,.35);font-size:1cqw;color:#FFD6A4;white-space:nowrap;pointer-events:none}
+.s1 .stage.previewing .preview-pill{opacity:1;transform:translate(-50%,0)}
+
+.drawer{display:flex;flex-direction:column;gap:1.2cqw;padding:1.4cqw;min-height:0;animation:slidein .8s cubic-bezier(.2,.8,.2,1) .1s both}
+.drawer .dr-search{display:flex;gap:1cqw;align-items:center}
+.drawer .dr-search .field{flex:1}
+.drawer .chips{display:flex;gap:.6cqw;flex-wrap:wrap}
+.grid-wrap{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;margin:0 -.4cqw;padding:0 .4cqw .4cqw}
+.grid-wrap::-webkit-scrollbar{display:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:1cqw;align-content:start}
+.grid[hidden]{display:none}
+.grid.capes{grid-template-columns:1fr 1fr 1fr}
+.card{position:relative;display:flex;flex-direction:column;gap:.8cqw;padding:.7cqw;border-radius:1cqw;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.07);cursor:pointer;transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .35s,background .3s;animation:swap .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:var(--d,0s)}
+.card:hover,.card:focus-visible{transform:translateY(-.3cqw);border-color:rgba(255,188,121,.45);background:rgba(255,188,121,.05);box-shadow:0 1.2cqw 2.2cqw -1cqw rgba(0,0,0,.7)}
+.card.sel{border-color:rgba(255,188,121,.7);box-shadow:0 0 0 .15cqw rgba(255,188,121,.35) inset}
+.card .pv{position:relative;height:14.6cqw;display:grid;place-items:center;border-radius:.8cqw;overflow:hidden;background:radial-gradient(closest-side,rgba(255,188,121,.16),transparent 72%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.25))}
+.card .pv .fig{--u:.36cqw;margin-top:.6cqw}
+.card .apply{position:absolute;right:.9cqw;top:.9cqw;height:2.3cqw;padding:0 .9cqw;font-size:.92cqw;opacity:0;transform:translateX(1cqw);transition:opacity .3s,transform .45s cubic-bezier(.2,.8,.2,1)}
+.card:hover .apply,.card:focus-visible .apply{opacity:1;transform:none}
+.card .ct{display:flex;justify-content:space-between;align-items:flex-end;gap:.6cqw;padding:0 .2cqw}
+.card .ct b{display:block;font-size:1.02cqw}
+.card .ct small{display:block;font-size:.88cqw;color:rgba(244,239,233,.55);margin-top:.2cqw}
+.card .mt{display:flex;flex-direction:column;align-items:flex-end;gap:.4cqw;font-size:.88cqw;color:rgba(244,239,233,.7)}
+.cape-tile{display:flex;flex-direction:column;align-items:center;gap:.8cqw;padding:1cqw .6cqw .9cqw;border-radius:1cqw;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.07);color:#f4efe9;font:inherit;cursor:pointer;transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,background .3s}
+.cape-tile .cs{--cw:4.6cqw;--ch:8cqw;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.cape-tile:hover{transform:translateY(-.3cqw);border-color:rgba(255,188,121,.45);background:rgba(255,188,121,.05)}
+.cape-tile:hover .cs{transform:rotateX(-8deg) translateY(-.2cqw)}
+.cape-tile.sel{border-color:rgba(255,188,121,.7)}
+.cape-tile b{font-size:1cqw}
+.cape-tile small{font-size:.86cqw;color:rgba(244,239,233,.55);margin-top:-.5cqw}
+.cape-tile .cpv{height:11cqw;display:grid;place-items:center;width:100%;border-radius:.8cqw;background:radial-gradient(closest-side,rgba(255,188,121,.14),transparent 72%),rgba(0,0,0,.22)}
+
+/* =========================================================
+   S2 · WARDROBE STRIP
+   ========================================================= */
+.s2{display:flex;flex-direction:column;gap:1.6cqw}
+.w-top{display:flex;align-items:center;gap:1.2cqw}
+.w-top .seg{width:30cqw}
+.w-top .seg.src{width:17cqw}
+.w-top .field{margin-left:auto;width:26cqw}
+.w-stage{flex:1;min-height:0;overflow:hidden}
+.w-stage .spot{width:44cqw;height:44cqw}
+.capes-col{position:absolute;left:1.6cqw;top:1.8cqw;width:9.6cqw;display:flex;flex-direction:column;gap:.8cqw}
+.capes-col .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:.6cqw}
+.capes-col .cgrid button{height:4.4cqw;display:grid;place-items:center;border-radius:.8cqw;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.22);cursor:pointer;transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,background .3s}
+.capes-col .cgrid button .cs{--cw:2.4cqw;--ch:3.6cqw;transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .3s}
+.capes-col .cgrid button:hover{transform:translateY(-.3cqw);border-color:rgba(255,188,121,.45);background:rgba(255,188,121,.06)}
+.capes-col .cgrid button:hover .cs{transform:rotateX(-10deg) translateY(-.2cqw);filter:brightness(1.25)}
+.capes-col .cgrid button.sel{border-color:rgba(255,188,121,.75);background:rgba(255,188,121,.1);box-shadow:0 0 1.2cqw -.4cqw rgba(255,188,121,.5)}
+.w-fig{position:absolute;left:50%;top:1.8cqw;bottom:5.8cqw;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.w-fig .fig{--u:.5cqw}
+.w-fig .floor{position:relative;left:auto;transform:none;bottom:auto;margin-top:-.2cqw}
+.w-pose{position:absolute;left:50%;bottom:1.6cqw;transform:translateX(-50%);width:26cqw;z-index:2}
+.w-pose .seg{width:100%}
+.tryon{position:absolute;right:1.6cqw;top:1.6cqw;bottom:1.6cqw;width:23cqw;padding:1.6cqw;display:flex;flex-direction:column;gap:1cqw;z-index:2;background:linear-gradient(180deg,rgba(14,12,16,.62),rgba(14,12,16,.5));border-radius:1cqw;border:1px solid rgba(255,255,255,.08)}
+.tryon .t-body{display:flex;flex-direction:column;gap:1cqw;animation:swap .5s cubic-bezier(.2,.8,.2,1) backwards}
+.tryon h3{font-size:1.9cqw;line-height:1.1;margin-top:.2cqw}
+.tryon .meta{font-size:.95cqw;color:rgba(244,239,233,.6);line-height:1.5}
+.tryon .seg{width:100%}
+.tryon .note{font-size:.9cqw;line-height:1.45;color:rgba(244,239,233,.62);padding:.9cqw 1cqw;border-radius:.8cqw;background:rgba(255,188,121,.06);border:1px dashed rgba(255,188,121,.3)}
+.tryon .acts{display:flex;flex-direction:column;gap:.7cqw;margin-top:auto}
+.tryon .cape-line{display:flex;align-items:center;gap:.8cqw;font-size:.98cqw;color:rgba(244,239,233,.8)}
+.tryon .cape-line .cs{--cw:1.6cqw;--ch:2.6cqw}
+
+.strip{height:17cqw;padding:1.2cqw 1.4cqw 1.4cqw;display:flex;flex-direction:column;gap:1cqw;flex:none}
+.strip-head{display:flex;align-items:center;justify-content:space-between;gap:1cqw}
+.strip-head .chips{display:flex;gap:.6cqw}
+.strip-head .count{font-size:.95cqw;color:rgba(244,239,233,.55)}
+.row{display:flex;gap:1cqw;overflow-x:auto;scroll-snap-type:x mandatory;padding:.4cqw .2cqw .6cqw;scrollbar-width:none;flex:1;min-height:0;align-items:stretch}
+.row::-webkit-scrollbar{display:none}
+.sc{flex:none;width:15cqw;scroll-snap-align:start;display:flex;align-items:center;gap:.8cqw;padding:.6cqw .8cqw .6cqw .6cqw;border-radius:1cqw;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.07);cursor:pointer;transition:transform .4s cubic-bezier(.2,.8,.2,1),border-color .3s,background .3s,box-shadow .4s;animation:swap .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:var(--d,0s)}
+.sc:hover{transform:translateY(-.4cqw);border-color:rgba(255,188,121,.45);background:rgba(255,188,121,.05);box-shadow:0 1cqw 2cqw -1cqw rgba(0,0,0,.7)}
+.sc.sel{border-color:rgba(255,188,121,.75);background:rgba(255,188,121,.09);box-shadow:0 0 1.4cqw -.5cqw rgba(255,188,121,.55)}
+.sc .pv{position:relative;width:5.2cqw;height:9.4cqw;flex:none;display:grid;place-items:center;border-radius:.7cqw;background:radial-gradient(closest-side,rgba(255,188,121,.16),transparent 72%),rgba(0,0,0,.22);overflow:hidden}
+.sc .pv .fig{--u:.26cqw;margin-top:.3cqw}
+.sc .pv .cs{--cw:2.8cqw;--ch:4.6cqw}
+.sc:hover .fig{animation-duration:2.2s}
+.sc .tx{min-width:0;display:flex;flex-direction:column;gap:.25cqw}
+.sc .tx b{font-size:1cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc .tx small{font-size:.85cqw;color:rgba(244,239,233,.55);white-space:nowrap}
+.sc .tx .num{font-size:.85cqw;color:rgba(244,239,233,.72)}
+.row-end{flex:none;width:2cqw}
+</style>
+</head>
+<body>
+
+<div class="page-head">
+  <h1>Skin — v3 · Catalog directions</h1>
+  <p>Both keep the A2 dressing room and add the online catalogue the launcher really has: LabyMod and Critical sources, search, tags, uses counts, Slim, My skins and capes. Hover and click inside the mockups to see the motion.</p>
+</div>
+
+<!-- ======================= S1 ======================= -->
+<section class="dir" id="s1">
+  <div class="dir-head">
+    <div>
+      <h2>S1 · Catalog drawer</h2>
+      <ul>
+        <li>The A2 dressing room stays as the hero: the figure fills the centre with Classic / Slim and the pose controls.</li>
+        <li>The online catalogue is a right-hand drawer with Catalog, My skins and Capes as tabs, plus the LabyMod / Critical source switch the launcher offers.</li>
+        <li>Search and tag chips (Popular, New, Medieval, Sci-fi, Cute) filter the grid. Cards show name, author, uses count and a Slim badge.</li>
+        <li>Hovering a card tries that skin on the stage figure without touching the account. Click Apply to commit it.</li>
+      </ul>
+    </div>
+    <ul class="motion">
+      <li class="motion-label">Motion</li>
+      <li>The drawer slides in from the right on entrance; cards rise in one after another.</li>
+      <li>Hovering a card lifts it, slides in its Apply button and swaps the stage figure live, with a "Previewing" pill.</li>
+      <li>Tabs and source switch slide their pill; tag chips filter the grid with a fade.</li>
+    </ul>
+  </div>
+
+  <div class="frame" id="s1-frame">
+    <div class="body s1">
+      <div class="glass stage rise" id="s1-stage" style="--d:.08s">
+        <div class="spot"></div>
+        <div class="stage-top">
+          <div>
+            <span class="kick">Current skin</span>
+            <h3 id="s1-name">Pablo</h3>
+            <p class="num" id="s1-meta">Nightfall · Classic arms · Account skin</p>
+          </div>
+          <div class="seg" id="s1-slim" style="--n:2">
+            <button class="on" data-slim="0">Classic</button><button data-slim="1">Slim</button>
+          </div>
+        </div>
+        <div class="fig-wrap">
+          <div class="fig" id="s1-fig" data-skin="nightfall" data-slim="0" data-pose="idle"></div>
+          <div class="floor"></div>
+        </div>
+        <div class="preview-pill" id="s1-pill">Previewing</div>
+        <div class="pose-row">
+          <span class="label">Pose</span>
+          <div class="seg" id="s1-pose" style="--n:3">
+            <button class="on" data-pose="idle">Idle</button><button data-pose="walk">Walk</button><button data-pose="wave">Wave</button>
+          </div>
+          <button class="btn ghost" data-ic="upload">Upload PNG</button>
+        </div>
+      </div>
+
+      <aside class="glass drawer rise" id="s1-drawer" style="--d:.16s">
+        <div class="seg" id="s1-tabs" style="--n:3">
+          <button class="on" data-tab="catalog">Catalog</button><button data-tab="mine">My skins</button><button data-tab="capes">Capes</button>
+        </div>
+        <div class="dr-search">
+          <label class="field" style="flex:1">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+            <input id="s1-q" type="text" placeholder="Search 412 skins" autocomplete="off">
+          </label>
+          <div class="seg sm" id="s1-src" style="--n:2;width:15cqw">
+            <button class="on">LabyMod</button><button>Critical</button>
+          </div>
+        </div>
+        <div class="chips" id="s1-chips">
+          <button class="tagc on" data-tag="all">All</button><button class="tagc" data-tag="popular">Popular</button><button class="tagc" data-tag="new">New</button><button class="tagc" data-tag="medieval">Medieval</button><button class="tagc" data-tag="scifi">Sci-fi</button><button class="tagc" data-tag="cute">Cute</button>
+        </div>
+        <div class="grid-wrap">
+          <div class="grid" id="s1-grid-catalog"></div>
+          <div class="grid" id="s1-grid-mine" hidden></div>
+          <div class="grid capes" id="s1-grid-capes" hidden></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= S2 ======================= -->
+<section class="dir" id="s2">
+  <div class="dir-head">
+    <div>
+      <h2>S2 · Wardrobe strip</h2>
+      <ul>
+        <li>The dressing room figure stays centre stage, now with a cape column beside it: the six launcher capes plus No cape.</li>
+        <li>The catalogue becomes a horizontal strip under the stage, with category chips, search and the LabyMod / Critical switch.</li>
+        <li>Clicking a skin opens a Try on panel showing its name, author, model and uses. Nothing changes until you press Apply to account or Save to My skins, the same split the launcher makes.</li>
+        <li>Catalog, My skins and Capes switch the strip contents, so one row always answers "what can I wear?".</li>
+      </ul>
+    </div>
+    <ul class="motion">
+      <li class="motion-label">Motion</li>
+      <li>The strip scrolls with snap points; the selected card lifts and its figure bobs faster.</li>
+      <li>The Try on panel crossfades to the new skin and cape; the figure swaps in place.</li>
+      <li>Cape tiles tilt and brighten on hover; the pose pill slides between Idle, Walk and Wave.</li>
+    </ul>
+  </div>
+
+  <div class="frame" id="s2-frame">
+    <div class="body s2">
+      <div class="w-top rise">
+        <div class="seg" id="s2-tabs" style="--n:3">
+          <button class="on" data-tab="catalog">Catalog</button><button data-tab="mine">My skins</button><button data-tab="capes">Capes</button>
+        </div>
+        <div class="seg src" id="s2-src" style="--n:2">
+          <button class="on">LabyMod</button><button>Critical</button>
+        </div>
+        <label class="field">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+          <input id="s2-q" type="text" placeholder="Search skins, tags, authors" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="glass w-stage rise" style="--d:.08s">
+        <div class="spot"></div>
+        <div class="capes-col">
+          <span class="kick">Cape</span>
+          <div class="cgrid" id="s2-capes"></div>
+        </div>
+        <div class="w-fig">
+          <div class="fig" id="s2-fig" data-skin="frost" data-slim="0" data-pose="idle" data-cape=""></div>
+          <div class="floor"></div>
+        </div>
+        <div class="w-pose">
+          <div class="seg" id="s2-pose" style="--n:3">
+            <button class="on" data-pose="idle">Idle</button><button data-pose="walk">Walk</button><button data-pose="wave">Wave</button>
+          </div>
+        </div>
+        <aside class="tryon">
+          <div class="t-body" id="s2-tryon">
+            <span class="kick">Trying on</span>
+            <h3 id="s2-name">Frost Warden</h3>
+            <div class="meta" id="s2-meta">by pixelbrook · Classic arms · 7.8k uses</div>
+            <div class="seg" id="s2-slim" style="--n:2">
+              <button class="on" data-slim="0">Classic</button><button data-slim="1">Slim</button>
+            </div>
+            <div class="cape-line"><span class="cs" id="s2-capeswatch"></span><span id="s2-capename">Cape: Ocean</span></div>
+            <div class="note">Preview only. Your account keeps Pablo's skin until you apply this one.</div>
+          </div>
+          <div class="acts">
+            <button class="btn primary block" id="s2-apply">Apply to account</button>
+            <button class="btn ghost block" id="s2-save">Save to My skins</button>
+            <button class="btn text block" id="s2-reset">Back to Pablo's skin</button>
+          </div>
+        </aside>
+      </div>
+
+      <div class="glass strip rise" style="--d:.16s">
+        <div class="strip-head">
+          <div class="chips" id="s2-chips">
+            <button class="tagc on" data-tag="all">All</button><button class="tagc" data-tag="popular">Popular</button><button class="tagc" data-tag="new">New</button><button class="tagc" data-tag="medieval">Medieval</button><button class="tagc" data-tag="scifi">Sci-fi</button><button class="tagc" data-tag="cute">Cute</button>
+          </div>
+          <span class="count num" id="s2-count">1–8 of 412 · scroll</span>
+        </div>
+        <div class="row" id="s2-row"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+const ICONS = {
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  refresh:'<path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 4v5h-5"/>',
+  download:'<path d="M12 4v11"/><path d="m7 9 5 5 5-5"/><path d="M5 20h14"/>',
+  bell:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  chev:'<path d="m6 9 6 6 6-6"/>',
+  upload:'<path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 20h16"/>',
+  min:'<path d="M5 12h14"/>',
+  max:'<rect x="5" y="5" width="14" height="14" rx="2"/>',
+  close:'<path d="m6 6 12 12M18 6 6 18"/>'
+};
+const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const HDR = `<header class="hdr">
+  <div class="brand"><span class="logo"></span><span>VortexMC</span></div>
+  <nav class="tabs">${['Home','Discover','Instances','Accounts','Horizon','Skin','My servers'].map(t=>`<a class="tab${t==='Skin'?' on':''}">${t}</a>`).join('')}</nav>
+  <div class="hicons">
+    <button class="hic" aria-label="Settings">${svg(ICONS.gear)}</button>
+    <button class="hic" aria-label="Refresh">${svg(ICONS.refresh)}</button>
+    <button class="hic" aria-label="Downloads">${svg(ICONS.download)}</button>
+    <button class="hic bell" aria-label="Notifications">${svg(ICONS.bell)}</button>
+  </div>
+  <span class="sep"></span>
+  <div class="chip-acc"><span class="head" data-skin="birch" style="--u:.28cqw"></span><span>Pablo</span>${svg(ICONS.chev)}</div>
+  <div class="wnd"><button aria-label="Minimise">${svg(ICONS.min)}</button><button aria-label="Maximise">${svg(ICONS.max)}</button><button aria-label="Close">${svg(ICONS.close)}</button></div>
+</header>`;
+document.querySelectorAll('.frame').forEach(f => f.insertAdjacentHTML('afterbegin', '<div class="wall"></div>' + HDR));
+
+/* ---------- data (fields the launcher's skin catalogue returns: name, author, tags, slim, uses) ---------- */
+const TAGNAME = {popular:'Popular', new:'New', medieval:'Medieval', scifi:'Sci-fi', cute:'Cute'};
+const CATALOG = [
+  {n:'Nightfall',      by:'moonpatch',  sk:'nightfall', slim:0, uses:'12.4k', tags:['popular','medieval']},
+  {n:'Endman Prime',   by:'kestrel',    sk:'endman',    slim:0, uses:'9.1k',  tags:['scifi','popular']},
+  {n:'Frost Warden',   by:'pixelbrook', sk:'frost',     slim:0, uses:'7.8k',  tags:['medieval']},
+  {n:'Birch Wanderer', by:'tinsmith',   sk:'birch',     slim:1, uses:'6.2k',  tags:['cute','new']},
+  {n:'Raven',          by:'ashen',      sk:'raven',     slim:0, uses:'5.4k',  tags:['medieval','popular']},
+  {n:'Copper Tinker',  by:'ourabeth',   sk:'copper',    slim:1, uses:'3.9k',  tags:['new','cute']},
+  {n:'Scout',          by:'lantern.io', sk:'scout',     slim:0, uses:'2.7k',  tags:['new']},
+  {n:'Neon Endman',    by:'vexel',      sk:'endman',    slim:1, uses:'1.6k',  tags:['scifi','new']},
+  {n:'Dusk Scout',     by:'mosswick',   sk:'scout',     slim:1, uses:'980',   tags:['cute']},
+  {n:'Iron Frost',     by:'stonehame',  sk:'frost',     slim:1, uses:'740',   tags:['medieval','new']}
+];
+const MINE = [CATALOG[0], CATALOG[5], CATALOG[2], CATALOG[4]];
+const CAPES = [
+  {id:'none', n:'No cape'},
+  {id:'ember', n:'Ember', a:'#b4532f', b:'#3f1d17'},
+  {id:'ocean', n:'Ocean', a:'#2f6f9a', b:'#142a3d'},
+  {id:'amethyst', n:'Amethyst', a:'#7a4fa6', b:'#2a1a3b'},
+  {id:'ash', n:'Ash', a:'#6b6b74', b:'#2a2a30'},
+  {id:'sage', n:'Sage', a:'#6f8f63', b:'#263522'},
+  {id:'rust', n:'Rust', a:'#a2622f', b:'#3a1e0c'}
+];
+const capeGrad = c => `linear-gradient(180deg,${c.a},${c.b} 70%)`;
+const tagsOf = c => c.tags.map(t => `<span class="pill">${TAGNAME[t]}</span>`).join('');
+
+/* ---------- skin textures (64x64 PNG, UV rects from the same front-face map as skin-v2) ---------- */
+const S = 8;
+const SKINS = ['birch','copper','endman','frost','nightfall','raven','scout'];
+const IMG = {};
+const ready = Promise.all(SKINS.map(n => new Promise(res => {
+  const im = new Image();
+  im.onload = () => { IMG[n] = im; res(); };
+  im.onerror = () => res();
+  im.src = `assets/skin-${n}.png`;
+})));
+function paint(canvas, img, w, h, base, over) {
+  canvas.width = w * S; canvas.height = h * S;
+  const x = canvas.getContext('2d');
+  x.imageSmoothingEnabled = false;
+  x.clearRect(0, 0, canvas.width, canvas.height);
+  x.drawImage(img, base[0], base[1], base[2], base[3], 0, 0, w * S, h * S);
+  if (over) x.drawImage(img, over[0], over[1], over[2], over[3], 0, 0, w * S, h * S);
+}
+function paintHead(el) {
+  const img = IMG[el.dataset.skin]; if (!img) return;
+  let c = el.querySelector('canvas');
+  if (!c) { c = document.createElement('canvas'); el.appendChild(c); }
+  paint(c, img, 8, 8, [8, 8, 8, 8], [40, 8, 8, 8]);
+}
+function figParts(slim) {
+  return [
+    { n:'hd',   l:4,  t:0,  w:8, h:8,  b:[8,8,8,8],    o:[40,8,8,8] },
+    { n:'body', l:4,  t:8,  w:8, h:12, b:[20,20,8,12], o:[20,36,8,12] },
+    { n:'rarm', l:slim?1:0, t:8, w:slim?3:4, h:12, b: slim?[44,20,3,12]:[44,20,4,12], o: slim?[44,36,3,12]:[44,36,4,12] },
+    { n:'larm', l:12, t:8,  w:slim?3:4, h:12, b: slim?[36,52,3,12]:[36,52,4,12], o: slim?[52,52,3,12]:[52,52,4,12] },
+    { n:'rleg', l:4,  t:20, w:4, h:12, b:[4,20,4,12],   o:[4,36,4,12] },
+    { n:'lleg', l:8,  t:20, w:4, h:12, b:[20,52,4,12],  o:[4,52,4,12] }
+  ];
+}
+function renderFig(el) {
+  const img = IMG[el.dataset.skin]; if (!img) return;
+  const slim = el.dataset.slim === '1';
+  const parts = figParts(slim);
+  el.innerHTML = '<div class="cape"></div>' + parts.map(p =>
+    `<div class="limb ${p.n}" style="--l:${p.l};--t:${p.t};--w:${p.w};--h:${p.h}"><canvas></canvas></div>`).join('');
+  el.querySelectorAll('.limb').forEach((limb, i) => paint(limb.querySelector('canvas'), img, parts[i].w, parts[i].h, parts[i].b, parts[i].o));
+}
+// Applies a cape (or none) to a figure. Call after every renderFig, which rebuilds the figure.
+function setFig(el, o) {
+  if (o.sk !== undefined) el.dataset.skin = o.sk;
+  if (o.slim !== undefined) el.dataset.slim = o.slim;
+  renderFig(el);
+  applyCape(el, o.cape);
+}
+function applyCape(el, cape) {
+  const c = el.querySelector('.cape');
+  if (!c) return;
+  if (!cape || cape.id === 'none') { el.removeAttribute('data-cape'); return; }
+  el.setAttribute('data-cape', '');
+  c.style.background = capeGrad(cape);
+}
+function capeSwatch(cape, cls) {
+  if (!cape || cape.id === 'none') return `<span class="cs none ${cls||''}"></span>`;
+  return `<span class="cs ${cls||''}" style="background:${capeGrad(cape)}"></span>`;
+}
+function swap(el) { el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }
+function segInit(seg, cb) {
+  seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    [...seg.children].forEach(x => x.classList.toggle('on', x === b));
+    seg.style.setProperty('--i', [...seg.children].indexOf(b));
+    cb(b);
+  });
+}
+function filterGrid(grid, q, tag) {
+  const term = q.trim().toLowerCase();
+  grid.querySelectorAll('.card').forEach(c => {
+    const okTag = tag === 'all' || c.dataset.tags.split(' ').includes(tag);
+    const okQ = !term || c.dataset.name.includes(term);
+    c.style.display = okTag && okQ ? '' : 'none';
+  });
+}
+
+function skinCard(c, i, extra) {
+  return `<article class="card" tabindex="0" data-name="${c.n.toLowerCase()}" data-tags="${c.tags.join(' ')}" data-sk="${c.sk}" data-slim="${c.slim}" style="--d:${(i*0.05).toFixed(2)}s">
+    <div class="pv"><div class="fig" data-skin="${c.sk}" data-slim="${c.slim}" data-pose="idle"></div><span class="apply btn primary">Apply</span></div>
+    <div class="ct"><div><b>${c.n}</b><small>by ${c.by}</small></div>
+      <div class="mt">${extra}${c.slim ? '<span class="pill">Slim</span>' : ''}</div></div>
+  </article>`;
+}
+
+/* =========================================================
+   S1 behaviour
+   ========================================================= */
+ready.then(() => {
+  document.querySelectorAll('.head[data-skin]').forEach(paintHead);
+  // Catalogue and My skins cards
+  const gCat = document.getElementById('s1-grid-catalog');
+  gCat.innerHTML = CATALOG.map((c, i) => skinCard(c, i, `<span class="num">${c.uses} uses</span>`)).join('');
+  const gMine = document.getElementById('s1-grid-mine');
+  gMine.innerHTML = MINE.map((c, i) => skinCard(c, i, `<span class="pill">Saved</span>`)).join('');
+  // Capes
+  document.querySelectorAll('#s1-grid-catalog .fig, #s1-grid-mine .fig').forEach(renderFig);
+  document.getElementById('s1-grid-capes').innerHTML = CAPES.map((c, i) =>
+    `<button class="cape-tile" data-cape="${c.id}" style="--d:${(i*0.04).toFixed(2)}s"><div class="cpv">${capeSwatch(c)}</div><b>${c.n}</b><small>${c.id==='none'?'Off':'Launcher cape'}</small></button>`).join('');
+
+  const stage = document.getElementById('s1-stage');
+  const fig = document.getElementById('s1-fig');
+  const name = document.getElementById('s1-name');
+  const meta = document.getElementById('s1-meta');
+  const pill = document.getElementById('s1-pill');
+  let cur = {n:'Nightfall', sk:'nightfall', slim:0, by:'moonpatch', cape:CAPES[1]};
+  const base = () => ({sk:cur.sk, slim:cur.slim, cape:cur.cape});
+  setFig(fig, base());
+  const curMeta = () => `${cur.n} · ${cur.slim ? 'Slim' : 'Classic'} arms · ${cur.cape && cur.cape.id!=='none' ? 'Cape: '+cur.cape.n : 'No cape'}`;
+  meta.textContent = curMeta();
+
+  // Hover = live try-on on the stage (account unchanged)
+  const drawer = document.getElementById('s1-drawer');
+  let hoverCard = null;
+  drawer.addEventListener('mouseover', e => {
+    const card = e.target.closest('.card'); if (!card || card === hoverCard) return;
+    hoverCard = card;
+    setFig(fig, {sk:card.dataset.sk, slim:card.dataset.slim, cape:cur.cape});
+    pill.textContent = 'Previewing · ' + card.querySelector('b').textContent;
+    stage.classList.add('previewing');
+  });
+  drawer.addEventListener('mouseleave', () => { hoverCard = null; setFig(fig, base()); stage.classList.remove('previewing'); });
+  // Click Apply commits it
+  drawer.addEventListener('click', e => {
+    const card = e.target.closest('.card');
+    if (card && card.dataset.sk) {
+      const apply = e.target.closest('.apply');
+      if (apply) {
+        const chosen = [...CATALOG, ...MINE].find(c => c.n.toLowerCase() === card.dataset.name);
+        cur = {...cur, n: chosen.n, sk: chosen.sk, slim: chosen.slim, by: chosen.by};
+        setFig(fig, base());
+        name.textContent = 'Pablo';
+        meta.textContent = curMeta();
+        swap(meta);
+        stage.classList.remove('previewing');
+        document.querySelectorAll('#s1-grid-catalog .card, #s1-grid-mine .card').forEach(x => x.classList.toggle('sel', x === card));
+      }
+      return;
+    }
+    const capeBtn = e.target.closest('.cape-tile');
+    if (capeBtn) {
+      const c = CAPES.find(x => x.id === capeBtn.dataset.cape);
+      cur.cape = c.id === 'none' ? null : c;
+      setFig(fig, base());
+      drawer.querySelectorAll('.cape-tile').forEach(x => x.classList.toggle('sel', x === capeBtn));
+      meta.textContent = curMeta(); swap(meta);
+    }
+  });
+
+  // Tabs, source, search, tag chips
+  const tabs = document.getElementById('s1-tabs');
+  const views = {catalog:'s1-grid-catalog', mine:'s1-grid-mine', capes:'s1-grid-capes'};
+  segInit(tabs, b => {
+    Object.entries(views).forEach(([k, id]) => { document.getElementById(id).hidden = k !== b.dataset.tab; });
+    swap(drawer.querySelector('.grid-wrap'));
+    if (b.dataset.tab !== 'capes') filterGrid(document.getElementById(views[b.dataset.tab]), '', 'all');
+  });
+  segInit(document.getElementById('s1-src'), () => {});
+  let tag = 'all';
+  document.getElementById('s1-chips').addEventListener('click', e => {
+    const b = e.target.closest('.tagc'); if (!b) return;
+    tag = b.dataset.tag;
+    document.querySelectorAll('#s1-chips .tagc').forEach(x => x.classList.toggle('on', x === b));
+    filterGrid(gCat, document.getElementById('s1-q').value, tag);
+  });
+  document.getElementById('s1-q').addEventListener('input', e => filterGrid(gCat, e.target.value, tag));
+
+  // Stage controls
+  segInit(document.getElementById('s1-slim'), b => { cur.slim = +b.dataset.slim; setFig(fig, base()); meta.textContent = curMeta(); });
+  segInit(document.getElementById('s1-pose'), b => { fig.dataset.pose = b.dataset.pose; });
+});
+
+/* =========================================================
+   S2 behaviour
+   ========================================================= */
+ready.then(() => {
+  const fig = document.getElementById('s2-fig');
+  const row = document.getElementById('s2-row');
+  const count = document.getElementById('s2-count');
+  const tryon = document.getElementById('s2-tryon');
+  let pick = {c:CATALOG[2], cape:CAPES[2], slim:0};
+  let tab = 'catalog', tag = 'all', q = '';
+  const DEFAULT = {c:{n:'Pablo', by:'you', sk:'nightfall', slim:0, uses:'', tags:[]}, cape:null, slim:0};
+
+  function cardsFor() {
+    if (tab === 'mine') return MINE;
+    return CATALOG;
+  }
+  function strip() {
+    if (tab === 'capes') {
+      row.innerHTML = CAPES.filter(c => c.id !== 'none').map((c, i) => `
+        <article class="sc" tabindex="0" data-cape="${c.id}" style="--d:${(i*0.04).toFixed(2)}s">
+          <div class="pv">${capeSwatch(c)}</div>
+          <div class="tx"><b>${c.n}</b><small>Launcher cape</small><span class="num">Tap to try on</span></div>
+        </article>`).join('');
+      count.textContent = '6 capes';
+      return;
+    }
+    const list = cardsFor().filter(c => (tag === 'all' || c.tags.includes(tag)) && (!q || (c.n + ' ' + c.by).toLowerCase().includes(q)));
+    row.innerHTML = list.map((c, i) => `
+      <article class="sc${c === pick.c ? ' sel' : ''}" tabindex="0" data-i="${CATALOG.indexOf(c)}" style="--d:${(i*0.04).toFixed(2)}s">
+        <div class="pv"><div class="fig" data-skin="${c.sk}" data-slim="${c.slim}" data-pose="idle"></div></div>
+        <div class="tx"><b>${c.n}</b><small>by ${c.by}${c.slim?' · Slim':''}</small><span class="num">${tab==='mine' ? 'Saved' : c.uses + ' uses'}</span></div>
+      </article>`).join('');
+    row.querySelectorAll('.fig[data-skin]').forEach(renderFig);
+    count.textContent = `${list.length} of ${cardsFor().length} · scroll`;
+    if (tab === 'catalog') count.textContent = `1–${list.length} of 412 · scroll`;
+  }
+  function showTryon(c, cape, slim) {
+    pick = {c, cape, slim};
+    setFig(fig, {sk:c.sk, slim, cape});
+    tryon.innerHTML = `
+      <span class="kick">Trying on</span>
+      <h3>${c.n}</h3>
+      <div class="meta">by ${c.by} · ${slim ? 'Slim' : 'Classic'} arms${c.uses ? ' · ' + c.uses + ' uses' : ''}</div>
+      <div class="seg" id="s2-slim" style="--n:2;--i:${slim}">
+        <button data-slim="0" class="${slim?'':'on'}">Classic</button><button data-slim="1" class="${slim?'on':''}">Slim</button>
+      </div>
+      <div class="cape-line">${capeSwatch(cape)}<span>Cape: ${cape ? cape.n : 'None'}</span></div>
+      <div class="note">Preview only. Your account keeps Pablo's skin until you apply this one.</div>`;
+    swap(tryon);
+    tryon.querySelector('.seg').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      showTryon(pick.c, pick.cape, +b.dataset.slim);
+    });
+    row.querySelectorAll('.sc').forEach(x => x.classList.toggle('sel', x.dataset.i !== undefined && CATALOG[+x.dataset.i] === c));
+    const capeEl = document.getElementById('s2-capes');
+    capeEl.querySelectorAll('button').forEach(x => x.classList.toggle('sel', (cape ? cape.id : 'none') === x.dataset.cape));
+  }
+
+  // Cape column (launcher capes + No cape)
+  document.getElementById('s2-capes').innerHTML = CAPES.map(c =>
+    `<button data-cape="${c.id}" title="${c.n}">${capeSwatch(c)}</button>`).join('');
+  document.getElementById('s2-capes').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const c = CAPES.find(x => x.id === b.dataset.cape);
+    showTryon(pick.c, c.id === 'none' ? null : c, pick.slim);
+  });
+
+  // Strip: pick a skin to try on; capes tab tries a cape on the current figure
+  row.addEventListener('click', e => {
+    const card = e.target.closest('.sc'); if (!card) return;
+    if (card.dataset.cape) {
+      const c = CAPES.find(x => x.id === card.dataset.cape);
+      showTryon(pick.c, c, pick.slim);
+      return;
+    }
+    showTryon(CATALOG[+card.dataset.i], pick.cape, CATALOG[+card.dataset.i].slim);
+  });
+
+  // Views
+  segInit(document.getElementById('s2-tabs'), b => { tab = b.dataset.tab; strip(); swap(row); });
+  segInit(document.getElementById('s2-src'), () => {});
+  document.getElementById('s2-chips').addEventListener('click', e => {
+    const b = e.target.closest('.tagc'); if (!b) return;
+    tag = b.dataset.tag;
+    document.querySelectorAll('#s2-chips .tagc').forEach(x => x.classList.toggle('on', x === b));
+    strip(); swap(row);
+  });
+  document.getElementById('s2-q').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); strip(); });
+
+  // Pose, apply, save, reset
+  segInit(document.getElementById('s2-pose'), b => { fig.dataset.pose = b.dataset.pose; });
+  document.getElementById('s2-reset').addEventListener('click', () => {
+    setFig(fig, {sk:'nightfall', slim:0, cape:null});
+    tryon.innerHTML = `<span class="kick">Trying on</span><h3>Pablo</h3><div class="meta">Your account skin · Classic arms</div><div class="note">Nothing to apply. Pick a skin from the strip to try it on.</div>`;
+    swap(tryon);
+  });
+  document.getElementById('s2-apply').addEventListener('click', () => {
+    const b = document.getElementById('s2-apply'); b.textContent = 'Applied to Pablo';
+    setTimeout(() => { b.textContent = 'Apply to account'; }, 1600);
+  });
+  document.getElementById('s2-save').addEventListener('click', () => {
+    const b = document.getElementById('s2-save'); b.textContent = 'Saved to My skins';
+    setTimeout(() => { b.textContent = 'Save to My skins'; }, 1600);
+  });
+
+  // Initial state: Frost Warden with the Ocean cape
+  strip();
+  showTryon(CATALOG[2], CAPES[2], 0);
+  // Mark the Frost card selected in the strip
+  row.querySelectorAll('.sc').forEach(x => x.classList.toggle('sel', CATALOG[+x.dataset.i] === pick.c));
+});
+
+/* S1 initial: figure uses its skin once textures load (set inside ready.then above). */
+</script>
+</body>
+</html>

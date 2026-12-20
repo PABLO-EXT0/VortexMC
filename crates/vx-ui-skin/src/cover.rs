@@ -12,6 +12,8 @@ pub const HOME_COVER: (u32, u32) = (540, 398);
 pub const HOME_ICON: (u32, u32) = (50, 50);
 /// Instances page: the card cover band (InstanceStyle.card-width x card-cover-height).
 pub const INSTANCE_CARD_COVER: (u32, u32) = (416, 158);
+/// Instances page: the hero cover (the 620 px hero column, drawn up to 1.11x zoom over a ~1000 px height).
+pub const HERO_COVER: (u32, u32) = (720, 1120);
 /// Small square thumbnails: instance page header, mod icons, content rows.
 pub const SMALL_THUMB: (u32, u32) = (56, 56);
 /// Discover result tiles (result_card.slint, 52 x 52).

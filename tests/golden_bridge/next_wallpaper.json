@@ -24,6 +24,7 @@
      "corner_radius": 12,
      "scenery": true,
      "player_model": true,
+     "home_greeting": true,
      "skin_source": "active_account",
      "sound_enabled": true,
      "sound_volume": 45

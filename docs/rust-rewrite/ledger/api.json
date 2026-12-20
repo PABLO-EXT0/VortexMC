@@ -6049,6 +6049,7 @@
     "corner_radius",
     "scenery",
     "player_model",
+    "home_greeting",
     "skin_source",
     "sound_enabled",
     "sound_volume"

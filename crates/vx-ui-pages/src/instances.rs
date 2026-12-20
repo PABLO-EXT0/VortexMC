@@ -117,7 +117,9 @@ fn show(ui: &AppWindow) {
         s.set_instances(model(rows));
         match m.hero() {
             Some(hero) => {
-                s.set_hero(row(hero));
+                let mut hero_row = row(hero);
+                hero_row.cover = m.hero_cover_image().unwrap_or_default();
+                s.set_hero(hero_row);
                 s.set_has_hero(true);
             }
             None => s.set_has_hero(false),

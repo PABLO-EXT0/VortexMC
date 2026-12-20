@@ -6,6 +6,7 @@ license-file.workspace = true
 
 [dependencies]
 vx-ui-skin.workspace = true
+vx-ui-home.workspace = true
 vx-ui-slint.workspace = true
 serde_json.workspace = true
 base64 = "0.22"
