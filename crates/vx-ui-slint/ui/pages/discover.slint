@@ -47,14 +47,14 @@ export component DiscoverPage inherits Rectangle {
     property <length> col-w: max(0px, min(root.width - 72px, 1260px));
     property <length> col-x: (root.width - root.col-w) / 2;
     // Where each menu opens when no press has placed it (the screenshot tour opens them directly): under its control.
-    property <length> menu-x-at: root.menu-x > 0px ? root.menu-x : (root.open-menu == "content" ? root.col-x + 530px : root.open-menu == "loader" ? root.col-x + 18px : root.open-menu == "minecraft" ? root.col-x + 24px + (root.col-w - 60px) * 0.18 : root.open-menu == "category" ? root.col-x + 30px + (root.col-w - 60px) * 0.36 : root.open-menu == "source" ? root.col-x + 36px + (root.col-w - 60px) * 0.60 : root.open-menu == "sort" ? root.col-x + 42px + (root.col-w - 60px) * 0.79 : root.col-x + root.col-w - 318px);
-    property <length> menu-y-at: root.menu-y > 0px ? root.menu-y : (root.open-menu == "content" ? 50px : root.open-menu == "instance" ? 106px : 154px);
+    property <length> menu-x-at: root.menu-x > 0px ? root.menu-x : (root.open-menu == "content" ? root.col-x + 560px : root.open-menu == "loader" ? root.col-x + 390px : root.open-menu == "minecraft" ? root.col-x + 530px : root.open-menu == "category" ? root.col-x + 650px : root.open-menu == "source" ? root.col-x + 830px : root.open-menu == "sort" ? root.col-x + 960px : root.col-x + root.col-w - 286px);
+    property <length> menu-y-at: root.menu-y > 0px ? root.menu-y : (root.open-menu == "content" || root.open-menu == "instance" ? 60px : 106px);
     background: transparent;
 
     TouchArea { width: root.width; height: root.height; clicked => { root.open-menu = ""; } }
     // Header and results sit in the centered frosted-glass column.
     DiscoverFilterPanel {
-        x: root.col-x; y: 0px; width: root.col-w; height: 226px;
+        x: root.col-x; y: 0px; width: root.col-w; height: 156px;
         search-text: root.search-text; instance-name: root.instance-name;
         content-value: root.content-value; loader-value: root.loader-value; minecraft-value: root.minecraft-value;
         category-value: root.category-value; source-value: root.source-value; sort-value: root.sort-value;
@@ -80,7 +80,7 @@ export component DiscoverPage inherits Rectangle {
         toggle-incompatible(value) => { root.show-incompatible = value; DiscoverState.filter-changed("show-incompatible", value ? "true" : "false"); root.result-state = "loading"; DiscoverState.search-request(root.search-text); }
     }
     DiscoverResultsPanel {
-        x: root.col-x; y: 228px; width: root.col-w; height: max(0px, parent.height - 228px);
+        x: root.col-x; y: 164px; width: root.col-w; height: max(0px, parent.height - 164px);
         results: root.results; installed-only: root.installed-only; result-state: root.result-state; loading-more: root.loading-more;
         has-more: DiscoverState.has-more; results-summary: DiscoverState.results-summary; wave-start: DiscoverState.wave-start;
         error-source: DiscoverState.error-source; sort-value: root.sort-value;

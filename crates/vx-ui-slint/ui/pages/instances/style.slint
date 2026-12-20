@@ -10,14 +10,15 @@ export global InstancesPageStyle {
     out property<length> header-b-y: 116px;
     out property<length> chips-y: 170px;
     out property<length> grid-y: 285px;
-    out property<length> card-min-width: 280px;
-    out property<length> card-gap: 12px;
-    out property<length> card-height: 210px;
-    out property<length> card-row-pitch: 222px;
-    out property<length> row-height: 90px;
+    out property<length> card-min-width: 268px;
+    out property<length> card-gap: 14px;
+    out property<length> card-height: 244px;
+    out property<length> card-row-pitch: 258px;
+    out property<length> row-height: 84px;
     out property<length> chip-height: 30px;
     out property<length> chip-max-width: 136px;
     out property<length> chip-gap: 8px;
+    out property<length> max-content-width: 1260px;
 }
 
 
@@ -25,13 +26,14 @@ export global InstancesPageStyle {
 export component InstancePill inherits Rectangle {
     in property<string> label;
     in property<color> tone: Tokens.muted;
+    width: pill-lbl.preferred-width + 16px;
     border-radius: 6px;
     background: root.tone.with-alpha(0.12);
     border-color: root.tone.with-alpha(0.40);
     border-width: 1px;
-    Text {
-        x: 7px; width: parent.width - 14px; height: parent.height;
-        text: root.label; color: root.tone; font-size: 13px; font-weight: 600;
+    pill-lbl := Text {
+        x: 8px; width: parent.width - 16px; height: parent.height;
+        text: root.label; color: root.tone; font-size: 12px; font-weight: 600;
         horizontal-alignment: center; vertical-alignment: center; overflow: elide;
     }
 }

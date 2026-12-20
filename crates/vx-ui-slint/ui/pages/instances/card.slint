@@ -5,7 +5,7 @@ import { ItemIcon } from "../../controls/item_icon.slint";
 import { PlayButton } from "../../controls/play_button.slint";
 import { InstancePill, LoaderPalette } from "style.slint";
 
-// Cover, health and quick play on a flat theme surface.
+// Cover, health and quick play on a frosted glass studio card.
 export component InstanceCard inherits Rectangle {
     in property<string> instance-id;
     in property<string> name;
@@ -20,7 +20,6 @@ export component InstanceCard inherits Rectangle {
     in property<bool> broken: false;
     in property<string> play-kind: "idle";
     in property<string> play-label: "Play";
-    // Position in the grid.
     in property<int> slot: 0;
     callback launch-requested(string);
     callback stop-requested(string);
@@ -28,113 +27,151 @@ export component InstanceCard inherits Rectangle {
     callback open-requested(string);
     // Right-click (or Shift+F10) asks the page for the context menu: id, window-absolute x and y.
     callback menu-requested(string, length, length);
+
     property<bool> hovered: card-area.has-hover || play-area.has-hover;
     property<bool> press: card-area.pressed;
     property<length> press-x: 0px;
     property<length> press-y: 0px;
     property<bool> busy: root.installing || root.downloading;
     property<bool> status-shown: true;
-    property<bool> play-shown: true;
-    property<bool> glowing: root.play-kind == "launching" || root.play-kind == "downloading";
-    property<float> glow-breathe: 0.5;
     property<string> status-text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.downloading ? "Downloading…" : root.running ? "Playing" : "Ready";
     property<color> status-color: root.broken ? Tokens.error : root.busy ? Tokens.cyan : Tokens.success;
-    // Palette for the no-cover gradient, chosen from the name so an instance keeps its colours.
-    property<string> lower: root.name.to-lowercase();
-    property<int> vowels: root.lower.character-count - root.lower.replace-all("a", "").replace-all("e", "").replace-all("i", "").replace-all("o", "").replace-all("u", "").character-count;
-    property<int> tone: mod(root.name.character-count * 5 + root.vowels * 3, 6);
-    property<color> tone-top: [#2B3A67FF, #5A2D5CFF, #22524AFF, #6B3A22FF, #2E4A2AFF, #3A3F66FF][root.tone];
-    property<color> tone-bottom: [#0F1A33FF, #1E0F22FF, #0B1D1AFF, #20110AFF, #0F1A0EFF, #12142AFF][root.tone];
+    property<length> footer-h: 98px;
+    property<length> cover-h: max(0px, root.height - root.footer-h);
     background: transparent;
 
-    Rectangle {
-        background: transparent;
-        width: parent.width; height: parent.height;
+    face := FrostPanel {
+        x: 0px;
+        y: root.hovered ? -3px : 0px;
+        width: parent.width;
+        height: parent.height;
+        tint: Tokens.frost-tint;
+        tint-alpha: Tokens.frost-alpha-strong;
+        border-radius: 14px;
+        hovered: root.hovered;
+        animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
-        // Frosted smoked-glass card face with hover lift and tight status badge.
-        face := FrostPanel {
-            x: 0px;
-            y: root.hovered ? -2px : 0px;
-            width: parent.width;
-            height: parent.height;
-            tint: Tokens.frost-tint;
-            tint-alpha: Tokens.frost-alpha-strong;
-            border-radius: 14px;
-            hovered: root.hovered;
-            animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        // Rounded, clipped cover frame at top of card.
+        Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            border-radius: 14px; clip: true; background: transparent;
 
-            Image {
-                x: 0px; y: 0px; width: parent.width; height: parent.height - 98px;
-                source: root.cover; image-fit: ImageFit.cover;
-            }
-            if root.cover.width == 0 : ItemIcon { x: (parent.width - 64px) / 2; y: 34px; size: 64px; name: root.name; }
             Rectangle {
-                x: 0px; y: parent.height - 98px; width: parent.width; height: 98px;
-                border-radius: 0px; background: Tokens.frost-tint.with-alpha(0.45);
-            }
-            Rectangle { x: 12px; y: parent.height - 98px; width: parent.width - 24px; height: 1px; background: Tokens.border; }
-            Rectangle {
-                width: parent.width; height: parent.height; background: Tokens.hover; border-radius: 14px;
-                opacity: root.hovered && !root.press ? 1 : 0;
-                animate opacity { duration: ControlStyle.fast; }
-            }
-            Rectangle {
-                width: parent.width; height: parent.height; background: Tokens.accent.with-alpha(0.18); border-radius: 14px;
-                opacity: root.press ? 1 : 0;
-                animate opacity { duration: ControlStyle.fast; }
-            }
-            // Card detail is the primary target; Play is placed above this area.
-            card-area := TouchArea { x: 0; y: 0; width: parent.width; height: parent.height; mouse-cursor: pointer;
-                pointer-event(event) => {
-                    if (event.kind == PointerEventKind.down) { root.press-x = self.mouse-x; root.press-y = self.mouse-y; }
-                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
-                        root.menu-requested(root.instance-id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
-                    }
+                x: 0px; y: 0px; width: parent.width; height: root.cover-h;
+                background: Tokens.accent.with-alpha(0.14); clip: true;
+                if root.cover.width > 0: Image {
+                    width: parent.width; height: parent.height;
+                    source: root.cover; image-fit: ImageFit.cover;
                 }
-                clicked => { root.open-requested(root.instance-id); }
-            }
-            Rectangle {
-                width: parent.width; height: parent.height; border-width: 1px; border-radius: 14px;
-                border-color: root.hovered ? Tokens.accent.with-alpha(0.85) : Tokens.border; background: transparent;
-                animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-            }
-            // Tight status pill, top-left (hugs its text with crisp padding).
-            if root.status-shown : Rectangle {
-                x: 12px; y: 10px; height: 24px; width: status-lbl.preferred-width + 32px; border-radius: 12px;
-                background: Tokens.frost-tint.with-alpha(0.76); border-width: 1px; border-color: root.status-color.with-alpha(0.55);
-                Rectangle { x: 10px; y: 8.5px; width: 7px; height: 7px; border-radius: 4px; background: root.status-color;
-                    opacity: root.busy ? (ControlStyle.reduced-motion ? 1 : 0.4 + 0.6 * (1 + sin(mod(animation-tick() / 1ms, 1600) / 1600 * 360deg)) / 2) : 1; }
-                status-lbl := Text { x: 22px; y: 0px; width: self.preferred-width; height: parent.height; text: root.status-text; color: root.status-color;
-                    font-family: "Inter"; font-size: 12.5px; font-weight: 600; vertical-alignment: center; }
-            }
-
-            Text { x: 14px; y: parent.height - 91px; width: parent.width - 78px; height: 25px; text: root.name; color: Tokens.ink;
-                font-family: "Inter"; font-size: 19px; font-weight: 700; overflow: elide; }
-            InstancePill { x: 14px; y: parent.height - 61px; width: 88px; height: 23px; label: root.loader; tone: LoaderPalette.tone(root.loader); }
-            InstancePill { x: 108px; y: parent.height - 61px; width: max(65px, min(112px, parent.width - 175px)); height: 23px; label: root.version; }
-            Text { x: 14px; y: parent.height - 31px; width: parent.width - 80px; height: 19px;
-                text: root.playtime + " played"; color: Tokens.muted; font-size: 13px; overflow: elide; }
-            // Persistent quick Play / Stop action.
-            Rectangle {
-                x: parent.width - 60px; y: parent.height - 64px; width: 42px; height: 42px;
-                play-area := TouchArea { width: parent.width; height: parent.height; }
-                PlayButton {
-                    x: 0px; y: 3px; width: 42px; height: 36px; compact: true;
-                    state: root.play-kind; label: root.play-label;
-                    play => { root.launch-requested(root.instance-id); }
-                    stop => { root.stop-requested(root.instance-id); }
+                if root.cover.width == 0: ItemIcon {
+                    x: (parent.width - 64px) / 2; y: (parent.height - 64px) / 2;
+                    size: 64px; name: root.name;
+                }
+                // Subtle bottom fade into the card footer.
+                Rectangle {
+                    x: 0px; y: parent.height - 34px; width: parent.width; height: 34px;
+                    background: @linear-gradient(180deg, #00000000 0%, Tokens.frost-tint.with-alpha(0.62) 100%);
                 }
             }
 
-            open-scope := FocusScope {
-                x: 0; y: 0; width: parent.width; height: parent.height; focus-on-click: false;
-                key-pressed(e) => {
-                    if e.modifiers.shift && e.text == Key.F10 { root.menu-requested(root.instance-id, root.absolute-position.x + 24px, root.absolute-position.y + 24px); return accept; }
-                    if e.text == Key.Return || e.text == " " { root.open-requested(root.instance-id); return accept; }
-                    reject
+            // Smoked glass footer band.
+            Rectangle {
+                x: 0px; y: root.cover-h; width: parent.width; height: root.footer-h;
+                background: Tokens.frost-tint.with-alpha(0.46);
+            }
+            Rectangle {
+                x: 12px; y: root.cover-h; width: parent.width - 24px; height: 1px;
+                background: Tokens.border;
+            }
+        }
+
+        // Hover / press feedback overlays.
+        Rectangle {
+            width: parent.width; height: parent.height; background: Tokens.hover; border-radius: 14px;
+            opacity: root.hovered && !root.press ? 1 : 0;
+            animate opacity { duration: ControlStyle.fast; }
+        }
+        Rectangle {
+            width: parent.width; height: parent.height; background: Tokens.accent.with-alpha(0.16); border-radius: 14px;
+            opacity: root.press ? 1 : 0;
+            animate opacity { duration: ControlStyle.fast; }
+        }
+
+        // Card detail is the primary target; Play is placed above this area.
+        card-area := TouchArea {
+            x: 0px; y: 0px; width: parent.width; height: parent.height; mouse-cursor: pointer;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) { root.press-x = self.mouse-x; root.press-y = self.mouse-y; }
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                    root.menu-requested(root.instance-id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
                 }
             }
-            if open-scope.has-focus: Rectangle { x: 0; y: 0; width: parent.width; height: parent.height; border-width: 2px; border-color: Tokens.accent; border-radius: 14px; background: transparent; }
+            clicked => { root.open-requested(root.instance-id); }
+        }
+
+        // Crisp accent border highlight on hover.
+        Rectangle {
+            width: parent.width; height: parent.height; border-width: 1px; border-radius: 14px;
+            border-color: root.hovered ? Tokens.accent.with-alpha(0.85) : Tokens.border; background: transparent;
+            animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        }
+
+        // Tight text-hugging status badge (top-left).
+        if root.status-shown: Rectangle {
+            x: 12px; y: 12px; height: 24px; width: status-lbl.preferred-width + 30px; border-radius: 12px;
+            background: Tokens.frost-tint.with-alpha(0.80); border-width: 1px; border-color: root.status-color.with-alpha(0.55);
+            Rectangle {
+                x: 9px; y: 8.5px; width: 7px; height: 7px; border-radius: 4px; background: root.status-color;
+                opacity: root.busy ? (ControlStyle.reduced-motion ? 1 : 0.4 + 0.6 * (1 + sin(mod(animation-tick() / 1ms, 1600) / 1600 * 360deg)) / 2) : 1;
+            }
+            status-lbl := Text {
+                x: 21px; y: 0px; width: self.preferred-width; height: parent.height;
+                text: root.status-text; color: root.status-color;
+                font-family: "Inter"; font-size: 12px; font-weight: 600; vertical-alignment: center;
+            }
+        }
+
+        // Footer typography & chips.
+        Text {
+            x: 14px; y: root.cover-h + 10px; width: parent.width - 74px; height: 24px;
+            text: root.name; color: Tokens.ink;
+            font-family: "Inter"; font-size: 17px; font-weight: 700; overflow: elide;
+        }
+        HorizontalLayout {
+            x: 14px; y: root.cover-h + 39px; width: max(0px, parent.width - 74px); height: 22px;
+            spacing: 6px; alignment: start;
+            InstancePill { height: 22px; label: root.loader; tone: LoaderPalette.tone(root.loader); }
+            InstancePill { height: 22px; label: root.version; }
+        }
+        Text {
+            x: 14px; y: root.cover-h + 68px; width: parent.width - 74px; height: 18px;
+            text: root.playtime + " played"; color: Tokens.muted;
+            font-family: "Inter"; font-size: 12.5px; overflow: elide;
+        }
+
+        // Persistent quick Play / Stop icon button.
+        Rectangle {
+            x: parent.width - 56px; y: root.cover-h + 34px; width: 42px; height: 42px;
+            play-area := TouchArea { width: parent.width; height: parent.height; }
+            PlayButton {
+                x: 0px; y: 3px; width: 42px; height: 36px; compact: true;
+                state: root.play-kind; label: root.play-label;
+                play => { root.launch-requested(root.instance-id); }
+                stop => { root.stop-requested(root.instance-id); }
+            }
+        }
+
+        open-scope := FocusScope {
+            x: 0px; y: 0px; width: parent.width; height: parent.height; focus-on-click: false;
+            key-pressed(e) => {
+                if e.modifiers.shift && e.text == Key.F10 { root.menu-requested(root.instance-id, root.absolute-position.x + 24px, root.absolute-position.y + 24px); return accept; }
+                if e.text == Key.Return || e.text == " " { root.open-requested(root.instance-id); return accept; }
+                reject
+            }
+        }
+        if open-scope.has-focus: Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            border-width: 2px; border-color: Tokens.accent; border-radius: 14px; background: transparent;
         }
     }
 }

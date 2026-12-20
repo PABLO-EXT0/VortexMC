@@ -6,6 +6,8 @@ import { DiscoverInstallSlot } from "install_slot.slint";
 import { DiscoverTileIcon } from "tile_icon.slint";
 import { Icons } from "../../icons/icons.slint";
 
+// Spacious 2-column rich mod card (~116px tall) with 48x48 icon, author chip,
+// wrapped 2-line description, metadata pills, and right-aligned + Install CTA.
 export component DiscoverResultCard inherits Rectangle {
     in property <DiscoverResult> item;
     in property <int> index: 0;
@@ -13,23 +15,23 @@ export component DiscoverResultCard inherits Rectangle {
     in property <bool> install-enabled: false;
     in property <bool> installing: false;
     in property <bool> show-incompatible: false;
-    in property <length> card-w: 412px;
+    in property <length> card-w: 620px;
     callback install-request(string);
     callback version-request(string, length, length);
     in property <int> wave-start: 0;
+
     property <bool> shown: false;
     init => { root.shown = true; }
     property <bool> entered: root.shown || root.index < root.wave-start;
     property <bool> pack-picker: root.item.modpack && !root.item.installed && !root.installing && root.install-enabled;
-    property <length> action-w: 108px;
-    property <length> picker-w: min(148px, (root.card-w - 32px) * 0.44);
-    property <length> text-w: max(0px, root.card-w - 62px - root.action-w - 22px);
+    property <length> action-w: 112px;
+    property <length> picker-w: min(168px, (root.card-w - 100px) * 0.36);
+    property <length> content-x: 76px;
+    property <length> content-w: max(0px, root.card-w - root.content-x - root.action-w - 28px);
     property <string> author: root.item.horizon ? "Horizon native" : (root.item.author == "" ? "Unknown author" : root.item.author);
-    property <string> metadata: root.item.horizon ? root.item.updated :
-        root.item.category + ((root.item.category != "" && root.item.updated != "") ? " · " : "") + root.item.updated;
-    property <string> metrics: root.metadata + ((root.metadata != "" && root.item.downloads != "") ? " · " : "") + root.item.downloads;
+
     width: root.card-w;
-    height: 122px;
+    height: 116px;
     background: transparent;
 
     face := FrostPanel {
@@ -37,44 +39,97 @@ export component DiscoverResultCard inherits Rectangle {
         y: hover.has-hover ? -2px : 0px;
         width: parent.width;
         height: parent.height;
-        border-radius: 12px;
+        border-radius: 14px;
         hovered: hover.has-hover;
         animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
         hover := TouchArea { }
-        DiscoverTileIcon { x: 12px; y: 12px; size: 40px; icon: root.item.icon; name: root.item.title; }
-        Text { x: 62px; y: 11px; width: root.text-w; height: 22px; text: root.item.title; color: Tokens.ink; font-size: 16px; font-weight: 700; vertical-alignment: center; overflow: elide; }
-        Rectangle {
-            x: 62px; y: 34px; width: min(root.text-w, author-label.preferred-width + 12px); height: 18px;
-            background: Tokens.accent.with-alpha(0.16); border-radius: 5px;
-            author-label := Text { x: 6px; width: parent.width - 12px; height: parent.height; text: root.author; color: Tokens.accent; font-size: 11px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+
+        // Crisp 48x48 rounded project icon
+        DiscoverTileIcon {
+            x: 14px; y: 14px; size: 48px;
+            icon: root.item.icon; name: root.item.title;
         }
+
+        // Title + inline compact author chip
+        HorizontalLayout {
+            x: root.content-x; y: 12px; width: root.content-w; height: 22px;
+            spacing: 8px; alignment: start;
+            title-txt := Text {
+                max-width: max(0px, root.content-w - min(140px, author-label.preferred-width + 18px));
+                text: root.item.title; color: Tokens.ink;
+                font-family: "Inter"; font-size: 16px; font-weight: 700;
+                vertical-alignment: center; overflow: elide;
+            }
+            Rectangle {
+                y: 2px; height: 18px;
+                width: min(140px, author-label.preferred-width + 12px);
+                background: Tokens.accent.with-alpha(0.14);
+                border-width: 1px; border-color: Tokens.accent.with-alpha(0.28);
+                border-radius: 5px;
+                author-label := Text {
+                    x: 6px; width: parent.width - 12px; height: parent.height;
+                    text: root.author; color: Tokens.accent;
+                    font-size: 11px; font-weight: 600;
+                    vertical-alignment: center; overflow: elide;
+                }
+            }
+        }
+
+        // Readable 2-line wrapped description
+        Text {
+            x: root.content-x; y: 38px;
+            width: root.content-w; height: 38px;
+            text: root.item.summary; color: Tokens.muted;
+            font-family: "Inter"; font-size: 13px;
+            wrap: word-wrap; vertical-alignment: top; overflow: elide;
+        }
+
+        // Bottom metadata pills: category / downloads / updated (or pack version)
+        HorizontalLayout {
+            x: root.content-x; y: 82px;
+            width: root.pack-picker ? max(0px, parent.width - root.content-x - 14px - root.picker-w - 8px) : max(0px, parent.width - root.content-x - 14px);
+            height: 22px; spacing: 6px; alignment: start;
+            for label in [root.item.horizon ? "Horizon" : root.item.category, root.item.downloads, root.item.modpack ? root.item.pack-version : root.item.updated]: Rectangle {
+                visible: label != "";
+                width: label == "" ? 0px : min((root.card-w - root.content-x - 30px) / 3, tag.preferred-width + 14px);
+                background: Tokens.surface-2; border-width: 1px; border-color: Tokens.border; border-radius: 6px;
+                tag := Text {
+                    x: 7px; width: parent.width - 14px; height: parent.height;
+                    text: label; color: Tokens.muted;
+                    font-size: 11px; font-weight: 500;
+                    vertical-alignment: center; overflow: elide;
+                }
+            }
+        }
+
+        // Right-aligned crisp + Install CTA in Tokens.accent
         DiscoverInstallSlot {
-            x: parent.width - root.action-w - 12px; y: 12px;
-            slot-width: root.action-w; slot-height: 32px;
+            x: parent.width - root.action-w - 14px; y: 16px;
+            slot-width: root.action-w; slot-height: 36px;
             item: root.item; install-enabled: root.install-enabled; accent: true;
             installing: root.installing; show-incompatible: root.show-incompatible;
             clicked => { root.install-request(root.item.id); }
         }
-        Text { x: 12px; y: 60px; width: parent.width - 24px; height: 18px; text: root.item.summary; color: Tokens.muted; font-size: 12.5px; vertical-alignment: center; overflow: elide; }
-        HorizontalLayout {
-            x: 12px; y: 86px;
-            width: root.pack-picker ? max(0px, parent.width - 24px - 8px - root.picker-w) : parent.width - 24px;
-            height: 22px; spacing: 5px; alignment: start;
-            for label in [root.item.horizon ? "Horizon" : root.item.category, root.item.downloads, root.item.modpack ? root.item.pack-version : root.item.updated]: Rectangle {
-                visible: label != "";
-                width: label == "" ? 0px : min((root.card-w - 34px) / 3, tag.preferred-width + 12px);
-                background: Tokens.surface-2; border-width: 1px; border-color: Tokens.border; border-radius: 5px;
-                tag := Text { x: 6px; width: parent.width - 12px; height: parent.height; text: label; color: Tokens.muted; font-size: 11px; vertical-alignment: center; overflow: elide; }
-            }
-        }
+
+        // Optional modpack version picker tucked cleanly in the bottom-right corner
         if root.pack-picker: Rectangle {
-            x: parent.width - root.picker-w - 12px; y: 85px; width: root.picker-w; height: 24px;
+            x: parent.width - root.picker-w - 14px; y: 81px; width: root.picker-w; height: 24px;
             background: Tokens.surface-2; border-width: 1px; border-color: pack-area.has-hover ? Tokens.accent : Tokens.border; border-radius: 6px;
             animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-            Text { x: 8px; width: parent.width - 28px; height: parent.height; text: root.item.pack-version == "Newest compatible" ? "Newest compatible" : root.item.pack-version; color: Tokens.ink; font-size: 11px; vertical-alignment: center; overflow: elide; }
-            Image { x: parent.width - 18px; y: (parent.height - 12px) / 2; width: 12px; height: 12px; source: Icons.chevron-down; colorize: Tokens.muted; }
-            pack-area := TouchArea { mouse-cursor: pointer; clicked => { root.version-request(root.item.id, self.absolute-position.x, self.absolute-position.y + self.height); } }
+            Text {
+                x: 8px; width: parent.width - 28px; height: parent.height;
+                text: root.item.pack-version == "Newest compatible" ? "Newest compatible" : root.item.pack-version;
+                color: Tokens.ink; font-size: 11px; vertical-alignment: center; overflow: elide;
+            }
+            Image {
+                x: parent.width - 18px; y: (parent.height - 12px) / 2; width: 12px; height: 12px;
+                source: Icons.chevron-down; colorize: Tokens.muted;
+            }
+            pack-area := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.version-request(root.item.id, self.absolute-position.x, self.absolute-position.y + self.height); }
+            }
         }
     }
 }

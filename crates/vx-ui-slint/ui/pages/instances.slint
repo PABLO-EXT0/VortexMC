@@ -88,12 +88,14 @@ export component InstancesPage inherits Rectangle {
         root.sort-changed(root.sort-key);
     }
     property<bool> show-broken: root.health-index == 0 || root.health-index == 2;
-    property<length> list-x: InstancesPageStyle.pad;
-    property<length> list-w: max(0px, root.width - 2 * root.list-x);
+    // Centered Library Studio column (max 1260px) matching Discover.
+    property<length> list-w: max(0px, min(root.width - 2 * InstancesPageStyle.pad, InstancesPageStyle.max-content-width));
+    property<length> list-x: (root.width - root.list-w) / 2;
     property<float> cols: min(4, max(1, floor((root.list-w + InstancesPageStyle.card-gap) / (InstancesPageStyle.card-min-width + InstancesPageStyle.card-gap))));
     property<length> card-w: (root.list-w - (root.cols - 1) * InstancesPageStyle.card-gap) / root.cols;
-    property<length> hero-h: root.has-hero ? 124px : 0px;
-    property<length> grid-y: 170px + (root.has-hero ? root.hero-h + 12px : 0px) + (root.play-error != "" ? 22px : 0px);
+    property<length> hero-y: 176px;
+    property<length> hero-h: root.has-hero ? 136px : 0px;
+    property<length> grid-y: root.hero-y + (root.has-hero ? root.hero-h + 16px : 0px) + (root.play-error != "" ? 24px : 0px);
     property<length> grid-h: max(0px, root.height - root.grid-y - InstancesPageStyle.pad);
     property<int> visible-count: rank-layout.preferred-height / 1px;
     property<length> broken-h: root.show-broken ? root.broken-instances.length * 64px : 0px;
@@ -101,7 +103,7 @@ export component InstancesPage inherits Rectangle {
     property<length> list-content-h: root.visible-count * InstancesPageStyle.row-height + root.broken-h;
 
     InstancesHero {
-        x: root.list-x; y: 158px;
+        x: root.list-x; y: root.hero-y;
         width: root.list-w; height: root.hero-h;
         visible: root.has-hero;
         instance-id: root.hero.id; name: root.hero.name; loader: root.hero.loader; version: root.hero.version;
@@ -191,32 +193,32 @@ export component InstancesPage inherits Rectangle {
     }
 
     InstancesChips {
-        x: root.list-x; y: 90px; width: root.list-w; height: 30px;
+        x: root.list-x; y: 100px; width: root.list-w; height: 30px;
         labels: root.filter-labels; selected: root.filter-index;
         chosen(index) => { root.sort-open = false; root.filter-chosen(index); }
     }
     InstancesChips {
-        x: root.list-x; y: 124px; width: root.list-w - 148px; height: 30px;
+        x: root.list-x; y: 136px; width: max(0px, root.list-w - 148px); height: 30px;
         labels: ["All status", "Ready", "Issues", "Running", "Busy"];
         selected: root.health-index;
         chosen(index) => { root.health-index = index; root.sort-open = false; }
     }
     Rectangle {
-        x: root.width - root.list-x - 136px; y: 124px; width: 136px; height: 30px; background: transparent;
+        x: root.list-x + root.list-w - 136px; y: 136px; width: 136px; height: 30px; background: transparent;
         Rectangle {
             x: 0px; y: cycle.has-hover ? -2px : 0px; width: parent.width; height: parent.height;
             background: cycle.has-hover ? Tokens.surface-3 : Tokens.surface;
             border-width: 1px; border-color: cycle.has-hover || cycle-focus.has-focus ? Tokens.accent : Tokens.border; border-radius: 8px;
             animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-            Text { width: parent.width; height: parent.height; text: root.sort-key == "name" ? "Sort: A–Z" : root.sort-key == "played" ? "Sort: Most played" : "Sort: Recent"; color: Tokens.accent; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+            Text { width: parent.width; height: parent.height; text: root.sort-key == "name" ? "Sort: A–Z" : root.sort-key == "played" ? "Sort: Most played" : "Sort: Recent"; color: Tokens.accent; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
         }
         cycle := TouchArea { mouse-cursor: pointer; enabled: !root.loading; clicked => { cycle-focus.focus(); root.cycle-sort(); } }
         cycle-focus := FocusScope { key-pressed(event) => { if (event.text == Key.Return || event.text == Key.Space) && !root.loading { root.cycle-sort(); return accept; } reject } }
     }
     if root.sort-open: TouchArea { width: parent.width; height: parent.height; clicked => { root.sort-open = false; } }
     InstancesToolbar {
-        x: root.list-x; y: 12px; width: root.list-w; height: 76px;
+        x: root.list-x; y: 12px; width: root.list-w; height: 80px;
         query <=> root.query; sort-key <=> root.sort-key; compact <=> root.compact; sort-open <=> root.sort-open; loading: root.loading;
         count: root.visible-count + (root.show-broken ? root.broken-instances.length : 0);
         search-changed(text) => { root.sort-open = false; root.search-changed(text); }

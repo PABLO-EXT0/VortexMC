@@ -37,10 +37,10 @@ export component DiscoverResultsPanel inherits Rectangle {
     property <length> bento-top: 0px;
     property <length> results-head: 0px;
     property <length> grid-top: 36px;
-    // Select the number of columns from the available centered column width.
-    property <int> columns: min(3, max(1, floor((root.width + 12px) / 330px)));
+    // Spacious 2-column rich mod card grid with 12px gutter.
+    property <int> columns: root.width >= 660px ? 2 : 1;
     property <length> card-w: (root.width - (root.columns - 1) * 12px) / root.columns;
-    property <length> card-pitch: 134px;
+    property <length> card-pitch: 128px;
 
     // Loading: a centred spinner and a line of text.
     if root.result-state == "loading": Rectangle {

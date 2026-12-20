@@ -89,7 +89,7 @@ export component HorizonPage inherits Rectangle {
     // Main 2-column workspace (~58% left / ~42% right, matched 600px baseline)
     property<bool> two-col: root.col-w >= 860px;
     property<length> work-y: root.top-pad + root.hero-h + root.gutter;
-    property<length> left-w: root.two-col ? round((root.col-w - root.gutter) * 0.58) : root.col-w;
+    property<length> left-w: root.two-col ? round(((root.col-w - root.gutter) * 0.58) / 1px) * 1px : root.col-w;
     property<length> right-w: root.two-col ? root.col-w - root.gutter - root.left-w : root.col-w;
     property<length> builds-h: 272px;
     property<length> instances-h: 312px;

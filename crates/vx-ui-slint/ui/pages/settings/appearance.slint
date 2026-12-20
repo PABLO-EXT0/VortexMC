@@ -27,11 +27,11 @@ component SubTab inherits Rectangle {
 export component AppearanceView inherits Rectangle {
     callback changed(string, string);
     callback action(string, string);
-    width: SettingsStyle.content-width + 48px; height: 850px; background: transparent;
+    background: transparent;
     PageTitle { value: "Appearance"; }
-    // Sub-tab row, centred in the 926 px content width. Each tab is sized from its own label (preferred width plus
+    // Sub-tab row, centred in the content width. Each tab is sized from its own label (preferred width plus
     // 14 px each side), so nothing is a guessed constant. One bar slides under the selected tab's real x and width.
-    Rectangle { x: SettingsStyle.pad; y: 80px; width: SettingsStyle.content-width; height: 36px; background: transparent;
+    Rectangle { x: SettingsStyle.pad; y: 80px; width: max(0px, root.width - 48px); height: 36px; background: transparent;
         selection := Rectangle {
             x: SettingsState.subsection == "Theme" ? tab-theme.x : (SettingsState.subsection == "Wallpapers" ? tab-wallpapers.x : tab-presets.x);
             width: SettingsState.subsection == "Theme" ? tab-theme.width : (SettingsState.subsection == "Wallpapers" ? tab-wallpapers.width : tab-presets.width);
@@ -45,6 +45,6 @@ export component AppearanceView inherits Rectangle {
         }
     }
     if SettingsState.subsection == "Theme": ThemePanel { height: max(500px, parent.height - 128px); changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
-    if SettingsState.subsection == "Wallpapers": WallpapersPanel { height: max(500px, parent.height - 128px); changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
+    if SettingsState.subsection == "Wallpapers": WallpapersPanel { x: SettingsStyle.pad; y: 128px; width: max(0px, root.width - 48px); height: max(220px, root.height - 140px); changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
     if SettingsState.subsection == "Presets": PresetsPanel { height: max(400px, parent.height - 128px); changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
 }

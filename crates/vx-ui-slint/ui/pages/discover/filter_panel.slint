@@ -18,16 +18,12 @@ export component DiscoverFadeText inherits Text {
 export component DiscoverButton inherits Rectangle {
     in property <string> label;
     in property <image> icon;
-    // Optical nudge for the icon's y (the plus glyph sits low against the label line).
     in property <length> icon-nudge: 0px;
-    // Optical nudge for the icon's x (the plus sits left of the label's centre gap in the mockup).
     in property <length> icon-dx: 0px;
     in property <bool> accent: false;
     in property <bool> disabled: false;
-    // Waiting on the network: a spinner sits left of the label and clicks are ignored.
     in property <bool> busy: false;
     callback clicked;
-    // Fades in when built, so a button that appears for a new install state fades rather than pops.
     property <bool> shown: false;
     init => { root.shown = true; }
     opacity: root.shown ? 1 : 0;
@@ -51,12 +47,11 @@ export component DiscoverButton inherits Rectangle {
                 width: 14px;
                 DiscoverBusyMark { y: (parent.height - self.height) / 2; ink: root.accent ? #FFFFFFFF : Style.text; }
             }
-            // The icon sits in a full-height cell so it can centre on the label line.
             Rectangle {
                 width: root.icon.width > 0 ? 18px : 0px;
                 Image { width: 18px; height: 18px; x: root.icon-dx; y: (parent.height - self.height) / 2 + root.icon-nudge; source: root.icon; colorize: root.disabled ? ControlStyle.disabled-text : (root.accent ? #FFFFFFFF : Style.text); }
             }
-            Text { text: root.label; color: root.disabled ? ControlStyle.disabled-text : (root.accent ? #FFFFFFFF : Style.text); font-size: 15px; font-weight: root.accent ? 700 : 500; vertical-alignment: center; }
+            Text { text: root.label; color: root.disabled ? ControlStyle.disabled-text : (root.accent ? #FFFFFFFF : Style.text); font-size: 13.5px; font-weight: root.accent ? 700 : 600; vertical-alignment: center; }
         }
         if focus-ring.has-focus: Rectangle { border-radius: 9px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
     }
@@ -65,8 +60,10 @@ export component DiscoverButton inherits Rectangle {
 }
 
 
-// The page header: title and content-type tabs in one row, the search field with the one install target pill at
-// its right end, and a compact row of filters under them. Every menu opens from here through filter-open.
+// Compact 2-row frosted-glass studio header.
+// Row 1: Discover heading + segmented content-type tabs + right-aligned Install to picker.
+// Row 2: Search input + Search button + inline filter dropdowns (Loader / MC / Category / Source / Sort),
+//        with quick sort pills (Relevant / Popular / Recent / Newest / Installed / Clear) + Show incompatible toggle.
 export component DiscoverFilterPanel inherits Rectangle {
     in property <string> search-text: "";
     in property <string> instance-name: "";
@@ -92,67 +89,76 @@ export component DiscoverFilterPanel inherits Rectangle {
     in property<bool> installed-only: false;
     callback toggle-installed();
     background: #00000000;
-    property <length> pill-w: min(300px, root.width * 0.30);
+
+    property <length> pad-x: 18px;
+    property <length> inner-w: max(0px, root.width - 2 * root.pad-x);
+    property <length> pill-w: min(268px, max(190px, root.width * 0.23));
+    property <length> search-w: max(220px, min(360px, root.inner-w * 0.30));
+    property <length> filters-x: root.pad-x + root.search-w + 10px;
+    property <length> filters-w: max(0px, root.width - root.pad-x - self.filters-x);
 
     FrostPanel {
         x: 0px; y: 8px; width: root.width; height: root.height - 8px;
         tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha-strong; border-radius: Tokens.radius-panel;
     }
+
+    // Row 1: Heading + segmented content-type tabs + Install to picker
     title := Text {
-        x: 18px; y: 16px; width: 146px; height: 34px;
-        text: "Discover"; color: Style.text; font-size: 26px; font-weight: 700; vertical-alignment: center;
+        x: root.pad-x; y: 20px; width: 122px; height: 40px;
+        text: "Discover"; color: Style.text;
+        font-family: "Inter"; font-size: 26px; font-weight: 700;
+        letter-spacing: -0.3px; vertical-alignment: center;
     }
-    HorizontalLayout {
-        x: 176px; y: 16px; width: root.width - 194px; height: 34px; spacing: 6px; alignment: start;
-        for kind in ["Mods", "Modpacks", "Resource packs", "Shaders"]: DiscoverTab {
-            label: kind; active: root.content-value == kind;
-            clicked => { root.content-pick(kind); }
-        }
-        DiscoverChip {
-            width: 150px; label-w: 0px; label: "";
-            value: root.content-value == "Data packs" || root.content-value == "Worlds" || root.content-value == "Horizon mods" ? root.content-value : "More types";
-            opened: root.open-menu == "content";
-            clicked(x, y) => { root.filter-open("content", x, y); }
+
+    // Segmented pill bar for content types
+    Rectangle {
+        x: root.pad-x + 132px; y: 20px;
+        width: max(0px, root.width - 2 * root.pad-x - 132px - root.pill-w - 14px);
+        height: 40px; border-radius: 12px;
+        background: Tokens.well; border-width: 1px; border-color: Tokens.border;
+        clip: true;
+        Flickable {
+            width: parent.width; height: parent.height;
+            content-width: max(self.width, tabs-row.preferred-width + 8px);
+            content-height: self.height;
+            tabs-row := HorizontalLayout {
+                x: 4px; y: 4px; height: 32px; spacing: 4px; alignment: start;
+                for kind in ["Mods", "Modpacks", "Resource packs", "Shaders"]: DiscoverTab {
+                    height: 32px;
+                    label: kind; active: root.content-value == kind;
+                    clicked => { root.content-pick(kind); }
+                }
+                DiscoverChip {
+                    width: 132px; height: 32px; label-w: 0px; label: "";
+                    value: root.content-value == "Data packs" || root.content-value == "Worlds" || root.content-value == "Horizon mods" ? root.content-value : "More types";
+                    opened: root.open-menu == "content";
+                    clicked(x, y) => { root.filter-open("content", x, y); }
+                }
+            }
         }
     }
 
+    // Right-aligned Install to instance picker
     Rectangle {
-        x: 18px; y: 60px; width: root.width - 36px - 12px - root.pill-w; height: 46px; border-radius: 10px;
-        background: ti.has-focus ? Tokens.surface-3 : Tokens.surface-2;
-        border-width: 1px; border-color: ti.has-focus ? Tokens.accent : Tokens.border-strong;
-        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-        Image { x: 14px; y: (parent.height - 20px) / 2; width: 20px; height: 20px; source: Icons.search; colorize: ti.has-focus ? Tokens.accent : Style.muted; }
-        if root.search-text == "": Text { x: 46px; y: 6px; width: parent.width - 164px; height: parent.height - 12px; text: "Search projects"; color: Style.muted; font-size: 16px; vertical-alignment: center; }
-        ti := TextInput {
-            x: 46px; y: 6px; width: parent.width - 164px; height: parent.height - 12px;
-            text: root.search-text; color: Style.text; font-size: 16px; single-line: true;
-            accepted => { root.search-request(self.text); }
-            edited => { root.search-edited(self.text); }
-        }
-        DiscoverButton { x: parent.width - 108px; y: 5px; width: 102px; height: 36px; label: "Search"; accent: true; busy: root.searching; clicked => { root.search-request(root.search-text); } }
-    }
-
-    // One install target controls every project CTA.
-    Rectangle {
-        x: root.width - 18px - root.pill-w; y: 60px; width: root.pill-w; height: 46px; border-radius: 10px;
+        x: root.width - root.pad-x - root.pill-w; y: 20px; width: root.pill-w; height: 40px; border-radius: 11px;
         property <bool> engaged: target-area.has-hover || root.open-menu == "instance";
         background: self.engaged ? Tokens.surface-3 : Tokens.surface-2;
         border-width: 1px; border-color: self.engaged ? Tokens.accent : Tokens.border-strong;
         opacity: root.instance-disabled ? 0.5 : 1;
         animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         Rectangle {
-            x: 8px; y: 7px; width: 32px; height: 32px; border-radius: 8px;
+            x: 6px; y: 6px; width: 28px; height: 28px; border-radius: 7px;
             background: Tokens.accent.with-alpha(0.16);
-            Image { x: 7px; y: 7px; width: 18px; height: 18px; source: Icons.box; colorize: Tokens.accent; }
+            Image { x: 6px; y: 6px; width: 16px; height: 16px; source: Icons.box; colorize: Tokens.accent; }
         }
-        Text { x: 50px; y: 4px; width: parent.width - 80px; height: 15px; text: "Install to"; color: Style.muted; font-size: 12px; vertical-alignment: center; }
+        Text { x: 42px; y: 3px; width: parent.width - 70px; height: 14px; text: "Install to"; color: Style.muted; font-size: 11px; font-weight: 500; vertical-alignment: center; }
         Text {
-            x: 50px; y: 19px; width: parent.width - 80px; height: 22px;
+            x: 42px; y: 17px; width: parent.width - 70px; height: 20px;
             text: root.instance-name == "" ? "Choose instance" : root.instance-name;
-            color: Style.text; font-size: 15px; font-weight: 600; vertical-alignment: center; overflow: elide;
+            color: Style.text; font-size: 13.5px; font-weight: 600; vertical-alignment: center; overflow: elide;
         }
         Image {
-            x: parent.width - 24px; y: (parent.height - 14px) / 2; width: 14px; height: 14px;
+            x: parent.width - 22px; y: (parent.height - 14px) / 2; width: 14px; height: 14px;
             source: root.open-menu == "instance" ? Icons.chevron-up : Icons.chevron-down;
             colorize: parent.engaged ? Tokens.accent : Style.muted;
         }
@@ -162,46 +168,58 @@ export component DiscoverFilterPanel inherits Rectangle {
         }
     }
 
-    HorizontalLayout {
-        x: 18px; y: 116px; width: root.width - 36px; height: 38px; spacing: 6px;
-        DiscoverChip { width: (parent.width - 24px) * 0.18; label-w: 0px; label: ""; value: "Loader: " + root.loader-value; opened: root.open-menu == "loader"; clicked(x, y) => { root.filter-open("loader", x, y); } }
-        DiscoverChip { width: (parent.width - 24px) * 0.18; label-w: 0px; label: ""; value: "MC: " + root.minecraft-value; opened: root.open-menu == "minecraft"; clicked(x, y) => { root.filter-open("minecraft", x, y); } }
-        DiscoverChip { width: (parent.width - 24px) * 0.24; label-w: 0px; label: ""; value: root.category-value; opened: root.open-menu == "category"; clicked(x, y) => { root.filter-open("category", x, y); } }
-        DiscoverChip { width: (parent.width - 24px) * 0.19; label-w: 0px; label: ""; value: root.source-value; opened: root.open-menu == "source"; clicked(x, y) => { root.filter-open("source", x, y); } }
-        DiscoverChip { width: (parent.width - 24px) * 0.21; label-w: 0px; label: ""; value: "Sort: " + root.sort-value; opened: root.open-menu == "sort"; clicked(x, y) => { root.filter-open("sort", x, y); } }
-    }
-    HorizontalLayout {
-        x: 18px; y: 162px; width: root.width - 36px; height: 30px; spacing: 6px; alignment: start;
-        DiscoverTab { height: 30px; label: "Relevant"; active: root.sort-value == "Relevance"; clicked => { root.filter-pick("sort", "Relevance"); } }
-        DiscoverTab { height: 30px; label: "Popular"; active: root.sort-value == "Downloads"; clicked => { root.filter-pick("sort", "Downloads"); } }
-        DiscoverTab { height: 30px; label: "Recent"; active: root.sort-value == "Recently updated"; clicked => { root.filter-pick("sort", "Recently updated"); } }
-        DiscoverTab { height: 30px; label: "Newest"; active: root.sort-value == "Newest"; clicked => { root.filter-pick("sort", "Newest"); } }
-        DiscoverButton { width: 106px; height: 30px; label: "Clear filters"; clicked => { root.clear-filters(); } }
-        DiscoverTab { height: 30px; label: "Installed"; active: root.installed-only; clicked => { root.toggle-installed(); } }
-    }
-    HorizontalLayout {
-        x: 18px; y: 194px; width: root.width - 36px; height: 24px; spacing: 6px; alignment: start;
-        Text { width: 70px; text: "Categories"; color: Tokens.muted; font-size: 13px; vertical-alignment: center; }
-        for i in min(root.width > 1100px ? 6 : 4, max(0, root.quick-categories.length - 1)): DiscoverTab {
-            height: 24px; max-width: 130px; label: root.quick-categories[i + 1]; active: root.category-value == self.label;
-            clicked => { root.filter-pick("category", root.category-value == self.label ? "All categories" : self.label); }
-        }
-    }
+    // Row 2: Search input + Search button + inline filter dropdowns (Loader / MC / Category / Source / Sort)
     Rectangle {
-        x: root.width - 210px; y: 162px; width: 192px; height: 30px; border-radius: 10px;
+        x: root.pad-x; y: 70px; width: root.search-w; height: 36px; border-radius: 10px;
+        background: ti.has-focus ? Tokens.surface-3 : Tokens.well;
+        border-width: 1px; border-color: ti.has-focus ? Tokens.accent : Tokens.border-strong;
+        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        Image { x: 11px; y: (parent.height - 18px) / 2; width: 18px; height: 18px; source: Icons.search; colorize: ti.has-focus ? Tokens.accent : Style.muted; }
+        if root.search-text == "": Text { x: 36px; y: 0px; width: parent.width - 122px; height: parent.height; text: "Search projects"; color: Style.muted; font-size: 13.5px; vertical-alignment: center; }
+        ti := TextInput {
+            x: 36px; y: 0px; width: parent.width - 122px; height: parent.height;
+            text: root.search-text; color: Style.text; font-size: 13.5px; single-line: true; vertical-alignment: center;
+            accepted => { root.search-request(self.text); }
+            edited => { root.search-edited(self.text); }
+        }
+        DiscoverButton { x: parent.width - 80px; y: 4px; width: 76px; height: 28px; label: "Search"; accent: true; busy: root.searching; clicked => { root.search-request(root.search-text); } }
+    }
+
+    HorizontalLayout {
+        x: root.filters-x; y: 70px; width: root.filters-w; height: 36px; spacing: 6px;
+        DiscoverChip { width: max(0px, (parent.width - 24px) * 0.19); height: 36px; label-w: 0px; label: ""; value: "Loader: " + root.loader-value; opened: root.open-menu == "loader"; clicked(x, y) => { root.filter-open("loader", x, y); } }
+        DiscoverChip { width: max(0px, (parent.width - 24px) * 0.17); height: 36px; label-w: 0px; label: ""; value: "MC: " + root.minecraft-value; opened: root.open-menu == "minecraft"; clicked(x, y) => { root.filter-open("minecraft", x, y); } }
+        DiscoverChip { width: max(0px, (parent.width - 24px) * 0.25); height: 36px; label-w: 0px; label: ""; value: root.category-value; opened: root.open-menu == "category"; clicked(x, y) => { root.filter-open("category", x, y); } }
+        DiscoverChip { width: max(0px, (parent.width - 24px) * 0.18); height: 36px; label-w: 0px; label: ""; value: root.source-value; opened: root.open-menu == "source"; clicked(x, y) => { root.filter-open("source", x, y); } }
+        DiscoverChip { width: max(0px, (parent.width - 24px) * 0.21); height: 36px; label-w: 0px; label: ""; value: "Sort: " + root.sort-value; opened: root.open-menu == "sort"; clicked(x, y) => { root.filter-open("sort", x, y); } }
+    }
+
+    // Subtle divider row with quick sort pills + Installed / Clear + Show incompatible toggle
+    HorizontalLayout {
+        x: root.pad-x; y: 115px; width: max(0px, root.inner-w - 190px); height: 28px; spacing: 6px; alignment: start;
+        DiscoverTab { height: 28px; label: "Relevant"; active: root.sort-value == "Relevance"; clicked => { root.filter-pick("sort", "Relevance"); } }
+        DiscoverTab { height: 28px; label: "Popular"; active: root.sort-value == "Downloads"; clicked => { root.filter-pick("sort", "Downloads"); } }
+        DiscoverTab { height: 28px; label: "Recent"; active: root.sort-value == "Recently updated"; clicked => { root.filter-pick("sort", "Recently updated"); } }
+        DiscoverTab { height: 28px; label: "Newest"; active: root.sort-value == "Newest"; clicked => { root.filter-pick("sort", "Newest"); } }
+        DiscoverTab { height: 28px; label: "Installed"; active: root.installed-only; clicked => { root.toggle-installed(); } }
+        DiscoverButton { width: 72px; height: 28px; label: "Clear"; clicked => { root.clear-filters(); } }
+    }
+
+    Rectangle {
+        x: root.width - root.pad-x - 180px; y: 115px; width: 180px; height: 28px; border-radius: 9px;
         background: incompatible.has-hover ? Tokens.surface-3 : Tokens.surface-2;
         border-width: 1px; border-color: root.show-incompatible ? Tokens.accent : Tokens.border-strong;
         animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         Rectangle {
-            x: 8px; y: 5px; width: 36px; height: 20px; border-radius: 10px;
+            x: 7px; y: 5px; width: 32px; height: 18px; border-radius: 9px;
             background: root.show-incompatible ? Tokens.accent : ControlStyle.track-off;
             animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             Rectangle {
-                x: root.show-incompatible ? 18px : 2px; y: 2px; width: 16px; height: 16px; border-radius: 8px; background: #FFFFFFFF;
+                x: root.show-incompatible ? 16px : 2px; y: 2px; width: 14px; height: 14px; border-radius: 7px; background: #FFFFFFFF;
                 animate x { duration: ControlStyle.normal; easing: ControlStyle.ease; }
             }
         }
-        Text { x: 52px; width: parent.width - 60px; height: parent.height; text: "Show incompatible"; color: Style.text; font-size: 12px; vertical-alignment: center; }
+        Text { x: 46px; width: parent.width - 52px; height: parent.height; text: "Show incompatible"; color: Style.text; font-size: 12px; vertical-alignment: center; }
         incompatible := TouchArea { mouse-cursor: pointer; clicked => { root.toggle-incompatible(!root.show-incompatible); } }
     }
 }

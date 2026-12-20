@@ -1,12 +1,13 @@
 import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
-import { FrostPanel } from "../../widgets/frost.slint";
+import { Icons } from "../../icons/icons.slint";
 import { SkinCard } from "skin-card.slint";
-import { SkinTab } from "tab.slint";
+import { SkinSegment } from "segment.slint";
 import { SkinButton } from "button.slint";
 
-// Shared library for the saved and online skin/cape tabs.
-export component SkinBrowser inherits FrostPanel {
+// Right studio browser for My Skins, Skin Catalog, and Capes.
+// Renders transparently inside the studio FrostPanel (no double-nested glass).
+export component SkinBrowser inherits Rectangle {
     in-out property<string> view: "Catalog";
     in-out property<string> category: "Skins";
     in-out property<string> source: "laby";
@@ -31,13 +32,16 @@ export component SkinBrowser inherits FrostPanel {
     in property<[string]> recent-meta: [];
     in-out property<string> query: "";
     in-out property<string> filter: "All";
+
     property<bool> providers: root.category == "Skins" && root.view == "Catalog";
     property<bool> model-filter: root.filter == "Classic" || root.filter == "Slim";
+    property<bool> compact: root.width < 680px;
+
     changed category => { root.filter = "All"; }
     changed view => { root.filter = "All"; }
     changed source => { root.filter = "All"; }
 
-    // Only the recent-look metadata exposes a skin variant. Unknown models are excluded from model filters.
+    // Only recent-look metadata exposes a skin variant. Unknown models are excluded from model filters.
     pure function recent-variant(name: string, n: int, variant: string) -> bool {
         return n < root.recent-names.length && n < root.recent-meta.length && root.recent-names[n] == name && root.recent-meta[n].starts-with(variant);
     }
@@ -53,74 +57,207 @@ export component SkinBrowser inherits FrostPanel {
         if root.model-filter { return root.category == "Skins" && root.view == "My Skins" && root.known-model(root.card-names[i], root.filter) && !root.known-model(root.card-names[i], root.filter == "Classic" ? "Slim" : "Classic"); }
         return true;
     }
-    property<int> match-count: round(rank-layout.preferred-height / 1px);
-    property<int> columns: max(1, min(5, max(1, root.match-count), floor((root.width - 22px) / 160px)));
-    property<length> card-width: min(250px, (root.width - 32px - (root.columns - 1) * 10px) / root.columns);
-    property<length> grid-left: (root.width - root.columns * root.card-width - (root.columns - 1) * 10px) / 2;
-    property<length> card-height: 256px;
-    width: 700px; height: 600px; border-radius: 18px;
-    tint-alpha: Tokens.frost-alpha-strong;
 
-    Text { x: 16px; y: 12px; width: root.width - 32px; height: 30px;
-        text: root.category == "Capes" ? "Online capes" : root.view == "Catalog" ? "Online skins" : "Saved skins";
-        color: Tokens.ink; font-size: 19px; font-weight: 700; vertical-alignment: center; }
+    property<int> match-count: round(rank-layout.preferred-height / 1px);
+    property<length> pad-x: 18px;
+    property<length> bar-w: max(0px, root.width - 2 * root.pad-x);
+    property<length> chips-w: root.compact ? root.bar-w : 276px;
+    property<length> source-w: root.providers ? 148px : 0px;
+    property<length> search-w: root.compact
+        ? max(120px, root.bar-w - (root.providers ? root.source-w + 8px : 0px))
+        : max(120px, root.bar-w - root.chips-w - (root.providers ? root.source-w + 16px : 8px));
+
+    property<length> meta-y: root.compact ? 94px : 56px;
+    property<length> grid-top: root.meta-y + (root.model-filter ? 34px : 24px);
+    property<bool> show-pager: root.category != "Capes" && (root.has-back || root.has-more);
+
+    property<int> grid-cols: root.width >= 680px ? 4 : root.width >= 490px ? 3 : 2;
+    property<length> grid-gap: 12px;
+    property<length> card-width: max(116px, (root.bar-w - (root.grid-cols - 1) * root.grid-gap) / root.grid-cols);
+    property<length> card-height: root.category == "Capes" ? 218px : 234px;
+
+    background: transparent;
+
+    // Single-row filter bar on desktop: Search + filter pills + optional LabyMod/Critical switch.
     Rectangle {
-        x: 16px; y: 48px; width: root.width - 32px; height: 36px;
-        background: #06090F78; border-width: 1px; border-color: search.has-focus ? Tokens.accent : Tokens.border; border-radius: 9px;
+        x: root.pad-x; y: 14px; width: root.search-w; height: 34px;
+        background: #06090F78;
+        border-width: 1px;
+        border-color: search.has-focus ? Tokens.accent : Tokens.border;
+        border-radius: 10px;
         animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-        if root.query == "": Text { x: 12px; width: parent.width - 24px; height: parent.height; text: "Search current results…"; color: Tokens.muted; vertical-alignment: center; font-size: 13px; }
-        search := TextInput { x: 12px; width: parent.width - 24px; height: parent.height; text <=> root.query; single-line: true; vertical-alignment: center; color: Tokens.ink; font-size: 14px; }
+
+        Image {
+            x: 10px; y: 10px; width: 14px; height: 14px;
+            source: Icons.search; colorize: search.has-focus ? Tokens.accent : Tokens.muted;
+        }
+        if root.query == "": Text {
+            x: 30px; width: max(0px, parent.width - 40px); height: parent.height;
+            text: root.category == "Capes" ? "Search capes…" : "Search skins…";
+            color: Tokens.muted; vertical-alignment: center; font-size: 12px; overflow: elide;
+        }
+        search := TextInput {
+            x: 30px; width: max(0px, parent.width - 40px); height: parent.height;
+            text <=> root.query; single-line: true; vertical-alignment: center;
+            color: Tokens.ink; font-size: 13px;
+        }
     }
-    for chip[i] in ["All", "Classic", "Slim", "Favorites", "Clear"]: SkinTab {
-        x: 16px + i * (root.width - 32px) / 5; y: 92px; width: (root.width - 32px) / 5 - 4px; height: 30px;
-        label: chip; selected: root.filter == chip;
-        clicked => { if chip == "Clear" { root.query = ""; root.filter = "All"; } else { root.filter = chip; } }
+
+    // Filter pills strip (All / Classic / Slim / Favorites / Clear).
+    Rectangle {
+        x: root.compact ? root.pad-x : root.pad-x + root.search-w + 8px;
+        y: root.compact ? 54px : 14px;
+        width: root.chips-w;
+        height: 34px;
+        border-radius: 10px;
+        background: #06090F68;
+        border-width: 1px;
+        border-color: Tokens.border;
+
+        for chip[i] in ["All", "Classic", "Slim", "Favorites", "Clear"]: Rectangle {
+            property<bool> active: root.filter == chip;
+            property<length> cell: (parent.width - 6px) / 5;
+            x: 3px + i * self.cell;
+            y: 3px;
+            width: max(0px, self.cell - 1px);
+            height: 28px;
+            border-radius: 7px;
+            background: self.active ? Tokens.accent.with-alpha(0.26)
+                : chip-area.pressed ? #FFFFFF1E
+                : chip-area.has-hover ? #FFFFFF10 : #00000000;
+            border-width: self.active ? 1px : 0px;
+            border-color: Tokens.accent.with-alpha(0.65);
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+
+            Text {
+                width: parent.width; height: parent.height;
+                text: chip == "Favorites" ? "Favs" : chip;
+                color: parent.active ? Tokens.accent.brighter(0.30) : chip-area.has-hover ? Tokens.ink : Tokens.muted;
+                font-size: 11px; font-weight: 600;
+                horizontal-alignment: center; vertical-alignment: center;
+                overflow: elide;
+            }
+            chip-area := TouchArea {
+                width: parent.width; height: parent.height;
+                mouse-cursor: pointer;
+                clicked => {
+                    if chip == "Clear" { root.query = ""; root.filter = "All"; }
+                    else { root.filter = chip; }
+                }
+            }
+        }
     }
-    for provider[i] in ["laby", "critical"]: SkinTab {
-        visible: root.providers; x: 16px + i * (root.width - 32px) / 2; y: 130px; width: (root.width - 32px) / 2 - 4px; height: 30px;
-        label: provider == "laby" ? "LabyMod" : "Critical"; selected: root.source == provider; clicked => { root.change-source(provider); }
+
+    // Catalog source switch (LabyMod / Critical) when on Catalog tab.
+    if root.providers: SkinSegment {
+        x: root.width - root.pad-x - root.source-w;
+        y: 14px;
+        width: root.source-w;
+        height: 34px;
+        items: ["LabyMod", "Critical"];
+        selected: root.source == "critical" ? 1 : 0;
+        enabled: !root.busy;
+        picked(i) => { root.change-source(i == 1 ? "critical" : "laby"); }
     }
-    property<length> results-top: root.providers ? 166px : 128px;
-    Text { x: 16px; y: root.results-top; width: root.width - 32px; height: root.model-filter ? 38px : 22px;
-        text: root.model-filter ? (root.category == "Capes" ? "Arm model filters apply to skins." : root.view == "Catalog" ? "Online results do not expose arm models. Use All or Favorites." : "Model filter uses known recent saved looks.") : root.match-count + " items on this page";
-        color: Tokens.muted; font-size: 12px; wrap: word-wrap; vertical-alignment: center; }
-    property<length> grid-top: root.results-top + (root.model-filter ? 42px : 26px);
+
+    // Subtle results summary line.
+    Text {
+        x: root.pad-x; y: root.meta-y;
+        width: max(0px, root.bar-w - 150px);
+        height: root.model-filter ? 30px : 18px;
+        text: root.model-filter
+            ? (root.category == "Capes" ? "Arm model filters apply to skins." : root.view == "Catalog" ? "Online results do not expose arm models. Use All or Favs." : "Model filter uses known recent saved looks.")
+            : root.match-count + (root.match-count == 1 ? " item on this page" : " items on this page");
+        color: Tokens.muted; font-size: 12px; wrap: word-wrap; vertical-alignment: center;
+    }
+    Text {
+        x: root.width - root.pad-x - 144px; y: root.meta-y;
+        width: 144px; height: 18px;
+        text: root.category == "Capes" ? "Capes" : root.view == "Catalog" ? (root.source == "critical" ? "Critical Catalog" : "LabyMod Catalog") : "Saved Skins";
+        color: Tokens.accent.brighter(0.24);
+        font-size: 11px; font-weight: 600;
+        horizontal-alignment: right; vertical-alignment: center;
+    }
+
+    // Empty / loading / error state card.
     if root.content-state != "ready" || root.match-count == 0: Rectangle {
-        x: 16px; y: root.grid-top; width: root.width - 32px; height: max(0px, root.height - self.y - 56px);
-        border-radius: 12px; background: #06090F58; border-color: Tokens.border; border-width: 1px;
-        Text { x: 12px; y: 16px; width: parent.width - 24px; height: 62px; text: root.content-state == "ready" ? (root.card-names.length == 0 ? root.status : "No matching items") : root.status;
-            color: root.content-state == "error" ? Tokens.error : Tokens.muted; font-size: 14px; wrap: word-wrap; horizontal-alignment: center; vertical-alignment: center; }
-        if root.content-state == "error": SkinButton { x: (parent.width - self.width) / 2; y: 86px; width: 120px; height: 36px; label: "Retry"; clicked => { root.retry(); } }
+        x: root.pad-x; y: root.grid-top;
+        width: root.bar-w;
+        height: max(120px, root.height - self.y - (root.show-pager ? 56px : 18px));
+        border-radius: 14px;
+        background: #06090F58;
+        border-color: Tokens.border;
+        border-width: 1px;
+
+        Text {
+            x: 24px; y: (parent.height - 56px) / 2 - (root.content-state == "error" ? 20px : 0px);
+            width: max(0px, parent.width - 48px); height: 56px;
+            text: root.content-state == "ready" ? (root.card-names.length == 0 ? root.status : "No matching items") : root.status;
+            color: root.content-state == "error" ? Tokens.error : Tokens.muted;
+            font-size: 14px; wrap: word-wrap;
+            horizontal-alignment: center; vertical-alignment: center;
+        }
+        if root.content-state == "error": SkinButton {
+            x: (parent.width - self.width) / 2;
+            y: parent.height / 2 + 24px;
+            width: 120px; height: 34px; label: "Retry"; kind: "primary";
+            clicked => { root.retry(); }
+        }
     }
+
+    // Well-proportioned 4-column (3-column on narrow) card grid.
     grid := Flickable {
         visible: root.content-state == "ready" && root.match-count > 0;
-        x: 0px; y: root.grid-top; width: parent.width; height: max(0px, parent.height - self.y - (root.has-back || root.has-more ? 52px : 10px));
-        content-width: self.width; content-height: max(self.height, ceil(root.match-count / (root.columns * 1.0)) * (root.card-height + 10px) + 10px);
+        x: 0px; y: root.grid-top;
+        width: root.width;
+        height: max(0px, root.height - self.y - (root.show-pager ? 54px : 12px));
+        content-width: self.width;
+        content-height: max(self.height, ceil(root.match-count / (root.grid-cols * 1.0)) * (root.card-height + root.grid-gap) + 8px);
+
         rank-layout := VerticalLayout {
             x: 0px; y: 0px; width: root.width; height: self.preferred-height; spacing: 0px; alignment: start;
             for title[i] in root.card-names: Rectangle {
                 height: root.matches(i) ? 1px : 0px;
                 property<float> ordinal: self.y / 1px;
                 if root.matches(i): SkinCard {
-                    x: root.grid-left + mod(parent.ordinal, root.columns) * (root.card-width + 10px); y: 4px + floor(parent.ordinal / root.columns) * (root.card-height + 10px) - parent.y;
-                    width: root.card-width; height: root.card-height; index: i; title: title;
+                    x: root.pad-x + mod(parent.ordinal, root.grid-cols) * (root.card-width + root.grid-gap);
+                    y: 4px + floor(parent.ordinal / root.grid-cols) * (root.card-height + root.grid-gap) - parent.y;
+                    width: root.card-width;
+                    height: root.card-height;
+                    index: i;
+                    title: title;
                     cape: root.category == "Capes";
-                    has-art: root.card-images.length > i && root.card-images[i].width > 0; art: root.card-images[i];
-                    saved: root.card-saved.length > i && root.card-saved[i]; equipped: root.card-active.length > i && root.card-active[i];
-                    enabled: !root.busy; apply-enabled: root.account-ready && !root.busy; save-enabled: !root.busy && root.card-images.length > i;
-                    apply(n) => { root.apply-card(n); } toggle-saved(n) => { root.toggle-saved(n); }
+                    has-art: root.card-images.length > i && root.card-images[i].width > 0;
+                    art: root.card-images[i];
+                    saved: root.card-saved.length > i && root.card-saved[i];
+                    equipped: root.card-active.length > i && root.card-active[i];
+                    enabled: !root.busy;
+                    apply-enabled: root.account-ready && !root.busy;
+                    save-enabled: !root.busy && root.card-images.length > i;
+                    apply(n) => { root.apply-card(n); }
+                    toggle-saved(n) => { root.toggle-saved(n); }
                 }
             }
         }
     }
+
     changed query => { grid.content-y = 0px; }
     changed filter => { grid.content-y = 0px; }
+
+    // Pagination footer (shown only when navigation is available).
+    if root.show-pager: Rectangle {
+        x: root.pad-x; y: root.height - 50px;
+        width: root.bar-w; height: 1px;
+        background: #FFFFFF14;
+    }
     if root.has-back && root.category != "Capes": SkinButton {
-        x: 16px; y: root.height - 44px; width: 100px; height: 34px; label: "← Back"; enabled: !root.busy;
+        x: root.pad-x; y: root.height - 42px;
+        width: 104px; height: 32px; label: "← Back"; enabled: !root.busy;
         clicked => { root.go-back(); }
     }
     if root.has-more && root.category != "Capes": SkinButton {
-        x: root.width - 142px; y: root.height - 44px; width: 126px; height: 34px; label: root.busy ? "Loading…" : "Load more →"; enabled: !root.busy;
+        x: root.width - root.pad-x - 126px; y: root.height - 42px;
+        width: 126px; height: 32px; label: root.busy ? "Loading…" : "Load more →"; enabled: !root.busy;
         clicked => { root.load-more(); }
     }
 }
