@@ -174,21 +174,8 @@ pub fn run(
     let _toasts = toasts::install(&ui, |name, f| Box::new(bridge.on(name, f)));
     let weak = ui.as_weak();
     let action_weak = weak.clone();
-    let refresh_bridge = bridge.clone();
+    // "refresh" is not handled here: the header's refresh button goes through `Nav.refresh-page` (vx-ui-pages).
     ui.on_window_action(move |action| match action.as_str() {
-        "refresh" => {
-            let result_weak = action_weak.clone();
-            refresh_bridge.spawn("list_instances", Vec::new(), move |result| {
-                // A String crosses threads; the SharedString is built on the UI thread.
-                let text: String = match result {
-                    Ok(_) => "Instances refreshed".to_owned(),
-                    Err(error) => error.to_string(),
-                };
-                vx_ui_core::upgrade_in_event_loop(result_weak, move |window| {
-                    window.set_refresh_result(text.into())
-                });
-            });
-        }
         "minimize" => {
             if let Some(window) = action_weak.upgrade() {
                 window.window().set_minimized(true);

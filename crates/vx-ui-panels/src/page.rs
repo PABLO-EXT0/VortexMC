@@ -238,25 +238,79 @@ fn load_downloads(ui: &AppWindow, c: &crate::PanelController) {
     });
 }
 
+/// The head a row shows before its skin arrives: the tour's fixture head, else the default face.
+fn placeholder_head(name: &str) -> slint::Image {
+    let pixels = if vx_ui_skin::tour::enabled() {
+        vx_ui_skin::head::fixture_head_pixels(name, crate::ACCOUNT_HEAD_PX)
+    } else {
+        None
+    };
+    slint::Image::from_rgba8(
+        pixels.unwrap_or_else(|| vx_ui_skin::head::default_face_pixels(crate::ACCOUNT_HEAD_PX)),
+    )
+}
+
+/// The head an account row already shows, so a reload of the list does not blank the heads.
+fn shown_head(current: &ModelRc<PanelAccount>, id: &str) -> Option<slint::Image> {
+    (0..current.row_count())
+        .filter_map(|i| current.row_data(i))
+        .find(|row| row.id.as_str() == id)
+        .map(|row| row.avatar)
+}
+
+/// Puts a loaded head on the account row with this id. A row that has gone from the list is skipped.
+fn set_account_head(ui: &AppWindow, id: &str, avatar: slint::Image) {
+    let model = ui.global::<PanelsState>().get_accounts();
+    let Some(vm) = model.as_any().downcast_ref::<VecModel<PanelAccount>>() else {
+        return;
+    };
+    if let Some(i) =
+        (0..vm.row_count()).find(|&i| vm.row_data(i).is_some_and(|row| row.id.as_str() == id))
+    {
+        if let Some(mut row) = vm.row_data(i) {
+            row.avatar = avatar;
+            vm.set_row_data(i, row);
+        }
+    }
+}
+
 fn load_accounts(ui: &AppWindow, c: &crate::PanelController) {
     let w = ui.as_weak();
+    let heads = c.clone();
     c.load_accounts(move |result| {
         on_ui(w, move |ui| match result {
             Ok(v) => {
                 let s = ui.global::<PanelsState>();
-                let rows = v
+                let current = s.get_accounts();
+                let rows: Vec<PanelAccount> = v
                     .rows
                     .iter()
                     .map(|a| PanelAccount {
                         id: a.id.clone().into(),
                         label: crate::account_label(&a.name, &a.kind).into(),
                         active: a.active,
+                        avatar: shown_head(&current, &a.id)
+                            .unwrap_or_else(|| placeholder_head(&a.name)),
                     })
                     .collect();
-                if let Some(m) = sync_rows(s.get_accounts(), rows) {
+                if let Some(m) = sync_rows(current, rows) {
                     s.set_accounts(m);
                 }
                 s.set_loading(false);
+                // Each account's own skin head arrives after the list, and lands on its row by id.
+                if vx_ui_skin::tour::enabled() {
+                    return;
+                }
+                for a in &v.rows {
+                    let (id, w) = (a.id.clone(), ui.as_weak());
+                    heads.load_account_head(&a.id, move |pixels| {
+                        let Some(pixels) = pixels else { return };
+                        on_ui(w, move |ui| {
+                            let avatar = slint::Image::from_rgba8(pixels);
+                            set_account_head(&ui, &id, avatar);
+                        });
+                    });
+                }
             }
             Err(e) => fail(&ui, e.message),
         });

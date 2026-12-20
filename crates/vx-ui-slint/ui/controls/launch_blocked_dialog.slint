@@ -1,5 +1,5 @@
 import { Button } from "buttons.slint";
-import { ScrollArea, DialogFrame } from "surfaces.slint";
+import { DialogFrame, ScrollArea } from "surfaces.slint";
 import { ControlStyle } from "style.slint";
 
 // One fix the user can apply for a finding. index is passed back in fix(finding-id, index).
@@ -9,7 +9,7 @@ export struct BlockedFix {
 }
 
 // One reason the instance may not start. severity is "error", "warning" or anything else (shown as a note).
-// fixes is a nested list: each entry is one "Fix it" button.
+// fixes is a nested list: each entry is one small fix button on the row (the first two show).
 export struct BlockedFinding {
     id: string,
     title: string,
@@ -18,10 +18,68 @@ export struct BlockedFinding {
     fixes: [BlockedFix],
 }
 
-// Pre-launch warning dialog. Built on DialogFrame, so Escape calls close() and the frame keeps its
-// fixed size (560 x 380 px). message shows in the frame's description line. findings scroll in the
-// middle. Footer: Cancel (close) and Launch anyway (launch-anyway). busy disables every button.
-// status shows one line above the footer when not empty.
+// One finding row: a warning glyph, the title, a one-line detail, and up to two fix buttons on the right.
+// Rows have a fixed height so the dialog can size its card to the number of findings.
+component BlockedRow inherits Rectangle {
+    in property<BlockedFinding> finding;
+    in property<bool> busy: false;
+    callback fix(int);
+    property<color> tone: root.finding.severity == "error" ? ControlStyle.error
+        : (root.finding.severity == "warning" ? ControlStyle.warning : ControlStyle.muted);
+    property<bool> has-fixes: root.finding.fixes.length > 0;
+    height: 64px;
+    border-radius: 10px;
+    background: #FFFFFF0A;
+    border-width: 1px;
+    border-color: #FFFFFF1A;
+
+    // Warning glyph: a small tinted square with a "!".
+    Rectangle {
+        x: 12px; y: (parent.height - self.height) / 2;
+        width: 24px; height: 24px; border-radius: 7px;
+        background: root.tone.with-alpha(0.18);
+        border-width: 1px; border-color: root.tone.with-alpha(0.6);
+        Text { text: "!"; color: root.tone; font-size: 15px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    Text {
+        x: 48px; y: 10px;
+        width: root.width - 48px - (root.has-fixes ? 166px : 14px);
+        height: 20px;
+        text: root.finding.title;
+        color: ControlStyle.text;
+        font-size: 14px; font-weight: 700;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Text {
+        x: 48px; y: 32px;
+        width: root.width - 48px - (root.has-fixes ? 166px : 14px);
+        height: 18px;
+        text: root.finding.detail;
+        color: ControlStyle.muted;
+        font-size: 12px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    // Fix buttons stack on the right; only the first two are shown.
+    for fix[i] in root.finding.fixes: Button {
+        visible: i < 2;
+        x: root.width - 152px;
+        y: 7px + i * 30px;
+        width: 140px;
+        height: 26px;
+        label: "Fix: " + fix.label;
+        kind: "secondary";
+        disabled: root.busy;
+        clicked => { root.fix(fix.index); }
+    }
+}
+
+// Pre-launch warning dialog. Built on DialogFrame, so Escape calls close() and the card keeps its size.
+// The card is sized to its content: header, one 64 px row per finding (four visible, more scroll), and the
+// footer. message shows in the frame's description line. status shows one line above the footer when not empty.
+// Footer: Play anyway (ghost, launch-anyway), Instance settings and Open diagnostics (open-tab with
+// "settings" or "diagnostics"). busy disables every button.
 export component LaunchBlockedDialog inherits DialogFrame {
     title: "This instance may not start";
     in property<string> message: "";
@@ -30,87 +88,78 @@ export component LaunchBlockedDialog inherits DialogFrame {
     in property<string> status: "";
     callback fix(string, int);
     callback launch-anyway();
+    callback open-tab(string);
 
+    // Height of the findings list: 68 px pitch per row (64 px row + 4 px gap), four rows at most.
+    property<length> list-h: root.findings.length == 0 ? 0px : min(root.findings.length, 4) * 68px - 4px;
     description: root.message;
+    frame-height: 212px + root.list-h;
 
     // Children of an inheriting component attach to the full-window frame, not the card. Wrap the body in a
     // box at the card's position so the x/y values below (card-relative) land inside the card.
     Rectangle {
-    x: (root.width - root.card-width) / 2;
-    y: (root.height - root.card-height) / 2;
-    width: root.card-width;
-    height: root.card-height;
+        x: (root.width - root.card-width) / 2;
+        y: (root.height - root.card-height) / 2;
+        width: root.card-width;
+        height: root.card-height;
 
-    ScrollArea {
-        x: 22px; y: 112px;
-        width: root.card-width - 44px;
-        height: root.card-height - 226px;
-        content-height: findings-list.preferred-height;
+        ScrollArea {
+            x: 22px; y: 116px;
+            width: root.card-width - 44px;
+            height: root.list-h;
+            content-height: root.list-h;
 
-        findings-list := VerticalLayout {
-            width: parent.width;
-            spacing: 14px;
-            for finding in root.findings: VerticalLayout {
-                spacing: 6px;
-                Text {
-                    text: finding.title;
-                    color: finding.severity == "error" ? ControlStyle.error
-                        : (finding.severity == "warning" ? ControlStyle.warning : ControlStyle.text);
-                    font-size: 14px;
-                    font-weight: 700;
-                    wrap: word-wrap;
+            VerticalLayout {
+                width: parent.width;
+                spacing: 4px;
+                for item in root.findings: BlockedRow {
+                    finding: item;
+                    busy: root.busy;
+                    fix(index) => { root.fix(item.id, index); }
                 }
-                Text {
-                    text: finding.detail;
-                    color: ControlStyle.muted;
-                    font-size: 12px;
-                    wrap: word-wrap;
-                }
-                for fix in finding.fixes: Button {
-                    width: parent.width;
-                    height: 32px;
-                    label: "Fix it: " + fix.label;
-                    kind: "secondary";
+            }
+        }
+
+        if root.status != "": Text {
+            x: 22px;
+            y: root.card-height - 88px;
+            width: root.card-width - 44px;
+            height: 18px;
+            text: root.status;
+            color: ControlStyle.muted;
+            font-size: 12px;
+            overflow: elide;
+        }
+
+        Rectangle {
+            x: 22px; y: root.card-height - 62px;
+            width: root.card-width - 44px; height: 40px;
+            HorizontalLayout {
+                width: parent.width; height: parent.height;
+                spacing: 10px;
+                alignment: end;
+                Button {
+                    label: "Play anyway";
+                    kind: "ghost";
+                    width: 130px;
                     disabled: root.busy;
-                    clicked => { root.fix(finding.id, fix.index); }
+                    clicked => { root.launch-anyway(); }
+                }
+                Button {
+                    label: "Instance settings";
+                    kind: "secondary";
+                    width: 160px;
+                    disabled: root.busy;
+                    clicked => { root.open-tab("settings"); }
+                }
+                Button {
+                    label: "Open diagnostics";
+                    kind: "primary";
+                    width: 170px;
+                    disabled: root.busy;
+                    clicked => { root.open-tab("diagnostics"); }
                 }
             }
         }
-    }
-
-    if root.status != "": Text {
-        x: 22px;
-        y: root.card-height - 102px;
-        width: root.card-width - 44px;
-        height: 18px;
-        text: root.status;
-        color: ControlStyle.muted;
-        font-size: 12px;
-        overflow: elide;
-    }
-
-    Rectangle {
-        x: 22px; y: root.card-height - 66px;
-        width: root.card-width - 44px; height: 44px;
-        HorizontalLayout {
-            width: parent.width; height: parent.height;
-            spacing: 12px;
-            alignment: end;
-            Button {
-                label: "Cancel";
-                kind: "secondary";
-                width: 110px;
-                disabled: root.busy;
-                clicked => { root.close(); }
-            }
-            Button {
-                label: "Launch anyway";
-                kind: "primary";
-                width: 170px;
-                disabled: root.busy;
-                clicked => { root.launch-anyway(); }
-            }
-        }
-    }
     }
 }

@@ -51,6 +51,9 @@ export component InstancePage inherits Rectangle {
     in property<bool> profile-menu-open: false;
     in property<int> item-scroll-offset: 0;
     in property<[string]> item-names: [];
+    in property<[string]> item-warnings: [];
+    in property<[string]> item-warning-tones: [];
+    in property<string> conflict-text: "";
     in property<[string]> item-details: [];
     in property<[string]> item-files: [];
     in property<[string]> item-ids: [];
@@ -254,6 +257,7 @@ export component InstancePage inherits Rectangle {
             item-scroll-offset: root.item-scroll-offset;
             list-state: root.page-status; operation-state: root.operation-state; error-message: root.error-message;
             item-ids: root.item-ids; item-names: root.item-names; item-details: root.item-details; item-files: root.item-files; item-enabled: root.item-enabled; item-thumbnails: root.item-thumbnails;
+            item-warnings: root.item-warnings; item-warning-tones: root.item-warning-tones; conflict-text: root.conflict-text;
             item-switchable: root.item-switchable; downloading: root.downloading;
             base-build-ids: root.base-build-ids; base-build-names: root.base-build-names; base-build-versions: root.base-build-versions;
             base-build-current: root.base-build-current; horizon-status-text: root.horizon-status-text; horizon-status-error: root.horizon-status-error;
@@ -275,6 +279,7 @@ export component InstancePage inherits Rectangle {
             build-mods() => { root.build-mods(); }
             scroll-items(offset) => { root.scroll-items(offset); }
             search-items(text) => { root.search-items(text); }
+            open-diagnostics() => { root.navigate-tab("diagnostics"); }
         }
     }
     // Off in every tab: the Saves, Diagnostics and Settings bodies are drawn by InstanceMoreHost at the window

@@ -12,6 +12,7 @@ use vx_core::context::AppContext;
 use vx_core::{VxError, VxResult};
 mod accent;
 use accent::accent_from_pixels;
+mod cycle;
 
 const MAX_UPLOAD: u64 = 32 * 1024 * 1024;
 const MAX_PRESET: u64 = 64 * 1024;
@@ -341,21 +342,6 @@ impl Appearance {
             self.apply_config_patch(json!({"appearance":{"wallpaper":"lakeside"}}))?;
         }
         Ok(json!({"removed":id}))
-    }
-
-    pub fn next_wallpaper(&self) -> VxResult<Value> {
-        let all = self.list_wallpapers()?;
-        let rows = all["wallpapers"].as_array().cloned().unwrap_or_default();
-        if rows.is_empty() {
-            return Err(VxError::validation("No wallpapers are available."));
-        }
-        let current = all["selected"].as_str().unwrap_or("lakeside");
-        let index = rows.iter().position(|w| w["id"] == current).unwrap_or(0);
-        let next = rows[(index + 1) % rows.len()]["id"]
-            .as_str()
-            .unwrap_or("lakeside");
-        let config = self.apply_config_patch(json!({"appearance":{"wallpaper":next}}))?;
-        Ok(json!({"wallpaper":next,"config":config["appearance"]}))
     }
 
     pub fn apply_config_patch(&self, patch: Value) -> VxResult<Value> {

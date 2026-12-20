@@ -55,6 +55,18 @@ pub struct ContentItem {
     pub source: String,
     pub project_id: String,
     pub version_id: String,
+    /// The active health findings that name this mod, as their titles joined by "; ". Empty when none does.
+    pub warning: String,
+    /// "red" when one of those findings is red, "amber" otherwise. Empty when there is no warning.
+    pub warning_tone: String,
+}
+
+/// One mod named by an active health finding: its file, the finding's title and its tone ("red" or "amber").
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ModFlag {
+    pub file: String,
+    pub title: String,
+    pub tone: String,
 }
 
 /// The health line of the overview. The check runs after the page is up (see `InstanceController::load_health`),
@@ -66,6 +78,8 @@ pub struct Health {
     pub tone: String,
     /// Id of the first finding, for "Open content". Empty when there is none.
     pub finding_id: String,
+    /// Every mod that an active (not ignored) finding names: the mod badges and the Mods banner read these.
+    pub flags: Vec<ModFlag>,
 }
 
 impl Health {
@@ -76,6 +90,7 @@ impl Health {
             detail: health_detail(health),
             tone: health_tone(health),
             finding_id: health_finding_id(health),
+            flags: health_flags(health),
         }
     }
 
@@ -86,6 +101,7 @@ impl Health {
             detail: String::new(),
             tone: "warning".into(),
             finding_id: String::new(),
+            flags: Vec::new(),
         }
     }
 }
@@ -111,6 +127,7 @@ impl InstanceViewModel {
         self.health_detail = health.detail.clone();
         self.health_tone = health.tone.clone();
         self.health_finding_id = health.finding_id.clone();
+        mark_items(&mut self.mods, &health.flags);
     }
 
     pub(crate) fn from_backend(
@@ -155,7 +172,7 @@ impl InstanceViewModel {
             java_options: str_at(instance, "jvm_args"),
             appearance_preset: str_at(instance, "appearance_preset"),
             mods: if instance["type"] == "horizon" {
-                rows(horizon.get("mods"))
+                rows(Some(&horizon_mods(horizon)))
             } else {
                 rows(mods.get("mods"))
             },
@@ -199,6 +216,66 @@ fn count_or_blank(value: &Value, key: &str) -> String {
         .unwrap_or_default()
 }
 
+/// Horizon's rows that are mods: native and content mods. Shader packs belong to the Shaders tab (they come from
+/// the pack list too) and modpacks (.hpack) are not mods, so neither is listed here.
+fn horizon_mods(horizon: &Value) -> Value {
+    let kept: Vec<Value> = horizon
+        .get("mods")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|row| {
+            matches!(
+                row.get("kind").and_then(Value::as_str),
+                None | Some("native" | "content")
+            )
+        })
+        .cloned()
+        .collect();
+    Value::Array(kept)
+}
+
+/// Each mod's warning: the titles of the flags that name it, once each, and "red" when any of them is red.
+fn mark_items(items: &mut [ContentItem], flags: &[ModFlag]) {
+    for item in items {
+        let mine: Vec<&ModFlag> = flags.iter().filter(|f| f.file == item.file).collect();
+        let mut titles: Vec<&str> = mine.iter().map(|f| f.title.as_str()).collect();
+        titles.sort_unstable();
+        titles.dedup();
+        item.warning = titles.join("; ");
+        item.warning_tone = if mine.is_empty() {
+            String::new()
+        } else if mine.iter().any(|f| f.tone == "red") {
+            "red".into()
+        } else {
+            "amber".into()
+        };
+    }
+}
+
+fn health_flags(health: &Value) -> Vec<ModFlag> {
+    let mut flags = Vec::new();
+    for finding in health["findings"].as_array().into_iter().flatten() {
+        let title = str_at(finding, "title");
+        let tone = if str_at(finding, "severity") == "red" {
+            "red"
+        } else {
+            "amber"
+        };
+        for m in finding["mods_involved"].as_array().into_iter().flatten() {
+            let file = str_at(m, "path");
+            if !file.is_empty() {
+                flags.push(ModFlag {
+                    file,
+                    title: title.clone(),
+                    tone: tone.into(),
+                });
+            }
+        }
+    }
+    flags
+}
+
 fn rows(value: Option<&Value>) -> Vec<ContentItem> {
     let mut result = value
         .and_then(Value::as_array)
@@ -217,6 +294,8 @@ fn rows(value: Option<&Value>) -> Vec<ContentItem> {
             source: str_at(row, "source"),
             project_id: str_at(row, "project_id"),
             version_id: str_at(row, "version_id"),
+            warning: String::new(),
+            warning_tone: String::new(),
         })
         .collect::<Vec<_>>();
     result.sort_by_key(|row| row.name.to_lowercase());
@@ -424,6 +503,72 @@ mod tests {
     fn if_empty_else_prefers_the_first_non_empty_value() {
         assert_eq!("a".to_string().if_empty_else("b".into()), "a");
         assert_eq!(String::new().if_empty_else("b".into()), "b");
+    }
+
+    #[test]
+    fn horizon_mod_list_leaves_out_shader_packs_and_modpacks() {
+        let horizon = json!({"mods": [
+            {"name":"Jade","file":"mods-content/jade.hmod","kind":"content"},
+            {"name":"Bridge","file":"mods-native/bridge.hnmod","kind":"native"},
+            {"name":"Bliss","file":"shaderpacks/bliss.hshader","kind":"shader"},
+            {"name":"Starter","file":"horizon-packs/starter.hpack","kind":"pack"}
+        ]});
+        let mut instance = json!({"id":"h1","name":"H","type":"horizon"});
+        instance["loader"] = json!("fabric");
+        let model = InstanceViewModel::from_backend(
+            &instance,
+            &Value::Null,
+            &json!({}),
+            &horizon,
+            &Value::Null,
+        )
+        .unwrap();
+        let names: Vec<&str> = model.mods.iter().map(|m| m.name.as_str()).collect();
+        assert_eq!(names, ["Bridge", "Jade"]);
+    }
+
+    #[test]
+    fn health_flags_mark_only_the_mods_an_active_finding_names() {
+        let health = json!({"findings": [
+            {"title": "These native mods cannot build together", "severity": "red",
+             "mods_involved": [{"path": "mods-native/bridgingmod.hnmod", "title": "bridgingmod"},
+                               {"path": "mods-native/chop.hnmod", "title": "chop"}]},
+            {"title": "Old note", "severity": "amber",
+             "mods_involved": [{"path": "mods/chop.jar", "title": "chop"}]}
+        ]});
+        let flags = Health::from_backend(&health).flags;
+        let mut model = InstanceViewModel {
+            mods: vec![
+                ContentItem {
+                    name: "bridgingmod".into(),
+                    file: "mods-native/bridgingmod.hnmod".into(),
+                    ..Default::default()
+                },
+                ContentItem {
+                    name: "chop".into(),
+                    file: "mods-native/chop.hnmod".into(),
+                    ..Default::default()
+                },
+                ContentItem {
+                    name: "freecam".into(),
+                    file: "mods-native/freecam.hnmod".into(),
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+        model.apply_health(&Health {
+            flags,
+            ..Health::pending()
+        });
+        let bridge = &model.mods[0];
+        assert_eq!(bridge.warning, "These native mods cannot build together");
+        assert_eq!(bridge.warning_tone, "red");
+        let chop = &model.mods[1];
+        assert_eq!(chop.warning_tone, "red");
+        assert!(model.mods[2].warning.is_empty() && model.mods[2].warning_tone.is_empty());
+        model.apply_health(&Health::pending());
+        assert!(model.mods[0].warning.is_empty());
     }
 
     #[test]

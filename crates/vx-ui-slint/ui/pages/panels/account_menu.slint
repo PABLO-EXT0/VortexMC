@@ -47,9 +47,25 @@ export component AccountMenu inherits PanelFrame {
             border-width: touch.has-focus ? ControlStyle.ring : 0px;
             border-color: root.accent;
         }
-        Text {
+        // The skin head: a 28 px rounded square, so the row shows which skin the account switches to.
+        Rectangle {
             x: 12px;
-            width: parent.width - 52px;
+            y: (parent.height - 28px) / 2;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            clip: true;
+            background: #2A303BFF;
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: item.avatar;
+                image-fit: ImageFit.cover;
+            }
+        }
+        Text {
+            x: 50px;
+            width: parent.width - 50px - 40px;
             height: parent.height;
             text: item.label;
             color: item.active ? root.accent : PanelStyle.text;

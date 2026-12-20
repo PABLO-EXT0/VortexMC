@@ -186,7 +186,8 @@ export component TextField inherits Rectangle {
     }
 }
 
-// Search field: a TextField with a leading glyph, and Escape clears the query.
+// Search field: a clean solid field with a leading glyph, and Escape clears the query.
+// 36 px high, 8 px radius, solid white 5% fill, 1 px white 10% edge. Focus draws an accent edge and a faint glow ring.
 export component SearchField inherits Rectangle {
     in-out property<string> text: "";
     in property<string> placeholder: "Search";
@@ -195,30 +196,33 @@ export component SearchField inherits Rectangle {
     in property<bool> hovered: false;
     callback edited(string);
     callback cleared();
+    property<bool> active: root.focused || input.has-focus;
     height: 36px;
     border-radius: 8px;
-    background: transparent;
+    background: #00000000;
     border-width: 0px;
     opacity: root.disabled ? 0.45 : 1;
     animate opacity { duration: ControlStyle.normal; easing: ease-in-out; }
-    GlassControl {
-        width: parent.width; height: parent.height;
-        hovered: root.hovered || input.has-focus;
-        radius: 8px;
-        tint-alpha: (root.focused || input.has-focus) ? 0.36 : 0.26;
+    // Faint accent glow ring just outside the field, shown while focused.
+    Rectangle {
+        x: -3px; y: -3px; width: parent.width + 6px; height: parent.height + 6px;
+        border-radius: 11px;
+        border-width: 2px;
+        border-color: ControlStyle.accent.with-alpha(0.22);
+        background: #00000000;
+        opacity: root.active ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ease-out; }
     }
+    // Solid field: white 5% over the panel, 1 px white 10% edge (accent when focused).
     Rectangle {
         width: parent.width; height: parent.height; border-radius: 8px;
-        background: #00000000;
+        background: root.hovered || input.has-focus ? #FFFFFF14 : #FFFFFF0D;
         border-width: 1px;
-        border-color: (root.focused || input.has-focus) ? ControlStyle.accent : (root.hovered ? ControlStyle.edge-strong : ControlStyle.edge);
-        animate border-color { duration: ControlStyle.normal; easing: ease-in-out; }
+        border-color: root.active ? ControlStyle.accent : #FFFFFF1A;
+        animate background, border-color { duration: ControlStyle.normal; easing: ease-in-out; }
     }
-    FocusRing {
-        width: parent.width; height: parent.height; radius: 8px;
-        active: root.focused || input.has-focus;
-    }
-    Image { x: 11px; y: (parent.height - 16px) / 2; width: 16px; height: 16px; source: Icons.search; colorize: ControlStyle.muted; }
+    // Leading search glyph, 10 px in from the left edge.
+    Image { x: 10px; y: (parent.height - 16px) / 2; width: 16px; height: 16px; source: Icons.search; colorize: ControlStyle.muted; }
     Text {
         x: 34px; width: parent.width - 44px; height: parent.height;
         text: root.placeholder; color: ControlStyle.muted;
@@ -231,7 +235,7 @@ export component SearchField inherits Rectangle {
         width: parent.width - (root.text == "" ? 44px : 68px);
         height: parent.height;
         text <=> root.text;
- font-size: 12px; color: ControlStyle.text;
+        font-size: 12px; color: ControlStyle.text;
         vertical-alignment: center;
         single-line: true;
         enabled: !root.disabled;

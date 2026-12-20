@@ -14,7 +14,7 @@ export component InstanceDropdown inherits Rectangle {
     background: (area.has-hover || root.open) ? MenuLook.trigger-hover : MenuLook.trigger;
     animate background { duration: ControlStyle.fast; easing: ease-out; }
     border-color: root.focused ? ControlStyle.accent
-        : ((root.open || area.has-hover) ? MenuLook.accent-edge-strong : MenuLook.accent-edge);
+        : ((root.open || area.has-hover) ? MenuLook.trigger-edge-hover : MenuLook.trigger-edge);
     animate border-color { duration: ControlStyle.fast; easing: ease-out; }
     border-width: root.focused ? 2px : 1px;
     border-radius: 10px;

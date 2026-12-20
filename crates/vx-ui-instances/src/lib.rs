@@ -5,7 +5,7 @@ use serde_json::{json, Value};
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_skin::cover::{Picture, INSTANCE_CARD_COVER};
 
-/// The generated scene for an instance with no picture, as a Slint image (cached per id and size).
+/// The generated cover (a bundled wallpaper picked by id) for an instance with no picture, as a Slint image.
 fn generated_cover(id: &str, size: (u32, u32)) -> Option<slint::Image> {
     vx_ui_home::cover_art::picture(id, size).into_image()
 }
@@ -176,7 +176,7 @@ impl Model {
     }
 
     /// Decodes every cover at the card's drawn size. Call on the worker thread, before the model reaches the UI.
-    /// An instance with no custom cover, or one that cannot be read, gets its generated scene (cached per id).
+    /// An instance with no custom cover, or one that cannot be read, gets its generated bundled wallpaper.
     pub fn decode_covers(&mut self) {
         for instance in &mut self.instances {
             let custom = instance
@@ -732,7 +732,7 @@ mod tests {
             .as_ref()
             .is_some_and(|p| p.0.pixels.is_ok()));
         assert!(shot_row.cover_image(INSTANCE_CARD_COVER).is_some());
-        // No cover, an empty path and an unreadable file all get the generated scene, never a broken image.
+        // No cover, an empty path and an unreadable file all get a bundled wallpaper, never a broken image.
         assert!(bare
             .cover_picture
             .as_ref()

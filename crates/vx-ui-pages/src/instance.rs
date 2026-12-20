@@ -250,6 +250,7 @@ fn load_health(ui: &AppWindow, bridge: &Bridge, load: u64, id: &str) {
             if is_current(&ui, load, &id) {
                 cache::set_health(&id, &health);
                 apply_health(&ui, &health);
+                content::refresh(&ui);
             }
         },
     );

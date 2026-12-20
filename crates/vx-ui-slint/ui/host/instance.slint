@@ -50,6 +50,10 @@ export global InstanceState {
     in-out property<[string]> item-ids: [];
     in-out property<[bool]> item-enabled: [];
     in-out property<[image]> item-thumbnails: [];
+    // Per mod row: the health warning text ("" for none) and its tone, and the Mods conflict banner text.
+    in-out property<[string]> item-warnings: [];
+    in-out property<[string]> item-warning-tones: [];
+    in-out property<string> conflict-text: "";
     in-out property<image> cover;
     // Action results, the Java options text, the appearance preset and the first health finding.
     in-out property<string> save-error: "";
@@ -182,6 +186,9 @@ export component InstanceHost inherits InstancePage {
     item-ids: InstanceState.item-ids;
     item-enabled: InstanceState.item-enabled;
     item-thumbnails: InstanceState.item-thumbnails;
+    item-warnings: InstanceState.item-warnings;
+    item-warning-tones: InstanceState.item-warning-tones;
+    conflict-text: InstanceState.conflict-text;
     item-switchable: InstanceState.item-switchable;
     operation-state: InstanceState.operation-state;
     cover: InstanceState.cover;

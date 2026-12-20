@@ -228,7 +228,7 @@ export component AppWindow inherits Window {
             else { Nav.go(name); }
         }
         window-action(action) => {
-            if (action == "refresh") { Nav.open-panel("refresh"); }
+            if (action == "refresh") { Nav.refresh-page(); }
             else { root.window-action(action); }
         }
         drag-window => { root.drag-window(); }
@@ -242,6 +242,8 @@ export component AppWindow inherits Window {
         status: root.play-blocked-status;
         fix(id, index) => { root.play-blocked-fix(id, index); }
         launch-anyway => { root.play-blocked-launch-anyway(); }
+        // Open the blocked instance on one of its tabs (diagnostics or settings); the dialog closes first.
+        open-tab(tab) => { root.play-blocked-close(); Nav.open-instance(root.play-blocked-instance, tab); }
         close => { root.play-blocked-close(); }
     }
     ResizeEdges { x: 0px; y: 0px; visible: !root.window-maximized; width: parent.width; height: parent.height; edge: root.resize-border; resize(edge) => { root.resize-edge(edge); } }

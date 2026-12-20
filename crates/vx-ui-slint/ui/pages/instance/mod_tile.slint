@@ -4,10 +4,13 @@ import { ToggleSwitch } from "../../controls/inputs.slint";
 import { Icons } from "../../icons/icons.slint";
 import { Pressable, Reveal } from "../../widgets/motion.slint";
 import { InstanceStyle } from "style.slint";
+import { Tokens } from "../../tokens.slint";
 
 // One installed item as a compact tile (72 px tall): icon, name, detail, enable switch and a "..." button.
 // Clicking the body asks for the information panel; the switch and the button sit above the body and take their own clicks.
 // A disabled item dims. The tile lifts 2 px on hover, ripples on press and enters with Reveal (stagger capped at 10).
+// A warning (a health finding names this mod) puts a dot with "!" on the icon's corner; hovering it reports
+// warning-hover, and ContentPanel shows the text in one tooltip.
 export component ModTile inherits Rectangle {
     in property<int> index: 0;
     in property<string> name: "";
@@ -16,9 +19,15 @@ export component ModTile inherits Rectangle {
     in property<bool> menu-open: false;
     in property<bool> has-thumbnail: false;
     in property<image> thumbnail;
+    // Empty means no warning. warning-tone is "red" or "amber" (the dot's colour).
+    in property<string> warning: "";
+    in property<string> warning-tone: "amber";
     callback toggled(bool);
     callback info-clicked();
     callback menu-clicked();
+    callback warning-hover(bool);
+    property<bool> badge-hover: badge-area.has-hover;
+    changed badge-hover => { root.warning-hover(root.badge-hover); }
     background: transparent;
 
     Reveal {
@@ -51,6 +60,16 @@ export component ModTile inherits Rectangle {
                 Image { width: parent.width; height: parent.height; source: root.thumbnail; image-fit: ImageFit.cover; }
             }
             if !root.has-thumbnail: ItemIcon { x: 12px; y: (parent.height - 40px) / 2; size: 40px; name: root.name; }
+            // The warning dot on the icon's top-right corner. Declared after the icon and the body, so it takes its clicks.
+            Rectangle {
+                x: 42px; y: 8px; width: 18px; height: 18px; border-radius: 9px;
+                visible: root.warning != "";
+                background: root.warning-tone == "red" ? Tokens.error : #F5B942FF;
+                border-width: 2px; border-color: #1A1C22FF;
+                Text { width: parent.width; height: parent.height; text: "!"; color: #17191DFF; font-family: "Inter"; font-size: 12px; font-weight: 800;
+                    horizontal-alignment: center; vertical-alignment: center; }
+                badge-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: default; }
+            }
             Text {
                 x: 64px; y: 12px; width: parent.width - 176px; height: 20px;
                 font-family: "Inter"; text: root.name; color: InstanceStyle.primary-text;

@@ -12,6 +12,20 @@ fn play_notice(ui: &AppWindow, message: String) {
     ui.global::<HomeState>().set_notice_text(message.into());
 }
 
+/// A wallpaper button: runs one appearance method. The new picture arrives through `wallpaper_changed`,
+/// so a failure is the only thing to show here, as the rail notice.
+fn wallpaper_step(bridge: &Bridge, ui: &AppWindow, method: &'static str) -> impl Fn() + 'static {
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    move || {
+        let w = w.clone();
+        b.spawn(method, vec![], move |result| {
+            if let Err(e) = result {
+                vx_ui_core::upgrade_in_event_loop(w, move |ui| play_notice(&ui, e.message));
+            }
+        });
+    }
+}
+
 /// The Play button's kind and label for a card, from the card's own data.
 fn play_base(vm: &InstanceViewModel) -> Base {
     Base::new(
@@ -265,15 +279,9 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     state.on_reset_cover(move |id| {
         vx_ui_home::clear_cover(&b, id.as_str(), cover_done(w.clone(), b.clone()));
     });
-    let (b, w) = (bridge.clone(), ui.as_weak());
-    state.on_next_wallpaper(move || {
-        let w = w.clone();
-        b.spawn("next_wallpaper", vec![], move |result| {
-            if let Err(e) = result {
-                vx_ui_core::upgrade_in_event_loop(w, move |ui| play_notice(&ui, e.message));
-            }
-        });
-    });
+    state.on_random_wallpaper(wallpaper_step(bridge, ui, "random_wallpaper"));
+    state.on_prev_wallpaper(wallpaper_step(bridge, ui, "prev_wallpaper"));
+    state.on_next_wallpaper(wallpaper_step(bridge, ui, "next_wallpaper"));
     let w = ui.as_weak();
     state.on_page_recent(move |delta| {
         if let Some(ui) = w.upgrade() {

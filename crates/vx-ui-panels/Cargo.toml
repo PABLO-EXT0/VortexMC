@@ -8,6 +8,7 @@ license-file.workspace = true
 vx-ui-slint.workspace = true
 vx-ui-bridge.workspace = true
 vx-ui-core.workspace = true
+vx-ui-skin.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 slint = { workspace = true }

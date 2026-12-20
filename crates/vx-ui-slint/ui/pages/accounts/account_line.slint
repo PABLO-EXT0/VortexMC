@@ -1,7 +1,6 @@
 import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { ProfileButton } from "profile_button.slint";
-import { LinkHit } from "link_hit.slint";
 import { Ripple } from "../../widgets/motion.slint";
 
 export struct AccountRow {
@@ -73,10 +72,9 @@ export component AccountLine inherits Rectangle {
         Text { x: 84px; y: 8px; width: root.width - 518px; height: 24px; text: account.name; color: Tokens.ink; font-size: 18px; font-weight: 700; vertical-alignment: center; overflow: elide; }
         Text { x: 84px; y: 32px; width: root.width - 518px; height: 18px; text: account.provider; color: Tokens.muted; font-size: 14px; vertical-alignment: center; overflow: elide; }
         // Fixed slots, measured from the right edge: Use 418 px, Sign out 300 px, Remove profile 162 px.
+        // All three are the same 48 px ProfileButton; Remove profile uses the danger tint.
         ProfileButton { x: root.width - 418px; y: 4px; width: 110px; height: 48px; label: "Use"; clicked => { root.make-active(account.id); } }
         if account.provider == "Microsoft" : ProfileButton { x: root.width - 300px; y: 4px; width: 130px; height: 48px; label: "Sign out"; clicked => { root.sign-out(account.id); } }
-        LinkHit { x: root.width - 162px; y: 4px; width: 150px; height: 48px; clicked => { root.remove(account.id); }
-            Text { width: 100%; height: 100%; text: "Remove profile"; color: #FF8A83FF; font-size: 17px; horizontal-alignment: right; vertical-alignment: center; }
-        }
+        ProfileButton { x: root.width - 162px; y: 4px; width: 150px; height: 48px; label: "Remove profile"; danger: true; clicked => { root.remove(account.id); } }
     }
 }

@@ -12,6 +12,9 @@ pub use views::*;
 use serde_json::{json, Value};
 use vx_ui_bridge::{ApiError, Bridge};
 
+/// Side of an account head in the Account menu, in pixels (2x its 28 px slot, sharp on HiDPI).
+pub const ACCOUNT_HEAD_PX: u32 = 112;
+
 #[derive(Clone)]
 pub struct PanelController {
     bridge: Bridge,
@@ -99,6 +102,26 @@ impl PanelController {
         self.bridge.spawn("list_accounts", vec![], move |result| {
             done(result.map(|v| accounts_view(&v)));
         });
+    }
+
+    /// The account's head (its skin's front face, 112 px like the header's), or None when it has no skin or the
+    /// skin does not decode. The Account menu shows it beside each name.
+    pub fn load_account_head(
+        &self,
+        id: &str,
+        done: impl FnOnce(Option<slint::SharedPixelBuffer<slint::Rgba8Pixel>>) + Send + 'static,
+    ) {
+        self.bridge
+            .spawn("get_account_skin", vec![json!(id)], move |result| {
+                let head = result
+                    .ok()
+                    .and_then(|value| value.get("data").and_then(Value::as_str).map(str::to_owned))
+                    .and_then(|data| {
+                        let texture = vx_ui_skin::decode_png_b64(data.trim())?;
+                        vx_ui_skin::head::head_pixels(&texture, ACCOUNT_HEAD_PX)
+                    });
+                done(head);
+            });
     }
 
     pub fn load_instances(

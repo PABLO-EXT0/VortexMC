@@ -28,6 +28,8 @@ pub const METHODS: &[&str] = &[
     "add_wallpaper",
     "remove_wallpaper",
     "next_wallpaper",
+    "prev_wallpaper",
+    "random_wallpaper",
     "current_wallpaper",
     "reset_appearance",
     "list_appearance_presets",
@@ -271,6 +273,10 @@ pub fn register(reg: &mut Registry, app: &App) {
     });
     let service = app.home.appearance.clone();
     reg.add("next_wallpaper", move |_| service.next_wallpaper());
+    let service = app.home.appearance.clone();
+    reg.add("prev_wallpaper", move |_| service.prev_wallpaper());
+    let service = app.home.appearance.clone();
+    reg.add("random_wallpaper", move |_| service.random_wallpaper());
     let service = app.home.appearance.clone();
     reg.add("current_wallpaper", move |_| service.current_wallpaper());
     let service = app.home.appearance.clone();

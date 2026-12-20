@@ -23,6 +23,8 @@ export global HomeState {
     callback launch-instance(string);
     callback stop-instance(string);
     callback page-recent(int);
+    callback random-wallpaper();
+    callback prev-wallpaper();
     callback next-wallpaper();
     callback retry();
     callback pick-cover(string);
@@ -48,6 +50,8 @@ export component HomeHost inherits HomePage {
     launch-instance(id) => { HomeState.launch-instance(id); }
     stop-instance(id) => { HomeState.stop-instance(id); }
     page-recent(delta) => { HomeState.page-recent(delta); }
+    random-wallpaper => { HomeState.random-wallpaper(); }
+    prev-wallpaper => { HomeState.prev-wallpaper(); }
     next-wallpaper => { HomeState.next-wallpaper(); }
     toggle-picker => { HomeState.picker-open = !HomeState.picker-open; }
     // Mirrors the open flag for the picker's pop; a close keeps the picker mounted until the pop ends.

@@ -5865,6 +5865,52 @@
   }
  },
  {
+  "id": "api/prev_wallpaper",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-home/src/appearance/cycle.rs",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "wallpaper",
+    "config"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/random_wallpaper",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-home/src/appearance/cycle.rs",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "wallpaper",
+    "config"
+   ],
+   "doc": ""
+  }
+ },
+ {
   "id": "api/current_wallpaper",
   "kind": "api",
   "source": "appearance settings mockups 37-42, 51",

@@ -2,6 +2,8 @@ import { FrostPanel } from "../../widgets/frost.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
+import { ButtonStyle } from "../../controls/button-style.slint";
+import { Tooltip } from "../../controls/menus.slint";
 import { InstanceStyle } from "style.slint";
 import { InstanceActionButton } from "action_button.slint";
 import { HorizonBar } from "horizon_bar.slint";
@@ -12,7 +14,8 @@ import { SearchField } from "../../controls/inputs.slint";
 import { SectionSwap, Pop } from "../../widgets/motion.slint";
 import { BouncyScroll } from "../../widgets/scroll.slint";
 
-// Content tab panel: sub-tabs, the Horizon controls, a search field and the installed items as a tile grid.
+// Content tab panel: sub-tabs, a search field, the Mods conflict banner and the installed items as a tile grid.
+// The Horizon controls (horizon_bar.slint) are declared last, so their open menus draw above everything here.
 // Three tiles across at full width, two when the page is narrower than 1100 px. The list is keyed on the sub-tab,
 // so switching sub-tabs slides the grid in. Mockups 27-29 show the Horizon controls row on every content tab.
 export component ContentPanel inherits Rectangle {
@@ -34,6 +37,9 @@ export component ContentPanel inherits Rectangle {
     in property<[bool]> item-enabled: [];
     in property<[bool]> item-switchable: [];
     in property<[image]> item-thumbnails: [];
+    in property<[string]> item-warnings: [];
+    in property<[string]> item-warning-tones: [];
+    in property<string> conflict-text: "";
     in-out property<string> item-query: "";
     in property<bool> downloading: false;
     in property<[string]> base-build-ids: [];
@@ -60,6 +66,7 @@ export component ContentPanel inherits Rectangle {
     callback scroll-items(int);
     callback navigate-content(string);
     callback search-items(string);
+    callback open-diagnostics();
 
     background: transparent;
     property<bool> entered: false;
@@ -67,17 +74,24 @@ export component ContentPanel inherits Rectangle {
     opacity: entered ? 1 : 0;
     animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
 
-    // Grid geometry: tiles 72 px tall with 10 px gaps; the grid starts at y 246.
+    // Grid geometry: tiles 72 px tall with 10 px gaps. The Horizon band (y 52 to 158) pushes the Installed row down;
+    // without it (native instances) everything below the sub-tabs moves up 96 px. The conflict banner (32 px, with
+    // 12 px under it) pushes the grid down 40 px while it shows.
     property<int> cols: root.width < 1100px ? 2 : 3;
     property<length> tile-w: (root.width - 44px - (root.cols - 1) * 12px) / root.cols;
-    // Without the Horizon band (native instances, and Horizon ones not on this tab) the Installed row moves up 96 px.
     property<length> band-shift: root.is-horizon ? 0px : 96px;
-    property<length> grid-top: 252px - root.band-shift;
+    property<bool> conflict-shown: root.conflict-text != "" && root.selected-content == "mods";
+    property<length> grid-top: 262px - root.band-shift + (root.conflict-shown ? 40px : 0px);
     property<int> menu-index: -1;
+    // The badge tooltip: `warning-index` is the tile hovered now (-1 for none); the slot and text outlive the hover
+    // so the bubble fades out where it was.
+    property<int> warning-index: -1;
+    property<int> warning-slot: 0;
+    property<string> warning-text: "";
     property<image> no-image;
     // The menu opens for an item of the current list. A new list (another sub-tab, a reload) closes it.
-    changed item-names => { root.menu-index = -1; }
-    changed selected-content => { root.menu-index = -1; }
+    changed item-names => { root.menu-index = -1; root.warning-index = -1; }
+    changed selected-content => { root.menu-index = -1; root.warning-index = -1; }
 
     // One frosted panel behind the whole tab; rows and menus draw on top of it.
     FrostPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; tint-alpha: Tokens.frost-alpha-strong; border-radius: InstanceStyle.panel-radius; }
@@ -95,36 +109,42 @@ export component ContentPanel inherits Rectangle {
     InstanceActionButton { x: root.width - 372px; y: 5px; width: 150px; height: 40px; label: "Export pack"; disabled: root.list-state != "ready" || root.operation-state != ""; clicked => { root.export-content(); } }
     InstanceActionButton { x: root.width - 214px; y: 5px; width: 192px; height: 40px; label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add resource packs"; primary: true; disabled: root.operation-state != ""; visible: !(root.is-nightly && root.selected-content == "mods"); clicked => { root.add-content(); } }
 
-    Rectangle { x: 22px; y: 52px; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; }
-    // Horizon runtime, base build, build profile and actions (horizon_bar.slint), in the band from y 60 to 140.
-    HorizonBar {
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
-        is-horizon: root.is-horizon; is-nightly: root.is-nightly; build-profile: root.build-profile; base-build: root.base-build; loader: root.loader;
-        operation-state: root.operation-state;
-        status-text: root.horizon-status-text; status-error: root.horizon-status-error;
-        base-build-ids: root.base-build-ids; base-build-names: root.base-build-names;
-        base-build-versions: root.base-build-versions; base-build-current: root.base-build-current;
-        load-base-builds => { root.load-base-builds(); }
-        select-base-build(id) => { root.select-base-build(id); }
-        select-profile(profile) => { root.select-profile(profile); }
-        check-base => { root.check-base(); }
-        prepare-game => { root.prepare-game(); }
-        build-mods => { root.build-mods(); }
-    }
+    // The rule under the sub-tabs. With the Horizon band it sits above the band's controls (HorizonBar, below).
+    Rectangle { x: 22px; y: 52px; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; visible: root.is-horizon; }
 
-    Rectangle { x: 22px; y: 148px - root.band-shift; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; }
-    Text { x: 22px; y: 158px - root.band-shift; height: 40px; text: "Installed"; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 17px; font-weight: 700; vertical-alignment: center; }
-    InstanceActionButton { x: root.width - 372px; y: 158px - root.band-shift; width: 190px; height: 40px; label: root.operation-state == "checking" ? "Checking…" : "Check for updates"; disabled: root.operation-state != "" || root.list-state != "ready"; clicked => { root.check-updates(); } }
-    InstanceActionButton { x: root.width - 174px; y: 158px - root.band-shift; width: 152px; height: 40px; label: "Open folder"; clicked => { root.open-folder(); } }
+    Rectangle { x: 22px; y: 158px - root.band-shift; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; }
+    Text { x: 22px; y: 168px - root.band-shift; height: 40px; text: "Installed"; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 17px; font-weight: 700; vertical-alignment: center; }
+    InstanceActionButton { x: root.width - 372px; y: 168px - root.band-shift; width: 190px; height: 40px; label: root.operation-state == "checking" ? "Checking…" : "Check for updates"; disabled: root.operation-state != "" || root.list-state != "ready"; clicked => { root.check-updates(); } }
+    InstanceActionButton { x: root.width - 174px; y: 168px - root.band-shift; width: 152px; height: 40px; label: "Open folder"; clicked => { root.open-folder(); } }
 
     // Search and the count of the rows shown. Typing filters the rows in Rust (the text lives in InstanceState).
-    SearchField { x: 22px; y: 206px - root.band-shift; width: 280px; height: 34px; text <=> root.item-query; edited(t) => { root.search-items(t); } }
+    SearchField { x: 22px; y: 216px - root.band-shift; width: 280px; height: 34px; text <=> root.item-query; edited(t) => { root.search-items(t); } }
     Text {
-        x: 318px; y: 206px - root.band-shift; width: 320px; height: 34px;
+        x: 318px; y: 216px - root.band-shift; width: 320px; height: 34px;
         text: root.item-names.length == 1 ? "1 " + (root.selected-content == "mods" ? "mod" : root.selected-content == "shaders" ? "shader" : "resource pack")
             : root.item-names.length + " " + (root.selected-content == "mods" ? "mods" : root.selected-content == "shaders" ? "shaders" : "resource packs");
         color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 14px; vertical-alignment: center;
         visible: root.list-state == "ready";
+    }
+
+    // Mods conflict banner: a slim row above the list, shown only while an active finding names a mod.
+    Rectangle {
+        x: 22px; y: 258px - root.band-shift; width: root.width - 44px; height: 32px; border-radius: 10px;
+        visible: root.conflict-shown;
+        background: Tokens.error.transparentize(0.88);
+        border-width: 1px; border-color: Tokens.error.transparentize(0.55);
+        Text {
+            x: 14px; width: parent.width - 190px; height: parent.height;
+            text: root.conflict-text; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 14px; font-weight: 600;
+            vertical-alignment: center; overflow: elide;
+        }
+        Rectangle {
+            x: parent.width - 166px; y: 4px; width: 156px; height: 24px; border-radius: 8px;
+            background: link-area.has-hover ? ButtonStyle.surface-hover : ButtonStyle.surface;
+            border-width: 1px; border-color: ButtonStyle.edge;
+            Text { width: parent.width; height: parent.height; text: "Open Diagnostics"; color: Tokens.accent; font-family: "Inter"; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            link-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.open-diagnostics(); } }
+        }
     }
 
     // The tile grid for the current sub-tab. Keyed on the sub-tab: each switch slides the grid in.
@@ -148,9 +168,20 @@ export component ContentPanel inherits Rectangle {
                 menu-open: root.menu-index == i;
                 has-thumbnail: i < root.item-thumbnails.length && root.item-thumbnails[i].width > 0;
                 thumbnail: i < root.item-thumbnails.length ? root.item-thumbnails[i] : root.no-image;
+                warning: i < root.item-warnings.length ? root.item-warnings[i] : "";
+                warning-tone: i < root.item-warning-tones.length ? root.item-warning-tones[i] : "amber";
                 toggled(value) => { if i < root.item-files.length { root.toggle-item(root.item-files[i], value); } }
                 info-clicked => { if i < root.item-files.length { root.show-information(root.item-files[i]); } }
                 menu-clicked => { root.menu-index = root.menu-index == i ? -1 : i; }
+                warning-hover(on) => {
+                    if on {
+                        root.warning-slot = i;
+                        root.warning-text = i < root.item-warnings.length ? root.item-warnings[i] : "";
+                        root.warning-index = i;
+                    } else if root.warning-index == i {
+                        root.warning-index = -1;
+                    }
+                }
             }
         }
 
@@ -201,5 +232,30 @@ export component ContentPanel inherits Rectangle {
                     clicked => { root.remove-item(root.item-files[root.menu-index]); root.menu-index = -1; } }
             }
         }
+        // The warning tooltip of a tile's badge: drawn after the grid, so it sits above the tiles it covers.
+        Tooltip {
+            x: min(22px + mod(root.warning-slot, root.cols) * (root.tile-w + 12px) + 36px, root.width - 322px);
+            y: grid.y + grid.content-y + floor(root.warning-slot * 1.0 / root.cols) * 82px + 32px;
+            width: 300px;
+            text: root.warning-text;
+            shown: root.warning-index >= 0;
+        }
+    }
+
+    // Horizon controls last in the tree: the popups of an open menu draw over the divider, the Installed row and the
+    // grid below it. Rows and buttons only take clicks where they are drawn (HorizonBar is transparent).
+    HorizonBar {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        is-horizon: root.is-horizon; is-nightly: root.is-nightly; build-profile: root.build-profile; base-build: root.base-build; loader: root.loader;
+        operation-state: root.operation-state;
+        status-text: root.horizon-status-text; status-error: root.horizon-status-error;
+        base-build-ids: root.base-build-ids; base-build-names: root.base-build-names;
+        base-build-versions: root.base-build-versions; base-build-current: root.base-build-current;
+        load-base-builds => { root.load-base-builds(); }
+        select-base-build(id) => { root.select-base-build(id); }
+        select-profile(profile) => { root.select-profile(profile); }
+        check-base => { root.check-base(); }
+        prepare-game => { root.prepare-game(); }
+        build-mods => { root.build-mods(); }
     }
 }

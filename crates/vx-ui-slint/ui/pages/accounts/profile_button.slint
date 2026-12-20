@@ -10,6 +10,8 @@ import { Pressable } from "../../widgets/motion.slint";
 export component ProfileButton inherits Pressable {
     in property<string> label;
     in property<bool> primary: false;
+    // danger: a red-tinted outline on the same opaque surface (Remove profile). Primary wins over it.
+    in property<bool> danger: false;
     in property<bool> disabled: false;
     in property<bool> busy: false;
     in property<int> label-weight: 500;
@@ -25,6 +27,7 @@ export component ProfileButton inherits Pressable {
         border-width: 1px;
         border-color: root.disabled ? ButtonStyle.disabled-edge
             : root.primary ? Tokens.accent.darker(0.20)
+            : root.danger ? (root.has-hover ? Tokens.error : Tokens.error.with-alpha(0.55))
             : (root.has-hover ? ButtonStyle.edge-hover : ButtonStyle.edge);
         animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         // Light top of the accent fill and a 1px highlight inset from the corners.
@@ -57,7 +60,7 @@ export component ProfileButton inherits Pressable {
         x: (parent.width - self.width - self.lead) / 2 + self.lead;
         animate x { duration: ControlStyle.normal; easing: ease-out; }
         text: root.label;
-        color: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? #17191DFF : ButtonStyle.ink);
+        color: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? #17191DFF : root.danger ? Tokens.error : ButtonStyle.ink);
         animate color { duration: ControlStyle.normal; easing: ease-in-out; }
         font-size: 17px;
         font-weight: root.label-weight;

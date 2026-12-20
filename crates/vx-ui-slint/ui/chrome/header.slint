@@ -24,6 +24,8 @@ component HeaderIcon inherits TouchArea {
     in property<float> ring: -1;
     in property<int> replay: 0;
     in property<string> kind: "";
+    // Whole-glyph rotation (the refresh icon turns once per press). Animated by the glyph below.
+    in-out property<angle> turn: 0deg;
     property<length> press-x: 0px;
     property<length> press-y: 0px;
     width: 40px * root.ui-scale;
@@ -98,6 +100,8 @@ component HeaderIcon inherits TouchArea {
             width: (root.pressed ? 20px : 22px) * root.ui-scale; height: (root.pressed ? 20px : 22px) * root.ui-scale;
             x: (parent.width - self.width) / 2 + holder.dx; y: (parent.height - self.height) / 2 + holder.dy;
             source: root.icon; colorize: Tokens.accent.mix(root.tint, holder.accent-mix);
+            transform-rotation: root.turn;
+            animate transform-rotation { duration: ControlStyle.slow; easing: ControlStyle.ease; }
             animate width, height { duration: root.pressed ? ControlStyle.press : ControlStyle.release; easing: root.pressed ? ease-out : ControlStyle.spring; }
         }
         // Unread dot: 10 px, centre 10 px right and 11 px above the glyph centre (mockups 01-07).
@@ -211,7 +215,9 @@ export component Header inherits Rectangle {
         animate width, height { duration: ControlStyle.slow; easing: ControlStyle.spring; }
         animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
         source: @image-url("vortex-swirl.png");
-        colorize: LogoTint.tint;
+        // The header glass is always dark, so the logo takes the app accent (a readable light tone on every
+        // theme) rather than the raw wallpaper colour, which can be too dark to see.
+        colorize: Tokens.accent;
         image-fit: ImageFit.contain;
         transform-rotation: root.logo-hover ? 25deg : 0deg;
         animate transform-rotation { duration: ControlStyle.slow; easing: ControlStyle.ease; }
@@ -320,11 +326,21 @@ export component Header inherits Rectangle {
         tint: root.route == "settings" ? Tokens.accent : Tokens.ink;
         clicked => { root.navigate("settings"); }
     }
-    HeaderIcon {
+    // Refresh: reloads the page on screen (the shell re-runs its route hooks). The glyph turns once per press.
+    refresh-icon := HeaderIcon {
         x: root.width - (1920px - 1382px) * root.ui-scale - 20px * root.ui-scale;
         y: (root.chrome-height - self.height) / 2;
         icon: @image-url("../icons/rotate-cw.svg"); ui-scale: root.ui-scale;
-        clicked => { root.window-action("refresh"); }
+        clicked => {
+            refresh-icon.turn += 360deg;
+            root.window-action("refresh");
+        }
+    }
+    Tooltip {
+        x: refresh-icon.x + (refresh-icon.width - self.width) / 2;
+        y: root.chrome-height / 2 + 30px * root.ui-scale;
+        text: "Refresh";
+        shown: refresh-icon.has-hover;
     }
     HeaderIcon {
         x: root.width - (1920px - 1442px) * root.ui-scale - 20px * root.ui-scale;

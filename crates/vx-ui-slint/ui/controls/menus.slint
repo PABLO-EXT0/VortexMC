@@ -7,8 +7,11 @@ import { GlassControl } from "../widgets/glass-control.slint";
 // Shared look of every dropdown (Dropdown, InstanceDropdown, the Horizon popovers): opaque trigger and popup,
 // 1 px edge, soft shadow. Accent tints follow the accent colour, so a changed accent still reads.
 export global MenuLook {
-    out property<color> trigger: #1C2029F2;
-    out property<color> trigger-hover: #232933F2;
+    out property<color> trigger: #242A35F2;
+    out property<color> trigger-hover: #2B3240F2;
+    // Trigger outline: thin white, 12% at rest and 22% on hover; focus uses the accent (set by the trigger).
+    out property<color> trigger-edge: #FFFFFF1F;
+    out property<color> trigger-edge-hover: #FFFFFF38;
     out property<color> surface: #181B22FF;
     out property<color> edge: #FFFFFF1F;
     out property<color> accent-edge: ControlStyle.accent.with-alpha(0.30);
@@ -42,7 +45,7 @@ export component Dropdown inherits Rectangle {
     border-radius: 8px;
     border-width: (root.focused || kbd.has-focus) ? 2px : 1px;
     border-color: (root.focused || kbd.has-focus) ? ControlStyle.accent
-        : ((root.open || trigger.has-hover) ? MenuLook.accent-edge-strong : MenuLook.accent-edge);
+        : ((root.open || trigger.has-hover) ? MenuLook.trigger-edge-hover : MenuLook.trigger-edge);
     opacity: root.disabled ? 0.45 : 1;
     animate background, border-color, border-width, opacity { duration: ControlStyle.normal; easing: ease-in-out; }
 

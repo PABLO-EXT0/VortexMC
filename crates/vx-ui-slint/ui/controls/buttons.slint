@@ -5,8 +5,9 @@ import { BusySpinner } from "busy-spinner.slint";
 
 // Buttons: kind is "primary", "secondary" or "ghost". Set hovered/down/focused to preview a state;
 // real pointer and keyboard input sets the same states on its own.
-// Primary is the accent fill with a light top gradient, a 1px top highlight and a glow on hover.
-// Secondary is an opaque dark surface with some accent mixed in. Ghost is clear until hovered and takes accent text.
+// Primary is the accent fill with a light top gradient, a lighter accent 1px edge, a 1px top highlight and a glow on hover.
+// Secondary is an opaque dark surface with a thin white outline (12%, 22% on hover) and a faint top highlight.
+// Ghost is clear until hovered, takes accent text and carries the same thin outline.
 // Disabled is opaque too (no see-through), with muted text and no glow.
 // busy: the label stays, a spinning arc sits to its left and clicks are ignored. Reduced motion shows "..." instead.
 // Press: the body insets by press-scale while held and springs back on release, with a ripple from the
@@ -28,11 +29,12 @@ export component Button inherits Rectangle {
     property<color> body-fill: root.disabled ? #2A2D33E6
         : root.primary ? (root.held ? ControlStyle.accent.darker(0.12) : (root.lit ? ControlStyle.accent.brighter(0.08) : ControlStyle.accent))
         : root.ghost ? (root.held ? ControlStyle.accent.with-alpha(0.22) : (root.lit ? ControlStyle.accent.with-alpha(0.12) : #00000000))
-        : (root.held ? #171B22FF.mix(ControlStyle.accent, 0.90) : (root.lit ? #1C2029FF.mix(ControlStyle.accent, 0.82) : #1C2029FF.mix(ControlStyle.accent, 0.88)));
+        : (root.held ? #1B2029FF.mix(ControlStyle.accent, 0.90) : (root.lit ? #242A35FF.mix(ControlStyle.accent, 0.82) : #242A35FF.mix(ControlStyle.accent, 0.88)));
+    // Thin outline: white 12% at rest, 22% on hover or press. Primary gets a lighter accent edge instead.
     property<color> body-edge: root.disabled ? #FFFFFF14
-        : root.primary ? ControlStyle.accent.darker(0.20)
-        : root.ghost ? #00000000
-        : ControlStyle.accent.with-alpha(root.held ? 0.45 : (root.lit ? 0.60 : 0.35));
+        : root.primary ? ControlStyle.accent.brighter(root.lit ? 0.35 : 0.25)
+        : (root.held || root.lit) ? #FFFFFF38
+        : #FFFFFF1F;
     property<color> label-ink: root.disabled ? #FFFFFF73
         : root.primary ? ControlStyle.on-accent
         : root.ghost ? ControlStyle.accent
@@ -70,8 +72,8 @@ export component Button inherits Rectangle {
             // 1px top highlight, inset so it stops short of the rounded corners.
             Rectangle {
                 x: 8px; y: 0px; width: parent.width - 16px; height: 1px;
-                background: #FFFFFF59;
-                opacity: (root.primary && !root.disabled) ? 1 : 0;
+                background: root.primary ? #FFFFFF59 : #FFFFFF18;
+                opacity: (!root.ghost && !root.disabled) ? 1 : 0;
                 animate opacity { duration: ControlStyle.normal; easing: ease-out; }
             }
 

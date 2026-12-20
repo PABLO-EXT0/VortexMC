@@ -26,6 +26,8 @@ export component HomePage inherits Rectangle {
     callback launch-instance(string);
     callback stop-instance(string);
     callback page-recent(int);
+    callback random-wallpaper();
+    callback prev-wallpaper();
     callback next-wallpaper();
     callback toggle-picker();
     callback create-instance();
@@ -57,6 +59,8 @@ export component HomePage inherits Rectangle {
         launch(instance-id) => { root.launch-instance(instance-id); }
         stop(instance-id) => { root.stop-instance(instance-id); }
         page(delta) => { root.page-recent(delta); }
+        random-wallpaper => { root.random-wallpaper(); }
+        prev-wallpaper => { root.prev-wallpaper(); }
         next-wallpaper => { root.next-wallpaper(); }
         open-picker => { root.toggle-picker(); }
         cover-clicked(instance-id) => { root.pick-cover(instance-id); }

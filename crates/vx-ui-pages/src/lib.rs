@@ -34,6 +34,16 @@ fn discover_tour(ui: &AppWindow, routes: &mut route::RouteDispatch) {
     });
 }
 
+/// The header refresh button: runs every route hook again for the page on screen. Each page's hook reloads its
+/// own data on a visit (Home recent, Instances, Discover, Accounts, Horizon, Servers, Skin, Settings), so a
+/// refresh reads the same data a fresh visit would. Header panels leave the route alone.
+fn refresh_page(ui: &slint::Weak<AppWindow>, routes: &route::RouteDispatch) {
+    if let Some(ui) = ui.upgrade() {
+        let route = ui.global::<Nav>().get_route();
+        routes.dispatch(&route);
+    }
+}
+
 /// Runs on the UI thread before the window shows. The returned guard keeps timers alive.
 pub fn attach(
     ui: &AppWindow,
@@ -75,6 +85,12 @@ pub fn attach(
             .unwrap_or_default();
         start_route::remember(&bridge, saved, &mut routes);
     }
+    // Shared so the header refresh can run the same hooks again for the page on screen.
+    let routes = std::rc::Rc::new(routes);
+    let refresh_routes = routes.clone();
+    let refresh_weak = ui.as_weak();
+    ui.global::<Nav>()
+        .on_refresh_page(move || refresh_page(&refresh_weak, &refresh_routes));
     ui.global::<Nav>()
         .on_route_changed(move |route| routes.dispatch(&route));
     if let Some(route) = startup {

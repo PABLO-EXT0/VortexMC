@@ -1,11 +1,16 @@
 //! Controller and view model for the instance detail page.
 pub mod cache;
+mod content_rules;
 mod model;
 mod screenshot;
 mod search;
 mod thumbnails;
 mod versions;
 
+pub use content_rules::{
+    add_action, clamp_scroll, conflict_text, find_item, item_detail, remove_intent, reveal_intent,
+    tab_items, toggle_intent, AddAction, MODS, RESOURCE_PACKS, SHADERS,
+};
 pub use model::{display_label, ContentItem, Health, InstanceViewModel, PageStatus, ViewError};
 pub use screenshot::{load_fixture, screenshot_states, Fixture};
 pub use search::{filtered_items, matches_query};

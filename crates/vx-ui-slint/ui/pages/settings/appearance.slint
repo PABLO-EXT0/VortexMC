@@ -7,19 +7,41 @@ import { SettingsState } from "state.slint";
 import { Tokens, Type } from "../../tokens.slint";
 import { SettingsStyle } from "style.slint";
 
+// One sub-tab: its width is the label's own preferred width, so the highlight can match it exactly.
+// The label is always 600 weight so the width does not change when the selection moves.
+component SubTab inherits Rectangle {
+    in property<string> label;
+    in property<bool> selected: false;
+    callback clicked();
+    preferred-width: lbl.preferred-width + 28px;
+    preferred-height: 36px;
+    horizontal-stretch: 0;
+    border-radius: 6px;
+    background: area.has-hover && !root.selected ? #FFFFFF12 : transparent;
+    animate background { duration: ControlStyle.fast; easing: ease-out; }
+    lbl := Text { x: 0px; width: parent.width; height: parent.height; text: root.label; font-family: Type.ui-family; font-size: SettingsStyle.subtab-size; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; color: root.selected ? Tokens.accent : #C7C7CBFF; animate color { duration: ControlStyle.fast; easing: ease-out; } }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
 export component AppearanceView inherits Rectangle {
     callback changed(string, string);
     callback action(string, string);
     width: 973px; height: 850px; background: transparent;
     PageTitle { value: "Appearance"; }
-    // Tab x and underline widths are measured from Linux/37-39: Theme 520, Wallpapers 622, Presets 763 (page x 478).
-    for tab[index] in ["Theme", "Wallpapers", "Presets"]: Rectangle {
-        x: index == 0 ? 24px : (index == 1 ? 126px : 267px);
-        y: 80px; width: index == 0 ? 65px : (index == 1 ? 106px : 70px); height: 36px;
-        background: tab-area.has-hover && SettingsState.subsection != tab ? #FFFFFF12 : transparent; animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 6px;
-        Text { width: parent.width; height: 36px; text: tab; color: SettingsState.subsection == tab ? Tokens.accent : #C7C7CBFF; font-family: Type.ui-family; font-size: SettingsStyle.subtab-size; font-weight: SettingsState.subsection == tab ? 600 : 500; vertical-alignment: center; }
-        Rectangle { y: 33px; width: parent.width; height: 3px; background: SettingsState.subsection == tab ? Tokens.accent : transparent; }
-        tab-area := TouchArea { mouse-cursor: pointer; clicked => { SettingsState.subsection = tab; } }
+    // Sub-tab row, centred in the 926 px content width. Each tab is sized from its own label (preferred width plus
+    // 14 px each side), so nothing is a guessed constant. One bar slides under the selected tab's real x and width.
+    Rectangle { x: SettingsStyle.pad; y: 80px; width: SettingsStyle.content-width; height: 36px; background: transparent;
+        selection := Rectangle {
+            x: SettingsState.subsection == "Theme" ? tab-theme.x : (SettingsState.subsection == "Wallpapers" ? tab-wallpapers.x : tab-presets.x);
+            width: SettingsState.subsection == "Theme" ? tab-theme.width : (SettingsState.subsection == "Wallpapers" ? tab-wallpapers.width : tab-presets.width);
+            y: 33px; height: 3px; background: Tokens.accent;
+            animate x, width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        }
+        HorizontalLayout { width: parent.width; height: parent.height; alignment: center; spacing: 4px;
+            tab-theme := SubTab { label: "Theme"; selected: SettingsState.subsection == "Theme"; clicked => { SettingsState.subsection = "Theme"; } }
+            tab-wallpapers := SubTab { label: "Wallpapers"; selected: SettingsState.subsection == "Wallpapers"; clicked => { SettingsState.subsection = "Wallpapers"; } }
+            tab-presets := SubTab { label: "Presets"; selected: SettingsState.subsection == "Presets"; clicked => { SettingsState.subsection = "Presets"; } }
+        }
     }
     if SettingsState.subsection == "Theme": ThemePanel { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
     if SettingsState.subsection == "Wallpapers": WallpapersPanel { changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }

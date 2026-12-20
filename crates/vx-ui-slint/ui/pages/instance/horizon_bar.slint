@@ -101,32 +101,34 @@ export component HorizonBar inherits Rectangle {
     // Outside click: while a menu is open, a transparent area behind the controls closes it.
     if root.menu != "": TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.menu = ""; } }
 
-    // Labels and the three dropdowns (mockups 27-30).
-    Text { x: 22px; y: 62px; text: "Runtime"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
-    Text { x: 234px; y: 62px; text: "Base build"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
-    Text { x: 416px; y: 62px; text: "Build profile"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon && !root.is-nightly; }
-    InstanceDropdown { x: 22px; y: 80px; width: 200px; height: 40px; value: root.is-horizon ? root.runtime-name : root.loader; open: root.menu == "runtime"; visible: root.is-horizon; clicked => { root.toggle("runtime"); } }
-    InstanceDropdown { x: 234px; y: 80px; width: 170px; height: 40px; value: root.base-build == "" ? "Not set" : root.base-build; open: root.menu == "base"; visible: root.is-horizon; clicked => { root.toggle("base"); } }
-    InstanceDropdown { x: 416px; y: 80px; width: 180px; height: 40px; value: root.build-profile; open: root.menu == "profile"; visible: root.is-horizon && !root.is-nightly; clicked => { root.toggle("profile"); } }
+    // Labels and the three dropdowns (mockups 27-30). The row starts 16 px under the divider at y 52. Each label
+    // sits 6 px above its control, and the controls and the actions share one line (y 92, 40 px tall, centre 112).
+    // Dropdowns are 12 px apart.
+    Text { x: 22px; y: 68px; height: 18px; text: "Runtime"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
+    Text { x: 234px; y: 68px; height: 18px; text: "Base build"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
+    Text { x: 416px; y: 68px; height: 18px; text: "Build profile"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon && !root.is-nightly; }
+    InstanceDropdown { x: 22px; y: 92px; width: 200px; height: 40px; value: root.is-horizon ? root.runtime-name : root.loader; open: root.menu == "runtime"; visible: root.is-horizon; clicked => { root.toggle("runtime"); } }
+    InstanceDropdown { x: 234px; y: 92px; width: 170px; height: 40px; value: root.base-build == "" ? "Not set" : root.base-build; open: root.menu == "base"; visible: root.is-horizon; clicked => { root.toggle("base"); } }
+    InstanceDropdown { x: 416px; y: 92px; width: 180px; height: 40px; value: root.build-profile; open: root.menu == "profile"; visible: root.is-horizon && !root.is-nightly; clicked => { root.toggle("profile"); } }
 
     // Actions.
     // The action buttons sit at the right edge, 12 px apart: Check base, Prepare game, then Build mods.
     // With no Build mods button (Nightly), Prepare game takes its place at the edge.
     property<length> prepare-x: root.width - 182px - (root.is-nightly ? 0px : 172px);
-    InstanceActionButton { x: root.prepare-x - 152px; y: 80px; width: 140px; height: 40px; label: "Check base"; disabled: root.operation-state != ""; visible: root.is-horizon; clicked => { root.check-base(); } }
-    InstanceActionButton { x: root.prepare-x; y: 80px; width: 160px; height: 40px; label: "Prepare game"; disabled: root.operation-state != "" || root.base-build == ""; visible: root.is-horizon; clicked => { root.prepare-game(); } }
-    InstanceActionButton { x: parent.width - 182px; y: 80px; width: 160px; height: 40px; label: root.operation-state == "building" ? "Building…" : "Build mods"; primary: true; disabled: root.operation-state != ""; visible: root.is-horizon && !root.is-nightly; clicked => { root.build-mods(); } }
+    InstanceActionButton { x: root.prepare-x - 152px; y: 92px; width: 140px; height: 40px; label: "Check base"; disabled: root.operation-state != ""; visible: root.is-horizon; clicked => { root.check-base(); } }
+    InstanceActionButton { x: root.prepare-x; y: 92px; width: 160px; height: 40px; label: "Prepare game"; disabled: root.operation-state != "" || root.base-build == ""; visible: root.is-horizon; clicked => { root.prepare-game(); } }
+    InstanceActionButton { x: parent.width - 182px; y: 92px; width: 160px; height: 40px; label: root.operation-state == "building" ? "Building…" : "Build mods"; primary: true; disabled: root.operation-state != ""; visible: root.is-horizon && !root.is-nightly; clicked => { root.build-mods(); } }
 
     // Status line under the controls: progress, the result of Check base, or the error of an action.
     Text {
-        x: 22px; y: 124px; width: parent.width - 44px; height: 18px; visible: root.is-horizon && root.status-text != "";
+        x: 22px; y: 138px; width: parent.width - 44px; height: 16px; visible: root.is-horizon && root.status-text != "";
         text: root.status-text; color: root.status-error ? Tokens.error : InstanceStyle.secondary-text;
         font-family: "Inter"; font-size: 13px; overflow: elide;
     }
 
     // Runtime menu: Horizon native is the only runtime. Nothing to choose, so no backend call.
     Popover {
-        x: 22px; width: 300px; height: 84px; rest-y: 122px; open: root.menu == "runtime";
+        x: 22px; width: 300px; height: 84px; rest-y: 136px; open: root.menu == "runtime";
         MenuRow { x: 0px; y: 6px; width: parent.width; label: root.runtime-name; checked: true; active: root.menu == "runtime"; shown: root.menu == "runtime"; clicked => { root.menu = ""; } }
         Text {
             x: 12px; y: 46px; width: parent.width - 24px; height: 22px;
@@ -136,7 +138,7 @@ export component HorizonBar inherits Rectangle {
 
     // Base build menu: the builds this instance can use. None installed: a note and a way to Horizon.
     Popover {
-        x: 236px; width: 300px; height: min(root.base-rows * 38px, 228px) + 12px; rest-y: 122px; open: root.menu == "base";
+        x: 236px; width: 300px; height: min(root.base-rows * 38px, 228px) + 12px; rest-y: 136px; open: root.menu == "base";
         Flickable {
             x: 0px; y: 6px; width: parent.width; height: parent.height - 12px;
             content-width: parent.width; content-height: root.base-rows * 38px;
@@ -166,7 +168,7 @@ export component HorizonBar inherits Rectangle {
 
     // Build profile menu: Performance, Dev and Release. The choice is sent in lower case, as the backend names it.
     Popover {
-        x: 420px; width: 180px; height: 3 * 38px + 12px; rest-y: 122px; open: root.menu == "profile";
+        x: 420px; width: 180px; height: 3 * 38px + 12px; rest-y: 136px; open: root.menu == "profile";
         for option[i] in ["Performance", "Dev", "Release"]: MenuRow {
             x: 0px; y: 6px + i * 38px; width: parent.width;
             label: option;

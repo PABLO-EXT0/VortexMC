@@ -21,6 +21,8 @@ export component RecentRail inherits Rectangle {
     callback launch(string);
     callback stop(string);
     callback page(int);
+    callback random-wallpaper();
+    callback prev-wallpaper();
     callback next-wallpaper();
     callback open-picker();
     callback cover-clicked(string);
@@ -49,9 +51,9 @@ export component RecentRail inherits Rectangle {
         init => { self.shown = true; }
         opacity: self.shown ? 1 : 0;
         animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        HomeIconAction { x: 6px; glyph: "‹"; label: "Previous recent instances"; disabled: root.loading || !root.can-page; clicked => { root.page(-1); } }
-        HomeIconAction { x: 41px; glyph: "picture"; label: "Next wallpaper"; disabled: root.loading; clicked => { root.next-wallpaper(); } }
-        HomeIconAction { x: 76px; glyph: "›"; label: "Next recent instances"; disabled: root.loading || !root.can-page; clicked => { root.page(1); } }
+        HomeIconAction { x: 6px; glyph: "‹"; label: "Previous wallpaper"; disabled: root.loading; clicked => { root.prev-wallpaper(); } }
+        HomeIconAction { x: 41px; glyph: "picture"; label: "Random wallpaper"; disabled: root.loading; clicked => { root.random-wallpaper(); } }
+        HomeIconAction { x: 76px; glyph: "›"; label: "Next wallpaper"; disabled: root.loading; clicked => { root.next-wallpaper(); } }
     }
     if root.loading: FrostPanel {
         x: 0px; y: 457px; width: parent.width; height: 398px;

@@ -176,7 +176,7 @@ pub struct HomeImages {
 pub fn decode_images(vm: &HomeViewModel) -> HomeImages {
     let mut images = HomeImages::default();
     for card in vm.recent.iter().chain(vm.instances.iter()) {
-        // A card with no picture, or one that fails to decode, gets its generated scene, never an empty slot.
+        // A card with no picture, or one that fails to decode, gets its generated bundled wallpaper, never an empty slot.
         let cover = card
             .cover
             .as_deref()
@@ -346,13 +346,8 @@ pub fn decode_cover(cover: &str, size: (u32, u32)) -> Picture {
     let Some(name) = cover.strip_prefix("builtin:") else {
         return Picture::decode(cover, size);
     };
-    let bytes: &[u8] = match name {
-        "aurora" => include_bytes!("../../vx-home/assets/wallpapers/aurora.webp"),
-        "cherry-grove" => include_bytes!("../../vx-home/assets/wallpapers/cherry-grove.webp"),
-        "lakeside" => include_bytes!("../../vx-home/assets/wallpapers/lakeside.webp"),
-        "tropical-cove" => include_bytes!("../../vx-home/assets/wallpapers/tropical-cove.webp"),
-        "windmill-dusk" => include_bytes!("../../vx-home/assets/wallpapers/windmill-dusk.webp"),
-        _ => return Picture::decode("", size),
+    let Some(bytes) = cover_art::bundled_bytes(name) else {
+        return Picture::decode("", size);
     };
     let pixels = vx_ui_skin::wallpaper::load_blurred_bytes(cover, bytes, size, 0)
         .map(|p| {
