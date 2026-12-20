@@ -1,17 +1,19 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { ButtonStyle } from "../../controls/button-style.slint";
+import { BusySpinner } from "../../controls/busy-spinner.slint";
 import { Tokens } from "../../tokens.slint";
 import { Pressable } from "../../widgets/motion.slint";
 
 // Account-page button. primary is the accent fill (light top, 1px highlight); otherwise secondary (opaque, accent-tinted).
 // Pressable shrinks it while held and ripples from the pointer; the face is a child so it shrinks with the press.
-// Disabled is opaque and muted.
+// Disabled is opaque and muted. busy keeps the label, shows a spinner to its left and ignores clicks.
 export component ProfileButton inherits Pressable {
     in property<string> label;
     in property<bool> primary: false;
     in property<bool> disabled: false;
+    in property<bool> busy: false;
     in property<int> label-weight: 500;
-    enabled: !root.disabled;
+    enabled: !root.disabled && !root.busy;
     Rectangle {
         width: parent.width;
         height: parent.height;
@@ -40,6 +42,27 @@ export component ProfileButton inherits Pressable {
             animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         }
     }
-    Text { width: parent.width; height: parent.height; text: root.label; color: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? #17191DFF : ButtonStyle.ink); animate color { duration: ControlStyle.normal; easing: ease-in-out; } font-size: 17px; font-weight: root.label-weight; horizontal-alignment: center; vertical-alignment: center; }
+    // Busy spinner: left of the label; the label shifts right by the spinner's 22 px (14 px mark plus gap).
+    spinner := BusySpinner {
+        x: (parent.width - label-text.width - 22px) / 2;
+        y: (parent.height - self.height) / 2;
+        ink: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? #17191DFF : ButtonStyle.ink);
+        opacity: root.busy ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+    }
+    label-text := Text {
+        property<length> lead: root.busy ? 22px : 0px;
+        width: min(self.preferred-width, parent.width - 32px);
+        height: parent.height;
+        x: (parent.width - self.width - self.lead) / 2 + self.lead;
+        animate x { duration: ControlStyle.normal; easing: ease-out; }
+        text: root.label;
+        color: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? #17191DFF : ButtonStyle.ink);
+        animate color { duration: ControlStyle.normal; easing: ease-in-out; }
+        font-size: 17px;
+        font-weight: root.label-weight;
+        overflow: elide;
+        vertical-alignment: center;
+    }
     if root.has-focus: Rectangle { width: parent.width; height: parent.height; border-radius: 10px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
 }

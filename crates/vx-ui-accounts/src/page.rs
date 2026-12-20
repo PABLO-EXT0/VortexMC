@@ -1,10 +1,15 @@
 use crate::header::{self, face};
 use slint::ComponentHandle;
+use std::sync::atomic::{AtomicBool, Ordering};
 use vx_ui_bridge::Bridge;
 use vx_ui_core::model;
 use vx_ui_core::route::RouteDispatch;
 use vx_ui_skin::tour;
 use vx_ui_slint::{AccountRow, AccountsState, AppWindow, Nav};
+
+/// Whether the active account is offline. Set on every page update; the Change skin callback reads it so a stale
+/// button press can never open the skin page for a Microsoft or Ely.by account.
+static CHANGE_SKIN_ALLOWED: AtomicBool = AtomicBool::new(false);
 
 fn initials(name: &str) -> String {
     name.chars()
@@ -19,6 +24,7 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: crate::AccountsModel) {
     state.set_message("".into());
     state.set_token_warning(m.token_warning().into());
     let active = m.active().cloned();
+    CHANGE_SKIN_ALLOWED.store(m.active_can_change_skin(), Ordering::SeqCst);
     // The list shows the other players; the active one has its own card. The header counts everyone.
     let rows: Vec<AccountRow> = m
         .others()
@@ -254,6 +260,9 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     // The Skin page edits the active account; the Change skin button exists only on the active card.
     let w = ui.as_weak();
     state.on_change_skin(move |_id| {
+        if !CHANGE_SKIN_ALLOWED.load(Ordering::SeqCst) {
+            return;
+        }
         if let Some(ui) = w.upgrade() {
             ui.global::<Nav>().invoke_go("skin".into());
         }

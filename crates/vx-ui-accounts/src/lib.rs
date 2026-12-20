@@ -36,6 +36,11 @@ impl AccountKind {
         }
     }
 
+    /// Only offline profiles change skin in the launcher. Microsoft and Ely.by skins are changed on their websites.
+    pub fn can_change_skin(self) -> bool {
+        self == Self::Offline
+    }
+
     fn parse(value: &str) -> Self {
         match value {
             "microsoft" => Self::Microsoft,
@@ -125,6 +130,12 @@ impl AccountsModel {
         self.accounts
             .iter()
             .filter(|account| Some(account.id.as_str()) != self.active_id.as_deref())
+    }
+
+    /// True when the active account is offline, so the Change skin button applies to it.
+    pub fn active_can_change_skin(&self) -> bool {
+        self.active()
+            .is_some_and(|account| account.kind.can_change_skin())
     }
 
     pub fn other_count(&self) -> usize {
@@ -525,6 +536,24 @@ mod tests {
             vec![json!("user"), json!("secret"), json!("123456"), Value::Null]
         );
         assert_eq!(add_offline(" Pablo ").1, vec![json!("Pablo")]);
+    }
+
+    #[test]
+    fn change_skin_only_for_active_offline_profile() {
+        assert!(AccountKind::Offline.can_change_skin());
+        assert!(!AccountKind::Microsoft.can_change_skin());
+        assert!(!AccountKind::Elyby.can_change_skin());
+        let model = |active: &str| {
+            AccountsModel::from_value(&json!({
+                "accounts":[{"id":"ms","name":"Pablo","type":"microsoft"},{"id":"ely","name":"Mika","type":"elyby"},{"id":"off","name":"Local","type":"offline"}],
+                "active":active
+            }))
+        };
+        assert!(!model("ms").active_can_change_skin());
+        assert!(!model("ely").active_can_change_skin());
+        assert!(model("off").active_can_change_skin());
+        assert!(!model("missing").active_can_change_skin());
+        assert!(!AccountsModel::default().active_can_change_skin());
     }
 
     #[test]
