@@ -102,15 +102,16 @@ export component DiscoverResultsPanel inherits Rectangle {
             property<length> cards-height: self.visible-count == 0 ? 74px : ceil(self.visible-count / root.columns) * root.card-pitch;
             content-height: root.grid-top + self.cards-height + (root.has-more || root.loading-more ? 64px : 0px);
 
-            // Soft smoked pill backs the heading and the count, keeping the wallpaper glowing behind.
-            Rectangle { x: 0px; y: root.results-head; width: parent.width; height: 32px; border-radius: 10px; background: Tokens.frost-tint.with-alpha(0.38); border-width: 1px; border-color: Tokens.border; }
+            // Subtle status line: heading and Showing X of Y count
             Text {
-                x: 14px; y: root.results-head; width: parent.width - 334px; height: 30px; text: root.installed-only ? "Installed in loaded results" : "All results";
-                color: Style.text; font-size: 21px; font-weight: 650; vertical-alignment: center;
+                x: 4px; y: root.results-head; width: max(0px, parent.width - 260px); height: 28px;
+                text: root.installed-only ? "Installed in loaded results" : "All results";
+                color: Style.text; font-family: "Inter"; font-size: 16px; font-weight: 700; vertical-alignment: center;
             }
             Text {
-                x: parent.width - 334px; y: root.results-head; width: 320px; height: 30px; text: root.installed-only ? grid.visible-count + " installed" : root.results-summary;
-                color: Style.muted; font-size: 15px; horizontal-alignment: right; vertical-alignment: center;
+                x: max(0px, parent.width - 252px); y: root.results-head; width: 248px; height: 28px;
+                text: root.installed-only ? grid.visible-count + " installed" : root.results-summary;
+                color: Style.muted; font-family: "Inter"; font-size: 13px; horizontal-alignment: right; vertical-alignment: center;
             }
 
             rank-layout := VerticalLayout {

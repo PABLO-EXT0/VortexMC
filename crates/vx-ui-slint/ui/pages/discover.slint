@@ -1,6 +1,8 @@
+import { ControlStyle } from "../controls/style.slint";
 import { Tokens } from "../tokens.slint";
 import { DiscoverStyle as Style } from "discover/style.slint";
-import { DiscoverFilterPanel } from "discover/filter_panel.slint";
+import { DiscoverSearchBar } from "discover/search_bar.slint";
+import { DiscoverFilterRail } from "discover/filter_rail.slint";
 import { DiscoverResultsPanel } from "discover/results_panel.slint";
 import { DiscoverFilterMenu } from "discover/filter_menu.slint";
 import { ReviewDialog } from "discover/review_dialog.slint";
@@ -37,6 +39,8 @@ export component DiscoverPage inherits Rectangle {
     in-out property <string> pack-version-value <=> DiscoverState.pack-version-value;
     // Local view of already loaded search results.
     in-out property<bool> installed-only: false;
+    // Collapsible left filter rail state (default open).
+    property <bool> rail-open: true;
     // Where the modpack picker opens: under the Version button that was pressed, in this page's coordinates.
     property <length> pack-menu-x: 0px;
     property <length> pack-menu-y: 0px;
@@ -44,43 +48,69 @@ export component DiscoverPage inherits Rectangle {
     property <length> menu-x: 0px;
     property <length> menu-y: 0px;
     // Centered frosted-glass column.
-    property <length> col-w: max(0px, min(root.width - 72px, 1260px));
+    property <length> col-w: max(0px, min(root.width - 72px, 1280px));
     property <length> col-x: (root.width - root.col-w) / 2;
+    property <length> rail-offset: root.rail-open ? 244px : 0px;
     // Where each menu opens when no press has placed it (the screenshot tour opens them directly): under its control.
-    property <length> menu-x-at: root.menu-x > 0px ? root.menu-x : (root.open-menu == "content" ? root.col-x + 560px : root.open-menu == "loader" ? root.col-x + 390px : root.open-menu == "minecraft" ? root.col-x + 530px : root.open-menu == "category" ? root.col-x + 650px : root.open-menu == "source" ? root.col-x + 830px : root.open-menu == "sort" ? root.col-x + 960px : root.col-x + root.col-w - 286px);
-    property <length> menu-y-at: root.menu-y > 0px ? root.menu-y : (root.open-menu == "content" || root.open-menu == "instance" ? 60px : 106px);
+    property <length> menu-x-at: root.menu-x > 0px ? root.menu-x : (root.open-menu == "instance" ? root.col-x + root.col-w - 335px : root.col-x + 14px);
+    property <length> menu-y-at: root.menu-y > 0px ? root.menu-y : (root.open-menu == "instance" ? 64px : 140px);
     background: transparent;
 
     TouchArea { width: root.width; height: root.height; clicked => { root.open-menu = ""; } }
-    // Header and results sit in the centered frosted-glass column.
-    DiscoverFilterPanel {
-        x: root.col-x; y: 0px; width: root.col-w; height: 156px;
-        search-text: root.search-text; instance-name: root.instance-name;
-        content-value: root.content-value; loader-value: root.loader-value; minecraft-value: root.minecraft-value;
-        category-value: root.category-value; source-value: root.source-value; sort-value: root.sort-value;
-        open-menu: root.open-menu; show-incompatible: root.show-incompatible; installed-only: root.installed-only;
+    // Clean single-row top search bar (56px tall).
+    DiscoverSearchBar {
+        x: root.col-x; y: 8px; width: root.col-w; height: 56px;
+        search-text: root.search-text;
+        instance-name: root.instance-name;
+        rail-open: root.rail-open;
         instance-disabled: root.loader-value == "Horizon" && root.horizon-instances.length == 0;
+        instance-menu-open: root.open-menu == "instance";
         searching: DiscoverState.result-state == "loading";
+        toggle-rail => { root.rail-open = !root.rail-open; root.open-menu = ""; }
         search-edited(value) => { root.search-text = value; }
         search-request(query) => { root.result-state = "loading"; DiscoverState.search-request(query); }
-        filter-open(menu, x, y) => {
-            root.menu-x = x - root.absolute-position.x;
-            root.menu-y = y - root.absolute-position.y;
-            root.open-menu = root.open-menu == menu ? "" : menu;
-        }
         instance-open(x, y) => {
             root.menu-x = x - root.absolute-position.x;
             root.menu-y = y - root.absolute-position.y;
             root.open-menu = root.open-menu == "instance" ? "" : "instance";
         }
-        content-pick(option) => { root.select-option("content", option); }
-        filter-pick(menu, option) => { root.select-option(menu, option); }
-        toggle-installed => { root.installed-only = !root.installed-only; }
-        clear-filters => { root.clear-filters(); }
-        toggle-incompatible(value) => { root.show-incompatible = value; DiscoverState.filter-changed("show-incompatible", value ? "true" : "false"); root.result-state = "loading"; DiscoverState.search-request(root.search-text); }
     }
+    // Collapsible left filter rail (228px expanded / 0px collapsed).
+    DiscoverFilterRail {
+        x: root.col-x; y: 80px; height: max(0px, parent.height - 88px);
+        rail-open: root.rail-open;
+        content-value: root.content-value;
+        loader-value: root.loader-value;
+        minecraft-value: root.minecraft-value;
+        category-value: root.category-value;
+        source-value: root.source-value;
+        sort-value: root.sort-value;
+        open-menu: root.open-menu;
+        installed-only: root.installed-only;
+        show-incompatible: root.show-incompatible;
+        collapse-rail => { root.rail-open = false; root.open-menu = ""; }
+        content-pick(option) => { root.select-option("content", option); }
+        filter-open(menu, x, y) => {
+            root.menu-x = x - root.absolute-position.x;
+            root.menu-y = y - root.absolute-position.y;
+            root.open-menu = root.open-menu == menu ? "" : menu;
+        }
+        toggle-installed => { root.installed-only = !root.installed-only; }
+        toggle-incompatible(value) => {
+            root.show-incompatible = value;
+            DiscoverState.filter-changed("show-incompatible", value ? "true" : "false");
+            root.result-state = "loading";
+            DiscoverState.search-request(root.search-text);
+        }
+        clear-filters => { root.clear-filters(); }
+    }
+    // Right uncrowded 2-column results grid (16px gutter from rail).
     DiscoverResultsPanel {
-        x: root.col-x; y: 164px; width: root.col-w; height: max(0px, parent.height - 164px);
+        x: root.col-x + root.rail-offset;
+        y: 80px;
+        width: max(0px, root.col-w - root.rail-offset);
+        height: max(0px, parent.height - 80px);
+        animate x, width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         results: root.results; installed-only: root.installed-only; result-state: root.result-state; loading-more: root.loading-more;
         has-more: DiscoverState.has-more; results-summary: DiscoverState.results-summary; wave-start: DiscoverState.wave-start;
         error-source: DiscoverState.error-source; sort-value: root.sort-value;
