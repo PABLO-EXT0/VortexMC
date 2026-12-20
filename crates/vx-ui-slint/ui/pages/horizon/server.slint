@@ -4,12 +4,10 @@ import { GlassCard } from "./glass_card.slint";
 import { ActionButton } from "./action_button.slint";
 import { HorizonPill } from "./pill.slint";
 
-// Dedicated server: the state the launcher reads from upstream, a warning while offline mode is on, and
-// Start, Stop, the setup sheet and the console.
+// Horizon Local Server control card: status pill, address/hint, offline warning, and 2x2 controls.
 export component HorizonServerCard inherits GlassCard {
     in property<string> server-label;
     in property<bool> server-offline: false;
-    /// "Players join at ..." once the server is set up; empty until then.
     in property<string> server-address: "";
     in property<bool> can-start: false;
     in property<bool> can-stop: false;
@@ -20,45 +18,65 @@ export component HorizonServerCard inherits GlassCard {
     callback stop();
     callback open-setup();
     callback open-console();
-    property<length> btn-w: (root.width - 48px - 12px) / 2;
+
+    property<length> gap: 10px;
+    property<length> btn-w: (root.width - 40px - root.gap) / 2;
+
+    // Header row with title + status pill right-aligned
     Text {
-        x: 24px; y: 18px; width: root.width - 48px; height: 30px; text: "Horizon Local Server"; overflow: elide; color: Tokens.ink;
-        font-family: "Inter"; font-size: 20px; font-weight: 700; vertical-alignment: center;
+        x: 20px; y: 16px; width: max(0px, root.width - 140px); height: 26px;
+        text: "Horizon Local Server"; overflow: elide; color: Tokens.ink;
+        font-family: "Inter"; font-size: 17px; font-weight: 700; vertical-alignment: center;
     }
     HorizonPill {
-        x: 24px; y: 56px;
+        x: root.width - self.width - 20px; y: 17px;
         label: root.server-label == "" ? "Unknown" : root.server-label;
         tone: root.server-label == "Running" ? "success" : (root.server-label == "Crashed" ? "danger" : "muted");
     }
+
+    // Address / subtitle
     Text {
-        x: 24px; y: 86px; width: root.width - 48px; height: root.server-offline ? 18px : 38px;
+        x: 20px; y: 50px; width: root.width - 40px; height: root.server-offline ? 20px : 38px;
         text: root.server-address == "" ? "Keeps Horizon online for players, even after the launcher closes." : root.server-address;
-        color: Tokens.muted; font-family: "Inter"; font-size: 13px; wrap: word-wrap; overflow: elide; vertical-alignment: top;
+        color: Tokens.muted; font-family: "Inter"; font-size: 12px; wrap: word-wrap; overflow: elide; vertical-alignment: top;
     }
-    if root.server-offline: Text {
-        x: 24px; y: 106px; width: root.width - 48px; height: 44px;
-        text: "Offline mode is on: anyone can join with any name.";
-        color: ControlStyle.warning; font-family: "Inter"; font-size: 13px; wrap: word-wrap; vertical-alignment: center;
+
+    // Offline warning banner when applicable
+    if root.server-offline: Rectangle {
+        x: 20px; y: 74px; width: root.width - 40px; height: 28px; border-radius: 8px;
+        background: ControlStyle.warning.with-alpha(0.10);
+        border-width: 1px; border-color: ControlStyle.warning.with-alpha(0.35);
+        Text {
+            x: 10px; width: parent.width - 20px; height: parent.height;
+            text: "Offline mode is on: anyone can join with any name.";
+            color: ControlStyle.warning; font-family: "Inter"; font-size: 12px; overflow: elide; vertical-alignment: center;
+        }
     }
+
+    // Clean 2x2 action grid
     ActionButton {
-        x: 24px; y: root.height - 104px; width: root.btn-w; height: 40px; label: "Start"; primary: true;
-        disabled: !root.can-start; label-size: 15px;
+        x: 20px; y: root.height - 102px; width: root.btn-w; height: 38px;
+        label: "Start"; primary: true;
+        disabled: !root.can-start; label-size: 14px;
         clicked => { root.start(); }
     }
     ActionButton {
-        x: 24px + root.btn-w + 12px; y: root.height - 104px; width: root.btn-w; height: 40px; label: "Stop";
-        disabled: !root.can-stop; label-size: 15px;
+        x: 20px + root.btn-w + root.gap; y: root.height - 102px; width: root.btn-w; height: 38px;
+        label: "Stop";
+        disabled: !root.can-stop; label-size: 14px;
         clicked => { root.stop(); }
     }
     ActionButton {
-        x: 24px; y: root.height - 54px; width: root.btn-w; height: 40px;
-        label: root.configured ? "Change setup" : "Set up"; primary: !root.configured;
-        disabled: !root.can-setup; label-size: 15px;
+        x: 20px; y: root.height - 54px; width: root.btn-w; height: 38px;
+        label: root.configured ? "Change setup" : "Set up";
+        primary: !root.configured;
+        disabled: !root.can-setup; label-size: 14px;
         clicked => { root.open-setup(); }
     }
     ActionButton {
-        x: 24px + root.btn-w + 12px; y: root.height - 54px; width: root.btn-w; height: 40px; label: "Console";
-        disabled: !root.can-console; label-size: 15px;
+        x: 20px + root.btn-w + root.gap; y: root.height - 54px; width: root.btn-w; height: 38px;
+        label: "Console";
+        disabled: !root.can-console; label-size: 14px;
         clicked => { root.open-console(); }
     }
 }

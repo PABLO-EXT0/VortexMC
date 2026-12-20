@@ -2,52 +2,90 @@ import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { BusySpinner } from "../../controls/busy-spinner.slint";
 import { ActionButton } from "./action_button.slint";
+import { HorizonPill } from "./pill.slint";
 
-// Title row: "HORIZON · <instance> <version>" eyebrow, "Set up Horizon" title, the build in use, and the update button.
+// Hero header row inside the top Horizon Runtime Studio FrostPanel card.
 export component HorizonHeader inherits Rectangle {
     in property<string> instance-name: "";
     in property<string> instance-version: "";
     in property<string> subtitle: "";
     in property<string> update-label: "Check for new build";
+    in property<string> status-label: "Ready";
+    in property<string> status-tone: "accent";
+    in property<string> disk-label: "";
+    in property<string> error-text: "";
+    in property<bool> show-secondary: false;
+    in property<string> secondary-label: "Check for new build";
     in property<bool> busy: false;
     in property<bool> loading: false;
     callback update-clicked();
+    callback secondary-clicked();
+
     property<string> version-text: (root.instance-version == "" || root.instance-version == "—") ? "" : " " + root.instance-version;
+    property<length> right-reserve: root.show-secondary ? 388px : 240px;
+
+    background: transparent;
+
+    // Eyebrow
     Text {
-        x: 0px; y: 0px; width: root.width - 320px; height: 20px; overflow: elide;
-        text: root.instance-name == "" ? "HORIZON" : "HORIZON · " + root.instance-name + root.version-text;
-        color: Tokens.accent; font-family: "Inter"; font-size: 14px; font-weight: 600; letter-spacing: 1.6px;
+        x: 0px; y: 0px; width: max(0px, root.width - root.right-reserve); height: 18px; overflow: elide;
+        text: root.instance-name == "" ? "HORIZON RUNTIME" : "HORIZON · " + root.instance-name + root.version-text;
+        color: Tokens.accent; font-family: "Inter"; font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
         vertical-alignment: center;
     }
-    Text {
-        x: 0px; y: 20px; width: root.width - 280px; height: 44px; text: "Horizon Runtime"; color: Tokens.ink;
-        font-family: "Inter"; font-size: 28px; font-weight: 700; vertical-alignment: center;
+
+    // Main title
+    title-txt := Text {
+        x: 0px; y: 18px; width: self.preferred-width; height: 34px;
+        text: "Horizon Runtime"; color: Tokens.ink;
+        font-family: "Inter"; font-size: 26px; font-weight: 700; vertical-alignment: center;
     }
-    // Backs the status line, so it stays readable over bright scenery.
-    Rectangle {
-        x: 0px; y: 56px; width: root.width - 280px; height: 18px;
-        border-radius: 15px; background: transparent;
+
+    // Status pill right beside the title
+    status-pill := HorizonPill {
+        x: min(title-txt.preferred-width + 14px, max(0px, root.width - root.right-reserve - self.width));
+        y: 23px;
+        label: root.status-label;
+        tone: root.status-tone;
+        visible: root.width >= 560px;
     }
+
+    // Subtle disk free pill beside the status pill
+    if root.disk-label != "" && root.width >= 760px: HorizonPill {
+        x: status-pill.x + status-pill.width + 8px;
+        y: 23px;
+        label: root.disk-label;
+        tone: "muted";
+    }
+
+    // Subtitle or inline error text
     subtitle-text := Text {
-        x: 0px; y: 57px; width: root.width - 280px; height: 18px; overflow: elide;
-        text: root.subtitle == "" ? "Four steps to get Horizon running." : root.subtitle;
-        color: Tokens.muted; font-family: "Inter"; font-size: 13px; vertical-alignment: center;
+        x: 0px; y: 54px; width: max(0px, root.width - root.right-reserve); height: 20px; overflow: elide;
+        text: root.error-text != "" ? root.error-text
+            : (root.subtitle == "" ? "Managed runtime, builds, instances, and local dedicated server." : root.subtitle);
+        color: root.error-text != "" ? Tokens.error : Tokens.muted;
+        font-family: "Inter"; font-size: 13px; vertical-alignment: center;
     }
-    Text {
-        x: root.width - 260px; y: 55px; width: 260px; height: 20px;
-        text: root.busy ? "Working…" : "Loading…"; opacity: (root.loading || root.busy) ? 1 : 0;
-        color: Tokens.muted; font-family: "Inter"; font-size: 15px; horizontal-alignment: right; vertical-alignment: center;
-        animate opacity { duration: ControlStyle.normal; easing: ease-out; }
-    }
-    // A spinner just left of the update button while Horizon works on the network. Clicks are ignored then.
+
+    // Spinner + activity indicator left of CTA while working
     BusySpinner {
-        x: root.width - 280px; y: 59px; ink: Tokens.accent;
+        x: root.width - (root.show-secondary ? 386px : 238px); y: 24px;
+        ink: Tokens.accent;
         opacity: (root.busy || root.loading) ? 1 : 0;
-        animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     }
+
+    // Secondary action button when appropriate
+    if root.show-secondary && root.width >= 680px: ActionButton {
+        x: root.width - 356px; y: 12px; width: 150px; height: 42px;
+        label: root.secondary-label; primary: false; disabled: root.busy; label-size: 13px;
+        clicked => { root.secondary-clicked(); }
+    }
+
+    // Primary CTA in unified Tokens.accent
     ActionButton {
-        x: root.width - 260px; y: 10px; width: 260px; height: 44px;
-        label: root.update-label; primary: true; disabled: root.busy; label-size: 16px;
+        x: root.width - 196px; y: 12px; width: 196px; height: 42px;
+        label: root.update-label; primary: true; disabled: root.busy; label-size: 14px;
         clicked => { root.update-clicked(); }
     }
 }

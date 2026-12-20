@@ -34,7 +34,7 @@ export component ActionButton inherits Rectangle {
             border-radius: 10px;
             background: @linear-gradient(180deg, ButtonStyle.primary-light 0%, #FFFFFF00 100%);
             opacity: (root.primary && !root.disabled) ? 1 : 0;
-            animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         }
         Rectangle {
             x: 8px; y: 0px; width: parent.width - 16px; height: 1px;

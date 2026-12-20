@@ -2,7 +2,7 @@ import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 
 // Status pill sized to its label. tone is "accent", "success", "warning", "danger" or "muted".
-// The fill is opaque (a dark surface with the tone mixed in), so it stays readable over any wallpaper.
+// Slint color.mix(other, f) keeps f of self.
 export component HorizonPill inherits Rectangle {
     in property<string> label;
     in property<string> tone: "muted";
@@ -15,11 +15,12 @@ export component HorizonPill inherits Rectangle {
     width: caption.preferred-width + 20px;
     border-radius: 12px;
     border-width: 1px;
-    background: Tokens.surface-2.mix(root.ink, 0.90);
-    border-color: root.ink.with-alpha(0.40);
+    background: Tokens.surface-2.mix(root.ink, 0.88);
+    border-color: root.ink.with-alpha(0.38);
+    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
     caption := Text {
         x: 10px; height: parent.height; text: root.label; color: root.ink;
-        font-family: "Inter"; font-size: 13px; font-weight: 600; vertical-alignment: center;
+        font-family: "Inter"; font-size: 12px; font-weight: 600; vertical-alignment: center;
     }
 }
