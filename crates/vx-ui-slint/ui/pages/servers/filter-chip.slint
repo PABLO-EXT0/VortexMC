@@ -6,20 +6,25 @@ export component FilterChip inherits Pressable {
     in property<string> label;
     in property<bool> selected: false;
     height: 30px;
+    preferred-width: label-text.preferred-width + 24px;
+    min-width: label-text.preferred-width + 24px;
     scale-down: 1; ripple-color: #00000000;
     Rectangle {
         y: root.has-hover ? -1px : 0px;
         width: parent.width; height: parent.height;
         border-radius: 999px;
         border-width: 1px;
-        border-color: root.selected || root.has-focus ? Tokens.accent : root.has-hover ? Tokens.border-strong : Tokens.border;
-        background: root.selected ? Tokens.accent.with-alpha(0.20) : root.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+        border-color: root.selected || root.has-focus ? Tokens.accent
+            : root.has-hover ? Tokens.border-strong : Tokens.border;
+        background: root.selected ? Tokens.accent.with-alpha(0.20)
+            : root.has-hover ? Tokens.surface-3 : Tokens.surface-2;
         animate y, background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-        Text {
-            x: 10px; width: max(0px, parent.width - 20px); height: parent.height;
-            text: root.label; color: root.selected ? Tokens.accent.brighter(0.22) : root.has-hover ? Tokens.ink : Tokens.muted;
+        label-text := Text {
+            x: 12px; width: max(0px, parent.width - 24px); height: parent.height;
+            text: root.label;
+            color: root.selected ? Tokens.accent.brighter(0.22) : root.has-hover ? Tokens.ink : Tokens.muted;
             font-family: "Inter"; font-size: 12px; font-weight: root.selected ? 700 : 600;
-            horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+            horizontal-alignment: center; vertical-alignment: center;
         }
     }
 }
@@ -28,12 +33,14 @@ export component ServerBadge inherits Rectangle {
     in property<string> label;
     in property<color> tone: Tokens.muted;
     height: 24px;
+    preferred-width: badge-text.preferred-width + 18px;
     border-radius: 999px;
-    border-width: 1px; border-color: root.tone.with-alpha(0.28);
-    background: root.tone.with-alpha(0.12);
-    Text {
-        x: 8px; width: max(0px, parent.width - 16px); height: parent.height;
-        text: root.label; color: root.tone; font-family: "Inter"; font-size: 11px; font-weight: 600;
+    border-width: 1px; border-color: root.tone.with-alpha(0.32);
+    background: root.tone.with-alpha(0.14);
+    badge-text := Text {
+        x: 9px; width: max(0px, parent.width - 18px); height: parent.height;
+        text: root.label; color: root.tone;
+        font-family: "Inter"; font-size: 11px; font-weight: 600;
         horizontal-alignment: center; vertical-alignment: center; overflow: elide;
     }
 }
@@ -45,6 +52,7 @@ export component ServerAction inherits Pressable {
     enabled: !root.disabled;
     scale-down: 1; ripple-color: #00000000;
     height: 36px;
+    preferred-width: action-text.preferred-width + 24px;
     Rectangle {
         y: !root.disabled && root.has-hover ? -1px : 0px;
         width: parent.width; height: parent.height;
@@ -57,7 +65,7 @@ export component ServerAction inherits Pressable {
             : root.primary ? (root.pressed ? Tokens.accent.darker(0.14) : root.has-hover ? Tokens.accent.brighter(0.08) : Tokens.accent)
             : root.pressed ? Tokens.surface-3 : root.has-hover ? Tokens.surface-3 : Tokens.surface-2;
         animate y, background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-        Text {
+        action-text := Text {
             x: 10px; width: max(0px, parent.width - 20px); height: parent.height;
             text: root.label;
             color: root.disabled ? Tokens.muted : root.primary ? #FFFFFFFF : Tokens.ink;
