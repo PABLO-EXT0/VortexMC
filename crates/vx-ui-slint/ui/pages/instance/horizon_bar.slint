@@ -1,49 +1,60 @@
 import { ControlStyle } from "../../controls/style.slint";
+import { MenuLook } from "../../controls/menus.slint";
 import { Tokens } from "../../tokens.slint";
+import { Icons } from "../../icons/icons.slint";
 import { InstanceStyle } from "style.slint";
 import { InstanceActionButton } from "action_button.slint";
 import { InstanceDropdown } from "dropdown.slint";
 import { Nav } from "../../host/nav.slint";
 
 // One row of a popover menu: label at left, an optional muted detail, and a check mark on the current value.
+// Rows fade in one after another when their menu opens (order sets the delay).
 component MenuRow inherits Rectangle {
     in property<string> label: "";
     in property<string> detail: "";
     in property<bool> checked: false;
     in property<bool> active: true;
+    in property<bool> shown: true;
+    in property<int> order: 0;
     callback clicked();
     height: 38px;
-    background: row-area.has-hover && root.active ? #FFFFFF0D : transparent;
+    opacity: root.shown ? 1 : 0;
+    animate opacity { duration: root.shown ? ControlStyle.normal : ControlStyle.fast; easing: ControlStyle.ease; delay: root.shown ? ControlStyle.stagger * 0.7 * min(root.order, 8) : 0ms; }
+    background: (row-area.has-hover && root.active) ? MenuLook.item-hover : transparent;
     animate background { duration: ControlStyle.fast; easing: ease-out; }
     Text {
-        x: 16px; y: 0px; width: root.detail == "" ? parent.width - 52px : parent.width - 170px; height: parent.height;
-        text: root.label; color: root.checked ? Tokens.accent : Tokens.ink; font-family: "Inter"; font-size: 16px; font-weight: 500;
+        x: 12px; y: 0px; width: root.detail == "" ? parent.width - 44px : parent.width - 170px; height: parent.height;
+        text: root.label; color: root.checked ? ControlStyle.accent : Tokens.ink; font-family: "Inter"; font-size: 14px; font-weight: 500;
         vertical-alignment: center; overflow: elide;
     }
     Text {
-        x: parent.width - 150px; y: 0px; width: 110px; height: parent.height; visible: root.detail != "";
+        x: parent.width - 150px; y: 0px; width: 104px; height: parent.height; visible: root.detail != "";
         text: root.detail; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 13px;
         horizontal-alignment: right; vertical-alignment: center; overflow: elide;
     }
-    Text {
-        x: parent.width - 34px; y: 0px; width: 20px; height: parent.height; visible: root.checked;
-        text: "✓"; color: Tokens.accent; font-family: "Inter"; font-size: 17px; font-weight: 700;
-        horizontal-alignment: center; vertical-alignment: center;
+    if root.checked: Image {
+        x: parent.width - 26px; y: (parent.height - self.height) / 2; width: 14px; height: 14px;
+        source: Icons.check; colorize: ControlStyle.accent;
     }
     row-area := TouchArea { width: parent.width; height: parent.height; enabled: root.active; mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 
-// Popover surface: fully opaque (Tokens.popover), 12 px corners. It rises 8 px and fades in when `open`.
+// Popover surface: opaque (MenuLook.surface), 12 px corners, 1 px edge and a soft shadow. It slides down 6 px and
+// fades in when `open`, and fades out faster. Once closed it is hidden, so it takes no clicks. z lifts it above
+// the content around it; clip keeps its rows inside the rounded corners.
 component Popover inherits Rectangle {
     in property<bool> open: false;
     in property<length> rest-y: 0px;
-    y: root.open ? root.rest-y : root.rest-y - 8px;
+    y: root.open ? root.rest-y : root.rest-y - 6px;
     opacity: root.open ? 1 : 0;
-    animate y { duration: ControlStyle.normal; easing: ease-out; }
-    animate opacity { duration: ControlStyle.normal; easing: ease-out; }
-    background: Tokens.popover;
-    border-color: #FFFFFF1F; border-width: 1px; border-radius: 12px;
+    visible: root.open || self.opacity > 0.01;
+    animate y { duration: root.open ? ControlStyle.normal : ControlStyle.fast; easing: ControlStyle.ease; }
+    animate opacity { duration: root.open ? ControlStyle.normal : ControlStyle.fast; easing: ControlStyle.ease; }
+    background: MenuLook.surface;
+    border-color: MenuLook.edge; border-width: 1px; border-radius: ControlStyle.radius-menu;
+    drop-shadow-blur: 24px; drop-shadow-color: MenuLook.shadow; drop-shadow-offset-y: 8px;
     clip: true;
+    z: 5;
 }
 
 // The Horizon controls of the Content tab: the runtime, base build and build profile menus, the Check base,
@@ -74,6 +85,8 @@ export component HorizonBar inherits Rectangle {
     property<string> menu: "";
     property<string> runtime-name: root.is-nightly ? "Horizon nightly" : "Horizon native";
     property<int> base-rows: root.base-build-names.length == 0 ? 2 : root.base-build-names.length;
+    // While a menu is open the whole bar sits above the content below it, so the popup covers that content.
+    z: root.menu != "" ? 20 : 0;
     function toggle(kind: string) {
         if (root.menu == kind) {
             root.menu = "";
@@ -90,15 +103,18 @@ export component HorizonBar inherits Rectangle {
 
     // Labels and the three dropdowns (mockups 27-30).
     Text { x: 22px; y: 62px; text: "Runtime"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
-    Text { x: 236px; y: 62px; text: "Base build"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
-    Text { x: 420px; y: 62px; text: "Build profile"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon && !root.is-nightly; }
-    InstanceDropdown { x: 22px; y: 80px; width: 200px; height: 40px; value: root.is-horizon ? root.runtime-name : root.loader; visible: root.is-horizon; clicked => { root.toggle("runtime"); } }
-    InstanceDropdown { x: 236px; y: 80px; width: 170px; height: 40px; value: root.base-build == "" ? "Not set" : root.base-build; visible: root.is-horizon; clicked => { root.toggle("base"); } }
-    InstanceDropdown { x: 420px; y: 80px; width: 180px; height: 40px; value: root.build-profile; visible: root.is-horizon && !root.is-nightly; clicked => { root.toggle("profile"); } }
+    Text { x: 234px; y: 62px; text: "Base build"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon; }
+    Text { x: 416px; y: 62px; text: "Build profile"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; visible: root.is-horizon && !root.is-nightly; }
+    InstanceDropdown { x: 22px; y: 80px; width: 200px; height: 40px; value: root.is-horizon ? root.runtime-name : root.loader; open: root.menu == "runtime"; visible: root.is-horizon; clicked => { root.toggle("runtime"); } }
+    InstanceDropdown { x: 234px; y: 80px; width: 170px; height: 40px; value: root.base-build == "" ? "Not set" : root.base-build; open: root.menu == "base"; visible: root.is-horizon; clicked => { root.toggle("base"); } }
+    InstanceDropdown { x: 416px; y: 80px; width: 180px; height: 40px; value: root.build-profile; open: root.menu == "profile"; visible: root.is-horizon && !root.is-nightly; clicked => { root.toggle("profile"); } }
 
     // Actions.
-    InstanceActionButton { x: 616px; y: 80px; width: 140px; height: 40px; label: "Check base"; disabled: root.operation-state != ""; visible: root.is-horizon; clicked => { root.check-base(); } }
-    InstanceActionButton { x: 768px; y: 80px; width: 160px; height: 40px; label: "Prepare game"; disabled: root.operation-state != "" || root.base-build == ""; visible: root.is-horizon; clicked => { root.prepare-game(); } }
+    // The action buttons sit at the right edge, 12 px apart: Check base, Prepare game, then Build mods.
+    // With no Build mods button (Nightly), Prepare game takes its place at the edge.
+    property<length> prepare-x: root.width - 182px - (root.is-nightly ? 0px : 172px);
+    InstanceActionButton { x: root.prepare-x - 152px; y: 80px; width: 140px; height: 40px; label: "Check base"; disabled: root.operation-state != ""; visible: root.is-horizon; clicked => { root.check-base(); } }
+    InstanceActionButton { x: root.prepare-x; y: 80px; width: 160px; height: 40px; label: "Prepare game"; disabled: root.operation-state != "" || root.base-build == ""; visible: root.is-horizon; clicked => { root.prepare-game(); } }
     InstanceActionButton { x: parent.width - 182px; y: 80px; width: 160px; height: 40px; label: root.operation-state == "building" ? "Building…" : "Build mods"; primary: true; disabled: root.operation-state != ""; visible: root.is-horizon && !root.is-nightly; clicked => { root.build-mods(); } }
 
     // Status line under the controls: progress, the result of Check base, or the error of an action.
@@ -111,9 +127,9 @@ export component HorizonBar inherits Rectangle {
     // Runtime menu: Horizon native is the only runtime. Nothing to choose, so no backend call.
     Popover {
         x: 22px; width: 300px; height: 84px; rest-y: 122px; open: root.menu == "runtime";
-        MenuRow { x: 0px; y: 6px; width: parent.width; label: root.runtime-name; checked: true; active: root.menu == "runtime"; clicked => { root.menu = ""; } }
+        MenuRow { x: 0px; y: 6px; width: parent.width; label: root.runtime-name; checked: true; active: root.menu == "runtime"; shown: root.menu == "runtime"; clicked => { root.menu = ""; } }
         Text {
-            x: 16px; y: 46px; width: parent.width - 32px; height: 22px;
+            x: 12px; y: 46px; width: parent.width - 24px; height: 22px;
             text: root.is-nightly ? "Nightly plays unmodified Horizon and updates in place." : "Horizon instances run on Horizon native"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 13px; overflow: elide;
         }
     }
@@ -130,17 +146,19 @@ export component HorizonBar inherits Rectangle {
                 detail: i < root.base-build-versions.length ? root.base-build-versions[i] : "";
                 checked: i < root.base-build-ids.length && root.base-build-ids[i] == root.base-build-current;
                 active: root.menu == "base";
+                shown: root.menu == "base";
+                order: i;
                 clicked => {
                     if (i < root.base-build-ids.length) { root.select-base-build(root.base-build-ids[i]); }
                     root.menu = "";
                 }
             }
             if root.base-build-names.length == 0: Text {
-                x: 16px; y: 0px; width: parent.width - 32px; height: 38px;
-                text: "No builds installed"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; vertical-alignment: center;
+                x: 12px; y: 0px; width: parent.width - 24px; height: 38px;
+                text: "No builds installed"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 14px; vertical-alignment: center;
             }
             if root.base-build-names.length == 0: MenuRow {
-                x: 0px; y: 38px; width: parent.width; label: "Open Horizon"; active: root.menu == "base";
+                x: 0px; y: 38px; width: parent.width; label: "Open Horizon"; active: root.menu == "base"; shown: root.menu == "base"; order: 1;
                 clicked => { root.menu = ""; Nav.go("horizon"); }
             }
         }
@@ -154,6 +172,8 @@ export component HorizonBar inherits Rectangle {
             label: option;
             checked: option.to-lowercase() == root.build-profile.to-lowercase();
             active: root.menu == "profile";
+            shown: root.menu == "profile";
+            order: i;
             clicked => { root.select-profile(option.to-lowercase()); root.menu = ""; }
         }
     }

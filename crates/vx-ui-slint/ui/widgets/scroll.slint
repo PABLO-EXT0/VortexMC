@@ -3,8 +3,8 @@
 // settable from .slint), so this keeps the Flickable API (content-y negative as it scrolls, content-height,
 // content-width, interactive) and adds the edge physics itself:
 //  - wheel and drag past an edge pull the content by up to `max-pull` px with resistance; it springs back on release
-//  - a soft fade on each edge that has more content beyond it
-//  - a slim overlay bar that shows while scrolling and fades out 800 ms after the last move; it widens on hover
+//  - edges are hard clips (no dark fades)
+//  - a slim overlay thumb (no track) that shows while scrolling and fades out 800 ms after the last move; it widens on hover
 //  - wheel steps glide to their target over ControlStyle.normal instead of jumping
 // Everything draws from ControlStyle durations, so reduced motion turns the pull and the glide off.
 // Children go inside the viewport: `parent.width` is the content width, `parent.height` the visible height (as in
@@ -135,31 +135,17 @@ export component BouncyScroll inherits Rectangle {
         @children
     }
 
-    // Edge fades: each shows only while more content lies beyond that edge.
-    top-fade := Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: 22px;
-        background: @linear-gradient(180deg, #0C1118A8 0%, #0C111800 100%);
-        opacity: root.clamp-y < -0.5px ? 1 : 0;
-        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-    }
-    bottom-fade := Rectangle {
-        x: 0px; y: parent.height - 22px; width: parent.width; height: 22px;
-        background: @linear-gradient(180deg, #0C111800 0%, #0C1118A8 100%);
-        opacity: root.clamp-y > -root.max-scroll + 0.5px ? 1 : 0;
-        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-    }
-
-    // The overlay bar: shown while scrolling (or while the pointer rests over the bar), faint on hover over the list.
+    // The overlay thumb: hidden at rest, fades in while scrolling or while the pointer is over the area, and
+    // fades out 800 ms after the last move. It sits 3 px in from the right edge; there is no track behind it.
     thumb := Rectangle {
         x: parent.width - self.width - 3px;
         y: 4px + root.thumb-y;
-        width: (rail.has-hover || rail.pressed) ? 7px : (viewport.has-hover ? 5px : 4px);
+        width: (rail.has-hover || rail.pressed) ? 6px : 4px;
         height: root.thumb-len;
-        border-radius: 4px;
-        background: rail.pressed ? #FFFFFFFF : #FFFFFFB8;
-        opacity: root.max-scroll <= 0px ? 0
-            : ((bar-timer.running || rail.has-hover || rail.pressed) ? 1 : (viewport.has-hover ? 0.4 : 0));
-        animate width, opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        border-radius: self.width / 2;
+        background: (rail.has-hover || rail.pressed) ? #FFFFFF8C : #FFFFFF59;
+        opacity: (root.max-scroll > 0px && (bar-timer.running || viewport.has-hover || rail.has-hover || rail.pressed)) ? 1 : 0;
+        animate width, opacity, background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     }
 
     // A strip along the right edge that drags the bar. It is only a hit area: the bar draws in `thumb`.

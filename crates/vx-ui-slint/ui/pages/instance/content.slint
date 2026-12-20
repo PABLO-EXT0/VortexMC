@@ -118,9 +118,9 @@ export component ContentPanel inherits Rectangle {
     InstanceActionButton { x: root.width - 174px; y: 158px - root.band-shift; width: 152px; height: 40px; label: "Open folder"; clicked => { root.open-folder(); } }
 
     // Search and the count of the rows shown. Typing filters the rows in Rust (the text lives in InstanceState).
-    SearchField { x: 22px; y: 206px - root.band-shift; width: 300px; text <=> root.item-query; edited(t) => { root.search-items(t); } }
+    SearchField { x: 22px; y: 206px - root.band-shift; width: 280px; height: 34px; text <=> root.item-query; edited(t) => { root.search-items(t); } }
     Text {
-        x: 336px; y: 206px - root.band-shift; width: 320px; height: 36px;
+        x: 318px; y: 206px - root.band-shift; width: 320px; height: 34px;
         text: root.item-names.length == 1 ? "1 " + (root.selected-content == "mods" ? "mod" : root.selected-content == "shaders" ? "shader" : "resource pack")
             : root.item-names.length + " " + (root.selected-content == "mods" ? "mods" : root.selected-content == "shaders" ? "shaders" : "resource packs");
         color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 14px; vertical-alignment: center;

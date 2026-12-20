@@ -14,12 +14,13 @@ export struct AccountRow {
     active: bool,
 }
 
-// One row of the player list. Row height is 110 px; the divider sits at the bottom unless this is the last row.
-// Rows fade and rise in, staggered by `index` (ControlStyle.stagger, capped at 10). Hover lifts the row's plate
-// 2 px, a press ripples from the pointer, and the active account's avatar gets a ring that springs in.
+// One row of the player list: 56 px tall, rows 12 px apart (the list places them at 68 px pitch).
+// Columns are fixed from the right edge, so every row lines up: [Use] [Sign out] [Remove profile].
+// Only Microsoft rows fill the Sign out slot; the other rows leave it empty and Remove profile stays put.
+// Rows fade and rise in, staggered by `index` (ControlStyle.stagger, capped at 10). Hover shows a plate and
+// outline, a press ripples from the pointer, and the active account's avatar gets a ring that springs in.
 export component AccountLine inherits Rectangle {
     in property<AccountRow> account;
-    in property<bool> last: false;
     in property<int> index: 0;
     callback make-active(string);
     callback sign-out(string);
@@ -36,11 +37,13 @@ export component AccountLine inherits Rectangle {
             if (event.kind == PointerEventKind.down) { root.press-x = self.mouse-x; root.press-y = self.mouse-y; }
         }
     }
-    // Hover plate: lifts 2 px on hover (the plate is the row's card).
+    // Hover plate: the row's card. It takes a 1px outline and a light fill while the pointer is over the row.
     Rectangle {
-        x: 0px; y: row-area.has-hover ? -2px : 0px; width: root.width; height: root.height; border-radius: 12px;
+        x: 0px; y: 0px; width: root.width; height: root.height; border-radius: 12px;
         background: row-area.has-hover ? #FFFFFF0F : #FFFFFF00;
-        animate background, y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        border-width: 1px;
+        border-color: row-area.has-hover ? #FFFFFF1F : #FFFFFF00;
+        animate background, border-color { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     }
     Ripple {
         x: 0px; y: 0px; width: root.width; height: root.height; radius: 12px;
@@ -52,28 +55,28 @@ export component AccountLine inherits Rectangle {
         opacity: root.shown ? 1 : 0;
         animate opacity, y { duration: ControlStyle.slow; delay: min(root.index, 10) * ControlStyle.stagger; easing: ControlStyle.ease; }
         Rectangle {
-            x: 0px; y: 27px; width: 56px; height: 56px; border-radius: 4px; clip: true; background: #37333BFF;
+            x: 12px; y: 0px; width: 56px; height: 56px; border-radius: 4px; clip: true; background: #37333BFF;
             if account.has_avatar : Image { width: 56px; height: 56px; source: account.avatar; image-fit: contain; image-rendering: pixelated; }
             if !account.has_avatar : Text { text: account.avatar_fallback; color: #E5E8EEFF; font-size: 19px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
         }
         // Active ring: sits on the avatar edge; springs from 10 px inside to the edge when this account becomes active.
         Rectangle {
             property<length> ring-inset: account.active ? 0px : 10px;
-            x: self.ring-inset; y: 27px + self.ring-inset;
+            x: 12px + self.ring-inset; y: self.ring-inset;
             width: 56px - 2 * self.ring-inset; height: 56px - 2 * self.ring-inset;
             border-radius: 4px; border-width: 2px; border-color: #99DFB1FF; background: transparent;
             opacity: account.active ? 1 : 0;
             animate x, y, width, height { duration: ControlStyle.slow; easing: ControlStyle.spring; }
             animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         }
-        Text { x: 77px; y: 28px; width: 300px; height: 28px; text: account.name; color: Tokens.ink; font-size: 20px; font-weight: 700; vertical-alignment: center; overflow: elide; }
-        Text { x: 77px; y: 57px; width: 300px; height: 24px; text: account.provider; color: Tokens.muted; font-size: 16px; vertical-alignment: center; overflow: elide; }
-        ProfileButton { x: 401px; y: 31px; width: 120px; height: 48px; label: "Use"; clicked => { root.make-active(account.id); } }
-        // Only Microsoft accounts can sign out; the remove link takes the freed space on the other rows.
-        if account.provider == "Microsoft" : ProfileButton { x: 535px; y: 31px; width: 138px; height: 48px; label: "Sign out"; clicked => { root.sign-out(account.id); } }
-        LinkHit { x: account.provider == "Microsoft" ? 720px : 535px; y: 31px; width: 160px; height: 48px; clicked => { root.remove(account.id); }
+        // Name and provider share the column between the avatar and the first action slot (Use).
+        Text { x: 84px; y: 8px; width: root.width - 518px; height: 24px; text: account.name; color: Tokens.ink; font-size: 18px; font-weight: 700; vertical-alignment: center; overflow: elide; }
+        Text { x: 84px; y: 32px; width: root.width - 518px; height: 18px; text: account.provider; color: Tokens.muted; font-size: 14px; vertical-alignment: center; overflow: elide; }
+        // Fixed slots, measured from the right edge: Use 418 px, Sign out 300 px, Remove profile 162 px.
+        ProfileButton { x: root.width - 418px; y: 4px; width: 110px; height: 48px; label: "Use"; clicked => { root.make-active(account.id); } }
+        if account.provider == "Microsoft" : ProfileButton { x: root.width - 300px; y: 4px; width: 130px; height: 48px; label: "Sign out"; clicked => { root.sign-out(account.id); } }
+        LinkHit { x: root.width - 162px; y: 4px; width: 150px; height: 48px; clicked => { root.remove(account.id); }
             Text { width: 100%; height: 100%; text: "Remove profile"; color: #FF8A83FF; font-size: 17px; horizontal-alignment: right; vertical-alignment: center; }
         }
-        if !root.last : Rectangle { x: 0px; y: 109px; width: 1059px; height: 1px; background: #30333AFF; }
     }
 }

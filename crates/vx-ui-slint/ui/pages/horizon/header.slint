@@ -2,6 +2,8 @@ import { Tokens } from "../../tokens.slint";
 import { ProgressBar } from "../../controls/indicators.slint";
 import { GlassCard } from "./glass_card.slint";
 import { ActionButton } from "./action_button.slint";
+import { BusySpinner } from "../../controls/busy-spinner.slint";
+import { ControlStyle } from "../../controls/style.slint";
 
 // Fixed top card: title, a muted subtitle (the build in use), a quiet status line and the update button.
 export component HorizonHeader inherits GlassCard {
@@ -26,6 +28,12 @@ export component HorizonHeader inherits GlassCard {
     }
     if root.loading || root.busy: ProgressBar {
         x: root.width - 600px + 40px; y: 56px; width: 200px; indeterminate: true;
+    }
+    // A spinner just left of the update button while Horizon works on the network. Clicks are ignored then.
+    BusySpinner {
+        x: root.width - 318px; y: 45px; ink: Tokens.accent;
+        opacity: root.busy ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ease-out; }
     }
     ActionButton {
         x: root.width - 288px; y: 28px; width: 252px; height: 48px;

@@ -284,7 +284,7 @@ fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs, bridge: &Bridge) {
     s.set_theme_options(strings(std::iter::once("Custom".to_string()).chain(names)));
     s.set_theme_name(text(&ap["theme_name"], ""));
     s.set_accent_text(text(&ap["accent"], DEFAULT_ACCENT));
-    let match_accent = flag(&ap["wallpaper_match_accent"], false);
+    let match_accent = flag(&ap["wallpaper_match_accent"], true);
     apply_accent(ui, match_accent);
     let glass = int(&ap["glass"], 72);
     s.set_glass(glass);

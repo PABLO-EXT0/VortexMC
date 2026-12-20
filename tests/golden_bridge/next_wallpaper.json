@@ -15,7 +15,7 @@
      "reduce_transparency": false,
      "wallpaper": "cherry-dusk",
      "wallpaper_rotate": "daily",
-     "wallpaper_match_accent": false,
+     "wallpaper_match_accent": true,
      "wallpaper_dimming": 35,
      "layout": "vortexmc",
      "navigation": "top_tabs",

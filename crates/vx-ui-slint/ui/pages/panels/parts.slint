@@ -1,9 +1,11 @@
 import { PanelStyle } from "style.slint";
 import { ControlStyle } from "../../controls/style.slint";
+import { ButtonStyle } from "../../controls/button-style.slint";
 import { Icons } from "../../icons/icons.slint";
 import { Pressable } from "../../widgets/motion.slint";
 
-// Text button used in panel headers and footers. filled draws the solid accent primary.
+// Text button used in panel headers and footers. filled draws the solid accent primary (with a light top and a
+// 1px highlight). Unfilled is ghost: clear at rest, accent text, an accent tint on hover. Disabled is opaque and muted.
 // Pressable: a press shrinks it and ripples from the pointer; Enter or Space fires clicked while focused.
 export component PanelButton inherits Pressable {
     in property<string> label: "Button";
@@ -14,23 +16,37 @@ export component PanelButton inherits Pressable {
     scale-down: ControlStyle.press-scale;
     height: 30px;
     min-width: 88px;
-    opacity: root.disabled ? 0.44 : 1;
     Rectangle {
         width: parent.width;
         height: parent.height;
         border-radius: 8px;
-        background: root.filled
-            ? (root.pressed ? root.accent.darker(0.14) : (root.has-hover ? root.accent.brighter(0.08) : root.accent))
-            : (root.pressed ? PanelStyle.pressed : (root.has-hover ? PanelStyle.hover : #00000000));
+        background: root.disabled ? ButtonStyle.disabled-fill
+            : root.filled ? (root.pressed ? root.accent.darker(0.14) : (root.has-hover ? root.accent.brighter(0.08) : root.accent))
+            : (root.pressed ? root.accent.with-alpha(0.22) : (root.has-hover ? root.accent.with-alpha(0.12) : #00000000));
         animate background { duration: ControlStyle.fast; easing: ease-out; }
-        border-width: root.has-focus ? ControlStyle.ring : 0px;
-        border-color: root.filled ? PanelStyle.ink : root.accent;
+        border-width: root.has-focus ? ControlStyle.ring : (root.disabled ? 1px : 0px);
+        border-color: root.has-focus ? (root.filled ? PanelStyle.ink : root.accent) : ButtonStyle.disabled-edge;
+        animate border-color { duration: ControlStyle.fast; easing: ease-out; }
+        Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            border-radius: 8px;
+            background: @linear-gradient(180deg, ButtonStyle.primary-light 0%, #FFFFFF00 100%);
+            opacity: (root.filled && !root.disabled) ? 1 : 0;
+            animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+        }
+        Rectangle {
+            x: 6px; y: 0px; width: parent.width - 12px; height: 1px;
+            background: ButtonStyle.primary-highlight;
+            opacity: (root.filled && !root.disabled) ? 1 : 0;
+            animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+        }
     }
     Text {
         width: parent.width - 20px;
         height: parent.height;
         text: root.label;
-        color: root.filled ? PanelStyle.on-accent : root.accent;
+        color: root.disabled ? ButtonStyle.disabled-ink : root.filled ? PanelStyle.on-accent : root.accent;
+        animate color { duration: ControlStyle.normal; easing: ease-in-out; }
         font-size: 14px;
         font-weight: 600;
         horizontal-alignment: center;
@@ -48,7 +64,6 @@ export component PanelIconButton inherits Pressable {
     scale-down: ControlStyle.press-scale;
     width: 30px;
     height: 30px;
-    opacity: root.disabled ? 0.42 : 1;
     Rectangle {
         width: parent.width;
         height: parent.height;
@@ -64,7 +79,7 @@ export component PanelIconButton inherits Pressable {
         width: 16px;
         height: 16px;
         source: root.icon;
-        colorize: root.has-hover ? PanelStyle.ink : root.tint;
+        colorize: root.disabled ? ButtonStyle.disabled-ink : (root.has-hover ? PanelStyle.ink : root.tint);
         animate colorize { duration: ControlStyle.fast; easing: ease-out; }
     }
 }

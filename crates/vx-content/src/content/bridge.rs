@@ -26,6 +26,7 @@ pub const NATIVE_ONLY: &[&str] = &[
     "open_screenshot",
     "repair_broken_instance",
     "remove_broken_instance",
+    "clear_read_notifications",
 ];
 
 pub const METHODS: &[&str] = &[

@@ -257,7 +257,13 @@ fn apply(
 
     show_update(ui, &data.updates, now);
     s.set_app_platform(view::platform_label().into());
-    s.set_app_version(data.app["version"].as_str().unwrap_or("—").into());
+    // The bridge reports the version; the build's own version is the fallback so About never shows a dash.
+    s.set_app_version(
+        data.app["version"]
+            .as_str()
+            .unwrap_or(vx_core::release_info::VERSION)
+            .into(),
+    );
     s.set_protections_active(view::protections_active(&data.security));
 
     fill_audit(ui, data.audit_events(), now);
@@ -345,12 +351,12 @@ pub fn fill_tour(ui: &AppWindow) {
     ]));
     s.set_downloads_parallel("6".into());
     s.set_downloads_resume("ask".into());
-    s.set_downloads_menu_open(true);
     s.set_update_status("VortexMC is up to date".into());
     s.set_update_ok(true);
     s.set_update_error(false);
     s.set_update_last_checked("Today, 16:42".into());
     s.set_app_platform(view::platform_label().into());
+    s.set_app_version(vx_core::release_info::VERSION.into());
     s.set_protections_active(true);
     s.set_audit_events(strings(vec![
         "Launched Northstar".into(),

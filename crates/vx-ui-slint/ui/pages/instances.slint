@@ -54,13 +54,13 @@ export component InstancesPage inherits Rectangle {
     callback open-requested(string);
     callback repair-requested(string);
     callback remove-requested(string);
-    // The broken row whose Remove was clicked once; a second click on it removes the folder.
-    in-out property<string> confirm-remove: "";
     callback duplicate-requested(string);
     // Context menu state: the instance it belongs to ("" = closed) and its position inside the page.
     property<string> menu-id: "";
     property<length> menu-x: 0px;
     property<length> menu-y: 0px;
+    // The broken row whose Remove was clicked once; a second click on it removes the folder.
+    in-out property<string> confirm-remove: "";
 
 
     background: transparent;

@@ -1,5 +1,6 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
+import { ButtonStyle } from "../../controls/button-style.slint";
 import { HomeStyle } from "style.slint";
 import { Ripple } from "../../widgets/motion.slint";
 
@@ -20,14 +21,14 @@ export component HomeIconAction inherits Rectangle {
         // Press feedback: the chevron dips 2px while the pointer is down.
         y: area.pressed ? -2px : -4px;
         animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-        text: root.glyph; color: root.disabled ? #FFFFFF55 : #FFFFFFE8;
+        text: root.glyph; color: root.disabled ? ButtonStyle.disabled-ink : #FFFFFFE8;
         font-size: 26px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center;
         width: parent.width; height: parent.height;
     }
     // Picture glyph for the wallpaper button: a solid landscape frame with a cut-out peak, as in the mockups.
     if root.glyph == "picture": Rectangle {
         x: 12px; y: 17px; width: 18px; height: 16px; border-radius: 3px;
-        background: root.disabled ? #FFFFFF55 : #FFFFFFE8;
+        background: root.disabled ? ButtonStyle.disabled-ink : #FFFFFFE8;
         transform-rotation: root.spin;
         animate transform-rotation { duration: ControlStyle.slow; easing: ControlStyle.ease; }
         Path {

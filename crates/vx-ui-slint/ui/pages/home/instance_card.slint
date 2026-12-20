@@ -43,8 +43,8 @@ export component HomeInstanceCard inherits Rectangle {
     // Two tones per palette, lighter top-left and deeper bottom-right.
     property<color> tone-top: [#2B3A67FF, #5A2D5CFF, #22524AFF, #6B3A22FF, #2E4A2AFF, #3A3F66FF][mod(root.palette, 6)];
     property<color> tone-bottom: [#0F1A33FF, #1E0F22FF, #0B1D1AFF, #20110AFF, #0F1A0EFF, #12142AFF][mod(root.palette, 6)];
-    // Any part of the card counts as hover, the edit buttons included, so the lift and the buttons do not flicker.
-    property<bool> hovered: hover-area.has-hover || card-area.has-hover || edit-area.has-hover || reset-area.has-hover;
+    // Any part of the card counts as hover, so the lift does not flicker.
+    property<bool> hovered: hover-area.has-hover || card-area.has-hover;
 
     // Settles 0 to 1 after the instance changes: the card dims to dark and brightens again (see veil and settle).
     property<bool> settled: true;
@@ -57,18 +57,19 @@ export component HomeInstanceCard inherits Rectangle {
 
     height: 100%;
     background: transparent;
-    animate x { duration: ControlStyle.page; easing: ControlStyle.ease; }
-    animate width { duration: ControlStyle.page; easing: ControlStyle.ease; }
+    // The rail moves a card to its new slot (x) and sets its width: both ease in and out over a page.
+    animate x { duration: ControlStyle.page; easing: ease-in-out; }
+    animate width { duration: ControlStyle.page; easing: ease-in-out; }
 
     // Covers the whole slot so hover registers on the card's padding too. It sits under everything else.
     hover-area := TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; }
 
-    // The visual card. Hover lifts it 4px: it rests 4px down so the lift never clips at the top of the rail.
+    // The visual card. Hover lifts it 3px: it rests 3px down so the lift never clips at the top of the rail.
     body := Rectangle {
         x: root.card-pressed ? root.press-inset : 0px;
-        y: (root.hovered ? 0px : 4px) + (root.card-pressed ? root.press-inset : 0px);
+        y: (root.hovered ? 0px : 3px) + (root.card-pressed ? root.press-inset : 0px);
         width: parent.width - (root.card-pressed ? 2 * root.press-inset : 0px);
-        height: parent.height - 4px - (root.card-pressed ? 2 * root.press-inset : 0px);
+        height: parent.height - 3px - (root.card-pressed ? 2 * root.press-inset : 0px);
         animate x, y, width, height { duration: root.card-pressed ? ControlStyle.press : ControlStyle.release; easing: root.card-pressed ? ease-out : ControlStyle.spring; }
         border-radius: HomeStyle.card-radius;
         clip: true;
@@ -80,6 +81,11 @@ export component HomeInstanceCard inherits Rectangle {
         // A real cover fills the card; without one, a designed placeholder: a diagonal two-tone gradient and a faint icon.
         // Hover zooms the picture 4% over the slow duration: the image grows about its centre and the body clips it.
         if root.has-cover: Image {
+            // Fades in as the card is built, so a new picture never pops in.
+            property<bool> faded: false;
+            init => { self.faded = true; }
+            opacity: self.faded ? 1 : 0;
+            animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
             source: root.cover;
             width: parent.width * (root.hovered ? 1.04 : 1); height: parent.height * (root.hovered ? 1.04 : 1);
             x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; image-fit: ImageFit.cover;
@@ -187,59 +193,13 @@ export component HomeInstanceCard inherits Rectangle {
             border-radius: HomeStyle.card-radius; border-width: HomeStyle.focus-width; border-color: Tokens.accent;
             background: transparent;
         }
-
-        // Designed placeholder's call to action: above the card's own click area, so it picks the picture and does not select.
-        Rectangle {
-            x: (parent.width - self.width) / 2; y: 104px; width: 190px; height: 44px; border-radius: 22px;
-            visible: !root.has-cover;
-            background: pill-area.pressed ? #FFFFFF3A : (pill-area.has-hover || pill-keys.has-focus ? #FFFFFF2A : #0E1117C0);
-            animate background { duration: ControlStyle.fast; easing: ease-out; }
-            border-width: pill-keys.has-focus ? HomeStyle.focus-width : 1px;
-            border-color: pill-keys.has-focus ? Tokens.accent : (pill-area.has-hover ? #FFFFFF59 : #FFFFFF33);
-            animate border-color { duration: ControlStyle.fast; easing: ease-out; }
-            Image { x: 22px; y: 13px; width: 18px; height: 18px; source: Icons.file-image; colorize: #FFFFFFEE; }
-            Text {
-                x: 50px; y: 0px; width: parent.width - 58px; height: parent.height;
-                text: "Choose a picture"; color: #FFFFFFF2; font-size: 16px; font-weight: 600;
-                vertical-alignment: center; overflow: elide;
-            }
-            pill-area := TouchArea { mouse-cursor: pointer; clicked => { root.cover-clicked(root.instance-id); } }
-            pill-keys := FocusScope {
-                enabled: !root.has-cover; focus-on-click: false;
-                key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.cover-clicked(root.instance-id); return accept; } reject }
-            }
-        }
-
-        // A cover's own buttons: change the picture, and reset it when the player picked it. They fade in on hover.
-        Rectangle {
-            x: parent.width - 50px; y: 14px; width: 36px; height: 36px; border-radius: 18px;
-            visible: root.has-cover;
-            opacity: root.hovered ? 1 : 0;
-            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-            background: edit-area.pressed ? #FFFFFF40 : #101116D6;
-            animate background { duration: ControlStyle.fast; easing: ease-out; }
-            border-width: 1px; border-color: #FFFFFF40;
-            Image { x: 10px; y: 10px; width: 16px; height: 16px; source: Icons.file-image; colorize: #FFFFFFFF; }
-            edit-area := TouchArea { mouse-cursor: pointer; clicked => { root.cover-clicked(root.instance-id); } }
-        }
-        Rectangle {
-            x: parent.width - 94px; y: 14px; width: 36px; height: 36px; border-radius: 18px;
-            visible: root.has-cover && root.cover-custom;
-            opacity: root.hovered ? 1 : 0;
-            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-            background: reset-area.pressed ? #FFFFFF40 : #101116D6;
-            animate background { duration: ControlStyle.fast; easing: ease-out; }
-            border-width: 1px; border-color: #FFFFFF40;
-            Image { x: 10px; y: 10px; width: 16px; height: 16px; source: Icons.x; colorize: #FFFFFFFF; }
-            reset-area := TouchArea { mouse-cursor: pointer; clicked => { root.cover-reset(root.instance-id); } }
-        }
     }
 
     // Launch glow: the selected card's accent border breathes while its instance launches. It sits over the body
     // (not clipped by it), so the outer shadow shows; reduced motion holds it at mid strength.
     Rectangle {
-        x: 0px; y: root.hovered ? 0px : 4px;
-        width: parent.width; height: parent.height - 4px;
+        x: 0px; y: root.hovered ? 0px : 3px;
+        width: parent.width; height: parent.height - 3px;
         border-radius: HomeStyle.card-radius;
         background: transparent;
         border-width: 2px;

@@ -12,5 +12,6 @@ vx-ui-bridge.workspace=true
 vx-ui-core.workspace=true
 vx-ui-skin-motion.workspace=true
 vx-ui-skin-file.workspace = true
+vx-accent.workspace = true
 slint = { workspace = true }
 vx-ui-slint.workspace = true

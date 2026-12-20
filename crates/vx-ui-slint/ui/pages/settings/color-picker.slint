@@ -16,6 +16,8 @@ export component AccentColorControl inherits Rectangle {
     in-out property<float> sat: 0.5;
     in-out property<float> val: 1;
     in-out property<string> hex-text: "";
+    // Follows the popup itself, so it drops back to false on every close route (outside click, Escape).
+    property<bool> open: popup.is-open;
     property<color> picked: hsv(root.hue, root.sat, root.val);
 
     width: SettingsStyle.control-width; height: SettingsStyle.control-height;
@@ -70,7 +72,7 @@ export component AccentColorControl inherits Rectangle {
     }
 
     Rectangle { x: 12px; y: 11px; width: 22px; height: 22px; background: root.current; border-color: #FFFFFF60; border-width: 1px; border-radius: 11px; }
-    Text { x: 46px; y: 0px; width: root.width - 58px; height: root.height; text: root.to-hex(root.current); color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.control-value; font-weight: Type.label-weight; vertical-alignment: center; }
+    Text { x: 46px; y: 0px; width: root.width - 58px; height: root.height; text: root.to-hex(root.current); color: #F0F0F2FF; font-family: Type.ui-family; font-size: SettingsStyle.control-font; font-weight: 500; vertical-alignment: center; }
     keys := FocusScope { width: parent.width; height: parent.height;
         key-pressed(event) => {
             if (event.text == Key.Return || event.text == " ") { root.activate(); return accept; }
@@ -83,7 +85,12 @@ export component AccentColorControl inherits Rectangle {
     // A popup draws above the rows below it, so the picker is not covered by them.
     popup := PopupWindow {
         x: root.width - 288px; y: root.height + 6px; width: 288px; height: 310px;
-        Rectangle { background: Tokens.popover; border-color: Tokens.divider; border-width: 1px; border-radius: 10px; }
+        // Opaque menu surface with a 1 px edge and a soft shadow. Each open fades and slides it in.
+        Rectangle { background: #181B22FA; border-color: #FFFFFF1F; border-width: 1px; border-radius: 10px;
+            drop-shadow-blur: 16px; drop-shadow-color: #00000080; drop-shadow-offset-y: 6px;
+            opacity: root.open ? 1 : 0; y: root.open ? 0px : -8px;
+            animate opacity, y { duration: ControlStyle.normal; easing: ease-out; }
+        }
 
         sv := Rectangle { x: 14px; y: 14px; width: 260px; height: 160px; border-radius: 6px; clip: true;
             background: hsv(root.hue, 1, 1);
@@ -120,7 +127,7 @@ export component AccentColorControl inherits Rectangle {
         Rectangle { x: 14px; y: 212px; width: 34px; height: 34px; border-radius: 8px; background: root.picked; border-color: #FFFFFF40; border-width: 1px; }
         Rectangle { x: 58px; y: 212px; width: 216px; height: 34px; border-radius: 8px; background: #282726FF;
             border-color: hex-input.has-focus ? Tokens.accent : #FFFFFF30; border-width: 1px;
-            hex-input := TextInput { x: 10px; width: 196px; height: 32px; text <=> root.hex-text; color: #F0F0F2FF; font-size: 16px;
+            hex-input := TextInput { x: 10px; width: 196px; height: 32px; text <=> root.hex-text; color: #F0F0F2FF; font-size: SettingsStyle.control-font;
                 horizontal-alignment: left; vertical-alignment: center;
                 accepted => { root.set-from-hex(self.text); }
             }
@@ -136,6 +143,6 @@ export component AccentColorControl inherits Rectangle {
                 }
             }
         }
-        Text { x: 14px; y: 286px; width: 260px; height: 16px; text: "Default: #FFBC79"; color: Tokens.muted; font-size: 12px; }
+        Text { x: 14px; y: 284px; width: 260px; height: 18px; text: "Default: #FFBC79"; color: SettingsStyle.hint-ink; font-size: SettingsStyle.hint-size; }
     }
 }

@@ -5,6 +5,11 @@ use serde_json::{json, Value};
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_skin::cover::{Picture, INSTANCE_CARD_COVER};
 
+/// The generated scene for an instance with no picture, as a Slint image (cached per id and size).
+fn generated_cover(id: &str, size: (u32, u32)) -> Option<slint::Image> {
+    vx_ui_home::cover_art::picture(id, size).into_image()
+}
+
 /// A card cover decoded on the bridge worker at `INSTANCE_CARD_COVER`. Equal when the source path is equal.
 #[derive(Clone)]
 pub struct CoverPicture(pub Picture);
@@ -60,6 +65,7 @@ impl Instance {
         self.cover
             .as_deref()
             .and_then(|path| vx_ui_skin::cover::cover_image(path, size))
+            .or_else(|| generated_cover(&self.id, size))
     }
 }
 
@@ -170,13 +176,17 @@ impl Model {
     }
 
     /// Decodes every cover at the card's drawn size. Call on the worker thread, before the model reaches the UI.
-    /// Covers with no readable picture stay None and the card shows its gradient.
+    /// An instance with no custom cover, or one that cannot be read, gets its generated scene (cached per id).
     pub fn decode_covers(&mut self) {
         for instance in &mut self.instances {
-            instance.cover_picture = instance
+            let custom = instance
                 .cover
                 .as_deref()
-                .map(|path| CoverPicture(Picture::decode(path, INSTANCE_CARD_COVER)));
+                .map(|path| Picture::decode(path, INSTANCE_CARD_COVER))
+                .filter(|p| p.pixels.is_ok());
+            instance.cover_picture = Some(CoverPicture(custom.unwrap_or_else(|| {
+                vx_ui_home::cover_art::picture(&instance.id, INSTANCE_CARD_COVER)
+            })));
         }
     }
 
@@ -722,10 +732,13 @@ mod tests {
             .as_ref()
             .is_some_and(|p| p.0.pixels.is_ok()));
         assert!(shot_row.cover_image(INSTANCE_CARD_COVER).is_some());
-        // No cover, an empty path and an unreadable file all draw the card's gradient, never a broken image.
-        assert!(bare.cover_picture.is_none() && bare.cover_image(INSTANCE_CARD_COVER).is_none());
-        assert!(empty.cover.is_none() && empty.cover_image(INSTANCE_CARD_COVER).is_none());
-        assert!(gone.cover_image(INSTANCE_CARD_COVER).is_none());
+        // No cover, an empty path and an unreadable file all get the generated scene, never a broken image.
+        assert!(bare
+            .cover_picture
+            .as_ref()
+            .is_some_and(|p| p.0.pixels.is_ok()));
+        assert!(empty.cover.is_none() && empty.cover_image(INSTANCE_CARD_COVER).is_some());
+        assert!(gone.cover_image(INSTANCE_CARD_COVER).is_some());
         std::fs::remove_dir_all(&dir).ok();
     }
 }

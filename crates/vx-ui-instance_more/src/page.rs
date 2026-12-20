@@ -9,6 +9,7 @@ use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_core::model;
 use vx_ui_slint::{AppWindow, InstanceMoreState, MoreRow, MotdSpan, Nav};
 
+mod cover;
 mod verify;
 
 /// Thumbnails are drawn at 193x108; decode at 2x.
@@ -128,6 +129,7 @@ fn apply(ui: &AppWindow, section: &str, data: &TabData) {
             s.set_original_appearance_preset(label.into());
             s.set_original_window_width(width.as_str().into());
             s.set_original_window_height(height.as_str().into());
+            cover::apply(ui, cfg);
         }
         _ => s.set_rows(more_rows(&data.rows)),
     }
@@ -724,6 +726,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, reloaded: fn(&AppWindow, &Bridge)
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
+    cover::attach(ui, bridge);
     s.on_save_settings(move |name, memory, java, args, width, height, appearance| {
         if let Some(ui) = w.upgrade() {
             save_settings(

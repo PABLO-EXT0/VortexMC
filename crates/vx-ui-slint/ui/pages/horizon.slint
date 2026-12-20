@@ -144,16 +144,6 @@ export component HorizonPage inherits Rectangle {
         }
     }
 
-    // Soft fades at the scroll edges: the content dissolves under the header gap and at the window bottom.
-    Rectangle {
-        x: 0px; y: 120px; width: root.width; height: 28px;
-        background: @linear-gradient(180deg, #0F1319E6 0%, #0F131900 100%);
-    }
-    Rectangle {
-        x: 0px; y: root.scroll-h + 120px - 40px; width: root.width; height: 40px;
-        background: @linear-gradient(180deg, #0F131900 0%, #0F1319E6 100%);
-    }
-
     // Drawn last, so the header stays on top of anything that scrolls under it.
     HorizonHeader {
         x: 0px; y: 0px; width: root.width; height: 104px;

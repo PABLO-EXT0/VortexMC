@@ -44,6 +44,37 @@ pub(crate) fn tour_wallpaper(state: &str) -> &'static [u8] {
     }
 }
 
+/// The decoded picture is at least this big (physical px, aspect kept): the largest common monitor. A window
+/// that fits inside it is drawn from the same picture at any size, so resizing never needs a re-decode.
+const DECODE_FLOOR: (u32, u32) = (2560, 1440);
+
+/// The size a wallpaper is decoded at for a window of `width` x `height` physical px: the window scaled up
+/// until it covers `DECODE_FLOOR`, then capped as `capped_target` caps it.
+pub(crate) fn decode_target(width: u32, height: u32) -> (u32, u32) {
+    let (w, h) = (width.max(1) as f64, height.max(1) as f64);
+    let k = (DECODE_FLOOR.0 as f64 / w)
+        .max(DECODE_FLOOR.1 as f64 / h)
+        .max(1.0);
+    vx_ui_skin::wallpaper::capped_target((w * k).round() as u32, (h * k).round() as u32)
+}
+
+/// True when a picture decoded at `decoded` px covers a window of `window` px in both directions.
+pub(crate) fn covers(decoded: (u32, u32), window: (u32, u32)) -> bool {
+    decoded.0 >= window.0 && decoded.1 >= window.1
+}
+
+/// Sharp and blurred copies of one picture at `target`. `None` when the bytes do not decode.
+fn decode_pair(
+    key: &str,
+    bytes: &[u8],
+    target: (u32, u32),
+) -> Option<(vx_ui_skin::wallpaper::Pixels, vx_ui_skin::wallpaper::Pixels)> {
+    Some((
+        vx_ui_skin::wallpaper::load_blurred_bytes(key, bytes, target, 0)?,
+        vx_ui_skin::wallpaper::load_blurred_bytes(key, bytes, target, blur::radius())?,
+    ))
+}
+
 /// Decodes the wallpaper on a worker thread for the window's physical `target` size, then hands the
 /// sharp and blurred copies to the UI thread. `generation` must still be the latest one when the
 /// decode finishes, otherwise a newer decode has superseded it and its result is dropped.
@@ -58,30 +89,21 @@ pub(crate) fn start_wallpaper(
     std::thread::Builder::new()
         .name("vx-wallpaper".into())
         .spawn(move || {
-            // One cache entry per bundled image: the key is the image's address (the bytes are static).
-            let key = format!("bundled-{:x}", bundled_bytes.as_ptr() as usize);
-            let bundled = || {
-                let bytes = bundled_bytes;
-                Some((
-                    vx_ui_skin::wallpaper::load_blurred_bytes(&key, bytes, target, 0)?,
-                    vx_ui_skin::wallpaper::load_blurred_bytes(&key, bytes, target, blur::radius())?,
-                ))
-            };
             // Read the file whole: the bundled ids (and any upload) are read the same way as the built-in bytes.
-            let custom = custom_wallpaper.map(|path| {
+            // The key names the picture for the UI: a new key crossfades, the same key swaps in place.
+            let custom = custom_wallpaper.and_then(|path| {
                 let bytes = std::fs::read(&path).ok()?;
                 let key = format!("file-{}", path.display());
-                Some((
-                    vx_ui_skin::wallpaper::load_blurred_bytes(&key, &bytes, target, 0)?,
-                    vx_ui_skin::wallpaper::load_blurred_bytes(
-                        &key,
-                        &bytes,
-                        target,
-                        blur::radius(),
-                    )?,
-                ))
+                let (sharp, blurred) = decode_pair(&key, &bytes, target)?;
+                Some((key, sharp, blurred))
             });
-            let Some((sharp, blurred)) = custom.flatten().or_else(bundled) else {
+            // One cache entry per bundled image: the key is the image's address (the bytes are static).
+            let picked = custom.or_else(|| {
+                let key = format!("bundled-{:x}", bundled_bytes.as_ptr() as usize);
+                let (sharp, blurred) = decode_pair(&key, bundled_bytes, target)?;
+                Some((key, sharp, blurred))
+            });
+            let Some((key, sharp, blurred)) = picked else {
                 return;
             };
             let accent = vx_ui_skin::wallpaper::accent(&sharp);
@@ -90,6 +112,7 @@ pub(crate) fn start_wallpaper(
                 if latest.load(Ordering::SeqCst) != generation {
                     return;
                 }
+                ui.set_wallpaper_key(key.into());
                 ui.set_wallpaper(to_image(sharp));
                 ui.set_blurred_wallpaper(to_image(blurred));
                 ui.set_wallpaper_ready(true);
@@ -117,4 +140,30 @@ pub(crate) fn current_wallpaper_path(
     config: &Mutex<Option<std::path::PathBuf>>,
 ) -> Option<std::path::PathBuf> {
     config.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{covers, decode_target};
+
+    #[test]
+    fn small_windows_decode_at_the_monitor_floor() {
+        assert_eq!(decode_target(1920, 1080), (2560, 1440));
+        assert_eq!(decode_target(1280, 720), (2560, 1440));
+        assert_eq!(decode_target(2560, 1440), (2560, 1440));
+    }
+
+    #[test]
+    fn large_windows_are_capped_and_keep_their_aspect() {
+        assert_eq!(decode_target(3840, 2160), (3840, 2160));
+        assert_eq!(decode_target(7680, 4320), (3840, 2160));
+    }
+
+    #[test]
+    fn a_window_inside_the_decoded_picture_needs_no_decode() {
+        let decoded = decode_target(1920, 1080);
+        assert!(covers(decoded, (1920, 1080)));
+        assert!(covers(decoded, (1000, 1400)));
+        assert!(!covers(decoded, (2800, 1000)));
+    }
 }

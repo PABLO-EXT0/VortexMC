@@ -2,6 +2,7 @@ import { ControlStyle } from "../../controls/style.slint";
 import { Icons } from "../../icons/icons.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 import { Tokens } from "../../tokens.slint";
+import { ButtonStyle } from "../../controls/button-style.slint";
 import { MoreStyle } from "./style.slint";
 import { Pressable, Pop, HoverLift } from "../../widgets/motion.slint";
 
@@ -21,14 +22,14 @@ export component SaveButton inherits Pressable {
         width: parent.width; height: parent.height;
         border-radius: ControlStyle.radius-control;
         border-width: 1px;
-        border-color: root.primary ? #FFBC7999 : #FFFFFF1F;
+        border-color: root.primary ? Tokens.accent.darker(0.20) : (root.has-hover ? ButtonStyle.edge-hover : ButtonStyle.edge);
         background: root.primary
             ? (root.pressed ? #E8A862FF : (root.has-hover ? #FFC98AFF : Tokens.accent))
-            : (root.pressed ? MoreStyle.control-pressed : (root.has-hover ? MoreStyle.control-hover : MoreStyle.control));
+            : (root.pressed ? ButtonStyle.surface-press : (root.has-hover ? ButtonStyle.surface-hover : ButtonStyle.surface));
         animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
     }
     Text { width: parent.width; height: parent.height; text: root.label;
-        color: root.primary ? ControlStyle.on-accent : MoreStyle.text;
+        color: root.primary ? ControlStyle.on-accent : ButtonStyle.ink;
         font-size: 15px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
 }
 

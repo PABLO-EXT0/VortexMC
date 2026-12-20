@@ -6,15 +6,15 @@ import { SettingsStyle } from "style.slint";
 import { Tokens, Type } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
 
-// Linux/37: banner 176 px tall, then rows at the 86.4 px pitch. Origin: content panel (478, 143) plus (42, 185).
+// Banner 176 px tall, then rows at the 56 px pitch.
 export component ThemePanel inherits Rectangle {
     callback changed(string, string);
     callback action(string, string);
     in-out property<bool> confirm-reset: false;
-    x: 42px; y: 185px; width: 890px; height: 630px; background: transparent;
+    x: 24px; y: 128px; width: 926px; height: 640px; background: transparent;
     Rectangle {
-        x: 0px; y: 0px; width: 889px; height: 176px; background: #28282AFF; border-width: 0px; border-radius: 14px; clip: true;
-        Image { x: 0px; y: 0px; source: SettingsState.theme-preview; width: 890px; height: 176px; image-fit: ImageFit.cover; }
+        x: 0px; y: 0px; width: 926px; height: 176px; background: #28282AFF; border-width: 0px; border-radius: 14px; clip: true;
+        Image { x: 0px; y: 0px; source: SettingsState.theme-preview; width: 926px; height: 176px; image-fit: ImageFit.cover; }
         Rectangle { x: 21px; y: 25px; width: 331px; height: 127px; background: #101216D9; border-color: Tokens.hairline; border-width: 1px; border-radius: 10px;
             // Name comes from the signed-in account; with none, a plain greeting.
             Text { x: 21px; y: 18px; width: 289px; text: SettingsState.account-name == "" ? "Welcome" : "Hello, " + SettingsState.account-name; color: #FFFFFFFF; font-family: "Inter"; font-size: 24px; font-weight: 600; overflow: elide; }
@@ -24,17 +24,17 @@ export component ThemePanel inherits Rectangle {
             }
         }
     }
-    SettingRow { y: 190.6px; label: "Theme"; kind: "select"; value <=> SettingsState.theme; options: SettingsState.theme-options; changed(key, value) => { root.changed("appearance.theme", value); } }
-    Rectangle { y: 190.6px + SettingsStyle.row-pitch; width: 890px; height: SettingsStyle.row-pitch;
-        Text { x: 0px; y: 0px; width: 400px; height: parent.height; text: "Accent color"; horizontal-alignment: left; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; vertical-alignment: center; }
+    SettingRow { y: 188px; label: "Theme"; kind: "select"; value <=> SettingsState.theme; options: SettingsState.theme-options; changed(key, value) => { root.changed("appearance.theme", value); } }
+    Rectangle { y: 188px + SettingsStyle.row-pitch; width: 926px; height: SettingsStyle.row-pitch;
+        Text { x: 0px; y: 0px; width: SettingsStyle.control-left - 24px; height: parent.height; text: "Accent color"; horizontal-alignment: left; color: SettingsStyle.row-label-ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.row-label-weight; vertical-alignment: center; }
         AccentColorControl { x: SettingsStyle.control-left; y: (parent.height - SettingsStyle.control-height) / 2; disabled: false;
             changed(value) => { SettingsState.accent-text = value; root.changed("appearance.accent", value); }
         }
         Rule { y: parent.height - 1px; }
     }
-    SettingRow { y: 190.6px + 2 * SettingsStyle.row-pitch; label: "Glass intensity"; kind: "range"; amount <=> SettingsState.glass; changed(key, value) => { root.changed("appearance.glass", value); } }
-    SettingRow { y: 190.6px + 3 * SettingsStyle.row-pitch; label: "Backdrop blur"; kind: "select"; value <=> SettingsState.blur; options: ["Off", "Low", "Medium", "High"]; changed(key, value) => { root.changed("appearance.blur", value); } }
-    SettingRow { y: 190.6px + 4 * SettingsStyle.row-pitch; label: "Restore appearance"; value: "Reset"; kind: "button"; show-rule: false; action(key) => { root.confirm-reset = true; } }
+    SettingRow { y: 188px + 2 * SettingsStyle.row-pitch; label: "Glass intensity"; kind: "range"; amount <=> SettingsState.glass; changed(key, value) => { root.changed("appearance.glass", value); } }
+    SettingRow { y: 188px + 3 * SettingsStyle.row-pitch; label: "Backdrop blur"; kind: "select"; value <=> SettingsState.blur; options: ["Off", "Low", "Medium", "High"]; changed(key, value) => { root.changed("appearance.blur", value); } }
+    SettingRow { y: 188px + 4 * SettingsStyle.row-pitch; label: "Restore appearance"; value: "Reset"; kind: "button"; show-rule: false; action(key) => { root.confirm-reset = true; } }
     // Modal confirm for the reset: the scrim cancels on click, Escape cancels, Reset is the only way to run it.
     if root.confirm-reset : Rectangle {
         width: parent.width; height: parent.height; background: #00000078;
@@ -48,8 +48,8 @@ export component ThemePanel inherits Rectangle {
             TouchArea { }
             Text { x: 26px; y: 26px; width: 388px; height: 64px; wrap: word-wrap; text: "Reset accent, blur, glass and theme to defaults?"; color: #f5f5f6FF; font-size: 21px; font-weight: 600; }
             Text { x: 26px; y: 96px; width: 388px; height: 24px; text: "Your current choices are replaced."; color: #b0b0b6FF; font-size: 16px; }
-            Rectangle { x: 200px; y: 128px; width: 96px; height: 40px; border-radius: 8px; background: reset-cancel.pressed ? #34363cFF : (reset-cancel.has-hover ? #303238FF : #25272cFF); animate background { duration: ControlStyle.fast; easing: ease-out; } Text { width: parent.width; y: 10px; text: "Cancel"; color: #f3f3f4FF; font-size: 16px; horizontal-alignment: center; } reset-cancel := TouchArea { mouse-cursor: pointer; clicked => { root.confirm-reset = false; } } }
-            Rectangle { x: 306px; y: 128px; width: 108px; height: 40px; border-radius: 8px; background: reset-go.pressed ? #6C332CFF : (reset-go.has-hover ? #8A463DFF : #7d3d35FF); animate background { duration: ControlStyle.fast; easing: ease-out; } Text { width: parent.width; y: 10px; text: "Reset"; color: #ffffffFF; font-size: 16px; horizontal-alignment: center; } reset-go := TouchArea { mouse-cursor: pointer; clicked => { root.confirm-reset = false; root.action("reset_appearance", ""); } } }
+            Rectangle { x: 200px; y: 128px; width: 96px; height: SettingsStyle.control-height; border-radius: 8px; background: reset-cancel.pressed ? #34363cFF : (reset-cancel.has-hover ? #303238FF : #25272cFF); animate background { duration: ControlStyle.fast; easing: ease-out; } Text { width: parent.width; height: parent.height; text: "Cancel"; color: #f3f3f4FF; font-size: SettingsStyle.control-font; horizontal-alignment: center; vertical-alignment: center; } reset-cancel := TouchArea { mouse-cursor: pointer; clicked => { root.confirm-reset = false; } } }
+            Rectangle { x: 306px; y: 128px; width: 108px; height: SettingsStyle.control-height; border-radius: 8px; background: reset-go.pressed ? #6C332CFF : (reset-go.has-hover ? #8A463DFF : #7d3d35FF); animate background { duration: ControlStyle.fast; easing: ease-out; } Text { width: parent.width; height: parent.height; text: "Reset"; color: #ffffffFF; font-size: SettingsStyle.control-font; horizontal-alignment: center; vertical-alignment: center; } reset-go := TouchArea { mouse-cursor: pointer; clicked => { root.confirm-reset = false; root.action("reset_appearance", ""); } } }
         }
     }
 }

@@ -415,6 +415,9 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) -> Rc
         "notifications",
         |ctl, done| ctl.mark_all_read(move |r| done(r.map(|_| ()).map_err(|e| e.message)))
     );
+    action!(on_clear_notifications_read, "notifications", |ctl, done| {
+        ctl.clear_read(move |r| done(r.map(|_| ()).map_err(|e| e.message)))
+    });
     let (w, cc) = (ui.as_weak(), c.clone());
     s.on_notification_activate(move |id| {
         let Some(ui) = w.upgrade() else {

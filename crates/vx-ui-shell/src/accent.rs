@@ -5,14 +5,28 @@
 const ACCENT_MIN_LIGHTNESS: f32 = 0.65;
 /// Most saturated the matched accent may be, so it stays a soft pastel-ish tone.
 const ACCENT_MAX_SATURATION: f32 = 0.9;
+/// Least saturated a coloured accent may be: a dusky wallpaper's dominant tone (brown, mauve) is lifted
+/// to a clear colour of the same hue, so buttons never come out beige or grey.
+const ACCENT_MIN_SATURATION: f32 = 0.6;
+/// Darkest-looking pastel cap: above this the accent turns washed out against white text.
+const ACCENT_MAX_LIGHTNESS: f32 = 0.78;
+/// Below this saturation the pick is grey and keeps its own (low) saturation.
+const GREY_SATURATION: f32 = 0.08;
 
-/// Keeps the hue of `rgb` but raises its lightness to the minimum and caps its saturation.
+/// Keeps the hue of `rgb` and clamps its lightness and saturation into a clear, readable band.
 pub(crate) fn readable_accent(rgb: (u8, u8, u8)) -> (u8, u8, u8) {
     let (h, s, l) = rgb_to_hsl(rgb.0, rgb.1, rgb.2);
-    if l >= ACCENT_MIN_LIGHTNESS && s <= ACCENT_MAX_SATURATION {
+    let min_s = if s < GREY_SATURATION {
+        s
+    } else {
+        ACCENT_MIN_SATURATION
+    };
+    let s2 = s.clamp(min_s, ACCENT_MAX_SATURATION);
+    let l2 = l.clamp(ACCENT_MIN_LIGHTNESS, ACCENT_MAX_LIGHTNESS);
+    if (s2 - s).abs() < f32::EPSILON && (l2 - l).abs() < f32::EPSILON {
         return rgb;
     }
-    hsl_to_rgb(h, s.min(ACCENT_MAX_SATURATION), l.max(ACCENT_MIN_LIGHTNESS))
+    hsl_to_rgb(h, s2, l2)
 }
 
 /// RGB to HSL: hue in degrees [0, 360), saturation and lightness in [0, 1].
@@ -77,7 +91,44 @@ mod tests {
     }
 
     #[test]
-    fn readable_accent_leaves_an_already_readable_pastel_alone() {
-        assert_eq!(readable_accent((0xC8, 0xB4, 0xE6)), (0xC8, 0xB4, 0xE6));
+    fn readable_accent_keeps_blues_greens_and_purples_readable() {
+        for (name, dark) in [
+            ("blue", (0x1E, 0x3A, 0x8A)),
+            ("green", (0x14, 0x53, 0x2D)),
+            ("purple", (0x4C, 0x1D, 0x95)),
+        ] {
+            let (h0, _, _) = rgb_to_hsl(dark.0, dark.1, dark.2);
+            let lifted = readable_accent(dark);
+            let (h, s, l) = rgb_to_hsl(lifted.0, lifted.1, lifted.2);
+            assert!(l >= ACCENT_MIN_LIGHTNESS - 0.01, "{name} lightness {l}");
+            assert!(s <= ACCENT_MAX_SATURATION + 0.01, "{name} saturation {s}");
+            assert!(hue_gap(h, h0) < 2.0, "{name} hue {h} vs {h0}");
+        }
+    }
+
+    #[test]
+    fn readable_accent_leaves_an_in_band_colour_alone() {
+        let clear = hsl_to_rgb(210.0, 0.7, 0.7);
+        assert_eq!(readable_accent(clear), clear);
+    }
+
+    #[test]
+    fn readable_accent_turns_a_dusky_beige_into_a_clear_colour() {
+        // The dominant tone of a dusk lake wallpaper: a muddy beige that made every button look grey-brown.
+        let (h0, _, _) = rgb_to_hsl(0xC8, 0x9B, 0x84);
+        let out = readable_accent((0xC8, 0x9B, 0x84));
+        let (h, s, l) = rgb_to_hsl(out.0, out.1, out.2);
+        assert!(s >= ACCENT_MIN_SATURATION - 0.01, "saturation {s}");
+        assert!(l <= ACCENT_MAX_LIGHTNESS + 0.01, "lightness {l}");
+        assert!(hue_gap(h, h0) < 2.0, "hue {h} vs {h0}");
+    }
+
+    #[test]
+    fn readable_accent_keeps_grey_grey() {
+        let (_, s, _) = {
+            let g = readable_accent((0x80, 0x80, 0x84));
+            rgb_to_hsl(g.0, g.1, g.2)
+        };
+        assert!(s < GREY_SATURATION, "saturation {s}");
     }
 }

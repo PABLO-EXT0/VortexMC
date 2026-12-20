@@ -3,20 +3,19 @@ import { SettingsState } from "state.slint";
 import { SettingsStyle } from "style.slint";
 import { Type } from "../../tokens.slint";
 
-// Linux/39: six rows at a 97 px pitch, first row top at abs y 316. Content sits 2 px higher than the
-// row box (panel y 173) so text and buttons match the mockup; the rules stay on the mockup lines (panel y 98 + 97k).
+// Six rows at the 56 px pitch, from the top of the panel (y 128). Each rule closes the row above it.
 export component PresetsPanel inherits Rectangle {
     callback changed(string, string);
     callback action(string, string);
-    x: 0px; y: 173px; width: 973px; height: 600px; background: transparent;
-    SettingRow { x: 42px; y: 0px; height: SettingsStyle.row-pitch-presets; show-rule: false; label: "Current theme"; kind: "select"; value <=> SettingsState.theme; options: SettingsState.theme-options; changed(key, value) => { root.changed("appearance.theme", value); } }
-    Rectangle { x: 42px; y: SettingsStyle.row-pitch-presets; width: 889px; height: SettingsStyle.row-pitch-presets;
-        Text { x: 0px; width: 400px; height: parent.height; text: "Theme name"; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; horizontal-alignment: left; vertical-alignment: center; }
-        TextFieldControl { x: SettingsStyle.control-left; y: (parent.height - 44px) / 2; placeholder: "Preset name"; text <=> SettingsState.theme-name; edited(value) => { root.changed("appearance.theme_name", value); } }
+    x: 0px; y: 128px; width: 973px; height: 600px; background: transparent;
+    SettingRow { x: 24px; y: 0px; height: SettingsStyle.row-pitch-presets; show-rule: true; label: "Current theme"; kind: "select"; value <=> SettingsState.theme; options: SettingsState.theme-options; changed(key, value) => { root.changed("appearance.theme", value); } }
+    Rectangle { x: 24px; y: SettingsStyle.row-pitch-presets; width: SettingsStyle.content-width; height: SettingsStyle.row-pitch-presets;
+        Text { x: 0px; y: 0px; width: SettingsStyle.control-left - 24px; height: parent.height; text: "Theme name"; color: SettingsStyle.row-label-ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.row-label-weight; horizontal-alignment: left; vertical-alignment: center; }
+        TextFieldControl { x: SettingsStyle.control-left; y: (parent.height - SettingsStyle.control-height) / 2; placeholder: "Preset name"; text <=> SettingsState.theme-name; edited(value) => { root.changed("appearance.theme_name", value); } }
+        Rule { y: parent.height - 1px; }
     }
-    SettingRow { x: 42px; y: 2 * SettingsStyle.row-pitch-presets; height: SettingsStyle.row-pitch-presets; show-rule: false; label: "Save current look"; value: "Save preset"; action(key) => { root.action("save_preset", SettingsState.theme-name); } }
-    SettingRow { x: 42px; y: 3 * SettingsStyle.row-pitch-presets; height: SettingsStyle.row-pitch-presets; show-rule: false; label: "Import a theme"; value: "Import"; action(key) => { root.action("import_preset", ""); } }
-    SettingRow { x: 42px; y: 4 * SettingsStyle.row-pitch-presets; height: SettingsStyle.row-pitch-presets; show-rule: false; label: "Share this theme"; value: "Export"; action(key) => { root.action("export_preset", SettingsState.theme-name); } }
-    SettingRow { x: 42px; y: 5 * SettingsStyle.row-pitch-presets; height: SettingsStyle.row-pitch-presets; label: "Themes folder"; value: "Open folder"; show-rule: false; action(key) => { root.action("open_presets_folder", ""); } }
-    for k in 5: Rule { x: 42px; y: (k + 1) * SettingsStyle.row-pitch-presets + 1px; }
+    SettingRow { x: 24px; y: 2 * SettingsStyle.row-pitch-presets; height: SettingsStyle.row-pitch-presets; show-rule: true; label: "Save current look"; value: "Save preset"; action(key) => { root.action("save_preset", SettingsState.theme-name); } }
+    SettingRow { x: 24px; y: 3 * SettingsStyle.row-pitch-presets; height: SettingsStyle.row-pitch-presets; show-rule: true; label: "Import a theme"; value: "Import"; action(key) => { root.action("import_preset", ""); } }
+    SettingRow { x: 24px; y: 4 * SettingsStyle.row-pitch-presets; height: SettingsStyle.row-pitch-presets; show-rule: true; label: "Share this theme"; value: "Export"; action(key) => { root.action("export_preset", SettingsState.theme-name); } }
+    SettingRow { x: 24px; y: 5 * SettingsStyle.row-pitch-presets; height: SettingsStyle.row-pitch-presets; label: "Themes folder"; value: "Open folder"; show-rule: false; action(key) => { root.action("open_presets_folder", ""); } }
 }
