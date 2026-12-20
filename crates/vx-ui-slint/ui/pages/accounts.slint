@@ -1,17 +1,14 @@
 import { Tokens } from "../tokens.slint";
 import { ControlStyle } from "../controls/style.slint";
-import { FrostPanel } from "../widgets/frost.slint";
 import { Skeleton } from "../controls/indicators.slint";
 import { ConfirmDialog } from "../controls/confirm-dialog.slint";
 import { AccountRow } from "accounts/account_row.slint";
-import { AccountListRow } from "accounts/row.slint";
-import { ProfileSpotlight } from "accounts/spotlight.slint";
-import { ProfileButton } from "accounts/profile_button.slint";
+import { IdentityCard, AddIdentityCard } from "accounts/identity_card.slint";
 import { AddAccountDialog, ElybyDialog, MicrosoftDialog } from "accounts/dialogs.slint";
 export { AccountRow } from "accounts/account_row.slint";
 
-// Split Account Studio inside a centered smoked FrostPanel over the live wallpaper.
-// Left (~34%): Active Profile Spotlight. Right (~66%): Header, filters, scrollable 64px roster.
+// Accounts Design A: Floating Identity Cards directly over the live scenic wallpaper.
+// Centered column (max 1140px), minimal header + filters, horizontally scrollable card row + add card.
 export component AccountsPage inherits Rectangle {
     in property<float> ui-scale: 1;
     in property<[AccountRow]> accounts: [];
@@ -87,29 +84,20 @@ export component AccountsPage inherits Rectangle {
         return root.type-filter == "All" || root.accounts[i].provider == root.type-filter;
     }
 
-    // Content-adaptive Split Account Studio geometry
-    property<length> col-w: max(0px, min(root.width - 80px, 960px));
+    // Geometry: centered floating column over the scenic wallpaper
+    property<length> col-w: max(0px, min(root.width - 72px, 1140px));
+    property<length> card-w: 248px;
+    property<length> card-gap: 16px;
+    property<length> card-slot-h: 364px;
     property<int> filtered-count: round(match-counter.preferred-height / 1px);
-    property<int> active-idx: round(active-finder.preferred-height / 1px) - 1;
-    property<int> spotlight-idx: (root.selected >= 0 && root.selected < root.accounts.length)
-        ? root.selected
-        : (root.active-idx >= 0 && root.active-idx < root.accounts.length)
-            ? root.active-idx
-            : 0;
-    property<bool> has-spotlight: root.accounts.length > 0 && root.spotlight-idx >= 0 && root.spotlight-idx < root.accounts.length;
-
-    property<length> panel-h: max(360px, min(root.height - 72px, 128px + max(3, root.filtered-count) * 72px));
-    property<length> pad: 18px;
-    property<length> gutter: 16px;
-    property<length> inner-w: max(0px, root.col-w - root.pad * 2);
-    property<length> inner-h: max(0px, root.panel-h - root.pad * 2);
-    property<length> left-w: max(0px, round((root.inner-w - root.gutter) * 0.34 / 1px) * 1px);
-    property<length> right-x: root.pad + root.left-w + root.gutter;
-    property<length> right-w: max(0px, root.inner-w - root.left-w - root.gutter);
-    property<length> header-h: 48px;
-    property<length> banner-h: (root.token-warning != "" || root.message != "") ? 38px : 0px;
-    property<length> list-top: root.header-h + 12px + root.banner-h;
-    property<length> list-h: max(0px, root.inner-h - root.list-top);
+    property<bool> has-banner: root.token-warning != "" || root.message != "";
+    property<length> header-h: 60px;
+    property<length> banner-h: root.has-banner ? 42px : 0px;
+    property<length> row-top-gap: 24px;
+    property<length> content-h: root.header-h + root.banner-h + root.row-top-gap + root.card-slot-h + 8px;
+    property<length> row-content-w: root.loading && root.accounts.length == 0
+        ? (root.card-w * 3 + root.card-gap * 2)
+        : (root.filtered-count * (root.card-w + root.card-gap) + root.card-w);
 
     width: 100%;
     height: 100%;
@@ -125,241 +113,170 @@ export component AccountsPage inherits Rectangle {
         }
     }
 
-    // Invisible finder returning (active_index + 1)px for safe spotlight fallback
-    active-finder := VerticalLayout {
-        x: 0px; y: 0px; width: 0px; height: self.preferred-height;
-        visible: false; spacing: 0px;
-        for account[index] in root.accounts: Rectangle {
-            width: 0px;
-            height: account.active ? (index + 1) * 1px : 0px;
-        }
-    }
-
-    // Centered smoked-glass Split Account Studio frame
-    studio := FrostPanel {
+    // Centered floating canvas container (NO outer wrapper box)
+    stage := Rectangle {
         x: (root.width - self.width) / 2;
-        y: max(24px, (root.height - self.height) / 2);
+        y: max(20px, (root.height - self.height) / 2);
         width: root.col-w;
-        height: root.panel-h;
-        border-radius: 20px;
-        tint-alpha: Tokens.frost-alpha-strong;
+        height: root.content-h;
+        background: transparent;
 
-        // Subtle top glass sheen
+        // Clean minimal header: heading + subtitle left, compact filter pills right
         Rectangle {
-            x: 24px; y: 0px; width: max(0px, parent.width - 48px); height: 1px;
-            background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF28 50%, #FFFFFF00 100%);
-        }
-
-        // Left column (~34%): Active Profile Spotlight
-        if root.has-spotlight: ProfileSpotlight {
-            x: root.pad;
-            y: root.pad;
-            width: root.left-w;
-            height: root.inner-h;
-            account: root.accounts[root.spotlight-idx];
-            has-account: true;
-            loading: root.loading;
-            make-active(id) => { root.make-active(id); }
-            change-skin(id) => { root.change-skin(id); }
-            sign-out(id) => { root.sign-out(id); }
-            add-account => { root.open-add(); }
-        }
-        if !root.has-spotlight: ProfileSpotlight {
-            x: root.pad;
-            y: root.pad;
-            width: root.left-w;
-            height: root.inner-h;
-            has-account: false;
-            loading: root.loading;
-            add-account => { root.open-add(); }
-        }
-
-        // Right column (~66%): Account Roster
-        Rectangle {
-            x: root.right-x;
-            y: root.pad;
-            width: root.right-w;
-            height: root.inner-h;
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: root.header-h;
             background: transparent;
 
-            // Roster header: Accounts + count pill | All / Microsoft / Offline + + Add account
-            Rectangle {
-                x: 0px; y: 0px; width: parent.width; height: root.header-h;
-                background: transparent;
+            VerticalLayout {
+                x: 0px;
+                y: 0px;
+                width: max(0px, parent.width - filters.preferred-width - 20px);
+                height: parent.height;
+                spacing: 4px;
+                alignment: center;
 
-                title-txt := Text {
-                    x: 2px; y: 0px;
-                    width: self.preferred-width; height: parent.height - 8px;
+                Text {
                     text: "Accounts";
-                    color: Tokens.ink; font-size: 20px; font-weight: 700;
+                    color: Tokens.ink;
+                    font-size: 28px;
+                    font-weight: 700;
                     vertical-alignment: center;
                 }
-
-                Rectangle {
-                    x: title-txt.x + title-txt.width + 8px;
-                    y: (parent.height - 8px - self.height) / 2;
-                    width: count-txt.preferred-width + 14px; height: 22px;
-                    border-radius: 11px;
-                    background: #FFFFFF10;
-                    border-width: 1px;
-                    border-color: Tokens.border;
-                    count-txt := Text {
-                        text: root.filtered-count == root.total-count
-                            ? "" + root.total-count
-                            : root.filtered-count + " / " + root.total-count;
-                        color: Tokens.muted; font-size: 11px; font-weight: 600;
-                        horizontal-alignment: center; vertical-alignment: center;
-                    }
-                }
-
-                HorizontalLayout {
-                    x: max(150px, parent.width - self.preferred-width);
-                    y: (parent.height - 8px - 30px) / 2;
-                    width: self.preferred-width; height: 30px;
-                    spacing: 5px; alignment: end;
-
-                    for kind in ["All", "Microsoft", "Offline"]: Rectangle {
-                        width: chip-txt.preferred-width + 18px; height: 28px;
-                        border-radius: 8px;
-                        background: root.type-filter == kind
-                            ? Tokens.accent.with-alpha(0.22)
-                            : filter-touch.has-hover ? #FFFFFF14 : #FFFFFF08;
-                        border-width: 1px;
-                        border-color: root.type-filter == kind
-                            ? Tokens.accent
-                            : filter-touch.has-hover ? Tokens.border-strong : Tokens.border;
-                        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-                        animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-
-                        chip-txt := Text {
-                            x: filter-touch.has-hover ? 1px : 0px;
-                            width: parent.width; height: parent.height;
-                            text: kind;
-                            color: root.type-filter == kind
-                                ? Tokens.accent.brighter(0.32)
-                                : filter-touch.has-hover ? Tokens.ink : Tokens.muted;
-                            font-size: 11px; font-weight: 600;
-                            horizontal-alignment: center; vertical-alignment: center;
-                            animate x { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-                        }
-                        filter-touch := TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => { root.type-filter = kind; }
-                        }
-                    }
-
-                    Rectangle { width: 3px; height: 1px; background: transparent; }
-
-                    ProfileButton {
-                        width: 114px; height: 30px;
-                        label: "+ Add account"; primary: true; label-weight: 600;
-                        clicked => { root.open-add(); }
-                    }
-                }
-
-                // Hairline divider under roster header
-                Rectangle {
-                    x: 0px; y: parent.height - 1px; width: parent.width; height: 1px;
-                    background: #FFFFFF14;
-                }
-            }
-
-            // Optional message or token-warning banner
-            if root.token-warning != "" || root.message != "": Rectangle {
-                x: 0px; y: root.header-h + 8px;
-                width: parent.width; height: 30px;
-                border-radius: 8px;
-                background: root.message != "" ? Tokens.error.with-alpha(0.14) : Tokens.warn.with-alpha(0.14);
-                border-width: 1px;
-                border-color: root.message != "" ? Tokens.error.with-alpha(0.38) : Tokens.warn.with-alpha(0.38);
                 Text {
-                    x: 12px; width: max(0px, parent.width - 24px); height: parent.height;
-                    text: root.message != "" ? root.message : root.token-warning;
-                    color: root.message != "" ? Tokens.error : Tokens.warn;
-                    font-size: 12px; font-weight: 500; vertical-alignment: center; overflow: elide;
+                    text: "Switch your active Minecraft identity cleanly without leaving the canvas.";
+                    color: Tokens.muted;
+                    font-size: 13px;
+                    font-weight: 400;
+                    vertical-alignment: center;
+                    overflow: elide;
                 }
             }
 
-            // Scrollable vertical roster (64px rows, 8px gap)
-            list-scroll := Flickable {
-                x: 0px; y: root.list-top;
-                width: parent.width;
-                height: root.list-h;
-                content-width: self.width;
-                content-height: max(self.height, list-col.preferred-height + 4px);
+            filters := HorizontalLayout {
+                x: parent.width - self.preferred-width;
+                y: (parent.height - 32px) / 2;
+                width: self.preferred-width;
+                height: 32px;
+                spacing: 6px;
+                alignment: end;
 
-                list-col := VerticalLayout {
-                    x: 0px; y: 0px;
-                    width: list-scroll.width;
-                    height: self.preferred-height;
-                    spacing: 8px;
-                    alignment: start;
-
-                    for account[index] in root.accounts: VerticalLayout {
-                        spacing: 0px;
-                        if root.matches(index): AccountListRow {
-                            width: list-scroll.width;
-                            account: account;
-                            selected: root.spotlight-idx == index;
-                            picked => { root.selected = index; }
-                            make-active(id) => { root.make-active(id); }
-                            remove(id) => { root.request-remove(id); }
-                        }
-                    }
-                }
-
-                // Loading skeleton rows
-                if root.loading && root.accounts.length == 0: VerticalLayout {
-                    x: 0px; y: 0px; width: list-scroll.width; spacing: 8px;
-                    Skeleton { width: max(0px, list-scroll.width - 6px); height: 64px; radius: 12px; }
-                    Skeleton { width: max(0px, list-scroll.width - 6px); height: 64px; radius: 12px; }
-                }
-
-                // Empty / no-match state
-                if !root.loading && root.filtered-count == 0: Rectangle {
-                    x: 0px; y: 0px;
-                    width: max(0px, list-scroll.width - 6px);
-                    height: max(120px, list-scroll.height - 4px);
-                    border-radius: 12px;
-                    background: #FFFFFF06;
+                for kind in ["All", "Microsoft", "Offline"]: Rectangle {
+                    width: chip-txt.preferred-width + 22px;
+                    height: 30px;
+                    border-radius: 15px;
+                    background: root.type-filter == kind
+                        ? Tokens.accent.with-alpha(0.24)
+                        : filter-touch.has-hover ? #FFFFFF1A : #090C1366;
                     border-width: 1px;
-                    border-color: Tokens.border;
+                    border-color: root.type-filter == kind
+                        ? Tokens.accent
+                        : filter-touch.has-hover ? Tokens.border-strong : Tokens.border;
+                    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+                    animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
-                    VerticalLayout {
-                        width: parent.width; height: parent.height;
-                        spacing: 10px; alignment: center;
-                        Text {
-                            text: root.accounts.length == 0
-                                ? "No accounts yet"
-                                : "No matching " + root.type-filter + " accounts";
-                            color: Tokens.ink; font-size: 15px; font-weight: 600;
-                            horizontal-alignment: center;
-                        }
-                        Text {
-                            text: root.accounts.length == 0
-                                ? "Sign in with Microsoft, Ely.by, or add an offline profile."
-                                : "Switch filters or add a new account.";
-                            color: Tokens.muted; font-size: 12px;
-                            horizontal-alignment: center;
-                        }
-                        HorizontalLayout {
-                            alignment: center; spacing: 8px;
-                            if root.accounts.length > 0 && root.type-filter != "All": ProfileButton {
-                                width: 96px; height: 30px; label: "Show all";
-                                clicked => { root.type-filter = "All"; }
-                            }
-                            ProfileButton {
-                                width: 118px; height: 30px; label: "+ Add account"; primary: true;
-                                clicked => { root.open-add(); }
-                            }
-                        }
+                    chip-txt := Text {
+                        text: kind;
+                        color: root.type-filter == kind
+                            ? Tokens.accent.brighter(0.36)
+                            : filter-touch.has-hover ? Tokens.ink : Tokens.muted;
+                        font-size: 12px;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
                     }
+                    filter-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.type-filter = kind; }
+                    }
+                }
+            }
+        }
+
+        // Optional status message or token warning banner
+        if root.has-banner: Rectangle {
+            x: 0px;
+            y: root.header-h + 8px;
+            width: parent.width;
+            height: 32px;
+            border-radius: 10px;
+            background: root.message != "" ? Tokens.error.with-alpha(0.18) : Tokens.warn.with-alpha(0.18);
+            border-width: 1px;
+            border-color: root.message != "" ? Tokens.error.with-alpha(0.46) : Tokens.warn.with-alpha(0.46);
+            Text {
+                x: 14px;
+                width: max(0px, parent.width - 28px);
+                height: parent.height;
+                text: root.message != "" ? root.message : root.token-warning;
+                color: root.message != "" ? Tokens.error : Tokens.warn;
+                font-size: 12px;
+                font-weight: 500;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+
+        // Floating Identity Cards Row (centered when <= fit, horizontally scrollable when > fit)
+        cards-scroll := Flickable {
+            x: 0px;
+            y: root.header-h + root.banner-h + root.row-top-gap;
+            width: parent.width;
+            height: root.card-slot-h + 8px;
+            content-width: max(self.width, root.row-content-w);
+            content-height: self.height;
+
+            // Loading skeletons while accounts hydrate
+            if root.loading && root.accounts.length == 0: HorizontalLayout {
+                x: max(0px, (cards-scroll.width - root.row-content-w) / 2);
+                y: 4px;
+                width: root.row-content-w;
+                height: 356px;
+                spacing: root.card-gap;
+                Skeleton { width: root.card-w; height: 356px; radius: 18px; }
+                Skeleton { width: root.card-w; height: 356px; radius: 18px; }
+                Skeleton { width: root.card-w; height: 356px; radius: 18px; }
+            }
+
+            // Populated or empty row: filtered identity cards + trailing "+ Add Account" ghost card
+            if !(root.loading && root.accounts.length == 0): HorizontalLayout {
+                x: max(0px, (cards-scroll.width - root.row-content-w) / 2);
+                y: 0px;
+                width: root.row-content-w;
+                height: root.card-slot-h;
+                spacing: 0px;
+                alignment: start;
+
+                for account[index] in root.accounts: Rectangle {
+                    width: root.matches(index) ? (root.card-w + root.card-gap) : 0px;
+                    height: root.card-slot-h;
+                    background: transparent;
+
+                    if root.matches(index): IdentityCard {
+                        x: 0px;
+                        y: 0px;
+                        width: root.card-w;
+                        height: root.card-slot-h;
+                        account: account;
+                        selected: root.selected == index;
+                        picked => { root.selected = index; }
+                        make-active(id) => { root.make-active(id); }
+                        change-skin(id) => { root.change-skin(id); }
+                        sign-out(id) => { root.sign-out(id); }
+                        remove(id) => { root.request-remove(id); }
+                    }
+                }
+
+                AddIdentityCard {
+                    width: root.card-w;
+                    height: root.card-slot-h;
+                    clicked => { root.open-add(); }
                 }
             }
         }
     }
 
-    changed type-filter => { list-scroll.content-y = 0px; }
+    changed type-filter => { cards-scroll.content-x = 0px; }
 
     // Add account modal (Microsoft / Ely.by / Offline)
     if root.show-add-dialog: AddAccountDialog {
