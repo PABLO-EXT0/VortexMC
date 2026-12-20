@@ -1,34 +1,46 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 
-// Text tabs for one server (Console, Mods or Plugins, Settings, Join). Each tab is a fixed 104 px cell with its label
-// centred; one accent underline slides under the selected cell. Left and right arrow keys move the selection.
+// Segmented tabs for one server (Console, Addons, Settings, Join Info).
+// An accent pill highlight and underline glide smoothly between cells.
 export component ServerTabs inherits Rectangle {
     in property<[string]> items: ["Console", "Settings", "Join Info"];
     in-out property<int> selected: 0;
     callback selected-changed(int);
-    property<length> cell: 112px;
-    height: 36px;
-    width: root.items.length * root.cell;
+    property<length> cell: 116px;
+    property<length> pad: 4px;
+    height: 40px;
+    width: root.items.length * root.cell + root.pad * 2;
     background: Tokens.surface-2;
-    border-radius: 10px; border-width: 1px; border-color: Tokens.border;
+    border-radius: 12px; border-width: 1px; border-color: Tokens.border;
+
+    // Sliding active pill background.
+    Rectangle {
+        x: root.pad + root.selected * root.cell;
+        y: root.pad;
+        width: root.cell;
+        height: parent.height - root.pad * 2;
+        border-radius: 8px;
+        background: Tokens.accent.with-alpha(0.18);
+        border-width: 1px; border-color: Tokens.accent.with-alpha(0.42);
+        animate x { duration: ControlStyle.release; easing: ControlStyle.ease; }
+    }
 
     for item[index] in root.items: Rectangle {
-        x: index * root.cell;
-        y: 0px;
+        x: root.pad + index * root.cell;
+        y: root.pad;
         width: root.cell;
-        height: parent.height;
+        height: parent.height - root.pad * 2;
         border-radius: 8px;
-        background: root.selected == index ? Tokens.accent.with-alpha(0.18) : area.pressed ? Tokens.surface-3 : (area.has-hover ? Tokens.surface-2 : #00000000);
+        background: root.selected == index ? #00000000 : area.pressed ? Tokens.surface-3 : (area.has-hover ? Tokens.hover : #00000000);
         animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
         Text {
             width: parent.width; height: parent.height;
             text: item;
             color: root.selected == index ? Tokens.accent.brighter(0.22) : (area.has-hover ? Tokens.ink : Tokens.muted);
-            font-family: "Inter"; font-size: 14px; font-weight: 600;
+            font-family: "Inter"; font-size: 13px; font-weight: root.selected == index ? 700 : 600;
             horizontal-alignment: center; vertical-alignment: center;
-
         }
         area := TouchArea {
             width: parent.width; height: parent.height; mouse-cursor: pointer;
@@ -36,13 +48,13 @@ export component ServerTabs inherits Rectangle {
         }
     }
 
-    // The underline: 3 px, 56 px wide, centred under the selected cell. It springs between cells.
+    // Accent underline beneath the active tab.
     Rectangle {
-        x: root.selected * root.cell + (root.cell - self.width) / 2;
+        x: root.pad + root.selected * root.cell + (root.cell - self.width) / 2;
         y: root.height - 3px;
-        width: 56px; height: 3px; border-radius: 1.5px;
+        width: 44px; height: 2px; border-radius: 1px;
         background: Tokens.accent;
-        animate x { duration: ControlStyle.release; easing: ControlStyle.spring; }
+        animate x { duration: ControlStyle.release; easing: ControlStyle.ease; }
     }
 
     keys := FocusScope {
@@ -55,7 +67,7 @@ export component ServerTabs inherits Rectangle {
         }
     }
     if keys.has-focus: Rectangle {
-        x: -2px; y: -2px; width: parent.width + 4px; height: parent.height + 4px; border-radius: 10px;
+        x: -2px; y: -2px; width: parent.width + 4px; height: parent.height + 4px; border-radius: 14px;
         border-width: 2px; border-color: Tokens.accent.brighter(0.22); background: transparent;
     }
 }

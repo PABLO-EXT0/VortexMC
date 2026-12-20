@@ -1,44 +1,66 @@
 import { ServersState } from "state.slint";
-import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
+import { Icons } from "../../icons/icons.slint";
 import { Button } from "../../controls/buttons.slint";
 import { TextField } from "../../controls/inputs.slint";
-import { FrostPanel } from "../../widgets/frost.slint";
 
-// The console tab: the server's output (newest at the bottom) and one line to send to the server.
+// The console tab: flexible-height terminal output (newest at the bottom) with a docked command bar.
 export component ConsolePanel inherits Rectangle {
     in property<bool> live: false;
     background: transparent;
 
-    // A semantic terminal well follows the active palette.
+    property<length> err-h: ServersState.console-error == "" ? 0px : 24px;
+    property<length> dock-h: 56px;
+
+    // Terminal well with docked command bar inside a single crisp shell.
     Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: max(0px, parent.height - (ServersState.console-error == "" ? 52px : 72px));
-        border-radius: 10px; border-width: 1px; border-color: Tokens.border;
+        x: 0px; y: 0px; width: parent.width; height: max(0px, parent.height - root.err-h);
+        border-radius: 12px; border-width: 1px; border-color: Tokens.border;
         background: Tokens.well; clip: true;
+
+        // Top terminal chrome bar.
         Rectangle {
-            x: 0px; y: 0px; width: parent.width; height: 36px; background: Tokens.surface-2;
-            Rectangle {
-                x: 14px; y: 14px; width: 8px; height: 8px; border-radius: 4px;
-                background: root.live ? Tokens.success : Tokens.muted;
+            x: 0px; y: 0px; width: parent.width; height: 38px; background: Tokens.surface-2;
+            Image {
+                x: 14px; y: 12px; width: 14px; height: 14px;
+                source: Icons.terminal; colorize: Tokens.accent.brighter(0.22);
             }
             Text {
-                x: 30px; width: max(0px, parent.width - 44px); height: parent.height;
-                text: "SERVER CONSOLE  ·  " + (root.live ? "LIVE" : "STOPPED"); color: Tokens.muted;
-                font-family: "Inter"; font-size: 11px; font-weight: 700; vertical-alignment: center; overflow: elide;
+                x: 34px; width: 150px; height: parent.height;
+                text: "SERVER CONSOLE"; color: Tokens.ink;
+                font-family: "Inter"; font-size: 11px; font-weight: 700; vertical-alignment: center;
+            }
+            Rectangle {
+                x: parent.width - 96px; y: 8px; width: 82px; height: 22px; border-radius: 999px;
+                border-width: 1px; border-color: (root.live ? Tokens.success : Tokens.muted).with-alpha(0.32);
+                background: (root.live ? Tokens.success : Tokens.muted).with-alpha(0.12);
+                Rectangle {
+                    x: 9px; y: 7px; width: 7px; height: 7px; border-radius: 3.5px;
+                    background: root.live ? Tokens.success : Tokens.muted;
+                }
+                Text {
+                    x: 20px; width: parent.width - 26px; height: parent.height;
+                    text: root.live ? "LIVE" : "IDLE";
+                    color: root.live ? Tokens.success : Tokens.muted;
+                    font-family: "Inter"; font-size: 10px; font-weight: 700;
+                    vertical-alignment: center; horizontal-alignment: center;
+                }
             }
             Rectangle {
                 x: 0px; y: parent.height - 1px; width: parent.width; height: 1px; background: Tokens.border;
             }
         }
+
+        // Scrollable output buffer.
         Flickable {
-            x: 14px; y: 44px; width: parent.width - 28px; height: max(0px, parent.height - 54px);
+            x: 16px; y: 46px; width: max(0px, parent.width - 32px);
+            height: max(0px, parent.height - 46px - root.dock-h - 8px);
             content-height: console-column.preferred-height;
-            // Autoscroll keeps the newest line in view.
             content-y: min(0px, self.height - self.content-height);
 
             console-column := VerticalLayout {
                 width: parent.width;
-                spacing: 3px;
+                spacing: 4px;
                 for line in ServersState.console-lines : Text {
                     text: line.text;
                     color: line.level == "error" ? Tokens.error
@@ -48,27 +70,43 @@ export component ConsolePanel inherits Rectangle {
             }
         }
         if ServersState.console-lines.length == 0 : Text {
-            x: 14px; y: 44px; width: parent.width - 28px; height: max(0px, parent.height - 54px);
-            text: root.live ? "Waiting for output…" : "The console shows output while the server runs.";
+            x: 24px; y: 46px; width: max(0px, parent.width - 48px);
+            height: max(0px, parent.height - 46px - root.dock-h - 8px);
+            text: root.live ? "Waiting for server output…" : "Start the server to stream live console output here.";
             color: Tokens.muted; font-family: "monospace"; font-size: 13px;
             horizontal-alignment: center; vertical-alignment: center; wrap: word-wrap;
+        }
+
+        // Docked command bar.
+        Rectangle {
+            x: 0px; y: parent.height - root.dock-h; width: parent.width; height: root.dock-h;
+            background: Tokens.surface-2.with-alpha(0.92);
+            Rectangle {
+                x: 0px; y: 0px; width: parent.width; height: 1px; background: Tokens.border;
+            }
+            Text {
+                x: 14px; y: 0px; width: 14px; height: parent.height;
+                text: ">"; color: root.live ? Tokens.accent.brighter(0.22) : Tokens.muted;
+                font-family: "monospace"; font-size: 15px; font-weight: 700; vertical-alignment: center;
+            }
+            TextField {
+                x: 30px; y: 8px; width: max(0px, parent.width - 148px); height: 40px;
+                text <=> ServersState.console-input;
+                placeholder: root.live ? "Type a command, e.g. say hello" : "Start the server to send commands";
+                disabled: !root.live;
+                submitted => { ServersState.console-send(ServersState.console-input); }
+            }
+            Button {
+                x: parent.width - 108px; y: 8px; width: 96px; height: 40px;
+                label: "Send"; kind: "primary"; disabled: !root.live || ServersState.console-input == "";
+                clicked => { ServersState.console-send(ServersState.console-input); }
+            }
         }
     }
 
     if ServersState.console-error != "" : Text {
-        x: 0px; y: parent.height - 62px; width: parent.width; height: 18px;
-        text: ServersState.console-error; color: Tokens.error; font-family: "Inter"; font-size: 13px; vertical-alignment: center; overflow: elide;
-    }
-
-    TextField {
-        x: 0px; y: parent.height - 40px; width: max(0px, parent.width - 116px); height: 40px;
-        text <=> ServersState.console-input; placeholder: root.live ? "Type a command, for example: say hello" : "Start the server to send commands";
-        disabled: !root.live;
-        submitted => { ServersState.console-send(ServersState.console-input); }
-    }
-    Button {
-        x: parent.width - 104px; y: parent.height - 40px; width: 104px; height: 40px;
-        label: "Send"; kind: "primary"; disabled: !root.live || ServersState.console-input == "";
-        clicked => { ServersState.console-send(ServersState.console-input); }
+        x: 4px; y: parent.height - 20px; width: max(0px, parent.width - 8px); height: 18px;
+        text: ServersState.console-error; color: Tokens.error; font-family: "Inter"; font-size: 12px;
+        vertical-alignment: center; overflow: elide;
     }
 }

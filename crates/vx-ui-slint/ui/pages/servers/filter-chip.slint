@@ -8,17 +8,18 @@ export component FilterChip inherits Pressable {
     height: 30px;
     scale-down: 1; ripple-color: #00000000;
     Rectangle {
+        y: root.has-hover ? -1px : 0px;
         width: parent.width; height: parent.height;
-        border-radius: 6px;
+        border-radius: 999px;
         border-width: 1px;
-        border-color: root.selected || root.has-focus ? Tokens.accent : Tokens.border;
-        background: root.selected ? Tokens.accent.with-alpha(0.18) : root.has-hover ? Tokens.surface-3 : Tokens.surface-2;
-        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        border-color: root.selected || root.has-focus ? Tokens.accent : root.has-hover ? Tokens.border-strong : Tokens.border;
+        background: root.selected ? Tokens.accent.with-alpha(0.20) : root.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+        animate y, background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         Text {
-            width: parent.width; height: parent.height;
-            text: root.label; color: root.selected ? Tokens.accent.brighter(0.22) : Tokens.muted;
-            font-family: "Inter"; font-size: 13px; font-weight: 600;
-            horizontal-alignment: center; vertical-alignment: center;
+            x: 10px; width: max(0px, parent.width - 20px); height: parent.height;
+            text: root.label; color: root.selected ? Tokens.accent.brighter(0.22) : root.has-hover ? Tokens.ink : Tokens.muted;
+            font-family: "Inter"; font-size: 12px; font-weight: root.selected ? 700 : 600;
+            horizontal-alignment: center; vertical-alignment: center; overflow: elide;
         }
     }
 }
@@ -27,12 +28,12 @@ export component ServerBadge inherits Rectangle {
     in property<string> label;
     in property<color> tone: Tokens.muted;
     height: 24px;
-    border-radius: 5px;
-    border-width: 1px; border-color: root.tone.with-alpha(0.25);
-    background: root.tone.with-alpha(0.10);
+    border-radius: 999px;
+    border-width: 1px; border-color: root.tone.with-alpha(0.28);
+    background: root.tone.with-alpha(0.12);
     Text {
-        x: 5px; width: parent.width - 10px; height: parent.height;
-        text: root.label; color: root.tone; font-family: "Inter"; font-size: 12px; font-weight: 600;
+        x: 8px; width: max(0px, parent.width - 16px); height: parent.height;
+        text: root.label; color: root.tone; font-family: "Inter"; font-size: 11px; font-weight: 600;
         horizontal-alignment: center; vertical-alignment: center; overflow: elide;
     }
 }
@@ -45,18 +46,22 @@ export component ServerAction inherits Pressable {
     scale-down: 1; ripple-color: #00000000;
     height: 36px;
     Rectangle {
+        y: !root.disabled && root.has-hover ? -1px : 0px;
         width: parent.width; height: parent.height;
-        border-radius: 6px; border-width: 1px;
-        border-color: root.disabled ? Tokens.border : root.has-focus ? Tokens.cyan : root.primary ? Tokens.accent : Tokens.border-strong;
+        border-radius: ControlStyle.radius-control; border-width: 1px;
+        border-color: root.disabled ? Tokens.border
+            : root.has-focus ? Tokens.accent.brighter(0.22)
+            : root.primary ? Tokens.accent
+            : root.has-hover ? Tokens.border-strong : Tokens.border;
         background: root.disabled ? Tokens.surface-3
-            : root.primary ? (root.has-hover ? Tokens.accent.darker(0.10) : Tokens.accent)
-            : root.has-hover ? Tokens.surface-3 : Tokens.surface-2;
-        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            : root.primary ? (root.pressed ? Tokens.accent.darker(0.14) : root.has-hover ? Tokens.accent.brighter(0.08) : Tokens.accent)
+            : root.pressed ? Tokens.surface-3 : root.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+        animate y, background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         Text {
-            x: 8px; width: parent.width - 16px; height: parent.height;
+            x: 10px; width: max(0px, parent.width - 20px); height: parent.height;
             text: root.label;
             color: root.disabled ? Tokens.muted : root.primary ? #FFFFFFFF : Tokens.ink;
-            font-family: "Inter"; font-size: 14px; font-weight: 600;
+            font-family: "Inter"; font-size: 13px; font-weight: 600;
             horizontal-alignment: center; vertical-alignment: center; overflow: elide;
         }
     }

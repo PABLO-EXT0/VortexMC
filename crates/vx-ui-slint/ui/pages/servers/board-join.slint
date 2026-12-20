@@ -1,34 +1,55 @@
-import { ServerAction } from "filter-chip.slint";
+import { ServerAction, ServerBadge } from "filter-chip.slint";
+import { ServersState } from "state.slint";
 import { SavedServer, JoinInstance } from "types.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
+import { Icons } from "../../icons/icons.slint";
 import { Button } from "../../controls/buttons.slint";
 import { FrostPanel } from "../../widgets/frost.slint";
 import { Pressable } from "../../widgets/motion.slint";
 
-// One instance choice. Chips scroll sideways when there are more instances than fit.
+// One instance choice chip for Quick Join.
 component InstanceChip inherits Pressable {
     in property<string> label;
     in property<bool> chosen: false;
-    height: 34px;
+    height: 32px;
     scale-down: 1; ripple-color: #00000000;
     Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 6px;
-        background: root.chosen ? Tokens.accent.with-alpha(0.18) : root.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+        x: 0px; y: root.has-hover ? -1px : 0px; width: parent.width; height: parent.height;
+        border-radius: 8px;
+        background: root.chosen ? Tokens.accent.with-alpha(0.20) : root.has-hover ? Tokens.surface-3 : Tokens.surface-2;
         border-width: 1px;
-        border-color: root.chosen ? Tokens.accent : Tokens.border;
-        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        border-color: root.chosen ? Tokens.accent : root.has-hover ? Tokens.border-strong : Tokens.border;
+        animate y, background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
         Text {
-            x: 12px; y: 0px; width: parent.width - 24px; height: parent.height;
-            text: root.label; color: root.chosen ? Tokens.accent.brighter(0.22) : Tokens.ink;
-            font-family: "Inter"; font-size: 13px; font-weight: root.chosen ? 700 : 500;
+            x: 10px; y: 0px; width: max(0px, parent.width - 20px); height: parent.height;
+            text: root.label; color: root.chosen ? Tokens.accent.brighter(0.22) : root.has-hover ? Tokens.ink : Tokens.muted;
+            font-family: "Inter"; font-size: 12px; font-weight: root.chosen ? 700 : 500;
             vertical-alignment: center; horizontal-alignment: center; overflow: elide;
         }
     }
 }
 
-// Quick join: pick an instance, see the saved server it will join, and press Join with that instance.
+component InspectorStat inherits Rectangle {
+    in property<string> label;
+    in property<string> value;
+    in property<color> value-color: Tokens.ink;
+    height: 48px;
+    border-radius: 10px; background: Tokens.surface-2;
+    border-width: 1px; border-color: Tokens.border;
+    Text {
+        x: 10px; y: 7px; width: max(0px, parent.width - 20px); height: 14px;
+        text: root.label; color: Tokens.muted; font-family: "Inter"; font-size: 10px; font-weight: 700;
+    }
+    Text {
+        x: 10px; y: 22px; width: max(0px, parent.width - 20px); height: 19px;
+        text: root.value; color: root.value-color; font-family: "Inter"; font-size: 13px; font-weight: 600;
+        overflow: elide;
+    }
+}
+
+// Focused Quick Join inspector card for a selected saved multiplayer server.
 export component QuickJoinTile inherits FrostPanel {
     in property<[JoinInstance]> instances;
     in-out property<int> index: 0;
@@ -36,51 +57,125 @@ export component QuickJoinTile inherits FrostPanel {
     in property<bool> has-target: false;
     callback join(string, string);
     property<bool> valid-instance: root.index >= 0 && root.index < root.instances.length;
+    property<color> status-tone: root.target.status == "online" ? Tokens.success
+        : root.target.status == "checking" ? Tokens.warn : Tokens.muted;
 
     tint-alpha: Tokens.frost-alpha;
     border-radius: Tokens.radius-panel;
     hovered: false;
 
+    // Header: globe badge, name, address, status pill.
+    Rectangle {
+        x: 20px; y: 20px; width: 42px; height: 42px; border-radius: 10px;
+        background: Tokens.accent.with-alpha(0.16);
+        border-width: 1px; border-color: Tokens.accent.with-alpha(0.32);
+        Image {
+            x: 11px; y: 11px; width: 20px; height: 20px;
+            source: Icons.globe; colorize: Tokens.accent.brighter(0.22);
+        }
+        if root.has-target : Rectangle {
+            x: 31px; y: 31px; width: 9px; height: 9px; border-radius: 4.5px;
+            background: root.status-tone;
+            border-width: 1.5px; border-color: Tokens.surface;
+        }
+    }
     Text {
-        x: 20px; y: 18px; width: parent.width - 40px; height: 22px;
-        text: "MULTIPLAYER · QUICK JOIN"; color: Tokens.accent.brighter(0.22); font-family: "Inter"; font-size: 12px; font-weight: 700;
+        x: 74px; y: 20px; width: max(0px, parent.width - (root.has-target ? 174px : 94px)); height: 18px;
+        text: "QUICK JOIN"; color: Tokens.accent.brighter(0.22);
+        font-family: "Inter"; font-size: 11px; font-weight: 700; vertical-alignment: center;
+    }
+    Text {
+        x: 74px; y: 38px; width: max(0px, parent.width - (root.has-target ? 174px : 94px)); height: 24px;
+        text: root.has-target ? root.target.name : "Select a server";
+        color: Tokens.ink; font-family: "Inter"; font-size: 18px; font-weight: 700;
         vertical-alignment: center; overflow: elide;
     }
+    if root.has-target : ServerBadge {
+        x: parent.width - 96px; y: 29px; width: 76px;
+        label: root.target.status == "online" ? "Online" : root.target.status == "checking" ? "Checking" : "Offline";
+        tone: root.status-tone;
+    }
+
+    // Address & MOTD.
+    Text {
+        x: 20px; y: 74px; width: max(0px, parent.width - 40px); height: 18px;
+        text: root.has-target ? root.target.address : "Pick a saved server from the roster, or add one.";
+        color: Tokens.muted; font-family: root.has-target ? "monospace" : "Inter"; font-size: 12px; overflow: elide;
+    }
+    if root.has-target && root.target.motd != "" : Text {
+        x: 20px; y: 96px; width: max(0px, parent.width - 40px); height: 34px;
+        text: root.target.motd; color: Tokens.ink.with-alpha(0.80);
+        font-family: "Inter"; font-size: 12px; wrap: word-wrap;
+    }
+
+    // Compact stat strip.
+    if root.has-target : HorizontalLayout {
+        x: 20px; y: root.target.motd != "" ? 138px : 104px;
+        width: max(0px, parent.width - 40px); height: 48px; spacing: 8px;
+        InspectorStat {
+            horizontal-stretch: 1; label: "PLAYERS";
+            value: root.target.status == "online" ? root.target.online + " / " + root.target.max : "—";
+        }
+        InspectorStat {
+            horizontal-stretch: 1; label: "PING";
+            value: root.target.status == "online" ? root.target.latency-ms + " ms" : "—";
+            value-color: root.target.bars > 0 ? Tokens.cyan : Tokens.muted;
+        }
+        InspectorStat {
+            horizontal-stretch: 1; label: "VERSION";
+            value: root.target.version == "" ? "—" : root.target.version;
+        }
+    }
+
+    // Instance picker.
+    Text {
+        x: 20px; y: root.has-target ? (root.target.motd != "" ? 202px : 168px) : 114px;
+        width: max(0px, parent.width - 40px); height: 18px;
+        text: "JOIN WITH INSTANCE"; color: Tokens.muted; font-family: "Inter"; font-size: 10px; font-weight: 700;
+    }
     Flickable {
-        x: 20px; y: 44px; width: parent.width - 40px; height: 34px;
+        x: 20px; y: root.has-target ? (root.target.motd != "" ? 224px : 190px) : 136px;
+        width: max(0px, parent.width - 40px); height: 34px;
         content-width: max(self.width, chips.preferred-width);
         chips := HorizontalLayout {
-            x: 0px; spacing: 8px; height: 34px;
+            x: 0px; spacing: 8px; height: 32px;
             for instance[i] in root.instances : InstanceChip {
                 horizontal-stretch: 0;
-                width: 148px;
+                width: 132px;
                 label: instance.name; chosen: root.index == i;
                 clicked => { root.index = i; }
             }
         }
     }
     if root.instances.length == 0 : Text {
-        x: 20px; y: 44px; width: parent.width - 40px; height: 34px;
-        text: "No instances yet. Create one to join a server."; color: Tokens.muted; font-family: "Inter"; font-size: 13px;
+        x: 20px; y: root.has-target ? (root.target.motd != "" ? 224px : 190px) : 136px;
+        width: max(0px, parent.width - 40px); height: 32px;
+        text: "No instances yet. Create one to join."; color: Tokens.muted; font-family: "Inter"; font-size: 12px;
         vertical-alignment: center; overflow: elide;
     }
 
-    // The server it joins: its name and address, or a line saying to save one first.
-    Text {
-        x: 20px; y: 86px; width: parent.width - 40px; height: 28px;
-        text: root.has-target ? root.target.name : "No saved server selected";
-        color: Tokens.ink; font-family: "Inter"; font-size: 20px; font-weight: 700; overflow: elide;
-    }
-    Text {
-        x: 20px; y: 114px; width: parent.width - 40px; height: 20px;
-        text: root.has-target ? root.target.address : "Save a server below, then click it.";
-        color: Tokens.muted; font-family: "monospace"; font-size: 13px; overflow: elide;
-    }
-
+    // Primary Join CTA.
     ServerAction {
-        x: 20px; y: parent.height - 60px; width: parent.width - 40px; height: 40px;
-        label: !root.valid-instance ? "Join" : "Join with " + root.instances[root.index].name;
+        x: 20px; y: root.has-target ? (root.target.motd != "" ? 274px : 240px) : 186px;
+        width: max(0px, parent.width - 40px); height: 40px;
+        label: !root.valid-instance ? "Join server" : "Join with " + root.instances[root.index].name;
         disabled: !root.has-target || !root.valid-instance;
         clicked => { root.join(root.target.address, root.instances[root.index].id); }
+    }
+
+    // Secondary actions for the selected saved server.
+    if root.has-target : HorizontalLayout {
+        x: 20px; y: root.target.motd != "" ? 324px : 290px;
+        width: max(0px, parent.width - 40px); height: 34px; spacing: 8px;
+        Button {
+            horizontal-stretch: 1; height: 34px;
+            label: "Ping"; kind: "secondary";
+            clicked => { ServersState.saved-ping(); }
+        }
+        Button {
+            horizontal-stretch: 1; height: 34px;
+            label: "Remove"; kind: "ghost";
+            clicked => { ServersState.saved-remove(root.target.id); }
+        }
     }
 }
