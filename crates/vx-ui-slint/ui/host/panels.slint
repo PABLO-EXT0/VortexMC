@@ -25,6 +25,7 @@ export global PanelsState {
     callback dismiss-download-group(string);
     callback retry-failed-downloads(string);
     callback mark-all-notifications-read();
+    callback clear-notifications-read();
     callback notification-activate(string);
     callback notification-dismiss(string);
     callback notification-keep-newest(string, string);
@@ -58,6 +59,7 @@ export component PanelsHost inherits PanelsPage {
     dismiss-download-group(g) => { PanelsState.dismiss-download-group(g); }
     retry-failed-downloads(g) => { PanelsState.retry-failed-downloads(g); }
     mark-all-notifications-read => { PanelsState.mark-all-notifications-read(); }
+    clear-notifications-read => { PanelsState.clear-notifications-read(); }
     notification-activate(id) => { PanelsState.notification-activate(id); }
     notification-dismiss(id) => { PanelsState.notification-dismiss(id); }
     notification-keep-newest(id, instance) => { PanelsState.notification-keep-newest(id, instance); }

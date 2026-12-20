@@ -65,6 +65,7 @@ pub const METHODS: &[&str] = &[
     "mark_all_notifications_read",
     "dismiss_notification",
     "clear_notifications",
+    "clear_read_notifications",
     "list_home_servers",
     "add_home_server",
     "remove_home_server",
@@ -763,6 +764,10 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
     });
     add!("clear_notifications", |s, _a| {
         s.notifications.clear();
+        Ok(s.notifications.view())
+    });
+    add!("clear_read_notifications", |s, _a| {
+        s.notifications.clear_read();
         Ok(s.notifications.view())
     });
     add!("list_home_servers", |s, _a| Ok(json!(s

@@ -16,11 +16,15 @@ export component NotificationsPanel inherits PanelFrame {
     // One line under the list, e.g. the result of "Keep newest". Empty hides it.
     in property<string> notice: "";
     callback mark-all-read();
+    // Removes the read notifications; the unread ones stay. Fired once the read rows have faded out.
+    callback clear-read();
     callback activate(string);
     callback dismiss(string);
     callback keep-newest(string, string);
     callback retry();
     property<bool> ready: !root.loading && root.error-message == "";
+    // True from "Clear read" until the list is rebuilt: the read rows fade out meanwhile.
+    property<bool> clearing: false;
     // The kind icon for a notification's `icon` name (the names from vx-ui-panels `notification_icon_name`).
     pure function kind-icon(name: string) -> image {
         return name == "download" ? Icons.download
@@ -45,14 +49,14 @@ export component NotificationsPanel inherits PanelFrame {
         x: PanelStyle.pad;
         y: 26px;
         height: 30px;
-        width: 280px;
+        width: 200px;
         text: "Notifications";
         color: PanelStyle.text;
         font-size: 25px;
         font-weight: 700;
         vertical-alignment: center;
     }
-    PanelLink {
+    mark-link := PanelLink {
         // The label's 4 px inset is cancelled so its text ends on the 30 px panel inset (mockup 06: 2 px right of the 32 px inset).
         x: parent.width - 26px - self.width;
         y: 26px;
@@ -60,6 +64,27 @@ export component NotificationsPanel inherits PanelFrame {
         accent: root.accent;
         disabled: !root.ready || root.unread-count == 0;
         clicked => { root.mark-all-read(); }
+    }
+    // Sits left of "Mark all read", same style. Dimmed when no notification is read yet.
+    PanelLink {
+        x: mark-link.x - 8px - self.width;
+        y: 26px;
+        label: "Clear read";
+        accent: root.accent;
+        disabled: !root.ready || root.rows.length - root.unread-count <= 0 || root.clearing;
+        clicked => {
+            root.clearing = true;
+            clear-timer.restart();
+        }
+    }
+    // Lets the read rows fade out (ControlStyle.normal), then asks for the list to be rebuilt without them.
+    clear-timer := Timer {
+        interval: ControlStyle.normal > 0ms ? ControlStyle.normal : 1ms;
+        triggered => {
+            self.stop();
+            root.clear-read();
+            root.clearing = false;
+        }
     }
     Rectangle {
         x: 30px;
@@ -85,11 +110,13 @@ export component NotificationsPanel inherits PanelFrame {
             // so the row alone loses hover the moment the pointer reaches the x.
             property<bool> hot: row.has-hover || dismiss-btn.has-hover;
             init => { self.shown = true; }
+            // Read rows fade out and slide left while "Clear read" runs; unread rows stay put.
+            property<bool> leaving: root.clearing && !item.unread;
             // Rows slide in from the right and rise a little, staggered (cap 10).
-            x: self.shown ? 0px : 16px;
+            x: self.shown ? (self.leaving ? -24px : 0px) : 16px;
             y: i * 96px + (self.shown ? 0px : 6px);
-            opacity: self.shown ? 1 : 0;
-            animate x, y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(i, 10) * ControlStyle.stagger; }
+            opacity: self.shown && !self.leaving ? 1 : 0;
+            animate x, y, opacity { duration: root.clearing ? ControlStyle.normal : ControlStyle.slow; easing: ControlStyle.ease; delay: root.clearing ? 0ms : min(i, 10) * ControlStyle.stagger; }
             row := Pressable {
                 x: 0;
                 y: 0;
